@@ -1,0 +1,23 @@
+{
+  "name": "paisaroll",
+  "private": true,
+  "description": "PaisaRoll — money-habits coach for salaried Indians (Android + iOS app, API, admin, infra).",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "openapi": "pnpm --filter @paisaroll/contracts openapi",
+    "db:generate": "pnpm --filter @paisaroll/db generate",
+    "dev:api": "pnpm --filter @paisaroll/api dev",
+    "dev:admin": "pnpm --filter @paisaroll/admin dev",
+    "dev:mobile": "pnpm --filter @paisaroll/mobile start"
+  }
+}

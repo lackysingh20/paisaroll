@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.jpeg binary
+*.jpg binary
+*.png binary
+*.riv binary
+*.lottie binary
+docs/business/source/color binary
+docs/business/source/*.html -diff linguist-vendored
+pnpm-lock.yaml -diff merge=binary linguist-generated
+packages/contracts/openapi/openapi.json linguist-generated
+packages/db/migrations/** linguist-generated

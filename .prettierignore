@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+docs/business/source/
+**/dist/
+**/coverage/
+**/.expo/
+packages/contracts/openapi/
+packages/db/migrations/
+apps/mobile/ios/
+apps/mobile/android/
+*.md
