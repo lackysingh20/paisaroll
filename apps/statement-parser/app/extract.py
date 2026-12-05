@@ -3,11 +3,10 @@
 It does not rely on ruling lines. It finds the header row by its column names, then places each
 word under a column: amounts (right-aligned) by their right edge, text by its left edge. A line
 whose date cell holds a date starts a new row; a text-only line just below it continues the
-description (wrapped narrations). Bank templates (app/banks.py) only add aliases and markers.
+description (wrapped narrations). Bank templates (app/banks.py) only identify the bank.
 """
 
 import re
-import time
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -76,13 +75,12 @@ class _Pending:
     amount: int
     sign: int | None  # -1 debit, +1 credit, None unknown
     balance: int | None
-    bottom: float
 
 
 @dataclass
 class Extraction:
     rows: list[Row]
-    first_page_text: str
+    preamble: str  # first-page text above the table: bank name, account details, period
     warnings: list[str] = field(default_factory=list)
 
 
@@ -91,11 +89,8 @@ def _normalise(text: str) -> str:
     return re.sub(r"\s+(inr|rs)$", "", text)
 
 
-def _alias_index(extra: dict[str, tuple[str, ...]] | None) -> dict[str, str]:
-    index = {}
-    for kind, aliases in (extra or {}).items():
-        for alias in aliases:
-            index.setdefault(alias, kind)
+def _alias_index() -> dict[str, str]:
+    index: dict[str, str] = {}
     for kind, aliases in BASE_ALIASES.items():
         for alias in aliases:
             index.setdefault(alias, kind)
@@ -120,7 +115,7 @@ def _merge_drcr_suffix(line: list[Word]) -> list[Word]:
     for w in line:
         if (
             merged
-            and w.text.upper().rstrip(".") in ("CR", "DR")
+            and w.text.upper().strip("().") in ("CR", "DR")
             and parse_amount(merged[-1].text) is not None
             and w.x0 - merged[-1].x1 < 6
         ):
@@ -210,7 +205,7 @@ def _mark(text: str) -> int | None:
     return None
 
 
-def _pending_row(day: date, cells: dict[str, str], bottom: float) -> _Pending | None:
+def _pending_row(day: date, cells: dict[str, str]) -> _Pending | None:
     balance = None
     if parsed := parse_amount(cells.get("balance", "")):
         balance = parsed[0] * (parsed[1] or 1)
@@ -218,39 +213,55 @@ def _pending_row(day: date, cells: dict[str, str], bottom: float) -> _Pending | 
     debit = parse_amount(cells.get("debit", ""))
     credit = parse_amount(cells.get("credit", ""))
     if debit and debit[0]:
-        return _Pending(day, description, debit[0], -1, balance, bottom)
+        return _Pending(day, description, debit[0], -1, balance)
     if credit and credit[0]:
-        return _Pending(day, description, credit[0], 1, balance, bottom)
+        return _Pending(day, description, credit[0], 1, balance)
     if amount := parse_amount(cells.get("amount", "")):
         if not amount[0]:
             return None
         sign = _mark(cells.get("drcr", "")) or amount[1]
-        return _Pending(day, description, amount[0], sign, balance, bottom)
+        return _Pending(day, description, amount[0], sign, balance)
     return None  # opening-balance or empty row
 
 
-def read_rows(pages, aliases_extra=None, deadline: float | None = None) -> Extraction:
+def _stacked(top: list[Word], bottom: list[Word]) -> list[Word]:
+    """Merge a two-line header ("Withdrawal" over "Amount (INR)") into one line of column names."""
+    used: set[int] = set()
+    merged = []
+    for w in top:
+        below = [i for i, b in enumerate(bottom) if i not in used and b.x0 < w.x1 and b.x1 > w.x0]
+        used.update(below)
+        parts = [w, *(bottom[i] for i in below)]
+        merged.append(Word(" ".join(x.text for x in parts), min(x.x0 for x in parts), max(x.x1 for x in parts), w.top, max(x.bottom for x in parts)))
+    merged += [b for i, b in enumerate(bottom) if i not in used]
+    return sorted(merged, key=lambda w: w.x0)
+
+
+def read_rows(pages) -> Extraction:
     """`pages` is a sequence of pdfplumber pages."""
-    aliases = _alias_index(aliases_extra)
+    aliases = _alias_index()
     pending: list[_Pending] = []
     columns: list[Column] | None = None
-    first_page_text = ""
-    saw_header = False
+    preamble = ""
 
     for page_number, page in enumerate(pages):
-        if deadline is not None and time.monotonic() > deadline:
-            raise ParseError("unreadable")
         raw = page.extract_words(x_tolerance=1.5, y_tolerance=2, keep_blank_chars=False)
-        words = [Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in raw]
-        lines = _lines(words)
-        if page_number == 0:
-            first_page_text = "\n".join(" ".join(w.text for w in line) for line in lines)
+        lines = _lines([Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in raw])
 
         current: _Pending | None = None
         previous_bottom: float | None = None
-        for line in lines:
-            if header := _header(line, aliases):
-                columns, saw_header, current = header, True, None
+        i = 0
+        while i < len(lines):
+            line, line_index = lines[i], i
+            i += 1
+            header = _header(line, aliases)
+            if header is None and i < len(lines):
+                header = _header(_stacked(line, lines[i]), aliases)
+                i += header is not None
+            if header is not None:
+                if columns is None and page_number == 0:
+                    preamble = "\n".join(" ".join(w.text for w in ln) for ln in lines[:line_index])
+                columns, current = header, None
                 continue
             if columns is None:
                 continue
@@ -258,7 +269,7 @@ def read_rows(pages, aliases_extra=None, deadline: float | None = None) -> Extra
             day = parse_date(cells.get("date", ""))
             line_height = max(w.bottom - w.top for w in line)
             if day is not None:
-                current = _pending_row(day, cells, max(w.bottom for w in line))
+                current = _pending_row(day, cells)
                 if current:
                     pending.append(current)
             elif (
@@ -274,10 +285,10 @@ def read_rows(pages, aliases_extra=None, deadline: float | None = None) -> Extra
                 current = None
             previous_bottom = max(w.bottom for w in line)
 
-    if not saw_header:
+    if columns is None:
         raise ParseError("unsupported_layout")
     rows, warnings = _resolve(pending)
-    return Extraction(rows, first_page_text, warnings)
+    return Extraction(rows, preamble, warnings)
 
 
 def _resolve(pending: list[_Pending]) -> tuple[list[Row], list[str]]:

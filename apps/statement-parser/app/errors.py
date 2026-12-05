@@ -10,6 +10,7 @@ ERRORS: dict[str, tuple[int, str]] = {
     "too_short": (422, "Upload at least 3 months."),
     "no_transactions": (422, "We couldn't find any transactions in this statement."),
     "unsupported_layout": (422, "We can't read this statement's layout yet. You can add your spends by hand."),
+    "internal_error": (500, "Something went wrong on our side. Please try again."),
 }
 
 

@@ -1,0 +1,118 @@
+# Statement parser: service contract and rules
+
+Owner: WS5 · Code: `apps/statement-parser` · Status: **provisional** until the orchestrator freezes it in `packages/contracts`. After that, changes go through `contract-change`.
+
+The service reads a bank-statement PDF **in memory** and returns its transactions, salary, bills and spending pattern. A new user's tracker can then set itself up from one upload (Shugyo BRD §11.5–11.7). It uses **rules only**: no AI provider or third party ever sees a statement (D7). It stores nothing; the `api` service stores the results.
+
+FastAPI's generated OpenAPI (`GET /openapi.json`) is the reference. This page explains the fields and rules behind it.
+
+## Access
+
+- Cloud Run service `statement-parser`: internal ingress, invokable only by the `api` service account (IAM).
+- Statement upload is free while Plus is off (master plan §2.3). Ignore the BRD's "Plus only, HTTP 403" rule.
+- Rate limits (BRD §18.2: 5 uploads a day) and the consent tick (BRD §11.5) belong to the `api` service.
+
+## Endpoints
+
+### `GET /health`
+
+`200 {"status": "ok"}`
+
+### `POST /v1/parse`
+
+Request: `multipart/form-data`.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `file` | yes | The statement PDF, at most 10 MB. Checked by its bytes (`%PDF-`), never by its name. |
+| `password` | no | The PDF password. Never logged or kept. |
+| `today` | no | `YYYY-MM-DD` in Asia/Kolkata. Defaults to today in India. Used only for the closing-balance rule. |
+
+The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). The service echoes it back and logs it; if it's missing, the service generates one.
+
+**Success: `200`.** Money is integer **paise**. Dates are ISO 8601.
+
+| Field | Meaning |
+|---|---|
+| `bank` | `HDFC`, `SBI`, `ICICI`, `AXIS`, `KOTAK` or `OTHER`. Taken from the text above the transaction table, never from narrations. |
+| `period.from`, `period.to` | Taken from the statement header if found, otherwise from the first and last transaction, and widened to cover every transaction. After trimming (below), `from` is the start of the latest 6 months. |
+| `months_covered` | Days covered ÷ 30.4375, rounded half-up. Always 3–6. |
+| `transactions[]` | Every row, in date order (newest-first statements are reversed). |
+| `transactions[].description_masked` | The narration with account, card, reference and phone numbers (any run of 9+ digits or `X`) and UPI handles/emails cut to `XXXX` + their last 4 characters. Counterparty names are kept (owner decision). IFSC branch codes are public and stay as they are. |
+| `transactions[].amount_paise` | Always ≥ 0. Use `direction` for the sign. |
+| `transactions[].direction` | `debit` or `credit`. |
+| `transactions[].balance_paise` | The running balance after the row, negative if overdrawn. `null` if the row had none. |
+| `transactions[].category` | A D4 category id (`food`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**. `null` for credits and non-spend debits. |
+| `transactions[].kind` | Debits only: `spend`, or a non-spend kind: `savings` (SIP, MF, RD, FD, PPF, NPS), `card_payment`, `cash` (ATM), `self_transfer`. `null` for credits. |
+| `transactions[].is_salary` | `true` on the credits that make up the detected salary. |
+| `transactions[].bill_key` | The `key` of the bill this payment belongs to, else `null`. |
+| `salary` | `{amount_paise, day_of_month}` or `null`. The amount is the latest salary credit. |
+| `bills[]` | `{key, name, amount_paise, day_of_month, category}`. The amount is the latest payment. Sorted by day. BRD §11.4: "added automatically (user can delete)". |
+| `pattern.average_monthly_debit_paise` | Average monthly spend ("Average monthly spend", BRD §11.7). |
+| `pattern.monthly_totals[]` | `{month: "YYYY-MM", debit_paise, partial}`, one per calendar month touched. `partial` is `true` when the statement covers only part of that month. The latest 6 are the 6 bars. |
+| `pattern.average_by_category[]` | `{category, amount_paise}`: the monthly average per category, **rounded up to ₹500**. This is Shugyo's "suggested budgets". Sorted high to low; categories with no spend are left out. WS6 decides how the app uses it alongside the plan. |
+| `pattern.top_categories[]` | Up to 4 `{category, amount_paise, percent}`. The amount is the monthly average to the paisa; `percent` is the share of all spend, rounded (it may not add up to 100). |
+| `closing_balance_paise` | The last row's balance, **only if** the statement ends 0–7 days before `today`; else `null` (the app then asks "What's your balance today?"). |
+| `warnings[]` | `trimmed_to_6_months`, `balance_mismatch` (rows don't add up to the running balance: check the rows), `rows_skipped` (a row's direction couldn't be worked out). |
+
+**Errors** return `{code, message}`. `message` is plain, user-facing text and can be shown as is.
+
+| Status | `code` | `message` |
+|---|---|---|
+| 400 | `invalid_request` | Something in the request wasn't right. (Not multipart, no `file`, or a bad `today`.) |
+| 400 | `not_pdf` | Please upload your statement as a PDF. |
+| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit.) |
+| 401 | `password_required` | This PDF has a password. Enter it to continue. |
+| 401 | `password_incorrect` | That password didn't work. |
+| 413 | `too_large` | This file is too big. Upload a PDF under 10 MB. (Also over the page limit.) |
+| 422 | `too_short` | Upload at least 3 months. |
+| 422 | `no_transactions` | We couldn't find any transactions in this statement. |
+| 422 | `unsupported_layout` | We can't read this statement's layout yet. You can add your spends by hand. (Also scanned image PDFs, which have no text.) |
+| 500 | `internal_error` | Something went wrong on our side. Please try again. |
+
+## Rules
+
+Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *owner*).
+
+- **Length.** 3–6 months. Under 3 → `too_short`. Over 6 → only the latest 6 months are kept, for everything, with the warning `trimmed_to_6_months` (*owner*).
+- **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`) is parsed straight into integer paise, never through floats. If a row's direction is unknown, it comes from the change in balance.
+- **Category.** Applied in order:
+  1. Non-spend kinds (*owner*).
+  2. Statement merchant names: UPI merchants, billers, apps.
+  3. EMI/loan narration codes.
+  4. Keywords from the shared dictionary `data/categories/v1/categories.json` (curated by WS1).
+  5. NACH/ACH/ECS mandate tags (treated as `emis`).
+  6. `other`.
+
+  Keywords match whole words only ("rent" never matches "CURRENT").
+- **Non-spend debits** (savings, card payments, ATM cash, own transfers) have no category. They are left out of `monthly_totals`, the averages, `top_categories` and bills (*owner*).
+- **Salary.** Credits within ±10% of the previous one in the group, all within ±3 days of one common day of the month (month-end aware: the 31st, 28 Feb and 30 Apr line up), in 3+ months. If several groups qualify, the largest amount wins. `day_of_month` is the median offset from that common day, so 30th/1st/2nd gives the 1st. It may be 29–31; **clamp it to the month's length**.
+- **Bills.** Spend debits **to the same payee** within ±5%, on dates within ±3 days of one common day, in 3+ months. Plus a **frequency guard** (*owner*): a bill's payments must be at least half of that payee's debits in the months it spans. Without it, frequent merchants (food delivery, cabs) match the amount-and-date rule by chance.
+- **Pattern.** Calendar months (*owner*). Averages are prorated: the category total ÷ exact months covered (days ÷ 30.4375). Suggested budgets then round up to ₹500.
+- **Closing balance.** Only if `0 ≤ today − period.to ≤ 7` days.
+
+## Banks
+
+HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are **provisional**: they follow publicly known column layouts and are tested only on synthetic statements (`tests/support/banks.py`), because no real anonymised statements are available yet. Every bank, including `OTHER`, is read by the same generic table parser. That parser finds the header row by column names, handles two-line headers, places amounts by their right edge and text by its left edge, and rejoins wrapped narrations.
+
+## Privacy and hardening
+
+- **Memory only.** The request body is read in memory (capped at 10 MB + 64 KB) and parsed with python-multipart. Starlette's own form parser isn't used, because it spools uploads over 1 MB to a temporary file. A test fails if any temporary file is created.
+- **Isolated parse.** Each parse runs in a short-lived child process (`spawn`, anonymous pipe, no files). It has a hard kill after the time limit and a memory cap (`RLIMIT_AS`, enforced on Linux). The child silences all library logging and never passes an exception message back.
+- **Logs.** JSON lines with `request_id`, `method`, `path`, `status`, `duration_ms` and `error_code`. Never bodies, file names, descriptions, amounts or passwords. Unexpected exceptions are logged by type only. Uvicorn's access log is off.
+- **Container.** `python:3.13-slim`, multi-stage, non-root (uid 10001), healthcheck, runs with `--read-only`. Built from the repo root:
+
+  ```bash
+  docker build -f apps/statement-parser/Dockerfile -t paisaroll/statement-parser .
+  docker run --read-only -p 8080:8080 paisaroll/statement-parser
+  ```
+
+| Limit | Env var | Default | Source |
+|---|---|---|---|
+| Upload size | `PARSER_MAX_UPLOAD_BYTES` | 10 MiB | BRD §11.6 |
+| Pages | `PARSER_MAX_PAGES` | 50 | PROPOSED |
+| Parse time | `PARSER_TIMEOUT_SECONDS` | 20 | PROPOSED |
+| Parse memory | `PARSER_MAX_MEMORY_BYTES` | 1 GiB | PROPOSED |
+| Dictionary path | `CATEGORIES_PATH` | repo file; set in the image | — |
+
+**Sizing suggestion for WS4 (PROPOSED).** Each in-flight parse is one extra process of up to `PARSER_MAX_MEMORY_BYTES`. Set Cloud Run concurrency to 2 with 2 GiB memory, or lower the cap. A 6-month statement takes about 0.6 s, including process start-up.

@@ -2,7 +2,11 @@
 
 import re
 from datetime import date
+from io import BytesIO
 
+import pdfplumber
+
+from app.banks import detect_bank
 from app.categorise import Categoriser
 from app.dates import parse_date
 from app.detect import (
@@ -15,15 +19,16 @@ from app.detect import (
     trim_to_latest_months,
 )
 from app.errors import ParseError
-from app.extract import Extraction
+from app.extract import Extraction, read_rows
 from app.mask import mask_description
 from app.models import Period, Txn
+from app.pdfio import readable_pdf
 
 MAX_MONTHS = 6
 
 _DATE = r"\d{1,2}[\s/.-](?:\d{1,2}|[A-Za-z]{3,9})[\s/.-]\d{2,4}|\d{4}-\d{2}-\d{2}"
 _PERIOD = re.compile(
-    rf"(?:period|from)\D{{0,40}}?({_DATE})\s*(?:to|-|–|till)\s*({_DATE})", re.IGNORECASE
+    rf"(?:period|from)\D{{0,40}}?({_DATE})\s*(?:to|-|–|till)\s*:?\s*({_DATE})", re.IGNORECASE
 )
 
 _categoriser: Categoriser | None = None
@@ -49,7 +54,7 @@ def analyse(extraction: Extraction, bank: str, today: date) -> dict:
     if not rows:
         raise ParseError("no_transactions")
     warnings = list(extraction.warnings)
-    period = statement_period(extraction.first_page_text) or Period(rows[0].date, rows[-1].date)
+    period = statement_period(extraction.preamble) or Period(rows[0].date, rows[-1].date)
     period = Period(min(period.start, rows[0].date), max(period.end, rows[-1].date))
 
     cat = categoriser()
@@ -92,3 +97,10 @@ def analyse(extraction: Extraction, bank: str, today: date) -> dict:
         "closing_balance_paise": closing_balance(txns, period.end, today),
         "warnings": warnings,
     }
+
+
+def parse_document(data: bytes, password: str | None, today: date) -> dict:
+    """The whole parse, in memory. Runs inside the sandbox process (app/sandbox.py)."""
+    with pdfplumber.open(BytesIO(readable_pdf(data, password))) as pdf:
+        extraction = read_rows(pdf.pages)
+    return analyse(extraction, detect_bank(extraction.preamble), today)

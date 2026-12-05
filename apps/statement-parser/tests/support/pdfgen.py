@@ -37,7 +37,7 @@ class Layout:
     columns: list[Col]
     date_format: str = "%d/%m/%Y"
     amount_style: str = "split"  # split | signed | drcr_column | suffix
-    balance_suffix: bool = False  # "12,345.00 Cr"
+    balance_suffix: str = ""  # " Cr" or "(Cr)"
     wrap: int = 34
     rows_per_page: int = 38
     newest_first: bool = False
@@ -66,7 +66,7 @@ def _cells(layout: Layout, e: Entry) -> dict[str, str]:
         "date": e.date.strftime(layout.date_format),
         "value_date": e.date.strftime(layout.date_format),
         "ref": e.ref,
-        "balance": inr(e.balance) + (" Cr" if layout.balance_suffix else ""),
+        "balance": inr(e.balance) + layout.balance_suffix,
     }
     if layout.amount_style == "split":
         cells["debit"] = inr(e.debit) if e.debit else ""
@@ -91,13 +91,15 @@ def render(layout: Layout, entries: list[Entry], password: str | None = None) ->
 
     def header(y: float) -> float:
         c.setFont("Helvetica-Bold", fs)
+        rows = max(col.title.count("\n") + 1 for col in layout.columns)
         for col in layout.columns:
-            if col.kind in NUMERIC:
-                c.drawRightString(col.x + col.width, y, col.title)
-            else:
-                c.drawString(col.x, y, col.title)
+            for k, title in enumerate(col.title.split("\n")):  # "\n" = a two-line column name
+                if col.kind in NUMERIC:
+                    c.drawRightString(col.x + col.width, y - k * line, title)
+                else:
+                    c.drawString(col.x, y - k * line, title)
         c.setFont("Helvetica", fs)
-        return y - line * 1.6
+        return y - line * (rows + 0.6)
 
     def new_page(first: bool) -> float:
         y = height - 40
@@ -168,7 +170,7 @@ def generic_layout(style: str = "split", **overrides) -> Layout:
                     "Statement period: 05/06/2026 to 04/12/2026"],
         columns=columns,
         amount_style=style,
-        balance_suffix=style == "suffix",
+        balance_suffix=" Cr" if style == "suffix" else "",
     )
     for key, value in overrides.items():
         setattr(layout, key, value)

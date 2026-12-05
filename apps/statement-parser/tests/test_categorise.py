@@ -82,3 +82,11 @@ def test_bill_merchant_name_is_clean_and_has_no_numbers(cat):
     assert cat.classify("NETFLIX.COM 412345678901", "debit").merchant == "Netflix"
     assert cat.classify("ACH D- BAJAJ FINANCE LTD-123456789", "debit").merchant == "Bajaj Finance Ltd"
     assert cat.classify("UPI-RAMESH KUMAR-ramesh@okhdfc-HDFC0001234-412345678901-RENT", "debit").merchant == "Ramesh Kumar Rent"
+
+
+def test_dictionary_path_comes_from_the_environment(tmp_path, monkeypatch):
+    # In the container the module sits at /app/app/, where no repo-relative path exists.
+    custom = tmp_path / "categories.json"
+    custom.write_text('{"fallback_category": "other", "categories": [{"id": "food", "keywords": ["idli"]}, {"id": "other", "keywords": []}]}')
+    monkeypatch.setenv("CATEGORIES_PATH", str(custom))
+    assert Categoriser.from_default_dictionary().classify("IDLI CORNER", "debit").category == "food"

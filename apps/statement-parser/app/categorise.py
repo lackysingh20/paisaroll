@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_DICTIONARY = Path(__file__).resolve().parents[3] / "data" / "categories" / "v1" / "categories.json"
+_REPO_DICTIONARY = ("data", "categories", "v1", "categories.json")  # relative to the repo root
 
 # Non-spend debits, checked in this order (owner decision 2026-12-05).
 _KIND_RULES: tuple[tuple[str, str], ...] = (
@@ -123,7 +123,9 @@ class Categoriser:
 
     @classmethod
     def from_default_dictionary(cls) -> "Categoriser":
-        path = Path(os.environ.get("CATEGORIES_PATH", DEFAULT_DICTIONARY))
+        # The container sets CATEGORIES_PATH; in the repo, the file is four levels up from here.
+        configured = os.environ.get("CATEGORIES_PATH")
+        path = Path(configured) if configured else Path(__file__).resolve().parents[3].joinpath(*_REPO_DICTIONARY)
         return cls(json.loads(path.read_text(encoding="utf-8")))
 
     def classify(self, description: str, direction: str) -> Classification:

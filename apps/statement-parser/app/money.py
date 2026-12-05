@@ -10,7 +10,7 @@ _AMOUNT = re.compile(
     (?P<rupees>\d{1,3}(?:,\d{2,3})*|\d+)
     (?:\.(?P<paise>\d{1,2}))?
     (?P<close>\))?
-    \s*(?P<drcr>CR|DR)?\.?
+    \s*(?:(?P<drcr>CR|DR)\.?|\((?P<drcr_bracketed>CR|DR)\))?
     $""",
     re.IGNORECASE | re.VERBOSE,
 )
@@ -31,8 +31,8 @@ def parse_amount(text: str) -> tuple[int, int | None] | None:
         sign = -1
     elif match["sign"] == "+":
         sign = 1
-    if match["drcr"]:
-        sign = -1 if match["drcr"].upper() == "DR" else 1
+    if drcr := match["drcr"] or match["drcr_bracketed"]:
+        sign = -1 if drcr.upper() == "DR" else 1
     return paise, sign
 
 

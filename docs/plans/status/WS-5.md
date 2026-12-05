@@ -4,7 +4,7 @@ Branch `ws5/statement-parser` · worktree `../paisaroll-ws5`
 
 ## Milestone
 
-M2: parser, categoriser and detection rules (done, 2026-12-05). Next: M3.
+M3: bank templates, hardening, container, contract doc (done, 2026-12-05). WS5 Wave 1 complete, pending review.
 
 ## Done (with evidence)
 
@@ -21,9 +21,19 @@ M2: parser, categoriser and detection rules (done, 2026-12-05). Next: M3.
   - Synthetic fixtures (`tests/support/`): reportlab PDFs, deterministic money stories. ADR 0501.
   - Evidence: `uv run pytest` → `145 passed`. An extra one-off sweep of 20 stories × 4 amount styles × wraps of 34 and 14 characters gave 160/160 correct rows, salary and bills.
 
+- **M3**
+  - Bank templates (`app/banks.py`) for HDFC, SBI, ICICI, Axis and Kotak, all **provisional**. The bank is detected from the preamble only. Synthetic layouts are in `tests/support/banks.py` (two-line headers, `dd Mon yyyy` dates, `(Cr)` balances).
+  - Password-protected PDFs via pikepdf, decrypted in memory. `password_required` vs `password_incorrect`.
+  - `/v1/parse` is wired. The multipart body is read in memory (Starlette would spool uploads over 1 MB to disk). Every error code is mapped. OpenAPI documents the request body and errors.
+  - Hardening: magic-byte check, 10 MB cap before parsing, page limit, and a parse child process (`spawn`) with a hard time limit and a memory cap. JSON logs with request metadata only.
+  - `Dockerfile` (+ `Dockerfile.dockerignore`): python 3.13-slim, multi-stage, uid 10001, healthcheck, runs `--read-only`. Image 347 MB.
+  - Contract doc: `docs/engineering/statement-parser.md`.
+  - Evidence: `uv run pytest` → `172 passed`. Container (`--read-only`): `/health` 200, healthcheck `healthy`, HDFC parse 200 (156 rows, salary, 4 bills), Kotak wrong password 401 / right password 200. A 60 MB memory cap gives `unreadable` while the server stays up.
+
 ## Next
 
-- **M3:** 5 bank templates (provisional), password-protected PDFs, wiring `/v1/parse` with error mapping, hardening (size/page/time/memory limits in a child process, JSON logs), Dockerfile, `docs/engineering/statement-parser.md`.
+- Review by the orchestrator; WS4 reviews the Dockerfile.
+- When real anonymised statements arrive: check each template and drop `provisional`.
 
 ## Blocked
 
@@ -39,9 +49,12 @@ M2: parser, categoriser and detection rules (done, 2026-12-05). Next: M3.
 
 ## Open questions
 
-- None yet.
+- PROPOSED limits, awaiting sign-off: 50 pages, 20 s parse time, 1 GiB parse memory. Env-configurable.
 
 ## Requests
+
+- **To WS4.** Review `apps/statement-parser/Dockerfile`. It builds from the **repo root** (it needs `data/categories/v1/categories.json`) using a per-Dockerfile ignore file. Suggested Cloud Run settings: concurrency 2, memory 2 GiB, read-only is fine. The base images are tag-pinned; pin digests if that's your convention. The first local build stalled for about 95 minutes at `uv sync` (a network fetch) and then failed; the rebuild took about 50 s.
+- **To the orchestrator.** Mirror the `/v1/parse` response into `packages/contracts` (schema in `app/schemas.py` and the OpenAPI). It adds to the brief: `transactions[].kind`, `bills[].key`, `monthly_totals[].partial`, `pattern.average_monthly_debit_paise`, and the error codes `invalid_request` (400) and `internal_error` (500).
 
 - **To WS1 (dictionary additions, `data/categories/v1/categories.json`).** These are generic words, not statement codes, so they belong in the shared dictionary. Proposed:
   - health: hospital, clinic, pharmacy, medical, doctor, diagnostic

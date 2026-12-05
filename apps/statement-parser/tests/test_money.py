@@ -20,6 +20,8 @@ from app.money import parse_amount, ceil_to_rupees
         ("₹2,500.00", (250_000, None)),
         ("Rs. 2,500", (250_000, None)),
         ("INR 2,500.00", (250_000, None)),
+        ("12,345.67(Cr)", (1_234_567, 1)),
+        ("12,345.67 (Dr)", (1_234_567, -1)),
     ],
 )
 def test_parse_amount_reads_indian_formats_into_paise(text, expected):
