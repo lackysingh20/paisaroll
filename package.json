@@ -19,5 +19,14 @@
     "dev:api": "pnpm --filter @paisaroll/api dev",
     "dev:admin": "pnpm --filter @paisaroll/admin dev",
     "dev:mobile": "pnpm --filter @paisaroll/mobile start"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }
