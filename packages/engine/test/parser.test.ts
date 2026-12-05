@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import { parseEntries } from '../src/parser';
+import { rupees } from '../src/money';
+
+const item = (label: string, inr: number, category: string, dayOffset = 0) => ({
+  label,
+  amount: rupees(inr),
+  category,
+  dayOffset,
+});
+
+describe('text parser (D7: rules only, English and Hinglish)', () => {
+  it('WS-1 brief examples', () => {
+    expect(parseEntries('Aaj 240 ka lunch')).toEqual({
+      items: [item('lunch', 240, 'food')],
+      unparsed: [],
+    });
+    expect(parseEntries('Lunch 250, auto 80')).toEqual({
+      items: [item('lunch', 250, 'food'), item('auto', 80, 'travel')],
+      unparsed: [],
+    });
+    expect(parseEntries('kal 500 petrol')).toEqual({
+      items: [item('petrol', 500, 'travel', -1)],
+      unparsed: [],
+    });
+  });
+
+  it('splits on commas, "and", "aur", semicolons and new lines', () => {
+    const r = parseEntries('chai 20 and samosa 30 aur auto 60;\nrent 15000');
+    expect(r.items.map((i) => [i.label, i.amount])).toEqual([
+      ['chai', rupees(20)],
+      ['samosa', rupees(30)],
+      ['auto', rupees(60)],
+      ['rent', rupees(15_000)],
+    ]);
+  });
+
+  it('reads Indian grouping, decimals, currency marks and a k suffix', () => {
+    const amounts = (s: string) => parseEntries(s).items.map((i) => i.amount);
+    expect(amounts('rent 1,20,000')).toEqual([rupees(1_20_000)]);
+    expect(amounts('rent ₹15,000')).toEqual([rupees(15_000)]);
+    expect(amounts('Rs. 99.50 recharge')).toEqual([rupees(99.5)]);
+    expect(amounts('Rs 250 lunch, 80rs auto, ₹40/- chai')).toEqual([
+      rupees(250),
+      rupees(80),
+      rupees(40),
+    ]);
+    expect(amounts('petrol 2k, phone 1.5k')).toEqual([rupees(2_000), rupees(1_500)]);
+  });
+
+  it('a date word applies to its part and the parts after it', () => {
+    const r = parseEntries('kal lunch 250, auto 80, aaj chai 20');
+    expect(r.items.map((i) => i.dayOffset)).toEqual([-1, -1, 0]);
+    expect(parseEntries('parso 300 movie').items[0]!.dayOffset).toBe(-2);
+    expect(parseEntries('day before yesterday 300 movie').items[0]!.dayOffset).toBe(-2);
+    expect(parseEntries('yesterday dinner 400').items[0]!.dayOffset).toBe(-1);
+    expect(parseEntries('today dinner 400').items[0]!.dayOffset).toBe(0);
+  });
+
+  it('drops filler words from the label and keeps the rest', () => {
+    expect(parseEntries('500 ka petrol dala').items[0]).toEqual(item('petrol dala', 500, 'travel'));
+    expect(parseEntries('spent 1200 on myntra').items[0]).toEqual(
+      item('myntra', 1_200, 'shopping'),
+    );
+    expect(parseEntries('gift for didi 2000').items[0]).toEqual(item('gift didi', 2_000, 'other'));
+  });
+
+  it('Hinglish words find their category', () => {
+    const cat = (s: string) => parseEntries(s).items[0]!.category;
+    expect(cat('sabzi 120')).toBe('food');
+    expect(cat('doodh 60')).toBe('food');
+    expect(cat('khana 300')).toBe('food');
+    expect(cat('dawai 450')).toBe('health');
+    expect(cat('kiraya 12000')).toBe('rent');
+    expect(cat('bijli bill 1800')).toBe('bills');
+  });
+
+  it('a part with no amount, or an amount outside ₹1–₹10,00,000, is returned unparsed', () => {
+    expect(parseEntries('lunch, auto 80')).toEqual({
+      items: [item('auto', 80, 'travel')],
+      unparsed: ['lunch'],
+    });
+    expect(parseEntries('car 20,00,000').unparsed).toEqual(['car 20,00,000']);
+    expect(parseEntries('chai 0').unparsed).toEqual(['chai 0']);
+    expect(parseEntries('  ,  , ')).toEqual({ items: [], unparsed: [] });
+  });
+
+  it('with two numbers in a part, the first is the amount and the part is flagged', () => {
+    const r = parseEntries('2 coffee 300');
+    expect(r.items).toEqual([{ ...item('coffee 300', 2, 'other'), ambiguous: true }]);
+  });
+
+  it('never throws and never returns a negative or zero amount (property)', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 120 }), (s) => {
+        const r = parseEntries(s);
+        for (const i of r.items) {
+          expect(i.amount).toBeGreaterThanOrEqual(100);
+          expect(i.amount).toBeLessThanOrEqual(10_00_000_00);
+          expect(Number.isSafeInteger(i.amount)).toBe(true);
+          expect(i.dayOffset).toBeLessThanOrEqual(0);
+        }
+      }),
+      { numRuns: 5_000 },
+    );
+  });
+});
