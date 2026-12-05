@@ -57,6 +57,8 @@ export type CoinEntry =
   | { id: string; type: 'expire'; reason: 'expiry'; amount: number; on: LocalDate; ref: string }
   | { id: string; type: 'reverse'; reason: 'reversal'; amount: number; on: LocalDate; ref: string };
 
+export type CoinEarnEntry = Extract<CoinEntry, { type: 'earn' }>;
+
 /** Append-only, in the order entries were made. Earn amounts are positive, the rest negative. */
 export type CoinLedger = readonly CoinEntry[];
 
@@ -112,7 +114,7 @@ export type EarnLimit = 'once' | 'per_ref' | 'per_month' | 'daily_cap';
 export function earn(
   ledger: CoinLedger,
   req: { reason: CoinEarnReason; on: LocalDate; id: string; ref?: string },
-): { coins: number; entry: CoinEntry | null; limit?: EarnLimit } {
+): { coins: number; entry: CoinEarnEntry | null; limit?: EarnLimit } {
   const rule: CoinRule = COIN_RULES[req.reason];
   if (rule.perRef && req.ref === undefined) throw new Error(`${req.reason} needs a ref`);
   const earns = ledger.filter((e) => e.type === 'earn');
@@ -135,7 +137,7 @@ export function earn(
     coins = Math.min(coins, Math.max(0, HABIT_DAILY_CAP - today));
     if (coins === 0) return none('daily_cap');
   }
-  const entry: CoinEntry = {
+  const entry: CoinEarnEntry = {
     id: req.id,
     type: 'earn',
     reason: req.reason,
