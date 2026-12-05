@@ -43,6 +43,12 @@ describe('app shell', () => {
     expect(screen).toHavePathname('/');
   });
 
+  it('a flow opened from a link sits on top of the tabs', async () => {
+    await renderRouter(APP, { initialUrl: '/quiz' });
+    expect(screen).toHavePathname('/quiz');
+    expect(screen.getByRole('header', { name: 'Home', hidden: true })).toBeTruthy();
+  });
+
   it('follows the phone dark setting', async () => {
     useColorScheme.mockReturnValue('dark');
     await renderRouter(APP, { initialUrl: '/' });

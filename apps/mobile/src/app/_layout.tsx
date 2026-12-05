@@ -6,6 +6,10 @@ import { StatusBar } from 'expo-status-bar';
 
 import { navigationTheme } from '@/core/theme/navigationTheme';
 
+// A flow opened from a link still has the tabs underneath, so it presents as a modal and Close
+// returns to Home.
+export const unstable_settings = { anchor: '(tabs)' };
+
 function AppNavigator() {
   const { scheme } = useTheme();
   return (

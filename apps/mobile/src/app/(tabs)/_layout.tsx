@@ -17,7 +17,8 @@ export default function TabLayout() {
       : theme.colors.primary;
 
   return (
-    <NativeTabs tintColor={tint}>
+    // Labels always shown on Android, not only on the selected tab (components.md §15).
+    <NativeTabs tintColor={tint} labelVisibilityMode="labeled">
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{t('tabs.home')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
