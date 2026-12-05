@@ -34,7 +34,7 @@ variable "port" {
 variable "health_path" {
   description = "HTTP path for startup and liveness probes."
   type        = string
-  default     = "/healthz"
+  default     = "/health"
 }
 
 variable "service_account_email" {

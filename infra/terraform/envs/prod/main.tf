@@ -320,7 +320,7 @@ module "statement_parser" {
   min_instances         = 0
   max_instances         = local.run.statement_parser.max
   concurrency           = local.run.statement_parser.concurrency
-  memory                = "1Gi"
+  memory                = "2Gi" # PROPOSED by WS5
   request_timeout       = "120s"
   env                   = { APP_ENV = local.env }
   secret_env            = { SENTRY_DSN = "sentry-dsn" }
@@ -450,7 +450,7 @@ module "monitoring" {
   cloudsql_instance   = module.db.instance_name
 
   uptime_checks = {
-    "api healthz" = { host = local.hosts.api, path = "/healthz" }
+    "api health" = { host = local.hosts.api, path = "/health" }
   }
 
   slo_services = {
