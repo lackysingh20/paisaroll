@@ -20,6 +20,50 @@ _Branch `ws1/engine` · worktree `../paisaroll-ws1` · last updated 2026-12-05_
 | EMI calculator + SH §9 presets + salary-share tip | `src/emi.ts` | `test/emi.test.ts` (BRD check value ₹3,571 / ₹1,426 / ₹21,426) |
 | Parity with paisaroll.com on salary references (5,000 random profiles) | `test/parity/` | `benchmarks.parity.test.ts` |
 
+Commands run after the last change:
+
+```
+$ uv run scripts/xlsx-export/export.py --check
+data/benchmarks up to date
+$ pnpm --filter @paisaroll/engine run lint        # eslint .  → clean
+$ pnpm --filter @paisaroll/engine run typecheck   # tsc (src) && tsc (tests) → clean
+$ pnpm --filter @paisaroll/engine run test
+ Test Files  4 passed (4)
+      Tests  86 passed (86)
+All files  | 98.26 stmts | 99.13 branch | 100 funcs | 98.54 lines
+```
+
+### M2
+
+| Deliverable | Where | Evidence |
+|---|---|---|
+| Allocation + deficit (PR-BRD §03) | `src/allocation.ts` | 16 workbook scenarios golden (`test/golden/allocation.golden.test.ts`); properties: non-negative, sums to salary or deficit, caps never exceeded |
+| Monthly Roll lifecycle (PR-BRD §04) and D5 attribution | `src/roll.ts` | BRD §08 Roll rows; D5 goldens (lifestyle draws Roll, essentials separate, excess beyond Roll, Roll never negative, no access to emergency/investment money); properties |
+| Answers model `known \| unknown \| not_applicable` | `src/assessment/answers.ts` | `test/assessment.test.ts` |
+| Score: N/A normalisation, partial credit, provisional / unassessable components (PR-BRD §06) | `src/assessment/score.ts` | Band edges at exactly 1.0 / 1.1 / 1.25 / 1.5; every branch; internal score bit-identical to the site |
+| Identity caps: most restrictive wins, unrounded score, income never decides (PR-ID §3) | `src/assessment/identity.ts` | One golden per cap row; 1× / 3× / 6× edges; score exactly 80 → The Money Master |
+| Top-3 next steps (PR-BRD §07) | `src/assessment/steps.ts` | Rank order, max 3, confirm steps for unknowns |
+| Next milestone + ETA | `src/assessment/milestone.ts` | Master plan §11: ₹50,000 → The Strategist, 7 months |
+| Bridge stage + obstacle; no-quiz state | `src/assessment/bridge.ts`, `src/bridge-scene.ts` (render-only subpath `@paisaroll/engine/bridge-scene`) | PR-Bridge table, full priority ladder, 30% debt edge, "Not sure never triggers a scene" |
+| Public vs internal types | `src/assessment/types.ts` | Compile-time guard: adding `score`, `level`, `planks` etc. anywhere in the public result fails `tsc` (verified by deliberately adding one); runtime key scan over random results |
+| Parity with paisaroll.com | `test/parity/` | 15 recorded fixtures (every identity, all 9 obstacles + crossing); 20,000 UI-reachable random quizzes incl. obstacle via the site's own `levelquiz.js`; 20,000 engine-level inputs (unknown salary, out-of-range age/city, Roll opening/spend). Mutation-checked: planted bugs in score and caps are caught |
+
+Commands run after the last change:
+
+```
+$ uv run scripts/xlsx-export/export.py --check     → data/benchmarks up to date
+$ pnpm --filter @paisaroll/engine run lint          → clean
+$ pnpm --filter @paisaroll/engine run typecheck     → clean (src + tests)
+$ pnpm --filter @paisaroll/engine run test
+ Test Files  10 passed (10)
+      Tests  208 passed (208)
+allocation.ts            branches 100 statements 100
+assessment/score.ts      branches 100 statements 100
+assessment/identity.ts   branches 100 statements 100
+total branches 99.75
+```
+
+
 ### M3 (in progress)
 
 | Deliverable | Where | Evidence |
