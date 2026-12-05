@@ -10,3 +10,4 @@ export * from './dates';
 export * from './tracker';
 export * from './habits';
 export * from './goals';
+export * from './insights';
