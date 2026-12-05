@@ -1,0 +1,26 @@
+[project]
+name = "paisaroll-statement-parser"
+version = "0.1.0"
+description = "Internal service: reads a bank-statement PDF in memory and returns transactions, salary, bills and the spending pattern."
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165.2",
+    "pdfplumber>=0.11.11",
+    "pikepdf>=10.18.4",
+    "python-multipart>=0.0.34",
+    "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
