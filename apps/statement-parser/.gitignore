@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Never commit a statement. Fixtures are generated in memory by test code.
+*.pdf

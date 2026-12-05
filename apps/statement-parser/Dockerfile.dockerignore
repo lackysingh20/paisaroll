@@ -1,0 +1,8 @@
+# Build context is the repo root; send only what the image needs.
+*
+!apps/statement-parser/pyproject.toml
+!apps/statement-parser/uv.lock
+!apps/statement-parser/app/
+!apps/statement-parser/logging.json
+!data/categories/v1/categories.json
+**/__pycache__

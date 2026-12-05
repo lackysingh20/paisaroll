@@ -1,0 +1,65 @@
+# WS5 status: bank-statement parser
+
+Branch `ws5/statement-parser` · worktree `../paisaroll-ws5`
+
+## Milestone
+
+M3: bank templates, hardening, container, contract doc (done, 2026-12-05). WS5 Wave 1 complete, pending review.
+
+## Done (with evidence)
+
+- **M1**
+  - `apps/statement-parser`: FastAPI app with `GET /health` and a `POST /v1/parse` stub that accepts multipart and returns 501. Managed by uv, with `uv.lock`.
+  - ADR 0500: `python-multipart`.
+  - Evidence: `cd apps/statement-parser && uv run pytest` → `3 passed`.
+
+- **M2**
+  - Generic table parser (`app/extract.py`). Finds the header by column names. Places amounts by their right edge and text by its left edge. Handles split debit/credit, signed amounts, a Dr/Cr column and Cr/Dr suffixes, wrapped narrations, multi-page tables with or without repeated headers, and newest-first order. Checks the running balance.
+  - Categoriser (`app/categorise.py`). Order: non-spend kinds, statement merchant names, EMI/loan codes, the shared dictionary, then mandate tags. Fallback is `other`.
+  - Detection (`app/detect.py`): salary, bills (with the frequency guard), pattern, closing balance, trimming to 6 months, months covered.
+  - Masking (`app/mask.py`). A wrapped line is re-joined without a space where a number or handle was split, so masking sees it whole.
+  - Synthetic fixtures (`tests/support/`): reportlab PDFs, deterministic money stories. ADR 0501.
+  - Evidence: `uv run pytest` → `145 passed`. An extra one-off sweep of 20 stories × 4 amount styles × wraps of 34 and 14 characters gave 160/160 correct rows, salary and bills.
+
+- **M3**
+  - Bank templates (`app/banks.py`) for HDFC, SBI, ICICI, Axis and Kotak, all **provisional**. The bank is detected from the preamble only. Synthetic layouts are in `tests/support/banks.py` (two-line headers, `dd Mon yyyy` dates, `(Cr)` balances).
+  - Password-protected PDFs via pikepdf, decrypted in memory. `password_required` vs `password_incorrect`.
+  - `/v1/parse` is wired. The multipart body is read in memory (Starlette would spool uploads over 1 MB to disk). Every error code is mapped. OpenAPI documents the request body and errors.
+  - Hardening: magic-byte check, 10 MB cap before parsing, page limit, and a parse child process (`spawn`) with a hard time limit and a memory cap. JSON logs with request metadata only.
+  - `Dockerfile` (+ `Dockerfile.dockerignore`): python 3.13-slim, multi-stage, uid 10001, healthcheck, runs `--read-only`. Image 347 MB.
+  - Contract doc: `docs/engineering/statement-parser.md`.
+  - Evidence: `uv run pytest` → `172 passed`. Container (`--read-only`): `/health` 200, healthcheck `healthy`, HDFC parse 200 (156 rows, salary, 4 bills), Kotak wrong password 401 / right password 200. A 60 MB memory cap gives `unreadable` while the server stays up.
+
+## Next
+
+- Review by the orchestrator; WS4 reviews the Dockerfile.
+- When real anonymised statements arrive: check each template and drop `provisional`.
+
+## Blocked
+
+- Real bank templates need anonymised statements from HDFC, SBI, ICICI, Axis and Kotak (business dependency). Until then, templates are built from synthetic PDFs and marked `provisional`.
+
+## Decisions from the owner (2026-12-05)
+
+1. Non-spend debits (SIP/MF/FD/RD, credit-card bill payments, ATM cash, transfers to own accounts) get `category: null` and a `kind` flag. They are left out of monthly totals, averages, top categories and bills.
+2. Statements over 6 months are trimmed to the latest 6, with the warning `trimmed_to_6_months`.
+3. Bars use calendar months, with a `partial` flag on the first and last month. Averages are prorated: category total ÷ exact months covered (days / 30.44), then rounded up to ₹500.
+4. Counterparty names stay in `description_masked`. Only numbers and UPI handles are masked.
+5. Bills: the BRD rule plus a frequency guard. A bill's payments must be at least half of that payee's debits in the months it spans, so frequent merchants (food delivery, cabs) are not reported as bills.
+
+## Open questions
+
+- PROPOSED limits, awaiting sign-off: 50 pages, 20 s parse time, 1 GiB parse memory. Env-configurable.
+
+## Requests
+
+- **To WS4.** Review `apps/statement-parser/Dockerfile`. It builds from the **repo root** (it needs `data/categories/v1/categories.json`) using a per-Dockerfile ignore file. Suggested Cloud Run settings: concurrency 2, memory 2 GiB, read-only is fine. The base images are tag-pinned; pin digests if that's your convention. The first local build stalled for about 95 minutes at `uv sync` (a network fetch) and then failed; the rebuild took about 50 s.
+- **To the orchestrator.** Mirror the `/v1/parse` response into `packages/contracts` (schema in `app/schemas.py` and the OpenAPI). It adds to the brief: `transactions[].kind`, `bills[].key`, `monthly_totals[].partial`, `pattern.average_monthly_debit_paise`, and the error codes `invalid_request` (400) and `internal_error` (500).
+
+- **To WS1 (dictionary additions, `data/categories/v1/categories.json`).** These are generic words, not statement codes, so they belong in the shared dictionary. Proposed:
+  - health: hospital, clinic, pharmacy, medical, doctor, diagnostic
+  - bills: broadband, wifi, water, gas, insurance, dth
+  - emis: emi, loan. The parser already treats these as narration codes; adding them helps text entry too.
+  - fun: movie, cinema
+  - food: grocery, groceries, kirana, vegetables
+  - family: (none yet; transfers to relatives can't be told apart by keyword)
