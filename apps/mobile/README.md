@@ -1,56 +1,86 @@
-# Welcome to your Expo app 👋
+# PaisaRoll app (Android + iOS)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo SDK 58 · React Native 0.88 · Expo Router native tabs. Conventions are in [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md).
 
-## Get started
+## Run it
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+The app embeds fonts and native modules, so it runs in a **development build**, not Expo Go.
 
 ```bash
-npm run reset-project
+pnpm install                                # from the repo root
+cd apps/mobile
+npx expo run:android                        # Android emulator or device (JDK 17, Android SDK)
+npx expo run:ios                            # iOS simulator (Xcode)
+pnpm lint && pnpm typecheck && pnpm test    # eslint . · tsc --noEmit · jest
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`android/` and `ios/` are generated (Continuous Native Generation) and git-ignored. Change native behaviour in `app.json` or a config plugin, never by hand.
 
-### Other setup steps
+## Layout
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Path | What lives there | Owner |
+|---|---|---|
+| `src/app/_layout.tsx` | Root stack, theme providers, status bar | WS3 |
+| `src/app/(tabs)/` | Home (`index`), Spends, Goals, You on the system tab bar | WS3 shell; screens WS7/WS8 |
+| `src/app/(flows)/` | Full-screen flows with no tab bar: `quiz`, `reveal`, `monthly-read`, `check-in` | WS3 stubs; WS7 |
+| `src/core/` | App plumbing: i18n, shell strings, navigation theme, placeholders | WS3 |
+| `src/features/<feature>/` | Feature code and strings | WS7 / WS8 |
+| `@paisaroll/ui` | Text, AmountText, Button, Card, Screen, ChipGroup, EmptyState, Skeleton, `haptic()`, `useReduceMotion()`, `ThemeProvider`/`useTheme()` | WS3 |
+| `@paisaroll/design-tokens` | Every colour, type style, spacing, radius, elevation and motion value | Orchestrator (v0 by WS3) |
 
-## Learn more
+A flow with several steps can become a folder (for example `(flows)/quiz/_layout.tsx` with a stack inside).
 
-To learn more about developing your project with Expo, look at the following resources:
+## Theme and colour
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- `ThemeProvider` (from `@paisaroll/ui`, mounted in the root layout) follows the phone's light/dark setting and updates live. Read it with `useTheme()`: `const { colors, scheme } = useTheme()`.
+- Use colour **names** (`colors.ink`, `colors['surface.cool']`), never literals. ESLint rejects hex, `rgb()`/`hsl()` and named colours in the app and in `packages/ui`. Each name resolves per theme (brand-and-tokens.md §3.4).
+- Text on `surface.blue` or `surface.lavender` is `ink` (or `text.2`). Only the foreground/background pairs declared in `packages/design-tokens/src/pairs.ts` are contrast-tested; to use a new pair, add it there (orchestrator review).
+- Amounts always go through `<AmountText paise={…} />`: the engine's formatter, tabular figures, read aloud in words.
 
-## Join the community
+## Strings
 
-Join our community of developers creating universal apps.
+Every user-facing string lives in a string table. English (with the Hinglish voice) ships in V1; Hindi is added later as a second table with the same keys.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Each feature owns one namespace, in its own folder:
+
+```
+src/features/spends/strings/
+  en.ts        export const spendsEn = { empty: { title: 'No spends yet' } } as const;
+  index.ts     registers the namespace and types its keys (below)
+```
+
+```ts
+// src/features/spends/strings/index.ts
+import { registerStrings } from '@/core/i18n';
+import { spendsEn } from './en';
+
+export const SPENDS = 'spends';
+registerStrings(SPENDS, { en: spendsEn }); // later: { en: spendsEn, hi: spendsHi }
+
+declare module 'i18next' {
+  interface ResourceNamespaceMap {
+    spends: typeof spendsEn;
+  }
+}
+```
+
+```tsx
+// in a screen
+import { useTranslation } from 'react-i18next';
+import { SPENDS } from '@/features/spends/strings';
+
+const { t } = useTranslation(SPENDS);
+t('empty.title'); // keys are type-checked
+```
+
+Rules:
+- Namespace = feature folder name. Keys are nested by screen or component, in camelCase.
+- Interpolate with `{{name}}`. Never build sentences by joining strings, and never put an amount in a string: render it with `AmountText`.
+- A Hindi table is typed `Translation<typeof spendsEn>`, so a missing key fails `tsc`.
+- Copy follows `docs/product/copy-style.md`. Shell placeholder copy is in `src/core/strings/en.ts`.
+
+## Haptics and motion
+
+- Call `haptic('selection' | 'spendSaved' | 'error' | 'celebrate')` from `@paisaroll/ui`; never import `expo-haptics` directly. It respects the in-app haptics setting (`setHapticsEnabled`, a stub until preferences are stored).
+- Check `useReduceMotion()` before animating; it updates live. Under Reduce Motion, swap movement for a fade or nothing.
+- Durations and easings come from `@paisaroll/design-tokens` (`durations`, `easings`). Never linear.
