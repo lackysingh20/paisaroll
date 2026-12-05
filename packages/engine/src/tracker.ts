@@ -93,9 +93,7 @@ export function currentBalance(x: BalanceInput): BalanceResult {
   let total = balance.amount + credited.length * salary;
   for (const e of entries) if (since(e)) total += e.kind === 'income' ? e.amount : -e.amount;
 
-  const stale =
-    daysBetween(balance.setOn, today) >= BALANCE_STALE_DAYS &&
-    !entries.some(since);
+  const stale = daysBetween(balance.setOn, today) >= BALANCE_STALE_DAYS && !entries.some(since);
   return { balance: paise(total), credited, skipped, outdated: skipped.length > 0 || stale };
 }
 
