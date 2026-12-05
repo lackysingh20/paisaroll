@@ -1,0 +1,77 @@
+# Conflict log
+
+Places where the business documents disagree, and how each disagreement is resolved.
+
+## How conflicts are resolved
+
+1. **The owner's direct decisions win.** These are C1–C9 and D1–D20 in master plan §2.
+2. **Otherwise, the newest source wins (C2):**
+
+   | Rank | Source | Date |
+   |---|---|---|
+   | 1 | PaisaRoll docs | 3 Dec |
+   | 2 | paisaroll.com | live |
+   | 3 | Shugyo site v6.5 | 30 Nov |
+   | 4 | Shugyo BRD / Journeys | 29 Nov |
+
+3. Every resolution that changes a business rule needs **business sign-off** before launch. That is a BRD release gate.
+
+## Sources
+
+| Short name | File |
+|---|---|
+| PR-BRD | `source/PaisaRoll_V1_BRD.docx` |
+| PR-ID | `source/PaisaRoll_V1_Financial_Identity.md` |
+| PR-Bridge | `source/PaisaRoll_Bridge_Story_Logic.docx` |
+| PR-XLSX | `source/PaisaRoll_V1_Master_and_Tests.xlsx` |
+| SH-BRD | `source/Shugyo-BRD.pdf` |
+| SH-J | `source/Shugyo-App-Journeys.pdf` |
+| SH-6.5 | `source/Shugyo-Website-v6.5.html` |
+| Site | paisaroll.com (live) |
+
+## Status values
+
+| Status | Meaning |
+|---|---|
+| **Decided** | The owner decided it |
+| **Rule** | Settled by the newest-wins rule (C2) |
+| **Sign-off** | Applied, but the business must confirm it before launch |
+| **Open** | Not yet settled; see `open-questions.md` |
+
+## Log
+
+| # | Topic | Conflict | Resolution | Basis | Status |
+|---|---|---|---|---|---|
+| 1 | Brand | SH-* say "Shugyo"; PR-* and Site say "PaisaRoll" | PaisaRoll everywhere. Both spec sets still apply where they don't conflict | C1 | Decided |
+| 2 | Palette | Shugyo site colours vs `color.jpeg` / Site | JPG core palette (#FBFBFB, #E8F9FF, #C4D9FF, #C5BAFF), extended the way Site extends it | C7 | Decided |
+| 3 | Salary split | SH-BRD §12 splits salary into 3 buckets (50·30·20) | PaisaRoll plan lines from PR-BRD: Essentials · Emergency · Lifestyle · Monthly Roll · Investing | C2 | Rule |
+| 4 | Budget left | SH-BRD: "budget left = 80% of salary − spent" | Plan vs actual for each PaisaRoll bucket | Master plan §2.3 | Sign-off |
+| 5 | Coin rule for wants | SH-BRD §13: coins if wants stay within 30% at cycle end | Coins if lifestyle stays within plan at cycle end, without using the Monthly Roll | Master plan §2.3 | Sign-off |
+| 6 | Money-type and insight thresholds | SH-BRD §12 thresholds assume 50·30·20 | Recomputed on PaisaRoll buckets and kept in config | Master plan §2.3 | Sign-off |
+| 7 | Payments | SH-BRD §11.1: Pay → Razorpay | Store billing (App Store / Play) through RevenueCat. Store policy requires it for digital subscriptions | C5 | Decided |
+| 8 | Auto-renew | SH-BRD: no auto-renew; SH-6.5: Play billing with auto-renew | Plus auto-renews through the stores | C2 | Rule |
+| 9 | Plus at launch | SH-BRD: paid Plus tier (₹99/month, ₹599/year) gates features | Built, but behind a remote flag that is off. Free at launch | C5 | Decided |
+| 10 | Plus-only features | SH-BRD §11.3–11.5 and SH-6.5 gate statement upload, voice/text add (SH-6.5: 5 a day free), 5 goals, bill reminders and analytics behind Plus | All free while Plus is off. Statement upload and unlimited voice are free; SH-BRD's "HTTP 403 without Plus" is not built | Master plan §2.3 | Sign-off |
+| 11 | Loans, credit score, cards | SH-BRD includes a loan journey, bureau score and card offers in V1 | Phase 2. V1 builds only hooks: data model, consent types, flags, adapter interfaces | C6 | Decided |
+| 12 | Memberships | ₹10 / ₹49 memberships in the earlier site material | Phase 2 | C6 | Decided |
+| 13 | Launch order | Shugyo material sets its own iOS timeline | Build both. Android store launch first; iOS follows Apple org-account approval | D9 | Decided |
+| 14 | Streak breaks | SH-BRD: strict daily streak, no recovery | Strict streak plus a freeze bought with coins: 50 coins, hold at most 2, auto-applied, no repair, never sold for money | D6 | Decided |
+| 15 | Referral fraud check | SH-BRD: the friend's PAN must be new | V1 collects no PAN. Instead: new phone and new device, the device passes Play Integrity / App Attest, and the friend completes tracker setup. 100 coins, at most 5 a month | Master plan §2.3 | Sign-off |
+| 16 | Identity names | SH-BRD names differ from PR-ID | PR-ID names: The Rookie → The Grinder → The Strategist → The Money Master → The High Roller | C2 | Rule |
+| 17 | "The High Roller" | Name may read as gambling slang | Keep it and test it with 5 users at gate G2. Names live in config | D11 | Decided |
+| 18 | Support | SH-BRD: in-app chat | WhatsApp Business chat, phone call (9am–9pm) and in-app FAQ | D12 | Decided |
+| 19 | Calculators | SH-6.5 ships 20 calculators | V1 app has the EMI calculator only. Its loan button stays hidden until Phase 2 | Master plan §3 H | Decided |
+| 20 | Wrap themes | SH-BRD names Classic, Sunset, Royal Night in Shugyo colours | Re-coloured to the PaisaRoll palette. Final names pending | Master plan §2.4 | Open (Q4) |
+| 21 | Quiz amount inputs | Site quiz uses sliders; exact rupee amounts need a typed path (research, master plan §5.2) | Slider plus an editable amount box with numeric keypad; "Not sure" on every question | D1 | Decided |
+| 22 | Progress visual | Site uses a ladder; PR-Bridge uses a 20-plank bridge | Ladder on the quiz result, bridge on Home | D3 | Decided |
+| 23 | Spend categories | SH-BRD §11.3 has a short dictionary (Food, Travel, Shopping, Rent, Bills, Other) | Ten everyday categories (Food, Travel, Shopping, Bills, Rent, Family, EMIs, Health, Fun, Other), rolled up into plan buckets; users can remap | D4 | Decided |
+| 24 | What the Monthly Roll pays for | PR-BRD defines the Roll; SH-BRD has no equivalent | Lifestyle overspend draws down the Roll. Essentials overspend is shown separately. Spend beyond the Roll is recorded as excess. The Roll never goes negative | D5 | Decided |
+| 25 | Statement "suggested budgets" | SH-BRD §11.6: 6-month category averages become budgets. SH-BRD §12: no user-set category budgets | The parser returns the averages as a pattern. How the app uses them alongside the plan is pending | — | Open (Q6) |
+| 26 | Session length | JWT 30 minutes in SH-BRD vs longer-session norms | Keep 30-minute access tokens, plus a rotating 30-day refresh token with reuse detection | SH-BRD | Decided |
+| 27 | Minimum age | Workbook bands start at 18; Shugyo is silent | Under-18s are blocked (DPDP needs verifiable parental consent). Over-60 is allowed, with benchmarks flagged "unsupported reference" (PR-BRD) | Master plan §2.3 | Sign-off |
+| 28 | Quiz skip | Site quiz is required before results | The quiz is skippable. Home then shows a no-quiz bridge state and a "Find your money level" card | D2 | Decided |
+| 29 | Early-access sign-ups | Site collects early-access sign-ups; import not specified | Invite them to the Android closed beta; they retake the quiz in the app. No web-quiz import in V1 | D16 | Decided |
+
+## Adding a conflict
+
+Add a row with the next number. Name the exact sections in conflict, the resolution and its basis. Put anything not yet decided in `open-questions.md` too.
