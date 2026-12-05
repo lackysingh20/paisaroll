@@ -7,8 +7,17 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       reporter: ['text', 'json-summary', 'html'],
-      // Brief: 100% branch coverage on allocation, score and identity (added as those modules land).
-      thresholds: {},
+      // WS-1 brief: 100% branch coverage on allocation, score and identity.
+      thresholds: {
+        'src/allocation.ts': { branches: 100, statements: 100, functions: 100, lines: 100 },
+        'src/assessment/score.ts': { branches: 100, statements: 100, functions: 100, lines: 100 },
+        'src/assessment/identity.ts': {
+          branches: 100,
+          statements: 100,
+          functions: 100,
+          lines: 100,
+        },
+      },
     },
   },
 });
