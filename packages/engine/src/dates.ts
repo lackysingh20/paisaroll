@@ -49,3 +49,8 @@ export function clampedDate(year: number, month: number, day: number): LocalDate
   const m = ((((month - 1) % 12) + 12) % 12) + 1;
   return toIso(Date.UTC(y, m - 1, Math.min(day, daysInMonth(y, m))));
 }
+
+/** The same day n months later, clamped to the month's last day (29 Feb + 12 months → 28 Feb). */
+export function addMonths(d: LocalDate, n: number): LocalDate {
+  return clampedDate(+d.slice(0, 4), +d.slice(5, 7) + n, +d.slice(8, 10));
+}
