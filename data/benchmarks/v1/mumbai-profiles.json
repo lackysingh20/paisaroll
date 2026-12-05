@@ -1,0 +1,659 @@
+{
+  "benchmark_version": "v1",
+  "source": {
+    "file": "docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx",
+    "sha256": "07d6e20a1bb962da23d6f19b45e2c44197a616f9079e756454439bfd945dbac0",
+    "sheet": "Mumbai profiles"
+  },
+  "generated_by": "scripts/xlsx-export/export.py",
+  "profiles": [
+    {
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "salary_inr": 25000,
+      "shares": {
+        "home_bills": 0.3,
+        "daily_needs": 0.15,
+        "family": 0.05,
+        "emis": 0,
+        "health": 0.05,
+        "term": 0
+      },
+      "workbook_computed": {
+        "essentials": 0.55,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.15,
+        "investment_after": 0.25,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "salary_inr": 33000,
+      "shares": {
+        "home_bills": 0.28,
+        "daily_needs": 0.12,
+        "family": 0.05,
+        "emis": 0,
+        "health": 0.05,
+        "term": 0
+      },
+      "workbook_computed": {
+        "essentials": 0.5,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.2,
+        "investment_after": 0.3,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "salary_inr": 42000,
+      "shares": {
+        "home_bills": 0.25,
+        "daily_needs": 0.1,
+        "family": 0.05,
+        "emis": 0,
+        "health": 0.04,
+        "term": 0
+      },
+      "workbook_computed": {
+        "essentials": 0.44,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.26,
+        "investment_after": 0.36,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "salary_inr": 30000,
+      "shares": {
+        "home_bills": 0.3,
+        "daily_needs": 0.12,
+        "family": 0.05,
+        "emis": 0.03,
+        "health": 0.05,
+        "term": 0
+      },
+      "workbook_computed": {
+        "essentials": 0.55,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.15,
+        "investment_after": 0.25,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "salary_inr": 42000,
+      "shares": {
+        "home_bills": 0.27,
+        "daily_needs": 0.1,
+        "family": 0.05,
+        "emis": 0.03,
+        "health": 0.05,
+        "term": 0
+      },
+      "workbook_computed": {
+        "essentials": 0.5,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.2,
+        "investment_after": 0.3,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "salary_inr": 55000,
+      "shares": {
+        "home_bills": 0.23,
+        "daily_needs": 0.08,
+        "family": 0.05,
+        "emis": 0.03,
+        "health": 0.04,
+        "term": 0
+      },
+      "workbook_computed": {
+        "essentials": 0.43,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.27,
+        "investment_after": 0.37,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "salary_inr": 45000,
+      "shares": {
+        "home_bills": 0.3,
+        "daily_needs": 0.12,
+        "family": 0.05,
+        "emis": 0.1,
+        "health": 0.05,
+        "term": 0.01
+      },
+      "workbook_computed": {
+        "essentials": 0.63,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.07,
+        "investment_after": 0.17,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "salary_inr": 60000,
+      "shares": {
+        "home_bills": 0.25,
+        "daily_needs": 0.1,
+        "family": 0.05,
+        "emis": 0.1,
+        "health": 0.04,
+        "term": 0.01
+      },
+      "workbook_computed": {
+        "essentials": 0.55,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.15,
+        "investment_after": 0.25,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "salary_inr": 80000,
+      "shares": {
+        "home_bills": 0.2,
+        "daily_needs": 0.08,
+        "family": 0.05,
+        "emis": 0.1,
+        "health": 0.03,
+        "term": 0.01
+      },
+      "workbook_computed": {
+        "essentials": 0.47,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.23,
+        "investment_after": 0.33,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "salary_inr": 60000,
+      "shares": {
+        "home_bills": 0.2,
+        "daily_needs": 0.1,
+        "family": 0.08,
+        "emis": 0.2,
+        "health": 0.04,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.64,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.06,
+        "investment_after": 0.16,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "salary_inr": 85000,
+      "shares": {
+        "home_bills": 0.15,
+        "daily_needs": 0.1,
+        "family": 0.08,
+        "emis": 0.18,
+        "health": 0.03,
+        "term": 0.01
+      },
+      "workbook_computed": {
+        "essentials": 0.55,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.15,
+        "investment_after": 0.25,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "salary_inr": 115000,
+      "shares": {
+        "home_bills": 0.12,
+        "daily_needs": 0.08,
+        "family": 0.07,
+        "emis": 0.15,
+        "health": 0.03,
+        "term": 0.01
+      },
+      "workbook_computed": {
+        "essentials": 0.46,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.24,
+        "investment_after": 0.34,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "salary_inr": 85000,
+      "shares": {
+        "home_bills": 0.12,
+        "daily_needs": 0.1,
+        "family": 0.1,
+        "emis": 0.25,
+        "health": 0.04,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.63,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.07,
+        "investment_after": 0.17,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "salary_inr": 125000,
+      "shares": {
+        "home_bills": 0.1,
+        "daily_needs": 0.08,
+        "family": 0.1,
+        "emis": 0.22,
+        "health": 0.03,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.55,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.15,
+        "investment_after": 0.25,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "salary_inr": 175000,
+      "shares": {
+        "home_bills": 0.08,
+        "daily_needs": 0.07,
+        "family": 0.08,
+        "emis": 0.2,
+        "health": 0.03,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.48,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.22,
+        "investment_after": 0.32,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "salary_inr": 110000,
+      "shares": {
+        "home_bills": 0.1,
+        "daily_needs": 0.1,
+        "family": 0.12,
+        "emis": 0.25,
+        "health": 0.04,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.63,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.07,
+        "investment_after": 0.17,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "salary_inr": 160000,
+      "shares": {
+        "home_bills": 0.08,
+        "daily_needs": 0.08,
+        "family": 0.12,
+        "emis": 0.22,
+        "health": 0.03,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.55,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.15,
+        "investment_after": 0.25,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "salary_inr": 225000,
+      "shares": {
+        "home_bills": 0.07,
+        "daily_needs": 0.07,
+        "family": 0.1,
+        "emis": 0.18,
+        "health": 0.03,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.47,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.23,
+        "investment_after": 0.33,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "salary_inr": 140000,
+      "shares": {
+        "home_bills": 0.1,
+        "daily_needs": 0.08,
+        "family": 0.12,
+        "emis": 0.2,
+        "health": 0.05,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.57,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.13,
+        "investment_after": 0.23,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "salary_inr": 200000,
+      "shares": {
+        "home_bills": 0.08,
+        "daily_needs": 0.07,
+        "family": 0.1,
+        "emis": 0.17,
+        "health": 0.04,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.48,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.22,
+        "investment_after": 0.32,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "salary_inr": 275000,
+      "shares": {
+        "home_bills": 0.07,
+        "daily_needs": 0.06,
+        "family": 0.08,
+        "emis": 0.15,
+        "health": 0.03,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.41,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.29,
+        "investment_after": 0.39,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "salary_inr": 160000,
+      "shares": {
+        "home_bills": 0.1,
+        "daily_needs": 0.08,
+        "family": 0.1,
+        "emis": 0.15,
+        "health": 0.05,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.5,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.2,
+        "investment_after": 0.3,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "salary_inr": 225000,
+      "shares": {
+        "home_bills": 0.08,
+        "daily_needs": 0.07,
+        "family": 0.09,
+        "emis": 0.15,
+        "health": 0.04,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.45,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.25,
+        "investment_after": 0.35,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "salary_inr": 325000,
+      "shares": {
+        "home_bills": 0.07,
+        "daily_needs": 0.06,
+        "family": 0.07,
+        "emis": 0.12,
+        "health": 0.03,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.37,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.33,
+        "investment_after": 0.43,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "salary_inr": 175000,
+      "shares": {
+        "home_bills": 0.1,
+        "daily_needs": 0.08,
+        "family": 0.08,
+        "emis": 0.1,
+        "health": 0.06,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.44,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.26,
+        "investment_after": 0.36,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "salary_inr": 250000,
+      "shares": {
+        "home_bills": 0.08,
+        "daily_needs": 0.07,
+        "family": 0.07,
+        "emis": 0.1,
+        "health": 0.05,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.39,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.31,
+        "investment_after": 0.41,
+        "total_before": 1,
+        "total_after": 1
+      }
+    },
+    {
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "salary_inr": 350000,
+      "shares": {
+        "home_bills": 0.07,
+        "daily_needs": 0.06,
+        "family": 0.06,
+        "emis": 0.08,
+        "health": 0.04,
+        "term": 0.02
+      },
+      "workbook_computed": {
+        "essentials": 0.33,
+        "emergency": 0.15,
+        "lifestyle": 0.1,
+        "roll": 0.05,
+        "investment_before": 0.37,
+        "investment_after": 0.47,
+        "total_before": 1,
+        "total_after": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,491 @@
+{
+  "benchmark_version": "v1",
+  "source": {
+    "file": "docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx",
+    "sha256": "07d6e20a1bb962da23d6f19b45e2c44197a616f9079e756454439bfd945dbac0",
+    "sheet": "Scenario tests"
+  },
+  "generated_by": "scripts/xlsx-export/export.py",
+  "scenarios": [
+    {
+      "scenario": "Baseline",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 0,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 9000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 3000,
+        "investment_inr": 12000,
+        "roll_closing_inr": 3000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 9000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 3000,
+        "investment_inr": 12000,
+        "roll_closing_inr": 3000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Emergency complete",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 18000,
+        "roll_closing_inr": 6000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 18000,
+        "roll_closing_inr": 6000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Roll near cap",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 58000,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 2000,
+        "investment_inr": 22000,
+        "roll_closing_inr": 60000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 2000,
+        "investment_inr": 22000,
+        "roll_closing_inr": 60000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Roll full",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 60000,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 24000,
+        "roll_closing_inr": 60000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 24000,
+        "roll_closing_inr": 60000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Roll spent at cap",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 60000,
+        "roll_spend_inr": 15000
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 24000,
+        "roll_closing_inr": 45000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 24000,
+        "roll_closing_inr": 45000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Next cycle",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 45000,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 18000,
+        "roll_closing_inr": 51000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 18000,
+        "roll_closing_inr": 51000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Salary increase",
+      "inputs": {
+        "salary_inr": 80000,
+        "mandatory_inr": 15000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 45000,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 12000,
+        "lifestyle_inr": 8000,
+        "roll_contribution_inr": 4000,
+        "investment_inr": 41000,
+        "roll_closing_inr": 49000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 480000,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 12000,
+        "lifestyle_inr": 8000,
+        "roll_contribution_inr": 4000,
+        "investment_inr": 41000,
+        "roll_closing_inr": 49000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Salary decrease over cap",
+      "inputs": {
+        "salary_inr": 50000,
+        "mandatory_inr": 20000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 60000,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 5000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 25000,
+        "roll_closing_inr": 60000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 300000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 5000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 25000,
+        "roll_closing_inr": 60000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Emergency near target",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 358000,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 2000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 3000,
+        "investment_inr": 19000,
+        "roll_closing_inr": 3000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 2000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 3000,
+        "investment_inr": 19000,
+        "roll_closing_inr": 3000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Rent replaced by EMI",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 0,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 9000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 3000,
+        "investment_inr": 12000,
+        "roll_closing_inr": 3000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 9000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 3000,
+        "investment_inr": 12000,
+        "roll_closing_inr": 3000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Loan paid off",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 15000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 33000,
+        "roll_closing_inr": 6000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 33000,
+        "roll_closing_inr": 6000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Mandatory deficit",
+      "inputs": {
+        "salary_inr": 30000,
+        "mandatory_inr": 35000,
+        "emergency_opening_inr": 0,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 0,
+        "roll_contribution_inr": 0,
+        "investment_inr": 0,
+        "roll_closing_inr": 0
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 180000,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 0,
+        "roll_contribution_inr": 0,
+        "investment_inr": 0,
+        "roll_closing_inr": 0,
+        "deficit_inr": 5000,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Tight cash flow",
+      "inputs": {
+        "salary_inr": 30000,
+        "mandatory_inr": 28000,
+        "emergency_opening_inr": 0,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 2000,
+        "lifestyle_inr": 0,
+        "roll_contribution_inr": 0,
+        "investment_inr": 0,
+        "roll_closing_inr": 0
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 180000,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 2000,
+        "lifestyle_inr": 0,
+        "roll_contribution_inr": 0,
+        "investment_inr": 0,
+        "roll_closing_inr": 0,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Zero income",
+      "inputs": {
+        "salary_inr": 0,
+        "mandatory_inr": 10000,
+        "emergency_opening_inr": 0,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 0,
+        "roll_contribution_inr": 0,
+        "investment_inr": 0,
+        "roll_closing_inr": 0
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 0,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 0,
+        "roll_contribution_inr": 0,
+        "investment_inr": 0,
+        "roll_closing_inr": 0,
+        "deficit_inr": 10000,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Roll overspend",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 360000,
+        "roll_opening_inr": 0,
+        "roll_spend_inr": 8000
+      },
+      "expected": {
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 18000,
+        "roll_closing_inr": 0
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": true,
+        "emergency_contribution_inr": 0,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 6000,
+        "investment_inr": 18000,
+        "roll_closing_inr": 0,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 2000,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    },
+    {
+      "scenario": "Full roll before EF",
+      "inputs": {
+        "salary_inr": 60000,
+        "mandatory_inr": 30000,
+        "emergency_opening_inr": 0,
+        "roll_opening_inr": 60000,
+        "roll_spend_inr": 0
+      },
+      "expected": {
+        "emergency_contribution_inr": 9000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 15000,
+        "roll_closing_inr": 60000
+      },
+      "workbook_computed": {
+        "emergency_target_inr": 360000,
+        "emergency_complete": false,
+        "emergency_contribution_inr": 9000,
+        "lifestyle_inr": 6000,
+        "roll_contribution_inr": 0,
+        "investment_inr": 15000,
+        "roll_closing_inr": 60000,
+        "deficit_inr": 0,
+        "unfunded_roll_spend_inr": 0,
+        "allocation_check_inr": 0,
+        "test_result": "PASS"
+      }
+    }
+  ]
+}

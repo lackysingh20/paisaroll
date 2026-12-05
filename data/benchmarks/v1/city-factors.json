@@ -1,0 +1,86 @@
+{
+  "benchmark_version": "v1",
+  "source": {
+    "file": "docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx",
+    "sha256": "07d6e20a1bb962da23d6f19b45e2c44197a616f9079e756454439bfd945dbac0",
+    "sheet": "City factors"
+  },
+  "generated_by": "scripts/xlsx-export/export.py",
+  "cities": [
+    {
+      "city": "Mumbai",
+      "salary_factor": 1,
+      "status": "Approved base"
+    },
+    {
+      "city": "Bengaluru",
+      "salary_factor": 0.9,
+      "status": "Provisional"
+    },
+    {
+      "city": "Pune",
+      "salary_factor": 0.85,
+      "status": "Provisional"
+    },
+    {
+      "city": "Delhi",
+      "salary_factor": 0.85,
+      "status": "Provisional"
+    },
+    {
+      "city": "Hyderabad",
+      "salary_factor": 0.8,
+      "status": "Provisional"
+    },
+    {
+      "city": "Chennai",
+      "salary_factor": 0.75,
+      "status": "Provisional"
+    },
+    {
+      "city": "Kolkata",
+      "salary_factor": 0.7,
+      "status": "Provisional"
+    },
+    {
+      "city": "Jaipur",
+      "salary_factor": 0.7,
+      "status": "Provisional"
+    },
+    {
+      "city": "Nagpur",
+      "salary_factor": 0.7,
+      "status": "Provisional"
+    },
+    {
+      "city": "Surat",
+      "salary_factor": 0.7,
+      "status": "Provisional"
+    },
+    {
+      "city": "Indore",
+      "salary_factor": 0.65,
+      "status": "Provisional"
+    },
+    {
+      "city": "Lucknow",
+      "salary_factor": 0.65,
+      "status": "Provisional"
+    },
+    {
+      "city": "Ajmer",
+      "salary_factor": 0.55,
+      "status": "Provisional"
+    },
+    {
+      "city": "Satara",
+      "salary_factor": 0.55,
+      "status": "Provisional"
+    },
+    {
+      "city": "Rewa",
+      "salary_factor": 0.5,
+      "status": "Provisional"
+    }
+  ]
+}
