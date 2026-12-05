@@ -26,6 +26,12 @@ describe('cycle (SH §10.7)', () => {
     });
   });
 
+  it('rejects a salary day outside 1–31', () => {
+    expect(() => cycleOf(d('2026-12-01'), 0)).toThrow(RangeError);
+    expect(() => cycleOf(d('2026-12-01'), 32)).toThrow(RangeError);
+    expect(() => cycleOf(d('2026-12-01'), 1.5)).toThrow(RangeError);
+  });
+
   it('salary day 29–31 falls on the last day of a short month', () => {
     expect(cycleOf(d('2027-02-10'), 31)).toEqual({
       start: '2027-01-31',

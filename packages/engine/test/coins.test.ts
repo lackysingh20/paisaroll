@@ -164,10 +164,48 @@ describe('ledger: balance, FIFO and 12-month expiry (SH §13.1, §13.7)', () => 
     });
   });
 
+  it('a spend recorded before the expiry job ran skips the expired lot', () => {
+    const l: CoinLedger = [
+      earnOn('a', '2025-12-01', 100),
+      earnOn('b', '2026-11-01', 100),
+      { id: 's', type: 'spend', reason: 'wrap_theme', amount: -50, on: d('2026-12-05') },
+    ];
+    expect(coinLots(l).map((x) => x.remaining)).toEqual([100, 50]);
+    expect(expireDue(l, d('2026-12-06'), (lot) => `x-${lot}`).map((e) => e.amount)).toEqual([-100]);
+  });
+
   it('warns about coins expiring in the next 30 days', () => {
     const l: CoinLedger = [earnOn('a', '2026-01-10', 60), earnOn('b', '2026-06-10', 100)];
     expect(expiringWithin(l, d('2026-12-15'), 30)).toEqual({ coins: 60, on: '2027-01-10' });
     expect(expiringWithin(l, d('2026-12-01'), 30)).toEqual({ coins: 0, on: null });
+  });
+
+  it('the warning names the earliest date and only the coins due then', () => {
+    const l: CoinLedger = [
+      earnOn('a', '2026-01-20', 40),
+      earnOn('b', '2026-01-12', 60),
+      earnOn('c', '2026-01-12', 5),
+    ];
+    expect(expiringWithin(l, d('2026-12-20'), 30)).toEqual({ coins: 65, on: '2027-01-12' });
+  });
+
+  it('rejects a non-positive spend and a reversal of an unknown reward', () => {
+    expect(() =>
+      spend([], { amount: 0, on: d('2026-12-01'), id: 's', reason: 'wrap_theme' }),
+    ).toThrow(RangeError);
+    expect(() => reverse([], { earnId: 'nope', on: d('2026-12-01'), id: 'r' })).toThrow();
+  });
+
+  it('later earnings pay off a reversal debt first', () => {
+    let l: CoinLedger = [earnOn('g', '2026-06-10', 250)];
+    l = [...l, { id: 's', type: 'spend', reason: 'wrap_theme', amount: -200, on: d('2026-06-11') }];
+    l = [
+      ...l,
+      reverse(l, { earnId: 'g', on: d('2026-06-20'), id: 'r' }),
+      earnOn('n', '2026-07-01', 300),
+    ];
+    expect(coinBalance(l)).toBe(100);
+    expect(coinLots(l).find((x) => x.id === 'n')!.remaining).toBe(100);
   });
 
   it('a reversal takes back the whole reward, from its own lot first', () => {
