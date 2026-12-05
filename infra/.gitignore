@@ -1,0 +1,2 @@
+# Provider lock files are committed for root modules (bootstrap, envs) only.
+terraform/modules/**/.terraform.lock.hcl

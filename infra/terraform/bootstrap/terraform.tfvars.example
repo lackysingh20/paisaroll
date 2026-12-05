@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (gitignored) and fill in. Never commit real values.
+billing_account = "000000-000000-000000"
+
+# Set once PaisaRoll has a Google Workspace / Cloud Identity organisation.
+# org_id = "123456789012"
+
+# PROPOSED IDs; change if taken.
+# project_ids = { ops = "paisaroll-ops", staging = "paisaroll-staging", prod = "paisaroll-prod" }
+# state_bucket = "paisaroll-ops-tfstate"
+
+# After the repo is on GitHub: gh api repos/lackysingh20/paisaroll --jq .id
+# github_repository_id = "000000000"
