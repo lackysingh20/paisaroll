@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Static checks for infra/terraform, run from pinned Docker images so local
-# runs and CI use identical tool versions (ADR 0400). Applies nothing.
-#   infra/scripts/check.sh            # fmt, validate, tflint, checkov
-#   infra/scripts/check.sh fmt|validate|tflint|checkov
+# Static checks for infra/terraform and .github/workflows, run from pinned Docker
+# images so local runs and CI use identical tool versions (ADR 0400). Applies nothing.
+#   infra/scripts/check.sh            # fmt, validate, tflint, checkov, actionlint
+#   infra/scripts/check.sh fmt|validate|tflint|checkov|actionlint
 set -euo pipefail
 
-TERRAFORM_IMAGE="hashicorp/terraform:1.17.3"
-TFLINT_IMAGE="ghcr.io/terraform-linters/tflint:v0.66.0"
-CHECKOV_IMAGE="bridgecrew/checkov:3.4.14"
+# shellcheck source=infra/scripts/images.sh
+source "$(dirname "$0")/images.sh"
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 TF_DIR="infra/terraform"
@@ -51,11 +50,18 @@ check_checkov() {
     -d /tf --framework terraform --quiet --compact --skip-path '\.terraform'
 }
 
+check_actionlint() {
+  echo "== actionlint (with shellcheck)"
+  docker run --rm --user "$(id -u):$(id -g)" -v "$REPO:/repo" -w /repo "$ACTIONLINT_IMAGE" -no-color
+  echo "actionlint: clean"
+}
+
 case "${1:-all}" in
   fmt) check_fmt ;;
   validate) check_validate ;;
   tflint) check_tflint ;;
   checkov) check_checkov ;;
-  all) check_fmt; check_validate; check_tflint; check_checkov ;;
-  *) echo "usage: $0 [fmt|validate|tflint|checkov|all]" >&2; exit 2 ;;
+  actionlint) check_actionlint ;;
+  all) check_fmt; check_validate; check_tflint; check_checkov; check_actionlint ;;
+  *) echo "usage: $0 [fmt|validate|tflint|checkov|actionlint|all]" >&2; exit 2 ;;
 esac

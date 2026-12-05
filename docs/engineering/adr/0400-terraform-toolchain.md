@@ -13,7 +13,7 @@
   | TFLint | `ghcr.io/terraform-linters/tflint:v0.66.0`, with `tflint-ruleset-google` 0.41.0 |
   | Checkov | `bridgecrew/checkov:3.4.14` |
 
-  All checks run through `infra/scripts/check.sh`.
+  Each image is pinned by tag and multi-arch digest in `infra/scripts/images.sh` (ADR 0401). All checks run through `infra/scripts/check.sh`.
 - **Providers:**
   - `hashicorp/google` and `google-beta` `~> 8.12.0`, and `hashicorp/random` `~> 3.9.0`.
   - Lock files are committed for root modules with linux/darwin × amd64/arm64 hashes.
@@ -32,5 +32,5 @@
 
 ## Consequences
 
-- **Upgrades.** Tool upgrades are one-line changes in `check.sh` and the workflows. Provider upgrades need `terraform providers lock` for all four platforms.
+- **Upgrades.** A tool upgrade is a one-line change in `infra/scripts/images.sh`. Provider upgrades need `terraform providers lock` for all four platforms.
 - **Docker required.** Local checks need Docker Desktop running.

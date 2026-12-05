@@ -8,7 +8,9 @@ Everything PaisaRoll runs on, as code: GCP in Mumbai (`asia-south1`) through Ter
 
 ```
 infra/
-  scripts/check.sh            fmt, validate, tflint, checkov (pinned Docker images)
+  scripts/images.sh           every pinned tool image (tag + digest), shared with the workflows
+  scripts/check.sh            fmt, validate, tflint, checkov, actionlint
+  scripts/tf.sh               Terraform for one env, in the pinned image (CI; refuses apply elsewhere)
   terraform/
     .tflint.hcl
     bootstrap/                projects, state bucket, GitHub federation, CI accounts, image registry
@@ -26,11 +28,11 @@ infra/
 
 ## Checks
 
-Docker must be running. Nothing is installed on the host; versions are pinned in the script (ADR 0400).
+Docker must be running. Nothing is installed on the host; images are pinned in `scripts/images.sh` (ADR 0400, 0401).
 
 ```bash
-infra/scripts/check.sh            # all four
-infra/scripts/check.sh validate   # or fmt | validate | tflint | checkov
+infra/scripts/check.sh            # all five
+infra/scripts/check.sh validate   # or fmt | validate | tflint | checkov | actionlint
 ```
 
 Every Checkov skip is written next to the resource as `#checkov:skip=ID:reason`.
@@ -72,18 +74,27 @@ terraform apply                                     # only with the owner's OK
 terraform init -migrate-state && rm terraform.tfstate*
 ```
 
-Then set these GitHub repository variables from the outputs. They're identifiers, not secrets:
+Then set these GitHub repository **variables** (Settings → Secrets and variables → Actions → Variables). They're identifiers, not secrets. Until `GCP_WIF_PROVIDER` exists, the workflows run their static checks only.
 
-- `GCP_WIF_PROVIDER`
-- `GCP_SA_TF_PLAN`
-- `GCP_SA_TF_APPLY_STAGING`
-- `GCP_SA_TF_APPLY_PROD`
-- `GCP_SA_DEPLOY_STAGING`
-- `GCP_SA_DEPLOY_PROD`
-- `GCP_REGISTRY`
-- `TF_VAR_billing_account`
-- `TF_VAR_notification_emails`
-- `TF_VAR_admin_allowed_members`
+| Variable | Value |
+|---|---|
+| `GCP_WIF_PROVIDER` | bootstrap output `workload_identity_provider` |
+| `GCP_SA_TF_PLAN`, `GCP_SA_TF_APPLY_STAGING`, `GCP_SA_TF_APPLY_PROD`, `GCP_SA_DEPLOY_STAGING`, `GCP_SA_DEPLOY_PROD` | bootstrap output `ci_service_accounts` |
+| `GCP_REGISTRY` | bootstrap output `registry_url` |
+| `GCP_PROJECT_OPS`, `GCP_PROJECT_STAGING`, `GCP_PROJECT_PROD` | bootstrap output `project_ids` |
+| `GCP_BILLING_ACCOUNT` | the billing account ID |
+| `ALERT_EMAILS` | HCL list, e.g. `["ops@paisaroll.com"]` |
+| `ADMIN_ALLOWED_MEMBERS` | HCL list, e.g. `["group:admin-staff@paisaroll.com"]` |
+| `IAP_OAUTH2_CLIENT_ID` | only in Gmail mode (below); its secret goes in the **secret** `IAP_OAUTH2_CLIENT_SECRET` |
+
+## CI workflows
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `infra.yml` | PRs touching `infra/**` or workflows; pushes to `main`; manual | `check.sh all` → plan for staging and prod, posted as one PR comment per env → on `main`, apply to staging. **Prod:** Actions → infra → Run workflow on `main`, env `prod`, `plan` first, then `apply`. The manual run is the approval. |
+| `security.yml` | Mondays 09:00 IST; PRs changing a lockfile; manual | OSV-Scanner on every lockfile; read-only drift plan for staging and prod (fails on any difference) |
+
+Every job has a timeout. Actions are pinned by commit SHA, and images by digest (ADR 0401).
 
 ## First environment apply
 
@@ -120,7 +131,8 @@ Not decided yet. Both modes are supported:
 ## Conventions
 
 - **Terraform sets `args`, never `command`.** The `api` image's `ENTRYPOINT` is `node`, so `admin-api`, `worker` and every job differ only by `args` (`dist/admin.js`, `dist/worker.js`, `dist/jobs.js <job>`). It also lets the first apply start Google's placeholder images. Entry-file names are PROPOSED for WS2.
-- **Health.** Every HTTP service answers `GET /healthz` on `$PORT` (8080) for startup and liveness probes.
+- **Health.** Every HTTP service answers `GET /health` on `$PORT` (8080) for startup and liveness probes, and for the uptime check. Never `/healthz`: Cloud Run reserves some paths ending in "z" (ruling, 2026-12-05).
+- **Image builds are cache-friendly.** Dependency installs use BuildKit cache mounts (`--mount=type=cache` for the uv and pnpm stores). CI reuses layers through a registry cache in Artifact Registry. Every CI job has a timeout.
 - **Ingress.**
   - `api`, `admin-api` and `admin-web` accept only load-balancer traffic.
   - `worker` (invoked by Cloud Tasks) and `statement-parser` are internal-only.
@@ -159,4 +171,4 @@ Not decided yet. Both modes are supported:
 | Queues `push-fanout`, `exports`, `statement-parse` | `envs/*/main.tf` | WS2 / WS6 |
 | Rate limits: 1,200/min per IP overall; 30/min per IP on `/auth/otp/` | `modules/lb-armor` | WS2 / owner |
 | Admin API path `/admin/*` on `admin.` | `envs/*/main.tf` | WS10 |
-| statement-parser sizing | `envs/*/env.tf` | WS5 |
+| statement-parser: concurrency 2, 2 GiB (WS5's suggestion) | `envs/*/env.tf`, `envs/*/main.tf` | WS5 |
