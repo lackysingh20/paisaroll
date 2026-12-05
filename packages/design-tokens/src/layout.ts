@@ -35,3 +35,9 @@ export const elevation = {
   level3: inkShadow(8, 24, 0.12),
 } as const;
 export type ElevationName = keyof typeof elevation;
+
+/** CSS box-shadow string for React Native's `boxShadow` style, e.g. "0px 1px 2px rgba(27, 22, 64, 0.06)". */
+export function boxShadow(name: ElevationName): string {
+  const { offsetX, offsetY, blur, color } = elevation[name];
+  return `${offsetX}px ${offsetY}px ${blur}px rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`;
+}

@@ -1,0 +1,88 @@
+import { colors } from '@paisaroll/design-tokens';
+import { screen, userEvent } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
+
+import { ChipGroup, setHapticsEnabled } from '../src';
+import { renderThemed } from './utils';
+
+const options = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+  { value: 'unsure', label: 'Not sure' },
+] as const;
+type Answer = (typeof options)[number]['value'];
+
+function Insurance({ onChange }: { onChange?: (v: Answer) => void }) {
+  const [value, setValue] = useState<Answer | null>(null);
+  return (
+    <ChipGroup
+      label="Do you have health insurance?"
+      options={options}
+      value={value}
+      onChange={(v) => {
+        setValue(v);
+        onChange?.(v);
+      }}
+    />
+  );
+}
+
+describe('ChipGroup (single-select)', () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+    setHapticsEnabled(true);
+  });
+
+  it('is a radio group labelled by its question, with nothing pre-selected', async () => {
+    await renderThemed(<Insurance />);
+    // The group is a container, not one accessibility element, so the chips stay reachable.
+    expect(screen.getByLabelText('Do you have health insurance?')).toHaveProp(
+      'accessibilityRole',
+      'radiogroup',
+    );
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+  });
+
+  it('selects one option at a time and treats "Not sure" as a full answer', async () => {
+    const onChange = jest.fn();
+    const user = userEvent.setup();
+    await renderThemed(<Insurance onChange={onChange} />);
+    await user.press(screen.getByRole('radio', { name: 'Yes' }));
+    await user.press(screen.getByRole('radio', { name: 'Not sure' }));
+    expect(onChange).toHaveBeenLastCalledWith('unsure');
+    expect(screen.getByRole('radio', { name: 'Not sure' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Yes' })).not.toBeChecked();
+  });
+
+  it('selected chip uses primary + onPrimary', async () => {
+    await renderThemed(<Insurance />);
+    await userEvent.setup().press(screen.getByRole('radio', { name: 'No' }));
+    expect(screen.getByRole('radio', { name: 'No' })).toHaveStyle({
+      backgroundColor: colors.light.primary,
+    });
+    expect(screen.getByText('No')).toHaveStyle({ color: colors.light.onPrimary });
+  });
+
+  it('plays one selection haptic per change, none when re-pressing the same chip', async () => {
+    const user = userEvent.setup();
+    await renderThemed(<Insurance />);
+    await user.press(screen.getByRole('radio', { name: 'Yes' }));
+    await user.press(screen.getByRole('radio', { name: 'Yes' }));
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays no haptic when haptics are turned off', async () => {
+    setHapticsEnabled(false);
+    await renderThemed(<Insurance />);
+    await userEvent.setup().press(screen.getByRole('radio', { name: 'Yes' }));
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+  });
+
+  it('has a 48 touch target (40 visual + hit slop)', async () => {
+    await renderThemed(<Insurance />);
+    const chip = screen.getByRole('radio', { name: 'Yes' });
+    expect(chip).toHaveStyle({ minHeight: 40 });
+    expect(chip).toHaveProp('hitSlop', { top: 4, bottom: 4 });
+  });
+});

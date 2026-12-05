@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  boxShadow,
   darkPalette,
   durations,
   easings,
@@ -129,5 +130,11 @@ describe('token values match the v0 contract', () => {
       const [x1, y1, x2, y2]: readonly number[] = curve;
       expect(x1 === y1 && x2 === y2, name).toBe(false);
     }
+  });
+});
+
+describe('boxShadow', () => {
+  it('renders an elevation level as a CSS box-shadow', () => {
+    expect(boxShadow('level2')).toBe('0px 4px 12px rgba(27, 22, 64, 0.08)');
   });
 });

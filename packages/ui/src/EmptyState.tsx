@@ -1,0 +1,33 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from './Button';
+import { Text } from './Text';
+
+export interface EmptyStateProps {
+  /** What will appear here. */
+  title: string;
+  /** One line on how to get there. */
+  body: string;
+  /** At most one action (NN/g empty states). */
+  action?: { label: string; onPress: () => void };
+}
+
+export function EmptyState({ title, body, action }: EmptyStateProps) {
+  return (
+    <View style={styles.root}>
+      <Text variant="title3" accessibilityRole="header" style={styles.center}>
+        {title}
+      </Text>
+      <Text variant="body" color="text.2" style={styles.center}>
+        {body}
+      </Text>
+      {action && <Button label={action.label} onPress={action.onPress} style={styles.action} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 32 },
+  center: { textAlign: 'center' },
+  action: { marginTop: 16 },
+});
