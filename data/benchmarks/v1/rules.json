@@ -1,0 +1,46 @@
+{
+  "benchmark_version": "v1",
+  "source": {
+    "file": "docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx",
+    "sha256": "07d6e20a1bb962da23d6f19b45e2c44197a616f9079e756454439bfd945dbac0",
+    "sheet": "Rules"
+  },
+  "generated_by": "scripts/xlsx-export/export.py",
+  "rules": {
+    "emergency_target_multiple": {
+      "label": "Emergency target multiple",
+      "value": 6,
+      "status": "Agreed"
+    },
+    "emergency_rate": {
+      "label": "Emergency rate",
+      "value": 0.15,
+      "status": "Agreed"
+    },
+    "lifestyle_rate": {
+      "label": "Lifestyle rate",
+      "value": 0.1,
+      "status": "Agreed target"
+    },
+    "roll_rate_before_emergency_complete": {
+      "label": "Roll before",
+      "value": 0.05,
+      "status": "Agreed"
+    },
+    "roll_rate_after_emergency_complete": {
+      "label": "Roll after",
+      "value": 0.1,
+      "status": "Agreed"
+    },
+    "roll_cap_multiple": {
+      "label": "Roll cap multiple",
+      "value": 1,
+      "status": "Agreed"
+    },
+    "salary_rounding_inr": {
+      "label": "Salary rounding",
+      "value": 1000,
+      "status": "Model convention"
+    }
+  }
+}

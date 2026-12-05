@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // No Node or DOM types: the engine is pure and runs on Hermes, Node and the browser.
+    "types": []
+  },
+  "include": ["src", "../../data/benchmarks/v1/*.json", "../../data/categories/v1/*.json"]
+}

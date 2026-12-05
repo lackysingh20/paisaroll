@@ -1,0 +1,1986 @@
+{
+  "source": {
+    "identity-engine.cjs": "65f29c589c3b4e354dd4dc9aa046897d730808c34b8f05ecc26c616bc8ca4537",
+    "levelquiz.js": "591d57cac3b170f9e4fdc089e1bf11c0a11e8d65dca1502a4316a4637e45850b",
+    "recorded_on": "2026-12-05",
+    "how": "node test/parity/record-fixtures.mjs"
+  },
+  "cases": [
+    {
+      "name": "master-plan-11-grinder",
+      "state": {
+        "age": 25,
+        "city": "Mumbai",
+        "salary": 50000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2500,
+        "emi": 0,
+        "life": 5000,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 0,
+        "efU": false,
+        "inv": 0,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": false,
+        "capReason": "Your emergency fund is below one month's salary.",
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 5000,
+          "roll": 2500,
+          "investment": 11500,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 23500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "Build your emergency fund to ₹50,000 (one month's salary) to unlock The Strategist — ₹7,500 a month gets you there in about 7 months.",
+        "steps": [
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 300000,
+            "reason": "Your emergency fund covers 0 months of salary; the goal is 6 (₹3,00,000).",
+            "action": "Set aside ₹7,500 a month in a separate savings account."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 11500,
+            "reason": "Your plan has room to invest ₹11,500 a month.",
+            "action": "Set up an automatic monthly investment of ₹11,500 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            45000,
+            60000,
+            80000
+          ],
+          "essentials": 29900,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": [
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 50,
+          "baseLevel": 3,
+          "capKey": "ef1",
+          "caps": [
+            {
+              "level": 2,
+              "key": "ef1"
+            },
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 0,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "emergency"
+    },
+    {
+      "name": "rookie-basic-living-unaffordable",
+      "state": {
+        "age": 22,
+        "city": "Mumbai",
+        "salary": 20000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2000,
+        "emi": 0,
+        "life": 2000,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 0,
+        "efU": false,
+        "inv": 0,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 1,
+          "key": "rookie",
+          "name": "The Rookie",
+          "line": "Your money journey begins."
+        },
+        "provisional": false,
+        "capReason": "Your home, daily and family costs are more than your salary.",
+        "plan": {
+          "emergency": 0,
+          "lifestyle": 0,
+          "roll": 0,
+          "investment": 0,
+          "deficit": 3000,
+          "emergencyTarget": 120000,
+          "rollCap": 20000,
+          "emergencyComplete": false,
+          "mandatory": 23000,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "nextMilestone": "Bring home, daily and family costs down by ₹3,000 a month to unlock The Grinder.",
+        "steps": [
+          {
+            "key": "deficit",
+            "title": "Close your monthly gap",
+            "amount": 5000,
+            "reason": "Your fixed costs alone are ₹3,000 more than your salary each month.",
+            "action": "Free up ₹5,000 a month by trimming your biggest costs, without borrowing to fill the gap."
+          },
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 120000,
+            "reason": "Your emergency fund covers 0 months of salary; the goal is 6 (₹1,20,000).",
+            "action": "Start a small fixed transfer on salary day once your costs fit."
+          }
+        ],
+        "reference": {
+          "band": "Below Affordable",
+          "anchors": [
+            30000,
+            42000,
+            55000
+          ],
+          "essentials": 16500,
+          "benchmarkAvailable": true,
+          "extrapolated": true,
+          "flags": [
+            "reference_extrapolated",
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 15.384615384615385,
+          "baseLevel": 1,
+          "capKey": "basic_living",
+          "caps": [
+            {
+              "level": 1,
+              "key": "basic_living"
+            },
+            {
+              "level": 2,
+              "key": "overspend"
+            },
+            {
+              "level": 2,
+              "key": "ef1"
+            },
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 0,
+              "weight": 25,
+              "status": "deficit"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 0,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 0,
+              "status": "unassessable"
+            },
+            "lifestyle": {
+              "points": 0,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "deficit"
+    },
+    {
+      "name": "grinder-overspend",
+      "state": {
+        "age": 25,
+        "city": "Mumbai",
+        "salary": 50000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2500,
+        "emi": 0,
+        "life": 30000,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 60000,
+        "efU": false,
+        "inv": 0,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": false,
+        "capReason": "You're spending more than your salary each month.",
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 5000,
+          "roll": 2500,
+          "investment": 11500,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 23500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "Trim ₹3,500 from your monthly spending to unlock The Strategist.",
+        "steps": [
+          {
+            "key": "deficit",
+            "title": "Close your monthly gap",
+            "amount": 3500,
+            "reason": "You're spending ₹3,500 more than your salary each month.",
+            "action": "Free up ₹3,500 a month by trimming your biggest costs, without borrowing to fill the gap."
+          },
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 240000,
+            "reason": "Your emergency fund covers 1.2 months of salary; the goal is 6 (₹3,00,000).",
+            "action": "Set aside ₹7,500 a month in a separate savings account."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 11500,
+            "reason": "Your plan has room to invest ₹11,500 a month.",
+            "action": "Set up an automatic monthly investment of ₹11,500 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            45000,
+            60000,
+            80000
+          ],
+          "essentials": 29900,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": [
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 50,
+          "baseLevel": 3,
+          "capKey": "overspend",
+          "caps": [
+            {
+              "level": 2,
+              "key": "overspend"
+            },
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 5,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 0,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "deficit"
+    },
+    {
+      "name": "grinder-high-debt",
+      "state": {
+        "age": 29,
+        "city": "Mumbai",
+        "salary": 60000,
+        "extra": 0,
+        "home": 10000,
+        "daily": 5000,
+        "family": 2000,
+        "emi": 19000,
+        "life": 3000,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 30000,
+        "efU": false,
+        "inv": 0,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": false,
+        "capReason": "Your emergency fund is below one month's salary.",
+        "plan": {
+          "emergency": 9000,
+          "lifestyle": 6000,
+          "roll": 3000,
+          "investment": 6000,
+          "deficit": 0,
+          "emergencyTarget": 360000,
+          "rollCap": 60000,
+          "emergencyComplete": false,
+          "mandatory": 36000,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "Build your emergency fund to ₹60,000 (one month's salary) to unlock The Strategist — ₹9,000 a month gets you there in about 4 months.",
+        "steps": [
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 330000,
+            "reason": "Your emergency fund covers 0.5 months of salary; the goal is 6 (₹3,60,000).",
+            "action": "Set aside ₹9,000 a month in a separate savings account."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 6000,
+            "reason": "Your plan has room to invest ₹6,000 a month.",
+            "action": "Set up an automatic monthly investment of ₹6,000 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            60000,
+            85000,
+            115000
+          ],
+          "essentials": 38400,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": [
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 52.60416666666667,
+          "baseLevel": 3,
+          "capKey": "ef1",
+          "caps": [
+            {
+              "level": 2,
+              "key": "ef1"
+            },
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 2.083333333333333,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "debt"
+    },
+    {
+      "name": "grinder-no-self-health",
+      "state": {
+        "age": 25,
+        "city": "Mumbai",
+        "salary": 50000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2500,
+        "emi": 0,
+        "life": 5000,
+        "self": "no",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 100000,
+        "efU": false,
+        "inv": 5000,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": false,
+        "capReason": "You don't have your own health insurance yet.",
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 5000,
+          "roll": 2500,
+          "investment": 11500,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 23500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "Get your own health insurance to unlock The Strategist.",
+        "steps": [
+          {
+            "key": "health",
+            "title": "Protect your health",
+            "amount": null,
+            "reason": "You don't have your own health insurance yet.",
+            "action": "Compare health plans and pick cover that fits your budget; add the premium to your monthly costs."
+          },
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 200000,
+            "reason": "Your emergency fund covers 2 months of salary; the goal is 6 (₹3,00,000).",
+            "action": "Set aside ₹7,500 a month in a separate savings account."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 6500,
+            "reason": "Your plan has room to invest ₹11,500 a month; you invest ₹5,000 now.",
+            "action": "Raise your monthly investing by ₹6,500 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            45000,
+            60000,
+            80000
+          ],
+          "essentials": 29900,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": [
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 56.06884057971014,
+          "baseLevel": 3,
+          "capKey": "self_health",
+          "caps": [
+            {
+              "level": 2,
+              "key": "self_health"
+            },
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 0,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 8.333333333333332,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 6.521739130434782,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "health"
+    },
+    {
+      "name": "strategist-missing-term",
+      "state": {
+        "age": 25,
+        "city": "Mumbai",
+        "salary": 50000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2500,
+        "emi": 0,
+        "life": 5000,
+        "self": "yes",
+        "fam": "yes",
+        "term": "no",
+        "premium": 0,
+        "ef": 200000,
+        "efU": false,
+        "inv": 11500,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "provisional": false,
+        "capReason": "People rely on your income and term cover isn't in place yet.",
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 5000,
+          "roll": 2500,
+          "investment": 11500,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 23500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 4,
+          "key": "money_master",
+          "name": "The Money Master",
+          "line": "Protecting and growing your wealth."
+        },
+        "nextMilestone": "Add term life cover for the people who rely on you to unlock The Money Master.",
+        "steps": [
+          {
+            "key": "term",
+            "title": "Add term life cover",
+            "amount": null,
+            "reason": "People rely on your income and term cover isn't in place yet.",
+            "action": "Get a term plan quote sized to your family's needs; add the premium to your monthly costs."
+          },
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 100000,
+            "reason": "Your emergency fund covers 4 months of salary; the goal is 6 (₹3,00,000).",
+            "action": "Set aside ₹7,500 a month in a separate savings account."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            45000,
+            60000,
+            80000
+          ],
+          "essentials": 29900,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": []
+        },
+        "_internal": {
+          "score": 81.66666666666666,
+          "baseLevel": 5,
+          "capKey": "term",
+          "caps": [
+            {
+              "level": 3,
+              "key": "term"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 20,
+              "weight": 20,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 10,
+              "status": "ok"
+            },
+            "emergency": {
+              "points": 16.666666666666664,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 15,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "term"
+    },
+    {
+      "name": "strategist-ef-below-3x",
+      "state": {
+        "age": 25,
+        "city": "Mumbai",
+        "salary": 50000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2500,
+        "emi": 0,
+        "life": 5000,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 100000,
+        "efU": false,
+        "inv": 11500,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "provisional": false,
+        "capReason": "Your emergency fund is below 3 months' salary.",
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 5000,
+          "roll": 2500,
+          "investment": 11500,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 23500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 4,
+          "key": "money_master",
+          "name": "The Money Master",
+          "line": "Protecting and growing your wealth."
+        },
+        "nextMilestone": "Build your emergency fund to ₹1,50,000 (3 months' salary) to unlock The Money Master — ₹7,500 a month gets you there in about 7 months.",
+        "steps": [
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 200000,
+            "reason": "Your emergency fund covers 2 months of salary; the goal is 6 (₹3,00,000).",
+            "action": "Set aside ₹7,500 a month in a separate savings account."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            45000,
+            60000,
+            80000
+          ],
+          "essentials": 29900,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": [
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 79.16666666666666,
+          "baseLevel": 4,
+          "capKey": "ef3",
+          "caps": [
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 8.333333333333332,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 15,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "emergency"
+    },
+    {
+      "name": "money-master-ef-below-6x",
+      "state": {
+        "age": 30,
+        "city": "Mumbai",
+        "salary": 80000,
+        "extra": 0,
+        "home": 16000,
+        "daily": 8000,
+        "family": 6500,
+        "emi": 0,
+        "life": 8000,
+        "self": "yes",
+        "fam": "yes",
+        "term": "yes",
+        "premium": 2000,
+        "ef": 320000,
+        "efU": false,
+        "inv": 15000,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 4,
+          "key": "money_master",
+          "name": "The Money Master",
+          "line": "Protecting and growing your wealth."
+        },
+        "provisional": false,
+        "capReason": "Your emergency fund is below 6 months' salary.",
+        "plan": {
+          "emergency": 12000,
+          "lifestyle": 8000,
+          "roll": 4000,
+          "investment": 23500,
+          "deficit": 0,
+          "emergencyTarget": 480000,
+          "rollCap": 80000,
+          "emergencyComplete": false,
+          "mandatory": 32500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 5,
+          "key": "high_roller",
+          "name": "The High Roller",
+          "line": "You've taken control of your financial game."
+        },
+        "nextMilestone": "Build your emergency fund to ₹4,80,000 (6 months' salary) to unlock The High Roller — ₹12,000 a month gets you there in about 14 months.",
+        "steps": [
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 160000,
+            "reason": "Your emergency fund covers 4 months of salary; the goal is 6 (₹4,80,000).",
+            "action": "Set aside ₹12,000 a month in a separate savings account."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 8500,
+            "reason": "Your plan has room to invest ₹23,500 a month; you invest ₹15,000 now.",
+            "action": "Raise your monthly investing by ₹8,500 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            60000,
+            85000,
+            115000
+          ],
+          "essentials": 45080,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": []
+        },
+        "_internal": {
+          "score": 86.24113475177305,
+          "baseLevel": 5,
+          "capKey": "ef6",
+          "caps": [
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 20,
+              "weight": 20,
+              "status": "ok"
+            },
+            "term": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "emergency": {
+              "points": 16.666666666666664,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 9.574468085106384,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "emergency"
+    },
+    {
+      "name": "high-roller",
+      "state": {
+        "age": 32,
+        "city": "Mumbai",
+        "salary": 100000,
+        "extra": 0,
+        "home": 20000,
+        "daily": 10000,
+        "family": 5000,
+        "emi": 0,
+        "life": 10000,
+        "self": "yes",
+        "fam": "yes",
+        "term": "yes",
+        "premium": 3000,
+        "ef": 600000,
+        "efU": false,
+        "inv": 40000,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 5,
+          "key": "high_roller",
+          "name": "The High Roller",
+          "line": "You've taken control of your financial game."
+        },
+        "provisional": false,
+        "capReason": null,
+        "plan": {
+          "emergency": 0,
+          "lifestyle": 10000,
+          "roll": 10000,
+          "investment": 42000,
+          "deficit": 0,
+          "emergencyTarget": 600000,
+          "rollCap": 100000,
+          "emergencyComplete": true,
+          "mandatory": 38000,
+          "extraIncome": 0
+        },
+        "nextIdentity": null,
+        "nextMilestone": "You're The High Roller — keep investing ₹42,000 a month and review your cover once a year to stay here.",
+        "steps": [
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 2000,
+            "reason": "Your plan has room to invest ₹42,000 a month; you invest ₹40,000 now.",
+            "action": "Raise your monthly investing by ₹2,000 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            85000,
+            125000,
+            175000
+          ],
+          "essentials": 59250,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": []
+        },
+        "_internal": {
+          "score": 99.28571428571428,
+          "baseLevel": 5,
+          "capKey": null,
+          "caps": [],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 20,
+              "weight": 20,
+              "status": "ok"
+            },
+            "term": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "emergency": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 14.285714285714285,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": null
+    },
+    {
+      "name": "provisional-not-sure",
+      "state": {
+        "age": 25,
+        "city": "Mumbai",
+        "salary": 50000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2500,
+        "emi": 0,
+        "life": 5000,
+        "self": "unknown",
+        "fam": "unknown",
+        "term": "unknown",
+        "premium": 0,
+        "ef": 0,
+        "efU": true,
+        "inv": 0,
+        "invU": true,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": true,
+        "capReason": "We couldn't confirm your own health insurance. We couldn't confirm your emergency savings.",
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 5000,
+          "roll": 2500,
+          "investment": 11500,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 23500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "Confirm your own health insurance and confirm your emergency savings to unlock The Strategist.",
+        "steps": [
+          {
+            "key": "health",
+            "title": "Confirm your health cover",
+            "amount": null,
+            "reason": "We couldn't confirm your health cover.",
+            "action": "Check your records and update your answer."
+          },
+          {
+            "key": "term",
+            "title": "Confirm your term insurance",
+            "amount": null,
+            "reason": "We couldn't confirm your term insurance.",
+            "action": "Check your records and update your answer."
+          },
+          {
+            "key": "emergency",
+            "title": "Confirm your emergency savings",
+            "amount": null,
+            "reason": "We couldn't confirm your emergency savings.",
+            "action": "Check your records and update your answer."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            45000,
+            60000,
+            80000
+          ],
+          "essentials": 29900,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": [
+            "emergency_unknown",
+            "investments_unknown"
+          ]
+        },
+        "_internal": {
+          "score": 30,
+          "baseLevel": 2,
+          "capKey": "self_health",
+          "caps": [
+            {
+              "level": 2,
+              "key": "self_health"
+            },
+            {
+              "level": 2,
+              "key": "ef1"
+            },
+            {
+              "level": 3,
+              "key": "term"
+            },
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            },
+            {
+              "level": 4,
+              "key": "family_health"
+            },
+            {
+              "level": 4,
+              "key": "unconfirmed"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 0,
+              "weight": 20,
+              "status": "unknown"
+            },
+            "term": {
+              "points": 0,
+              "weight": 10,
+              "status": "unknown"
+            },
+            "emergency": {
+              "points": 0,
+              "weight": 25,
+              "status": "unknown"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 15,
+              "status": "unknown"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "unplanned"
+    },
+    {
+      "name": "pune-no-expense-benchmark",
+      "state": {
+        "age": 25,
+        "city": "Pune",
+        "salary": 45000,
+        "extra": 0,
+        "home": 13500,
+        "daily": 5500,
+        "family": 2500,
+        "emi": 0,
+        "life": 4500,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 50000,
+        "efU": false,
+        "inv": 0,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": false,
+        "capReason": null,
+        "plan": {
+          "emergency": 6750,
+          "lifestyle": 4500,
+          "roll": 2250,
+          "investment": 10000,
+          "deficit": 0,
+          "emergencyTarget": 270000,
+          "rollCap": 45000,
+          "emergencyComplete": false,
+          "mandatory": 21500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "To move towards The Strategist: set aside ₹6,750 a month in a separate savings account.",
+        "steps": [
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 220000,
+            "reason": "Your emergency fund covers 1.1 months of salary; the goal is 6 (₹2,70,000).",
+            "action": "Set aside ₹6,750 a month in a separate savings account."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 10000,
+            "reason": "Your plan has room to invest ₹10,000 a month.",
+            "action": "Set up an automatic monthly investment of ₹10,000 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            38000,
+            51000,
+            68000
+          ],
+          "essentials": null,
+          "benchmarkAvailable": false,
+          "extrapolated": false,
+          "flags": [
+            "expense_benchmark_unavailable",
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 35.69023569023569,
+          "baseLevel": 2,
+          "capKey": null,
+          "caps": [
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 0,
+              "weight": 0,
+              "status": "unassessable"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 4.62962962962963,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "emergency"
+    },
+    {
+      "name": "other-city-unsupported",
+      "state": {
+        "age": 25,
+        "city": "other",
+        "salary": 50000,
+        "extra": 0,
+        "home": 15000,
+        "daily": 6000,
+        "family": 2500,
+        "emi": 0,
+        "life": 5000,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 50000,
+        "efU": false,
+        "inv": 0,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": true,
+        "capReason": null,
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 5000,
+          "roll": 2500,
+          "investment": 11500,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 23500,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "To move towards The Strategist: set aside ₹7,500 a month in a separate savings account.",
+        "steps": [
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 250000,
+            "reason": "Your emergency fund covers 1 months of salary; the goal is 6 (₹3,00,000).",
+            "action": "Set aside ₹7,500 a month in a separate savings account."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 11500,
+            "reason": "Your plan has room to invest ₹11,500 a month.",
+            "action": "Set up an automatic monthly investment of ₹11,500 on salary day."
+          }
+        ],
+        "reference": {
+          "band": null,
+          "anchors": null,
+          "essentials": null,
+          "benchmarkAvailable": false,
+          "extrapolated": false,
+          "flags": [
+            "city_unsupported",
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 34.848484848484844,
+          "baseLevel": 2,
+          "capKey": null,
+          "caps": [
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 0,
+              "weight": 0,
+              "status": "unassessable"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 4.166666666666666,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "emergency"
+    },
+    {
+      "name": "essentials-above-reference",
+      "state": {
+        "age": 25,
+        "city": "Mumbai",
+        "salary": 50000,
+        "extra": 0,
+        "home": 30000,
+        "daily": 8000,
+        "family": 2000,
+        "emi": 0,
+        "life": 3000,
+        "self": "yes",
+        "fam": "na",
+        "term": "na",
+        "premium": 0,
+        "ef": 50000,
+        "efU": false,
+        "inv": 0,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 2,
+          "key": "grinder",
+          "name": "The Grinder",
+          "line": "Building your financial foundation."
+        },
+        "provisional": false,
+        "capReason": null,
+        "plan": {
+          "emergency": 7500,
+          "lifestyle": 2500,
+          "roll": 0,
+          "investment": 0,
+          "deficit": 0,
+          "emergencyTarget": 300000,
+          "rollCap": 50000,
+          "emergencyComplete": false,
+          "mandatory": 40000,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 3,
+          "key": "strategist",
+          "name": "The Strategist",
+          "line": "Making smarter moves with your money."
+        },
+        "nextMilestone": "To move towards The Strategist: review your biggest bill or EMI to free up ₹10,100 a month.",
+        "steps": [
+          {
+            "key": "essentials",
+            "title": "Ease your fixed costs",
+            "amount": 10100,
+            "reason": "Your fixed monthly costs are ₹10,100 above the suggested level for your age and salary.",
+            "action": "Review your biggest bill or EMI to free up ₹10,100 a month."
+          },
+          {
+            "key": "emergency",
+            "title": "Build your emergency fund",
+            "amount": 250000,
+            "reason": "Your emergency fund covers 1 months of salary; the goal is 6 (₹3,00,000).",
+            "action": "Set aside ₹7,500 a month in a separate savings account."
+          },
+          {
+            "key": "lifestyle",
+            "title": "Keep lifestyle in budget",
+            "amount": 500,
+            "reason": "Lifestyle spends are ₹500 above your ₹2,500 monthly budget.",
+            "action": "Use your Monthly Roll for one-off treats and trim ₹500 from regular lifestyle spends."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            45000,
+            60000,
+            80000
+          ],
+          "essentials": 29900,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": [
+            "check_dependents"
+          ]
+        },
+        "_internal": {
+          "score": 38.717948717948715,
+          "baseLevel": 2,
+          "capKey": null,
+          "caps": [
+            {
+              "level": 3,
+              "key": "ef3"
+            },
+            {
+              "level": 4,
+              "key": "ef6"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 10,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "term": {
+              "points": 0,
+              "weight": 0,
+              "status": "na"
+            },
+            "emergency": {
+              "points": 4.166666666666666,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 0,
+              "weight": 0,
+              "status": "unassessable"
+            },
+            "lifestyle": {
+              "points": 1,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "essentials"
+    },
+    {
+      "name": "lifestyle-overspend",
+      "state": {
+        "age": 32,
+        "city": "Mumbai",
+        "salary": 100000,
+        "extra": 0,
+        "home": 20000,
+        "daily": 10000,
+        "family": 5000,
+        "emi": 0,
+        "life": 15000,
+        "self": "yes",
+        "fam": "unknown",
+        "term": "yes",
+        "premium": 3000,
+        "ef": 600000,
+        "efU": false,
+        "inv": 100000,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 4,
+          "key": "money_master",
+          "name": "The Money Master",
+          "line": "Protecting and growing your wealth."
+        },
+        "provisional": true,
+        "capReason": "We couldn't confirm your family's health cover.",
+        "plan": {
+          "emergency": 0,
+          "lifestyle": 10000,
+          "roll": 10000,
+          "investment": 42000,
+          "deficit": 0,
+          "emergencyTarget": 600000,
+          "rollCap": 100000,
+          "emergencyComplete": true,
+          "mandatory": 38000,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 5,
+          "key": "high_roller",
+          "name": "The High Roller",
+          "line": "You've taken control of your financial game."
+        },
+        "nextMilestone": "Confirm your family's health cover to unlock The High Roller.",
+        "steps": [
+          {
+            "key": "health",
+            "title": "Confirm your health cover",
+            "amount": null,
+            "reason": "We couldn't confirm your health cover.",
+            "action": "Check your records and update your answer."
+          },
+          {
+            "key": "lifestyle",
+            "title": "Keep lifestyle in budget",
+            "amount": 5000,
+            "reason": "Lifestyle spends are ₹5,000 above your ₹10,000 monthly budget.",
+            "action": "Use your Monthly Roll for one-off treats and trim ₹5,000 from regular lifestyle spends."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            85000,
+            125000,
+            175000
+          ],
+          "essentials": 59250,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": []
+        },
+        "_internal": {
+          "score": 88,
+          "baseLevel": 5,
+          "capKey": "family_health",
+          "caps": [
+            {
+              "level": 4,
+              "key": "family_health"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 10,
+              "weight": 20,
+              "status": "unknown"
+            },
+            "term": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "emergency": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 15,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 3,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "lifestyle"
+    },
+    {
+      "name": "investing-below-capacity",
+      "state": {
+        "age": 32,
+        "city": "Mumbai",
+        "salary": 100000,
+        "extra": 0,
+        "home": 20000,
+        "daily": 10000,
+        "family": 5000,
+        "emi": 0,
+        "life": 10000,
+        "self": "yes",
+        "fam": "unknown",
+        "term": "yes",
+        "premium": 3000,
+        "ef": 600000,
+        "efU": false,
+        "inv": 5000,
+        "invU": false,
+        "set": {}
+      },
+      "result": {
+        "identity": {
+          "level": 4,
+          "key": "money_master",
+          "name": "The Money Master",
+          "line": "Protecting and growing your wealth."
+        },
+        "provisional": true,
+        "capReason": "We couldn't confirm your family's health cover.",
+        "plan": {
+          "emergency": 0,
+          "lifestyle": 10000,
+          "roll": 10000,
+          "investment": 42000,
+          "deficit": 0,
+          "emergencyTarget": 600000,
+          "rollCap": 100000,
+          "emergencyComplete": true,
+          "mandatory": 38000,
+          "extraIncome": 0
+        },
+        "nextIdentity": {
+          "level": 5,
+          "key": "high_roller",
+          "name": "The High Roller",
+          "line": "You've taken control of your financial game."
+        },
+        "nextMilestone": "Confirm your family's health cover to unlock The High Roller.",
+        "steps": [
+          {
+            "key": "health",
+            "title": "Confirm your health cover",
+            "amount": null,
+            "reason": "We couldn't confirm your health cover.",
+            "action": "Check your records and update your answer."
+          },
+          {
+            "key": "investments",
+            "title": "Grow your monthly investing",
+            "amount": 37000,
+            "reason": "Your plan has room to invest ₹42,000 a month; you invest ₹5,000 now.",
+            "action": "Raise your monthly investing by ₹37,000 on salary day."
+          }
+        ],
+        "reference": {
+          "band": "Affordable",
+          "anchors": [
+            85000,
+            125000,
+            175000
+          ],
+          "essentials": 59250,
+          "benchmarkAvailable": true,
+          "extrapolated": false,
+          "flags": []
+        },
+        "_internal": {
+          "score": 76.78571428571429,
+          "baseLevel": 4,
+          "capKey": "family_health",
+          "caps": [
+            {
+              "level": 4,
+              "key": "family_health"
+            }
+          ],
+          "components": {
+            "cashflow": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "health": {
+              "points": 10,
+              "weight": 20,
+              "status": "unknown"
+            },
+            "term": {
+              "points": 10,
+              "weight": 10,
+              "status": "ok"
+            },
+            "emergency": {
+              "points": 25,
+              "weight": 25,
+              "status": "ok"
+            },
+            "investments": {
+              "points": 1.7857142857142856,
+              "weight": 15,
+              "status": "ok"
+            },
+            "lifestyle": {
+              "points": 5,
+              "weight": 5,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "obstacle": "investing"
+    }
+  ]
+}

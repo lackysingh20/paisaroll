@@ -1,0 +1,4081 @@
+{
+  "benchmark_version": "v1",
+  "source": {
+    "file": "docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx",
+    "sha256": "07d6e20a1bb962da23d6f19b45e2c44197a616f9079e756454439bfd945dbac0",
+    "sheet": "City salary master"
+  },
+  "generated_by": "scripts/xlsx-export/export.py",
+  "rows": [
+    {
+      "city": "Mumbai",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 1,
+      "city_benchmark_inr": 25000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 1,
+      "city_benchmark_inr": 33000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 1,
+      "city_benchmark_inr": 42000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 1,
+      "city_benchmark_inr": 30000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 1,
+      "city_benchmark_inr": 42000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 1,
+      "city_benchmark_inr": 55000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 1,
+      "city_benchmark_inr": 45000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 1,
+      "city_benchmark_inr": 60000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 1,
+      "city_benchmark_inr": 80000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 1,
+      "city_benchmark_inr": 60000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 1,
+      "city_benchmark_inr": 85000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 1,
+      "city_benchmark_inr": 115000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 1,
+      "city_benchmark_inr": 85000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 1,
+      "city_benchmark_inr": 125000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 1,
+      "city_benchmark_inr": 175000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 1,
+      "city_benchmark_inr": 110000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 1,
+      "city_benchmark_inr": 160000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 1,
+      "city_benchmark_inr": 225000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 1,
+      "city_benchmark_inr": 140000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 1,
+      "city_benchmark_inr": 200000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 1,
+      "city_benchmark_inr": 275000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 1,
+      "city_benchmark_inr": 160000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 1,
+      "city_benchmark_inr": 225000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 1,
+      "city_benchmark_inr": 325000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 1,
+      "city_benchmark_inr": 175000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 1,
+      "city_benchmark_inr": 250000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Mumbai",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 1,
+      "city_benchmark_inr": 350000,
+      "status": "Approved Mumbai anchor"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 30000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 38000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 27000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 38000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 50000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 41000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 54000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 72000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 54000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 104000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 113000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 99000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 144000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 203000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 126000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 180000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 248000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 144000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 203000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 293000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 225000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Bengaluru",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.9,
+      "city_benchmark_inr": 315000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 28000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 36000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 26000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 36000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 47000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 38000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 51000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 68000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 51000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 72000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 98000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 72000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 106000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 149000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 94000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 136000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 191000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 119000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 170000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 234000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 136000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 191000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 276000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 149000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 213000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Pune",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 298000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 28000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 36000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 26000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 36000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 47000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 38000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 51000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 68000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 51000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 72000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 98000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 72000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 106000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 149000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 94000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 136000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 191000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 119000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 170000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 234000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 136000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 191000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 276000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 149000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 213000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Delhi",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.85,
+      "city_benchmark_inr": 298000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 20000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 26000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 34000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 24000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 34000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 44000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 36000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 48000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 64000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 48000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 68000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 92000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 68000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 100000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 140000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 128000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 180000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 160000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 220000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 128000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 180000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 260000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 140000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 200000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Hyderabad",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.8,
+      "city_benchmark_inr": 280000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 19000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 25000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 32000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 32000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 41000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 34000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 45000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 45000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 64000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 86000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 64000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 94000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 131000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 83000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 120000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 169000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 105000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 150000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 206000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 120000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 169000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 244000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 131000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 188000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Chennai",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.75,
+      "city_benchmark_inr": 263000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 18000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 32000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 31000
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 56000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 81000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 98000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 140000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 193000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 228000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 175000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Kolkata",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 245000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 18000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 32000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 31000
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 56000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 81000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 98000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 140000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 193000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 228000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 175000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Jaipur",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 245000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 18000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 32000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 31000
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 56000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 81000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 98000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 140000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 193000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 228000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 175000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Nagpur",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 245000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 18000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 32000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 31000
+    },
+    {
+      "city": "Surat",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 56000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 42000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Surat",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 81000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 60000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 59000
+    },
+    {
+      "city": "Surat",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Surat",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 98000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 140000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 193000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 112000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 158000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 228000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 123000,
+      "status": "Modelled, unvalidated",
+      "workbook_cached_inr": 122000
+    },
+    {
+      "city": "Surat",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 175000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Surat",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.7,
+      "city_benchmark_inr": 245000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 16000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 27000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 20000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 27000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 36000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 52000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 55000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 75000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 55000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 81000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 114000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 72000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 104000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 146000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 91000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 130000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 179000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 104000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 146000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 211000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 114000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 163000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Indore",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 228000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 16000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 27000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 20000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 27000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 36000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 29000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 52000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 39000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 55000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 75000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 55000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 81000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 114000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 72000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 104000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 146000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 91000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 130000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 179000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 104000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 146000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 211000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 114000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 163000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Lucknow",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.65,
+      "city_benchmark_inr": 228000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 14000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 18000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 17000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 30000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 25000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 33000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 44000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 33000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 47000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 63000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 47000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 69000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 96000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 61000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 124000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 110000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 151000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 124000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 179000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 96000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 138000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Ajmer",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 193000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 14000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 18000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 17000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 30000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 25000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 33000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 44000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 33000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 47000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 63000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 47000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 69000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 96000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 61000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 124000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 77000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 110000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 151000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 124000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 179000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 96000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 138000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Satara",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.55,
+      "city_benchmark_inr": 193000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Affordable",
+      "mumbai_inr": 25000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 13000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Comfortable",
+      "mumbai_inr": 33000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 17000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 18,
+      "age_max": 21,
+      "bracket": "Premium",
+      "mumbai_inr": 42000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Affordable",
+      "mumbai_inr": 30000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 15000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Comfortable",
+      "mumbai_inr": 42000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 21000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 22,
+      "age_max": 24,
+      "bracket": "Premium",
+      "mumbai_inr": 55000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 28000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Affordable",
+      "mumbai_inr": 45000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 23000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Comfortable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 30000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 25,
+      "age_max": 27,
+      "bracket": "Premium",
+      "mumbai_inr": 80000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 40000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Affordable",
+      "mumbai_inr": 60000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 30000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Comfortable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 43000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 28,
+      "age_max": 30,
+      "bracket": "Premium",
+      "mumbai_inr": 115000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 58000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Affordable",
+      "mumbai_inr": 85000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 43000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Comfortable",
+      "mumbai_inr": 125000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 63000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 31,
+      "age_max": 35,
+      "bracket": "Premium",
+      "mumbai_inr": 175000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Affordable",
+      "mumbai_inr": 110000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 55000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Comfortable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 80000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 36,
+      "age_max": 40,
+      "bracket": "Premium",
+      "mumbai_inr": 225000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 113000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Affordable",
+      "mumbai_inr": 140000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 70000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Comfortable",
+      "mumbai_inr": 200000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 100000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 41,
+      "age_max": 45,
+      "bracket": "Premium",
+      "mumbai_inr": 275000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 138000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Affordable",
+      "mumbai_inr": 160000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 80000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Comfortable",
+      "mumbai_inr": 225000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 113000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 46,
+      "age_max": 50,
+      "bracket": "Premium",
+      "mumbai_inr": 325000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 163000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Affordable",
+      "mumbai_inr": 175000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 88000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Comfortable",
+      "mumbai_inr": 250000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 125000,
+      "status": "Modelled, unvalidated"
+    },
+    {
+      "city": "Rewa",
+      "age_min": 51,
+      "age_max": 60,
+      "bracket": "Premium",
+      "mumbai_inr": 350000,
+      "city_factor": 0.5,
+      "city_benchmark_inr": 175000,
+      "status": "Modelled, unvalidated"
+    }
+  ]
+}
