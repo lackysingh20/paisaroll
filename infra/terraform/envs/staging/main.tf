@@ -1,0 +1,461 @@
+# PaisaRoll environment. This file is identical in envs/staging and envs/prod;
+# everything that differs between them is in env.tf.
+
+data "google_project" "this" {
+  project_id = var.project_id
+}
+
+locals {
+  labels = { app = "paisaroll", env = local.env }
+
+  # Deterministic Cloud Run URLs, so services can reference each other
+  # without dependency cycles.
+  run_url = { for s in ["worker", "statement-parser"] : s => "https://${s}-${data.google_project.this.number}.${local.region}.run.app" }
+
+  deployer = "serviceAccount:deploy-${local.env}@${var.ops_project_id}.iam.gserviceaccount.com"
+  sa       = module.iam.members
+
+  telemetry_roles = ["roles/logging.logWriter", "roles/monitoring.metricWriter", "roles/cloudtrace.agent"]
+}
+
+# ---------------- Foundation ----------------
+module "services" {
+  source = "../../modules/project-services"
+
+  project_id = var.project_id
+  services = [
+    "billingbudgets.googleapis.com",
+    "cloudscheduler.googleapis.com",
+    "cloudtasks.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "compute.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "iap.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "run.googleapis.com",
+    "secretmanager.googleapis.com",
+    "servicenetworking.googleapis.com",
+    "sqladmin.googleapis.com",
+  ]
+}
+
+module "network" {
+  source = "../../modules/network"
+
+  project_id      = var.project_id
+  name            = "paisaroll"
+  region          = local.region
+  serverless_cidr = "10.10.0.0/22"
+
+  depends_on = [module.services]
+}
+
+module "iam" {
+  source = "../../modules/iam"
+
+  project_id     = var.project_id
+  act_as_members = [local.deployer]
+
+  service_accounts = {
+    "run-api" = {
+      display_name  = "api service"
+      project_roles = local.telemetry_roles
+    }
+    "run-admin-api" = {
+      display_name  = "admin-api service"
+      project_roles = local.telemetry_roles
+    }
+    "run-worker" = {
+      display_name  = "worker service"
+      project_roles = local.telemetry_roles
+    }
+    "run-admin-web" = {
+      display_name = "admin-web service (static files; no roles)"
+    }
+    "run-statement-parser" = {
+      display_name  = "statement-parser service"
+      project_roles = local.telemetry_roles
+    }
+    "run-jobs" = {
+      display_name  = "Scheduled jobs and migrations"
+      project_roles = local.telemetry_roles
+    }
+    "scheduler-invoker" = {
+      display_name = "Cloud Scheduler -> Cloud Run jobs"
+    }
+    "tasks-invoker" = {
+      display_name = "Cloud Tasks -> worker (OIDC)"
+      # api and worker create tasks that carry this account's OIDC token.
+      act_as_members = [
+        "serviceAccount:run-api@${var.project_id}.iam.gserviceaccount.com",
+        "serviceAccount:run-worker@${var.project_id}.iam.gserviceaccount.com",
+      ]
+    }
+  }
+
+  depends_on = [module.services]
+}
+
+# ---------------- Data ----------------
+module "secrets" {
+  source = "../../modules/secrets"
+
+  project_id        = var.project_id
+  replica_locations = [local.region, local.dr_region]
+  labels            = local.labels
+
+  # PROPOSED secret set; WS2 confirms names and consumers.
+  secrets = {
+    "db-password"               = { externally_written = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
+    "jwt-signing-key"           = { generated = true, accessors = [local.sa["run-api"]] }
+    "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
+    "phone-encryption-key"      = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
+    "msg91-auth-key"            = { accessors = [local.sa["run-api"]] }
+    "whatsapp-token"            = { accessors = [local.sa["run-api"]] }
+    "expo-access-token"         = { accessors = [local.sa["run-worker"], local.sa["run-jobs"]] }
+    "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-statement-parser"]] }
+    "revenuecat-webhook-secret" = { accessors = [local.sa["run-api"]] }
+  }
+
+  depends_on = [module.services]
+}
+
+module "db" {
+  source = "../../modules/cloudsql-postgres"
+
+  project_id          = var.project_id
+  name                = "paisaroll-pg"
+  region              = local.region
+  backup_region       = local.dr_region
+  tier                = local.sql.tier
+  high_availability   = local.sql.high_availability
+  disk_size_gb        = local.sql.disk_size_gb
+  network_id          = module.network.network_id
+  password_secret_id  = module.secrets.ids["db-password"]
+  labels              = local.labels
+  deletion_protection = true
+
+  depends_on = [module.network]
+}
+
+locals {
+  # PROPOSED env-var contract; WS2 confirms.
+  db_env = {
+    DB_HOST = module.db.private_ip
+    DB_PORT = "5432"
+    DB_NAME = module.db.database_name
+    DB_USER = module.db.user_name
+    DB_SSL  = "require"
+  }
+
+  common_env = {
+    APP_ENV        = local.env
+    GCP_PROJECT_ID = var.project_id
+    GCP_REGION     = local.region
+    LOG_LEVEL      = "info"
+  }
+
+  tasks_env = {
+    TASKS_LOCATION   = local.region
+    TASKS_WORKER_URL = local.run_url["worker"]
+    TASKS_INVOKER_SA = module.iam.emails["tasks-invoker"]
+  }
+
+  secret_env = {
+    api = {
+      DB_PASSWORD               = "db-password"
+      JWT_SIGNING_KEY           = "jwt-signing-key"
+      PHONE_HMAC_KEY            = "phone-hmac-key"
+      PHONE_ENCRYPTION_KEY      = "phone-encryption-key"
+      MSG91_AUTH_KEY            = "msg91-auth-key"
+      WHATSAPP_TOKEN            = "whatsapp-token"
+      SENTRY_DSN                = "sentry-dsn"
+      REVENUECAT_WEBHOOK_SECRET = "revenuecat-webhook-secret"
+    }
+    admin_api = {
+      DB_PASSWORD          = "db-password"
+      PHONE_HMAC_KEY       = "phone-hmac-key"
+      PHONE_ENCRYPTION_KEY = "phone-encryption-key"
+      SENTRY_DSN           = "sentry-dsn"
+    }
+    worker = {
+      DB_PASSWORD          = "db-password"
+      PHONE_HMAC_KEY       = "phone-hmac-key"
+      PHONE_ENCRYPTION_KEY = "phone-encryption-key"
+      EXPO_ACCESS_TOKEN    = "expo-access-token"
+      SENTRY_DSN           = "sentry-dsn"
+    }
+    jobs = {
+      DB_PASSWORD          = "db-password"
+      PHONE_HMAC_KEY       = "phone-hmac-key"
+      PHONE_ENCRYPTION_KEY = "phone-encryption-key"
+      EXPO_ACCESS_TOKEN    = "expo-access-token"
+      SENTRY_DSN           = "sentry-dsn"
+    }
+  }
+}
+
+module "tasks" {
+  source = "../../modules/tasks"
+
+  project_id = var.project_id
+  region     = local.region
+  enqueuers  = [local.sa["run-api"], local.sa["run-worker"]]
+
+  # PROPOSED queues (master plan section 6: push fan-out, exports, parse jobs).
+  queues = {
+    "push-fanout"     = { max_dispatches_per_second = 100, max_concurrent_dispatches = 50 }
+    "exports"         = { max_dispatches_per_second = 5, max_concurrent_dispatches = 5 }
+    "statement-parse" = { max_dispatches_per_second = 10, max_concurrent_dispatches = 10, max_attempts = 3 }
+  }
+
+  depends_on = [module.services]
+}
+
+# ---------------- Services ----------------
+# The api image runs api, admin-api, worker and every job; ENTRYPOINT is node
+# and Terraform only sets args (PROPOSED entry files; WS2 confirms).
+module "api" {
+  source = "../../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "api"
+  service_account_email = module.iam.emails["run-api"]
+  ingress               = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  invoker_iam_disabled  = true # public API; only reachable through the LB + Cloud Armor
+  min_instances         = local.run.api.min
+  max_instances         = local.run.api.max
+  concurrency           = local.run.api.concurrency
+  memory                = local.run.api.memory
+  vpc_subnet_id         = module.network.serverless_subnet_id
+  env = merge(local.common_env, local.db_env, local.tasks_env, {
+    DB_POOL_MAX          = tostring(local.run.api.db_pool)
+    STATEMENT_PARSER_URL = local.run_url["statement-parser"]
+  })
+  secret_env = local.secret_env.api
+  labels     = local.labels
+
+  depends_on = [module.secrets, module.db]
+}
+
+module "admin_api" {
+  source = "../../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "admin-api"
+  args                  = ["dist/admin.js"]
+  service_account_email = module.iam.emails["run-admin-api"]
+  ingress               = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  min_instances         = local.run.admin_api.min
+  max_instances         = local.run.admin_api.max
+  concurrency           = local.run.admin_api.concurrency
+  vpc_subnet_id         = module.network.serverless_subnet_id
+  env = merge(local.common_env, local.db_env, {
+    DB_POOL_MAX = tostring(local.run.admin_api.db_pool)
+    # admin-api verifies the IAP JWT against this audience.
+    IAP_AUDIENCE = "/projects/${data.google_project.this.number}/global/backendServices/${module.lb.backend_service_ids["admin-api"]}"
+  })
+  secret_env = local.secret_env.admin_api
+  labels     = local.labels
+
+  depends_on = [module.secrets, module.db]
+}
+
+module "worker" {
+  source = "../../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "worker"
+  args                  = ["dist/worker.js"]
+  service_account_email = module.iam.emails["run-worker"]
+  ingress               = "INGRESS_TRAFFIC_INTERNAL_ONLY" # Cloud Tasks only
+  invoker_members       = [local.sa["tasks-invoker"]]
+  min_instances         = 0
+  max_instances         = local.run.worker.max
+  concurrency           = local.run.worker.concurrency
+  request_timeout       = "600s"
+  vpc_subnet_id         = module.network.serverless_subnet_id
+  env = merge(local.common_env, local.db_env, local.tasks_env, {
+    DB_POOL_MAX = tostring(local.run.worker.db_pool)
+  })
+  secret_env = local.secret_env.worker
+  labels     = local.labels
+
+  depends_on = [module.secrets, module.db]
+}
+
+module "admin_web" {
+  source = "../../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "admin-web"
+  service_account_email = module.iam.emails["run-admin-web"]
+  ingress               = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  min_instances         = 0
+  max_instances         = local.run.admin_web.max
+  memory                = "256Mi"
+  env                   = { APP_ENV = local.env }
+  labels                = local.labels
+
+  depends_on = [module.services]
+}
+
+# Owned by WS5. Internal only, invokable only by the api service account.
+# No VPC egress: it reads uploads in memory and calls nothing.
+module "statement_parser" {
+  source = "../../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "statement-parser"
+  service_account_email = module.iam.emails["run-statement-parser"]
+  ingress               = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  invoker_members       = [local.sa["run-api"]]
+  min_instances         = 0
+  max_instances         = local.run.statement_parser.max
+  concurrency           = local.run.statement_parser.concurrency
+  memory                = "1Gi"
+  request_timeout       = "120s"
+  env                   = { APP_ENV = local.env }
+  secret_env            = { SENTRY_DSN = "sentry-dsn" }
+  labels                = local.labels
+
+  depends_on = [module.secrets]
+}
+
+# ---------------- Jobs ----------------
+locals {
+  # Times are Asia/Kolkata. PROPOSED values are open questions.
+  scheduled_jobs = {
+    "salary-credit"    = { schedule = "5 0 * * *", description = "Salary credit, 00:05 daily" }
+    "cycle-close"      = { schedule = "10 0 * * *", description = "Monthly Roll cycle close, 00:10 daily" }
+    "coins"            = { schedule = "0 1 * * *", description = "Coin awards, 01:00 daily" }
+    "coin-expiry"      = { schedule = "0 2 * * *", description = "Coin FIFO expiry, 02:00 daily" }
+    "bill-reminders"   = { schedule = "0 10 * * *", description = "Bill and EMI reminders, 10:00 daily" }
+    "nudges"           = { schedule = "0 21 * * *", description = "Evening nudges, 21:00 daily" }
+    "weekly-checkin"   = { schedule = "0 19 * * 0", description = "PROPOSED Sunday 19:00 (open question 3)" }
+    "privacy-requests" = { schedule = "0 * * * *", description = "PROPOSED hourly data export and deletion runs" }
+  }
+}
+
+module "job_migrate" {
+  source = "../../modules/cloud-run-job"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "migrate"
+  args                  = ["dist/migrate.js"]
+  service_account_email = module.iam.emails["run-jobs"]
+  max_retries           = 0
+  vpc_subnet_id         = module.network.serverless_subnet_id
+  env                   = merge(local.common_env, local.db_env, { DB_POOL_MAX = "2" })
+  secret_env            = { DB_PASSWORD = "db-password" }
+  labels                = local.labels
+
+  depends_on = [module.secrets, module.db]
+}
+
+module "jobs" {
+  source   = "../../modules/cloud-run-job"
+  for_each = local.scheduled_jobs
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = each.key
+  args                  = ["dist/jobs.js", each.key]
+  service_account_email = module.iam.emails["run-jobs"]
+  invoker_members       = [local.sa["scheduler-invoker"]]
+  vpc_subnet_id         = module.network.serverless_subnet_id
+  env                   = merge(local.common_env, local.db_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  secret_env            = local.secret_env.jobs
+  labels                = local.labels
+
+  depends_on = [module.secrets, module.db]
+}
+
+module "scheduler" {
+  source = "../../modules/scheduler"
+
+  project_id                    = var.project_id
+  region                        = local.region
+  invoker_service_account_email = module.iam.emails["scheduler-invoker"]
+  jobs = {
+    for k, v in local.scheduled_jobs : k => {
+      cloud_run_job = module.jobs[k].name
+      schedule      = v.schedule
+      description   = v.description
+    }
+  }
+}
+
+# ---------------- Edge ----------------
+module "lb" {
+  source = "../../modules/lb-armor"
+
+  project_id               = var.project_id
+  region                   = local.region
+  name                     = "paisaroll"
+  waf_preview              = local.waf_preview
+  iap_oauth2_client_id     = var.iap_oauth2_client_id
+  iap_oauth2_client_secret = var.iap_oauth2_client_secret
+
+  backends = {
+    "api"       = { cloud_run_service = "api" }
+    "admin-web" = { cloud_run_service = "admin-web", iap = true }
+    "admin-api" = { cloud_run_service = "admin-api", iap = true }
+  }
+
+  default_backend = "api"
+  hosts = {
+    (local.hosts.api)   = { default_backend = "api" }
+    (local.hosts.admin) = { default_backend = "admin-web", path_rules = { "/admin/*" = "admin-api" } } # PROPOSED path; WS10 confirms
+  }
+
+  depends_on = [module.services]
+}
+
+module "iap" {
+  source = "../../modules/iap"
+
+  project_id         = var.project_id
+  region             = local.region
+  backend_services   = [module.lb.backend_service_names["admin-web"], module.lb.backend_service_names["admin-api"]]
+  cloud_run_services = [module.admin_web.name, module.admin_api.name]
+  allowed_members    = var.admin_allowed_members
+}
+
+# ---------------- Operations ----------------
+module "logging" {
+  source = "../../modules/logging"
+
+  project_id = var.project_id
+  region     = local.region
+
+  depends_on = [module.services]
+}
+
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  project_id          = var.project_id
+  notification_emails = var.notification_emails
+  billing_account     = var.billing_account
+  budget              = local.budget
+  cloudsql_instance   = module.db.instance_name
+
+  uptime_checks = {
+    "api healthz" = { host = local.hosts.api, path = "/healthz" }
+  }
+
+  slo_services = {
+    "api" = { availability_goal = 0.995, latency_threshold_ms = 300, latency_goal = 0.95 }
+  }
+
+  depends_on = [module.services]
+}

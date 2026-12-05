@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (gitignored) for local plans; CI passes the same
+# values as TF_VAR_* from GitHub variables. Never commit real values.
+project_id            = "paisaroll-prod"
+billing_account       = "000000-000000-000000"
+notification_emails   = ["alerts@example.com"]
+admin_allowed_members = ["group:admin-staff@example.com"]
+
+# Only if there is no Google organisation (see infra/README.md):
+# iap_oauth2_client_id     = "....apps.googleusercontent.com"
+# iap_oauth2_client_secret = "..."

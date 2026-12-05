@@ -1,0 +1,48 @@
+variable "project_id" {
+  description = "Project being monitored."
+  type        = string
+}
+
+variable "notification_emails" {
+  description = "Addresses that receive alerts and budget notices. Set in tfvars, never committed."
+  type        = list(string)
+}
+
+variable "uptime_checks" {
+  description = "HTTPS uptime checks keyed by display name."
+  type = map(object({
+    host = string
+    path = string
+  }))
+  default = {}
+}
+
+variable "slo_services" {
+  description = "Cloud Run services with SLOs, keyed by service name."
+  type = map(object({
+    availability_goal    = number
+    latency_threshold_ms = number
+    latency_goal         = number
+  }))
+  default = {}
+}
+
+variable "cloudsql_instance" {
+  description = "Cloud SQL instance name to alert on; null = none."
+  type        = string
+  default     = null
+}
+
+variable "billing_account" {
+  description = "Billing account ID the budget is created on."
+  type        = string
+}
+
+variable "budget" {
+  description = "Monthly budget for this project. Currency must match the billing account's currency."
+  type = object({
+    amount           = number
+    currency_code    = string
+    alert_thresholds = optional(list(number), [0.5, 0.9, 1.0])
+  })
+}

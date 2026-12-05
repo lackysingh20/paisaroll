@@ -1,0 +1,162 @@
+# infra
+
+Everything PaisaRoll runs on, as code: GCP in Mumbai (`asia-south1`) through Terraform, with backups and DR in Delhi (`asia-south2`). Owner: WS4. Rules: [`infra/CLAUDE.md`](CLAUDE.md).
+
+> **Nothing here has been applied.** There is no GCP account yet (D14). Everything is written and statically checked. `terraform apply` runs only from GitHub Actions; the one-time bootstrap apply needs the owner's OK.
+
+## Layout
+
+```
+infra/
+  scripts/check.sh            fmt, validate, tflint, checkov (pinned Docker images)
+  terraform/
+    .tflint.hcl
+    bootstrap/                projects, state bucket, GitHub federation, CI accounts, image registry
+    modules/                  one small module per concern (table below)
+    envs/staging/             main.tf (identical in both envs) + env.tf (the differences)
+    envs/prod/
+```
+
+| Group | Modules |
+|---|---|
+| Foundation | `project-services`, `network` (VPC, Direct VPC egress subnet, private services access, Cloud NAT, deny-all ingress), `iam` (one service account per workload), `artifact-registry` |
+| Compute and data | `cloud-run-service`, `cloud-run-job`, `cloudsql-postgres` (Postgres 17, private IP, PITR, backups in `asia-south2`), `secrets` (replicated only in India), `scheduler`, `tasks` |
+| Edge | `lb-armor` (one global HTTPS LB for `api.` and `admin.`, managed certs, TLS 1.2+, Cloud Armor OWASP WAF + per-IP limits), `iap` (admin allow-list) |
+| Operations | `logging` (all logs to an `asia-south1` bucket, 400 days), `monitoring` (uptime, SLO burn-rate alerts, Cloud SQL alerts, budget) |
+
+## Checks
+
+Docker must be running. Nothing is installed on the host; versions are pinned in the script (ADR 0400).
+
+```bash
+infra/scripts/check.sh            # all four
+infra/scripts/check.sh validate   # or fmt | validate | tflint | checkov
+```
+
+Every Checkov skip is written next to the resource as `#checkov:skip=ID:reason`.
+
+## Projects and identities
+
+| Project | Holds |
+|---|---|
+| `paisaroll-ops` (PROPOSED ID) | Terraform state bucket, GitHub Workload Identity Federation, CI service accounts, the shared Docker registry |
+| `paisaroll-staging` (PROPOSED) | Staging environment |
+| `paisaroll-prod` (PROPOSED) | Prod environment |
+
+Images are built once, pushed to the ops registry and promoted to prod by digest, never rebuilt.
+
+GitHub Actions reaches GCP through OIDC only. No service-account keys exist anywhere.
+
+| CI account | Who can use it | Can do |
+|---|---|---|
+| `tf-plan` | Any workflow in `lackysingh20/paisaroll`, including PRs | Read-only on all three projects; read state |
+| `tf-apply-staging` | Workflows on `main` | Admin of staging; its own state prefix only |
+| `tf-apply-prod` | A manual `workflow_dispatch` on `main` | Admin of prod; its own state prefix only |
+| `deploy-staging` | Workflows on `main` | Push images; deploy Cloud Run in staging |
+| `deploy-prod` | A manual `workflow_dispatch` on `main` | Pull images; deploy Cloud Run in prod |
+
+The repo is private on GitHub Free, which has no environment approvals, so the manual dispatch is prod's approval gate. If the plan is upgraded, add a protected `production` environment as well.
+
+## Bootstrap (one time, owner only)
+
+Needs: the billing account ID, and the organisation ID if there is one. Uses your own `gcloud` login; no keys.
+
+```bash
+cd infra/terraform/bootstrap
+cp terraform.tfvars.example terraform.tfvars        # fill in; gitignored
+gcloud auth application-default login
+terraform init && terraform plan                    # review
+terraform apply                                     # only with the owner's OK
+# move state into the bucket it just created:
+#   uncomment the backend "gcs" block in versions.tf, then
+terraform init -migrate-state && rm terraform.tfstate*
+```
+
+Then set these GitHub repository variables from the outputs. They're identifiers, not secrets:
+
+- `GCP_WIF_PROVIDER`
+- `GCP_SA_TF_PLAN`
+- `GCP_SA_TF_APPLY_STAGING`
+- `GCP_SA_TF_APPLY_PROD`
+- `GCP_SA_DEPLOY_STAGING`
+- `GCP_SA_DEPLOY_PROD`
+- `GCP_REGISTRY`
+- `TF_VAR_billing_account`
+- `TF_VAR_notification_emails`
+- `TF_VAR_admin_allowed_members`
+
+## First environment apply
+
+CI runs it; the order is handled by dependencies. After the first apply:
+
+1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn` and `revenuecat-webhook-secret`. Add the real values as new versions; Terraform never reads or overwrites them:
+   `printf %s "$VALUE" | gcloud secrets versions add msg91-auth-key --data-file=- --project=paisaroll-prod`
+2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`).
+3. **DNS.** Create the records below. The managed certificate turns ACTIVE only after DNS points at the LB, which takes 15–60 minutes.
+4. **Deploy.** The first deploy replaces Google's placeholder images. Terraform ignores `image` and `traffic` from then on, so it never rolls a deploy back.
+
+## DNS records needed
+
+paisaroll.com's DNS host is still unknown (open question Q7), so DNS is **not** in Terraform yet. Create these by hand, or add a provider module once the host is confirmed.
+
+| Record | Type | Value | Env |
+|---|---|---|---|
+| `api.paisaroll.com` | A | prod output `load_balancer_ip` | prod |
+| `admin.paisaroll.com` | A | same address | prod |
+| `api.staging.paisaroll.com` (PROPOSED) | A | staging output `load_balancer_ip` | staging |
+| `admin.staging.paisaroll.com` (PROPOSED) | A | same address | staging |
+| `paisaroll.com` | CAA (only if CAA records already exist) | add `0 issue "pki.goog"` so Google can issue the certificates | both |
+| `paisaroll.com` | TXT | Google site verification, if a Workspace / Cloud Identity org is created on the domain | — |
+
+These are website-side tasks, not DNS records. They're listed so nothing is lost: `/.well-known/assetlinks.json` (Android App Links), `/.well-known/apple-app-site-association` (iOS), referral link paths, and the legal and account-deletion pages (D17, `docs/infra/website-setup.md`).
+
+## Admin sign-in (IAP, D18)
+
+Not decided yet. Both modes are supported:
+
+- **Google Workspace / Cloud Identity on paisaroll.com (default).** IAP uses Google's managed OAuth client: no console steps. Set `admin_allowed_members = ["group:…@paisaroll.com"]`. With an org, pass `org_id` to bootstrap: new projects' log buckets are then created in India too.
+- **Personal Gmail accounts, no org.** Google shut the IAP OAuth API in March 2026, so this needs **one manual console step**, the only one: create an OAuth client (APIs & Services → Credentials → Web application) and pass it as `TF_VAR_iap_oauth2_client_id` / `TF_VAR_iap_oauth2_client_secret` (GitHub secret). Admin-activity audit logs then stay in Google's global `_Required` bucket.
+
+## Conventions
+
+- **Terraform sets `args`, never `command`.** The `api` image's `ENTRYPOINT` is `node`, so `admin-api`, `worker` and every job differ only by `args` (`dist/admin.js`, `dist/worker.js`, `dist/jobs.js <job>`). It also lets the first apply start Google's placeholder images. Entry-file names are PROPOSED for WS2.
+- **Health.** Every HTTP service answers `GET /healthz` on `$PORT` (8080) for startup and liveness probes.
+- **Ingress.**
+  - `api`, `admin-api` and `admin-web` accept only load-balancer traffic.
+  - `worker` (invoked by Cloud Tasks) and `statement-parser` are internal-only.
+  - `statement-parser` is invokable only by the `run-api` account.
+- **Database connections ≤ 100** (each service gets its size as `DB_POOL_MAX`):
+
+  | Consumer | Connections |
+  |---|---|
+  | api (30 × 2) | 60 |
+  | worker (10 × 1) | 10 |
+  | admin-api (3 × 2) | 6 |
+  | jobs (~4 overlapping × 2) | 8 |
+  | migrate | 2 |
+  | **Total (prod)** | **86** |
+
+- **Scheduled jobs** run in Asia/Kolkata time:
+  - Salary credit 00:05
+  - Cycle close 00:10
+  - Coins 01:00
+  - Coin expiry 02:00
+  - Bill reminders 10:00
+  - Nudges 21:00
+  - Weekly check-in Sunday 19:00 (PROPOSED, open question 3)
+  - Privacy export/deletion runs hourly (PROPOSED)
+- **Module pins.** Envs use local module paths for now. Once the repo is on GitHub, prod moves to `git::…//infra/terraform/modules/<m>?ref=modules-vX.Y.Z` tags, so staging can run ahead of prod.
+
+## PROPOSED values (need confirmation)
+
+| Value | Where | Confirms |
+|---|---|---|
+| Project IDs, state bucket name | `bootstrap/variables.tf` | Owner (IDs are global; may be taken) |
+| Staging hostnames | `envs/staging/env.tf` | Owner |
+| Budgets ₹40,000 prod / ₹10,000 staging (in the billing account's currency) | `envs/*/env.tf` | Owner |
+| Weekly check-in time; privacy-run cadence | `envs/*/main.tf` | Business (open question 3) / WS2 |
+| Secret names and env-var contract; entry files | `envs/*/main.tf` | WS2 |
+| Queues `push-fanout`, `exports`, `statement-parse` | `envs/*/main.tf` | WS2 / WS6 |
+| Rate limits: 1,200/min per IP overall; 30/min per IP on `/auth/otp/` | `modules/lb-armor` | WS2 / owner |
+| Admin API path `/admin/*` on `admin.` | `envs/*/main.tf` | WS10 |
+| statement-parser sizing | `envs/*/env.tf` | WS5 |
