@@ -15,15 +15,58 @@
     { "id": "lifestyle", "label": "Lifestyle", "plan_line": "lifestyle" }
   ],
   "categories": [
-    { "id": "food", "label": "Food", "bucket": "daily_needs", "keywords": ["lunch", "dinner", "swiggy", "zomato"] },
-    { "id": "travel", "label": "Travel", "bucket": "daily_needs", "keywords": ["auto", "uber", "ola", "metro", "petrol"] },
-    { "id": "shopping", "label": "Shopping", "bucket": "lifestyle", "keywords": ["amazon", "myntra"] },
-    { "id": "bills", "label": "Bills", "bucket": "home_bills", "keywords": ["recharge", "electricity"] },
+    {
+      "id": "food",
+      "label": "Food",
+      "bucket": "daily_needs",
+      "keywords": [
+        "lunch",
+        "dinner",
+        "swiggy",
+        "zomato",
+        "grocery",
+        "groceries",
+        "kirana",
+        "vegetables"
+      ]
+    },
+    {
+      "id": "travel",
+      "label": "Travel",
+      "bucket": "daily_needs",
+      "keywords": ["auto", "uber", "ola", "metro", "petrol"]
+    },
+    {
+      "id": "shopping",
+      "label": "Shopping",
+      "bucket": "lifestyle",
+      "keywords": ["amazon", "myntra"]
+    },
+    {
+      "id": "bills",
+      "label": "Bills",
+      "bucket": "home_bills",
+      "keywords": [
+        "recharge",
+        "electricity",
+        "broadband",
+        "wifi",
+        "water",
+        "gas",
+        "insurance",
+        "dth"
+      ]
+    },
     { "id": "rent", "label": "Rent", "bucket": "home_bills", "keywords": ["rent"] },
     { "id": "family", "label": "Family", "bucket": "family", "keywords": [] },
-    { "id": "emis", "label": "EMIs", "bucket": "loans_emis", "keywords": [] },
-    { "id": "health", "label": "Health", "bucket": "daily_needs", "keywords": [] },
-    { "id": "fun", "label": "Fun", "bucket": "lifestyle", "keywords": [] },
+    { "id": "emis", "label": "EMIs", "bucket": "loans_emis", "keywords": ["emi", "loan"] },
+    {
+      "id": "health",
+      "label": "Health",
+      "bucket": "daily_needs",
+      "keywords": ["hospital", "clinic", "pharmacy", "medical", "doctor", "diagnostic"]
+    },
+    { "id": "fun", "label": "Fun", "bucket": "lifestyle", "keywords": ["movie", "cinema"] },
     { "id": "other", "label": "Other", "bucket": "lifestyle", "keywords": [] }
   ]
 }
