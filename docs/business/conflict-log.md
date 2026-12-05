@@ -71,6 +71,8 @@ Places where the business documents disagree, and how each disagreement is resol
 | 27 | Minimum age | Workbook bands start at 18; Shugyo is silent | Under-18s are blocked (DPDP needs verifiable parental consent). Over-60 is allowed, with benchmarks flagged "unsupported reference" (PR-BRD) | Master plan §2.3 | Sign-off |
 | 28 | Quiz skip | Site quiz is required before results | The quiz is skippable. Home then shows a no-quiz bridge state and a "Find your money level" card | D2 | Decided |
 | 29 | Early-access sign-ups | Site collects early-access sign-ups; import not specified | Invite them to the Android closed beta; they retake the quiz in the app. No web-quiz import in V1 | D16 | Decided |
+| 30 | Workbook anchors vs its own formula | PR-XLSX City salary master stores 20 values ₹1,000 below `ROUND(Mumbai × factor / 1000) × 1000` (floating-point rounding of exact halves) | The engine uses the exact formula, which matches paisaroll.com. The export keeps the cached value for audit | Owner (2026-12-05) | Sign-off (Q8) |
+| 31 | Engine rules the docs leave open | PR-BRD and PR-ID are silent or ambiguous on 11 rules (WS1-2 … WS1-12) | Follow the live paisaroll.com engine where it defines the rule; otherwise use a labelled engine extension. All built as `PROPOSED` config | Owner (2026-12-05) | Sign-off (Q9) |
 
 ## Adding a conflict
 
