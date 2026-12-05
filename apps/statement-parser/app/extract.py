@@ -1,0 +1,310 @@
+"""Generic table parser: turns the words on each PDF page into statement rows.
+
+It does not rely on ruling lines. It finds the header row by its column names, then places each
+word under a column: amounts (right-aligned) by their right edge, text by its left edge. A line
+whose date cell holds a date starts a new row; a text-only line just below it continues the
+description (wrapped narrations). Bank templates (app/banks.py) only add aliases and markers.
+"""
+
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import date
+
+from app.dates import parse_date
+from app.errors import ParseError
+from app.models import Row
+from app.money import parse_amount
+
+NUMERIC = ("debit", "credit", "amount", "balance")
+
+# Normalised header text → column kind. Trailing "inr"/"rs" is stripped before lookup.
+BASE_ALIASES: dict[str, tuple[str, ...]] = {
+    "value_date": ("value date", "value dt", "val dt", "value"),
+    "date": ("date", "txn date", "transaction date", "tran date", "trans date", "post date",
+             "posting date", "txn dt", "tran dt"),
+    "description": ("narration", "description", "particulars", "transaction details", "details",
+                    "remarks", "transaction remarks", "transaction description",
+                    "transaction particulars"),
+    "ref": ("chq ref no", "chq no", "cheque no", "ref no", "reference no", "chq ref number",
+            "ref no cheque no", "cheque number", "chq no ref no", "chq ref", "chq", "ref",
+            "reference", "cheque", "instrument id", "tran id", "transaction id", "s no", "sl no",
+            "sr no", "init br", "branch code"),
+    "debit": ("withdrawal amt", "withdrawal amount", "withdrawals", "withdrawal", "debit",
+              "debits", "debit amount", "dr amount", "withdrawal dr"),
+    "credit": ("deposit amt", "deposit amount", "deposits", "deposit", "credit", "credits",
+               "credit amount", "cr amount", "deposit cr"),
+    "amount": ("amount", "transaction amount", "txn amount"),
+    "drcr": ("dr cr", "cr dr", "dr cr indicator", "type", "debit credit"),
+    "balance": ("balance", "closing balance", "available balance", "balance amt",
+                "balance amount", "running balance"),
+}
+
+_FOOTER = re.compile(
+    r"^(page \d|total|closing bal|opening bal|statement summary|end of statement|\*|generated|"
+    r"this is a computer|computer generated|abbreviations)",
+    re.IGNORECASE,
+)
+_EDGE_END = re.compile(r"[A-Za-z0-9._@]*$")
+_EDGE_START = re.compile(r"^[A-Za-z0-9._@]*")
+_NUMBER_CHARS = set("0123456789Xx*")
+_HAS_DECIMALS = re.compile(r"\d\.\d{2}\b")
+_DEBIT_MARK = {"DR", "D", "DEBIT", "WITHDRAWAL"}
+_CREDIT_MARK = {"CR", "C", "CREDIT", "DEPOSIT"}
+
+
+@dataclass
+class Word:
+    text: str
+    x0: float
+    x1: float
+    top: float
+    bottom: float
+
+
+@dataclass
+class Column:
+    kind: str
+    x0: float
+    x1: float
+
+
+@dataclass
+class _Pending:
+    date: date
+    description: str
+    amount: int
+    sign: int | None  # -1 debit, +1 credit, None unknown
+    balance: int | None
+    bottom: float
+
+
+@dataclass
+class Extraction:
+    rows: list[Row]
+    first_page_text: str
+    warnings: list[str] = field(default_factory=list)
+
+
+def _normalise(text: str) -> str:
+    text = re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    return re.sub(r"\s+(inr|rs)$", "", text)
+
+
+def _alias_index(extra: dict[str, tuple[str, ...]] | None) -> dict[str, str]:
+    index = {}
+    for kind, aliases in (extra or {}).items():
+        for alias in aliases:
+            index.setdefault(alias, kind)
+    for kind, aliases in BASE_ALIASES.items():
+        for alias in aliases:
+            index.setdefault(alias, kind)
+    return index
+
+
+def _lines(words: list[Word]) -> list[list[Word]]:
+    lines: list[list[Word]] = []
+    for w in sorted(words, key=lambda w: (round(w.top), w.x0)):
+        if lines and abs(lines[-1][0].top - w.top) <= 2.5:
+            lines[-1].append(w)
+        else:
+            lines.append([w])
+    for line in lines:
+        line.sort(key=lambda w: w.x0)
+    return [_merge_drcr_suffix(line) for line in lines]
+
+
+def _merge_drcr_suffix(line: list[Word]) -> list[Word]:
+    """Join "12,345.00" + "Cr" into one word so the suffix stays with its amount."""
+    merged: list[Word] = []
+    for w in line:
+        if (
+            merged
+            and w.text.upper().rstrip(".") in ("CR", "DR")
+            and parse_amount(merged[-1].text) is not None
+            and w.x0 - merged[-1].x1 < 6
+        ):
+            prev = merged[-1]
+            merged[-1] = Word(f"{prev.text} {w.text}", prev.x0, w.x1, prev.top, max(prev.bottom, w.bottom))
+        else:
+            merged.append(w)
+    return merged
+
+
+def _header(line: list[Word], aliases: dict[str, str]) -> list[Column] | None:
+    columns: list[Column] = []
+    i = 0
+    while i < len(line):
+        for span in (4, 3, 2, 1):
+            chunk = line[i : i + span]
+            if len(chunk) < span:
+                continue
+            height = max(w.bottom - w.top for w in chunk)
+            if any(b.x0 - a.x1 > height for a, b in zip(chunk, chunk[1:])):
+                continue  # words too far apart to be one column name
+            kind = aliases.get(_normalise(" ".join(w.text for w in chunk)))
+            if kind:
+                if kind == "date" and any(c.kind == "date" for c in columns):
+                    kind = "value_date"
+                columns.append(Column(kind, chunk[0].x0, chunk[-1].x1))
+                i += span
+                break
+        else:
+            i += 1
+    kinds = {c.kind for c in columns}
+    has_money = {"debit", "credit"} <= kinds or "amount" in kinds
+    if {"date", "description"} <= kinds and has_money:
+        return columns
+    return None
+
+
+def _assign(line: list[Word], columns: list[Column]) -> dict[str, str]:
+    cells: dict[str, list[str]] = {}
+    for w in line:
+        cells.setdefault(_column_for(w, columns), []).append(w.text)
+    return {kind: " ".join(texts) for kind, texts in cells.items()}
+
+
+def _column_for(w: Word, columns: list[Column]) -> str:
+    if _HAS_DECIMALS.search(w.text) and parse_amount(w.text) is not None:
+        best = None
+        for i, c in enumerate(columns):
+            if c.kind not in NUMERIC:
+                continue
+            next_x0 = columns[i + 1].x0 if i + 1 < len(columns) else float("inf")
+            right_slack = min(15.0, max(2.0, next_x0 - c.x1 - 2))
+            if c.x0 - 2 <= w.x1 <= c.x1 + right_slack:
+                distance = abs(w.x1 - c.x1)
+                if best is None or distance < best[0]:
+                    best = (distance, c.kind)
+        if best:
+            return best[1]
+    chosen = columns[0].kind
+    for i, c in enumerate(columns):
+        prev_x1 = columns[i - 1].x1 if i else c.x0 - 16
+        slack = min(8.0, max(0.0, (c.x0 - prev_x1) / 2))
+        if w.x0 >= c.x0 - slack:
+            chosen = c.kind
+    return chosen
+
+
+def join_wrapped(head: str, tail: str) -> str:
+    """Join a wrapped narration line. A break inside a number or UPI handle is joined without a
+    space, so masking still sees the whole number or handle."""
+    if not head:
+        return tail
+    end, start = _EDGE_END.search(head)[0], _EDGE_START.match(tail)[0]
+    split_number = (
+        end[-1:] in _NUMBER_CHARS and start[:1] in _NUMBER_CHARS and any(ch.isdigit() for ch in end + start)
+    )
+    split_handle = ("@" in end and start != "") or ("@" in start and end != "")
+    return f"{head}{tail}" if split_number or split_handle else f"{head} {tail}"
+
+
+def _mark(text: str) -> int | None:
+    word = re.sub(r"[^A-Z]", "", text.upper())
+    if word in _DEBIT_MARK:
+        return -1
+    if word in _CREDIT_MARK:
+        return 1
+    return None
+
+
+def _pending_row(day: date, cells: dict[str, str], bottom: float) -> _Pending | None:
+    balance = None
+    if parsed := parse_amount(cells.get("balance", "")):
+        balance = parsed[0] * (parsed[1] or 1)
+    description = cells.get("description", "")
+    debit = parse_amount(cells.get("debit", ""))
+    credit = parse_amount(cells.get("credit", ""))
+    if debit and debit[0]:
+        return _Pending(day, description, debit[0], -1, balance, bottom)
+    if credit and credit[0]:
+        return _Pending(day, description, credit[0], 1, balance, bottom)
+    if amount := parse_amount(cells.get("amount", "")):
+        if not amount[0]:
+            return None
+        sign = _mark(cells.get("drcr", "")) or amount[1]
+        return _Pending(day, description, amount[0], sign, balance, bottom)
+    return None  # opening-balance or empty row
+
+
+def read_rows(pages, aliases_extra=None, deadline: float | None = None) -> Extraction:
+    """`pages` is a sequence of pdfplumber pages."""
+    aliases = _alias_index(aliases_extra)
+    pending: list[_Pending] = []
+    columns: list[Column] | None = None
+    first_page_text = ""
+    saw_header = False
+
+    for page_number, page in enumerate(pages):
+        if deadline is not None and time.monotonic() > deadline:
+            raise ParseError("unreadable")
+        raw = page.extract_words(x_tolerance=1.5, y_tolerance=2, keep_blank_chars=False)
+        words = [Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in raw]
+        lines = _lines(words)
+        if page_number == 0:
+            first_page_text = "\n".join(" ".join(w.text for w in line) for line in lines)
+
+        current: _Pending | None = None
+        previous_bottom: float | None = None
+        for line in lines:
+            if header := _header(line, aliases):
+                columns, saw_header, current = header, True, None
+                continue
+            if columns is None:
+                continue
+            cells = _assign(line, columns)
+            day = parse_date(cells.get("date", ""))
+            line_height = max(w.bottom - w.top for w in line)
+            if day is not None:
+                current = _pending_row(day, cells, max(w.bottom for w in line))
+                if current:
+                    pending.append(current)
+            elif (
+                current is not None
+                and set(cells) <= {"description", "ref", "value_date"}
+                and "description" in cells
+                and previous_bottom is not None
+                and line[0].top - previous_bottom <= 0.8 * line_height
+                and not _FOOTER.match(" ".join(w.text for w in line))
+            ):
+                current.description = join_wrapped(current.description, cells["description"])
+            else:
+                current = None
+            previous_bottom = max(w.bottom for w in line)
+
+    if not saw_header:
+        raise ParseError("unsupported_layout")
+    rows, warnings = _resolve(pending)
+    return Extraction(rows, first_page_text, warnings)
+
+
+def _resolve(pending: list[_Pending]) -> tuple[list[Row], list[str]]:
+    """Put rows in date order, fill unknown directions from the balance, check the running balance."""
+    warnings: list[str] = []
+    if len(pending) > 1 and pending[0].date > pending[-1].date:
+        pending.reverse()  # newest-first statements
+
+    rows: list[Row] = []
+    previous_balance: int | None = None
+    dropped = mismatched = 0
+    for p in pending:
+        sign = p.sign
+        if sign is None and previous_balance is not None and p.balance is not None:
+            sign = 1 if p.balance > previous_balance else -1
+        if sign is None:
+            dropped += 1
+            continue
+        debit, credit = (p.amount, 0) if sign < 0 else (0, p.amount)
+        if previous_balance is not None and p.balance is not None:
+            if previous_balance - debit + credit != p.balance:
+                mismatched += 1
+        rows.append(Row(p.date, p.description, debit, credit, p.balance))
+        if p.balance is not None:
+            previous_balance = p.balance
+    if dropped:
+        warnings.append("rows_skipped")
+    if mismatched:
+        warnings.append("balance_mismatch")
+    return rows, warnings
