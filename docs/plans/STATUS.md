@@ -1,24 +1,38 @@
 # Status board
 
-The orchestrator updates this board. Each workstream keeps its own detail in `status/WS-<n>.md`.
+The orchestrator updates this board. Each workstream keeps its own detail in `status/WS-<n>.md`, on its branch until merged.
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-05 23:30 IST_
 
 ## Workstreams
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
-| 0 | Phase 0 foundation (orchestrator) | 0 | In progress | `main` | Docs, scaffold, contracts, schema, tokens, guardrails, GitHub repo |
-| 1 | Engine | 1 | Ready to start | `ws1/engine` | Owns its own package, so it can start before Phase 0 ends |
+| 0 | Phase 0 foundation (orchestrator) | 0 | In progress | `main` | Root toolchain and mobile template landed. Still to do: API and admin scaffold, contracts v0, DB schema v0, guardrails, GitHub repo |
+| 1 | Engine | 1 | M1 + M2 done and verified; M3 next | `ws1/engine` | 208 tests, 100% branch coverage on allocation, score and identity. Parity with paisaroll.com. Rules awaiting sign-off: Q8, Q9 |
 | 2 | Backend platform | 1 | Waiting | — | Needs contracts v0, DB schema v0 and the API scaffold |
-| 3 | Mobile foundation + design system | 1 | Waiting | — | Needs the mobile shell, design tokens v0 and contracts v0 |
-| 4 | Infra & CI/CD | 1 | Ready to start | `ws4/infra` | Terraform now. Dockerfiles, Compose and CI after the scaffold lands on `main` |
-| 5 | Statement parser | 1 | Ready to start | `ws5/statement-parser` | Independent Python service |
-| 6 | Backend domain | 2 | Waiting | — | Needs WS1 M2 and WS2 core |
+| 3 | Mobile foundation + design system | 1 | Ready to start | `ws3/mobile-foundation` | M1 (shell, tokens, theming, components) can start now. M2 after contracts v0 |
+| 4 | Infra & CI/CD | 1 | M1 done and verified; M3 partly started | `ws4/infra` | Terraform statically clean (checkov 85/0). Next: `infra.yml` and `security.yml`, then Dockerfiles, Compose and CI after the scaffold lands |
+| 5 | Statement parser | 1 | M1–M3 done and verified | `ws5/statement-parser` | 172 tests; container healthy. Bank templates stay provisional until real statements arrive |
+| 6 | Backend domain | 2 | Waiting | — | Needs WS1 M2 (done) and WS2 core |
 | 7 | Mobile: onboarding → Home | 2 | Waiting | — | Needs WS3 and WS1 |
 | 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Waiting | — | Needs WS3 and contracts |
 | 9 | QA, performance & release | 3 | Waiting | — | Needs waves 1–2 |
 | 10 | Admin console | 2 | Waiting | — | Needs WS2 core and contracts |
+
+## Merges waiting for the owner's approval
+
+| Branch | Review | Notes |
+|---|---|---|
+| `ws1/engine` | Passed | On merge, the lockfile conflict is resolved by the standard rule: take `main`'s lockfile, then `pnpm install` |
+| `ws4/infra` | Passed | — |
+| `ws5/statement-parser` | Passed | WS4 still to review the Dockerfile |
+
+## Cross-session rulings
+
+| Date | Ruling |
+|---|---|
+| 2026-12-05 | Every service answers `GET /health`, never `/healthz`. Cloud Run reserves some paths ending in "z" |
 
 ## External dependencies
 
@@ -26,6 +40,7 @@ _Last updated: 2026-12-05_
 |---|---|---|
 | Store, cloud, SMS, WhatsApp, Expo, Sentry, PostHog and RevenueCat accounts | Teammate (D14) | Not created yet. Checklist: `accounts-checklist.md` (being written) |
 | 3D/Rive art | Business (D15) | To commission. Brief: `docs/design/art-direction.md` (being written) |
-| Anonymised bank statements from 5 banks | Business | Needed by WS5 for real templates |
-| Legal and financial-professional validation | Business | Release gate |
-| Where paisaroll.com's DNS is hosted | Owner | Unknown. Needed by WS4 |
+| Anonymised bank statements from 5 banks | Business | Needed by WS5 to confirm the templates |
+| Legal and financial-professional validation | Business | Release gate. Includes Q8 and Q9 |
+| Where paisaroll.com's DNS is hosted (Q7) | Owner | Unknown. Needed by WS4 |
+| Admin sign-in mode (Q12) and infra values (Q11) | Owner | Proposals ready |
