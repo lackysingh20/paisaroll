@@ -1,23 +1,135 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { ErrorResponse } from '@paisaroll/contracts';
 import type { z } from '@hono/zod-openapi';
+import { randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
+import type { Context, MiddlewareHandler } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { AppError, errors } from './errors';
+import { errorFields, logContext, type LogContext, type Logger } from './logger';
 
 type ErrorBody = z.infer<typeof ErrorResponse>;
 
+/** Who is calling, set by the auth middleware on bearer routes. */
+export interface AuthContext {
+  userId: string;
+  sessionId: string;
+  familyId: string;
+  /** `devices.id` (row id). */
+  deviceRowId: string;
+  /** `devices.install_id`: the app's deviceId. */
+  installId: string;
+}
+
+export interface HonoEnv {
+  Variables: {
+    requestId: string;
+    clientIp: string | null;
+    auth: AuthContext | undefined;
+    log: LogContext;
+  };
+}
+
 /** An OpenAPIHono app whose request-validation failures use the contracts' ErrorResponse shape. */
 export function createRouter() {
-  return new OpenAPIHono({
+  return new OpenAPIHono<HonoEnv>({
     defaultHook: (result, c) => {
       if (!result.success) {
-        const body: ErrorBody = {
-          error: { code: 'invalid_request', message: 'Some details are missing or not valid.' },
-        };
-        return c.json(body, 400);
+        return c.json(errorBody(errors.invalidRequest(), c.get('requestId')), 400);
       }
     },
   });
 }
 
-export function notFound(): ErrorBody {
-  return { error: { code: 'not_found', message: 'Not found.' } };
+export function notFound(requestId?: string): ErrorBody {
+  return errorBody(errors.notFound(), requestId);
+}
+
+function errorBody(err: AppError, requestId: string | undefined): ErrorBody {
+  return { error: { code: err.code, message: err.message, ...(requestId ? { requestId } : {}) } };
+}
+
+const REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
+const TRACEPARENT = /^[0-9a-f]{2}-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/;
+const CLOUD_TRACE = /^([0-9a-f]{32})(?:\/(\d+))?/;
+
+/** Trace correlation from W3C `traceparent`, else Google's `X-Cloud-Trace-Context`. */
+export function parseTrace(headers: {
+  traceparent?: string | undefined;
+  cloudTrace?: string | undefined;
+}): { traceId?: string; spanId?: string } {
+  const tp = headers.traceparent ? TRACEPARENT.exec(headers.traceparent) : null;
+  if (tp) return { traceId: tp[1], spanId: tp[2] };
+  const ct = headers.cloudTrace ? CLOUD_TRACE.exec(headers.cloudTrace) : null;
+  if (ct) {
+    const span = ct[2] ? BigInt(ct[2]).toString(16).padStart(16, '0') : undefined;
+    return { traceId: ct[1], ...(span ? { spanId: span } : {}) };
+  }
+  return {};
+}
+
+/**
+ * The client IP behind Google's load balancer: it appends "<client>, <lb>" to X-Forwarded-For,
+ * so the client is the second-to-last entry. Earlier entries are whatever the client sent.
+ */
+export function clientIpFrom(xff: string | undefined): string | null {
+  if (!xff) return null;
+  const hops = xff
+    .split(',')
+    .map((h) => h.trim())
+    .filter(Boolean);
+  const candidate = hops.length >= 2 ? hops[hops.length - 2] : hops[0];
+  return candidate && isIP(candidate) ? candidate : null;
+}
+
+/**
+ * First middleware on every service: request id, trace context, client IP, one request log line.
+ * The request id comes back in the `X-Request-Id` header and in every error body.
+ */
+export function requestContext(logger: Logger): MiddlewareHandler<HonoEnv> {
+  return async (c, next) => {
+    const given = c.req.header('x-request-id');
+    const requestId = given && REQUEST_ID.test(given) ? given : randomUUID();
+    const trace = parseTrace({
+      traceparent: c.req.header('traceparent'),
+      cloudTrace: c.req.header('x-cloud-trace-context'),
+    });
+    const log: LogContext = { requestId, ...trace };
+    c.set('requestId', requestId);
+    c.set('clientIp', clientIpFrom(c.req.header('x-forwarded-for')));
+    c.set('log', log);
+    const started = performance.now();
+    await logContext.run(log, async () => {
+      await next();
+      c.header('X-Request-Id', requestId);
+      const status = c.res.status;
+      const line = {
+        method: c.req.method,
+        route: c.req.routePath,
+        status,
+        duration_ms: Math.round(performance.now() - started),
+      };
+      if (status >= 500) logger.error(line, 'request');
+      else logger.info(line, 'request');
+    });
+  };
+}
+
+/** Maps every failure to ErrorResponse. Unknown errors become 500 and are logged without bodies. */
+export function onError(logger: Logger) {
+  return (err: Error, c: Context<HonoEnv>) => {
+    const requestId = c.get('requestId');
+    let appError: AppError;
+    if (err instanceof AppError) {
+      appError = err;
+    } else if (err instanceof HTTPException && err.status < 500) {
+      // Malformed JSON and similar transport-level problems from the validator.
+      appError = errors.invalidRequest();
+    } else {
+      logger.error(errorFields(err), 'unhandled error');
+      appError = errors.internal();
+    }
+    for (const [name, value] of Object.entries(appError.headers)) c.header(name, value);
+    return c.json(errorBody(appError, requestId), appError.status);
+  };
 }

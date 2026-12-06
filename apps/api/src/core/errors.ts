@@ -1,0 +1,110 @@
+import type { ErrorStatus } from '@paisaroll/contracts';
+
+/**
+ * Every failure the api returns on purpose. The error handler maps it to the contracts'
+ * ErrorResponse: a stable `code` and a plain, kind `message` the app can show (product rule 5).
+ */
+export class AppError extends Error {
+  override name = 'AppError';
+  readonly status: ErrorStatus;
+  readonly code: string;
+  readonly headers: Record<string, string>;
+
+  constructor(
+    status: ErrorStatus,
+    code: string,
+    message: string,
+    headers: Record<string, string> = {},
+  ) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.headers = headers;
+  }
+}
+
+const retryAfter = (seconds: number) => ({
+  'Retry-After': String(Math.max(1, Math.ceil(seconds))),
+});
+
+/** Wait in whole minutes, rounded up, for messages ("Try again in 4 minutes."). */
+function minutes(seconds: number): string {
+  const m = Math.max(1, Math.ceil(seconds / 60));
+  return m === 1 ? '1 minute' : `${m} minutes`;
+}
+
+export const errors = {
+  invalidRequest: () =>
+    new AppError(400, 'invalid_request', 'Some details are missing or not valid.'),
+  unauthorized: () => new AppError(401, 'unauthorized', 'Please sign in to continue.'),
+  tokenExpired: () => new AppError(401, 'token_expired', 'Your session has timed out.'),
+  sessionRevoked: () =>
+    new AppError(401, 'session_revoked', 'You have been signed out. Please sign in again.'),
+  refreshInvalid: () =>
+    new AppError(401, 'refresh_invalid', 'Your session has ended. Please sign in again.'),
+  refreshReused: () =>
+    new AppError(401, 'refresh_reused', 'For your safety, please sign in again.'),
+  notFound: () => new AppError(404, 'not_found', 'Not found.'),
+
+  otpInvalid: () => new AppError(400, 'otp_invalid', "That code didn't match. Please try again."),
+  otpExpired: () => new AppError(410, 'otp_expired', 'That code has expired. Get a new one.'),
+  otpLocked: (seconds: number) =>
+    new AppError(
+      423,
+      'otp_locked',
+      `Too many tries. Try again in ${minutes(seconds)}.`,
+      retryAfter(seconds),
+    ),
+  otpRateLimited: (seconds: number) =>
+    new AppError(
+      429,
+      'otp_rate_limited',
+      `Too many codes. Try again in ${minutes(seconds)}.`,
+      retryAfter(seconds),
+    ),
+  otpResendTooSoon: (seconds: number) =>
+    new AppError(
+      429,
+      'otp_resend_too_soon',
+      'Please wait a few seconds before asking for a new code.',
+      retryAfter(seconds),
+    ),
+  whatsappNotYet: () =>
+    new AppError(
+      400,
+      'whatsapp_not_available',
+      'WhatsApp is offered after the second resend. Please use SMS for now.',
+    ),
+  otpSendFailed: () =>
+    new AppError(503, 'otp_send_failed', "We couldn't send the code. Please try again."),
+  rateLimited: (seconds: number) =>
+    new AppError(
+      429,
+      'rate_limited',
+      'Too many requests. Please try again in a little while.',
+      retryAfter(seconds),
+    ),
+  phoneMismatch: () =>
+    new AppError(400, 'phone_mismatch', 'Please use the mobile number on your account.'),
+  samePhone: () =>
+    new AppError(400, 'same_phone', 'This is already the mobile number on your account.'),
+  phoneInUse: () =>
+    new AppError(409, 'phone_in_use', 'This mobile number is linked to another account.'),
+  consentsRequired: () =>
+    new AppError(
+      400,
+      'consents_required',
+      'Please agree to the Terms and Privacy Policy and to account updates to continue.',
+    ),
+  consentVersionOutdated: (status: 400 | 409) =>
+    new AppError(
+      status,
+      'consent_version_outdated',
+      'This notice has been updated. Please review the latest version.',
+    ),
+  consentNotChangeable: (message: string) => new AppError(409, 'consent_not_changeable', message),
+  configUnavailable: () =>
+    new AppError(503, 'config_unavailable', 'Something is being updated. Please try again soon.'),
+  internal: () =>
+    new AppError(500, 'internal_error', 'Something went wrong on our side. Please try again.'),
+};
