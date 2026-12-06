@@ -266,7 +266,7 @@
 2. Unsynced entries warning if the outbox isn't empty (offline-sync §12).
 3. OTP to the registered number (fresh OTP for delete, plan §6 sessions) → final ConfirmSheet "Delete my account" / "Keep my account".
 4. **System:** account switched off at once and all sessions revoked. Signing in with the same number within 30 days offers **Keep my account**, which cancels the deletion; personal data is erased on day 30 (SH §14.2; plan §3 G; conflict-log 62). SMS confirmation N05. `deletion_requested`.
-5. App → P-Welcome with "Your account has been deleted." Local database wiped.
+5. App → P-Welcome with "Your account will be deleted on {date}. Sign in before then to keep it." Local database wiped (conflict-log 62).
 
 **On the web (W-01)**
 6. `paisaroll.com/delete-account` (**Proposed** path) → phone → OTP → same confirmation → same system steps; `source=web`.
