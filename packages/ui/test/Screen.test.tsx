@@ -16,6 +16,15 @@ describe('Screen', () => {
     expect(screen.getByText('Hello')).toBeOnTheScreen();
   });
 
+  it('lets taps reach buttons while the keyboard is open', async () => {
+    const { toJSON } = await renderThemed(
+      <Screen>
+        <Text>Form</Text>
+      </Screen>,
+    );
+    expect(JSON.stringify(toJSON())).toContain('"keyboardShouldPersistTaps":"handled"');
+  });
+
   it('can render without scrolling', async () => {
     await renderThemed(
       <Screen scroll={false} testID="screen">

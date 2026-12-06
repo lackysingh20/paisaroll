@@ -32,6 +32,9 @@ export function Screen({
         <ScrollView
           contentContainerStyle={[styles.content, contentStyle]}
           contentInsetAdjustmentBehavior="automatic"
+          // A tap on a button while the keyboard is up presses the button (instead of only
+          // dismissing the keyboard), so "Send code" works on the first tap.
+          keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
