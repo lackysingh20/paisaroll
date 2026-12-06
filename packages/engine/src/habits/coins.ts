@@ -13,6 +13,8 @@ export interface CoinRule {
   once?: true;
   /** Granted once per ref (goal milestone, cycle, friend). */
   perRef?: true;
+  /** Granted at most once a day. */
+  perDay?: true;
   /** At most this many per calendar month. */
   perMonth?: number;
 }
@@ -29,7 +31,7 @@ export const COIN_RULES = {
   goal_milestone: { coins: 25, habit: false, perRef: true },
   goal_achieved: { coins: 250, habit: false, perRef: true, perMonth: 1 },
   streak_week: { coins: 20, habit: true },
-  no_spend_day: { coins: 5, habit: true, perMonth: 8 },
+  no_spend_day: { coins: 5, habit: true, perDay: true, perMonth: 8 },
   lifestyle_within_plan: { coins: 50, habit: true, perRef: true },
   balance_fresh: { coins: 20, habit: true, perRef: true },
   referral: { coins: 100, habit: false, perRef: true, perMonth: 5 },
@@ -100,7 +102,7 @@ function available(ledger: CoinLedger, on: LocalDate): number {
     .reduce((s, l) => s + l.remaining, 0);
 }
 
-export type EarnLimit = 'once' | 'per_ref' | 'per_month' | 'daily_cap';
+export type EarnLimit = 'once' | 'per_ref' | 'per_day' | 'per_month' | 'daily_cap';
 
 /** Apply the earn rules: the coins to grant now (possibly fewer at the daily cap) and the entry. */
 export function earn(
@@ -115,6 +117,7 @@ export function earn(
 
   if (rule.once && same.length > 0) return none('once');
   if (rule.perRef && same.some((e) => e.ref === req.ref)) return none('per_ref');
+  if (rule.perDay && same.some((e) => e.on === req.on)) return none('per_day');
   if (
     rule.perMonth !== undefined &&
     same.filter((e) => monthKey(e.on) === monthKey(req.on)).length >= rule.perMonth
