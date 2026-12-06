@@ -63,8 +63,8 @@ Every PaisaRoll doc, what it covers and when to read it.
 | [`engineering/stack-research-2026-12.md`](engineering/stack-research-2026-12.md) | Stack research and versions behind master plan §6 | Questioning a stack choice | Ready | Orch |
 | `engineering/architecture.md` | System architecture and service boundaries | Cross-service work | Being written | Orch |
 | `engineering/engine-spec.md` | Every engine rule, formula and test vector, traced to sources | Touching money logic | Being written | Orch → WS1 |
-| `engineering/data-model.md` | Tables and relationships, from `packages/db` | Touching data | Planned | Orch |
-| `engineering/api.md` | API surface and conventions, from `packages/contracts` | Touching APIs | Planned | Orch |
+| `engineering/data-model.md` | Tables and relationships, from `packages/db` | Touching data | Current (v0, platform tables) | Orch |
+| `engineering/api.md` | API surface and conventions, from `packages/contracts` | Touching APIs | Current (v0, platform and admin) | Orch |
 | `engineering/offline-sync.md` | Outbox, idempotency, cursors, conflict rules | Mobile data or sync | Being written | Orch |
 | `engineering/auth-sessions.md` | OTP, JWT and refresh rotation, devices, attestation | Auth work | Being written | Orch |
 | `engineering/security.md` | Threat model and controls (MASVS L1, OWASP) | Security-relevant work | Being written | Orch |

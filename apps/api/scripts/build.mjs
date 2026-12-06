@@ -1,0 +1,41 @@
+// Bundles each entry file, with every dependency, into dist/<name>.js. The image then needs only
+// Node, dist/ and nothing from node_modules. Copies the SQL migrations to dist/migrations.
+import { build } from 'esbuild';
+import { cpSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const dist = `${root}dist`;
+
+rmSync(dist, { recursive: true, force: true });
+
+await build({
+  entryPoints: ['server', 'admin', 'worker', 'migrate', 'jobs'].map((name) => ({
+    in: `${root}src/entrypoints/${name}.ts`,
+    out: name,
+  })),
+  outdir: dist,
+  bundle: true,
+  platform: 'node',
+  target: 'node24',
+  format: 'esm',
+  sourcemap: true,
+  legalComments: 'external',
+  // pg loads pg-native only when asked to; it is not installed.
+  external: ['pg-native'],
+  // CommonJS dependencies (pg) call require() for Node built-ins; ESM output needs a real one.
+  banner: {
+    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+  },
+  logLevel: 'warning',
+});
+
+cpSync(
+  fileURLToPath(new URL('../../../packages/db/migrations', import.meta.url)),
+  `${dist}/migrations`,
+  {
+    recursive: true,
+  },
+);
+
+console.warn('built dist/{server,admin,worker,migrate,jobs}.js');
