@@ -52,7 +52,8 @@ describe('env', () => {
 
 describe('jobs', () => {
   it('knows the scheduled jobs infra creates', () => {
-    expect(JOB_NAMES).toHaveLength(8);
+    expect(JOB_NAMES).toHaveLength(9);
+    expect(isJobName('notifications-dispatch')).toBe(true);
     expect(isJobName('cycle-close')).toBe(true);
     expect(isJobName('drop-tables')).toBe(false);
     expect(isJobName(undefined)).toBe(false);

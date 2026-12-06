@@ -1,6 +1,8 @@
 /**
  * Scheduled jobs, one Cloud Run job each, run as `node dist/jobs.js <name>`. The names match
- * infra/terraform `scheduled_jobs`. WS6 replaces each placeholder with the real handler.
+ * infra/terraform `scheduled_jobs`. `nudges` runs every 15 minutes for the users' reminder slots and
+ * `notifications-dispatch` every 5 minutes (docs/product/notifications.md §4). WS6 replaces each
+ * placeholder with the real handler; WS2 owns `privacy-requests`.
  */
 export type JobHandler = () => Promise<void>;
 
@@ -19,6 +21,7 @@ export const JOB_NAMES = [
   'coin-expiry',
   'bill-reminders',
   'nudges',
+  'notifications-dispatch',
   'weekly-checkin',
   'privacy-requests',
 ] as const;
