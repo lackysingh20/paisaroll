@@ -194,7 +194,7 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 | I already have an account (link) | → P-Phone in log-in mode | SH §4.1 |
 | Shown once | Flag stored on the device; a reinstall shows it again | plan §4 "shown once" |
 
-**P-Welcome** (no session, intro already seen): logo, one-line promise (**Proposed**: "Your salary, planned. Every month."), **Find my money level**, **I already have an account**, Do it later. Banner variants: "You logged in on another phone", "Your account has been deleted", "You've been logged out. Log in to carry on." (J11, J13).
+**P-Welcome** (no session, intro already seen): logo, one-line promise (**Proposed**: "Your salary, planned. Every month."), **Find my money level**, **I already have an account**, Do it later. Banner variants: "You logged in on another phone", "Your account will be deleted on {date}. Sign in before then to keep it." (conflict-log 62), "You've been logged out. Log in to carry on." (J11, J13).
 
 ### 4.3 Quiz (P-Quiz1 … P-Quiz5)
 

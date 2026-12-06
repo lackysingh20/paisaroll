@@ -174,7 +174,7 @@ Recurring mandates fall under RBI's E-mandate Framework 2026 (21 Apr 2026), whic
 | | **AWS (recommended)** | GCP (alternative) |
 |---|---|---|
 | Regions | ap-south-1 Mumbai as primary, ap-south-2 Hyderabad for disaster recovery (check each service is available there) | asia-south1 Mumbai, asia-south2 Delhi |
-| Containers | **ECS Express Mode** (Nov 2025; no extra charge; one load balancer shared by up to 25 services). **App Runner stopped taking new customers on 30 Apr 2026.** | Cloud Run. Mumbai and Delhi are in the more expensive Tier 2: $0.0000216 per vCPU-second and $0.0000024 per GiB-second (instance-based billing). |
+| Containers | **ECS Express Mode** (Nov 2025; no extra charge; one load balancer shared by up to 25 services). **App Runner stopped taking new customers on 30 Apr 2026.** | Cloud Run. Corrected 2026-12-07: Mumbai (asia-south1) is Tier 1 and only Delhi (asia-south2) is Tier 2 (Google's Cloud Run locations page). WS4 uses request-based billing (`cpu_idle = true`); prices in `docs/infra/costs.md` §3. |
 | Postgres | RDS PostgreSQL Multi-AZ. Aurora Serverless v2 can scale to 0 and auto-pause, which suits staging. | Cloud SQL with high availability |
 | Redis | ElastiCache Serverless Valkey (from about $6/mo); optional | Memorystore for Valkey |
 | Jobs and cron | pg-boss (in Postgres), plus EventBridge Scheduler if needed | Cloud Tasks / Cloud Scheduler |
