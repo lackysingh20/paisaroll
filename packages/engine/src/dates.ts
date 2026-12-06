@@ -54,3 +54,8 @@ export function clampedDate(year: number, month: number, day: number): LocalDate
 export function addMonths(d: LocalDate, n: number): LocalDate {
   return clampedDate(+d.slice(0, 4), +d.slice(5, 7) + n, +d.slice(8, 10));
 }
+
+/** Day of the week: 0 = Sunday … 6 = Saturday. */
+export function dayOfWeek(d: LocalDate): number {
+  return new Date(toMs(d)).getUTCDay();
+}

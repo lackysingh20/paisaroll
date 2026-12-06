@@ -11,3 +11,4 @@ export * from './tracker';
 export * from './habits';
 export * from './goals';
 export * from './insights';
+export * from './analytics';

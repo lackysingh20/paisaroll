@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { addDays, daysBetween, daysInMonth, localDate, monthKey } from '../src/dates';
+import { addDays, dayOfWeek, daysBetween, daysInMonth, localDate, monthKey } from '../src/dates';
 
 describe('local dates', () => {
   it('validates ISO calendar dates', () => {
@@ -33,5 +33,13 @@ describe('local dates', () => {
         },
       ),
     );
+  });
+});
+
+describe('dayOfWeek', () => {
+  it('0 is Sunday, 6 is Saturday', () => {
+    expect(dayOfWeek(localDate('2026-11-01'))).toBe(0);
+    expect(dayOfWeek(localDate('2026-11-07'))).toBe(6);
+    expect(dayOfWeek(localDate('2024-02-29'))).toBe(4);
   });
 });
