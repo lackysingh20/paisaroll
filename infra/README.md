@@ -11,6 +11,9 @@ infra/
   scripts/images.sh           every pinned tool image (tag + digest), shared with the workflows
   scripts/check.sh            fmt, validate, tflint, checkov, actionlint
   scripts/tf.sh               Terraform for one env, in the pinned image (CI; refuses apply elsewhere)
+  docker/compose.yml          local stack (below)
+  docker/admin-web/nginx.conf admin-web's nginx config
+  ci/gitleaks.toml            gitleaks rules + reasoned allowlists (ci.yml)
   terraform/
     .tflint.hcl
     bootstrap/                projects, state bucket, GitHub federation, CI accounts, image registry
@@ -87,10 +90,30 @@ Then set these GitHub repository **variables** (Settings → Secrets and variabl
 | `ADMIN_ALLOWED_MEMBERS` | HCL list, e.g. `["group:admin-staff@paisaroll.com"]` |
 | `IAP_OAUTH2_CLIENT_ID` | only in Gmail mode (below); its secret goes in the **secret** `IAP_OAUTH2_CLIENT_SECRET` |
 
+## Local stack (Docker Compose)
+
+```bash
+docker compose -f infra/docker/compose.yml up -d --build --wait   # build, migrate, start
+docker compose -f infra/docker/compose.yml ps
+docker compose -f infra/docker/compose.yml down                   # -v also drops the database
+```
+
+| Service | Port (127.0.0.1) | From |
+|---|---|---|
+| postgres | 54320 (`PG_PORT` overrides) | Postgres 17.12 |
+| migrate | — | api image, `dist/migrate.js`; runs once, must exit 0 before api starts |
+| api | 8080 | api image, `dist/server.js` |
+| admin-api | 8081 | api image, `dist/admin.js` |
+| admin-web | 8082 | `apps/admin/Dockerfile` |
+| statement-parser | 8083 | `apps/statement-parser/Dockerfile` |
+
+Images are built from the repo root with per-Dockerfile ignore files (`<Dockerfile>.dockerignore`). See ADR 0402 for the bases and the build layout.
+
 ## CI workflows
 
 | Workflow | Runs on | Does |
 |---|---|---|
+| `ci.yml` | every PR and push to `main` | prettier; turbo lint/typecheck/test/build (PRs: affected packages); `pnpm db:generate` leaves git clean; benchmark `export.py --check`; parser `pytest`; builds the three images (GitHub-cache layer cache) and runs Trivy; gitleaks over the full history; Semgrep (PRs: new findings only) |
 | `infra.yml` | PRs touching `infra/**` or workflows; pushes to `main`; manual | `check.sh all` → plan for staging and prod, posted as one PR comment per env → on `main`, apply to staging. **Prod:** Actions → infra → Run workflow on `main`, env `prod`, `plan` first, then `apply`. The manual run is the approval. |
 | `security.yml` | Mondays 09:00 IST; PRs changing a lockfile; manual | OSV-Scanner on every lockfile; read-only drift plan for staging and prod (fails on any difference) |
 
@@ -102,7 +125,7 @@ CI runs it; the order is handled by dependencies. After the first apply:
 
 1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn` and `revenuecat-webhook-secret`. Add the real values as new versions; Terraform never reads or overwrites them:
    `printf %s "$VALUE" | gcloud secrets versions add msg91-auth-key --data-file=- --project=paisaroll-prod`
-2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`).
+2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`).
 3. **DNS.** Create the records below. The managed certificate turns ACTIVE only after DNS points at the LB, which takes 15–60 minutes.
 4. **Deploy.** The first deploy replaces Google's placeholder images. Terraform ignores `image` and `traffic` from then on, so it never rolls a deploy back.
 
@@ -132,7 +155,7 @@ Not decided yet. Both modes are supported:
 
 - **Terraform sets `args`, never `command`.** The `api` image's `ENTRYPOINT` is `node`, so `admin-api`, `worker` and every job differ only by `args` (`dist/admin.js`, `dist/worker.js`, `dist/jobs.js <job>`). It also lets the first apply start Google's placeholder images. Entry-file names are PROPOSED for WS2.
 - **Health.** Every HTTP service answers `GET /health` on `$PORT` (8080) for startup and liveness probes, and for the uptime check. Never `/healthz`: Cloud Run reserves some paths ending in "z" (ruling, 2026-12-05).
-- **Image builds are cache-friendly.** Dependency installs use BuildKit cache mounts (`--mount=type=cache` for the uv and pnpm stores). CI reuses layers through a registry cache in Artifact Registry. Every CI job has a timeout.
+- **Image builds are cache-friendly.** Dependency installs use BuildKit cache mounts (`--mount=type=cache` for the uv and pnpm stores). CI reuses layers through GitHub's cache now, and through a registry cache in Artifact Registry once it exists (`deploy-services.yml`). Every CI job has a timeout.
 - **Ingress.**
   - `api`, `admin-api` and `admin-web` accept only load-balancer traffic.
   - `worker` (invoked by Cloud Tasks) and `statement-parser` are internal-only.
@@ -168,7 +191,7 @@ Not decided yet. Both modes are supported:
 | Budgets ₹40,000 prod / ₹10,000 staging (in the billing account's currency) | `envs/*/env.tf` | Owner |
 | Weekly check-in time; privacy-run cadence | `envs/*/main.tf` | Business (open question 3) / WS2 |
 | Secret names and env-var contract; entry files | `envs/*/main.tf` | WS2 |
-| Queues `push-fanout`, `exports`, `statement-parse` | `envs/*/main.tf` | WS2 / WS6 |
+| Queues `push-fanout`, `exports` (no statement queue: the api calls the parser directly; WS6 may ask for one) | `envs/*/main.tf` | WS2 / WS6 |
 | Rate limits: 1,200/min per IP overall; 30/min per IP on `/auth/otp/` | `modules/lb-armor` | WS2 / owner |
 | Admin API path `/admin/*` on `admin.` | `envs/*/main.tf` | WS10 |
 | statement-parser: concurrency 2, 2 GiB (WS5's suggestion) | `envs/*/env.tf`, `envs/*/main.tf` | WS5 |

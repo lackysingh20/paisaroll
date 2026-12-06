@@ -1,0 +1,174 @@
+# CI for every PR and every push to main (ADR 0401, 0403). Each check is its own job, so one
+# failure never hides another.
+#   node:     prettier, then lint/typecheck/test/build through turbo (PRs: affected packages
+#             only), then generated migrations must match the schema (`pnpm db:generate`).
+#   python:   WS1's benchmark export is current; statement-parser tests.
+#   images:   build api, admin-web and statement-parser with a layer cache, then Trivy.
+#   secrets:  gitleaks over the full history.
+#   semgrep:  Semgrep's free rules (PRs: only findings the PR introduces).
+# Terraform and workflow checks run in infra.yml.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  node:
+    name: prettier, turbo (lint, typecheck, test, build), migrations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # turbo --affected compares with the PR base
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1, reads packageManager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - id: install
+        run: pnpm install --frozen-lockfile
+      - name: prettier --check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm format:check
+      - name: turbo run lint typecheck test build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          AFFECTED: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+        run: pnpm turbo run lint typecheck test build ${AFFECTED:+"$AFFECTED"}
+      - name: Migrations match the schema (pnpm db:generate leaves git clean)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm db:generate
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git status --porcelain
+            git diff
+            echo "::error title=Missing migration::Run pnpm db:generate and commit the result."
+            exit 1
+          fi
+
+  python:
+    name: benchmark export, statement-parser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.26 # same uv as the statement-parser image
+          enable-cache: true
+          cache-dependency-glob: |
+            apps/statement-parser/uv.lock
+            scripts/xlsx-export/export.py
+      - name: data/benchmarks matches the workbook export (WS1)
+        run: uv run scripts/xlsx-export/export.py --check
+      - name: statement-parser tests
+        if: ${{ !cancelled() }}
+        working-directory: apps/statement-parser
+        run: uv run pytest
+
+  images:
+    name: image ${{ matrix.image.name }} (build, Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - { name: api, file: apps/api/Dockerfile }
+          - { name: admin-web, file: apps/admin/Dockerfile }
+          - { name: statement-parser, file: apps/statement-parser/Dockerfile }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build (layer cache in GitHub's cache until the Artifact Registry exists)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.image.file }}
+          tags: paisaroll/${{ matrix.image.name }}:ci
+          outputs: type=docker,dest=${{ runner.temp }}/image/image.tar
+          cache-from: type=gha,scope=${{ matrix.image.name }}
+          cache-to: type=gha,scope=${{ matrix.image.name }},mode=max
+          provenance: false
+      - id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Cache the Trivy vulnerability database (refreshed daily)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/trivy-cache
+          key: trivy-db-${{ steps.day.outputs.day }}
+          restore-keys: trivy-db-
+      - name: Trivy (fails on HIGH or CRITICAL with a fix available)
+        run: |
+          source infra/scripts/images.sh
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          docker run --rm -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" -v "$RUNNER_TEMP/image:/scan:ro" \
+            "$TRIVY_IMAGE" image --input /scan/image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
+
+  secrets:
+    name: gitleaks (full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          source infra/scripts/images.sh
+          test "$(git rev-list --count HEAD)" -gt 0 # never "pass" on an empty history
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" \
+            git /repo --config /repo/infra/ci/gitleaks.toml --redact --no-banner
+
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the PR baseline commit must be present
+      - name: semgrep scan (Semgrep's free rules, no account, metrics off)
+        env:
+          BASELINE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          source infra/scripts/images.sh
+          # Read-write: the baseline scan checks out the base commit as a temporary git worktree.
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src \
+            -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --config p/default --metrics=off --disable-version-check --error \
+            ${BASELINE:+--baseline-commit "$BASELINE"}

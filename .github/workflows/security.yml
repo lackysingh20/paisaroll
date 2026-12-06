@@ -16,6 +16,7 @@ on:
     paths:
       - '**/pnpm-lock.yaml'
       - '**/uv.lock'
+      - 'osv-scanner.toml'
       - '.github/workflows/security.yml'
 
 permissions: {}
@@ -39,10 +40,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: OSV-Scanner (fails on any known vulnerability)
+      - name: OSV-Scanner (fails on any known vulnerability not accepted in osv-scanner.toml)
         run: |
           source infra/scripts/images.sh
-          docker run --rm -v "$PWD:/src:ro" "$OSV_SCANNER_IMAGE" scan source --recursive /src
+          docker run --rm -v "$PWD:/src:ro" "$OSV_SCANNER_IMAGE" \
+            scan source --config=/src/osv-scanner.toml --recursive /src
 
   drift:
     name: Drift (${{ matrix.env }})

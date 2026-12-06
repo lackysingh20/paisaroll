@@ -1,0 +1,20 @@
+# Accepted known vulnerabilities for OSV-Scanner (security.yml, ADR 0401). Every entry needs a
+# reason and an expiry of at most 90 days; when one expires the scan fails again and the
+# decision is re-made. Accepted by the orchestrator on 2026-12-06.
+
+# minimatch 10.2.6, via @expo/fingerprint 0.22.0 (the latest release, which still pins ^10).
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-06
+reason = "minimatch via @expo/fingerprint: build-time only, the glob patterns are ours, never shipped in the app or any image. No fixed @expo/fingerprint release yet."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-06
+reason = "minimatch via @expo/fingerprint: build-time only, the glob patterns are ours, never shipped in the app or any image. No fixed @expo/fingerprint release yet."
+
+# esbuild 0.18.20, via drizzle-kit 0.31's @esbuild-kit loaders (ADR 0020).
+[[IgnoredVulns]]
+id = "GHSA-67mh-4wv8-2f99"
+ignoreUntil = 2027-03-06
+reason = "esbuild dev-server advisory; esbuild 0.18.20 comes only through drizzle-kit (development only), which never starts that server, and never reaches an image (ADR 0020). Revisit with drizzle-kit 1.0."

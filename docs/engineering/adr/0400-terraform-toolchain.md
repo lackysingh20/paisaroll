@@ -9,9 +9,9 @@
 
   | Tool | Pin |
   |---|---|
-  | Terraform | `hashicorp/terraform:1.17.3` |
+  | Terraform | `hashicorp/terraform:1.17.3` (pulled from `public.ecr.aws`) |
   | TFLint | `ghcr.io/terraform-linters/tflint:v0.66.0`, with `tflint-ruleset-google` 0.41.0 |
-  | Checkov | `bridgecrew/checkov:3.4.14` |
+  | Checkov | `bridgecrew/checkov:3.4.14` (pulled from `ghcr.io/bridgecrewio`) |
 
   Each image is pinned by tag and multi-arch digest in `infra/scripts/images.sh` (ADR 0401). All checks run through `infra/scripts/check.sh`.
 - **Providers:**

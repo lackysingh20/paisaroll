@@ -17,9 +17,18 @@ The workflows must be written before there's a GCP account (D14), on a private r
   |---|---|---|
   | `actions/checkout` | v7.0.1 (`3d3c42e…`) | every job, with `persist-credentials: false` |
   | `google-github-actions/auth` | v3.0.0 (`7c6bc77…`) | OIDC → Workload Identity Federation; no keys |
+  | `pnpm/action-setup` | v6.1.1 (`73e4699…`) | pnpm from `packageManager` (`ci.yml`) |
+  | `actions/setup-node` | v7.2.0 (`8fccf15…`) | Node from `.nvmrc`, with the pnpm store cached |
+  | `astral-sh/setup-uv` | v10.4.2 (`36300ba…`) | uv 0.11.26 for the parser tests and the benchmark check |
+  | `docker/setup-buildx-action` | v4.4.1 (`f87e599…`) | BuildKit for the image builds |
+  | `docker/build-push-action` | v7.4.0 (`c3c9e26…`) | image builds with a GitHub-cache layer cache |
+  | `actions/cache` | v6.1.0 (`55cc834…`) | Trivy's vulnerability database, refreshed daily |
   | `rhysd/actionlint` image | 1.7.12 | lints every workflow, with shellcheck (`check.sh actionlint`) |
   | `ghcr.io/google/osv-scanner` image | v2.7.1 | known vulnerabilities in every lockfile |
   | Terraform, TFLint, Checkov images | ADR 0400 | `check.sh`, and `tf.sh` for plan and apply |
+  | Semgrep, gitleaks, Trivy images | ADR 0403 | `ci.yml` |
+
+  No tool image is pulled from Docker Hub; its anonymous pull limit stalled runs on 2026-12-06. Each image comes from the vendor's registry, or else from Google's Docker Hub mirror at the same digest.
 
 - **Least privilege.**
   - Each workflow sets `permissions: {}`, and each job asks for only what it needs.
@@ -38,4 +47,4 @@ The workflows must be written before there's a GCP account (D14), on a private r
 ## Consequences
 
 - **Bumps are manual edits.** The digest and SHA pins aren't updated by Dependabot. When a bump is wanted, edit `images.sh` or the `uses:` line, then run `infra/scripts/check.sh all`.
-- **Code scanning stays a gap on Free.** CodeQL and GitHub secret scanning are unavailable on a Free private repo. `ci.yml` will use gitleaks for secrets, and CodeQL waits on the plan-tier decision.
+- **The owner keeps GitHub Free (2026-12-06), so there's no CodeQL.** Semgrep CE, gitleaks and Trivy run in `ci.yml` instead (ADR 0403).
