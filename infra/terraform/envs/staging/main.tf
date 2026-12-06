@@ -111,6 +111,7 @@ module "secrets" {
     "db-password"               = { externally_written = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
     "jwt-signing-key"           = { generated = true, accessors = [local.sa["run-api"]] }
     "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
+    "otp-hmac-key"              = { generated = true, accessors = [local.sa["run-api"]] }
     "phone-encryption-key"      = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
     "msg91-auth-key"            = { accessors = [local.sa["run-api"]] }
     "whatsapp-token"            = { accessors = [local.sa["run-api"]] }
@@ -167,6 +168,7 @@ locals {
     api = {
       DB_PASSWORD               = "db-password"
       JWT_SIGNING_KEY           = "jwt-signing-key"
+      OTP_HMAC_KEY              = "otp-hmac-key"
       PHONE_HMAC_KEY            = "phone-hmac-key"
       PHONE_ENCRYPTION_KEY      = "phone-encryption-key"
       MSG91_AUTH_KEY            = "msg91-auth-key"
@@ -204,11 +206,11 @@ module "tasks" {
   region     = local.region
   enqueuers  = [local.sa["run-api"], local.sa["run-worker"]]
 
-  # PROPOSED queues (master plan section 6: push fan-out, exports, parse jobs).
+  # PROPOSED queues. Statement PDFs never go through Cloud Tasks (1 MiB payload cap, and
+  # PDFs are never stored): the api calls statement-parser directly (ruling, 2026-12-06).
   queues = {
-    "push-fanout"     = { max_dispatches_per_second = 100, max_concurrent_dispatches = 50 }
-    "exports"         = { max_dispatches_per_second = 5, max_concurrent_dispatches = 5 }
-    "statement-parse" = { max_dispatches_per_second = 10, max_concurrent_dispatches = 10, max_attempts = 3 }
+    "push-fanout" = { max_dispatches_per_second = 100, max_concurrent_dispatches = 50 }
+    "exports"     = { max_dispatches_per_second = 5, max_concurrent_dispatches = 5 }
   }
 
   depends_on = [module.services]
