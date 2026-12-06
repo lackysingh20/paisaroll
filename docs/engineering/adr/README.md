@@ -1,0 +1,93 @@
+# Architecture decision records (ADRs)
+
+An ADR records one decision: why it was needed, what we chose, what follows from it, and what we turned down. The master plan's decisions (C1–C9, D1–D20) are settled and are not reopened here; ADRs 0001–0014 write down the engineering choices behind plan §6–§7 so later sessions can see the reasoning.
+
+## Numbering
+
+Parallel sessions must never pick the same number, so each owner has a range:
+
+| Range | Owner |
+|---|---|
+| 0001–0099 | Orchestrator |
+| N×100 to N×100+99 | Workstream N |
+
+| WS | Range | WS | Range |
+|---|---|---|---|
+| WS1 Engine | 0100–0199 | WS6 Backend domain | 0600–0699 |
+| WS2 Backend platform | 0200–0299 | WS7 Mobile: onboarding → Home | 0700–0799 |
+| WS3 Mobile foundation | 0300–0399 | WS8 Mobile: Spends … You | 0800–0899 |
+| WS4 Infra & CI/CD | 0400–0499 | WS9 QA, performance & release | 0900–0999 |
+| WS5 Statement parser | 0500–0599 | WS10 Admin console | 1000–1099 |
+
+Rules:
+
+- Take the next free number in **your own** range. File name: `NNNN-short-title.md`.
+- Numbers are never reused. A replaced ADR stays, marked `Superseded by NNNN`.
+- Add your ADR to the index below in the same PR.
+- A decision that changes a shared package (`packages/contracts`, `packages/db`, `packages/design-tokens`) or a root config goes through a `contract-change` issue first (CLAUDE.md §8).
+
+## Index
+
+| ADR | Title | Status | Owner |
+|---|---|---|---|
+| [0001](0001-monorepo-pnpm-turborepo.md) | Monorepo with pnpm and Turborepo | Accepted — 2026-12-05 | Orchestrator |
+| [0002](0002-expo-react-native.md) | Expo and React Native for Android and iOS | Accepted — 2026-12-05 | Orchestrator |
+| [0003](0003-hono-zod-openapi-contracts.md) | Hono with zod-openapi contracts | Accepted — 2026-12-05 | Orchestrator |
+| [0004](0004-postgres-drizzle.md) | Cloud SQL Postgres 17 with Drizzle | Accepted — 2026-12-05 | Orchestrator |
+| [0005](0005-gcp-cloud-run-terraform-docker.md) | GCP Cloud Run, Docker and Terraform | Accepted — 2026-12-05 | Orchestrator |
+| [0006](0006-jobs-scheduler-and-cloud-tasks.md) | Cloud Scheduler, Cloud Run Jobs and Cloud Tasks | Accepted — 2026-12-05 | Orchestrator |
+| [0007](0007-no-redis-at-launch.md) | No Redis at launch | Accepted — 2026-12-05 | Orchestrator |
+| [0008](0008-offline-outbox-sync.md) | Custom offline outbox sync | Accepted — 2026-12-05 | Orchestrator |
+| [0009](0009-rules-only-parsing.md) | Rules-only parsing | Accepted — 2026-12-05 | Orchestrator |
+| [0010](0010-expo-push-service.md) | Expo Push Service | Accepted — 2026-12-05 | Orchestrator |
+| [0011](0011-posthog-analytics-own-flags.md) | PostHog analytics, our own flags and config | Accepted — 2026-12-05 | Orchestrator |
+| [0012](0012-revenuecat-store-billing.md) | RevenueCat on store billing, flag off | Accepted — 2026-12-05 | Orchestrator |
+| [0013](0013-admin-behind-iap.md) | Admin console behind IAP | Accepted — 2026-12-05 | Orchestrator |
+| [0014](0014-runtime-versions.md) | Runtime versions: Node 24 LTS, Python 3.13 | Accepted — 2026-12-05 | Orchestrator |
+| [0020](0020-scaffold-dependencies.md) | Scaffold dependencies for contracts, database, API and admin | Accepted | Orchestrator |
+| [0100](0100-xlsx-export-openpyxl.md) | Export the benchmark workbook with Python and openpyxl via uv | Accepted (owner), 2026-12-05 | WS1 |
+| [0101](0101-engine-dev-tooling.md) | Engine test and lint tooling | Accepted | WS1 |
+| [0400](0400-terraform-toolchain.md) | Terraform toolchain, pins and accepted check exceptions | Accepted (WS4), 2026-12-05 | WS4 |
+| 0401 | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; on branch `ws4/infra`, not yet on `main` | WS4 |
+| 0402 | Container images and the local stack | Accepted (WS4); on branch `ws4/infra`, not yet on `main` | WS4 |
+| 0403 | CI security scanners on GitHub Free | Accepted (WS4), 2026-12-06; on branch `ws4/infra`, not yet on `main` | WS4 |
+| [0500](0500-python-multipart.md) | python-multipart for the statement parser | Accepted (WS5), 2026-12-05 | WS5 |
+| [0501](0501-reportlab-test-fixtures.md) | reportlab for synthetic statement fixtures (dev only) | Accepted (WS5), 2026-12-05 | WS5 |
+
+## Template
+
+```markdown
+# ADR NNNN: <decision in a few words>
+
+- **Status:** Proposed | Accepted — YYYY-MM-DD | Superseded by NNNN
+- **Date:** YYYY-MM-DD
+- **Owner:** Orchestrator | WS<n>
+
+## Context
+What problem or force makes a decision necessary. Facts with sources.
+
+## Decision
+What we chose, specifically enough to check in code or config.
+
+## Consequences
+What becomes easier, what becomes harder, what we must now do.
+
+## Alternatives considered
+Each option and why it lost.
+
+## Sources
+Plan sections, research, docs, URLs.
+```
+
+## One-line dependency ADRs
+
+CLAUDE.md §7: no new dependency without a one-line ADR. A short form is enough:
+
+```markdown
+# ADR NNNN: <package> for <purpose>
+
+- **Status:** Accepted — YYYY-MM-DD
+- **Owner:** WS<n>
+
+**Decision.** Add `<package>` <version> (<licence>) as a <runtime | dev> dependency of `<path>` to <purpose>. **Why not something else:** <one line>.
+```

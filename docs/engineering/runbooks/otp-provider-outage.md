@@ -1,0 +1,75 @@
+# Runbook: OTP provider outage
+
+> Owner: WS2 (OTP service and switches), orchestrator (decisions). Sign-in is the front door: treat a full outage as SEV1 ([incident-response](incident-response.md)).
+> Sources: plan §6 (Auth row: MSG91 SMS OTP + WhatsApp authentication template), §8 (DLT); SH §4.2; research §4 (MSG91, WhatsApp, DLT rules); [auth-sessions §2](../auth-sessions.md#2-phone-otp); WS4 `modules/lb-armor`. Items marked **Proposed** need sign-off; the switch names are for WS2 to confirm in `app_config`.
+
+---
+
+## 1. What depends on what
+
+| Channel | Provider | Used for |
+|---|---|---|
+| SMS | MSG91, with a DLT-registered entity, header and template | First choice for every OTP (SH §4.2) |
+| WhatsApp | WhatsApp Business Platform authentication template | Offered at the 2nd resend ([auth-sessions §2.4](../auth-sessions.md#24-resend-and-the-whatsapp-fallback)); can be made the first choice in an outage |
+
+**Who is affected.** Only people signing in: new users, someone on a new phone, or someone whose session expired. Signed-in users keep working, because refresh tokens last 30 days and are rotated on use ([auth-sessions §4.2](../auth-sessions.md#42-refresh-token)). Fresh-OTP actions (phone change, export, delete) also wait.
+
+## 2. Detect
+
+| Signal | Threshold (**Proposed**) | Source |
+|---|---|---|
+| Send errors from the provider | Above 20% of sends for 5 minutes | `otp_send_total{result}` ([observability §3.3](../observability.md#33-application-metrics-proposed)) |
+| Delivery time | Fewer than 95% delivered within 30 s in an hour | Delivery reports |
+| Conversion | Verified sign-ins per send more than 50% below the same hour last week | `otp_verify_total` / `otp_send_total` |
+| Support | Several "didn't get the code" messages in an hour | WhatsApp and phone support (D12) |
+
+## 3. Diagnose
+
+| Question | How |
+|---|---|
+| Is it all SMS or some operators? | Delivery reports by operator in the MSG91 dashboard |
+| Is MSG91 itself down? | MSG91 status and account dashboard; API error codes in our logs (`external_call_seconds{provider="msg91"}`) |
+| Is our template or header blocked? | DLT portal: template deactivated (unused for 90 days) or suspended (misuse suspensions within 6 hours under the 2026 amendment) (research §4) |
+| Out of credit? | MSG91 balance |
+| Key revoked or IP not allowed? | `401`/`403` from MSG91; `msg91-auth-key` version; Cloud NAT IP allow-list ([security §5](../security.md#5-network-and-edge)) |
+| Is it us? | Recent deploy? Roll back first ([deploy-and-rollback](deploy-and-rollback.md)) |
+
+## 4. Act
+
+| Situation | Action |
+|---|---|
+| SMS failing, WhatsApp fine | Switch the first channel to WhatsApp: **Proposed** flag `otp.primary_channel = "whatsapp"` in admin config (audited). The app then shows "We'll send your code on WhatsApp" with SMS as the resend option |
+| SMS slow but arriving | Keep SMS; enable the WhatsApp option from the 1st resend instead of the 2nd (**Proposed** flag `otp.whatsapp_after_resend = 1`) |
+| Template or header blocked | Fix in the DLT portal with the teammate who owns accounts (D14); WhatsApp first in the meantime |
+| Out of credit or key problem | Top up or rotate the key: `printf %s "$KEY" \| gcloud secrets versions add msg91-auth-key --data-file=- --project=paisaroll-prod`, then deploy a new revision |
+| Both channels down | Show a sign-in banner from `/config` (**Proposed** `auth.banner`): "Codes are delayed right now. Please try again in a little while." Signed-in users are unaffected; tell support |
+
+**Rate limits during an outage.** Failed sends count against the per-number limits ([auth-sessions §2.2](../auth-sessions.md#22-send)), so users can get locked out by retrying. **Proposed:** while an outage flag is on, sends that the provider rejected do not count towards the 3-in-10-minutes and 5-a-day limits. Never relax the 3-wrong-codes lock: it protects accounts, not delivery.
+
+## 5. SMS pumping or abuse
+
+Signs: sends far above normal, many numbers from few IPs or devices, low verify rate, delivery to unusual number ranges.
+
+| Step | Action |
+|---|---|
+| 1 | Require a passing attestation for every send (**Proposed** flag `otp.require_attestation = true`) ([auth-sessions §3](../auth-sessions.md#3-device-attestation)). **Blocked:** `/auth/otp/send` has no attestation field yet (requested for contracts pass 2) |
+| 2 | Tighten the per-device and per-IP API limits in config |
+| 3 | Tighten Cloud Armor's OTP-path limit (WS4 `sensitive_rate_limit`, today 30 per 60 s per IP, **Proposed**) through a Terraform PR; in a SEV1 the owner may change it in the console and back-port the same day ([incident-response §6](incident-response.md#6-containment-playbooks)) |
+| 4 | Ask MSG91 for a spend cap or alert if the account supports one (**Proposed**) |
+| 5 | Record costs and patterns in the incident record |
+
+## 6. Recover
+
+1. Switch flags back one at a time and watch conversion for 30 minutes.
+2. Confirm locked numbers have expired (15 minutes) or unlock in admin for users who contacted support (audited).
+3. Post-incident review ([incident-response §8](incident-response.md#8-after-the-incident)). If the outage lasted more than an hour, consider making WhatsApp a permanent equal option (product decision).
+
+## 7. Prepare before launch
+
+| Item | Owner |
+|---|---|
+| Both channels working in staging with real test numbers | WS2 |
+| Flags in this runbook built and tested (`otp.primary_channel`, `otp.whatsapp_after_resend`, `otp.require_attestation`, `auth.banner`) | WS2 |
+| DLT template use at least every 90 days for every registered template, including the breach-notice one | Teammate (D14) |
+| MSG91 balance alert and contact for escalation | Teammate (D14) |
+| WhatsApp billing in INR by 31 Dec 2026 (research §4) | Teammate (D14) |
