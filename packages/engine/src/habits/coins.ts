@@ -74,30 +74,22 @@ export interface CoinLot {
 
 /**
  * What is left of each earn, oldest first. Spends take the oldest unexpired coins; expiry and
- * reversal take from their own lot first. A reversal larger than what is left becomes a debt that
- * later earnings pay off, so the balance can go below zero and nothing can be spent until it recovers.
+ * reversal take from their own lot only.
  */
 export function coinLots(ledger: CoinLedger): CoinLot[] {
   const lots: CoinLot[] = [];
-  let debt = 0;
-  const take = (want: number, on: LocalDate, first?: string): void => {
-    const own = first === undefined ? undefined : lots.find((l) => l.id === first);
-    const order = own ? [own, ...lots.filter((l) => l !== own)] : lots;
-    for (const lot of order) {
+  const take = (want: number, on: LocalDate, own?: string): void => {
+    for (const lot of lots) {
       if (want === 0) return;
-      if (lot !== own && lot.expiresOn <= on) continue;
+      if (own === undefined ? lot.expiresOn <= on : lot.id !== own) continue;
       const t = Math.min(want, lot.remaining);
       lot.remaining -= t;
       want -= t;
     }
-    debt += want;
   };
   for (const e of ledger) {
-    if (e.type === 'earn') {
-      const paid = Math.min(debt, e.amount);
-      debt -= paid;
-      lots.push({ id: e.id, remaining: e.amount - paid, expiresOn: e.expiresOn });
-    } else take(-e.amount, e.on, e.type === 'spend' ? undefined : e.ref);
+    if (e.type === 'earn') lots.push({ id: e.id, remaining: e.amount, expiresOn: e.expiresOn });
+    else take(-e.amount, e.on, e.type === 'spend' ? undefined : e.ref);
   }
   return lots;
 }
@@ -156,7 +148,7 @@ export function spend(
 ): { ok: true; entry: CoinEntry } | { ok: false; reason: 'insufficient_coins' } {
   if (!(Number.isSafeInteger(req.amount) && req.amount > 0))
     throw new RangeError(`coin amount must be a positive integer, got ${req.amount}`);
-  if (req.amount > Math.min(available(ledger, req.on), coinBalance(ledger)))
+  if (req.amount > available(ledger, req.on))
     return { ok: false, reason: 'insufficient_coins' };
   return {
     ok: true,
@@ -197,19 +189,27 @@ export function expiringWithin(
   return { coins: soon.filter((l) => l.expiresOn === on).reduce((s, l) => s + l.remaining, 0), on };
 }
 
-/** Take back a whole reward (SH §13.4: goal deleted or target lowered within 30 days). */
+/**
+ * Take back a reward (SH §13.4: goal deleted or target lowered within 30 days): only the coins of
+ * that reward still unspent, so the balance never goes below zero (conflict log 34).
+ */
 export function reverse(
   ledger: CoinLedger,
   req: { earnId: string; on: LocalDate; id: string },
-): CoinEntry {
-  const e = ledger.find((x) => x.id === req.earnId && x.type === 'earn');
-  if (!e) throw new Error(`no earn entry ${req.earnId}`);
+): { coins: number; entry: CoinEntry | null } {
+  if (!ledger.some((x) => x.id === req.earnId && x.type === 'earn'))
+    throw new Error(`no earn entry ${req.earnId}`);
+  const coins = coinLots(ledger).find((l) => l.id === req.earnId)!.remaining;
+  if (coins === 0) return { coins, entry: null };
   return {
-    id: req.id,
-    type: 'reverse',
-    reason: 'reversal',
-    amount: -e.amount,
-    on: req.on,
-    ref: e.id,
+    coins,
+    entry: {
+      id: req.id,
+      type: 'reverse',
+      reason: 'reversal',
+      amount: -coins,
+      on: req.on,
+      ref: req.earnId,
+    },
   };
 }

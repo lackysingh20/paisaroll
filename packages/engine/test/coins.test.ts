@@ -196,33 +196,38 @@ describe('ledger: balance, FIFO and 12-month expiry (SH §13.1, §13.7)', () => 
     expect(() => reverse([], { earnId: 'nope', on: d('2026-12-01'), id: 'r' })).toThrow();
   });
 
-  it('later earnings pay off a reversal debt first', () => {
-    let l: CoinLedger = [earnOn('g', '2026-06-10', 250)];
-    l = [...l, { id: 's', type: 'spend', reason: 'wrap_theme', amount: -200, on: d('2026-06-11') }];
-    l = [
-      ...l,
-      reverse(l, { earnId: 'g', on: d('2026-06-20'), id: 'r' }),
-      earnOn('n', '2026-07-01', 300),
-    ];
-    expect(coinBalance(l)).toBe(100);
-    expect(coinLots(l).find((x) => x.id === 'n')!.remaining).toBe(100);
-  });
-
-  it('a reversal takes back the whole reward, from its own lot first', () => {
+  // Conflict log 34 (owner, 2026-12-06): reverse only the coins still unspent; never below zero.
+  it('a reversal takes back only the coins of that reward still unspent', () => {
     let l: CoinLedger = [
       earnOn('a', '2026-01-10', 60),
       { ...earnOn('g', '2026-06-10', 250), reason: 'goal_achieved', ref: 'goal1' },
     ];
     l = [...l, { id: 's', type: 'spend', reason: 'wrap_theme', amount: -100, on: d('2026-06-11') }];
-    l = [...l, reverse(l, { earnId: 'g', on: d('2026-06-20'), id: 'r' })];
-    expect(coinBalance(l)).toBe(-40);
-    expect(coinLots(l)).toEqual([
-      { id: 'a', remaining: 0, expiresOn: '2027-01-10' },
-      { id: 'g', remaining: 0, expiresOn: '2027-06-10' },
-    ]);
-    expect(spend(l, { amount: 1, on: d('2026-06-21'), id: 't', reason: 'wrap_theme' }).ok).toBe(
-      false,
-    );
+    const r = reverse(l, { earnId: 'g', on: d('2026-06-20'), id: 'r' });
+    expect(r.coins).toBe(210);
+    expect(r.entry).toEqual({
+      id: 'r',
+      type: 'reverse',
+      reason: 'reversal',
+      amount: -210,
+      on: '2026-06-20',
+      ref: 'g',
+    });
+    l = [...l, r.entry!];
+    expect(coinBalance(l)).toBe(0);
+    expect(coinLots(l).map((x) => x.remaining)).toEqual([0, 0]);
+  });
+
+  it('a reward whose coins are all spent reverses nothing, and later coins are untouched', () => {
+    let l: CoinLedger = [earnOn('g', '2026-06-10', 250)];
+    l = [...l, { id: 's', type: 'spend', reason: 'wrap_theme', amount: -250, on: d('2026-06-11') }];
+    expect(reverse(l, { earnId: 'g', on: d('2026-06-20'), id: 'r' })).toEqual({
+      coins: 0,
+      entry: null,
+    });
+    l = [...l, earnOn('n', '2026-07-01', 300)];
+    expect(coinBalance(l)).toBe(300);
+    expect(coinLots(l).find((x) => x.id === 'n')!.remaining).toBe(300);
   });
 
   it('properties: balance is the ledger sum; lots never go negative; spends never overdraw', () => {
@@ -230,6 +235,7 @@ describe('ledger: balance, FIFO and 12-month expiry (SH §13.1, §13.7)', () => 
       fc.record({ k: fc.constant('earn' as const), n: fc.integer({ min: 1, max: 300 }) }),
       fc.record({ k: fc.constant('spend' as const), n: fc.integer({ min: 1, max: 400 }) }),
       fc.record({ k: fc.constant('wait' as const), n: fc.integer({ min: 1, max: 120 }) }),
+      fc.record({ k: fc.constant('reverse' as const), n: fc.integer({ min: 0, max: 39 }) }),
     );
     fc.assert(
       fc.property(fc.array(op, { maxLength: 40 }), (ops) => {
@@ -243,6 +249,12 @@ describe('ledger: balance, FIFO and 12-month expiry (SH §13.1, §13.7)', () => 
             l = [...l, ...expireDue(l, day, (lot) => `x${i}-${lot}`)];
           } else if (o.k === 'earn') {
             l = [...l, { ...earnOn(`e${i}`, day, o.n) }];
+          } else if (o.k === 'reverse') {
+            const earns = l.filter((e) => e.type === 'earn');
+            if (earns.length > 0) {
+              const r = reverse(l, { earnId: earns[o.n % earns.length]!.id, on: day, id: `r${i}` });
+              if (r.entry) l = [...l, r.entry];
+            }
           } else {
             const before = coinBalance(l);
             const r = spend(l, { amount: o.n, on: day, id: `s${i}`, reason: 'wrap_theme' });
