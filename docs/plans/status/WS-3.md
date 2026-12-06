@@ -5,7 +5,7 @@ _Branch `ws3/mobile-foundation` · worktree `../paisaroll-ws3` · updated 2026-1
 ## Milestone
 
 **M1 Shell and design system: DONE.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark.
-**M2 Platform plumbing: in progress.** Step 11 (typed API client) is done. Step 12 (auth screens) is built and tested in Jest; the device check is next (it needs new dev builds for the native modules). Steps 13–15 (outbox, telemetry, Storybook) are not started.
+**M2 Platform plumbing: in progress.** Steps 11 (typed API client) and 12 (auth screens) are done, including device checks on Android and iOS in both themes. Steps 13–15 (encrypted outbox, remote config and telemetry, Storybook) are not started.
 
 ## Done (with evidence)
 
@@ -79,11 +79,31 @@ Found and fixed on the device: unselected Android tabs hid their labels (now `la
 | # | Deliverable | Where | Evidence |
 |---|---|---|---|
 | 11 | Typed API client: openapi-fetch + openapi-typescript types generated from `packages/contracts`, committed, with a staleness check; bearer tokens; **single-flight** refresh with rotation (reuse would revoke the session); sign-out when refresh is rejected; no sign-out when offline; tokens in expo-secure-store (this device only); install-scoped `deviceId` in MMKV; one `ApiError` shape; `platformFetch` for Expo's WinterCG fetch | `apps/mobile/src/core/api`, `scripts/check-api-schema.mjs` | 19 tests incl. 5 concurrent requests → 1 refresh (mutation-checked: removing single-flight fails it); `PUBLIC_ROUTES` checked against the contract; ADR 0303 |
-| 12 | Auth screens: phone (+91, validation on leaving the field) → one OTP field (iOS `oneTimeCode`, Android SMS Retriever local module, resend countdown, WhatsApp after the 2nd resend, FLAG_SECURE) → consents for new users only (2 required, marketing optional, none pre-ticked; referral pre-filled from the invite link or Play Install Referrer) → name + optional email. Invite route `/r/{code}`; App Links / Universal Links configured for `paisaroll.com/r/` | `src/app/(auth)`, `src/app/r/[code].tsx`, `src/core/auth`, `src/core/session`, `modules/sms-retriever`, `packages/ui` TextField + Checkbox | Jest: new-user flow end to end (two verifies; consents and referral in the second), returning user (no consent screen), invalid number (nothing sent), wrong code (server message shown), WhatsApp after 2 resends; ADR 0304. **Device check: pending** |
+| 12 | Auth screens: phone (+91, validation on leaving the field) → one OTP field (iOS `oneTimeCode`, Android SMS Retriever local module, resend countdown, WhatsApp after the 2nd resend, FLAG_SECURE) → consents for new users only (2 required, marketing optional, none pre-ticked; referral pre-filled from the invite link or Play Install Referrer) → name + optional email. Invite route `/r/{code}`; App Links / Universal Links configured for `paisaroll.com/r/` | `src/app/(auth)`, `src/app/r/[code].tsx`, `src/core/auth`, `src/core/session`, `modules/sms-retriever`, `packages/ui` TextField + Checkbox | Jest: new-user flow end to end (two verifies; consents and referral in the second), returning user (no consent screen), invalid number (nothing sent), wrong code (server message shown), WhatsApp after 2 resends, the first step can be closed, an unreadable Keychain means signed out; ADR 0304. **Device check below** |
+
+### M2 step 12 device check
+
+The API has only `/health` so far, so the device check ran against a throwaway local stand-in for the four auth endpoints (not committed), with `EXPO_PUBLIC_API_URL`. Maestro walked phone → code → consents → name → Home on the Android emulator (API 36) and the iOS simulator (iPhone 17, iOS 27.2), in light and dark. Every run reached the stand-in in the agreed order: `send` → `verify` (no consents, 422 `consents_required`) → `verify` with the same code, the two required consents and the referral code → `PATCH /me` → Home. On Android, hardware back on the name step keeps the user there.
+
+The OTP and consent screenshots are blank on purpose: `expo-screen-capture` blocks capture on those screens (FLAG_SECURE on Android).
+
+| | Phone | Code | Consents | Name |
+|---|---|---|---|---|
+| Android light | ![](../../../apps/mobile/screenshots/m2/android-light-1-phone.png) | ![](../../../apps/mobile/screenshots/m2/android-light-2-otp.png) | ![](../../../apps/mobile/screenshots/m2/android-light-3-consents.png) | ![](../../../apps/mobile/screenshots/m2/android-light-4-profile.png) |
+| Android dark | ![](../../../apps/mobile/screenshots/m2/android-dark-1-phone.png) | ![](../../../apps/mobile/screenshots/m2/android-dark-2-otp.png) | ![](../../../apps/mobile/screenshots/m2/android-dark-3-consents.png) | ![](../../../apps/mobile/screenshots/m2/android-dark-4-profile.png) |
+| iOS light | ![](../../../apps/mobile/screenshots/m2/ios-light-1-phone.png) | ![](../../../apps/mobile/screenshots/m2/ios-light-2-otp.png) | ![](../../../apps/mobile/screenshots/m2/ios-light-3-consents.png) | ![](../../../apps/mobile/screenshots/m2/ios-light-4-profile.png) |
+| iOS dark | ![](../../../apps/mobile/screenshots/m2/ios-dark-1-phone.png) | ![](../../../apps/mobile/screenshots/m2/ios-dark-2-otp.png) | ![](../../../apps/mobile/screenshots/m2/ios-dark-3-consents.png) | ![](../../../apps/mobile/screenshots/m2/ios-dark-4-profile.png) |
+
+Found and fixed on devices, each with a test that fails without the fix:
+1. **Every API call failed on device:** the global fetch is Expo's WinterCG implementation, which rejects the `Request` objects openapi-fetch builds. The client now calls fetch with a URL and plain init (`platformFetch`).
+2. **"Send code" needed two taps:** the first tap only closed the keyboard. `Screen` now passes taps through (`keyboardShouldPersistTaps="handled"`).
+3. **The app could hang on launch** if the Keychain/Keystore can't be read (seen in an unsigned simulator build; real phones can hit it before first unlock). It now treats that as signed out.
+4. **No way out of sign-in on iOS:** the first step now has Close. **No way back into a used code:** the name step has no back button, swipe or hardware back.
+
 
 ## Next
 
-1. M2 step 12 device check: new Android and iOS dev builds (new native modules), auth screens in light and dark. No API is deployed yet, so on devices the flow can be shown up to sending the code.
+1. M2 step 13: encrypted offline outbox (expo-sqlite with SQLCipher, Drizzle) and MMKV preferences, after `offline-sync.md` lands (it isn't on `main` yet).
 2. When `docs/design/components.md` and `brand-and-tokens.md` land on `main`: merge `main` and bring `components.md` in line with `packages/ui` (for example, the doc's `Money` is `AmountText` in code, per the brief).
 3. M2 after that: encrypted outbox, remote config and telemetry, Storybook (G1).
 
@@ -106,6 +126,10 @@ Found and fixed on the device: unselected Android tabs hid their labels (now `la
 - **Consents:** `terms_privacy` and `account_updates` are required at sign-up; `marketing` is optional.
 - **Referral code:** an optional field on the consent step, pre-filled from the invite link or the Play Install Referrer, and sent with verify.
 - **Consent document version:** from `GET /config` (contract-change below); until then an app constant, `2026-12-01`, labelled PROPOSED.
+
+## Notes for the team
+
+- **iOS builds need an Apple team** now that the app has the Associated Domains entitlement: `expo run:ios` refuses to build without one, even for the simulator. Until D14's Apple account exists, use the unsigned/ad-hoc simulator build in `apps/mobile/README.md`.
 
 ## Requests (contract-change)
 

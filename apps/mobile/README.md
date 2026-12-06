@@ -16,6 +16,20 @@ pnpm lint && pnpm typecheck && pnpm test    # eslint . · tsc --noEmit · jest
 
 `android/` and `ios/` are generated (Continuous Native Generation) and git-ignored. Change native behaviour in `app.json` or a config plugin, never by hand.
 
+**iOS without an Apple team.** The app has the Associated Domains entitlement (invite links and one-time-code autofill), so `expo run:ios` asks for a signing team even for the simulator. Until the Apple account exists (D14), build for the simulator with ad-hoc signing ("Sign to Run Locally"). Don't turn signing off completely: without a signature the Keychain is unavailable and sign-in can't store tokens.
+
+```bash
+npx expo prebuild -p ios
+cd ios && xcodebuild -workspace PaisaRoll.xcworkspace -scheme PaisaRoll -configuration Debug \
+  -sdk iphonesimulator -destination 'name=iPhone 17' \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
+xcrun simctl install booted ~/Library/Developer/Xcode/DerivedData/PaisaRoll-*/Build/Products/Debug-iphonesimulator/PaisaRoll.app
+```
+
+Then start Metro (`npx expo start`) and open the app. Associated domains don't work in an ad-hoc build; everything else does.
+
+**Pointing at a local API.** Set `EXPO_PUBLIC_API_URL` when starting Metro, e.g. `http://10.0.2.2:4010` on the Android emulator or `http://localhost:4010` on the iOS simulator.
+
 ## Layout
 
 | Path | What lives there | Owner |
