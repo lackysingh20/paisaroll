@@ -1,0 +1,18 @@
+# Build context is the repo root; send only what the admin-web image needs. Every workspace
+# package.json is needed so turbo prune can read the dependency graph.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!tsconfig.base.json
+!apps/*/package.json
+!apps/admin/
+!packages/
+!infra/docker/admin-web/
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/test
+**/*.tsbuildinfo
