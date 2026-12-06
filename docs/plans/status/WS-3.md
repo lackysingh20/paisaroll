@@ -4,8 +4,8 @@ _Branch `ws3/mobile-foundation` · worktree `../paisaroll-ws3` · updated 2026-1
 
 ## Milestone
 
-**M1 Shell and design system: DONE_WITH_CONCERNS.** All code, tests and the Android device check are done. **The iOS simulator check is still open:** Xcode isn't installed on this Mac yet (it needs the owner's Apple ID).
-**M2 Platform plumbing: not started.** It waits for contracts v0 on `main`.
+**M1 Shell and design system: DONE.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark.
+**M2 Platform plumbing: starting** (contracts v0 is on `main`): the typed API client first, then the auth screens.
 
 ## Done (with evidence)
 
@@ -20,7 +20,7 @@ _Branch `ws3/mobile-foundation` · worktree `../paisaroll-ws3` · updated 2026-1
 | 7 | Haptics map (Plan §5.5) on iOS and Android, with the global on/off stub `setHapticsEnabled` | `packages/ui/src/haptics.ts` | `haptics.test.ts` |
 | 8 | i18n: i18next + react-i18next + expo-localization; per-feature namespaces with type-checked keys; Hindi-ready `Translation<T>`; the convention for WS7/WS8 is in `apps/mobile/README.md` "Strings" | `src/core/i18n`, `src/core/strings` | `i18n.test.ts`; ADR 0300 |
 | 9 | jest-expo + RNTL 14, `lint` / `typecheck` / `test` scripts in all three packages; Prettier clean | package.json files | Commands below; ADR 0302 |
-| 10 | Android device check (API 36 emulator, Pixel 7): light, dark, full-screen flow, 200% text | `apps/mobile/screenshots/m1/` | Screenshots below. **iOS: pending** |
+| 10 | Device check on Android (API 36 emulator, Pixel 7) and iOS (iPhone 17 simulator, iOS 27.2): light, dark, full-screen flow, about 200% text | `apps/mobile/screenshots/m1/` | Screenshots below |
 
 ### ₹ glyph check (2026-12-05)
 
@@ -48,9 +48,11 @@ $ pnpm test        →  Tasks: 4 successful, 4 total
 $ npx prettier --check packages/ui packages/design-tokens apps/mobile
   (clean except apps/mobile/expo-env.d.ts, which is generated and git-ignored; see Requests)
 $ npx expo run:android   →  BUILD SUCCESSFUL in 12m 53s; installed on paisaroll_api36
+$ npx expo run:ios --device <iPhone 17>   →  › Build Succeeded · 0 error(s), and 1 warning(s); installed and opened
+$ maestro test quiz.yaml / tab.yaml (4 runs)   →  every step COMPLETED; screenshots taken with simctl
 ```
 
-### Screenshots (Android emulator, API 36)
+### Screenshots: Android emulator (API 36)
 
 | Light | Dark |
 |---|---|
@@ -58,17 +60,29 @@ $ npx expo run:android   →  BUILD SUCCESSFUL in 12m 53s; installed on paisarol
 | ![Quiz stub light](../../../apps/mobile/screenshots/m1/android-light-quiz.png) | ![Quiz stub dark](../../../apps/mobile/screenshots/m1/android-dark-quiz.png) |
 | ![Spends at 200% text](../../../apps/mobile/screenshots/m1/android-light-spends-200pct.png) | ![Goals dark](../../../apps/mobile/screenshots/m1/android-dark-goals.png) |
 
+### Screenshots: iOS simulator (iPhone 17, iOS 27.2)
+
+The tab bar is the system Liquid Glass bar, with SF Symbols that fill when selected. The flows are full-screen modals with no tab bar. Large text is the iOS `accessibility-large` size (about 194%, the closest to 200%).
+
+| Light | Dark |
+|---|---|
+| ![Home light](../../../apps/mobile/screenshots/m1/ios-light-home.png) | ![Home dark](../../../apps/mobile/screenshots/m1/ios-dark-home.png) |
+| ![Quiz stub light](../../../apps/mobile/screenshots/m1/ios-light-quiz.png) | ![Quiz stub dark](../../../apps/mobile/screenshots/m1/ios-dark-quiz.png) |
+| ![Spends at large text](../../../apps/mobile/screenshots/m1/ios-light-spends-200pct.png) | ![Goals dark](../../../apps/mobile/screenshots/m1/ios-dark-goals.png) |
+
+On iOS the simulator asks "Open in PaisaRoll?" before opening a `paisaroll://` link; Maestro (master plan §6) taps through it. Real users only see this when following a link from another app.
+
 Found and fixed on the device: unselected Android tabs hid their labels (now `labelVisibilityMode="labeled"`), and a link-opened flow had no screen beneath it (now `unstable_settings.anchor = '(tabs)'`, with a test that fails without it).
 
 ## Next
 
-1. iOS simulator check in light and dark once Xcode is installed (`npx expo run:ios`), with screenshots here.
+1. M2: merge `main`, then build the typed API client (openapi-typescript + openapi-fetch, tokens in expo-secure-store, refresh rotation), then the auth screens.
 2. When `docs/design/components.md` and `brand-and-tokens.md` land on `main`: merge `main` and bring `components.md` in line with `packages/ui` (for example, the doc's `Money` is `AmountText` in code, per the brief).
-3. M2 after contracts v0: API client, auth screens, encrypted outbox, telemetry, Storybook (G1).
+3. M2 after that: encrypted outbox, remote config and telemetry, Storybook (G1).
 
 ## Blocked
 
-- iOS screenshots: Xcode not installed (owner is installing it from the App Store).
+- Nothing.
 
 ## Open questions
 
@@ -77,8 +91,17 @@ Found and fixed on the device: unselected Android tabs hid their labels (now `la
 3. **Shell placeholder copy** (tab empty states, flow stubs) is PLACEHOLDER until `docs/product/copy-style.md` lands.
 4. **Button press:** a 0.97 scale while pressed with no transition, so it doesn't animate over 100ms as components.md §1 describes. **Proposed:** add the timed transition with the Storybook work in M2.
 
+## Owner decisions for M2 (2026-12-06)
+
+- **Sign-up order:** verify the OTP first, without consents. If the server answers that consents are required (a new user), show the consent screen and verify again with the same code, sending the consents and the referral code. Returning users never see the consent screen.
+- **Consents:** `terms_privacy` and `account_updates` are required at sign-up; `marketing` is optional.
+- **Referral code:** an optional field on the consent step, pre-filled from the invite link or the Play Install Referrer, and sent with verify.
+- **Consent document version:** from `GET /config` (contract-change below); until then an app constant, `2026-12-01`, labelled PROPOSED.
+
 ## Requests (contract-change)
 
 1. **`pnpm-workspace.yaml`:** `pnpm install` exits 1 (`ERR_PNPM_IGNORED_BUILDS`) because Jest 30 pulls in `@parcel/watcher`, whose build script pnpm 12 blocks. Proposed fix: run `pnpm approve-builds '!@parcel/watcher'` (deny; the prebuilt fallback works). Packages are installed; only the exit code fails.
 2. **`.prettierignore`:** add `apps/mobile/expo-env.d.ts` (written by `expo start`, git-ignored), so a local `pnpm format:check` stays clean.
 3. **Review of `packages/design-tokens` v0**, after which it becomes orchestrator-owned (brief).
+4. **`POST /auth/otp/verify`:** document the error for a new user who sent no consents, for example `422` with code `consents_required`. The code must stay valid so the app can verify again with consents (owner decision above).
+5. **`GET /config`:** add the current consent document versions and their URLs (Terms and Privacy, account updates, marketing), so legal can update a text without an app release.
