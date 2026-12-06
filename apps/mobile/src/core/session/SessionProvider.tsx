@@ -67,9 +67,15 @@ export function SessionProvider({
 
   useEffect(() => {
     let active = true;
-    store.load().then((session) => {
-      if (active) setStatus(session ? 'signedIn' : 'signedOut');
-    });
+    store.load().then(
+      (session) => {
+        if (active) setStatus(session ? 'signedIn' : 'signedOut');
+      },
+      // An unreadable Keychain/Keystore (e.g. before first unlock) means: sign in again.
+      () => {
+        if (active) setStatus('signedOut');
+      },
+    );
     return () => {
       active = false;
     };

@@ -1,5 +1,5 @@
 import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -40,6 +40,18 @@ export default function PhoneScreen() {
 
   return (
     <Screen edges={['bottom', 'left', 'right']}>
+      {/* Sign-in opens as a full-screen modal; leaving it must always be possible. */}
+      <Stack.Screen
+        options={{
+          headerLeft: () => (
+            <Button
+              label={t('close')}
+              variant="text"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            />
+          ),
+        }}
+      />
       <Text variant="title1" accessibilityRole="header">
         {t('phone.title')}
       </Text>

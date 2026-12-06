@@ -1,7 +1,8 @@
 import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BackHandler } from 'react-native';
 
 import { unwrap } from '@/core/api';
 import { errorMessage } from '@/core/auth/AuthFlow';
@@ -33,6 +34,14 @@ export default function ProfileScreen() {
     return ok;
   };
 
+  // Signed in by now: going back would land on the used one-time code.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+      return () => sub.remove();
+    }, []),
+  );
+
   const submit = async () => {
     const valid = [checkName(), checkEmail()].every(Boolean);
     if (!valid) {
@@ -57,6 +66,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen edges={['bottom', 'left', 'right']}>
+      <Stack.Screen options={{ headerBackVisible: false, gestureEnabled: false }} />
       <Text variant="title1" accessibilityRole="header">
         {t('profile.title')}
       </Text>

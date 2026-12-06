@@ -146,6 +146,13 @@ describe('sign-in', () => {
     expect(calls.filter((c) => c.path === '/auth/otp/verify')).toHaveLength(1);
   });
 
+  it('the first step can always be closed (no forced sign-in)', async () => {
+    fakeApi({ isNewUser: false });
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+  });
+
   it('an invalid number shows how to fix it and sends nothing', async () => {
     const calls = fakeApi({ isNewUser: false });
     const user = userEvent.setup();

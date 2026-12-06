@@ -3,6 +3,7 @@
  * needs legal review before release (master plan §8).
  */
 export const authEn = {
+  close: 'Close',
   errors: {
     generic: 'Something went wrong. Please try again.',
     network: "You're offline. Check your connection and try again.",
