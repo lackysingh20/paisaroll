@@ -1,0 +1,235 @@
+import { schema } from '@paisaroll/db';
+import { and, desc, eq, gt, gte, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { addMs, DAY_MS, istDayStart } from '../../core/clock';
+import { generateOtp } from '../../core/crypto';
+import type { Tx } from '../../core/db';
+import type { AppDeps } from '../../core/deps';
+import { AppError, errors } from '../../core/errors';
+import type { AuthContext } from '../../core/http';
+import { errorFields } from '../../core/logger';
+import { AUTH_LIMITS, OTP_POLICY } from '../../core/policy';
+import { enforceLimit } from '../../core/rate-limit';
+import type { OtpChannel } from './otp-sender';
+
+const { otpRequests, otpLockouts, users } = schema;
+
+export type OtpPurpose = (typeof schema.otpPurpose.enumValues)[number];
+export type Outcome<T> = { ok: true; value: T } | { ok: false; error: AppError };
+type OtpRow = typeof otpRequests.$inferSelect;
+
+const seconds = (ms: number) => ms / 1000;
+
+/** Serialises everything that reads or changes one number's OTP state. */
+async function lockNumber(tx: Tx, phoneHmac: Buffer) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${phoneHmac.toString('hex')}, 0))`,
+  );
+}
+
+/** Seconds left on the number's lock, or null when it isn't locked. */
+async function lockRemaining(tx: Tx, phoneHmac: Buffer, now: Date): Promise<number | null> {
+  const [row] = await tx
+    .select({ lockedUntil: otpLockouts.lockedUntil })
+    .from(otpLockouts)
+    .where(eq(otpLockouts.phoneHmac, phoneHmac))
+    .limit(1);
+  const left = row ? row.lockedUntil.getTime() - now.getTime() : 0;
+  return left > 0 ? seconds(left) : null;
+}
+
+export interface SendInput {
+  phone: string;
+  purpose: OtpPurpose;
+  channel: OtpChannel;
+  deviceId: string;
+}
+
+/**
+ * POST /auth/otp/send (SH-BRD §4.2). The response is the same whether or not the number has an
+ * account. A send that the provider fails still counts against the limits (SMS pumping).
+ */
+export async function sendOtp(
+  deps: AppDeps,
+  input: SendInput,
+  ctx: { ip: string | null; auth: AuthContext | undefined },
+) {
+  const now = deps.clock.now();
+  const phoneHmac = deps.phoneHash(input.phone);
+
+  if (input.purpose !== 'login') {
+    if (!ctx.auth) throw errors.unauthorized();
+    const [user] = await deps.db
+      .select({ phoneHmac: users.phoneHmac })
+      .from(users)
+      .where(eq(users.id, ctx.auth.userId))
+      .limit(1);
+    if (!user) throw errors.unauthorized();
+    const own = user.phoneHmac.equals(phoneHmac);
+    if (input.purpose === 'phone_change' && own) throw errors.samePhone();
+    if (input.purpose !== 'phone_change' && !own) throw errors.phoneMismatch();
+  }
+
+  await enforceLimit(
+    deps.db,
+    deps.clock,
+    `otp_send:device:${deps.keyHash(input.deviceId)}`,
+    AUTH_LIMITS.otpSendPerDevice,
+  );
+  if (ctx.ip) {
+    await enforceLimit(
+      deps.db,
+      deps.clock,
+      `otp_send:ip:${deps.keyHash(ctx.ip)}`,
+      AUTH_LIMITS.otpSendPerIp,
+    );
+  }
+
+  const id = randomUUID();
+  const code = generateOtp();
+  await deps.db.transaction(async (tx) => {
+    await lockNumber(tx, phoneHmac);
+    const locked = await lockRemaining(tx, phoneHmac, now);
+    if (locked !== null) throw errors.otpLocked(locked);
+
+    const dayStart = istDayStart(now);
+    const today = await tx
+      .select({ createdAt: otpRequests.createdAt })
+      .from(otpRequests)
+      .where(and(eq(otpRequests.phoneHmac, phoneHmac), gte(otpRequests.createdAt, dayStart)))
+      .orderBy(desc(otpRequests.createdAt));
+    const windowFrom = now.getTime() - OTP_POLICY.sendWindowMs;
+    const inWindow = today.filter((r) => r.createdAt.getTime() > windowFrom);
+
+    const last = today[0];
+    if (last && now.getTime() - last.createdAt.getTime() < OTP_POLICY.resendAfterMs) {
+      throw errors.otpResendTooSoon(
+        seconds(last.createdAt.getTime() + OTP_POLICY.resendAfterMs - now.getTime()),
+      );
+    }
+    if (today.length >= OTP_POLICY.sendsPerIstDay) {
+      throw errors.otpRateLimited(seconds(dayStart.getTime() + DAY_MS - now.getTime()));
+    }
+    if (inWindow.length >= OTP_POLICY.sendsPerWindow) {
+      const oldest = inWindow[inWindow.length - 1]!;
+      throw errors.otpRateLimited(
+        seconds(oldest.createdAt.getTime() + OTP_POLICY.sendWindowMs - now.getTime()),
+      );
+    }
+    if (input.channel === 'whatsapp' && inWindow.length < OTP_POLICY.whatsappAfterSends) {
+      throw errors.whatsappNotYet();
+    }
+
+    await tx.insert(otpRequests).values({
+      id,
+      phoneHmac,
+      purpose: input.purpose,
+      channel: input.channel,
+      codeHash: deps.otpHasher.hash(id, code),
+      installId: input.deviceId,
+      ip: ctx.ip,
+      createdAt: now,
+      expiresAt: addMs(now, OTP_POLICY.validityMs),
+    });
+  });
+
+  try {
+    await deps.otpSender.send({ phone: input.phone, code, channel: input.channel });
+  } catch (err) {
+    deps.logger.error(
+      { code: 'otp_send_failed', channel: input.channel, ...errorFields(err) },
+      'otp send failed',
+    );
+    throw errors.otpSendFailed();
+  }
+  deps.logger.info(
+    { code: 'otp_sent', channel: input.channel, purpose: input.purpose },
+    'otp sent',
+  );
+  return {
+    otpRequestId: id,
+    channel: input.channel,
+    expiresInSeconds: seconds(OTP_POLICY.validityMs),
+    resendAfterSeconds: seconds(OTP_POLICY.resendAfterMs),
+  };
+}
+
+/**
+ * Checks a code inside the caller's transaction. A failure is returned, not thrown, so the caller
+ * commits the attempt count (and any lock) before throwing it. On success the code is consumed.
+ * Wrong codes count per number, across requests: a fresh code doesn't reset the count.
+ */
+export async function checkCode(
+  deps: AppDeps,
+  tx: Tx,
+  input: {
+    otpRequestId: string;
+    phoneHmac: Buffer;
+    purpose: OtpPurpose;
+    code: string;
+    installId: string;
+  },
+): Promise<Outcome<OtpRow>> {
+  const now = deps.clock.now();
+  await lockNumber(tx, input.phoneHmac);
+  const locked = await lockRemaining(tx, input.phoneHmac, now);
+  if (locked !== null) return { ok: false, error: errors.otpLocked(locked) };
+
+  const [row] = await tx
+    .select()
+    .from(otpRequests)
+    .where(eq(otpRequests.id, input.otpRequestId))
+    .for('update')
+    .limit(1);
+  const usable =
+    row &&
+    row.phoneHmac.equals(input.phoneHmac) &&
+    row.purpose === input.purpose &&
+    row.installId === input.installId &&
+    !row.consumedAt &&
+    row.expiresAt.getTime() > now.getTime();
+  if (!usable) return { ok: false, error: errors.otpExpired() };
+
+  // A newer code for the same number and purpose makes this one invalid.
+  const [latest] = await tx
+    .select({ id: otpRequests.id })
+    .from(otpRequests)
+    .where(and(eq(otpRequests.phoneHmac, input.phoneHmac), eq(otpRequests.purpose, input.purpose)))
+    .orderBy(desc(otpRequests.createdAt))
+    .limit(1);
+  if (latest?.id !== row.id) return { ok: false, error: errors.otpExpired() };
+
+  if (!deps.otpHasher.matches(row.id, input.code, row.codeHash)) {
+    await tx
+      .update(otpRequests)
+      .set({ attempts: sql`${otpRequests.attempts} + 1` })
+      .where(eq(otpRequests.id, row.id));
+    const since = new Date(now.getTime() - OTP_POLICY.wrongCodeWindowMs);
+    const [count] = await tx
+      .select({ wrong: sql<number>`coalesce(sum(${otpRequests.attempts}), 0)::int` })
+      .from(otpRequests)
+      .where(
+        and(
+          eq(otpRequests.phoneHmac, input.phoneHmac),
+          gt(otpRequests.createdAt, since),
+          sql`${otpRequests.createdAt} > coalesce((select max(consumed_at) from otp_requests where phone_hmac = ${input.phoneHmac}), '-infinity'::timestamptz)`,
+        ),
+      );
+    if ((count?.wrong ?? 0) >= OTP_POLICY.wrongCodesToLock) {
+      const lockedUntil = addMs(now, OTP_POLICY.lockMs);
+      await tx
+        .insert(otpLockouts)
+        .values({ phoneHmac: input.phoneHmac, lockedUntil, createdAt: now })
+        .onConflictDoUpdate({
+          target: otpLockouts.phoneHmac,
+          set: { lockedUntil, createdAt: now },
+        });
+      deps.logger.warn({ code: 'otp_locked' }, 'number locked after wrong codes');
+      return { ok: false, error: errors.otpLocked(seconds(OTP_POLICY.lockMs)) };
+    }
+    return { ok: false, error: errors.otpInvalid() };
+  }
+
+  await tx.update(otpRequests).set({ consumedAt: now }).where(eq(otpRequests.id, row.id));
+  return { ok: true, value: row };
+}
