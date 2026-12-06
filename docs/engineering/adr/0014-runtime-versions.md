@@ -7,7 +7,7 @@
 ## Context
 
 - CI, containers and laptops must agree on runtime versions, or builds pass locally and fail in CI.
-- The [Node.js release table](https://nodejs.org/en/about/previous-releases) (checked 2026-12-05) lists both **v26 "Lithium"** and **v24 "Krypton"** as LTS lines. From Node 27, Node moves to one major release a year with about 30 months of support.
+- The [Node.js release table](https://nodejs.org/en/about/previous-releases) (checked 2026-12-05) lists both **v26 "Lithium"** and **v24 "Krypton"** as LTS lines. From Node 27, Node moves to one major release a year, each with 30 months of LTS. Node 24 has been in Maintenance LTS since 2026-10-20 (end of life 2028-04-30); Node 26 has been in Active LTS since 2026-10-28 (end of life 2029-04-30) ([Node.js release schedule](https://github.com/nodejs/Release), checked 2026-12-06).
 - The [Python version table](https://devguide.python.org/versions/) shows **3.13** in security-fixes-only support, with end of life in October 2029.
 - Plan §6 fixes Node 24 LTS for the API; the statement parser is Python 3.13 (plan §6; WS5).
 

@@ -104,7 +104,7 @@ Rollback moves traffic; it does **not** undo schema changes. So every migration 
 
 | Situation | Action |
 |---|---|
-| Bad JavaScript update on a channel | Republish the previous update group to the channel (`eas update:republish`), or roll the channel back to the code embedded in the build (`eas update:rollback`) |
+| Bad JavaScript update on a channel | Republish the previous update group (`eas update:republish --group <id>`), or run `eas update:rollback` to roll the channel's branch back to an earlier update or to the update embedded in the build ([EAS Update rollbacks](https://docs.expo.dev/eas-update/rollbacks/)) |
 | Bad Android binary in staged rollout | Halt the rollout in the Play Console; ship a fixed build |
 | Bad iOS binary in phased release | Pause the phased release in App Store Connect; ship a fixed build |
 | Binary already on most phones | Server-side flag off; EAS Update fix if the runtime matches; raise the minimum version in `/config` as a last resort |

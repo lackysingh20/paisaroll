@@ -24,7 +24,7 @@
 
 - Little to operate: no clusters, no VMs. Cloud Run limits (no sidecars needed now, request-scoped work) are acceptable at 10k daily users.
 - Scaling path if limits bite: bigger SQL tier → read replica → Memorystore → GKE Autopilot (plan §6); images and Terraform carry over.
-- Mumbai and Delhi are in Cloud Run's more expensive pricing tier (research §6); cost estimates are in plan §7 and costs.md (to be written).
+- Mumbai (`asia-south1`) is in Cloud Run's Tier 1 pricing; Delhi (`asia-south2`) is in the more expensive Tier 2 ([Cloud Run locations](https://cloud.google.com/run/docs/locations), checked 2026-12-06). Cost estimates are in plan §7 and costs.md (to be written).
 - `api` accepts only load-balancer traffic, so CI smoke tests must run from inside the VPC ([infra/cicd §5](../../infra/cicd.md#5-deploy-servicesyml)).
 - Details: [infra/terraform](../../infra/terraform.md), [infra/environments](../../infra/environments.md).
 

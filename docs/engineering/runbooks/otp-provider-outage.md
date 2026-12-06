@@ -29,7 +29,7 @@
 |---|---|
 | Is it all SMS or some operators? | Delivery reports by operator in the MSG91 dashboard |
 | Is MSG91 itself down? | MSG91 status and account dashboard; API error codes in our logs (`external_call_seconds{provider="msg91"}`) |
-| Is our template or header blocked? | DLT portal: template deactivated (unused for 90 days) or suspended (misuse suspensions within 6 hours under the 2026 amendment) (research §4) |
+| Is our template or header blocked? | DLT portal: template deactivated (unused for 90 days) or suspended: under the TCCCPR (Third Amendment) Regulations, 2026, notified 2026-09-18, the originating telco must suspend a misused header or template across all operators within 6 hours of noticing the misuse ([TRAI regulation](https://www.trai.gov.in/sites/default/files/2026-09/Regulation_18092026.pdf); confirm against the gazette text) (research §4) |
 | Out of credit? | MSG91 balance |
 | Key revoked or IP not allowed? | `401`/`403` from MSG91; `msg91-auth-key` version; Cloud NAT IP allow-list ([security §5](../security.md#5-network-and-edge)) |
 | Is it us? | Recent deploy? Roll back first ([deploy-and-rollback](deploy-and-rollback.md)) |
