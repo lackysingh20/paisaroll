@@ -34,9 +34,22 @@ export const IndianMobile = z
 export const Platform = z.enum(['android', 'ios']).openapi('Platform');
 
 export const Category = z
-  .enum(['food', 'travel', 'shopping', 'bills', 'rent', 'family', 'emis', 'health', 'fun', 'other'])
+  .enum([
+    'food',
+    'eating_out',
+    'travel',
+    'shopping',
+    'bills',
+    'rent',
+    'family',
+    'emis',
+    'health',
+    'fun',
+    'other',
+  ])
   .openapi('Category', {
-    description: 'Everyday spend category (D4). Default buckets live in data/categories/v1.',
+    description:
+      'Everyday spend category (D4; eating_out added by conflict-log 61). Default buckets live in data/categories/v1.',
   });
 
 export const ErrorResponse = z
