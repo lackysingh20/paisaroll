@@ -148,8 +148,7 @@ export function spend(
 ): { ok: true; entry: CoinEntry } | { ok: false; reason: 'insufficient_coins' } {
   if (!(Number.isSafeInteger(req.amount) && req.amount > 0))
     throw new RangeError(`coin amount must be a positive integer, got ${req.amount}`);
-  if (req.amount > available(ledger, req.on))
-    return { ok: false, reason: 'insufficient_coins' };
+  if (req.amount > available(ledger, req.on)) return { ok: false, reason: 'insufficient_coins' };
   return {
     ok: true,
     entry: { id: req.id, type: 'spend', reason: req.reason, amount: -req.amount, on: req.on },
