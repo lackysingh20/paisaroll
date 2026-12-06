@@ -1,0 +1,31 @@
+{
+  "name": "@paisaroll/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PaisaRoll API contracts: zod schemas and routes that generate OpenAPI 3.1 for the app API and the admin API.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./admin": "./src/admin/index.ts",
+    "./internal": "./src/internal/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "openapi": "tsx scripts/generate-openapi.ts"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "1.6.4",
+    "hono": "4.13.23",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
