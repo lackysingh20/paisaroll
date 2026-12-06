@@ -31,7 +31,7 @@ Build the platform half of `apps/api`: configuration, logging, errors, crypto, O
 
 ## M1: Core and sign-in (start now)
 
-1. **Config.** Parse the environment once at start with zod and fail fast with a clear message. Use the names in WS4's contract (`DB_*`, `DB_SSL`, `DB_POOL_MAX`, `APP_ENV`, `LOG_LEVEL`, `TASKS_*`, `STATEMENT_PARSER_URL`, `IAP_AUDIENCE`, and the secrets `JWT_SIGNING_KEY`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY`, `MSG91_AUTH_KEY`, `WHATSAPP_TOKEN`, `SENTRY_DSN`, `REVENUECAT_WEBHOOK_SECRET`). Extend the scaffold's `src/core/env.ts`.
+1. **Config.** Parse the environment once at start with zod and fail fast with a clear message. Use the names in WS4's contract (`DB_*`, `DB_SSL`, `DB_POOL_MAX`, `APP_ENV`, `LOG_LEVEL`, `TASKS_*`, `STATEMENT_PARSER_URL`, `IAP_AUDIENCE`, and the secrets `JWT_SIGNING_KEY`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY`, `OTP_HMAC_KEY` (being added by WS4), `MSG91_AUTH_KEY`, `WHATSAPP_TOKEN`, `SENTRY_DSN`, `REVENUECAT_WEBHOOK_SECRET`). Extend the scaffold's `src/core/env.ts`.
 2. **Logging and errors.**
    - Structured JSON for Cloud Logging: `severity`, `message`, trace correlation from `traceparent` / `X-Cloud-Trace-Context`, and a request id that is also returned as `requestId` in errors.
    - Redact phone numbers, OTPs, tokens, emails, names and IPs (master plan §8). A test proves a log line written during sign-in contains none of them.
@@ -74,6 +74,7 @@ These are not decided yet. Propose an answer in your status file and wait for th
 - Where consent document versions come from (`content` legal items or config).
 - The referral code format.
 - Server CA verification for Cloud SQL: the scaffold's `DB_SSL=require` encrypts without verifying the server certificate.
+- SH-BRD §4.2 offers WhatsApp after the second resend, but that send would be the fourth in 10 minutes, over the 3-send limit. Propose how the two rules fit; the owner decides.
 
 ## Definition of done
 

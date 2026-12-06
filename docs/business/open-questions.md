@@ -43,7 +43,7 @@ These are from WS1. Details and code locations are in `docs/plans/status/WS-1.md
 | WS1-11 | Unknown salary on the bridge | Plan-based obstacles don't fire; obstacle is "no clear plan" |
 | WS1-12 | "Provisional" for an unsupported city | Shown as provisional, as the site engine says. The site's page hides it for "Other city"; the app will show it |
 | WS1-13 | Which entries change a balance the user typed in (SH-BRD §10.7: "since that time") | Entries dated after the balance date, or on the same day and logged after it was set. A backdated entry such as "kal 500 petrol" is already in the bank balance |
-| WS1-14 | A goal reward reversed after its coins were spent (SH-BRD §13.4) | **Owner decision pending (asked 2026-12-06).** WS1 built: the whole reward is reversed and the balance may go below zero. Orchestrator recommends reversing only the coins still unspent, so the balance never shows below zero |
+| WS1-14 | A goal reward reversed after its coins were spent (SH-BRD §13.4) | **Decided by the owner, 2026-12-06** (conflict log 34): reverse only the coins still unspent; the balance never goes below zero |
 | WS1-15 | Habit coins at the 200-a-day cap | The last grant is partial, up to the cap |
 | WS1-16 | "Per month" coin limits (no-spend 8, referral 5, goal reward 1) | Calendar month of the earn date; cycle rewards are once per cycle |
 | WS1-17 | "4 separate deposits" (SH-BRD §13.4) | Deposits on 4 different days |
