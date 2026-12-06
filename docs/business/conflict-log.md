@@ -73,6 +73,9 @@ Places where the business documents disagree, and how each disagreement is resol
 | 29 | Early-access sign-ups | Site collects early-access sign-ups; import not specified | Invite them to the Android closed beta; they retake the quiz in the app. No web-quiz import in V1 | D16 | Decided |
 | 30 | Workbook anchors vs its own formula | PR-XLSX City salary master stores 20 values ₹1,000 below `ROUND(Mumbai × factor / 1000) × 1000` (floating-point rounding of exact halves) | The engine uses the exact formula, which matches paisaroll.com. The export keeps the cached value for audit | Owner (2026-12-05) | Sign-off (Q8) |
 | 31 | Engine rules the docs leave open | PR-BRD and PR-ID are silent or ambiguous on 11 rules (WS1-2 … WS1-12) | Follow the live paisaroll.com engine where it defines the rule; otherwise use a labelled engine extension. All built as `PROPOSED` config | Owner (2026-12-05) | Sign-off (Q9) |
+| 32 | When the report-card grade first appears | Master plan §4 stage 9 says "from cycle 3"; SH-BRD §12.8 grades each category against the user's own 3-cycle average | First grade on the 4th salary day, against a full 3-cycle average. Until then the read says "building your baseline" | Owner (2026-12-06) | Decided |
+| 33 | How a no-spend day is recorded | SH-BRD §12.5 colours ₹0 days as no-spend and §13 pays 5 coins each (8 a month); §10 counts a streak day only with an entry. Silent on how a day qualifies | The user taps "No spend today". It counts as that day's entry for the streak and earns the coins. A day with nothing logged earns nothing | Owner (2026-12-06) | Decided |
+| 34 | Reversing a goal reward whose coins were spent | SH-BRD §13.4 reverses the reward within 30 days; silent when the coins are gone | Reverse only the coins still unspent. The balance never goes below zero (WS1-14) | Owner (2026-12-06) | Decided |
 
 ## Adding a conflict
 

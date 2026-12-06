@@ -1,0 +1,1874 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PaisaRoll API",
+    "version": "0.1.0",
+    "description": "App API for the PaisaRoll Android and iOS app. Money is integer paise. No response ever carries the internal score, weights, thresholds or a numeric level."
+  },
+  "servers": [
+    {
+      "url": "https://api.paisaroll.com"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "AppConfig": {
+        "type": "object",
+        "properties": {
+          "configVersion": {
+            "type": "integer",
+            "description": "Increases with every published change."
+          },
+          "flags": {
+            "type": "object",
+            "properties": {
+              "plusEnabled": {
+                "type": "boolean",
+                "description": "Plus subscriptions (C5). Off at launch; Plus features are free meanwhile."
+              },
+              "partnerProductsEnabled": {
+                "type": "boolean",
+                "description": "Phase 2 partner products (C6). Always off in V1."
+              }
+            },
+            "required": [
+              "plusEnabled",
+              "partnerProductsEnabled"
+            ],
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "minSupportedAppVersion": {
+            "type": "object",
+            "properties": {
+              "android": {
+                "type": "string"
+              },
+              "ios": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "android",
+              "ios"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "description": "Other remote values such as copy keys and timings. Never secrets."
+          }
+        },
+        "required": [
+          "configVersion",
+          "flags",
+          "minSupportedAppVersion",
+          "values"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable machine-readable code.",
+                "example": "otp_invalid"
+              },
+              "message": {
+                "type": "string",
+                "description": "Plain, kind, user-facing text."
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "SendOtpResponse": {
+        "type": "object",
+        "properties": {
+          "otpRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/OtpChannel"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "example": 300
+          },
+          "resendAfterSeconds": {
+            "type": "integer",
+            "example": 30
+          }
+        },
+        "required": [
+          "otpRequestId",
+          "channel",
+          "expiresInSeconds",
+          "resendAfterSeconds"
+        ]
+      },
+      "OtpChannel": {
+        "type": "string",
+        "enum": [
+          "sms",
+          "whatsapp"
+        ]
+      },
+      "SendOtpRequest": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+91[6-9]\\d{9}$",
+            "description": "Indian mobile number in E.164: +91 and 10 digits starting 6–9 (SH-BRD §4.2).",
+            "example": "+919876543210"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/OtpPurpose"
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OtpChannel"
+              },
+              {
+                "description": "WhatsApp is offered after the second resend (SH-BRD §4.2)."
+              }
+            ]
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f",
+            "description": "Install-scoped id generated by the app."
+          }
+        },
+        "required": [
+          "phone",
+          "deviceId"
+        ]
+      },
+      "OtpPurpose": {
+        "type": "string",
+        "enum": [
+          "login",
+          "export",
+          "delete",
+          "phone_change"
+        ],
+        "default": "login",
+        "description": "login needs no token. The others need a signed-in user and a fresh OTP."
+      },
+      "VerifyOtpResponse": {
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "$ref": "#/components/schemas/TokenPair"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "isNewUser": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tokens",
+          "user",
+          "isNewUser"
+        ]
+      },
+      "TokenPair": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresInSeconds": {
+            "type": "integer",
+            "example": 1800
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "refreshTokenExpiresInSeconds": {
+            "type": "integer",
+            "example": 2592000
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresInSeconds",
+          "refreshToken",
+          "refreshTokenExpiresInSeconds"
+        ],
+        "description": "JWT access token (30 minutes) and an opaque refresh token (30 days) that rotates on every use."
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "phoneMasked": {
+            "type": "string",
+            "example": "+91 ••••• ••210"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "2–50 letters and spaces (SH-BRD §4.3). Null until the profile step."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "email"
+          },
+          "referralCode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "quizCompleted": {
+                "type": "boolean"
+              },
+              "trackerSetUp": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "quizCompleted",
+              "trackerSetUp"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "phoneMasked",
+          "name",
+          "email",
+          "referralCode",
+          "createdAt",
+          "onboarding"
+        ]
+      },
+      "VerifyOtpRequest": {
+        "type": "object",
+        "properties": {
+          "otpRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+91[6-9]\\d{9}$",
+            "description": "Indian mobile number in E.164: +91 and 10 digits starting 6–9 (SH-BRD §4.2).",
+            "example": "+919876543210"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "device": {
+            "$ref": "#/components/schemas/DeviceInfo"
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentGrant"
+            },
+            "description": "New users must grant terms_privacy and account_updates (SH-BRD §4.2)."
+          },
+          "referralCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "otpRequestId",
+          "phone",
+          "code",
+          "device",
+          "consents"
+        ]
+      },
+      "DeviceInfo": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "osVersion": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "attestation": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "play_integrity",
+                  "app_attest"
+                ]
+              },
+              "token": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "token"
+            ],
+            "description": "Play Integrity or App Attest token, verified server-side."
+          }
+        },
+        "required": [
+          "deviceId",
+          "platform",
+          "appVersion"
+        ]
+      },
+      "Platform": {
+        "type": "string",
+        "enum": [
+          "android",
+          "ios"
+        ]
+      },
+      "ConsentGrant": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/ConsentType"
+          },
+          "documentVersion": {
+            "type": "string",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "type",
+          "documentVersion"
+        ]
+      },
+      "ConsentType": {
+        "type": "string",
+        "enum": [
+          "terms_privacy",
+          "account_updates",
+          "marketing",
+          "statement_processing",
+          "credit_bureau",
+          "lender_sharing"
+        ],
+        "description": "terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing is an optional opt-in. statement_processing is given per upload (SH-BRD §11.5). credit_bureau and lender_sharing are Phase 2 hooks (C6)."
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          }
+        },
+        "required": [
+          "refreshToken",
+          "deviceId"
+        ]
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateMeRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z ]{2,50}$"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "email"
+          }
+        }
+      },
+      "ChangePhoneRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OtpProof"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "phone": {
+                "type": "string",
+                "pattern": "^\\+91[6-9]\\d{9}$",
+                "description": "Indian mobile number in E.164: +91 and 10 digits starting 6–9 (SH-BRD §4.2).",
+                "example": "+919876543210"
+              }
+            },
+            "required": [
+              "phone"
+            ]
+          }
+        ],
+        "description": "A fresh OTP, required for sensitive actions."
+      },
+      "OtpProof": {
+        "type": "object",
+        "properties": {
+          "otpRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "otpRequestId",
+          "code"
+        ],
+        "description": "A fresh OTP, required for sensitive actions."
+      },
+      "Consent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/ConsentType"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn"
+            ]
+          },
+          "documentVersion": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          }
+        },
+        "required": [
+          "type",
+          "status",
+          "documentVersion",
+          "updatedAt"
+        ]
+      },
+      "SetConsentRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn"
+            ]
+          },
+          "documentVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "documentVersion"
+        ]
+      },
+      "Device": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "One active device per user (SH-BRD §4.4)."
+          }
+        },
+        "required": [
+          "deviceId",
+          "platform",
+          "model",
+          "appVersion",
+          "lastSeenAt",
+          "active"
+        ]
+      },
+      "RegisterPushTokenRequest": {
+        "type": "object",
+        "properties": {
+          "expoPushToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expoPushToken"
+        ]
+      },
+      "ExportRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "ready",
+              "expired"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "readyBy": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Within 72 hours of the request.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "downloadUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Short-lived link, present when ready."
+          },
+          "downloadExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "requestedAt",
+          "readyBy",
+          "downloadUrl",
+          "downloadExpiresAt"
+        ]
+      },
+      "DeletionRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "cancelled",
+              "completed"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Deletion runs 30 days after the request; the user can cancel until then.",
+            "example": "2026-12-05T18:30:00+05:30"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "requestedAt",
+          "scheduledFor"
+        ]
+      },
+      "Entitlements": {
+        "type": "object",
+        "properties": {
+          "plusEnabled": {
+            "type": "boolean",
+            "description": "Whether Plus is switched on (C5). While off, Plus features are free for everyone."
+          },
+          "plus": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "app_store",
+                  "play_store",
+                  "promo"
+                ]
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "ISO 8601 timestamp.",
+                "example": "2026-12-05T18:30:00+05:30"
+              }
+            },
+            "required": [
+              "active",
+              "source",
+              "expiresAt"
+            ]
+          }
+        },
+        "required": [
+          "plusEnabled",
+          "plus"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "platform"
+        ],
+        "summary": "Liveness check",
+        "description": "Every service answers GET /health. Never /healthz: Cloud Run reserves some paths ending in \"z\".",
+        "responses": {
+          "200": {
+            "description": "The service is up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config": {
+      "get": {
+        "operationId": "getConfig",
+        "tags": [
+          "platform"
+        ],
+        "summary": "Remote config and feature flags",
+        "description": "Public and cacheable, so the app can read it before sign-in.",
+        "responses": {
+          "200": {
+            "description": "The current config.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfig"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp/send": {
+      "post": {
+        "operationId": "sendOtp",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Send a 6-digit OTP by SMS or WhatsApp",
+        "description": "Limits (SH-BRD §4.2): valid 5 minutes; 3 sends per 10 minutes and 5 per day per number; 3 wrong codes lock the number for 15 minutes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendOtpResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked for now. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "operationId": "verifyOtp",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Verify the OTP and sign in",
+        "description": "Creates the user if the number is new. Signing in on a new device signs out the old one (SH-BRD §4.4).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOtpResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Expired or no longer available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked for now. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "refreshTokens",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Rotate the refresh token and get a new access token",
+        "description": "Reusing an already-rotated refresh token revokes the whole token family (RFC 9700 reuse detection).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New tokens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPair"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign out this device",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed out."
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": [
+          "account"
+        ],
+        "summary": "The signed-in user",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMe",
+        "tags": [
+          "account"
+        ],
+        "summary": "Update name or email",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/phone": {
+      "post": {
+        "operationId": "changePhone",
+        "tags": [
+          "account"
+        ],
+        "summary": "Change phone number with a fresh OTP sent to the new number",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePhoneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Expired or no longer available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked for now. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consents": {
+      "get": {
+        "operationId": "listConsents",
+        "tags": [
+          "account"
+        ],
+        "summary": "Current status of each consent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consents.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "consents": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Consent"
+                      }
+                    }
+                  },
+                  "required": [
+                    "consents"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consents/{type}": {
+      "put": {
+        "operationId": "setConsent",
+        "tags": [
+          "account"
+        ],
+        "summary": "Give or withdraw a consent",
+        "description": "Withdrawing is as easy as giving (DPDP). Each change is stored as a new ledger row.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ConsentType"
+            },
+            "required": true,
+            "description": "terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing is an optional opt-in. statement_processing is given per upload (SH-BRD §11.5). credit_bureau and lender_sharing are Phase 2 hooks (C6).",
+            "name": "type",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetConsentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The consent after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "tags": [
+          "account"
+        ],
+        "summary": "Devices that have signed in",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "devices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Device"
+                      }
+                    }
+                  },
+                  "required": [
+                    "devices"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/push-token": {
+      "put": {
+        "operationId": "registerPushToken",
+        "tags": [
+          "account"
+        ],
+        "summary": "Register the Expo push token for this device",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/privacy/export": {
+      "post": {
+        "operationId": "requestExport",
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Request a copy of my data (needs a fresh OTP)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpProof"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Expired or no longer available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked for now. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/privacy/export/{id}": {
+      "get": {
+        "operationId": "getExport",
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Status of a data export",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The export request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/privacy/delete": {
+      "post": {
+        "operationId": "requestDeletion",
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Delete my account (needs a fresh OTP)",
+        "description": "Also offered through a web link, as Google Play requires.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpProof"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Scheduled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Expired or no longer available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked for now. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/privacy/delete/cancel": {
+      "post": {
+        "operationId": "cancelDeletion",
+        "tags": [
+          "privacy"
+        ],
+        "summary": "Cancel a scheduled account deletion",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/entitlements": {
+      "get": {
+        "operationId": "getEntitlements",
+        "tags": [
+          "billing"
+        ],
+        "summary": "What this user is entitled to",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entitlements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlements"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/revenuecat": {
+      "post": {
+        "operationId": "revenuecatWebhook",
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "RevenueCat subscription events (inert while Plus is off)",
+        "description": "Authenticated with a shared secret in the Authorization header. Idempotent by event id; the server re-fetches the subscriber after each event.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "authorization",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "event"
+                ],
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Received.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "received"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

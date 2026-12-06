@@ -42,6 +42,16 @@ These are from WS1. Details and code locations are in `docs/plans/status/WS-1.md
 | WS1-10 | Unknown expenses or premium (the app allows "Not sure"; the site's form can't produce it) | Left out of the plan maths; plan provisional; cash flow scores 0 of 25 with the weight kept; "unconfirmed" cap |
 | WS1-11 | Unknown salary on the bridge | Plan-based obstacles don't fire; obstacle is "no clear plan" |
 | WS1-12 | "Provisional" for an unsupported city | Shown as provisional, as the site engine says. The site's page hides it for "Other city"; the app will show it |
+| WS1-13 | Which entries change a balance the user typed in (SH-BRD §10.7: "since that time") | Entries dated after the balance date, or on the same day and logged after it was set. A backdated entry such as "kal 500 petrol" is already in the bank balance |
+| WS1-14 | A goal reward reversed after its coins were spent (SH-BRD §13.4) | **Decided by the owner, 2026-12-06** (conflict log 34): reverse only the coins still unspent; the balance never goes below zero |
+| WS1-15 | Habit coins at the 200-a-day cap | The last grant is partial, up to the cap |
+| WS1-16 | "Per month" coin limits (no-spend 8, referral 5, goal reward 1) | Calendar month of the earn date; cycle rewards are once per cycle |
+| WS1-17 | "4 separate deposits" (SH-BRD §13.4) | Deposits on 4 different days |
+| WS1-18 | "Balance updated in the last 7 days" (SH-BRD §13.4) | At most 7 days old |
+| WS1-19 | Goal months left and rounding (SH-BRD §10.2) | A part month counts as one; the monthly target is rounded up to the rupee so the goal is met; daily = monthly ÷ 30, rounded to the rupee |
+| WS1-20 | "Kal" in an expense entry (Hinglish for yesterday or tomorrow) | Yesterday: entries record money already spent |
+| WS1-21 | Hinglish seed words | khana, sabzi, doodh → Food; dawai → Health; kiraya → Rent; bijli → Bills |
+| WS1-22 | "vs usual" with fewer than 3 past cycles | Average what exists; the insight says how many cycles it used |
 
 ## Adding a question
 
