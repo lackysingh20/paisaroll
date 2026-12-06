@@ -1417,7 +1417,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-58 | J | Loading skeleton threshold; compact amounts; no decimals | 300 ms; compact only on chart axes and share cards; whole rupees | §3.2, §3.5 |
 | PQ-59 | J | Statement parse end-to-end target | ≤ 30 s | §3.4 |
 | PQ-60 | — | Notification defaults already proposed in `notifications.md` (no amounts in push text, N03 quiet-hours exemption, ignored-reminder backoff) | As in notifications.md G2, G3, G11 | notifications.md |
-| PQ-61 | — | Category defaults proposed in `categories.md` (fixed set of 10, premium in Home & Bills, closed cycles keep their map, ambiguous-word defaults, per-user parser memory) | As in categories.md §2–§9 | categories.md |
+| PQ-61 | — | Category defaults proposed in `categories.md` (fixed set of 11 after conflict-log 61, premium in Home & Bills, closed cycles keep their map, ambiguous-word defaults, per-user parser memory) | As in categories.md §2–§9 | categories.md |
 | PQ-62 | — | Copy proposals in `copy-style.md` (Hinglish phrases, obstacle lines in second person, largest-remainder rounding, pseudo-locale) | As in copy-style.md §3.1, §5, §8, §10 | copy-style.md |
 | PQ-63 | — | Analytics retention and consent model | PostHog 12 months; consents §10 option A | events.md §3 |
 

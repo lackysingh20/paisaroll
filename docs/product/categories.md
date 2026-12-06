@@ -186,7 +186,7 @@ Ambiguous words and their defaults (**Proposed — needs business sign-off**):
 
 ## 10. Acceptance checks for this page
 
-1. Given a fresh account, when the user adds "Swiggy 320", then the item is Food and rolls up to Daily needs.
+1. Given a fresh account, when the user adds "Swiggy 320", then the item is Eating out and rolls up to Lifestyle (conflict-log 61); "Milk 60" is Food and rolls up to Daily needs.
 2. Given the default map, when the user moves Fun to Daily needs mid-cycle, then this cycle's Lifestyle actual and Roll draw drop by the Fun total, and last month's closed numbers do not change.
 3. Given `L_plan` ₹5,000 and `R_avail` ₹2,500, when Lifestyle spend reaches ₹8,100, then the Roll shows ₹0 left, excess ₹600 is recorded, and no balance anywhere is negative.
 4. Given Daily needs is ₹1,200 over plan, then the Roll is unchanged and the bucket shows "₹1,200 over plan · Update your plan".
