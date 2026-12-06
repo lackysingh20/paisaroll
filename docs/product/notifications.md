@@ -14,7 +14,7 @@
 | G4 | **At most 2 non-transactional pushes per user per IST day.** Transactional messages (class T below) don't count. | plan §4 |
 | G5 | **No nudge once the user has already acted** (e.g. no daily reminder after an entry today, no check-in push after it was opened). | plan §4 |
 | G6 | **Copy variants rotate.** Never the same variant twice in a row for a user; pick the least recently used. | plan §4 |
-| G7 | Channels: push first. SMS/WhatsApp only where marked, covered by required consent 2 ("account updates on SMS and WhatsApp"); never for marketing. | SH §15, §4.2 |
+| G7 | Channels: push first. SMS/WhatsApp only where marked, covered by required consent 2 ("account updates on SMS and WhatsApp"). Marketing needs the optional `marketing` consent and isn't sent until the steps in `regulatory-boundaries.md` §8 are done. | SH §15, §4.2 |
 | G8 | Every push has a deep link to the exact screen; if the screen needs data that isn't there yet, it opens with a loading state, never a blank. | SH §15 "Opens" |
 | G9 | In-app first: if the user is in the app when the trigger fires, show the in-app moment (toast, card or sheet) and do **not** also send the push. | plan §4 anti-repetition |
 | G10 | Users control categories in You → Reminders (P-Reminders), using the switches in §1.3. OS permission off → nothing is sent; the setting screen says so. | SH §14.1 |

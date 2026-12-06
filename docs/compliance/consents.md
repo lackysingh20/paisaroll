@@ -30,7 +30,7 @@ IDs follow the contract and schema v0: `ConsentType` in `packages/contracts/src/
 | `analytics` | V1 · **Needs contract change** | Optional · **Proposed — legal sign-off** (§10) | Product analytics in PostHog EU | One card after tracker setup (stage 4), shown once. Also You → Privacy & consents | The SDK stops sending at once. PostHog person and events deleted (Proposed: within 30 days) |
 | `parser_improvement` | V1 · **Needs contract change** | Optional | Saving anonymised corrections to improve the Hinglish parser (plan §8 risks: "consented, anonymised corrections") | The first time the user corrects a parsed entry. Also Privacy & consents | Collection stops. Corrections already anonymised can't be linked back to you, so they stay |
 | `statement_processing` | V1 | Optional · **one consent per upload** | Reading one bank statement once (SH §11.5) | Statement upload screen (SH S-StmtUpload), on every upload | Proposed: delete the data that came from that statement. The audit row stays until account deletion (`retention.md` §5) |
-| `marketing` | **Defined, unused in V1** | Optional | Offers and product news by SMS, WhatsApp, push or email (SH §4.2: "a separate optional marketing opt-in can be added later") | Not shown in V1 | Messages stop |
+| `marketing` | V1 (owner, 2026-12-07; conflict-log 64) | Optional, never pre-ticked | PaisaRoll product news by SMS, WhatsApp, push or email (SH §4.2: "a separate optional marketing opt-in can be added later") | Sign-up, same screen, below the required ticks; P-Privacy switch | Messages stop |
 | `credit_bureau` | **Phase 2: defined, unused** | Optional · one consent per fetch | Fetching a credit report to show the score (SH §18.1) | Not shown in V1 (flag off; plan C6) | Future fetches stop |
 | `score_refresh` | **Phase 2 · not in the contract** (add in Phase 2, or fold into `credit_bureau`) | Optional | Monthly automatic credit-score refresh (SH §14.1–14.2) | Not shown in V1 | Future refreshes stop; the last score is kept (SH §14.2) |
 | `lender_sharing` | **Phase 2: defined, unused** | Optional · one consent per lender per share | Sharing named fields with a named lender (SH §14.2, §18.1) | Not shown in V1 | Future sharing stops. Data already shared sits with that lender; we show their contact |
@@ -49,7 +49,7 @@ IDs follow the contract and schema v0: `ConsentType` in `packages/contracts/src/
 | Journey stage (plan §4) | Consent moment |
 |---|---|
 | 0–2: intro, quiz, reveal | No account and no consent yet. Quiz answers stay on the phone until "Save my plan" (§10 covers anonymous counters) |
-| 3: Save | OTP → **notice (§4.1)** → ticks for `terms_privacy` + `account_updates` + 18+ confirmation (§9), with the optional invite code on the same screen → verify again (creates the account) → name (PRD §5.4–5.5) |
+| 3: Save | OTP → **notice (§4.1)** → ticks for `terms_privacy` + `account_updates` + 18+ confirmation (§9), with the optional `marketing` tick and invite code on the same screen → verify again (creates the account) → name (PRD §5.4–5.5) |
 | 4: Setup | After setup: the **analytics** card (§4.3), shown once |
 | 5: First spend | **Reminders** pre-prompt (§4.2), then the OS notification dialog only if the user taps "Turn on" |
 | First correction of a parsed entry | **Parser improvement** prompt (§4.4), shown once |
@@ -70,7 +70,7 @@ Plain language, short sentences. "We" means the company named in the Terms. Plac
 >
 > | What | Why |
 > |---|---|
-> | Your mobile number | To send your login code, keep your account secure and send you account messages |
+> | Your mobile number | To send your login code, keep your account secure and send you account messages; product news only if you tick the last box |
 > | Your name | To greet you and label your account |
 > | Your email, only if you add it | To contact you about your account |
 > | Your age and city | To compare your plan with typical costs for your age and city. You must be 18 or older |
@@ -97,6 +97,7 @@ Plain language, short sentences. "We" means the company named in the Terms. Plac
 > ☐ I'm 18 or older. *(required; §9)*
 > ☐ I agree to the [Terms of Use](https://paisaroll.com/terms), and I consent to PaisaRoll using my details as described above. *(required)*
 > ☐ Send me account messages, like login codes and security alerts, by SMS and WhatsApp. *(required)*
+> ☐ Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time. *(optional; §4.6)*
 >
 > **[Continue]** *(enabled only when all three are ticked; SH §4.2)*
 
@@ -141,11 +142,16 @@ Adapted from SH §11.5. Shown on every upload.
 
 **Pending sign-off:** SH §11.6 says "save transactions with source = statement". Conflict log row 47 (P13) proposes keeping only what the user applies plus the pattern summary, with an optional current-cycle import, and the audit row (Q13; `retention.md` §5). Decide before WS6 builds it.
 
-### 4.6 Marketing (`marketing`) — defined, not used in V1
+### 4.6 Marketing (`marketing`) — optional tick at sign-up
 
-> ☐ Send me offers and product news by SMS, WhatsApp, push or email. You can stop any time.
+Owner decision 2026-12-07 (conflict-log 64): the optional tick WS3 built stays.
 
-It needs promotional DLT templates and preference scrubbing first (`regulatory-boundaries.md` §8).
+> ☐ Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time.
+
+- Never pre-ticked, never bundled with a required tick, and Continue works without it (DPDP s.6; `dark-patterns-checklist.md`).
+- Sent with verify only when ticked; switched off again in P-Privacy as easily as it was given (§4.8).
+- **Proposed** copy above. WS3's built copy ("Send me money tips and PaisaRoll news") changes: "money tips" reads as financial advice (SEBI, `regulatory-boundaries.md` §2) and isn't a specific purpose.
+- Collecting the consent sends nothing. No promotional SMS, WhatsApp or email goes out until promotional DLT templates and header, preference scrubbing and a legal check are in place (`regulatory-boundaries.md` §8).
 
 ### 4.7 Phase 2 drafts — defined, not used (flags off; plan C6)
 
@@ -161,7 +167,7 @@ Adapted from SH §14.2 for V1:
 - **What you agreed to.** Each purpose with version, date and status:
   - Terms and privacy: Accepted, required. Link: "Delete my account".
   - Account messages: On, required.
-  - Reminders, analytics and parser improvement: toggles.
+  - Reminders, analytics, parser improvement and product news (`marketing`): toggles.
 - **Statements you shared.** Each upload with date, bank and status. Action: "Delete data from this statement".
 - **Download my data.** Ready within 72 hours, in the app (`retention.md` §8).
 - **Delete my account.** OTP; switched off at once, erased on day 30, cancellable by signing in before then (conflict log row 62; `retention.md` §7).
@@ -241,7 +247,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 | `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days) | Ledger |
 | `parser_improvement` | No more corrections saved | — | Anonymised examples (not personal data) |
 | `statement_processing` (one upload) | — | Proposed: delete that statement's derived entries and bills | Audit row (bank, months, count) until account deletion |
-| `marketing`, Phase 2 | — | As in §2 | Ledger |
+| `marketing` | Promotional sends skip this user; the DLT preference is updated (**Proposed**) | — | Ledger |
 
 ## 8. Re-consent and edge cases
 

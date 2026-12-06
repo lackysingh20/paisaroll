@@ -79,7 +79,7 @@ Loans (LSP/NBFC), bureau credit score, credit-card offers, ₹10/₹49 membershi
 
 ### 2.4 Not in V1 (plan §3)
 
-Plus switched on, Hindi UI, web-quiz import (early-access users retake the quiz, D16), AI parsing (D7), Account Aggregator, Truecaller login, reading SMS, app lock (SH §4.4 "later"), marketing messages (consents §4.6).
+Plus switched on, Hindi UI, web-quiz import (early-access users retake the quiz, D16), AI parsing (D7), Account Aggregator, Truecaller login, reading SMS, app lock (SH §4.4 "later"), sending marketing messages (the optional opt-in is collected from V1, but nothing promotional is sent: consents §4.6; conflict-log 64).
 
 ## 3. Global requirements
 
@@ -419,7 +419,8 @@ WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan 
 
 1. Shows the full notice text from consents §4.1: what is used and why, what is never asked for, where data goes, how long, the user's choices, the Grievance Officer.
 2. Three required ticks, none pre-ticked (consents §4.1; consents §10 option C rejected): **I'm 18 or older** · **I agree to the Terms of Use, and I consent to PaisaRoll using my details as described above** · **Send me account messages, like login codes and security alerts, by SMS and WhatsApp**.
-3. **Continue** enabled only when all three are ticked (SH §4.2). No helper shaming copy; the button simply stays disabled with the hint "Tick all three to continue." Continue verifies again with the same code, the two required consents (`terms_privacy`, `account_updates`) and the invite code, if any. This call creates the account (contracts `VerifyOtpRequest`). The "I'm 18 or older" tick has no contract field yet (§16.3 item 1).
+2a. **Optional tick, never pre-ticked:** "Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time." (`marketing`; consents §4.6, **Proposed** copy; conflict-log 64). Continue works without it.
+3. **Continue** enabled only when all three required boxes are ticked (SH §4.2). No helper shaming copy; the button simply stays disabled with the hint "Tick all three to continue." Continue verifies again with the same code, the two required consents (`terms_privacy`, `account_updates`), `marketing` when ticked, and the invite code, if any. This call creates the account (contracts `VerifyOtpRequest`). The "I'm 18 or older" tick has no contract field yet (§16.3 item 1).
 4. **Invite code (optional, collapsed):** "Have an invite code?" expands a field; pre-filled and expanded when the Play Install Referrer or the invite link carried a code ("Invite code applied: {CODE}"); 6 characters, letters and digits, case-insensitive (**Proposed**, PQ-14). Invalid: "That code didn't work. You can carry on without it." (plan §3 B; WS3 brief)
 5. Terms and Privacy Policy links open in the in-app browser (W-03).
 6. Each grant stores: user, consent type, notice version and locale, text hash, timestamp, device ID, app version, IP (SH §4.2; consents §6).
@@ -739,7 +740,7 @@ Amount (₹1 upwards; deposits above the target are allowed and progress stops a
 5. **Goal achieved** (+250 coins) only if all hold: goal ≥ 30 days old; target ≥ ₹2,000; ≥ 4 separate deposits; balance updated in the last 7 days. At most one achieved-goal reward a month (SH §13.3–§13.4). SH's "balance ≥ goal amount" check is dropped because goal money is no longer in the spending balance (**Proposed**; §15).
 6. **Reversal:** goal deleted or target lowered within 30 days after a reward → the coins still unspent are reversed with a ledger `reverse` row; coins already spent aren't taken back, and the balance never goes below zero (SH §13.4, §13.7; conflict-log 34).
 7. **Recalculation:** each emergency-fund deposit or withdrawal re-runs the assessment (§4.10 rule 7).
-8. **Celebrations** for milestones are in-app (sheet with one success haptic); N15 only when the milestone happens in the background (notifications.md G9, N15).
+8. **Celebrations** for milestones are in-app (a sheet, no success haptic: conflict-log 66); N15 only when the milestone happens in the background (notifications.md G9, N15).
 9. **North star:** a deposit to the emergency fund or a goal counts as "saved this month" (plan §3 KPIs).
 10. **Goal tip** from insights can propose a new date; the user confirms in P-GoalEdit (SH §12.6).
 
@@ -845,7 +846,7 @@ Rules: a card appears only when it has enough data (plan §5.2); the selected Wr
 
 ### 8.10 P-Share
 
-ShareCard preview with the user's theme and PaisaRoll branding; content: identity, money type name, badges earned this month (₹10K Saver excluded because it shows an amount), next milestone name; **never** amounts, salary, balance or grade details (plan §3 F; SH §12.9 "no balance or salary"). Footer DIS-12. Font scaling capped on the image only (plan §5.4). **Share on WhatsApp** / system share sheet.
+ShareCard preview with the user's theme and PaisaRoll branding; content: identity, tagline and next milestone name only (plan §3 F; owner, 2026-12-07, conflict-log 67). From P-MoneyTypeReveal the card shows the money type name and its one-line description instead; **never** amounts, salary, balance or grade details (plan §3 F; SH §12.9 "no balance or salary"). Footer DIS-12. Font scaling capped on the image only (plan §5.4). **Share on WhatsApp** / system share sheet.
 
 ### 8.11 Insight pool (Home micro-insight and Insights tiles)
 
@@ -1041,7 +1042,7 @@ Name (2–50 letters and spaces) and email (optional, format checked) (SH §4.3)
 ### 10.5 P-Privacy ("Privacy & consents")
 
 Per consents §4.8:
-1. **What you agreed to:** each purpose with version, date and status. Required (`terms_privacy`, `account_updates`): "Needed for your account"; withdrawing routes to P-Delete (consents §4.9). Optional (`reminders`, `analytics`, `parser_improvement`; none is in the contract's consent types yet, contract change requested in §16.3): switches with the consents §4.9 confirmations.
+1. **What you agreed to:** each purpose with version, date and status. Required (`terms_privacy`, `account_updates`): "Needed for your account"; withdrawing routes to P-Delete (consents §4.9). Optional: `marketing` (product news), and `reminders`, `analytics`, `parser_improvement` (none of these three is in the contract's consent types yet, contract change requested in §16.3): switches with the consents §4.9 confirmations.
 2. **Statements you shared:** each upload with date, bank and status; **Delete data from this statement** removes the bills and spends it created (consents §4.9).
 3. **Download my data** → P-Export. **Delete my account** → P-Delete.
 4. **Who we share with:** the processor list (dpdp.md §7).
@@ -1241,7 +1242,7 @@ Allow-list entries (Google account email) with a role; changes audited (D18).
 3. **IST days, UTC storage** for every date rule (sync §2).
 4. **In-app first:** a moment that happens while the app is open is shown in the app and not pushed (notifications.md G9).
 5. **One-time moments** (intro, analytics card, reminders pre-prompt and its single retry, parser prompt, money type reveal, first check-in, freeze intro, invite prompt) are shown once per account, with "seen" flags stored on the server so a new phone doesn't repeat them (**Proposed**; journeys AR8). The intro is per install (§4.2).
-6. **Celebrate saving, never spending:** success haptics and celebration sheets only for identity, level-ups, goal milestones, streak badges and check-ins (plan §4 anti-repetition; plan §5.7 rule 1).
+6. **Celebrate saving, never spending:** celebration sheets only for identity, level-ups, goal milestones, streak badges and check-ins; the success haptic only for the reveal and level-ups (plan §4 anti-repetition; plan §5.5, §5.7 rule 1; owner, 2026-12-07, conflict-log 66).
 7. **Recalculation fan-out:** a new assessment updates P-Home's bridge, P-Level, P-Plan, the emergency-fund goal target and the next steps at once; plan lines change for the tracker from the next salary day when the trigger is a salary change (§4.10 rules 7–8).
 8. **Deep links when logged out** go through P-Phone/P-OTP and then continue to the target (**Proposed**).
 9. **Amount inputs** share one validation and formatting component (AmountInput) with per-field ranges (plan §5.2).

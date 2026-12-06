@@ -150,7 +150,7 @@ PRD §4.9: planks animate from the old stage to the new one (450–1000ms), then
 
 ### 6.5 Moments without the success haptic
 
-Under Plan §5.5 the success haptic belongs to the reveal and the level-up only, so it keeps its meaning. Badges, goal milestones, streak days, check-ins and coins earned get their visual and a Toast, but no success haptic. **This is an open conflict:** PRD §7.6 rule 8 and §14.1 rule 6 also give goal milestones, streak badges and check-ins "one success haptic". This document follows the plan, the source of truth, until the owner decides (components.md §0.6 S1).
+Under Plan §5.5 the success haptic belongs to the reveal and the level-up only, so it keeps its meaning. Badges, goal milestones, streak days, check-ins and coins earned get their visual and a Toast, but no success haptic. The owner confirmed this on 2026-12-07 (conflict-log 66); the PRD now matches.
 
 ## 7. Haptics
 

@@ -16,7 +16,7 @@ Draft 1 · 6 Dec 2026 · Owner: orchestrator. Every workstream that writes user-
 | Online Gaming Act 2025 | Online money games | Coins, streaks and badges with no money in or out | Coins never bought, never converted to money | Design rule (plan rule 7) |
 | CCPA: Dark Patterns Guidelines 2023 | Manipulative design | Coaching app with streaks, nudges and a future paywall | No false urgency, shame, forced action or hidden costs | [`dark-patterns-checklist.md`](dark-patterns-checklist.md) |
 | CERT-In Directions 2022 | Incident reporting, logs | Cloud service with personal data | Report within 6 hours; logs 180 days in India | Built in (`dpdp.md` §10; `retention.md` §9) |
-| TRAI: TCCCPR 2018 and DLT | Commercial SMS | OTP and account SMS through MSG91 | Registered entity, header and templates; no marketing SMS in V1 | `accounts-checklist.md` item 10 |
+| TRAI: TCCCPR 2018 and DLT | Commercial SMS | OTP and account SMS through MSG91 | Registered entity, header and templates; no promotional SMS until the §8 steps are done | `accounts-checklist.md` item 10 |
 | Consumer protection (other) | E-commerce rules, misleading ads | Free app; Plus later | Plain, true claims | *Not researched* |
 | GST and income tax | Tax on Plus revenue, store payouts | No revenue at launch | — | *Not researched: check with CA* |
 | DPDP Act 2023 / IT Act s.43A | Personal data | Covered in [`dpdp.md`](dpdp.md) | — | — |
@@ -132,7 +132,7 @@ Check both with counsel before any marketing campaign or before Plus is switched
 - The OTP template is in `auth-sessions.md` §2.6. It has no links.
 - The deletion confirmation (N05) needs its own template.
 - **Category:** OTPs from non-banks are usually registered as "service implicit" (vendor guidance, *not verified*; MSG91 confirms at registration).
-- **Marketing is not sent in V1.** The `marketing` consent is defined but unused (`consents.md` §4.6). Before any promotional SMS or WhatsApp:
+- **Marketing consent is collected from V1, but nothing promotional is sent yet.** The optional tick (owner, 2026-12-07; `consents.md` §4.6) only records consent. Before any promotional SMS or WhatsApp:
   - promotional or service-explicit templates;
   - the DLT consent framework;
   - preference scrubbing;

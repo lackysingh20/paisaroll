@@ -114,8 +114,8 @@ Read from branch `ws3/mobile-foundation` on 2026-12-06. Listed for the owner and
 
 | # | Topic | One source | The other | What this document does |
 |---|---|---|---|---|
-| S1 | Who gets the success haptic | Plan §5.5 map and PRD §3.3 rule 7: the reveal and a level-up only | PRD §7.6 rule 8 and §14.1 rule 6: also goal milestones, streak badges and check-ins | Follows the plan, the source of truth (CLAUDE.md), until the owner decides |
-| S2 | Share card content | Plan §3 F: identity and milestone only | PRD §8.10: also the money type name and this month's badges (not ₹10K Saver) | Specs the plan's content; the extra content needs sign-off |
+| S1 | Who gets the success haptic | Plan §5.5 map and PRD §3.3 rule 7: the reveal and a level-up only | PRD §7.6 rule 8 and §14.1 rule 6: also goal milestones, streak badges and check-ins | Resolved (owner, 2026-12-07; conflict-log 66): the reveal and a level-up only |
+| S2 | Share card content | Plan §3 F: identity and milestone only | PRD §8.10: also the money type name and this month's badges (not ₹10K Saver) | Resolved (owner, 2026-12-07; conflict-log 67): identity and milestone only |
 | S3 | First report-card grade | Owner decision 2026-12-06 (CL 32): the 4th salary day | Plan §4 stage 9 (cycle 3), superseded by CL 32 | Resolved: the PRD and screens.md now follow CL 32 |
 | S4 | What counts as a no-spend day | Owner decision 2026-12-06 (CL 33): only a "No spend today" tap; a day with nothing logged earns nothing | BRD §12.5: any ₹0 day | Resolved: PRD §8.5 and the Heatmap (component 22) follow CL 33 |
 | S5 | Quiz salary slider steps | Site `levelquiz.js` scales (component 4) | PRD §4.3 (**Proposed**): ₹1,000–₹50,000 in ₹1,000 steps, ₹50,000–₹2,00,000 in ₹5,000, ₹2,00,000–₹10,00,000 in ₹25,000; expense sliders ₹0 to salary in ₹500 steps | Both are proposals; WS1 and the owner pick one for site parity |
@@ -428,7 +428,7 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | States | Not started (0%) · in progress · milestone reached ("50% done" tag) · achieved (100% + Goal Achiever badge) · deposit pending (offline). |
 | Tokens | Track `tint`; fill `primary`; ticks are 2dp `ink` marks with a 2dp `bg` gap (shape, not colour). Dark: `surface.raised` track, `primary` fill. Text `ink`, `text.2`. |
 | Accessibility | Progress-bar role with a value text: "Saving for a new phone: forty percent. Six thousand of fifteen thousand rupees, by March." Only real deposits count; a planned saving never counts as done (Plan §3 rule 4). |
-| Motion and haptics | The bar grows over `medium`, `standard`, after a deposit; the deposit save itself is light impact / `Confirm`. No success haptic for milestones under the plan's map (Plan §5.5); PRD §7.6 rule 8 asks for a celebration sheet with one (open, §0.6 S1). Reduce Motion: instant. |
+| Motion and haptics | The bar grows over `medium`, `standard`, after a deposit; the deposit save itself is light impact / `Confirm`. No success haptic for milestones (Plan §5.5; §0.6 S1, resolved); the celebration sheet has none. Reduce Motion: instant. |
 | Research | [Jupiter Pots][jupiter] · [Mobbin: progress indicators][mobbin-progress] · [Goal-gradient effect][goal-gradient] · [Duolingo: improving the streak][duolingo-improving] |
 | Screens | P-Goals, P-GoalDetail (25/50/75/100% markers), P-Spends (goal card), P-GoalEdit (suggested), P-MonthlyRead. |
 
@@ -501,9 +501,9 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | States | **Earned**: full colour with a lavender ring (the BRD's "gold ring" mapped to the site's coin colour, `--pr-gold: #C5BAFF`). **Locked**: `text.3` icon on `tint`, lock icon, the word "Locked" (BRD §13.6). **New**: "New" tag until viewed. |
 | Tokens | Earned: `surface.lavender` medallion + `ink` icon. Locked: `tint` + `text.3`. Dark: earned `surface.raised` + `primary` ring + `ink` icon; locked `surface` + `text.3`. |
 | Accessibility | "7-Day Streak badge, earned 12 November." / "No-Spend Hero badge, locked. Mark 8 no-spend days in a cycle to earn it." State in words, not only colour. |
-| Motion and haptics | When earned: the medallion scales in over `medium`, `emphasizedDecelerate`, with a Toast. No success haptic under the plan's map (Plan §5.5); PRD §14.1 rule 6 adds streak badges (open, §0.6 S1). Reduce Motion: fade. |
+| Motion and haptics | When earned: the medallion scales in over `medium`, `emphasizedDecelerate`, with a Toast. No success haptic (Plan §5.5; §0.6 S1, resolved). Reduce Motion: fade. |
 | Research | [Duolingo: streak builds habit][duolingo-habit] · Plan §5.1 principle 8 · BRD §13.6 |
-| Screens | P-Rewards, P-BadgeSheet, P-You, P-GoalDetail, Toast. PRD §8.10 also puts this month's badges (not ₹10K Saver) on P-Share (§0.6 S2). |
+| Screens | P-Rewards, P-BadgeSheet, P-You, P-GoalDetail, Toast. Badges are not on P-Share (§0.6 S2, resolved). |
 
 ---
 
@@ -545,7 +545,7 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 |---|---|
 | Purpose | A shareable image of the user's identity and next milestone. |
 | Anatomy | Fixed portrait canvas (**Proposed**: 1080×1920) · the selected Wrap theme · identity name (`display`) + its description (Identity §2, e.g. "Building your financial foundation.") · next milestone **in words** ("Next: building an emergency fund") · PaisaRoll mark + paisaroll.com. |
-| Rules | **Never amounts**, salary, balances, percentages of salary or grade details (Plan §3 F; BRD §12.9; PRD §8.10). Content: identity and next milestone (Plan §3 F). PRD §8.10 adds the money type name and this month's badges except ₹10K Saver; that extra content needs sign-off (§0.6 S2). P-MoneyTypeReveal shares a **money-type variant**: the money type name and its one-line description instead of the identity, with the same rules. Footer DIS-12, "paisaroll.com · Not financial advice." (Copy §7). No text baked into the art (Copy §10 rule 8). Font scaling is capped here and only here (`maxFontSizeMultiplier`); the layout is tested with the longest identity name and future Hindi. Adding the user's referral link: **Proposed — needs sign-off**. |
+| Rules | **Never amounts**, salary, balances, percentages of salary or grade details (Plan §3 F; BRD §12.9; PRD §8.10). Content: identity and next milestone (Plan §3 F). The money type name and badges are not added (owner, 2026-12-07; §0.6 S2). P-MoneyTypeReveal shares a **money-type variant**: the money type name and its one-line description instead of the identity, with the same rules. Footer DIS-12, "paisaroll.com · Not financial advice." (Copy §7). No text baked into the art (Copy §10 rule 8). Font scaling is capped here and only here (`maxFontSizeMultiplier`); the layout is tested with the longest identity name and future Hindi. Adding the user's referral link: **Proposed — needs sign-off**. |
 | States | Preview · generating · ready · shared (native share sheet) · error. |
 | Tokens | Theme art; text colour per theme, verified ≥ 4.5:1 in the safe zone. |
 | Accessibility | The preview image carries a label with the same words; sharing uses the native share sheet. |

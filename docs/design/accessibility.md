@@ -30,7 +30,7 @@
 | [1.3.1 Info and relationships][sc-131] | A | Headings marked as headings; chip groups carry the question; labels tied to fields; list rows grouped into one element | Header, Chip, TextField, AmountInput, ListRow, Card | P-Quiz1–5, P-Consent, P-Spends | Navigate by headings; check each field reads its label |
 | [1.3.2 Meaningful sequence][sc-132] | A | Reading order follows the visual order (§6) | All | P-Home, P-Reveal, P-Entry | Swipe through with TalkBack and VoiceOver |
 | [1.3.3 Sensory characteristics][sc-133] | A | Instructions never rely on shape, colour or position alone ("tap the purple button") | Copy | All | Copy review against Copy §9 |
-| [1.3.4 Orientation][sc-134] | AA | **Open:** the WS3 app config locks the app to portrait (`"orientation": "portrait"`). WCAG allows a lock only when a single orientation is essential | All screens | — | Decision needed (§16 item 1) |
+| [1.3.4 Orientation][sc-134] | AA | Portrait and landscape both supported (owner, 2026-12-07; conflict-log 65). WS3 removes the `"orientation": "portrait"` lock; layouts already scroll for 200% text. The ShareCard image stays a fixed portrait canvas, which is content, not the app's orientation | All screens | All screens | Rotate on every screen in the QA pass; full-screen flows (quiz, reveal, monthly read, check-in) in landscape |
 | [1.3.5 Identify input purpose][sc-135] | AA | Phone, name, email and one-time code fields declare their purpose for autofill | TextField, OTPField | P-Phone, P-Name, P-OTP, P-ProfileEdit | Autofill offers the right values |
 | [1.4.1 Use of colour][sc-141] | A | Selected chips show a check; errors have an icon and words; heatmap bands have patterns and labels; the ladder says "You're here"; badges say "Locked" | Chip, TextField, Heatmap, Ladder, Badge, PlanBar, ListRow (status) | P-Quiz3, P-DayMap, P-Reveal, P-Rewards | Greyscale filter review (§14) |
 | 1.4.2 Audio control | A | Not applicable: no audio | — | — | — |
@@ -333,13 +333,13 @@ G3 = all flows plus an accessibility audit in both themes (Plan §5.8). WS9 runs
 - [ ] OTP fills itself on Android and iOS and accepts paste; no per-second announcements.
 - [ ] Sliders: every quiz amount can be set by typing or by tapping the track, without dragging.
 - [ ] Dark mode screenshots of every screen reviewed.
-- [ ] Orientation decision (§16 item 1) recorded and implemented.
+- [ ] Landscape works on every screen (§16 item 1; conflict-log 65).
 
 ## 16. Open items
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Portrait lock vs WCAG 1.3.4: the WS3 config locks portrait. Either support landscape (the 200% work already makes layouts scroll) or record why portrait is essential | Owner decides |
+| 1 | Portrait lock vs WCAG 1.3.4 | Decided (owner, 2026-12-07): support landscape; WS3 removes the lock (conflict-log 65) |
 | 2 | Amount words with or without "and"; "minus" vs "spent"/"received" in lists (§4; components.md §0.6 S7) | Engine (WS1) and copy owners |
 | 3 | Toast timing (≥ 4s, pause on touch, longer with a screen reader) | **Proposed** |
 | 4 | Story cards never auto-advance | **Proposed** |
