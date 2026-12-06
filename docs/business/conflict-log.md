@@ -76,6 +76,35 @@ Places where the business documents disagree, and how each disagreement is resol
 | 32 | When the report-card grade first appears | Master plan §4 stage 9 says "from cycle 3"; SH-BRD §12.8 grades each category against the user's own 3-cycle average | First grade on the 4th salary day, against a full 3-cycle average. Until then the read says "building your baseline" | Owner (2026-12-06) | Decided |
 | 33 | How a no-spend day is recorded | SH-BRD §12.5 colours ₹0 days as no-spend and §13 pays 5 coins each (8 a month); §10 counts a streak day only with an entry. Silent on how a day qualifies | The user taps "No spend today". It counts as that day's entry for the streak and earns the coins. A day with nothing logged earns nothing | Owner (2026-12-06) | Decided |
 | 34 | Reversing a goal reward whose coins were spent | SH-BRD §13.4 reverses the reward within 30 days; silent when the coins are gone | Reverse only the coins still unspent. The balance never goes below zero (WS1-14) | Owner (2026-12-06) | Decided |
+| 35 | P1: Layout fit | SH §5 "one page, no scroll"; SH §18.3 font scale 1.3× | Text scales to 200%; screens scroll | plan §5.1 rule 11, §5.4 (PRD §15) | Rule |
+| 36 | P2: OTP input | SH §4.2 six OTP boxes | Single OTP field | plan §6 Auth (iOS 26 multi-box bugs) (PRD §15) | Rule |
+| 37 | P3: Consent ticks | SH §4.2 ticks on the OTP screen; tick 2 "account and loan updates" | Separate P-Consent after OTP; "account messages"; 18+ tick added | consents §3, §4.1, §9; plan C6 (PRD §15) | Rule (legal sign-off) |
+| 38 | P4: Wrong-OTP limit | SH §4.2: 3 wrong → 15-minute lock; stack research suggests 5 | SH value kept | plan C2 (business docs over research) (PRD §15) | Rule |
+| 39 | P5: Balance meaning | SH §10.1 "total of all accounts and cash" | Spending money only; goal deposits leave the balance | §6.18 rule 2 (PRD §15) | Proposed (Q13) |
+| 40 | P6: Goal reward check | SH §13.4 "balance ≥ goal amount" | Dropped (follows P5) | §7.6 rule 5 (PRD §15) | Proposed (Q13) |
+| 41 | P7: Reveal share button | site "Send my plan on WhatsApp"; plan §3 F share card without amounts | "Share on WhatsApp" with identity + milestone only | plan §3 F (PRD §15) | Proposed (Q13) label |
+| 42 | P8: Theme prices | site65 "50–150"; SH §13.5 Sunset 50, Royal Night 100 | 50 and 100 | SH names specific themes; site65 gives a range only (PRD §15) | Proposed (Q13) |
+| 43 | P9: Voice entries | site65 "5 voice entries a day" free | Unlimited | plan §2.3; CL 10 (PRD §15) | Rule |
+| 44 | P10: Amounts in the monthly read | SH §12.9 cards show amounts; plan §3 F share card has none | In-app cards may show the user's own amounts; share cards never | plan §3 F; SH §12.9 (PRD §15) | Rule |
+| 45 | P11: Recent entries count | SH §10.3 last 2 | Last 5 | §6.6 (PRD §15) | Proposed (Q13) |
+| 46 | P12: Export delivery | SH §14.2 email | In the app | consents §4.8 (PRD §15) | Rule |
+| 47 | P13: Statement transactions | SH §11.6 "Save transactions with source = statement" | Keep only applied items and the pattern summary; optional current-cycle import | site65 privacy ("only the summary is kept"); Q6 (PRD §15) | Proposed (Q13) |
+| 48 | P14: Card bill "mark paid" | SH §11.4 creates an expense; PR-BRD §05 count purchases once | Ask whether card spends were logged; record payment or one spend | categories §8 (PRD §15) | Proposed (Q13) |
+| 49 | P15: EMI calculator tip | SH §9 "Lenders usually prefer total EMIs under 40%" | Sentence dropped; loan buttons hidden; "Add as an EMI reminder" added | plan C6, §3 H (PRD §15) | Proposed (Q13) |
+| 50 | P16: Money type names | SH §12.7 "Shopaholic", "Payday Splurger" | Renames proposed; SH names until sign-off | copy-style §6; plan §3 rule 5 (PRD §15) | Proposed (Q13) |
+| 51 | P17: Offline scope | sync §1 entries only (expense, income) | "No spend today" marker and investment entries use the same outbox | §12.6 (PRD §15) | Accepted; added in contracts pass 2 |
+| 52 | P18: Category remap offline | earlier draft of categories §5 (offline remap) vs sync §1 | Remap needs internet; cached map used for display | sync §1 (PRD §15) | Rule |
+| 53 | P19: Monthly read last card | SH §12.9 "next month's goal target" | Next milestone (+ level-up teaser) | plan §5.2 "ends on next month's milestone" (PRD §15) | Rule |
+| 54 | P20: Setup salary field | SH §10.1 always asks salary | Only when salary is unknown | plan §2.3 (PRD §15) | Rule |
+| 55 | P21: Settings entry | SH §5 gear icon on Home | You tab | plan §4 navigation (PRD §15) | Rule |
+| 56 | P22: Plus-only views | SH §12.4 Week/Year, §12.5 day map, §12.9 Wrap, §10.2 one goal, §11.4 bills | All free | plan §2.3; CL 10 (PRD §15) | Rule |
+| 57 | P23: Coin redemption tiles | SH §13.2, §13.5 Plus month, memberships, score refresh | Hidden; freeze and themes only | plan C5, C6 (PRD §15) | Rule |
+| 58 | P24: Splash promise | SH §4.1 "Loans, cards and your money" | PaisaRoll 3-card intro | plan §4 stage 0; C6 (PRD §15) | Rule |
+| 59 | P25: Pre-sign-up analytics | earlier events draft (install ID) | Anonymous counters only | consents §10 option A (PRD §15) | Rule (legal sign-off) |
+| 60 | Nudge job cadence | Master plan §6 schedules `nudges` at 21:00; plan §3 E and SH-BRD §14.1 let the user change the reminder time (PRD §10.4: 15-minute steps) | `nudges` runs every 15 minutes and reminds the users whose chosen time falls in that slot; `notifications-dispatch` sends queued pushes every 5 minutes | Follows from plan §3 E (editable reminder time) | Rule |
+| 61 | Eating out and food delivery | Master plan §2.3 maps Food, which covered eating out, to Daily needs; SH-BRD §12.1 puts "Food orders" in Wants; the quiz's Lifestyle helper lists eating out | New category `eating_out` ("Eating out": restaurants, cafés, delivery, takeaway) in Lifestyle. Food keeps groceries, milk and tiffin in Daily needs. D4 becomes 11 categories; users can still remap | Owner (2026-12-06) | Decided |
+| 62 | Account deletion: restore window | SH-BRD §14.1 "deletes personal data within 30 days"; draft PRD "no restore"; the contract has `POST /privacy/delete/cancel` | The account is switched off and signed out at once. Signing in within 30 days offers "Keep my account", which cancels the deletion. Everything is erased on day 30, and only then can the same number start a new account. Counsel confirms the wording | Owner (2026-12-06) | Decided |
+| 63 | Entries dated in a closed cycle | SH-BRD §10.5 allows dates in the current cycle only; offline entries made before salary day can arrive after it | Entries dated in the cycle that just closed are accepted for 7 days after its close, whether made offline before the close or typed afterwards. That cycle's plan vs actual updates; its money type and grade stay locked; the monthly read notes the late entries | Owner (2026-12-06) | Decided |
 
 ## Adding a conflict
 
