@@ -5,7 +5,7 @@ _Branch `ws3/mobile-foundation` · worktree `../paisaroll-ws3` · updated 2026-1
 ## Milestone
 
 **M1 Shell and design system: DONE.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark.
-**M2 Platform plumbing: starting** (contracts v0 is on `main`): the typed API client first, then the auth screens.
+**M2 Platform plumbing: in progress.** Step 11 (typed API client) is done. Step 12 (auth screens) is built and tested in Jest; the device check is next (it needs new dev builds for the native modules). Steps 13–15 (outbox, telemetry, Storybook) are not started.
 
 ## Done (with evidence)
 
@@ -74,9 +74,16 @@ On iOS the simulator asks "Open in PaisaRoll?" before opening a `paisaroll://` l
 
 Found and fixed on the device: unselected Android tabs hid their labels (now `labelVisibilityMode="labeled"`), and a link-opened flow had no screen beneath it (now `unstable_settings.anchor = '(tabs)'`, with a test that fails without it).
 
+## M2 so far (evidence)
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 11 | Typed API client: openapi-fetch + openapi-typescript types generated from `packages/contracts`, committed, with a staleness check; bearer tokens; **single-flight** refresh with rotation (reuse would revoke the session); sign-out when refresh is rejected; no sign-out when offline; tokens in expo-secure-store (this device only); install-scoped `deviceId` in MMKV; one `ApiError` shape; `platformFetch` for Expo's WinterCG fetch | `apps/mobile/src/core/api`, `scripts/check-api-schema.mjs` | 19 tests incl. 5 concurrent requests → 1 refresh (mutation-checked: removing single-flight fails it); `PUBLIC_ROUTES` checked against the contract; ADR 0303 |
+| 12 | Auth screens: phone (+91, validation on leaving the field) → one OTP field (iOS `oneTimeCode`, Android SMS Retriever local module, resend countdown, WhatsApp after the 2nd resend, FLAG_SECURE) → consents for new users only (2 required, marketing optional, none pre-ticked; referral pre-filled from the invite link or Play Install Referrer) → name + optional email. Invite route `/r/{code}`; App Links / Universal Links configured for `paisaroll.com/r/` | `src/app/(auth)`, `src/app/r/[code].tsx`, `src/core/auth`, `src/core/session`, `modules/sms-retriever`, `packages/ui` TextField + Checkbox | Jest: new-user flow end to end (two verifies; consents and referral in the second), returning user (no consent screen), invalid number (nothing sent), wrong code (server message shown), WhatsApp after 2 resends; ADR 0304. **Device check: pending** |
+
 ## Next
 
-1. M2: merge `main`, then build the typed API client (openapi-typescript + openapi-fetch, tokens in expo-secure-store, refresh rotation), then the auth screens.
+1. M2 step 12 device check: new Android and iOS dev builds (new native modules), auth screens in light and dark. No API is deployed yet, so on devices the flow can be shown up to sending the code.
 2. When `docs/design/components.md` and `brand-and-tokens.md` land on `main`: merge `main` and bring `components.md` in line with `packages/ui` (for example, the doc's `Money` is `AmountText` in code, per the brief).
 3. M2 after that: encrypted outbox, remote config and telemetry, Storybook (G1).
 
@@ -89,7 +96,9 @@ Found and fixed on the device: unselected Android tabs hid their labels (now `la
 1. **Theme aliases and dark resolution** (brand-and-tokens.md §3.4): built and labelled PROPOSED, pending sign-off.
 2. **Android "celebrate" haptic:** Plan §5.5 says "one success" on Android. `expo-haptics` can only do that through `notificationAsync`, which Expo says uses the older Vibrator API on Android. **Proposed:** keep it (one short success), or use `AndroidHaptics.Confirm`.
 3. **Shell placeholder copy** (tab empty states, flow stubs) is PLACEHOLDER until `docs/product/copy-style.md` lands.
-4. **Button press:** a 0.97 scale while pressed with no transition, so it doesn't animate over 100ms as components.md §1 describes. **Proposed:** add the timed transition with the Storybook work in M2.
+4. **Referral code format:** PROPOSED as 4–16 letters and digits, case-insensitive; Play Install Referrer as `code={CODE}`.
+5. **Legal pages:** consent links PROPOSED as `https://paisaroll.com/terms` and `/privacy`.
+6. **Button press:** a 0.97 scale while pressed with no transition, so it doesn't animate over 100ms as components.md §1 describes. **Proposed:** add the timed transition with the Storybook work in M2.
 
 ## Owner decisions for M2 (2026-12-06)
 
@@ -105,3 +114,5 @@ Found and fixed on the device: unselected Android tabs hid their labels (now `la
 3. **Review of `packages/design-tokens` v0**, after which it becomes orchestrator-owned (brief).
 4. **`POST /auth/otp/verify`:** document the error for a new user who sent no consents, for example `422` with code `consents_required`. The code must stay valid so the app can verify again with consents (owner decision above).
 5. **`GET /config`:** add the current consent document versions and their URLs (Terms and Privacy, account updates, marketing), so legal can update a text without an app release.
+6. **paisaroll.com `.well-known` files** (D17): `assetlinks.json` for `com.paisaroll.app` (App Links for `/r/*`) and `apple-app-site-association` with `applinks` and `webcredentials` for the app (Universal Links, and iOS one-time-code autofill from the domain-bound SMS line).
+7. **SMS template:** the server's Android SMS must end with the app hash (`getAppHash()` in `modules/sms-retriever`; differs for debug, release and Play-signed builds). The iOS line is `@paisaroll.com #<code>`.

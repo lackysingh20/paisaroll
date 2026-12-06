@@ -23,3 +23,24 @@ jest.mock('react-native-mmkv', () => ({
     };
   },
 }));
+
+// Keychain/Keystore: an in-memory stand-in shared by every test file in a run.
+jest.mock('expo-secure-store', () => {
+  const items = new Map<string, string>();
+  return {
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'this-device-only',
+    getItemAsync: jest.fn(async (k: string) => items.get(k) ?? null),
+    setItemAsync: jest.fn(async (k: string, v: string) => void items.set(k, v)),
+    deleteItemAsync: jest.fn(async (k: string) => void items.delete(k)),
+  };
+});
+
+jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }));
+
+jest.mock('expo-application', () => ({
+  nativeApplicationVersion: '1.0.0',
+  getInstallReferrerAsync: jest.fn(async () => ''),
+}));
+
+// jest-expo stubs native modules to return undefined; ids must be real UUIDs (contract `Uuid`).
+jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => globalThis.crypto.randomUUID()) }));
