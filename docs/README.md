@@ -99,7 +99,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 
 | Doc | What it covers | Read when | Status | Owner |
 |---|---|---|---|---|
-| [`plans/workstreams/`](plans/workstreams/) | Shared protocol and one brief per workstream (WS1–WS10) | Starting a workstream | WS1, WS4, WS5 ready; others planned | Orch |
+| [`plans/workstreams/`](plans/workstreams/) | Shared protocol and one brief per workstream (WS1–WS10) | Starting a workstream | Ready (WS6–WS10 added with contracts pass 2) | Orch |
 | `plans/status/WS-<n>.md` | Each workstream's own status file | Checking one workstream | Created by each workstream | Each WS |
 | `plans/accounts-checklist.md` | Exact steps for every external account (stores, GCP, MSG91/DLT, WhatsApp, EAS…) | Setting up accounts | Being written | Orch |
 | [`qa/`](qa/) | Device matrix, audits, release checklists, test reports | QA and release | Ready (skeleton) | WS9 |

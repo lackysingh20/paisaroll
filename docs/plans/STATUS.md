@@ -8,17 +8,17 @@ _Last updated: 2026-12-07 IST_
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
-| 0 | Phase 0 foundation (orchestrator) | 0 | In progress | `main` | Landed 2026-12-06: contracts v0 (app + admin + parser mirror), DB schema v0 (14 platform tables, migration `0000_platform`), API and admin scaffold. Still to do: domain contracts and tables (pass 2), docs review, guardrails, GitHub repo |
+| 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 awaiting owner approval | `ws0/contracts-pass-2` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (2026-12-07, not merged): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. Still to do: Semgrep pnpm settings |
 | 1 | Engine | 1 | M3 merged 2026-12-07; next: engine-spec reconciliation | new branch from `main` | 346 tests. Start with the review follow-ups below |
 | 2 | Backend platform | 1 | M1 merged 2026-12-07; next: M2 | new branch from `main` | 146 tests. Fix the log leak below before any deploy |
 | 3 | Mobile foundation + design system | 1 | M1 and M2 steps 11–12 merged 2026-12-07; next: steps 13–15 | new branch from `main` | 63 + 50 tests. Consent screen rework before any release |
 | 4 | Infra & CI/CD | 1 | M2 and M3 workflows merged 2026-12-07; next: deploy and mobile workflows | new branch from `main` | The public-repo fixes below come before any repo variable or GCP bootstrap |
 | 5 | Statement parser | 1 | M1–M3 merged | `ws5/statement-parser` | 172 tests; container healthy. Bank templates stay provisional until real statements arrive |
-| 6 | Backend domain | 2 | Waiting | — | Needs WS1 M2 (done) and WS2 core |
-| 7 | Mobile: onboarding → Home | 2 | Waiting | — | Needs WS3 and WS1 |
-| 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Waiting | — | Needs WS3 and contracts |
-| 9 | QA, performance & release | 3 | Waiting | — | Needs waves 1–2 |
-| 10 | Admin console | 2 | Waiting | — | Needs WS2 core and contracts |
+| 6 | Backend domain | 2 | Brief ready; starts when pass 2 is on `main` | `ws6/backend-domain` | Needs WS1 follow-ups and WS2's log-leak fix before any deploy |
+| 7 | Mobile: onboarding → Home | 2 | Brief ready; M1 can start now | `ws7/mobile-onboarding` | M1 needs only WS1 and WS3 on `main`; M2 needs pass 2 and WS3 M2 steps 13–15 |
+| 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Brief ready; starts when pass 2 is on `main` | `ws8/mobile-features` | M1 also needs WS3's outbox (or an in-memory fake until then) |
+| 9 | QA, performance & release | 3 | Brief ready; waiting | `ws9/qa-release` | Needs waves 1–2 |
+| 10 | Admin console | 2 | Brief ready; starts when pass 2 is on `main` | `ws10/admin-console` | Admin contract gaps below go back to the orchestrator first |
 
 ## Merged into `main` (owner-approved, 2026-12-05)
 
@@ -49,7 +49,7 @@ The repo is going public (conflict log 68). The benchmark workbook moves to the 
 | WS3 | Any release (1); feature screens calling the API (rest) | Consent screen to `consents.md` §4.1 and PRD §5.4: itemised notice, "I'm 18 or older" tick, non-blocking invite code, in-app browser for links. `deviceId` as UUIDv7 in secure storage, excluded from backups. `signOut` must read the refresh token after any refresh. Act on `onSignedOut`. Pass `request.signal` and add timeouts. Clean pasted phone and code input before `maxLength`. Announce errors on iOS. Tests for the used-code back navigation, late 401 and `signOut`. Don't map every error to "offline". Write the Keychain before the memory cache. Landscape (CL 65) |
 | WS4 | Setting any repo variable or bootstrapping GCP | Keep emails, members and the billing account out of workflow-level `env`. Print only the `Plan:` line on public surfaces. WIF: pin `event_name`, `job_workflow_ref` and `repository_id`. Filter plan comments to `github-actions[bot]`. Skip plan jobs for fork PRs. Compose: add fake local values for `JWT_SIGNING_KEY`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` and `OTP_HMAC_KEY` (`compose up` fails on `main` without them). Revisit ADR 0401: public repos on Free have environments, CodeQL and dependency review. gitleaks flags the 10 `DB_PASSWORD = "db-password"` secret-name mappings in `envs/*/main.tf` (false positives): allowlist them so CI's scan passes. Turbo's test cache doesn't see whether a sibling `paisaroll-business` folder exists, so after a workbook change run `export.py --check` (uncached) |
 | WS5 | Next image build | Pin `python:3.13-slim` and `uv` by digest via `mirror.gcr.io`; fix the 12 HIGH Trivy findings |
-| Orchestrator | Contracts and schema pass 2 | WS2's contract and schema requests (503 on send, `retryAfterSeconds`/`attemptsLeft`, error codes, `app_config` seed, App Attest columns). The name rule `[A-Za-z ]{2,50}` blocks names like D'Souza and R.K. Sharma. Semgrep's pnpm supply-chain settings. Consent purpose ids in `consents.md` vs the contract |
+| Orchestrator | — | Done in pass 2 (below): WS2's contract and schema requests, the name rule (CL 69, Proposed), consent ids. Still open: Semgrep's pnpm supply-chain settings |
 
 ## Docs landed on `main` (2026-12-06)
 
@@ -72,9 +72,39 @@ Reviewed and committed: `docs/engineering/engine-spec.md`, `docs/design/*`, `doc
 | WS | Act on |
 |---|---|
 | WS1 | Read `engine-spec.md` §11–§13 and §20. Count "No spend today" days in `salaryCreditDue` (D-24, CL 33). Drop `balance_below_goal` once CL 40 is signed off (D-23). Use U+2212 for the minus sign (D-1, copy-style §8). The spec's readings in D-5 to D-8 and D-10 are change requests; keep the site's behaviour until the owner decides (CL 31) |
-| WS2 | Server streak: close the last 3 IST days again on every push and in the 01:00 job, returning a freeze for a late entry within 48 hours (`engine-spec.md` §12.2 rule 3; vectors S-9, S-10). Accept `marketing` in `VerifyOtpRequest.consents` (conflict-log 64) |
-| WS3 | Remove the `"orientation": "portrait"` lock and check every screen in landscape (conflict-log 65). Change the marketing tick copy to "Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time." (`consents.md` §4.6, Proposed; drop "money tips"). Read `docs/design/*`: OTP stays `TextField variant="code"`; the success haptic is for the reveal and level-up only (conflict-log 66); the ShareCard shows identity and milestone only (conflict-log 67). The tonal IconButton needs a dark pressed alias (`contract-change`) |
+| WS2 | Accept `marketing` in `VerifyOtpRequest.consents` (conflict-log 64). (The server streak item that was listed here belongs to WS6, which owns `streaks`; it is in the WS6 brief) |
+| WS3 | Remove the `"orientation": "portrait"` lock and check every screen in landscape (conflict-log 65). Change the marketing tick copy to "Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time." (`consents.md` §4.6, Proposed; drop "money tips"). Read `docs/design/*`: OTP stays `TextField variant="code"`; the success haptic is for the reveal and level-up only (conflict-log 66); the ShareCard shows identity and milestone only (conflict-log 67). The tonal IconButton's dark pressed alias is now `tint.pressed` (pass 2) |
 | WS4 | `docs/infra/costs.md` uses Tier 1 request-based Cloud Run prices; staging lands at about US$110–120 against the ₹10,000 budget. No promotional SMS templates until `regulatory-boundaries.md` §8 is done |
+
+## Contracts and schema pass 2 (2026-12-07, branch `ws0/contracts-pass-2`, awaiting owner approval)
+
+What it adds:
+- **Contracts:** assessment and plan, tracker, entries sync, goals, bills, statements, insights, streak, coins, badges, themes, referrals, check-ins, notification preferences, one-time moments, parser corrections, anonymous funnel counters, web account deletion. 64 app paths. Shared `ErrorCode` list (clients tolerate unknown codes), `Idempotency-Key` on coin and money actions, cursor paging. Auth: 503 on send, `retryAfterSeconds`, `attemptsLeft`, `ageConfirmed`, `referralCode`. Account: three new consent types, `locale` on grants, `MAJOR.MINOR` versions, `Me.deletionScheduledFor`, the wider name rule (CL 69, Proposed). See `docs/engineering/api.md`.
+- **Schema:** 32 domain tables (`0001_domain`); `consents` gains `locale`, `actor`, `surface`, `text_sha256`, `request_id` and restricts deletes; App Attest columns on `devices`; `staff_users.sub`. Seed `0002_seed_app_config`. See `docs/engineering/data-model.md`.
+- **Tokens:** `onError` (destructive button label) and `tint.pressed` (tonal IconButton, pressed), both Proposed and tested in both themes.
+- **Integration edits in other workstreams' files** (one separate commit, so the owner or the workstream can veto it): the three new public routes added to WS3's `PUBLIC_ROUTES` (`apps/mobile/src/core/api/auth-fetch.ts`) and WS2's authz test `PUBLIC` list; WS3's generated `schema.d.ts` regenerated. Without them `main` would fail those workstreams' contract-sync tests.
+
+Checks on the branch after the last change: lint, typecheck and test 24/24 tasks (engine 346, api 254, design-tokens 101, contracts 36, mobile 63, ui 50, db 6, admin 1); migrations applied twice to Postgres 17.12 (46 tables, second run no-op) with the constraint checks in `data-model.md`.
+
+After it merges, merge `main`, then:
+
+| WS | Act on |
+|---|---|
+| WS1 | Coin reason `weekly_checkin` is in the contract (`CoinEarnReason`); add it to `COIN_RULES`. `eating_out` as before |
+| WS2 | Build the new platform routes: `GET /me/moments`, `PUT /me/moments/{moment}` (users), `POST /web/privacy/delete/otp` and `POST /web/privacy/delete` (privacy; same answer whether or not the number has an account), `POST /metrics/funnel` (new `metrics` module writing `funnel_counters`; no user, device or IP). Return `deletionScheduledFor` on `GET /me`. Honour `users.status` at sign-in. Accept `reminders`, `analytics` and `parser_improvement` on `PUT /consents/{type}` and record `locale`, `actor` and `surface`. Require `ageConfirmed` for new users (`400 age_confirmation_required`). The deletion job must pseudonymise `users`: the `consents` foreign key now refuses a delete. Type `AppError.code` as `ErrorCode` once every code you throw is in the list. The seed publishes consent versions as `"1.0"` |
+| WS3 | Read consent versions from `/config` (`consent.<type>.version`); the hard-coded `CONSENT_DOCUMENT_VERSION = '2026-12-01'` will get `consent_version_outdated` against the seed. Send `ageConfirmed: true` and `locale` with the sign-up consents. `consents_required` is `400` as built (consents.md §12 C3 said 422). Review the orchestrator's `PUBLIC_ROUTES` edit and the regenerated `schema.d.ts`. Use `onError` for destructive buttons and `tint.pressed` for the tonal IconButton. The name check follows CL 69 once the owner confirms it |
+| WS6 | Start (brief `WS-6.md`). The server streak is yours (it was listed under WS2 before). `entries.change_seq` must take `nextval('entry_change_seq')` on every update and delete, not only on insert |
+| WS7, WS8 | Start (briefs `WS-7.md`, `WS-8.md`). One-time "seen" flags use `/me/moments` |
+| WS10 | Start (brief `WS-10.md`). `staff_users.sub` exists. Raise `contract-change` requests for the admin routes the PRD needs and the admin contract lacks: A-11 staff management, A-05 retry and notes, A-02 tabs, A-09 draft and publish, A-10 CSV export |
+
+Doc conflicts found while writing the briefs (owner or orchestrator to settle):
+
+| # | Conflict | Proposal |
+|---|---|---|
+| 1 | Coin adjustments: PRD §13.1 lets support adjust within ±500 coins (Proposed); the admin contract allows admins only | Keep admin-only until the owner decides |
+| 2 | Actor label for staff actions on consents: PRD §13.5 says "support"; consents.md §6 and the schema use `staff:<id>` | `staff:<id>`, which names the person |
+| 3 | `engine-spec.md` §17.8 uses vector IDs S-9 and S-10 twice | Renumber the second pair (orchestrator doc fix) |
+| 4 | `testing.md` §2.4 and §5 still describe the repo as private (CL 68 made it public) | Orchestrator doc fix |
 
 ## Cross-session rulings
 
