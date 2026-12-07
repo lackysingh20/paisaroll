@@ -1,0 +1,123 @@
+import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { usePreventScreenCapture } from 'expo-screen-capture';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo } from 'react-native';
+
+import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
+import { AUTH } from '@/core/auth/strings';
+import { listenForOtp } from '../../../modules/sms-retriever';
+
+/** "+91 98765 43210" */
+function formatPhone(phone: string | null): string {
+  return phone ? `${phone.slice(0, 3)} ${phone.slice(3, 8)} ${phone.slice(8)}` : '';
+}
+
+function formatCountdown(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export default function OtpScreen() {
+  usePreventScreenCapture(); // FLAG_SECURE on Android; blocks capture on iOS (Plan §8).
+  const { t } = useTranslation(AUTH);
+  const flow = useAuthFlow();
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const announced = useRef(false);
+
+  const waitMs = flow.resendAt - now;
+  const canResend = waitMs <= 0;
+
+  useEffect(() => {
+    if (canResend) {
+      if (!announced.current) AccessibilityInfo.announceForAccessibility(t('otp.resendReady'));
+      announced.current = true;
+      return;
+    }
+    announced.current = false;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [canResend, t]);
+
+  const submit = useCallback(
+    async (entered: string) => {
+      if (entered.length !== 6 || busy) return;
+      setBusy(true);
+      setError(undefined);
+      try {
+        const result = await flow.verify(entered);
+        if (result.kind === 'consentsRequired') router.push('/consents');
+        else router.replace(result.isNewUser ? '/profile' : '/');
+      } catch (e) {
+        setError(errorMessage(e, t));
+        haptic('error');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, flow, t],
+  );
+
+  // Android SMS Retriever fills the code; iOS offers it above the keyboard (oneTimeCode).
+  useEffect(
+    () =>
+      listenForOtp((received) => {
+        setCode(received);
+        void submit(received);
+      }),
+    [submit],
+  );
+
+  const resend = async (channel: 'sms' | 'whatsapp') => {
+    if (!flow.phone) return;
+    try {
+      await flow.sendCode(flow.phone, channel);
+      setNow(Date.now());
+      setError(undefined);
+    } catch (e) {
+      setError(errorMessage(e, t));
+      haptic('error');
+    }
+  };
+
+  return (
+    <Screen edges={['bottom', 'left', 'right']}>
+      <Text variant="title1" accessibilityRole="header">
+        {t('otp.title')}
+      </Text>
+      <Text color="text.2">{t('otp.body', { phone: formatPhone(flow.phone) })}</Text>
+      <TextField
+        label={t('otp.label')}
+        variant="code"
+        error={error}
+        value={code}
+        onChangeText={(next) => {
+          const digits = next.replace(/\D/g, '').slice(0, 6);
+          setCode(digits);
+          if (digits.length === 6) void submit(digits);
+        }}
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete="sms-otp"
+        maxLength={6}
+        autoFocus
+        testID="otp-input"
+      />
+      {canResend ? (
+        <Button label={t('otp.resend')} variant="text" onPress={() => resend('sms')} />
+      ) : (
+        <Text color="text.2" accessibilityLiveRegion="none">
+          {t('otp.resendIn', { time: formatCountdown(waitMs) })}
+        </Text>
+      )}
+      {flow.canUseWhatsApp && canResend && (
+        <Button label={t('otp.whatsapp')} variant="text" onPress={() => resend('whatsapp')} />
+      )}
+      <Button label={t('otp.changeNumber')} variant="text" onPress={() => router.back()} />
+    </Screen>
+  );
+}

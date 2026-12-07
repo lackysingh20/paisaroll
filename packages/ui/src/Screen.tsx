@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+
+import { useTheme } from './theme';
+
+export interface ScreenProps {
+  children: ReactNode;
+  /** Scrolls by default, so layouts hold at 200% text. */
+  scroll?: boolean;
+  /** Safe-area edges. Tab screens leave the bottom to the system tab bar. */
+  edges?: Edge[];
+  contentStyle?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+export function Screen({
+  children,
+  scroll = true,
+  edges = ['top', 'left', 'right'],
+  contentStyle,
+  testID,
+}: ScreenProps) {
+  const { colors } = useTheme();
+  return (
+    <SafeAreaView
+      edges={edges}
+      style={[styles.fill, { backgroundColor: colors.bg }]}
+      testID={testID}
+    >
+      {scroll ? (
+        <ScrollView
+          contentContainerStyle={[styles.content, contentStyle]}
+          contentInsetAdjustmentBehavior="automatic"
+          // A tap on a button while the keyboard is up presses the button (instead of only
+          // dismissing the keyboard), so "Send code" works on the first tap.
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.fill, styles.content, contentStyle]}>{children}</View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { flexGrow: 1, padding: 16, gap: 24 },
+});

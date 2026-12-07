@@ -1,0 +1,80 @@
+import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
+import { toIndianMobile } from '@/core/auth/phone';
+import { AUTH } from '@/core/auth/strings';
+
+export default function PhoneScreen() {
+  const { t } = useTranslation(AUTH);
+  const { sendCode } = useAuthFlow();
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  const validate = () => {
+    const phone = toIndianMobile(value);
+    setError(phone ? undefined : t('phone.invalid'));
+    return phone;
+  };
+
+  const submit = async () => {
+    const phone = validate();
+    if (!phone) {
+      haptic('error');
+      return;
+    }
+    setBusy(true);
+    try {
+      await sendCode(phone);
+      router.push('/otp');
+    } catch (e) {
+      setError(errorMessage(e, t));
+      haptic('error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen edges={['bottom', 'left', 'right']}>
+      {/* Sign-in opens as a full-screen modal; leaving it must always be possible. */}
+      <Stack.Screen
+        options={{
+          headerLeft: () => (
+            <Button
+              label={t('close')}
+              variant="text"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            />
+          ),
+        }}
+      />
+      <Text variant="title1" accessibilityRole="header">
+        {t('phone.title')}
+      </Text>
+      <Text color="text.2">{t('phone.body')}</Text>
+      <TextField
+        label={t('phone.label')}
+        prefix="+91"
+        helper={t('phone.helper')}
+        error={error}
+        value={value}
+        onChangeText={(next) => {
+          setValue(next);
+          if (error) setError(undefined);
+        }}
+        onBlur={() => value && validate()}
+        onSubmitEditing={submit}
+        keyboardType="number-pad"
+        textContentType="telephoneNumber"
+        autoComplete="tel"
+        maxLength={14}
+        testID="phone-input"
+      />
+      <Button label={t('phone.submit')} onPress={submit} disabled={busy} />
+    </Screen>
+  );
+}

@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Pure data: no Node, DOM or React Native types. Runs on Hermes, Node and the browser.
+    "types": []
+  },
+  "include": ["src"]
+}
