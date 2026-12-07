@@ -40,11 +40,16 @@ describe.each(documents)('$file', ({ file, doc }) => {
     expect(JSON.parse(committed)).toEqual(doc);
   });
 
-  // Product rule 1: users never see a score, weight, threshold, rank or numeric level.
-  it('exposes no score, weight, threshold, rank, plank or level field', () => {
+  // Product rule 1: users never see a score, weight, threshold, rank or numeric level. The list
+  // matches the engine's compile-time guard (engine-spec.md §2.2).
+  it('exposes no score, weight, threshold, rank, plank, point, anchor, component or level field', () => {
     const forbidden = properties(doc)
       .map(([name]) => name)
-      .filter((name) => /score|weight|threshold|rank|plank/i.test(name) || /^level$/i.test(name));
+      .filter(
+        (name) =>
+          /score|weight|threshold|rank|plank|points|anchors|components/i.test(name) ||
+          /^level$/i.test(name),
+      );
     expect(forbidden).toEqual([]);
   });
 
@@ -98,6 +103,17 @@ describe('admin API', () => {
 });
 
 describe('app API', () => {
+  it('takes an Idempotency-Key on every write that moves coins or money between goals', () => {
+    const NEEDS_KEY = ['buyStreakFreeze', 'buyTheme', 'createGoalDeposit', 'markBillPaid'];
+    for (const { op } of operations(documents.find((d) => d.file === 'openapi.json')!.doc)) {
+      if (!NEEDS_KEY.includes(op.operationId as string)) continue;
+      const params = (op.parameters ?? []) as { name: string; in: string; required?: boolean }[];
+      expect(params, String(op.operationId)).toContainEqual(
+        expect.objectContaining({ name: 'idempotency-key', in: 'header', required: true }),
+      );
+    }
+  });
+
   const app = documents.find((d) => d.file === 'openapi.json')!.doc;
   const PUBLIC = new Set([
     'getHealth',
@@ -106,6 +122,9 @@ describe('app API', () => {
     'verifyOtp',
     'refreshTokens',
     'revenuecatWebhook',
+    'countFunnelStep',
+    'sendWebDeletionOtp',
+    'requestWebDeletion',
   ]);
 
   it('requires a bearer token on every route that is not public', () => {

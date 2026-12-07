@@ -6,20 +6,33 @@ export const ConsentType = z
     'terms_privacy',
     'account_updates',
     'marketing',
+    'reminders',
+    'analytics',
+    'parser_improvement',
     'statement_processing',
     'credit_bureau',
     'lender_sharing',
   ])
   .openapi('ConsentType', {
     description:
-      'terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing is an optional opt-in. ' +
-      'statement_processing is given per upload (SH-BRD §11.5). credit_bureau and lender_sharing are Phase 2 hooks (C6).',
+      'terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing, reminders, analytics and ' +
+      'parser_improvement are optional and asked in context (consents.md §2). statement_processing is given per upload ' +
+      '(SH-BRD §11.5) through POST /statements. credit_bureau and lender_sharing are Phase 2 hooks (C6).',
   });
+
+export const Locale = z.enum(['en', 'hi']).openapi('Locale');
+
+const DocumentVersion = z.string().min(1).max(20).openapi({
+  description:
+    'Version of the notice the user saw, as published in GET /config values["consent.<type>.version"]: MAJOR.MINOR (consents.md §5).',
+  example: '1.0',
+});
 
 export const ConsentGrant = z
   .object({
     type: ConsentType,
-    documentVersion: z.string().openapi({ example: '2026-12-01' }),
+    documentVersion: DocumentVersion,
+    locale: Locale.default('en').openapi({ description: 'Language the notice was shown in.' }),
   })
   .openapi('ConsentGrant');
 
@@ -28,11 +41,16 @@ export const Me = z
     id: Uuid,
     phoneMasked: z.string().openapi({ example: '+91 ••••• ••210' }),
     name: z.string().nullable().openapi({
-      description: '2–50 letters and spaces (SH-BRD §4.3). Null until the profile step.',
+      description: 'Null until the profile step. See UpdateMeRequest for the rule.',
     }),
     email: z.email().nullable(),
     referralCode: z.string(),
     createdAt: Timestamp,
+    deletionScheduledFor: Timestamp.optional().openapi({
+      description:
+        'Present only while an account deletion is waiting (conflict-log 62). The app then offers "Keep my account" ' +
+        '(POST /privacy/delete/cancel).',
+    }),
     onboarding: z.object({
       quizCompleted: z.boolean(),
       trackerSetUp: z.boolean(),
@@ -57,8 +75,14 @@ export const UpdateMeRequest = z
   .object({
     name: z
       .string()
-      .regex(/^[A-Za-z ]{2,50}$/)
-      .optional(),
+      .regex(/^[\u0900-\u097FA-Za-z\u00C0-\u024F][\u0900-\u097FA-Za-z\u00C0-\u024F .'’-]{1,49}$/)
+      .optional()
+      .openapi({
+        description:
+          '2–50 characters: letters (English, accented Latin or Devanagari), spaces, apostrophes, full stops and hyphens, ' +
+          'starting with a letter, ' +
+          "so D'Souza and R.K. Sharma work. Widens SH-BRD §4.3's letters-and-spaces rule (conflict-log 69, Proposed).",
+      }),
     email: z.email().nullable().optional(),
   })
   .openapi('UpdateMeRequest');
@@ -127,7 +151,8 @@ export const listConsents = createRoute({
 export const SetConsentRequest = z
   .object({
     status: z.enum(['granted', 'withdrawn']),
-    documentVersion: z.string(),
+    documentVersion: DocumentVersion,
+    locale: Locale.default('en'),
   })
   .openapi('SetConsentRequest');
 
@@ -138,7 +163,8 @@ export const setConsent = createRoute({
   tags: ['account'],
   summary: 'Give or withdraw a consent',
   description:
-    'Withdrawing is as easy as giving (DPDP). Each change is stored as a new ledger row.',
+    'Withdrawing is as easy as giving (DPDP). Each change is stored as a new ledger row. ' +
+    'statement_processing is given only with an upload (POST /statements); terms_privacy withdrawal leads to account deletion.',
   security: bearerAuth,
   request: {
     params: z.object({ type: ConsentType }),

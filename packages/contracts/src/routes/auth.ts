@@ -42,7 +42,7 @@ export const sendOtp = createRoute({
   request: { body: { content: json(SendOtpRequest), required: true } },
   responses: {
     202: { description: 'Sent.', content: json(SendOtpResponse) },
-    ...errors(400, 401, 423, 429),
+    ...errors(400, 401, 423, 429, 503),
   },
 });
 
@@ -82,9 +82,23 @@ export const VerifyOtpRequest = z
     code: z.string().regex(/^\d{6}$/),
     device: DeviceInfo,
     consents: z.array(ConsentGrant).openapi({
-      description: 'New users must grant terms_privacy and account_updates (SH-BRD §4.2).',
+      description:
+        'New users must grant terms_privacy and account_updates (SH-BRD §4.2); marketing is optional. ' +
+        'Ignored for existing users.',
     }),
-    referralCode: z.string().optional(),
+    ageConfirmed: z.literal(true).optional().openapi({
+      description:
+        'The "I\'m 18 or older" tick (consents.md §9). Required for new users; its wording is part of the terms_privacy notice.',
+    }),
+    referralCode: z
+      .string()
+      .max(32)
+      .optional()
+      .openapi({
+        description:
+          'Typed or from the Play Install Referrer; case-insensitive. An unknown code is ignored, never an error ' +
+          '(the invite code never blocks sign-up). Ignored for existing users.',
+      }),
   })
   .openapi('VerifyOtpRequest');
 
@@ -103,11 +117,14 @@ export const verifyOtp = createRoute({
   tags: ['auth'],
   summary: 'Verify the OTP and sign in',
   description:
-    'Creates the user if the number is new. Signing in on a new device signs out the old one (SH-BRD §4.4).',
+    'Creates the user if the number is new. Signing in on a new device signs out the old one (SH-BRD §4.4). ' +
+    'A new number without the required consents gets 400 consents_required (or age_confirmation_required) and the ' +
+    'code stays valid, so the app shows the consent screen and verifies again with the same code (consents.md §12 C3). ' +
+    'An existing account waiting for deletion signs in with Me.deletionScheduledFor set.',
   request: { body: { content: json(VerifyOtpRequest), required: true } },
   responses: {
     200: { description: 'Signed in.', content: json(VerifyOtpResponse) },
-    ...errors(400, 410, 423, 429),
+    ...errors(400, 410, 423, 429, 503),
   },
 });
 
@@ -129,7 +146,7 @@ export const refreshTokens = createRoute({
   request: { body: { content: json(RefreshRequest), required: true } },
   responses: {
     200: { description: 'New tokens.', content: json(TokenPair) },
-    ...errors(400, 401),
+    ...errors(400, 401, 429),
   },
 });
 

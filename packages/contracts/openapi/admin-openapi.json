@@ -65,9 +65,15 @@
             "type": "object",
             "properties": {
               "code": {
-                "type": "string",
-                "description": "Stable machine-readable code.",
-                "example": "otp_invalid"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ErrorCode"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "One of ErrorCode. Clients treat a code they do not know as a general failure: older app builds meet newer codes."
               },
               "message": {
                 "type": "string",
@@ -75,6 +81,16 @@
               },
               "requestId": {
                 "type": "string"
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "description": "With 423 and 429 (and some 503s): seconds until a retry can work. Same as the Retry-After header."
+              },
+              "attemptsLeft": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "With otp_invalid: wrong codes left before the number is locked."
               }
             },
             "required": [
@@ -86,6 +102,64 @@
         "required": [
           "error"
         ]
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "invalid_request",
+          "not_found",
+          "rate_limited",
+          "internal_error",
+          "config_unavailable",
+          "idempotency_key_reused",
+          "unauthorized",
+          "token_expired",
+          "session_revoked",
+          "refresh_invalid",
+          "refresh_reused",
+          "device_mismatch",
+          "otp_invalid",
+          "otp_expired",
+          "otp_locked",
+          "otp_rate_limited",
+          "otp_resend_too_soon",
+          "otp_send_failed",
+          "whatsapp_not_available",
+          "phone_mismatch",
+          "same_phone",
+          "phone_in_use",
+          "consents_required",
+          "consent_required",
+          "consent_version_outdated",
+          "consent_not_changeable",
+          "age_confirmation_required",
+          "under_18",
+          "quiz_not_taken",
+          "tracker_not_set_up",
+          "cycle_closed",
+          "cursor_expired",
+          "batch_too_large",
+          "goal_limit_reached",
+          "emergency_goal_exists",
+          "goal_not_active",
+          "withdrawal_exceeds_saved",
+          "bill_already_settled",
+          "statement_not_pdf",
+          "statement_unreadable",
+          "statement_password_required",
+          "statement_password_incorrect",
+          "statement_too_large",
+          "statement_too_short",
+          "statement_no_transactions",
+          "statement_unsupported_layout",
+          "statement_already_applied",
+          "insufficient_coins",
+          "max_freezes_held",
+          "theme_owned",
+          "theme_not_owned",
+          "checkin_already_completed"
+        ],
+        "description": "Stable machine-readable error code."
       },
       "AdminUserSummary": {
         "type": "object",
@@ -270,11 +344,14 @@
           "terms_privacy",
           "account_updates",
           "marketing",
+          "reminders",
+          "analytics",
+          "parser_improvement",
           "statement_processing",
           "credit_bureau",
           "lender_sharing"
         ],
-        "description": "terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing is an optional opt-in. statement_processing is given per upload (SH-BRD §11.5). credit_bureau and lender_sharing are Phase 2 hooks (C6)."
+        "description": "terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing, reminders, analytics and parser_improvement are optional and asked in context (consents.md §2). statement_processing is given per upload (SH-BRD §11.5) through POST /statements. credit_bureau and lender_sharing are Phase 2 hooks (C6)."
       },
       "AdminRevealedContact": {
         "type": "object",

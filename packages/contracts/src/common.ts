@@ -52,19 +52,141 @@ export const Category = z
       'Everyday spend category (D4; eating_out added by conflict-log 61). Default buckets live in data/categories/v1.',
   });
 
+export const Bucket = z
+  .enum(['home_bills', 'daily_needs', 'family', 'loans_emis', 'lifestyle'])
+  .openapi('Bucket', { description: 'Plan bucket (plan §2.3; categories.md §3).' });
+
+/** Coins are a count, never money: no cash value (product rule 7). */
+export const Coins = z
+  .number()
+  .int()
+  .openapi({ description: 'A number of coins. Coins have no cash value.', example: 50 });
+
+export const Cursor = z
+  .string()
+  .min(1)
+  .max(200)
+  .openapi({ description: 'Opaque cursor from the previous page. Never parse it.' });
+
+/**
+ * Header for online-only writes that move coins or money between goals: one UUID per user action,
+ * reused on every retry (offline-sync.md §4). A replay returns the stored outcome.
+ */
+export const IdempotencyHeaders = z.object({
+  // Lower-case: Hono validates headers by their lower-cased names. HTTP header names ignore case.
+  'idempotency-key': Uuid.openapi({ description: 'One UUID per user action, reused on retries.' }),
+});
+
+/**
+ * Every error code the APIs return on purpose. The app switches on `code`, never on `message`.
+ * Adding a code is a contract change.
+ */
+export const ErrorCode = z
+  .enum([
+    // general
+    'invalid_request',
+    'not_found',
+    'rate_limited',
+    'internal_error',
+    'config_unavailable',
+    'idempotency_key_reused',
+    // auth and sessions
+    'unauthorized',
+    'token_expired',
+    'session_revoked',
+    'refresh_invalid',
+    'refresh_reused',
+    'device_mismatch',
+    // OTP
+    'otp_invalid',
+    'otp_expired',
+    'otp_locked',
+    'otp_rate_limited',
+    'otp_resend_too_soon',
+    'otp_send_failed',
+    'whatsapp_not_available',
+    // account and consent
+    'phone_mismatch',
+    'same_phone',
+    'phone_in_use',
+    'consents_required',
+    'consent_required',
+    'consent_version_outdated',
+    'consent_not_changeable',
+    'age_confirmation_required',
+    'under_18',
+    // assessment and tracker
+    'quiz_not_taken',
+    'tracker_not_set_up',
+    'cycle_closed',
+    // sync
+    'cursor_expired',
+    'batch_too_large',
+    // goals and bills
+    'goal_limit_reached',
+    'emergency_goal_exists',
+    'goal_not_active',
+    'withdrawal_exceeds_saved',
+    'bill_already_settled',
+    // statements (the parser's codes, prefixed)
+    'statement_not_pdf',
+    'statement_unreadable',
+    'statement_password_required',
+    'statement_password_incorrect',
+    'statement_too_large',
+    'statement_too_short',
+    'statement_no_transactions',
+    'statement_unsupported_layout',
+    'statement_already_applied',
+    // coins and rewards
+    'insufficient_coins',
+    'max_freezes_held',
+    'theme_owned',
+    'theme_not_owned',
+    'checkin_already_completed',
+  ])
+  .openapi('ErrorCode', { description: 'Stable machine-readable error code.' });
+
 export const ErrorResponse = z
   .object({
     error: z.object({
-      code: z
-        .string()
-        .openapi({ description: 'Stable machine-readable code.', example: 'otp_invalid' }),
+      code: z.union([ErrorCode, z.string()]).openapi({
+        description:
+          'One of ErrorCode. Clients treat a code they do not know as a general failure: older app builds meet newer codes.',
+      }),
       message: z.string().openapi({ description: 'Plain, kind, user-facing text.' }),
       requestId: z.string().optional(),
+      retryAfterSeconds: z.number().int().positive().optional().openapi({
+        description:
+          'With 423 and 429 (and some 503s): seconds until a retry can work. Same as the Retry-After header.',
+      }),
+      attemptsLeft: z.number().int().nonnegative().optional().openapi({
+        description: 'With otp_invalid: wrong codes left before the number is locked.',
+      }),
     }),
   })
   .openapi('ErrorResponse');
 
 export const json = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema } });
+
+/** A cycle runs from one salary day to the day before the next (SH §10.7). */
+export const CycleQuery = z.object({
+  cycle: IsoDate.optional().openapi({
+    param: { name: 'cycle', in: 'query' },
+    description: 'Start date of the cycle. Omit for the current cycle.',
+  }),
+});
+
+export const PageQuery = z.object({
+  cursor: Cursor.optional().openapi({ param: { name: 'cursor', in: 'query' } }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(50)
+    .openapi({ param: { name: 'limit', in: 'query' } }),
+});
 
 const STATUS_TEXT = {
   400: 'The request is invalid.',
