@@ -8,6 +8,20 @@
       "when": 1796530364843,
       "tag": "0000_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796663193981,
+      "tag": "0001_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796663202647,
+      "tag": "0002_seed_app_config",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   customType,
   index,
@@ -28,11 +29,11 @@ import {
  *   and `phone_hmac` (HMAC-SHA256 with a separate secret) for lookups.
  */
 
-const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+export const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => 'bytea',
 });
 
-const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+export const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 
 export const userStatus = pgEnum('user_status', ['active', 'deletion_scheduled', 'deleted']);
 
@@ -64,21 +65,41 @@ export const consentType = pgEnum('consent_type', [
   'statement_processing',
   'credit_bureau',
   'lender_sharing',
+  // contracts pass 2 (consents.md §12 C1)
+  'reminders',
+  'analytics',
+  'parser_improvement',
 ]);
 
 export const consentStatus = pgEnum('consent_status', ['granted', 'withdrawn']);
 
-/** Append-only consent ledger: one row per change (SH-BRD §4.2; DPDP). The latest row per type wins. */
+export const contentLocale = pgEnum('content_locale', ['en', 'hi']);
+
+export const consentSurface = pgEnum('consent_surface', ['app', 'web', 'admin']);
+
+/**
+ * Append-only consent ledger: one row per change (SH-BRD §4.2; DPDP). The latest row per type wins.
+ * Rows outlive account erasure: the users row is pseudonymised, never deleted (retention.md §7.3),
+ * so the foreign key restricts deletes instead of cascading (consents.md §12 C6).
+ */
 export const consents = pgTable(
   'consents',
   {
     id: uuid().primaryKey().defaultRandom(),
     userId: uuid()
       .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+      .references(() => users.id, { onDelete: 'restrict' }),
     type: consentType().notNull(),
     status: consentStatus().notNull(),
     documentVersion: text().notNull(),
+    /** Language the notice was shown in (consents.md §6). */
+    locale: contentLocale().notNull().default('en'),
+    /** `user`, `system` or `staff:<staff id>`. Staff record withdrawals only, never grants. */
+    actor: text().notNull().default('user'),
+    surface: consentSurface().notNull().default('app'),
+    /** SHA-256 of the notice text shown, when known. */
+    textSha256: bytea(),
+    requestId: text(),
     installId: uuid(),
     appVersion: text(),
     ip: inet(),
@@ -107,6 +128,10 @@ export const devices = pgTable(
     expoPushToken: text(),
     attestation: attestationStatus().notNull().default('unverified'),
     attestedAt: timestamp({ withTimezone: true }),
+    /** App Attest key for later assertions (referral claims); iOS only. */
+    appAttestKeyId: text(),
+    appAttestPublicKey: bytea(),
+    appAttestCounter: bigint({ mode: 'number' }),
     active: boolean().notNull().default(true),
     firstSeenAt: createdAt(),
     lastSeenAt: createdAt(),
@@ -204,8 +229,6 @@ export const appConfig = pgTable('app_config', {
 
 export const contentKind = pgEnum('content_kind', ['faq', 'insight', 'notification', 'legal']);
 
-export const contentLocale = pgEnum('content_locale', ['en', 'hi']);
-
 /** Versioned copy edited in admin: FAQ, insight and notification text, legal documents. */
 export const content = pgTable(
   'content',
@@ -228,12 +251,17 @@ export const staffUsers = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     email: text().notNull(),
+    /** Google account subject from IAP's signed header; set on first sign-in. Stable when an email changes. */
+    sub: text(),
     role: staffRole().notNull(),
     active: boolean().notNull().default(true),
     createdAt: createdAt(),
     createdBy: text().notNull(),
   },
-  (t) => [uniqueIndex('staff_users_email_key').on(sql`lower(${t.email})`)],
+  (t) => [
+    uniqueIndex('staff_users_email_key').on(sql`lower(${t.email})`),
+    uniqueIndex('staff_users_sub_key').on(t.sub),
+  ],
 );
 
 export const actorType = pgEnum('actor_type', ['staff', 'system']);

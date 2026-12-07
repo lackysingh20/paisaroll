@@ -15,25 +15,59 @@ const columns = tables.flatMap((t) =>
 );
 
 describe('schema', () => {
-  it('has the platform tables', () => {
-    expect(tables.map((t) => t.name).sort()).toEqual(
-      [
-        'app_config',
-        'audit_log',
-        'consents',
-        'content',
-        'devices',
-        'entitlements',
-        'otp_lockouts',
-        'otp_requests',
-        'privacy_requests',
-        'rate_limits',
-        'sessions',
-        'staff_users',
-        'users',
-        'webhook_events',
-      ].sort(),
-    );
+  it('has the platform and domain tables', () => {
+    const platform = [
+      'app_config',
+      'audit_log',
+      'consents',
+      'content',
+      'devices',
+      'entitlements',
+      'otp_lockouts',
+      'otp_requests',
+      'privacy_requests',
+      'rate_limits',
+      'sessions',
+      'staff_users',
+      'users',
+      'webhook_events',
+    ];
+    // Schema pass 2 (master plan §6 data model; data-model.md).
+    const domain = [
+      'assessments',
+      'balance_updates',
+      'benchmark_versions',
+      'bill_occurrences',
+      'bills',
+      'category_remaps',
+      'coin_ledger',
+      'entries',
+      'financial_profiles',
+      'fraud_markers',
+      'funnel_counters',
+      'goal_deposits',
+      'goal_milestones',
+      'goals',
+      'insight_impressions',
+      'monthly_plans',
+      'monthly_summaries',
+      'no_spend_days',
+      'notification_prefs',
+      'notifications',
+      'parser_corrections',
+      'referrals',
+      'statements',
+      'streak_days',
+      'streak_freezes',
+      'streaks',
+      'sync_events',
+      'tracker_profiles',
+      'user_badges',
+      'user_moments',
+      'user_themes',
+      'weekly_checkins',
+    ];
+    expect(tables.map((t) => t.name).sort()).toEqual([...platform, ...domain].sort());
   });
 
   it('gives every table a primary key', () => {
@@ -46,10 +80,11 @@ describe('schema', () => {
   it('never stores a phone number, OTP or refresh token in plain text', () => {
     const plain = columns.filter((c) => /^(phone|otp|code|token|refresh_token)$/.test(c.name));
     expect(plain).toEqual([]);
-    const secrets = columns.filter((c) =>
-      /^(phone_enc|phone_hmac|code_hash|token_hash)$/.test(c.name),
+    const secrets = columns.filter((c) => /^phone_enc$|_hmac$|_hash$/.test(c.name));
+    expect(secrets.map((c) => c.name)).toEqual(
+      expect.arrayContaining(['phone_enc', 'phone_hmac', 'code_hash', 'token_hash', 'marker_hmac']),
     );
-    expect(secrets.every((c) => c.sqlType === 'bytea')).toBe(true);
+    expect(secrets.filter((c) => c.sqlType !== 'bytea')).toEqual([]);
   });
 
   it('stores money as bigint paise', () => {
