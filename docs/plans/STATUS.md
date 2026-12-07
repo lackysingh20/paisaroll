@@ -2,17 +2,17 @@
 
 The orchestrator updates this board. Each workstream keeps its own detail in `status/WS-<n>.md`, on its branch until merged.
 
-_Last updated: 2026-12-06 IST (evening)_
+_Last updated: 2026-12-07 IST_
 
 ## Workstreams
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
 | 0 | Phase 0 foundation (orchestrator) | 0 | In progress | `main` | Landed 2026-12-06: contracts v0 (app + admin + parser mirror), DB schema v0 (14 platform tables, migration `0000_platform`), API and admin scaffold. Still to do: domain contracts and tables (pass 2), docs review, guardrails, GitHub repo |
-| 1 | Engine | 1 | M3 in progress (unblocked part done, reviewed 2026-12-06) | `ws1/engine` | 285 tests, 99.64% branch coverage. Owner answered no-spend day, first grade and WS1-14 (conflict log 32–34). Re-basing table R1–R12 approved to build as PROPOSED config |
-| 2 | Backend platform | 1 | Ready to start | `ws2/backend-platform` | Brief: `workstreams/WS-2.md` |
-| 3 | Mobile foundation + design system | 1 | M1 in progress | `ws3/mobile-foundation` | M2 (API client, auth screens) can start: contracts v0 is on `main` |
-| 4 | Infra & CI/CD | 1 | M3 partial (reviewed 2026-12-06) | `ws4/infra` | `infra.yml` and `security.yml` written and checked. M2 (Dockerfiles, Compose) and `ci.yml` can start: the scaffold is on `main` |
+| 1 | Engine | 1 | M3 merged 2026-12-07; next: engine-spec reconciliation | new branch from `main` | 346 tests. Start with the review follow-ups below |
+| 2 | Backend platform | 1 | M1 merged 2026-12-07; next: M2 | new branch from `main` | 146 tests. Fix the log leak below before any deploy |
+| 3 | Mobile foundation + design system | 1 | M1 and M2 steps 11–12 merged 2026-12-07; next: steps 13–15 | new branch from `main` | 63 + 50 tests. Consent screen rework before any release |
+| 4 | Infra & CI/CD | 1 | M2 and M3 workflows merged 2026-12-07; next: deploy and mobile workflows | new branch from `main` | The public-repo fixes below come before any repo variable or GCP bootstrap |
 | 5 | Statement parser | 1 | M1–M3 merged | `ws5/statement-parser` | 172 tests; container healthy. Bank templates stay provisional until real statements arrive |
 | 6 | Backend domain | 2 | Waiting | — | Needs WS1 M2 (done) and WS2 core |
 | 7 | Mobile: onboarding → Home | 2 | Waiting | — | Needs WS3 and WS1 |
@@ -29,6 +29,27 @@ _Last updated: 2026-12-06 IST (evening)_
 | `ws1/engine` | `e58da0c` | Engine lint, typecheck and test through turbo: 3/3 green; benchmark `--check` up to date. The lockfile was resolved by the standard rule |
 
 WS4 has yet to review the statement-parser Dockerfile.
+
+## Merged into `main` (owner-approved, 2026-12-07)
+
+`ws4/infra`, `ws1/engine`, `ws2/backend-platform` and `ws3/mobile-foundation` were merged on an integration branch, checked, then fast-forwarded into `main`. The lockfile conflict was resolved by the standard rule; a clean install needed `'@parcel/watcher': false` in `pnpm-workspace.yaml` (prebuilt binaries are used). WS2's `cpu-features`, `protobufjs` and `ssh2` denials are accepted.
+
+Checks on `main` after the last change: frozen install, lint 8/8, typecheck 8/8, format clean, tests 8/8 (engine 345 + 1 skipped, api 146, design-tokens 92, mobile 63, ui 50, contracts 19, db 6, admin 1), statement-parser 172.
+
+The repo is going public (conflict log 68). The benchmark workbook moves to the private `paisaroll-business` repo; the engine's workbook check and `export.py --check` now read it from `PAISAROLL_BUSINESS_REPO` (or a sibling `paisaroll-business` folder) and report "skipped" without it.
+
+**Start every new workstream branch from the new `main`.** If history is rewritten before the first push, the old `ws1`–`ws4` branches keep the removed files: never push them or merge them into a new branch.
+
+### Review follow-ups (first items of each workstream's next task)
+
+| WS | Before | Follow-ups |
+|---|---|---|
+| WS1 | WS6 uses these modules | `eating_out` (CL 61): swiggy, zomato and restaurants map to it, and `bucketOf('eating_out')` must not throw. "No spend today" counts in the salary-credit look-back (CL 33). Late-entry window `entryDateStatus` (CL 63). A salary change applies from the next salary day (§11.3 rule 3). Parser: `t in DAY_WORDS` matches inherited keys ("constructor"). First grade on the 4th salary day (CL 32; the code gives the 5th). `goal_milestone` needs a ₹2,000 target and no 100% grant. Add `weekly_checkin`. Day map: `no_spend` vs `empty` |
+| WS2 | Any deploy | `errorFields` logs `err.stack`, which carries Drizzle's query params (names, emails, IPs). Verify accepts only `terms_privacy`, `account_updates` and `marketing` consents. Refresh lost-response grace window. DB TLS `verify-full` with the server CA. Attestation after commit needs try/catch and a time budget. Pin the phone key secret versions until a re-key job exists. Honour `users.status` at sign-in. Declare 429 on refresh and 503 `config_unavailable` in the contract |
+| WS3 | Any release (1); feature screens calling the API (rest) | Consent screen to `consents.md` §4.1 and PRD §5.4: itemised notice, "I'm 18 or older" tick, non-blocking invite code, in-app browser for links. `deviceId` as UUIDv7 in secure storage, excluded from backups. `signOut` must read the refresh token after any refresh. Act on `onSignedOut`. Pass `request.signal` and add timeouts. Clean pasted phone and code input before `maxLength`. Announce errors on iOS. Tests for the used-code back navigation, late 401 and `signOut`. Don't map every error to "offline". Write the Keychain before the memory cache. Landscape (CL 65) |
+| WS4 | Setting any repo variable or bootstrapping GCP | Keep emails, members and the billing account out of workflow-level `env`. Print only the `Plan:` line on public surfaces. WIF: pin `event_name`, `job_workflow_ref` and `repository_id`. Filter plan comments to `github-actions[bot]`. Skip plan jobs for fork PRs. Compose: add fake local values for `JWT_SIGNING_KEY`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` and `OTP_HMAC_KEY` (`compose up` fails on `main` without them). Revisit ADR 0401: public repos on Free have environments, CodeQL and dependency review |
+| WS5 | Next image build | Pin `python:3.13-slim` and `uv` by digest via `mirror.gcr.io`; fix the 12 HIGH Trivy findings |
+| Orchestrator | Contracts and schema pass 2 | WS2's contract and schema requests (503 on send, `retryAfterSeconds`/`attemptsLeft`, error codes, `app_config` seed, App Attest columns). The name rule `[A-Za-z ]{2,50}` blocks names like D'Souza and R.K. Sharma. Semgrep's pnpm supply-chain settings. Consent purpose ids in `consents.md` vs the contract |
 
 ## Docs landed on `main` (2026-12-06)
 
