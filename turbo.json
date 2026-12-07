@@ -9,7 +9,7 @@
     "typecheck": {},
     "test": {
       "outputs": ["coverage/**"],
-      "passThroughEnv": ["PAISAROLL_BUSINESS_REPO"]
+      "env": ["PAISAROLL_BUSINESS_REPO"]
     }
   }
 }
