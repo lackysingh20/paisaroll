@@ -92,7 +92,7 @@ Dark-mode rules (research.md §C):
 
 ### 3.4 Theme resolution: one name, two values
 
-The dark candidate set has fewer roles than the light set. Components use **one name per role** and the token package resolves it per theme. Light-only names resolve to the dark values below, and four aliases cover roles that flip between themes or that the dark set lacks. **Proposed — needs sign-off** (no new hex values; every entry points at an existing token).
+The dark candidate set has fewer roles than the light set. Components use **one name per role** and the token package resolves it per theme. Light-only names resolve to the dark values below, and six aliases cover roles that flip between themes or that the dark set lacks. **Proposed — needs sign-off** (no new hex values; every entry points at an existing token).
 
 | Name used in components | Light | Dark | Why |
 |---|---|---|---|
@@ -106,6 +106,8 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | **alias** `text.onInverse` | `#FBFBFB` (the `bg` value) | `ink` `#E6E0E9` | Primary text on hero cards |
 | **alias** `accent.onInverse` | `surface.lavender` | `primary` | Accent headings on hero cards (Site `.lq-miss-h` uses lavender on ink) |
 | **alias** `border.control` | `muted` | `text.3` | 3:1 boundary for inputs, chips, outlined buttons; dark `border.subtle` is only 2.0:1 |
+| **alias** `onError` | `onPrimary` `#FFFFFF` | `bg` `#141218` | Label on destructive fills: 5.1:1 on `error` and 7.3:1 on pressed `error.strong` in light; 10.9:1 on `error` in dark ([components.md](components.md) §1) |
+| **alias** `tint.pressed` | `surface.lavender` | `border.subtle` `#49454F` | Pressed fill of the tonal IconButton. Dark `surface.lavender` is the rest fill, so pressed needs its own value. The step from rest is 1.51:1 in light and 1.54:1 in dark; `ink` on it is 9.6:1 and 7.2:1 *(computed)* |
 
 ### 3.5 Allowed pairings
 
@@ -314,7 +316,7 @@ The look: the paisaroll.com 3D isometric Indian town, a 3D young Indian characte
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Theme resolution for light-only names and the four aliases (§3.4) | Proposed — needs sign-off |
+| 1 | Theme resolution for light-only names and the six aliases (§3.4) | Proposed — needs sign-off |
 | 2 | Reading of "text on pastels is ink" as blue + lavender only (§3.5) | Proposed clarification — needs sign-off |
 | 3 | Chart series palette (§3.8) | Proposed — needs sign-off after ramp work |
 | 4 | Increase Contrast variants (§3.6) | Proposed — needs sign-off |

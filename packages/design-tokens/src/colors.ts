@@ -53,7 +53,12 @@ export type DarkPaletteName = keyof typeof darkPalette;
  * PROPOSED — needs sign-off (brand-and-tokens.md §3.4). No new hex values: each points at a token.
  */
 export type AliasName =
-  'surface.inverse' | 'text.onInverse' | 'accent.onInverse' | 'border.control';
+  | 'surface.inverse'
+  | 'text.onInverse'
+  | 'accent.onInverse'
+  | 'border.control'
+  | 'onError'
+  | 'tint.pressed';
 
 /** Every colour name a component may use. One name per role; the theme resolves its value. */
 export type ColorName = LightPaletteName | AliasName;
@@ -66,6 +71,10 @@ export const lightColors: ThemeColors = {
   'text.onInverse': lightPalette.bg,
   'accent.onInverse': lightPalette['surface.lavender'],
   'border.control': lightPalette.muted,
+  /** Label on destructive fills (`error`, pressed `error.strong`). */
+  onError: lightPalette.onPrimary,
+  /** Pressed fill of the tonal IconButton. */
+  'tint.pressed': lightPalette['surface.lavender'],
 };
 
 /**
@@ -96,6 +105,9 @@ export const darkColors: ThemeColors = {
   'text.onInverse': darkPalette.ink,
   'accent.onInverse': darkPalette.primary,
   'border.control': darkPalette['text.3'],
+  onError: darkPalette.bg,
+  /** `surface.lavender` resolves to the rest fill in dark, so pressed needs its own value. */
+  'tint.pressed': darkPalette['border.subtle'],
 };
 
 export type ColorScheme = 'light' | 'dark';

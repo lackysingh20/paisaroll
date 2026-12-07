@@ -36,6 +36,11 @@ export const declaredPairs: readonly ColorPair[] = [
   // Labels on primary fills.
   ...textOn('primary', ['onPrimary']),
   ...textOn('primary.pressed', ['onPrimary']),
+  // Destructive filled Button: rest and pressed (components.md §1).
+  ...textOn('error', ['onError']),
+  ...textOn('error.strong', ['onError']),
+  // Tonal IconButton, pressed (components.md §1).
+  ...textOn('tint.pressed', ['ink']),
   // Hero ("ink") cards.
   ...textOn('surface.inverse', ['text.onInverse', 'onDark.muted', 'accent.onInverse']),
   // Large text only.

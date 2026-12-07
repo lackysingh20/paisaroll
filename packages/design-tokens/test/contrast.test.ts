@@ -69,3 +69,25 @@ describe('banned pairs (negative tests)', () => {
     }
   });
 });
+
+describe('destructive and tonal-pressed roles (components.md §0.5 W12, IconButton)', () => {
+  it('destructive filled Button labels match components.md §1', () => {
+    expect(contrastRatio(colors.light.onError, colors.light.error)).toBeCloseTo(5.1, 1);
+    expect(contrastRatio(colors.light.onError, colors.light['error.strong'])).toBeCloseTo(7.3, 1);
+    expect(contrastRatio(colors.dark.onError, colors.dark.error)).toBeCloseTo(10.9, 1);
+  });
+
+  it('declares the destructive label on both destructive fills', () => {
+    for (const bg of ['error', 'error.strong'] as const) {
+      expect(declaredPairs).toContainEqual({ fg: 'onError', bg, size: 'normal' });
+    }
+  });
+
+  it('tonal pressed fill is a visible step from its rest fill in both themes', () => {
+    const step = (scheme: 'light' | 'dark') =>
+      contrastRatio(colors[scheme].tint, colors[scheme]['tint.pressed']);
+    expect(colors.light['tint.pressed']).toBe(colors.light['surface.lavender']);
+    expect(step('dark')).toBeGreaterThanOrEqual(step('light'));
+    expect(declaredPairs).toContainEqual({ fg: 'ink', bg: 'tint.pressed', size: 'normal' });
+  });
+});

@@ -246,7 +246,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 
 ## 9. Colour and contrast
 
-- Only declared token pairs are used; each pair is tested in both themes in CI (`packages/design-tokens/src/pairs.ts`, WS3; brand-and-tokens.md §3.5–3.6). Pairs components.md needs but `pairs.ts` lacks (destructive buttons) are listed in components.md §0.5 W12.
+- Only declared token pairs are used; each pair is tested in both themes in CI (`packages/design-tokens/src/pairs.ts`, WS3; brand-and-tokens.md §3.5–3.6). The destructive-button pairs (`onError` on `error` and `error.strong`) were added in contracts pass 2 (components.md §0.5 W12).
 - Banned for small text: violet on lavender (3.5:1) and white on `primary.light` (4.05:1) (Plan §5.3; WS3 negative tests).
 - Pastels are surfaces only; text on them is `ink` or `text.2` (Plan §5.3).
 - Colour is never alone (§2.1, 1.4.1): checks on selected chips, icon + words for errors and status, heatmap patterns, "You're here" on the ladder, "Locked" on badges, plan bars with printed values.
@@ -322,7 +322,7 @@ G3 = all flows plus an accessibility audit in both themes (Plan §5.8). WS9 runs
 - [ ] Every flow completed end to end with TalkBack and with VoiceOver.
 - [ ] Every amount reads in words; no "minus" in spend lists if the §4 proposal is accepted; compact amounts read in full.
 - [ ] No numeric score, rank, level number or plank count in any visible text, label, hint, push or share card (Plan §3 rule 1).
-- [ ] CI contrast tests green for every declared pair in both themes, including the destructive pairs once added.
+- [ ] CI contrast tests green for every declared pair in both themes, including the destructive pairs.
 - [ ] Greyscale review: every state still distinguishable (chips, errors, heatmap, ladder, badges).
 - [ ] 200% text: no clipped, truncated or overlapping text on any screen; amounts intact.
 - [ ] Every target ≥ 48 × 48 (Scanner clean; heatmap measured).
