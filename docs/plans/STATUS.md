@@ -8,17 +8,17 @@ _Last updated: 2026-12-07 IST_
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
-| 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 awaiting owner approval | `ws0/contracts-pass-2` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (2026-12-07, not merged): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. Still to do: Semgrep pnpm settings |
+| 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 merged 2026-12-07 | `main` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (merged 2026-12-07): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. Still to do: Semgrep pnpm settings |
 | 1 | Engine | 1 | M3 merged 2026-12-07; next: engine-spec reconciliation | new branch from `main` | 346 tests. Start with the review follow-ups below |
 | 2 | Backend platform | 1 | M1 merged 2026-12-07; next: M2 | new branch from `main` | 146 tests. Fix the log leak below before any deploy |
 | 3 | Mobile foundation + design system | 1 | M1 and M2 steps 11–12 merged 2026-12-07; next: steps 13–15 | new branch from `main` | 63 + 50 tests. Consent screen rework before any release |
 | 4 | Infra & CI/CD | 1 | M2 and M3 workflows merged 2026-12-07; next: deploy and mobile workflows | new branch from `main` | The public-repo fixes below come before any repo variable or GCP bootstrap |
 | 5 | Statement parser | 1 | M1–M3 merged | `ws5/statement-parser` | 172 tests; container healthy. Bank templates stay provisional until real statements arrive |
-| 6 | Backend domain | 2 | Brief ready; starts when pass 2 is on `main` | `ws6/backend-domain` | Needs WS1 follow-ups and WS2's log-leak fix before any deploy |
+| 6 | Backend domain | 2 | Ready to start | `ws6/backend-domain` | Needs WS1 follow-ups and WS2's log-leak fix before any deploy |
 | 7 | Mobile: onboarding → Home | 2 | Brief ready; M1 can start now | `ws7/mobile-onboarding` | M1 needs only WS1 and WS3 on `main`; M2 needs pass 2 and WS3 M2 steps 13–15 |
-| 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Brief ready; starts when pass 2 is on `main` | `ws8/mobile-features` | M1 also needs WS3's outbox (or an in-memory fake until then) |
+| 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Ready to start | `ws8/mobile-features` | M1 also needs WS3's outbox (or an in-memory fake until then) |
 | 9 | QA, performance & release | 3 | Brief ready; waiting | `ws9/qa-release` | Needs waves 1–2 |
-| 10 | Admin console | 2 | Brief ready; starts when pass 2 is on `main` | `ws10/admin-console` | Admin contract gaps below go back to the orchestrator first |
+| 10 | Admin console | 2 | Ready to start | `ws10/admin-console` | Admin contract gaps below go back to the orchestrator first |
 
 ## Merged into `main` (owner-approved, 2026-12-05)
 
@@ -76,7 +76,7 @@ Reviewed and committed: `docs/engineering/engine-spec.md`, `docs/design/*`, `doc
 | WS3 | Remove the `"orientation": "portrait"` lock and check every screen in landscape (conflict-log 65). Change the marketing tick copy to "Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time." (`consents.md` §4.6, Proposed; drop "money tips"). Read `docs/design/*`: OTP stays `TextField variant="code"`; the success haptic is for the reveal and level-up only (conflict-log 66); the ShareCard shows identity and milestone only (conflict-log 67). The tonal IconButton's dark pressed alias is now `tint.pressed` (pass 2) |
 | WS4 | `docs/infra/costs.md` uses Tier 1 request-based Cloud Run prices; staging lands at about US$110–120 against the ₹10,000 budget. No promotional SMS templates until `regulatory-boundaries.md` §8 is done |
 
-## Contracts and schema pass 2 (2026-12-07, branch `ws0/contracts-pass-2`, awaiting owner approval)
+## Contracts and schema pass 2 (merged into `main`, owner-approved, 2026-12-07)
 
 What it adds:
 - **Contracts:** assessment and plan, tracker, entries sync, goals, bills, statements, insights, streak, coins, badges, themes, referrals, check-ins, notification preferences, one-time moments, parser corrections, anonymous funnel counters, web account deletion. 64 app paths. Shared `ErrorCode` list (clients tolerate unknown codes), `Idempotency-Key` on coin and money actions, cursor paging. Auth: 503 on send, `retryAfterSeconds`, `attemptsLeft`, `ageConfirmed`, `referralCode`. Account: three new consent types, `locale` on grants, `MAJOR.MINOR` versions, `Me.deletionScheduledFor`, the wider name rule (CL 69, Proposed). See `docs/engineering/api.md`.
@@ -96,6 +96,8 @@ After it merges, merge `main`, then:
 | WS6 | Start (brief `WS-6.md`). The server streak is yours (it was listed under WS2 before). `entries.change_seq` must take `nextval('entry_change_seq')` on every update and delete, not only on insert |
 | WS7, WS8 | Start (briefs `WS-7.md`, `WS-8.md`). One-time "seen" flags use `/me/moments` |
 | WS10 | Start (brief `WS-10.md`). `staff_users.sub` exists. Raise `contract-change` requests for the admin routes the PRD needs and the admin contract lacks: A-11 staff management, A-05 retry and notes, A-02 tabs, A-09 draft and publish, A-10 CSV export |
+
+Still waiting on the owner: the name rule (CL 69), the orchestrator's edit in WS2's and WS3's files (commit `7112e2b`), and `consents_required` as 400.
 
 Doc conflicts found while writing the briefs (owner or orchestrator to settle):
 
