@@ -21,7 +21,7 @@ locals {
     admin_api        = { min = 0, max = 2, concurrency = 80, db_pool = 2 }
     worker           = { max = 3, concurrency = 10, db_pool = 1 }
     admin_web        = { max = 2 }
-    statement_parser = { max = 2, concurrency = 4 }
+    statement_parser = { max = 2, concurrency = 2 }
   }
   job_db_pool = 2
 

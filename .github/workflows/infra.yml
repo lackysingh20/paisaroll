@@ -1,0 +1,184 @@
+# Terraform for envs/staging and envs/prod (infra/README.md, ADR 0401).
+#   PR:                static checks, then a read-only plan for both envs, posted on the PR.
+#   Push to main:      static checks, then apply to staging.
+#   Manual, on main:   plan or apply one env. A prod apply is only possible this way: it is
+#                      prod's approval gate (GitHub Free has no environment approvals).
+# GCP is reached through OIDC and Workload Identity Federation only; no keys.
+# The GCP jobs are skipped until bootstrap has run and GCP_WIF_PROVIDER is set.
+name: infra
+
+on:
+  pull_request:
+    paths:
+      - 'infra/**'
+      - '.github/workflows/**'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/terraform/**'
+      - 'infra/scripts/**'
+      - '.github/workflows/infra.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        type: choice
+        options: [staging, prod]
+        default: staging
+      action:
+        description: 'plan: show changes only. apply: make them (for prod, running this is the approval)'
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions: {}
+
+concurrency:
+  # Superseded PR runs are cancelled; runs on main never are (each gets its own group).
+  group: ${{ github.event_name == 'pull_request' && format('infra-pr-{0}', github.ref) || format('infra-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Identifiers, not secrets (infra/README.md). An empty value keeps Terraform's default.
+  TF_VAR_ops_project_id: ${{ vars.GCP_PROJECT_OPS }}
+  TF_VAR_billing_account: ${{ vars.GCP_BILLING_ACCOUNT }}
+  TF_VAR_notification_emails: ${{ vars.ALERT_EMAILS }}
+  TF_VAR_admin_allowed_members: ${{ vars.ADMIN_ALLOWED_MEMBERS }}
+  TF_VAR_iap_oauth2_client_id: ${{ vars.IAP_OAUTH2_CLIENT_ID }}
+
+jobs:
+  checks:
+    name: fmt, validate, tflint, checkov, actionlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Static checks (pinned images, as run locally)
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # tflint plugin download rate limit only
+        run: infra/scripts/check.sh all
+
+  plan:
+    name: plan (${{ matrix.env }})
+    needs: checks
+    if: >-
+      vars.GCP_WIF_PROVIDER != '' &&
+      (github.event_name == 'pull_request' ||
+       (github.event_name == 'workflow_dispatch' && inputs.action == 'plan'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the plan comment
+    strategy:
+      fail-fast: false
+      matrix:
+        env: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.environment)) || fromJSON('["staging","prod"]') }}
+    env:
+      TF_ENV: ${{ matrix.env }}
+      TF_VAR_project_id: ${{ matrix.env == 'prod' && vars.GCP_PROJECT_PROD || vars.GCP_PROJECT_STAGING }}
+      TF_VAR_iap_oauth2_client_secret: ${{ secrets.IAP_OAUTH2_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_TF_PLAN }}
+      - name: terraform init
+        run: infra/scripts/tf.sh "$TF_ENV" init -no-color
+      - name: terraform plan (read-only account, so no state lock)
+        id: plan
+        run: |
+          set +e
+          infra/scripts/tf.sh "$TF_ENV" plan -lock=false -no-color -detailed-exitcode -out=tfplan \
+            > "$RUNNER_TEMP/plan.txt" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.txt"
+          case "$code" in
+            0) summary="No changes." ;;
+            2) summary="$(grep -E '^Plan: ' "$RUNNER_TEMP/plan.txt" | tail -n1)" ;;
+            *) summary="**Plan failed** (exit $code)." ;;
+          esac
+          {
+            echo "<!-- infra-plan:$TF_ENV -->"
+            echo "### Terraform plan: \`$TF_ENV\`"
+            echo
+            echo "$summary"
+            echo
+            echo "<details><summary>Full plan</summary>"
+            echo
+            echo '```'
+            tail -c 60000 "$RUNNER_TEMP/plan.txt"
+            echo '```'
+            echo
+            echo "</details>"
+          } > "$RUNNER_TEMP/plan.md"
+          cat "$RUNNER_TEMP/plan.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+      - name: Post the plan on the PR (one comment per env, updated in place)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker="<!-- infra-plan:$TF_ENV -->"
+          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)"
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F "body=@$RUNNER_TEMP/plan.md" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F "body=@$RUNNER_TEMP/plan.md" > /dev/null
+          fi
+      - name: Fail if the plan failed
+        if: steps.plan.outputs.exitcode == '1'
+        run: exit 1
+
+  apply:
+    name: apply (${{ github.event_name == 'push' && 'staging' || inputs.environment }})
+    needs: checks
+    # Workload Identity Federation enforces the same rule: the staging apply account
+    # needs ref main, the prod one needs ref main and a workflow_dispatch.
+    if: >-
+      vars.GCP_WIF_PROVIDER != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60 # a first apply creates Cloud SQL, which can take 15-30 min
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: terraform-apply-${{ github.event_name == 'push' && 'staging' || inputs.environment }}
+      cancel-in-progress: false # never stop an apply half-way
+    env:
+      TF_ENV: ${{ github.event_name == 'push' && 'staging' || inputs.environment }}
+      TF_VAR_project_id: ${{ (github.event_name == 'push' || inputs.environment == 'staging') && vars.GCP_PROJECT_STAGING || vars.GCP_PROJECT_PROD }}
+      TF_VAR_iap_oauth2_client_secret: ${{ secrets.IAP_OAUTH2_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ (github.event_name == 'push' || inputs.environment == 'staging') && vars.GCP_SA_TF_APPLY_STAGING || vars.GCP_SA_TF_APPLY_PROD }}
+      - name: terraform init
+        run: infra/scripts/tf.sh "$TF_ENV" init -no-color
+      - name: terraform plan
+        run: |
+          infra/scripts/tf.sh "$TF_ENV" plan -no-color -out=tfplan | tee "$RUNNER_TEMP/plan.txt"
+          { echo "### Applying to \`$TF_ENV\`"; echo; grep -E '^(Plan: |No changes)' "$RUNNER_TEMP/plan.txt" || true; } >> "$GITHUB_STEP_SUMMARY"
+      - name: terraform apply (exactly the plan above)
+        run: infra/scripts/tf.sh "$TF_ENV" apply -no-color tfplan

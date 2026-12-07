@@ -24,7 +24,7 @@ locals {
     admin_api        = { min = 0, max = 3, concurrency = 80, db_pool = 2 }
     worker           = { max = 10, concurrency = 10, db_pool = 1 }
     admin_web        = { max = 3 }
-    statement_parser = { max = 5, concurrency = 4 } # PROPOSED; WS5 confirms
+    statement_parser = { max = 5, concurrency = 2 } # PROPOSED by WS5
   }
   job_db_pool = 2
 

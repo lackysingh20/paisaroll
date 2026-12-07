@@ -1,0 +1,95 @@
+# Local stack: Postgres 17, migrate, api, admin-api, admin-web and statement-parser, built from
+# the same Dockerfiles as Cloud Run. Owner: WS4 (infra/README.md).
+#   docker compose -f infra/docker/compose.yml up -d --build --wait
+#   docker compose -f infra/docker/compose.yml ps
+#   docker compose -f infra/docker/compose.yml down        # add -v to drop the database
+# Ports are bound to 127.0.0.1 only. The database password is a local throwaway value.
+name: paisaroll
+
+x-api: &api
+  image: paisaroll/api:local
+  build:
+    context: ../..
+    dockerfile: apps/api/Dockerfile
+  read_only: true
+  environment:
+    APP_ENV: local
+    LOG_LEVEL: debug
+    DB_HOST: postgres
+    DB_PORT: '5432'
+    DB_NAME: paisaroll
+    DB_USER: paisaroll
+    DB_PASSWORD: local-only
+    DB_SSL: disable
+    DB_POOL_MAX: '5'
+    STATEMENT_PARSER_URL: http://statement-parser:8080
+
+services:
+  postgres:
+    image: mirror.gcr.io/library/postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_DB: paisaroll
+      POSTGRES_USER: paisaroll
+      POSTGRES_PASSWORD: local-only
+    ports:
+      - '127.0.0.1:${PG_PORT:-54320}:5432' # not 5432, which a local Postgres often holds
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'paisaroll', '-d', 'paisaroll']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    <<: *api
+    command: ['dist/migrate.js']
+    healthcheck:
+      disable: true
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    command: ['dist/server.js']
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      statement-parser:
+        condition: service_healthy
+
+  admin-api:
+    <<: *api
+    command: ['dist/admin.js']
+    ports:
+      - '127.0.0.1:8081:8080'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  admin-web:
+    image: paisaroll/admin-web:local
+    build:
+      context: ../..
+      dockerfile: apps/admin/Dockerfile
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - '127.0.0.1:8082:8080'
+
+  statement-parser:
+    image: paisaroll/statement-parser:local
+    build:
+      context: ../..
+      dockerfile: apps/statement-parser/Dockerfile
+    read_only: true
+    ports:
+      - '127.0.0.1:8083:8080'
+
+volumes:
+  pgdata:

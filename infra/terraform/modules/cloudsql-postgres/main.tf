@@ -26,7 +26,9 @@ resource "google_sql_database_instance" "this" {
       ipv4_enabled                                  = false
       private_network                               = var.network_id
       enable_private_path_for_google_cloud_services = true
-      ssl_mode                                      = "ENCRYPTED_ONLY"
+      # TLS is required; client certificates are not (accepted exception: ADR 0400, CKV_GCP_6).
+      # nosemgrep: terraform.gcp.security.gcp-sql-database-ssl-insecure-value-postgres-mysql.gcp-sql-database-ssl-insecure-value-postgres-mysql
+      ssl_mode = "ENCRYPTED_ONLY"
     }
 
     backup_configuration {

@@ -1,0 +1,96 @@
+# Weekly security checks (ADR 0401).
+#   dependencies: known vulnerabilities in every lockfile (OSV-Scanner). It also runs on PRs
+#                 that change a lockfile, in place of GitHub's dependency review, which a
+#                 private repo on GitHub Free doesn't have.
+#   drift:        a read-only Terraform plan per env. Any change means someone changed GCP
+#                 outside Terraform, or main has an unapplied change. Skipped until bootstrap
+#                 has run and GCP_WIF_PROVIDER is set.
+# Secret scanning, Trivy and CodeQL belong to ci.yml (WS-4 brief).
+name: security
+
+on:
+  schedule:
+    - cron: '30 3 * * 1' # Mondays 09:00 IST
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '**/pnpm-lock.yaml'
+      - '**/uv.lock'
+      - 'osv-scanner.toml'
+      - '.github/workflows/security.yml'
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  dependencies:
+    name: Known vulnerabilities in lockfiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: OSV-Scanner (fails on any known vulnerability not accepted in osv-scanner.toml)
+        run: |
+          source infra/scripts/images.sh
+          docker run --rm -v "$PWD:/src:ro" "$OSV_SCANNER_IMAGE" \
+            scan source --config=/src/osv-scanner.toml --recursive /src
+
+  drift:
+    name: Drift (${{ matrix.env }})
+    if: github.event_name != 'pull_request' && vars.GCP_WIF_PROVIDER != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [staging, prod]
+    env:
+      TF_ENV: ${{ matrix.env }}
+      TF_VAR_project_id: ${{ matrix.env == 'prod' && vars.GCP_PROJECT_PROD || vars.GCP_PROJECT_STAGING }}
+      TF_VAR_ops_project_id: ${{ vars.GCP_PROJECT_OPS }}
+      TF_VAR_billing_account: ${{ vars.GCP_BILLING_ACCOUNT }}
+      TF_VAR_notification_emails: ${{ vars.ALERT_EMAILS }}
+      TF_VAR_admin_allowed_members: ${{ vars.ADMIN_ALLOWED_MEMBERS }}
+      TF_VAR_iap_oauth2_client_id: ${{ vars.IAP_OAUTH2_CLIENT_ID }}
+      TF_VAR_iap_oauth2_client_secret: ${{ secrets.IAP_OAUTH2_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_TF_PLAN }}
+      - name: terraform init
+        run: infra/scripts/tf.sh "$TF_ENV" init -no-color
+      - name: terraform plan (read-only account, so no state lock)
+        run: |
+          set +e
+          infra/scripts/tf.sh "$TF_ENV" plan -lock=false -no-color -detailed-exitcode > "$RUNNER_TEMP/plan.txt" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.txt"
+          case "$code" in
+            0) echo "### \`$TF_ENV\`: no drift" >> "$GITHUB_STEP_SUMMARY" ;;
+            2)
+              summary="$(grep -E '^Plan: ' "$RUNNER_TEMP/plan.txt" | tail -n1)"
+              echo "### \`$TF_ENV\`: drift. $summary" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=Drift in $TF_ENV::GCP differs from Terraform on main. $summary"
+              exit 1
+              ;;
+            *) echo "::error title=Plan failed in $TF_ENV::exit $code"; exit 1 ;;
+          esac

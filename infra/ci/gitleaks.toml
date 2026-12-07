@@ -1,0 +1,12 @@
+# gitleaks config for ci.yml (ADR 0403): Gitleaks' default rules plus narrow, reasoned allowlists.
+# Each allowlist must name its rule, its paths and the exact value, so nothing else is hidden.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Terraform env maps from env-var name to Secret Manager secret ID; 'db-password' is the ID, never the value"
+condition = "AND"
+targetRules = ["hashicorp-tf-password"]
+paths = ['''(^|/)infra/terraform/envs/(staging|prod)/main\.tf$''']  # relative in git mode, absolute in dir mode
+regexTarget = "secret"
+regexes = ['''^"db-password"$''']  # the captured value includes the quotes
