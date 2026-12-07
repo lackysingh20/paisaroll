@@ -1,0 +1,44 @@
+import { DAY_MS, MINUTE_MS } from './clock';
+
+/**
+ * Sign-in and session limits. Values from SH-BRD §4.2 / §4.4 are settled. Values marked PROPOSED
+ * are not in any business document: they await sign-off (docs/plans/status/WS-2.md, open
+ * questions) and can change here without touching logic.
+ */
+export const OTP_POLICY = {
+  /** SH-BRD §4.2: valid 5 minutes. */
+  validityMs: 5 * MINUTE_MS,
+  /** SH-BRD §4.2: resend link after a 30-second countdown; enforced on the server too. */
+  resendAfterMs: 30 * 1000,
+  /** SH-BRD §4.2: at most 3 sends per 10 minutes per number (sliding window). */
+  sendsPerWindow: 3,
+  sendWindowMs: 10 * MINUTE_MS,
+  /** SH-BRD §4.2: at most 5 sends a day per number. PROPOSED: "a day" is the IST calendar day. */
+  sendsPerIstDay: 5,
+  /** SH-BRD §4.2: 3 wrong codes lock the number for 15 minutes. */
+  wrongCodesToLock: 3,
+  lockMs: 15 * MINUTE_MS,
+  /**
+   * PROPOSED: wrong codes count towards the lock if made in the last 15 minutes and after the
+   * number's last correct code. A fresh code doesn't reset the count.
+   */
+  wrongCodeWindowMs: 15 * MINUTE_MS,
+  /** Owner, 2026-12-06: WhatsApp is offered from the 3rd send in the window (after 2 sends). */
+  whatsappAfterSends: 2,
+} as const;
+
+/** PROPOSED: per-device and per-IP limits on the auth routes (Cloud Armor adds coarse per-IP limits). */
+export const AUTH_LIMITS = {
+  otpSendPerDevice: { limit: 10, window: 'ist-day' },
+  otpSendPerIp: { limit: 60, windowMs: 60 * MINUTE_MS },
+  verifyPerDevice: { limit: 10, windowMs: 10 * MINUTE_MS },
+  verifyPerIp: { limit: 100, windowMs: 10 * MINUTE_MS },
+  refreshPerDevice: { limit: 20, windowMs: 10 * MINUTE_MS },
+  // Generous: carrier NAT puts many users behind one IP, and every active app refreshes.
+  refreshPerIp: { limit: 600, windowMs: 10 * MINUTE_MS },
+} as const;
+
+export const SESSION_POLICY = {
+  /** SH-BRD §4.4: refresh token 30 days. Each rotation issues a fresh 30 days (sliding). */
+  refreshTtlMs: 30 * DAY_MS,
+} as const;

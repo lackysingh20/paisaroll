@@ -1,0 +1,83 @@
+import { schema } from '@paisaroll/db';
+import { desc, eq } from 'drizzle-orm';
+import type { DbOrTx } from '../../core/db';
+import { errors } from '../../core/errors';
+import type { ConsentTypeName } from '../config/config-service';
+
+const { consents } = schema;
+
+/** SH-BRD §4.2: both ticks are required to create an account. */
+export const REQUIRED_AT_SIGNUP: readonly ConsentTypeName[] = ['terms_privacy', 'account_updates'];
+
+export interface ConsentGrantInput {
+  type: ConsentTypeName;
+  documentVersion: string;
+}
+
+/** Context stored on every ledger row (SH-BRD §4.2): device (install id), app version, IP. */
+export interface ConsentContext {
+  installId: string | null;
+  appVersion: string | null;
+  ip: string | null;
+  at: Date;
+}
+
+/** Grants must name the live document version; an old one means the user saw an old notice. */
+export function checkGrantVersions(
+  grants: readonly ConsentGrantInput[],
+  current: Partial<Record<ConsentTypeName, string>>,
+  status: 400 | 409,
+) {
+  for (const g of grants) {
+    const live = current[g.type];
+    if (!live) throw errors.configUnavailable();
+    if (g.documentVersion !== live) throw errors.consentVersionOutdated(status);
+  }
+}
+
+/** Appends ledger rows. The ledger is never updated or deleted by the app. */
+export async function recordConsents(
+  db: DbOrTx,
+  userId: string,
+  rows: readonly {
+    type: ConsentTypeName;
+    status: 'granted' | 'withdrawn';
+    documentVersion: string;
+  }[],
+  ctx: ConsentContext,
+) {
+  if (rows.length === 0) return [];
+  return db
+    .insert(consents)
+    .values(
+      rows.map((r) => ({
+        userId,
+        type: r.type,
+        status: r.status,
+        documentVersion: r.documentVersion,
+        installId: ctx.installId,
+        appVersion: ctx.appVersion,
+        ip: ctx.ip,
+        createdAt: ctx.at,
+      })),
+    )
+    .returning();
+}
+
+/** The latest ledger row per type: the current state of each consent the user has answered. */
+export async function currentConsents(db: DbOrTx, userId: string) {
+  return db
+    .selectDistinctOn([consents.type])
+    .from(consents)
+    .where(eq(consents.userId, userId))
+    .orderBy(consents.type, desc(consents.createdAt));
+}
+
+export function toConsentDto(row: typeof consents.$inferSelect) {
+  return {
+    type: row.type,
+    status: row.status,
+    documentVersion: row.documentVersion,
+    updatedAt: row.createdAt.toISOString(),
+  };
+}

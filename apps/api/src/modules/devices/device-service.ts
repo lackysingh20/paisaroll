@@ -1,0 +1,110 @@
+import { schema } from '@paisaroll/db';
+import { and, eq, isNull, ne } from 'drizzle-orm';
+import type { DbOrTx } from '../../core/db';
+import type { AttestationResult } from './attestation';
+
+const { devices, sessions } = schema;
+
+export interface DeviceInput {
+  deviceId: string;
+  platform: 'android' | 'ios';
+  appVersion: string;
+  osVersion?: string | undefined;
+  model?: string | undefined;
+}
+
+/**
+ * Signing in makes this install the user's one active device (SH-BRD §4.4): every other device
+ * goes inactive, and every live session of the user is revoked, including older ones on this
+ * install. Returns the device row id.
+ */
+export async function activateDevice(
+  tx: DbOrTx,
+  userId: string,
+  device: DeviceInput,
+  at: Date,
+): Promise<string> {
+  const others = await tx
+    .update(devices)
+    .set({ active: false })
+    .where(
+      and(
+        eq(devices.userId, userId),
+        eq(devices.active, true),
+        ne(devices.installId, device.deviceId),
+      ),
+    )
+    .returning({ id: devices.id });
+
+  for (const other of others) {
+    await revokeSessions(tx, { userId, deviceRowId: other.id }, 'signed_in_elsewhere', at);
+  }
+  await revokeSessions(tx, { userId }, 'signed_in_again', at);
+
+  const fields = {
+    platform: device.platform,
+    model: device.model ?? null,
+    osVersion: device.osVersion ?? null,
+    appVersion: device.appVersion,
+    active: true,
+    lastSeenAt: at,
+  };
+  const [row] = await tx
+    .insert(devices)
+    .values({ userId, installId: device.deviceId, firstSeenAt: at, ...fields })
+    .onConflictDoUpdate({ target: [devices.userId, devices.installId], set: fields })
+    .returning({ id: devices.id });
+  if (!row) throw new Error('device upsert returned nothing');
+  return row.id;
+}
+
+/** Revokes live sessions of a user, optionally only one device's or all but one family. */
+export async function revokeSessions(
+  tx: DbOrTx,
+  scope: { userId: string; deviceRowId?: string; exceptFamilyId?: string },
+  reason: string,
+  at: Date,
+) {
+  const conditions = [eq(sessions.userId, scope.userId), isNull(sessions.revokedAt)];
+  if (scope.deviceRowId) conditions.push(eq(sessions.deviceId, scope.deviceRowId));
+  if (scope.exceptFamilyId) conditions.push(ne(sessions.familyId, scope.exceptFamilyId));
+  await tx
+    .update(sessions)
+    .set({ revokedAt: at, revokedReason: reason })
+    .where(and(...conditions));
+}
+
+export async function recordAttestation(
+  db: DbOrTx,
+  deviceRowId: string,
+  result: AttestationResult,
+  at: Date,
+) {
+  await db
+    .update(devices)
+    .set({ attestation: result, attestedAt: result === 'unverified' ? null : at })
+    .where(eq(devices.id, deviceRowId));
+}
+
+export async function listDevices(db: DbOrTx, userId: string) {
+  const rows = await db.select().from(devices).where(eq(devices.userId, userId));
+  return rows
+    .sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime())
+    .map((d) => ({
+      deviceId: d.installId,
+      platform: d.platform,
+      model: d.model,
+      appVersion: d.appVersion,
+      lastSeenAt: d.lastSeenAt.toISOString(),
+      active: d.active,
+    }));
+}
+
+export async function setPushToken(db: DbOrTx, deviceRowId: string, token: string | null) {
+  await db.update(devices).set({ expoPushToken: token }).where(eq(devices.id, deviceRowId));
+}
+
+export async function getDevice(db: DbOrTx, deviceRowId: string) {
+  const [row] = await db.select().from(devices).where(eq(devices.id, deviceRowId)).limit(1);
+  return row ?? null;
+}

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
 /**
- * Environment contract shared with infra/terraform (WS4). Secrets arrive as env vars from
- * Secret Manager. Each entry file reads only what it needs.
+ * Environment contract shared with infra/terraform (WS4: `db_env`, `common_env`, `tasks_env`,
+ * `secret_env`). Secrets arrive as env vars from Secret Manager. Each entry file reads only what
+ * it needs, once at start, and fails fast with the names (never the values) of what is wrong.
  */
 const Port = z.coerce.number().int().min(1).max(65535).default(8080);
 
@@ -21,7 +22,7 @@ const DbEnv = z.object({
 });
 
 export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
-  const e = DbEnv.parse(env);
+  const e = parseEnv(DbEnv, env);
   return {
     host: e.DB_HOST,
     port: e.DB_PORT,
@@ -33,3 +34,111 @@ export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
     ssl: e.DB_SSL === 'require' ? { rejectUnauthorized: false } : false,
   };
 }
+
+export const AppEnv = z.enum(['local', 'test', 'staging', 'prod']);
+export type AppEnv = z.infer<typeof AppEnv>;
+
+/** A generated key: WS4 writes 64 random alphanumerics. 32 characters is the floor we accept. */
+const Key = z.string().min(32, 'must be at least 32 characters');
+
+/** Third-party secrets start as the placeholder "UNSET" until the owner adds the real value (D14). */
+const ThirdPartySecret = z
+  .string()
+  .optional()
+  .transform((v) => (v === undefined || v === '' || v === 'UNSET' ? undefined : v));
+
+const Optional = z
+  .string()
+  .optional()
+  .transform((v) => (v === '' ? undefined : v));
+
+const CommonEnv = z.object({
+  APP_ENV: AppEnv,
+  LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
+  GCP_PROJECT_ID: Optional,
+  /** Cloud Run sets K_REVISION; it stands in for the build version in logs. */
+  K_REVISION: Optional,
+});
+
+const ApiEnv = CommonEnv.extend({
+  JWT_SIGNING_KEY: Key,
+  /** The previous signing key during a rotation window (ADR 0200). WS4 maps it when rotating. */
+  JWT_SIGNING_KEY_PREVIOUS: Key.optional(),
+  PHONE_HMAC_KEY: Key,
+  PHONE_ENCRYPTION_KEY: Key,
+  OTP_HMAC_KEY: Key,
+  /** test | live. Default: test in local/test, live in staging/prod. "test" is refused in staging/prod. */
+  EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
+  MSG91_AUTH_KEY: ThirdPartySecret,
+  MSG91_TEMPLATE_ID: Optional,
+  /** Android SMS Retriever hash (11 characters) from the Play app-signing certificate. */
+  SMS_APP_HASH: Optional,
+  WHATSAPP_TOKEN: ThirdPartySecret,
+  WHATSAPP_PHONE_NUMBER_ID: Optional,
+  WHATSAPP_TEMPLATE_NAME: Optional,
+  /** Apple developer team ID, for App Attest's app ID (TEAMID.com.paisaroll.app). */
+  APPLE_TEAM_ID: Optional,
+  SENTRY_DSN: ThirdPartySecret,
+  REVENUECAT_WEBHOOK_SECRET: ThirdPartySecret,
+  TASKS_LOCATION: Optional,
+  TASKS_WORKER_URL: Optional,
+  TASKS_INVOKER_SA: Optional,
+  STATEMENT_PARSER_URL: Optional,
+});
+
+export class EnvError extends Error {
+  override name = 'EnvError';
+}
+
+function parseEnv<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.infer<T> {
+  const result = schema.safeParse(env);
+  if (!result.success) {
+    const problems = result.error.issues
+      .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
+      .join('; ');
+    throw new EnvError(`Invalid environment. ${problems}`);
+  }
+  return result.data;
+}
+
+export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(ApiEnv, env);
+  const providers =
+    e.EXTERNAL_PROVIDERS ?? (e.APP_ENV === 'local' || e.APP_ENV === 'test' ? 'test' : 'live');
+  if (providers === 'test' && (e.APP_ENV === 'staging' || e.APP_ENV === 'prod')) {
+    throw new EnvError(
+      `Invalid environment. EXTERNAL_PROVIDERS: test adapters are refused when APP_ENV is ${e.APP_ENV}`,
+    );
+  }
+  return {
+    appEnv: e.APP_ENV,
+    logLevel: e.LOG_LEVEL,
+    gcpProjectId: e.GCP_PROJECT_ID,
+    version: e.K_REVISION,
+    providers,
+    keys: {
+      jwt: e.JWT_SIGNING_KEY,
+      jwtPrevious: e.JWT_SIGNING_KEY_PREVIOUS,
+      phoneHmac: e.PHONE_HMAC_KEY,
+      phoneEncryption: e.PHONE_ENCRYPTION_KEY,
+      otpHmac: e.OTP_HMAC_KEY,
+    },
+    msg91: { authKey: e.MSG91_AUTH_KEY, templateId: e.MSG91_TEMPLATE_ID, appHash: e.SMS_APP_HASH },
+    whatsapp: {
+      token: e.WHATSAPP_TOKEN,
+      phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID,
+      templateName: e.WHATSAPP_TEMPLATE_NAME,
+    },
+    appleTeamId: e.APPLE_TEAM_ID,
+    sentryDsn: e.SENTRY_DSN,
+    revenuecatWebhookSecret: e.REVENUECAT_WEBHOOK_SECRET,
+    tasks: {
+      location: e.TASKS_LOCATION,
+      workerUrl: e.TASKS_WORKER_URL,
+      invokerServiceAccount: e.TASKS_INVOKER_SA,
+    },
+    statementParserUrl: e.STATEMENT_PARSER_URL,
+  };
+}
+
+export type ApiConfig = ReturnType<typeof readApiConfig>;
