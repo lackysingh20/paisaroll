@@ -44,6 +44,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/metrics/funnel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Count a pre-sign-up step
+     * @description Public and anonymous: a step name and an IST date only, with no user, device or install id. The IP is used for rate limiting only and never stored with the counter. Pending legal sign-off (consents.md §10).
+     */
+    post: operations['countFunnelStep'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/auth/otp/send': {
     parameters: {
       query?: never;
@@ -75,7 +95,7 @@ export interface paths {
     put?: never;
     /**
      * Verify the OTP and sign in
-     * @description Creates the user if the number is new. Signing in on a new device signs out the old one (SH-BRD §4.4).
+     * @description Creates the user if the number is new. Signing in on a new device signs out the old one (SH-BRD §4.4). A new number without the required consents gets 400 consents_required (or age_confirmation_required) and the code stays valid, so the app shows the consent screen and verifies again with the same code (consents.md §12 C3). An existing account waiting for deletion signs in with Me.deletionScheduledFor set.
      */
     post: operations['verifyOtp'];
     delete?: never;
@@ -156,6 +176,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me/moments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One-time moments already seen */
+    get: operations['listMoments'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/moments/{moment}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Record that a one-time moment was shown */
+    put: operations['markMomentSeen'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/consents': {
     parameters: {
       query?: never;
@@ -183,7 +237,7 @@ export interface paths {
     get?: never;
     /**
      * Give or withdraw a consent
-     * @description Withdrawing is as easy as giving (DPDP). Each change is stored as a new ledger row.
+     * @description Withdrawing is as easy as giving (DPDP). Each change is stored as a new ledger row. statement_processing is given only with an upload (POST /statements); terms_privacy withdrawal leads to account deletion.
      */
     put: operations['setConsent'];
     post?: never;
@@ -220,6 +274,24 @@ export interface paths {
     get?: never;
     /** Register the Expo push token for this device */
     put: operations['registerPushToken'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notification-prefs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reminder switches and the daily reminder time */
+    get: operations['getNotificationPrefs'];
+    /** Change reminder switches */
+    put: operations['setNotificationPrefs'];
     post?: never;
     delete?: never;
     options?: never;
@@ -298,6 +370,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/web/privacy/delete/otp': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Web deletion: send a code to the account’s number
+     * @description Public; CORS only from https://paisaroll.com. Same OTP limits and lockouts as sign-in. The answer is the same whether or not the number has an account ("If this number has an account, we sent a code"); a code is sent only if it does.
+     */
+    post: operations['sendWebDeletionOtp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/web/privacy/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Web deletion: confirm with the code
+     * @description Same effect as POST /privacy/delete: switched off and signed out at once, cancellable by signing in within 30 days, erased on day 30 (conflict-log 62). Recorded with source web.
+     */
+    post: operations['requestWebDeletion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/entitlements': {
     parameters: {
       query?: never;
@@ -335,6 +447,762 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/profile/financial': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The latest saved quiz answers
+     * @description Pre-fills P-PlanInputs. 404 quiz_not_taken on the skip path until the quiz is done.
+     */
+    get: operations['getFinancialProfile'];
+    /**
+     * Save quiz answers and re-run the assessment
+     * @description Stores a new profile version and a new assessment. Age under 18 gets 422 under_18 and starts the under-18 path (prd-v1.md §4.10 rule 12). A salary change takes effect in the plan from the next salary day (rule 8).
+     */
+    put: operations['saveFinancialProfile'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/assessment': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The latest assessment
+     * @description 404 quiz_not_taken on the skip path (D2); the app shows the no-quiz bridge.
+     */
+    get: operations['getAssessment'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/plan/current': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * This cycle's plan and Monthly Roll
+     * @description 404 quiz_not_taken on the skip path; 404 tracker_not_set_up before tracker setup.
+     */
+    get: operations['getCurrentPlan'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/plan/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Plans of earlier cycles, newest first */
+    get: operations['listPlanHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/tracker/profile': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Tracker settings
+     * @description 404 tracker_not_set_up until setup is done.
+     */
+    get: operations['getTrackerProfile'];
+    /**
+     * Set up the tracker, or change salary or salary day
+     * @description The first save is setup and earns the one-time setup coins (SH §13.3).
+     */
+    put: operations['saveTrackerProfile'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/tracker/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Left until salary, ₹ a day and this cycle so far */
+    get: operations['getTrackerSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/tracker/balance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Update the bank balance
+     * @description Resets the balance base and clears the outdated state (SH §10.6–10.7). Needs internet.
+     */
+    put: operations['updateBalance'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/cycles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every cycle since tracking started, newest first */
+    get: operations['listCycles'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/categories/map': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which bucket each category counts in */
+    get: operations['getCategoryMap'];
+    /** Move categories between buckets */
+    put: operations['setCategoryMap'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Pull changes after a cursor
+     * @description Changes in commit order, including server-made entries and tombstones (offline-sync.md §7). 410 cursor_expired for a cursor older than the tombstone window or from another sync epoch: resync.
+     */
+    get: operations['pullEntries'];
+    put?: never;
+    /**
+     * Push a batch of offline changes
+     * @description 200 whenever the batch was processed, even if some events were rejected (offline-sync.md §6). 403 device_mismatch when the device is not the session device; 413 batch_too_large; 429 and 503 carry Retry-After.
+     */
+    post: operations['pushEntries'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/cycles/{start}/entries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Entries of an older cycle, newest first
+     * @description For cycles the phone no longer keeps (offline-sync.md §3 retention). Online only.
+     */
+    get: operations['listCycleEntries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/parser/corrections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Share anonymised category corrections
+     * @description Only with the parser_improvement consent (403 consent_required otherwise). Stored without any user link.
+     */
+    post: operations['submitParserCorrections'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/goals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Active and achieved goals */
+    get: operations['listGoals'];
+    put?: never;
+    /**
+     * Start a goal
+     * @description Emergency fund plus up to 5 custom goals (SH §11.3): 409 goal_limit_reached or emergency_goal_exists. The emergency fund needs a quiz (404 quiz_not_taken). The first goal earns one-time coins.
+     */
+    post: operations['createGoal'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/goals/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a goal
+     * @description Saved money returns to the spending balance. Unspent reward coins from the last 30 days are reversed.
+     */
+    delete: operations['deleteGoal'];
+    options?: never;
+    head?: never;
+    /** Edit a goal */
+    patch: operations['updateGoal'];
+    trace?: never;
+  };
+  '/goals/{id}/deposits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Deposits and withdrawals, newest first */
+    get: operations['listGoalDeposits'];
+    put?: never;
+    /**
+     * Add money to a goal or take it out
+     * @description Moves money between spending money and the goal (prd-v1.md §6.18 rule 2). A withdrawal above the saved amount gets 422 withdrawal_exceeds_saved. An emergency-fund change re-runs the assessment.
+     */
+    post: operations['createGoalDeposit'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/bills': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Bills and EMIs, unpaid first by due date */
+    get: operations['listBills'];
+    put?: never;
+    /** Add a bill or EMI */
+    post: operations['createBill'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/bills/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a bill */
+    delete: operations['deleteBill'];
+    options?: never;
+    head?: never;
+    /** Edit a bill */
+    patch: operations['updateBill'];
+    trace?: never;
+  };
+  '/bills/{id}/paid': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark this cycle’s bill paid
+     * @description The new entry also reaches the phone through GET /entries. 409 bill_already_settled.
+     */
+    post: operations['markBillPaid'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/bills/{id}/skip': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Skip this month */
+    post: operations['skipBill'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/statements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Statements I shared */
+    get: operations['listStatements'];
+    put?: never;
+    /**
+     * Upload a bank statement PDF and see the pattern
+     * @description At most 5 uploads a day. Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick.
+     */
+    post: operations['uploadStatement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/statements/{id}/apply': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Use what the statement found
+     * @description Once per statement: 409 statement_already_applied. New entries reach the phone through GET /entries.
+     */
+    post: operations['applyStatement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/statements/{id}/data': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete the bills and spends a statement created
+     * @description The audit row (bank, months, count) stays until account deletion (consents.md §7).
+     */
+    delete: operations['deleteStatementData'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/insights/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Plan vs actual and the Insights view for a cycle */
+    get: operations['getInsightsSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/insights/today': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Today's micro-insight for Home
+     * @description One a day, never the same as yesterday, with per-insight cooldowns (prd-v1.md §8.11).
+     */
+    get: operations['getTodayInsight'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/insights/daymap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Day by day for a cycle */
+    get: operations['getDayMap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/insights/money-type': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Money type now and for the last 6 cycles */
+    get: operations['getMoneyType'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/insights/report-card': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Report card for a cycle */
+    get: operations['getReportCard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/insights/monthly-read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The monthly read for a closed cycle, or "your month so far" */
+    get: operations['getMonthlyRead'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/insights/monthly-reads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Past monthly reads, newest first */
+    get: operations['listMonthlyReads'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/streak': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The streak and freezes held */
+    get: operations['getStreak'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/streak/freezes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Buy a streak freeze with coins
+     * @description Costs coins only, never money; hold at most 2; applied automatically on a missed day (D6). 409 max_freezes_held or insufficient_coins.
+     */
+    post: operations['buyStreakFreeze'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/coins': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Coin balance, next expiry and ways to earn */
+    get: operations['getCoins'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/coins/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The coin ledger, newest first */
+    get: operations['listCoinHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All badges, earned or not */
+    get: operations['listBadges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/themes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Wrap themes, owned and for coins */
+    get: operations['listThemes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/themes/{theme}/purchase': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Buy a Wrap theme with coins
+     * @description Bought once, kept forever (SH §13.5). 409 theme_owned or insufficient_coins.
+     */
+    post: operations['buyTheme'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/themes/selected': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Choose the theme for monthly reads and share cards */
+    put: operations['selectTheme'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/referrals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My invite code and how my invites are doing */
+    get: operations['getReferrals'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkins/current': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** This week's check-in, if one is available */
+    get: operations['getCurrentCheckin'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkins/{id}/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Finish the check-in
+     * @description Coins once a week (Proposed). 409 checkin_already_completed.
+     */
+    post: operations['completeCheckin'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -365,16 +1233,92 @@ export interface components {
     };
     ErrorResponse: {
       error: {
-        /**
-         * @description Stable machine-readable code.
-         * @example otp_invalid
-         */
-        code: string;
+        /** @description One of ErrorCode. Clients treat a code they do not know as a general failure: older app builds meet newer codes. */
+        code: components['schemas']['ErrorCode'] | string;
         /** @description Plain, kind, user-facing text. */
         message: string;
         requestId?: string;
+        /** @description With 423 and 429 (and some 503s): seconds until a retry can work. Same as the Retry-After header. */
+        retryAfterSeconds?: number;
+        /** @description With otp_invalid: wrong codes left before the number is locked. */
+        attemptsLeft?: number;
       };
     };
+    /**
+     * @description Stable machine-readable error code.
+     * @enum {string}
+     */
+    ErrorCode:
+      | 'invalid_request'
+      | 'not_found'
+      | 'rate_limited'
+      | 'internal_error'
+      | 'config_unavailable'
+      | 'idempotency_key_reused'
+      | 'unauthorized'
+      | 'token_expired'
+      | 'session_revoked'
+      | 'refresh_invalid'
+      | 'refresh_reused'
+      | 'device_mismatch'
+      | 'otp_invalid'
+      | 'otp_expired'
+      | 'otp_locked'
+      | 'otp_rate_limited'
+      | 'otp_resend_too_soon'
+      | 'otp_send_failed'
+      | 'whatsapp_not_available'
+      | 'phone_mismatch'
+      | 'same_phone'
+      | 'phone_in_use'
+      | 'consents_required'
+      | 'consent_required'
+      | 'consent_version_outdated'
+      | 'consent_not_changeable'
+      | 'age_confirmation_required'
+      | 'under_18'
+      | 'quiz_not_taken'
+      | 'tracker_not_set_up'
+      | 'cycle_closed'
+      | 'cursor_expired'
+      | 'batch_too_large'
+      | 'goal_limit_reached'
+      | 'emergency_goal_exists'
+      | 'goal_not_active'
+      | 'withdrawal_exceeds_saved'
+      | 'bill_already_settled'
+      | 'statement_not_pdf'
+      | 'statement_unreadable'
+      | 'statement_password_required'
+      | 'statement_password_incorrect'
+      | 'statement_too_large'
+      | 'statement_too_short'
+      | 'statement_no_transactions'
+      | 'statement_unsupported_layout'
+      | 'statement_already_applied'
+      | 'insufficient_coins'
+      | 'max_freezes_held'
+      | 'theme_owned'
+      | 'theme_not_owned'
+      | 'checkin_already_completed';
+    /**
+     * @description The events marked ⓐ in events.md §4.
+     * @enum {string}
+     */
+    FunnelStep:
+      | 'intro_viewed'
+      | 'intro_completed'
+      | 'quiz_started'
+      | 'quiz_step_completed_1'
+      | 'quiz_step_completed_2'
+      | 'quiz_step_completed_3'
+      | 'quiz_step_completed_4'
+      | 'quiz_step_completed_5'
+      | 'quiz_skipped'
+      | 'quiz_completed'
+      | 'quiz_blocked_under_18'
+      | 'reveal_viewed'
+      | 'reveal_cta_tapped_save_plan';
     SendOtpResponse: {
       /**
        * Format: uuid
@@ -432,7 +1376,7 @@ export interface components {
       id: string;
       /** @example +91 ••••• ••210 */
       phoneMasked: string;
-      /** @description 2–50 letters and spaces (SH-BRD §4.3). Null until the profile step. */
+      /** @description Null until the profile step. See UpdateMeRequest for the rule. */
       name: string | null;
       /** Format: email */
       email: string | null;
@@ -443,6 +1387,12 @@ export interface components {
        * @example 2026-12-05T18:30:00+05:30
        */
       createdAt: string;
+      /**
+       * Format: date-time
+       * @description Present only while an account deletion is waiting (conflict-log 62). The app then offers "Keep my account" (POST /privacy/delete/cancel).
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      deletionScheduledFor?: string;
       onboarding: {
         quizCompleted: boolean;
         trackerSetUp: boolean;
@@ -461,8 +1411,14 @@ export interface components {
       phone: string;
       code: string;
       device: components['schemas']['DeviceInfo'];
-      /** @description New users must grant terms_privacy and account_updates (SH-BRD §4.2). */
+      /** @description New users must grant terms_privacy and account_updates (SH-BRD §4.2); marketing is optional. Ignored for existing users. */
       consents: components['schemas']['ConsentGrant'][];
+      /**
+       * @description The "I'm 18 or older" tick (consents.md §9). Required for new users; its wording is part of the terms_privacy notice.
+       * @enum {boolean}
+       */
+      ageConfirmed?: true;
+      /** @description Typed or from the Play Install Referrer; case-insensitive. An unknown code is ignored, never an error (the invite code never blocks sign-up). Ignored for existing users. */
       referralCode?: string;
     };
     DeviceInfo: {
@@ -486,20 +1442,33 @@ export interface components {
     Platform: 'android' | 'ios';
     ConsentGrant: {
       type: components['schemas']['ConsentType'];
-      /** @example 2026-12-01 */
+      /**
+       * @description Version of the notice the user saw, as published in GET /config values["consent.<type>.version"]: MAJOR.MINOR (consents.md §5).
+       * @example 1.0
+       */
       documentVersion: string;
+      locale?: components['schemas']['Locale'];
     };
     /**
-     * @description terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing is an optional opt-in. statement_processing is given per upload (SH-BRD §11.5). credit_bureau and lender_sharing are Phase 2 hooks (C6).
+     * @description terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing, reminders, analytics and parser_improvement are optional and asked in context (consents.md §2). statement_processing is given per upload (SH-BRD §11.5) through POST /statements. credit_bureau and lender_sharing are Phase 2 hooks (C6).
      * @enum {string}
      */
     ConsentType:
       | 'terms_privacy'
       | 'account_updates'
       | 'marketing'
+      | 'reminders'
+      | 'analytics'
+      | 'parser_improvement'
       | 'statement_processing'
       | 'credit_bureau'
       | 'lender_sharing';
+    /**
+     * @description Language the notice was shown in.
+     * @default en
+     * @enum {string}
+     */
+    Locale: 'en' | 'hi';
     RefreshRequest: {
       refreshToken: string;
       /**
@@ -512,6 +1481,7 @@ export interface components {
       refreshToken?: string;
     };
     UpdateMeRequest: {
+      /** @description 2–50 characters: letters (English, accented Latin or Devanagari), spaces, apostrophes, full stops and hyphens, starting with a letter, so D'Souza and R.K. Sharma work. Widens SH-BRD §4.3's letters-and-spaces rule (conflict-log 69, Proposed). */
       name?: string;
       /** Format: email */
       email?: string | null;
@@ -533,6 +1503,19 @@ export interface components {
       otpRequestId: string;
       code: string;
     };
+    /**
+     * @description Shown once per account, so a new phone does not repeat them (Proposed).
+     * @enum {string}
+     */
+    Moment:
+      | 'analytics_card'
+      | 'reminders_prompt'
+      | 'reminders_prompt_retry'
+      | 'parser_prompt'
+      | 'money_type_reveal'
+      | 'first_checkin'
+      | 'freeze_intro'
+      | 'invite_prompt';
     Consent: {
       type: components['schemas']['ConsentType'];
       /** @enum {string} */
@@ -548,7 +1531,12 @@ export interface components {
     SetConsentRequest: {
       /** @enum {string} */
       status: 'granted' | 'withdrawn';
+      /**
+       * @description Version of the notice the user saw, as published in GET /config values["consent.<type>.version"]: MAJOR.MINOR (consents.md §5).
+       * @example 1.0
+       */
       documentVersion: string;
+      locale?: components['schemas']['Locale'];
     };
     Device: {
       /**
@@ -570,6 +1558,20 @@ export interface components {
     };
     RegisterPushTokenRequest: {
       expoPushToken: string;
+    };
+    /** @description Switches under the master switch, which is the reminders consent (PUT /consents/reminders). Login, security and privacy messages are always on. */
+    NotificationPrefs: {
+      daily: boolean;
+      /**
+       * @description 08:00–21:45 IST in 15-minute steps; default 21:00 (Proposed).
+       * @example 21:00
+       */
+      dailyTime: string;
+      bills: boolean;
+      salaryDay: boolean;
+      checkin: boolean;
+      goalsLevels: boolean;
+      coinsInvites: boolean;
     };
     ExportRequest: {
       /**
@@ -639,6 +1641,1860 @@ export interface components {
         expiresAt: string | null;
       };
     };
+    FinancialProfile: {
+      /** @description Increases with every save. */
+      version: number;
+      answers: components['schemas']['FinancialAnswers'];
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      updatedAt: string;
+    };
+    /** @description The five quiz steps (PR-BRD §01; engine-spec.md §2.1). One source of truth per answer. */
+    FinancialAnswers: {
+      age: components['schemas']['AnswerAge'];
+      city: components['schemas']['AnswerCity'];
+      salary: components['schemas']['AnswerPaise'];
+      extraIncome: components['schemas']['AnswerPaise'] & unknown;
+      expenses: {
+        homeBills: components['schemas']['AnswerPaise'] & unknown;
+        dailyNeeds: components['schemas']['AnswerPaise'] & unknown;
+        family: components['schemas']['AnswerPaise'] & unknown;
+        emis: components['schemas']['AnswerPaise'] & unknown;
+        lifestyle: components['schemas']['AnswerPaise'] & unknown;
+      };
+      insurance: {
+        selfHealth: components['schemas']['AnswerBoolean'];
+        familyHealth: components['schemas']['AnswerBoolean'];
+        term: components['schemas']['AnswerBoolean'];
+        premium: components['schemas']['AnswerPaise'] & unknown;
+      };
+      emergencyFund: components['schemas']['AnswerPaise'] & unknown;
+      monthlyInvestments: components['schemas']['AnswerPaise'] & unknown;
+    };
+    /** @description Age in whole years. "unknown" is "Not sure" and is never read as zero (product rule 2). */
+    AnswerAge:
+      | {
+          /** @enum {string} */
+          status: 'known';
+          value: number;
+        }
+      | {
+          /** @enum {string} */
+          status: 'unknown';
+        }
+      | {
+          /** @enum {string} */
+          status: 'not_applicable';
+        };
+    /** @description A city from the quiz list (data/benchmarks city factors) or "Other". "unknown" is "Not sure" and is never read as zero (product rule 2). */
+    AnswerCity:
+      | {
+          /** @enum {string} */
+          status: 'known';
+          value: string;
+        }
+      | {
+          /** @enum {string} */
+          status: 'unknown';
+        }
+      | {
+          /** @enum {string} */
+          status: 'not_applicable';
+        };
+    /** @description Monthly in-hand salary. */
+    AnswerPaise:
+      | {
+          /** @enum {string} */
+          status: 'known';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          value: number;
+        }
+      | {
+          /** @enum {string} */
+          status: 'unknown';
+        }
+      | {
+          /** @enum {string} */
+          status: 'not_applicable';
+        };
+    /** @description Yes or no. "not_applicable" removes the component (engine-spec.md §2.1). "unknown" is "Not sure" and is never read as zero (product rule 2). */
+    AnswerBoolean:
+      | {
+          /** @enum {string} */
+          status: 'known';
+          value: boolean;
+        }
+      | {
+          /** @enum {string} */
+          status: 'unknown';
+        }
+      | {
+          /** @enum {string} */
+          status: 'not_applicable';
+        };
+    Assessment: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      identity: components['schemas']['Identity'];
+      previousIdentity: components['schemas']['Identity'] & (string | null);
+      provisional: boolean;
+      reasons: {
+        cap: components['schemas']['CapKey'];
+        confirm: boolean;
+      }[];
+      plan: components['schemas']['PlanLines'];
+      next: components['schemas']['NextMilestone'];
+      steps: components['schemas']['Step'][];
+      bridge: components['schemas']['Bridge'];
+      flags: components['schemas']['AssessmentFlag'][];
+      trigger: components['schemas']['AssessmentTrigger'];
+      engineVersion: string;
+      benchmarkVersion: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      assessedAt: string;
+    };
+    /**
+     * @description Display names live in config (D11). The order is the ladder; no number is attached.
+     * @enum {string}
+     */
+    Identity: 'rookie' | 'grinder' | 'strategist' | 'money_master' | 'high_roller';
+    /**
+     * @description Why the identity is held where it is (PR-ID §3).
+     * @enum {string}
+     */
+    CapKey:
+      | 'no_income'
+      | 'basic_living'
+      | 'overspend'
+      | 'self_health'
+      | 'ef1'
+      | 'term'
+      | 'ef3'
+      | 'ef6'
+      | 'family_health'
+      | 'unconfirmed';
+    /** @description The monthly plan lines (PR-BRD §03). */
+    PlanLines: {
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      essentialsPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      emergencyPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      lifestylePaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      rollPaise: number;
+      /**
+       * @description Planned capacity; never counted as done.
+       * @example 2350000
+       */
+      investmentPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      deficitPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      emergencyTargetPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      rollCapPaise: number;
+      emergencyComplete: boolean;
+      /**
+       * @description Shown separately; not in V1 targets.
+       * @example 2350000
+       */
+      extraIncomePaise: number;
+    };
+    /** @description The next identity and how to reach it (engine-spec.md §8.6). */
+    NextMilestone: {
+      next: components['schemas']['Identity'] & (string | null);
+      /** @enum {string} */
+      kind: 'clear_caps' | 'improve' | 'stay';
+      actions: {
+        cap: components['schemas']['CapKey'];
+        confirm: boolean;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        amountPaise: number | null;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        monthlyPaise: number | null;
+        etaMonths: number | null;
+      }[];
+      step: components['schemas']['StepKey'];
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      keepInvestingPaise: number | null;
+    };
+    /** @enum {string|null} */
+    StepKey:
+      | 'deficit'
+      | 'essentials'
+      | 'health'
+      | 'term'
+      | 'emergency'
+      | 'investments'
+      | 'lifestyle'
+      | 'roll'
+      | 'grow'
+      | null;
+    /** @description A next step (PR-BRD §07). At most 3, the first highlighted. */
+    Step: {
+      key: components['schemas']['StepKey'];
+      /** @description A "confirm your …" step because an answer was "Not sure". */
+      confirm: boolean;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      amountPaise: number | null;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      fixedCostsGapPaise?: number;
+      /** @enum {string} */
+      missing?: 'self' | 'family' | 'both';
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      targetPaise?: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      monthlyPaise?: number;
+      /** @description Months of salary the emergency fund covers, × 10. */
+      monthsCoveredTenths?: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      capacityPaise?: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      currentPaise?: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      budgetPaise?: number;
+      emergencyComplete?: boolean;
+    };
+    /** @description A stage key only. The scene renderer maps it to art; the API never sends counts. */
+    Bridge: {
+      /** @enum {string} */
+      stage: 'no_quiz' | 'rookie' | 'grinder' | 'strategist' | 'money_master' | 'high_roller';
+      obstacle: components['schemas']['Obstacle'];
+    };
+    /**
+     * @description Null when The High Roller crosses.
+     * @enum {string|null}
+     */
+    Obstacle:
+      | 'deficit'
+      | 'essentials'
+      | 'debt'
+      | 'health'
+      | 'term'
+      | 'emergency'
+      | 'investing'
+      | 'lifestyle'
+      | 'unplanned'
+      | null;
+    /** @enum {string} */
+    AssessmentFlag:
+      | 'age_unsupported'
+      | 'city_unsupported'
+      | 'salary_unknown'
+      | 'insufficient_income'
+      | 'expense_benchmark_unavailable'
+      | 'reference_extrapolated'
+      | 'expenses_incomplete'
+      | 'premium_unknown'
+      | 'emergency_unknown'
+      | 'investments_unknown'
+      | 'extra_income_not_in_targets'
+      | 'check_dependents';
+    /**
+     * @description Recalculation triggers (PR-BRD §04; prd-v1.md §4.10 rule 7).
+     * @enum {string}
+     */
+    AssessmentTrigger:
+      | 'quiz_completed'
+      | 'plan_inputs_saved'
+      | 'salary_changed'
+      | 'emergency_goal_changed'
+      | 'statement_salary_applied'
+      | 'cycle_close';
+    SaveFinancialProfileRequest: {
+      answers: components['schemas']['FinancialAnswers'];
+      /** @enum {string} */
+      source: 'quiz' | 'plan_inputs';
+      /** @description The profile version these answers were edited from; null for the first save. A stale version gets 409. */
+      baseVersion: number | null;
+    };
+    /** @description Planned amounts for one cycle. Actuals are separate (product rule 4): see /insights/summary. */
+    MonthlyPlan: {
+      cycle: components['schemas']['CycleSpan'];
+      /** @enum {string} */
+      status: 'open' | 'closed';
+      provisional: boolean;
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      assessmentId: string;
+      planned: components['schemas']['PlanLines'];
+      roll: {
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        openingPaise: number;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        contributionPaise: number;
+        /**
+         * @description Lifestyle spend above the plan, drawn from the Roll (D5).
+         * @example 2350000
+         */
+        spentPaise: number;
+        /**
+         * @description Set when the cycle closes.
+         * @example 2350000
+         */
+        closingPaise: number | null;
+        /**
+         * @description Spend beyond the Roll. The Roll never goes negative.
+         * @example 2350000
+         */
+        excessPaise: number;
+      };
+      emergency: {
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        openingPaise: number;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        contributionPaise: number;
+      };
+    };
+    /** @description Salary day to the day before the next salary day. */
+    CycleSpan: {
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      start: string;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      end: string;
+    };
+    TrackerProfile: {
+      /** @description Day of the month; 29–31 in a short month means its last day (SH §10.7). */
+      salaryDay: number;
+      /** @description A changed salary day waiting for the next cycle; the current cycle keeps its end (Proposed). */
+      nextSalaryDay: number | null;
+      balance: {
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        amountPaise: number;
+        /**
+         * Format: date-time
+         * @description ISO 8601 timestamp.
+         * @example 2026-12-05T18:30:00+05:30
+         */
+        updatedAt: string;
+      };
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      trackingSince: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      setUpAt: string;
+    };
+    SaveTrackerProfileRequest: {
+      /** @description Day of the month; 29–31 in a short month means its last day (SH §10.7). */
+      salaryDay: number;
+      /**
+       * @description ₹1,000–₹10,00,000. Required at setup only when the quiz has no known salary (skip path or "Not sure"); never asked twice. When given later it is a salary change: a new profile version and assessment, and the plan changes from the next salary day (prd-v1.md §4.10 rule 8).
+       * @example 2350000
+       */
+      salaryPaise?: number;
+      /**
+       * @description Money in the bank today. Required at setup; refused afterwards (use PUT /tracker/balance).
+       * @example 2350000
+       */
+      balancePaise?: number;
+    };
+    /** @description The money card on Home and Spends (prd-v1.md §6.2, §6.6). */
+    TrackerSummary: {
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      asOf: string;
+      cycle: components['schemas']['Cycle'];
+      /**
+       * @description Spending money now. Can be negative.
+       * @example 2350000
+       */
+      balancePaise: number;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      balanceUpdatedAt: string;
+      /**
+       * @description Why the balance needs updating (SH §10.6–10.7), or null.
+       * @enum {string|null}
+       */
+      outdated: 'salary_not_credited' | 'stale' | null;
+      /**
+       * @description Unpaid bills due before the next salary day.
+       * @example 2350000
+       */
+      billsDuePaise: number;
+      /**
+       * @description Planned set-asides not yet made this cycle (prd-v1.md §6.18 rule 5).
+       * @example 2350000
+       */
+      setAsidePaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      leftUntilSalaryPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      perDayPaise: number;
+      /** @description Today included. */
+      daysToSalary: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      spentPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      incomePaise: number;
+      /**
+       * @description Lifestyle plan + Roll available − lifestyle spent; null without a quiz plan.
+       * @example 2350000
+       */
+      lifestyleLeftPaise: number | null;
+      /**
+       * @description Lifestyle spend beyond the Roll (D5); 0 when none.
+       * @example 2350000
+       */
+      beyondRollPaise: number;
+    };
+    Cycle: {
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      start: string;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      end: string;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      nextSalaryDate: string;
+      /** @enum {string} */
+      status: 'open' | 'closed';
+      /**
+       * @description A closed cycle accepts entries until this date, 7 days after its close (conflict-log 63).
+       * @example 2026-12-05
+       */
+      lateEntriesUntil: string | null;
+    };
+    UpdateBalanceRequest: {
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      amountPaise: number;
+    };
+    CategoryMap: {
+      categories: {
+        category: components['schemas']['Category'];
+        bucket: components['schemas']['Bucket'];
+        isDefault: boolean;
+      }[];
+      /**
+       * @description Changes apply from the current cycle; closed cycles keep their map (categories.md §5).
+       * @example 2026-12-05
+       */
+      effectiveFrom: string;
+    };
+    /**
+     * @description Everyday spend category (D4; eating_out added by conflict-log 61). Default buckets live in data/categories/v1.
+     * @enum {string}
+     */
+    Category:
+      | 'food'
+      | 'eating_out'
+      | 'travel'
+      | 'shopping'
+      | 'bills'
+      | 'rent'
+      | 'family'
+      | 'emis'
+      | 'health'
+      | 'fun'
+      | 'other';
+    /**
+     * @description Plan bucket (plan §2.3; categories.md §3).
+     * @enum {string}
+     */
+    Bucket: 'home_bills' | 'daily_needs' | 'family' | 'loans_emis' | 'lifestyle';
+    SetCategoryMapRequest: {
+      /** @description Every category that differs from the default. Empty resets to the default. */
+      remaps: {
+        category: components['schemas']['Category'];
+        bucket: components['schemas']['Bucket'];
+      }[];
+    };
+    PushEntriesResponse: {
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      serverTime: string;
+      results: components['schemas']['PushResult'][];
+      authoritative: {
+        streak: components['schemas']['Streak'];
+        coins: components['schemas']['CoinBalance'];
+      };
+    };
+    PushResult:
+      | {
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /** @enum {string} */
+          status: 'applied';
+          entity: {
+            /**
+             * Format: uuid
+             * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+             */
+            id: string;
+            version: number;
+            changeSeq: number;
+          };
+        }
+      | {
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /** @enum {string} */
+          status: 'duplicate';
+          entity: {
+            /**
+             * Format: uuid
+             * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+             */
+            id: string;
+            version: number;
+            changeSeq: number;
+          };
+        }
+      | {
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /** @enum {string} */
+          status: 'rejected';
+          code: components['schemas']['SyncRejectCode'];
+        }
+      | {
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /** @enum {string} */
+          status: 'gone';
+        };
+    /** @enum {string} */
+    SyncRejectCode:
+      | 'invalid_entry'
+      | 'entry_date_in_future'
+      | 'cycle_closed'
+      | 'already_marked'
+      | 'day_has_entries'
+      | 'not_today'
+      | 'id_conflict'
+      | 'read_only_entry'
+      | 'tracker_not_set_up';
+    /** @description Strict daily streak with coin-bought freezes (D6). */
+    Streak: {
+      /** @description Consecutive IST days logged. */
+      current: number;
+      best: number;
+      freezesHeld: number;
+      todayLogged: boolean;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      lastLoggedDay: string | null;
+    };
+    CoinBalance: {
+      /**
+       * @description Always computed from the ledger (SH §13.7).
+       * @example 50
+       */
+      balance: number;
+      nextExpiry: {
+        /**
+         * @description A number of coins. Coins have no cash value.
+         * @example 50
+         */
+        coins: number;
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        on: string;
+      } | null;
+      /** @description Up to 4 live ways to earn (prd-v1.md §9.2). */
+      tasks: {
+        reason: components['schemas']['CoinEarnReason'];
+        /**
+         * @description A number of coins. Coins have no cash value.
+         * @example 50
+         */
+        coins: number;
+        /** @enum {string} */
+        state: 'available' | 'in_progress' | 'earned';
+        progress: {
+          done: number;
+          total: number;
+        } | null;
+      }[];
+    };
+    /**
+     * @description Earn rules: prd-v1.md §9.9.
+     * @enum {string}
+     */
+    CoinEarnReason:
+      | 'tracker_setup'
+      | 'first_goal'
+      | 'goal_milestone'
+      | 'goal_achieved'
+      | 'streak_week'
+      | 'no_spend_day'
+      | 'lifestyle_within_plan'
+      | 'balance_fresh'
+      | 'weekly_checkin'
+      | 'referral'
+      | 'support_adjustment';
+    PushEntriesRequest: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      deviceId: string;
+      /**
+       * Format: date-time
+       * @description Device clock at send, for clock correction (offline-sync.md §9).
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      clientTime: string;
+      outboxOldestAgeSec: number;
+      events: components['schemas']['SyncEvent'][];
+    };
+    SyncEvent:
+      | {
+          /**
+           * Format: uuid
+           * @description UUIDv7, one per change; also the idempotency key.
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          entityId: string;
+          /**
+           * Format: date-time
+           * @description Device clock when the user saved it.
+           * @example 2026-12-05T18:30:00+05:30
+           */
+          occurredAt: string;
+          /** @enum {string} */
+          op: 'entry.create';
+          payload: components['schemas']['NewEntry'];
+        }
+      | {
+          /**
+           * Format: uuid
+           * @description UUIDv7, one per change; also the idempotency key.
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          entityId: string;
+          /**
+           * Format: date-time
+           * @description Device clock when the user saved it.
+           * @example 2026-12-05T18:30:00+05:30
+           */
+          occurredAt: string;
+          /** @enum {string} */
+          op: 'entry.update';
+          baseVersion: number;
+          payload: components['schemas']['EntryPatch'];
+        }
+      | {
+          /**
+           * Format: uuid
+           * @description UUIDv7, one per change; also the idempotency key.
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          entityId: string;
+          /**
+           * Format: date-time
+           * @description Device clock when the user saved it.
+           * @example 2026-12-05T18:30:00+05:30
+           */
+          occurredAt: string;
+          /** @enum {string} */
+          op: 'entry.delete';
+          baseVersion: number;
+        }
+      | {
+          /**
+           * Format: uuid
+           * @description UUIDv7, one per change; also the idempotency key.
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          eventId: string;
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          entityId: string;
+          /**
+           * Format: date-time
+           * @description Device clock when the user saved it.
+           * @example 2026-12-05T18:30:00+05:30
+           */
+          occurredAt: string;
+          /** @enum {string} */
+          op: 'day.no_spend';
+          payload: {
+            /**
+             * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+             * @example 2026-12-05
+             */
+            day: string;
+          };
+        };
+    NewEntry:
+      | {
+          /** @enum {string} */
+          type: 'expense';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+          category: components['schemas']['Category'];
+          /** @description At most 40 characters (SH §10.5). */
+          note?: string;
+          /**
+           * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+           * @example 2026-12-05
+           */
+          entryDate: string;
+          /** @enum {string} */
+          source: 'manual' | 'voice' | 'text';
+        }
+      | {
+          /** @enum {string} */
+          type: 'income';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+          incomeKind: components['schemas']['IncomeKind'];
+          category?: components['schemas']['Category'] & unknown;
+          /** @description At most 40 characters (SH §10.5). */
+          note?: string;
+          /**
+           * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+           * @example 2026-12-05
+           */
+          entryDate: string;
+          /** @enum {string} */
+          source: 'manual' | 'voice' | 'text';
+        }
+      | {
+          /** @enum {string} */
+          type: 'investment';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+          /** @description At most 40 characters (SH §10.5). */
+          note?: string;
+          /**
+           * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+           * @example 2026-12-05
+           */
+          entryDate: string;
+          /** @enum {string} */
+          source: 'manual' | 'voice' | 'text';
+        };
+    /**
+     * @description A refund names the category it came back to (categories.md §8.3).
+     * @enum {string}
+     */
+    IncomeKind: 'bonus' | 'freelance' | 'gift' | 'refund' | 'other';
+    /** @description Only the fields that changed. The type never changes. */
+    EntryPatch: {
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      amountPaise?: number;
+      category?: components['schemas']['Category'];
+      incomeKind?: components['schemas']['IncomeKind'];
+      /** @description At most 40 characters (SH §10.5). */
+      note?: string | null;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      entryDate?: string;
+    };
+    Entry: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      version: number;
+      changeSeq: number;
+      /** @enum {boolean} */
+      deleted: false;
+      type: components['schemas']['EntryType'];
+      /**
+       * @description Always positive except a goal_deposit withdrawal.
+       * @example 2350000
+       */
+      amountPaise: number;
+      category: components['schemas']['Category'] & (string | null);
+      incomeKind: components['schemas']['IncomeKind'] & (string | null);
+      note: string | null;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      entryDate: string;
+      source: components['schemas']['EntrySource'];
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      occurredAt: string;
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      goalId: string | null;
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      billId: string | null;
+    };
+    /**
+     * @description The phone creates expense, income and investment (investment is Proposed, categories.md §8.4). The server creates card_bill_payment (bill marked paid), salary (salary credit) and goal_deposit (negative for a withdrawal).
+     * @enum {string}
+     */
+    EntryType:
+      'expense' | 'income' | 'investment' | 'card_bill_payment' | 'salary' | 'goal_deposit';
+    /**
+     * @description The phone can send only manual, voice or text.
+     * @enum {string}
+     */
+    EntrySource: 'manual' | 'voice' | 'text' | 'statement' | 'bill' | 'system';
+    EntryTombstone: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      version: number;
+      changeSeq: number;
+      /** @enum {boolean} */
+      deleted: true;
+    };
+    ParserCorrection: {
+      /** @description The words only, lower-case: no digits, amounts, dates, names, UPI ids or emails. */
+      phrase: string;
+      category: components['schemas']['Category'];
+      engineVersion: string;
+    };
+    Goal: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /** @enum {string} */
+      kind: 'emergency' | 'custom';
+      tile: components['schemas']['GoalTile'];
+      name: string;
+      /**
+       * @description Money in integer paise, above zero.
+       * @example 24000
+       */
+      targetPaise: number;
+      /**
+       * @description Opening amount + deposits − withdrawals.
+       * @example 2350000
+       */
+      savedPaise: number;
+      /**
+       * @description Emergency fund only: the quiz answer it started from; not a deposit (prd-v1.md §7.6 rule 1).
+       * @example 2350000
+       */
+      openingPaise: number;
+      /**
+       * @description Custom goals; the emergency fund uses the plan ETA.
+       * @example 2026-12-05
+       */
+      targetDate: string | null;
+      /** @description Emergency fund: months to the target at the plan rate. */
+      etaMonths: number | null;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      monthlyTargetPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      dailyTargetPaise: number;
+      milestonesReached: (25 | 50 | 75 | 100)[];
+      /** @enum {string} */
+      status: 'active' | 'achieved';
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      achievedAt: string | null;
+    };
+    /**
+     * @description emergency_fund is the system goal; the rest are custom (SH §10.2).
+     * @enum {string}
+     */
+    GoalTile: 'emergency_fund' | 'new_phone' | 'trip' | 'bike' | 'wedding' | 'education' | 'other';
+    CreateGoalRequest:
+      | {
+          /** @enum {string} */
+          kind: 'emergency';
+        }
+      | {
+          /** @enum {string} */
+          kind: 'custom';
+          /** @enum {string} */
+          tile: 'new_phone' | 'trip' | 'bike' | 'wedding' | 'education' | 'other';
+          name: string;
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          targetPaise: number;
+          /**
+           * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+           * @example 2026-12-05
+           */
+          targetDate: string;
+        };
+    /** @description Custom goals only; the emergency fund target steps up by itself. Lowering a target within 30 days of a reward reverses the unspent reward coins (SH §13.4; conflict-log 34). */
+    UpdateGoalRequest: {
+      name?: string;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      targetPaise?: number;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      targetDate?: string;
+    };
+    GoalDeposit: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /**
+       * @description Negative for a withdrawal.
+       * @example 2350000
+       */
+      amountPaise: number;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      depositDate: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      createdAt: string;
+    };
+    CreateDepositRequest: {
+      /** @enum {string} */
+      direction: 'deposit' | 'withdrawal';
+      /**
+       * @description Money in integer paise, above zero.
+       * @example 24000
+       */
+      amountPaise: number;
+      /**
+       * @description Today by default; within the current cycle.
+       * @example 2026-12-05
+       */
+      depositDate: string;
+    };
+    Bill: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      name: string;
+      /**
+       * @description Money in integer paise, above zero.
+       * @example 24000
+       */
+      amountPaise: number;
+      dueDay: number;
+      repeatsMonthly: boolean;
+      category: components['schemas']['Category'];
+      remind: boolean;
+      /** @enum {string} */
+      source: 'manual' | 'statement';
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      nextDueDate: string;
+      /** @description This cycle’s occurrence. Paid and skipped bills reset at the next due date. */
+      current: {
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        dueDate: string;
+        /** @enum {string} */
+        status: 'unpaid' | 'paid' | 'skipped';
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        settledOn: string | null;
+      };
+    };
+    BillInput: {
+      /** @description Appears in reminders. */
+      name: string;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      amountPaise: number;
+      dueDay: number;
+      /** @default true */
+      repeatsMonthly: boolean;
+      category?: components['schemas']['Category'];
+      /** @default true */
+      remind: boolean;
+    };
+    MarkBillPaidRequest: {
+      /**
+       * @description spend: add the amount as a spend. card_bill_payment: the card purchases were already logged one by one, so only a record is kept and the balance does not change (categories.md §8.5, Proposed).
+       * @default spend
+       * @enum {string}
+       */
+      record: 'spend' | 'card_bill_payment';
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      amountPaise?: number;
+      category?: components['schemas']['Category'] & unknown;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      paidOn?: string;
+    };
+    StatementPreview: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      statementId: string;
+      bank: components['schemas']['Bank'];
+      period: {
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        from: string;
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        to: string;
+      };
+      monthsCovered: number;
+      warnings: ('trimmed_to_6_months' | 'balance_mismatch' | 'rows_skipped')[];
+      pattern: {
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        averageMonthlySpendPaise: number;
+        monthlyTotals: {
+          month: string;
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          spentPaise: number;
+          partial: boolean;
+        }[];
+        topCategories: {
+          category: components['schemas']['Category'];
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+          percent: number;
+        }[];
+        /** @description Monthly average per category, rounded up to ₹500: a pattern, not a budget (Q6, Proposed). */
+        usualByCategory: {
+          category: components['schemas']['Category'];
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+        }[];
+      };
+      found: {
+        salary: {
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+          dayOfMonth: number;
+        } | null;
+        bills: {
+          key: string;
+          name: string;
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+          dayOfMonth: number;
+          category: components['schemas']['Category'];
+        }[];
+        closingBalance: {
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number;
+          /**
+           * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+           * @example 2026-12-05
+           */
+          on: string;
+        } | null;
+      };
+      /** @description For the optional "Also add this cycle's spends" row (Proposed). Not stored. */
+      thisCycleDebits: {
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        date: string;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        amountPaise: number;
+        category: components['schemas']['Category'] & (string | null);
+        /** @description Masked by the parser. */
+        description: string;
+        /** @description "Looks like you already added this". */
+        likelyDuplicate: boolean;
+      }[];
+    };
+    /** @enum {string} */
+    Bank: 'HDFC' | 'SBI' | 'ICICI' | 'AXIS' | 'KOTAK' | 'OTHER';
+    StatementUpload: {
+      /**
+       * Format: binary
+       * @description PDF, at most 10 MB.
+       */
+      file: string;
+      /** @description Never stored or logged. */
+      password?: string;
+      /** @description The statement tick, required on every upload. The grant is stored and linked to this statement. */
+      consentDocumentVersion: string;
+      locale?: components['schemas']['Locale'];
+    };
+    /** @description Only the ticked rows. The plan is not changed. */
+    ApplyStatementRequest: {
+      /** @description A different amount from the saved salary is a salary change. */
+      salary?: {
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        amountPaise: number;
+        dayOfMonth: number;
+      };
+      bills: {
+        key: string;
+        name: string;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        amountPaise: number;
+        dayOfMonth: number;
+        category: components['schemas']['Category'];
+      }[];
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      balancePaise?: number;
+      spends: {
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        date: string;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        amountPaise: number;
+        category: components['schemas']['Category'];
+        note?: string;
+      }[];
+    };
+    StatementRecord: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      bank: components['schemas']['Bank'] & (string | null);
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      uploadedAt: string;
+      period: {
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        from: string;
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        to: string;
+      } | null;
+      /** @enum {string} */
+      status: 'parsed' | 'applied' | 'failed' | 'data_deleted';
+    };
+    InsightsSummary: {
+      cycle: components['schemas']['CycleSpan'];
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      spentPaise: number;
+      /** @description Change against the previous cycle in basis points; null in the first cycle. */
+      vsLastCycleBps: number | null;
+      buckets: {
+        bucket: components['schemas']['Bucket'];
+        /**
+         * @description Null without a plan, or when the answer was "Not sure".
+         * @example 2350000
+         */
+        plannedPaise: number | null;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        actualPaise: number;
+        health: components['schemas']['BucketHealth'];
+      }[];
+      saved: {
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        plannedPaise: number | null;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        depositedPaise: number;
+      };
+      /** @description Null on the skip path. */
+      roll: {
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        availablePaise: number;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        usedPaise: number;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        leftPaise: number;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        beyondRollPaise: number;
+      } | null;
+      moneyType: components['schemas']['MoneyTypeCard'];
+      reportCard: components['schemas']['ReportCard'];
+      /** @description Empty until 10 spends this cycle. */
+      tiles: components['schemas']['Insight'][];
+      goalTip: components['schemas']['GoalTip'];
+    };
+    /** @enum {string} */
+    BucketHealth: 'healthy' | 'okay' | 'low' | 'unavailable';
+    MoneyTypeCard:
+      | {
+          /** @enum {string} */
+          status: 'locked';
+          spendsNeeded: number;
+          daysNeeded: number;
+        }
+      | {
+          /** @enum {string} */
+          status: 'ready';
+          type: components['schemas']['MoneyTypeKey'];
+          also: components['schemas']['MoneyTypeKey'] & (string | null);
+          /** @description Facts for the proof line: paise amounts, basis-point shares, counts. */
+          proof: {
+            [key: string]: number;
+          };
+          inARow: number;
+          /** @description Mid-cycle: "so far this month", can change. */
+          soFar: boolean;
+        };
+    /**
+     * @description SH §12.7; display names live in config (renames Proposed).
+     * @enum {string}
+     */
+    MoneyTypeKey:
+      | 'super_saver'
+      | 'on_track_saver'
+      | 'comeback_kid'
+      | 'weekend_spender'
+      | 'payday_splurger'
+      | 'night_owl'
+      | 'early_spender'
+      | 'foodie'
+      | 'shopaholic'
+      | 'traveller'
+      | 'auto_pay_fan'
+      | 'little_by_little'
+      | 'big_ticket'
+      | 'steady_planner'
+      | 'balanced';
+    /** @description Spending against your own 3-cycle average (SH §12.8); first grade on the 4th salary day (conflict-log 32). */
+    ReportCard:
+      | {
+          /** @enum {string} */
+          status: 'building_baseline';
+          cyclesLeft: number;
+        }
+      | {
+          /** @enum {string} */
+          status: 'ready';
+          soFar: boolean;
+          overall: components['schemas']['OverallGrade'];
+          categories: {
+            category: components['schemas']['Category'];
+            /** @enum {string} */
+            grade: 'A' | 'B' | 'C' | 'D';
+            /**
+             * @description Money in integer paise (₹1 = 100 paise). Never a float.
+             * @example 2350000
+             */
+            spentPaise: number;
+          }[];
+          fixOne: components['schemas']['Category'] & (string | null);
+        };
+    /** @enum {string} */
+    OverallGrade: 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'D';
+    Insight: {
+      key: components['schemas']['InsightKey'];
+      /** @description Numbers and names the copy needs (paise, tenths, dates, a category or goal name). */
+      values: {
+        [key: string]: number | string;
+      };
+      /** @description Opens the entry list filtered. */
+      filter: {
+        category?: components['schemas']['Category'];
+        bucket?: components['schemas']['Bucket'];
+      } | null;
+    };
+    /**
+     * @description The insight pool, with the early pool before 10 spends (prd-v1.md §8.11).
+     * @enum {string}
+     */
+    InsightKey:
+      | 'days_of_work'
+      | 'goal_share'
+      | 'vs_usual'
+      | 'merchant_group'
+      | 'biggest_day'
+      | 'category_jump'
+      | 'no_spend_days'
+      | 'subscriptions'
+      | 'goal_tip'
+      | 'days_to_salary'
+      | 'streak_progress'
+      | 'roll_left'
+      | 'next_bill'
+      | 'goal_progress'
+      | 'emergency_progress';
+    /** @description Shown only when the goal comes 2 weeks or more sooner (SH §12.6). */
+    GoalTip: {
+      /** Format: uuid */
+      goalId: string;
+      category: components['schemas']['Category'];
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      typicalPaise: number;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      perMonthPaise: number;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      oldDate: string | null;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      newDate: string;
+    } | null;
+    /** @description Calendar heatmap (SH §12.5; prd-v1.md §8.5). */
+    DayMap: {
+      cycle: components['schemas']['CycleSpan'];
+      days: components['schemas']['DayCell'][];
+      /** @description Sunday (0) first. */
+      weekdayAverages: {
+        weekday: number;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        averagePaise: number;
+      }[];
+      noSpendDays: number;
+      noSpendDaysLastCycle: number | null;
+      biggestDay: {
+        /**
+         * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+         * @example 2026-12-05
+         */
+        date: string;
+        /**
+         * @description Money in integer paise (₹1 = 100 paise). Never a float.
+         * @example 2350000
+         */
+        spentPaise: number;
+      } | null;
+    };
+    DayCell: {
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      date: string;
+      /**
+       * @description no_spend only for a "No spend today" day; a day with nothing logged is never a no-spend day.
+       * @enum {string}
+       */
+      band: 'no_spend' | 'nothing_logged' | 'light' | 'medium' | 'dark' | 'future';
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      spentPaise: number;
+    };
+    /** @description "Your month" (prd-v1.md §8.9). Kind voice; no amounts on share cards. */
+    MonthlyRead: {
+      cycle: components['schemas']['CycleSpan'];
+      soFar: boolean;
+      updatedWithLateEntries: boolean;
+      theme: components['schemas']['ThemeKey'];
+      /** @description A card appears only with enough data. */
+      cards: components['schemas']['MonthlyReadCard'][];
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      createdAt: string;
+    };
+    /**
+     * @description Wrap themes; display names are open question Q4.
+     * @enum {string}
+     */
+    ThemeKey: 'classic' | 'sunset' | 'royal_night';
+    MonthlyReadCard:
+      | {
+          /** @enum {string} */
+          kind: 'headline';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          savedPaise: number;
+          goalName: string | null;
+          daysLogged: number;
+        }
+      | {
+          /** @enum {string} */
+          kind: 'numbers';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          spentPaise: number;
+          biggestDay: {
+            /**
+             * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+             * @example 2026-12-05
+             */
+            date: string;
+            /**
+             * @description Money in integer paise (₹1 = 100 paise). Never a float.
+             * @example 2350000
+             */
+            spentPaise: number;
+          } | null;
+          topCategory: components['schemas']['Category'] & (string | null);
+          noSpendDays: number;
+          bucketsWithinPlan: number | null;
+          bucketsPlanned: number | null;
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          rollCarriedPaise: number | null;
+        }
+      | {
+          /** @enum {string} */
+          kind: 'report_card';
+          reportCard: components['schemas']['ReportCard'];
+          previousOverall: components['schemas']['OverallGrade'] & (string | null);
+        }
+      | {
+          /** @enum {string} */
+          kind: 'money_type';
+          moneyType: components['schemas']['MoneyTypeCard'];
+        }
+      | {
+          /** @enum {string} */
+          kind: 'next_month';
+          next: components['schemas']['NextMilestone'];
+          levelChange: {
+            from: components['schemas']['Identity'];
+            to: components['schemas']['Identity'];
+          } | null;
+        };
+    CoinEntry: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /** @enum {string} */
+      type: 'earn' | 'spend' | 'expire' | 'reverse';
+      reason:
+        | components['schemas']['CoinEarnReason']
+        | ('streak_freeze' | 'wrap_theme' | 'expiry' | 'reversal');
+      /**
+       * @description Positive for earn, negative otherwise.
+       * @example 50
+       */
+      coins: number;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      on: string;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      expiresOn: string | null;
+      /**
+       * @description Why a reversal happened, in words on screen.
+       * @enum {string|null}
+       */
+      detail: 'goal_deleted' | 'goal_target_lowered' | 'referral_rejected' | 'support' | null;
+    };
+    /**
+     * @description prd-v1.md §9.7.
+     * @enum {string}
+     */
+    BadgeKey:
+      'goal_achiever' | 'streak_7' | 'no_spend_hero' | 'saver_10k' | 'a_grade' | 'squad_builder';
+    Theme: {
+      theme: components['schemas']['ThemeKey'];
+      /**
+       * @description A number of coins. Coins have no cash value.
+       * @example 50
+       */
+      priceCoins: number;
+      owned: boolean;
+      selected: boolean;
+    };
+    Referrals: {
+      code: string;
+      /**
+       * Format: uri
+       * @example https://paisaroll.com/r/AB12CD34
+       */
+      link: string;
+      /**
+       * @description A number of coins. Coins have no cash value.
+       * @example 50
+       */
+      rewardCoins: number;
+      rewardedThisMonth: number;
+      /** @description Counts only: no friend names or numbers, and no ranking. */
+      counts: {
+        joined: number;
+        finishingSetup: number;
+        rewarded: number;
+        notEligible: number;
+      };
+    };
+    Checkin: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      weekEnding: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      availableUntil: string;
+      /** @description The first check-in also introduces streak freezes (I04). */
+      first: boolean;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      completedAt: string | null;
+      cards: components['schemas']['CheckinCard'][];
+    } | null;
+    /** @description Cards show only with data (prd-v1.md §9.6, Proposed content). */
+    CheckinCard:
+      | {
+          /** @enum {string} */
+          kind: 'your_week';
+          daysLogged: number;
+          streak: number;
+        }
+      | {
+          /** @enum {string} */
+          kind: 'spending';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          spentThisWeekPaise: number;
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          lifestyleLeftPaise: number | null;
+        }
+      | {
+          /** @enum {string} */
+          kind: 'win';
+          /** @enum {string} */
+          win: 'goal_deposit' | 'no_spend_days' | 'bucket_within_plan';
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise: number | null;
+          days: number | null;
+        }
+      | {
+          /** @enum {string} */
+          kind: 'try_next';
+          step: components['schemas']['StepKey'];
+        }
+      | {
+          /** @enum {string} */
+          kind: 'coming_up';
+          bills: {
+            name: string;
+            /**
+             * @description Money in integer paise (₹1 = 100 paise). Never a float.
+             * @example 2350000
+             */
+            amountPaise: number;
+            /**
+             * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+             * @example 2026-12-05
+             */
+            dueDate: string;
+          }[];
+          daysToSalary: number;
+        };
   };
   responses: never;
   parameters: never;
@@ -688,6 +3544,53 @@ export interface operations {
       };
       /** @description Temporarily unavailable. */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  countFunnelStep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          step: components['schemas']['FunnelStep'];
+          /**
+           * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+           * @example 2026-12-05
+           */
+          day: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Counted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -755,6 +3658,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   verifyOtp: {
@@ -815,6 +3727,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   refreshTokens: {
@@ -850,6 +3771,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -1030,6 +3960,76 @@ export interface operations {
       };
     };
   };
+  listMoments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Seen moments. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            seen: components['schemas']['Moment'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  markMomentSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Shown once per account, so a new phone does not repeat them (Proposed). */
+        moment: components['schemas']['Moment'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Recorded. Idempotent. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   listConsents: {
     parameters: {
       query?: never;
@@ -1066,7 +4066,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing is an optional opt-in. statement_processing is given per upload (SH-BRD §11.5). credit_bureau and lender_sharing are Phase 2 hooks (C6). */
+        /** @description terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing, reminders, analytics and parser_improvement are optional and asked in context (consents.md §2). statement_processing is given per upload (SH-BRD §11.5) through POST /statements. credit_bureau and lender_sharing are Phase 2 hooks (C6). */
         type: components['schemas']['ConsentType'];
       };
       cookie?: never;
@@ -1165,6 +4165,77 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getNotificationPrefs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Preferences. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPrefs'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  setNotificationPrefs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NotificationPrefs'];
+      };
+    };
+    responses: {
+      /** @description Preferences. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPrefs'];
+        };
       };
       /** @description The request is invalid. */
       400: {
@@ -1420,6 +4491,144 @@ export interface operations {
       };
     };
   };
+  sendWebDeletionOtp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * @description Indian mobile number in E.164: +91 and 10 digits starting 6–9 (SH-BRD §4.2).
+           * @example +919876543210
+           */
+          phone: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Accepted. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SendOtpResponse'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Locked for now. Try again later. */
+      423: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  requestWebDeletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /**
+           * @description Indian mobile number in E.164: +91 and 10 digits starting 6–9 (SH-BRD §4.2).
+           * @example +919876543210
+           */
+          phone: string;
+          /**
+           * Format: uuid
+           * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+           */
+          otpRequestId: string;
+          code: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Scheduled. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeletionRequest'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Expired or no longer available. */
+      410: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Locked for now. Try again later. */
+      423: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   getEntitlements: {
     parameters: {
       query?: never;
@@ -1495,6 +4704,2386 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getFinancialProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answers. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FinancialProfile'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  saveFinancialProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveFinancialProfileRequest'];
+      };
+    };
+    responses: {
+      /** @description The saved profile and the new assessment. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            profile: components['schemas']['FinancialProfile'];
+            assessment: components['schemas']['Assessment'];
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Understood, but it cannot be processed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getAssessment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The assessment. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Assessment'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getCurrentPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The plan. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MonthlyPlan'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listPlanHistory: {
+    parameters: {
+      query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of plans. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            plans: components['schemas']['MonthlyPlan'][];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getTrackerProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tracker profile. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackerProfile'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  saveTrackerProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTrackerProfileRequest'];
+      };
+    };
+    responses: {
+      /** @description The saved profile. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackerProfile'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Understood, but it cannot be processed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getTrackerSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The summary. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackerSummary'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  updateBalance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateBalanceRequest'];
+      };
+    };
+    responses: {
+      /** @description The new summary. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackerSummary'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listCycles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cycles. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            cycles: components['schemas']['Cycle'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getCategoryMap: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The map. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryMap'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  setCategoryMap: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetCategoryMapRequest'];
+      };
+    };
+    responses: {
+      /** @description The new map. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryMap'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  pullEntries: {
+    parameters: {
+      query?: {
+        /** @description Omit for a first sync: entries from the start of the previous cycle. */
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of changes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            changes: (components['schemas']['Entry'] | components['schemas']['EntryTombstone'])[];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string;
+            hasMore: boolean;
+            syncEpoch: number;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Expired or no longer available. */
+      410: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  pushEntries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PushEntriesRequest'];
+      };
+    };
+    responses: {
+      /** @description Per-event results. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PushEntriesResponse'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Expired or no longer available. */
+      410: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listCycleEntries: {
+    parameters: {
+      query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Calendar date in Asia/Kolkata (YYYY-MM-DD). */
+        start: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of entries. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            entries: components['schemas']['Entry'][];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  submitParserCorrections: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          corrections: components['schemas']['ParserCorrection'][];
+        };
+      };
+    };
+    responses: {
+      /** @description Accepted. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listGoals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Goals. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            goals: components['schemas']['Goal'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  createGoal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateGoalRequest'];
+      };
+    };
+    responses: {
+      /** @description Created. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Goal'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  deleteGoal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  updateGoal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateGoalRequest'];
+      };
+    };
+    responses: {
+      /** @description The goal. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Goal'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listGoalDeposits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deposits. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            deposits: components['schemas']['GoalDeposit'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  createGoalDeposit: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One UUID per user action, reused on retries. */
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateDepositRequest'];
+      };
+    };
+    responses: {
+      /** @description Saved. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            deposit: components['schemas']['GoalDeposit'];
+            goal: components['schemas']['Goal'];
+            milestonesCrossed: (25 | 50 | 75 | 100)[];
+            /**
+             * @description A number of coins. Coins have no cash value.
+             * @example 50
+             */
+            coinsAwarded: number;
+            levelChange: {
+              from: components['schemas']['Identity'];
+              to: components['schemas']['Identity'];
+            } | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Understood, but it cannot be processed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listBills: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bills. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            bills: components['schemas']['Bill'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  createBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BillInput'];
+      };
+    };
+    responses: {
+      /** @description Created. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Bill'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  deleteBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  updateBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @description Appears in reminders. */
+          name?: string;
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          amountPaise?: number;
+          dueDay?: number;
+          /** @default true */
+          repeatsMonthly?: boolean;
+          category?: components['schemas']['Category'];
+          /** @default true */
+          remind?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description The bill. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Bill'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  markBillPaid: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One UUID per user action, reused on retries. */
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkBillPaidRequest'];
+      };
+    };
+    responses: {
+      /** @description Paid. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            bill: components['schemas']['Bill'];
+            entry: components['schemas']['Entry'] & (Record<string, never> | null);
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  skipBill: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Skipped. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Bill'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listStatements: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Statements. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            statements: components['schemas']['StatementRecord'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  uploadStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['StatementUpload'];
+      };
+    };
+    responses: {
+      /** @description Parsed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StatementPreview'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Understood, but it cannot be processed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  applyStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApplyStatementRequest'];
+      };
+    };
+    responses: {
+      /** @description Applied. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            salary: boolean;
+            bills: number;
+            balance: boolean;
+            spends: number;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  deleteStatementData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getInsightsSummary: {
+    parameters: {
+      query?: {
+        /** @description Start date of the cycle. Omit for the current cycle. */
+        cycle?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The summary. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InsightsSummary'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getTodayInsight: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The insight, or null. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+             * @example 2026-12-05
+             */
+            day: string;
+            insight: components['schemas']['Insight'] & (Record<string, never> | null);
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getDayMap: {
+    parameters: {
+      query?: {
+        /** @description Start date of the cycle. Omit for the current cycle. */
+        cycle?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The day map. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DayMap'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getMoneyType: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Money type. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            current: components['schemas']['MoneyTypeCard'];
+            history: {
+              /**
+               * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+               * @example 2026-12-05
+               */
+              cycleStart: string;
+              type: components['schemas']['MoneyTypeKey'];
+            }[];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getReportCard: {
+    parameters: {
+      query?: {
+        /** @description Start date of the cycle. Omit for the current cycle. */
+        cycle?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report card. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReportCard'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getMonthlyRead: {
+    parameters: {
+      query?: {
+        /** @description Start date of the cycle. Omit for the current cycle. */
+        cycle?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The monthly read. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MonthlyRead'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listMonthlyReads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Monthly reads. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            reads: {
+              cycle: components['schemas']['CycleSpan'];
+              /**
+               * Format: date-time
+               * @description ISO 8601 timestamp.
+               * @example 2026-12-05T18:30:00+05:30
+               */
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getStreak: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The streak. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Streak'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  buyStreakFreeze: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One UUID per user action, reused on retries. */
+        'idempotency-key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bought. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            streak: components['schemas']['Streak'];
+            coins: components['schemas']['CoinBalance'];
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Understood, but it cannot be processed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getCoins: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Coins. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CoinBalance'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listCoinHistory: {
+    parameters: {
+      query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of ledger entries. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            entries: components['schemas']['CoinEntry'][];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listBadges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Badges. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            badges: {
+              badge: components['schemas']['BadgeKey'];
+              /**
+               * Format: date-time
+               * @description ISO 8601 timestamp.
+               * @example 2026-12-05T18:30:00+05:30
+               */
+              earnedAt: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listThemes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Themes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            themes: components['schemas']['Theme'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  buyTheme: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One UUID per user action, reused on retries. */
+        'idempotency-key': string;
+      };
+      path: {
+        /** @description Wrap themes; display names are open question Q4. */
+        theme: components['schemas']['ThemeKey'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bought. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            themes: components['schemas']['Theme'][];
+            coins: components['schemas']['CoinBalance'];
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Understood, but it cannot be processed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  selectTheme: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          theme: components['schemas']['ThemeKey'];
+        };
+      };
+    };
+    responses: {
+      /** @description Themes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            themes: components['schemas']['Theme'][];
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getReferrals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Referrals. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Referrals'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getCurrentCheckin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The check-in, or null. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            checkin: components['schemas']['Checkin'];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  completeCheckin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Completed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * @description A number of coins. Coins have no cash value.
+             * @example 50
+             */
+            coinsAwarded: number;
+            coins: components['schemas']['CoinBalance'];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
         headers: {
           [name: string]: unknown;
         };

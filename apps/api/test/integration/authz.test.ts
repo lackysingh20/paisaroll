@@ -16,6 +16,9 @@ const PUBLIC = [
   'POST /auth/otp/verify',
   'POST /auth/refresh',
   'POST /webhooks/revenuecat',
+  'POST /metrics/funnel',
+  'POST /web/privacy/delete/otp',
+  'POST /web/privacy/delete',
 ];
 
 const secured = appRoutes.filter((r) => !PUBLIC.includes(`${r.method.toUpperCase()} ${r.path}`));

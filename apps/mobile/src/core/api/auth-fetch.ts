@@ -37,6 +37,9 @@ export const PUBLIC_ROUTES: readonly string[] = [
   'POST /auth/otp/verify',
   'POST /auth/refresh',
   'POST /webhooks/revenuecat',
+  'POST /metrics/funnel',
+  'POST /web/privacy/delete/otp',
+  'POST /web/privacy/delete',
 ];
 
 /** Refresh early when the access token has less than this left. */
