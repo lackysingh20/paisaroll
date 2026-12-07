@@ -179,4 +179,4 @@ There is no fixed launch date; quality comes first.
 
 ## Licence
 
-Proprietary and confidential. All rights reserved. Not for distribution.
+Source-available, not open source. Copyright © 2026 PaisaRoll. All rights reserved. You may read this code; you may not copy, modify, distribute or use it to run a product or service without written permission. See [`LICENSE`](LICENSE) and [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

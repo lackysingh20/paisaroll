@@ -43,7 +43,7 @@
 | C6 | Loans, bureau credit score and credit cards → **Phase 2**. V1 builds only the hooks: data model, consent types, flags, adapter interfaces. |
 | C7 | The JPG is the core palette, extended the way paisaroll.com extends it. |
 | C8 | GCP Mumbai (`asia-south1`): **Cloud Run now, GKE later**. Everything ships as **Docker** images, every resource is created by **Terraform**, CI/CD runs on **GitHub Actions**. |
-| C9 | Repo `github.com/lackysingh20/paisaroll`, **private**. |
+| C9 | Repo `github.com/lackysingh20/paisaroll`, **public** and source-available (all rights reserved, © PaisaRoll). The business source documents, cost estimates and accounts checklist live in the private `lackysingh20/paisaroll-business` repo. Changed from private by the owner on 2026-12-07 (conflict log 68). |
 
 ### 2.2 Confirmed today
 
