@@ -2,6 +2,8 @@
 
 Exports `docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx` to `data/benchmarks/v1/*.json`. Owned by WS1. See ADR 0100.
 
+The workbook is in the private `paisaroll-business` repo, at that same path. The script looks for a sibling folder named `paisaroll-business`, or the folder in `PAISAROLL_BUSINESS_REPO`. Without it, `--check` prints `skipped` and exits 0, which is what public CI does; run the check locally after any workbook change.
+
 ```bash
 uv run scripts/xlsx-export/export.py          # regenerate
 uv run scripts/xlsx-export/export.py --check  # CI: fail if the committed JSON is stale

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -13,18 +14,29 @@ import {
 } from '../src/benchmarks';
 import { rupees, type Paise } from '../src/money';
 
-const WORKBOOK = fileURLToPath(
-  new URL('../../../docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx', import.meta.url),
-);
+// The workbook lives in the private paisaroll-business repo (owner decision, 2026-12-07). Point
+// PAISAROLL_BUSINESS_REPO at a checkout of it; by default a sibling folder is tried. Without it,
+// the workbook check is reported as skipped; the JSON's recorded sha256 still pins the version.
+const BUSINESS_REPO =
+  process.env['PAISAROLL_BUSINESS_REPO'] ??
+  fileURLToPath(new URL('../../../../paisaroll-business', import.meta.url));
+const WORKBOOK = join(BUSINESS_REPO, 'docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx');
+const HAS_WORKBOOK = existsSync(WORKBOOK);
 
 describe('benchmark data v1 (exported from the workbook)', () => {
   const d = BENCHMARKS_V1;
 
-  it('records the workbook it came from, and that workbook is unchanged', () => {
-    const sha = createHash('sha256').update(readFileSync(WORKBOOK)).digest('hex');
+  it('records its benchmark version', () => {
     expect(d.version).toBe('v1');
-    expect(d.sourceSha256).toBe(sha);
   });
+
+  it.skipIf(!HAS_WORKBOOK)(
+    'records the workbook it came from, and that workbook is unchanged (needs the private business repo)',
+    () => {
+      const sha = createHash('sha256').update(readFileSync(WORKBOOK)).digest('hex');
+      expect(d.sourceSha256).toBe(sha);
+    },
+  );
 
   it('has the agreed rules (PR-XLSX Rules)', () => {
     expect(d.rules).toEqual({

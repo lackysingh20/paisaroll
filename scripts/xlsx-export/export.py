@@ -14,6 +14,9 @@ allocations). It fails loudly on any header change, missing cached value or mism
 Usage (from the repo root):
     uv run scripts/xlsx-export/export.py            # write data/benchmarks/v1/*.json
     uv run scripts/xlsx-export/export.py --check    # exit 1 if the committed JSON is stale
+
+The workbook is in the private paisaroll-business repo. Without it, --check reports "skipped" and
+exits 0, so public CI passes; run it locally with the business repo checked out.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -29,7 +33,12 @@ import openpyxl
 
 BENCHMARK_VERSION = "v1"
 REPO = Path(__file__).resolve().parents[2]
-WORKBOOK = REPO / "docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx"
+# The workbook lives in the private paisaroll-business repo, at the same path it had here
+# (owner decision, 2026-12-07). Point PAISAROLL_BUSINESS_REPO at a checkout of it; by default a
+# sibling folder named paisaroll-business is used.
+SOURCE_PATH = "docs/business/source/PaisaRoll_V1_Master_and_Tests.xlsx"
+BUSINESS_REPO = Path(os.environ.get("PAISAROLL_BUSINESS_REPO", REPO.parent / "paisaroll-business"))
+WORKBOOK = BUSINESS_REPO / SOURCE_PATH
 OUT_DIR = REPO / "data/benchmarks" / BENCHMARK_VERSION
 GENERATOR = "scripts/xlsx-export/export.py"
 
@@ -110,7 +119,7 @@ def header(sheet: str, sha: str) -> dict:
     return {
         "benchmark_version": BENCHMARK_VERSION,
         "source": {
-            "file": str(WORKBOOK.relative_to(REPO)),
+            "file": SOURCE_PATH,
             "sha256": sha,
             "sheet": sheet,
         },
@@ -271,6 +280,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="fail if the committed JSON differs")
     args = ap.parse_args()
+    if not WORKBOOK.exists():
+        where = f"{WORKBOOK} (set PAISAROLL_BUSINESS_REPO to a checkout of the private paisaroll-business repo)"
+        if args.check:
+            print(f"skipped: workbook not found at {where}")
+            return 0
+        print(f"export failed: workbook not found at {where}", file=sys.stderr)
+        return 2
     try:
         files = build(WORKBOOK)
     except ExportError as e:
