@@ -22,10 +22,13 @@ All five Node entry files come from one image. `apps/api/scripts/build.mjs` bund
 1. **Health is `GET /health`** on every service, never `/healthz` (Cloud Run reserves some paths ending in `z`). It answers `{"status":"ok"}`.
 2. **No score leaves the server** (product rule 1). A test walks both documents and fails on any property named like score, weight, threshold, rank or plank, or exactly `level`.
 3. **Money is integer paise** (product rule 4). A test fails if any property ending in `paise` isn't an integer. Fields are named `…Paise` in the app API. The parser mirror keeps the parser's snake_case `…_paise`.
-4. **Errors** use one shape: `{"error": {"code", "message", "requestId?"}}`. `code` is stable and machine-readable. `message` is plain, kind text that can be shown to the user. Request-validation failures return `400 invalid_request`. Unknown paths return `404 not_found`.
-5. **Auth:** every app route needs a bearer token except `/health`, `/config`, `/auth/otp/send`, `/auth/otp/verify`, `/auth/refresh` and `/webhooks/revenuecat` (which uses a shared secret). Every admin route except `/health` needs IAP. Both rules are tests.
+4. **Errors** use one shape: `{"error": {"code", "message", "requestId?", "retryAfterSeconds?", "attemptsLeft?"}}`. `code` is stable and machine-readable; the contract lists every code in `ErrorCode` (`packages/contracts/src/common.ts`). `message` is plain, kind text that can be shown to the user. Request-validation failures return `400 invalid_request`. Unknown paths return `404 not_found`. `retryAfterSeconds` comes with 423, 429 and some 503s (same as the `Retry-After` header); `attemptsLeft` comes with `otp_invalid`.
+   - **Clients tolerate unknown codes.** The schema types `code` as `ErrorCode` *or* any string, because older app builds will meet codes added later. An unknown code is treated as a general failure and its `message` is shown.
+5. **Auth:** every app route needs a bearer token except `/health`, `/config`, `/auth/otp/send`, `/auth/otp/verify`, `/auth/refresh`, `/metrics/funnel` (anonymous counters), `/web/privacy/delete/otp` and `/web/privacy/delete` (the web deletion page Play requires), and `/webhooks/revenuecat` (which uses a shared secret). Every admin route except `/health` needs IAP. Both rules are tests, and the public list is mirrored in the app (`PUBLIC_ROUTES`) and the API authz test.
 6. **Sensitive actions need a fresh OTP:** phone change, data export and account deletion (`OtpProof`).
 7. **Times** are ISO 8601 with offset. Calendar dates are `YYYY-MM-DD` in Asia/Kolkata.
+8. **Coin and money actions carry an `Idempotency-Key` header** (one UUID per user action, reused on retries): `POST /streak/freezes`, `POST /themes/{theme}/purchase`, `POST /goals/{id}/deposits` and `POST /bills/{id}/paid`. A retry with the same key returns the first result; the same key with a different body is `409 idempotency_key_reused`. Offline entry events use their `eventId` as the key instead (`offline-sync.md`). A contract test requires the header on these four routes.
+9. **Lists page by cursor:** `?cursor=&limit=` (1–100, default 50) unless a route says otherwise. Cycle-scoped reads take `?cycle=YYYY-MM-DD` (the cycle's start); without it they mean the current cycle.
 
 ## App API (v0, platform)
 
@@ -33,13 +36,29 @@ All five Node entry files come from one image. `apps/api/scripts/build.mjs` bund
 |---|---|
 | Platform | `GET /health`, `GET /config` |
 | Auth | `POST /auth/otp/send`, `POST /auth/otp/verify`, `POST /auth/refresh`, `POST /auth/logout` |
-| Account | `GET/PATCH /me`, `POST /me/phone`, `GET /consents`, `PUT /consents/{type}`, `GET /devices`, `PUT /devices/push-token` |
-| Privacy | `POST /privacy/export`, `GET /privacy/export/{id}`, `POST /privacy/delete`, `POST /privacy/delete/cancel` |
+| Account | `GET/PATCH /me`, `POST /me/phone`, `GET /me/moments`, `PUT /me/moments/{moment}` (one-time "seen" flags), `GET /consents`, `PUT /consents/{type}`, `GET /devices`, `PUT /devices/push-token`, `GET/PUT /notification-prefs` |
+| Privacy | `POST /privacy/export`, `GET /privacy/export/{id}`, `POST /privacy/delete`, `POST /privacy/delete/cancel`; web deletion `POST /web/privacy/delete/otp`, `POST /web/privacy/delete` (public; the same answer whether or not the number has an account) |
+| Metrics | `POST /metrics/funnel` (public, anonymous `{step, day}` counters for the steps before sign-up; no device or user id) |
 | Billing | `GET /entitlements`, `POST /webhooks/revenuecat` (inert while Plus is off) |
 
-The OTP limits (SH-BRD §4.2) are in the route descriptions: valid 5 minutes; 3 sends per 10 minutes and 5 a day per number; 3 wrong codes lock the number for 15 minutes; WhatsApp after the second resend. Consent types are `terms_privacy` and `account_updates` (required at sign-up), `marketing` (optional), `statement_processing` (per upload) and the Phase 2 hooks `credit_bureau` and `lender_sharing`.
+The OTP limits (SH-BRD §4.2) are in the route descriptions: valid 5 minutes; 3 sends per 10 minutes and 5 a day per number; 3 wrong codes lock the number for 15 minutes; WhatsApp after the second resend. Consent types are `terms_privacy` and `account_updates` (required at sign-up), `marketing`, `reminders`, `analytics` and `parser_improvement` (optional), `statement_processing` (per upload) and the Phase 2 hooks `credit_bureau` and `lender_sharing`. Each grant records the document version (`MAJOR.MINOR`, published in `/config` as `consent.<type>.version`) and the locale. New users send `ageConfirmed: true` with their consents; a new number without them gets `400 consents_required` or `age_confirmation_required` and the code stays valid for a second verify.
 
-Domain routes (assessment, plan, tracker, entries, goals, bills, statements, insights, streak, coins, badges, themes, referrals, check-ins, notifications; master plan §6) come in contracts pass 2, before WS6 starts.
+## App API (pass 2, domain)
+
+Built by WS6 on `@paisaroll/engine`. Contract files are in `packages/contracts/src/routes/`.
+
+| Area | Routes | File |
+|---|---|---|
+| Assessment and plan | `GET/PUT /profile/financial` (`baseVersion` guards against stale edits: `409`), `GET /assessment`, `GET /plan/current`, `GET /plan/history` | `assessment.ts` |
+| Tracker | `GET/PUT /tracker/profile`, `GET /tracker/summary`, `PUT /tracker/balance`, `GET /cycles`, `GET/PUT /categories/map` | `tracker.ts` |
+| Entries and sync | `POST /entries` (batch of up to 100 outbox events; per-event `applied`, `duplicate`, `rejected` or `gone`, plus the authoritative streak and coins), `GET /entries?cursor=` (changes since the cursor, tombstones included; `410 cursor_expired` means a full resync), `GET /cycles/{start}/entries`, `POST /parser/corrections` (needs the `parser_improvement` consent) | `entries.ts`, `extras.ts` |
+| Goals | `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/deposits` | `goals.ts` |
+| Bills | `GET/POST /bills`, `PATCH/DELETE /bills/{id}`, `POST /bills/{id}/paid`, `POST /bills/{id}/skip` | `goals.ts` |
+| Statements | `POST /statements` (multipart upload → preview), `POST /statements/{id}/apply`, `GET /statements`, `DELETE /statements/{id}/data` | `statements.ts` |
+| Insights | `GET /insights/summary`, `/insights/today`, `/insights/daymap`, `/insights/money-type`, `/insights/report-card`, `/insights/monthly-read`, `/insights/monthly-reads` | `insights.ts` |
+| Habits and rewards | `GET /streak`, `POST /streak/freezes`, `GET /coins`, `GET /coins/history`, `GET /badges`, `GET /themes`, `POST /themes/{theme}/purchase`, `PUT /themes/selected`, `GET /referrals`, `GET /checkins/current`, `POST /checkins/{id}/complete` | `rewards.ts` |
+
+The assessment response carries the identity, caps as keys, the bridge as a stage key and obstacle, and the next milestone; never the score, weights or plank counts (rule 2). Streak, coins and referrals are server-authoritative.
 
 ## admin-api (v0)
 

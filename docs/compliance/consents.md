@@ -18,17 +18,17 @@ Draft 2 · 6 Dec 2026 (IDs aligned with contracts v0) · Owner: orchestrator (pu
 
 ## 2. Purposes at a glance
 
-IDs follow the contract and schema v0: `ConsentType` in `packages/contracts/src/routes/account.ts` and the `consent_type` enum in `packages/db/src/schema/platform.ts` (`terms_privacy`, `account_updates`, `marketing`, `statement_processing`, `credit_bureau`, `lender_sharing`). Shugyo's names (SH §16) map as follows: `updates` → `account_updates`, `statement` → `statement_processing`, `bureau` → `credit_bureau`, `lender_share` → `lender_sharing`.
+IDs follow the contract and schema: `ConsentType` in `packages/contracts/src/routes/account.ts` and the `consent_type` enum in `packages/db/src/schema/platform.ts` (`terms_privacy`, `account_updates`, `marketing`, `reminders`, `analytics`, `parser_improvement`, `statement_processing`, `credit_bureau`, `lender_sharing`). Shugyo's names (SH §16) map as follows: `updates` → `account_updates`, `statement` → `statement_processing`, `bureau` → `credit_bureau`, `lender_share` → `lender_sharing`.
 
-**Not in the contract yet:** `reminders`, `analytics` and `parser_improvement` (V1), and `score_refresh` (Phase 2). They are marked "Needs contract change" below. Only the orchestrator can add them, through a `contract-change` issue (§12, C1).
+`reminders`, `analytics` and `parser_improvement` were added in contracts pass 2 (2026-12-07; §12, C1). `score_refresh` (Phase 2) is still not in the contract.
 
 | ID | Status | Required? | Covers | Where it's asked | If withdrawn |
 |---|---|---|---|---|---|
 | `terms_privacy` | V1 | **Required** | Agreeing to the Terms, and consenting to the processing that runs the account (§4.1) | Sign-up, after OTP: "Save my plan" → OTP → consents (journey stage 3; SH S-Login). Same on the skip path | This is closing the account: it leads into account deletion (`retention.md` §7) |
 | `account_updates` | V1 | **Required** (SH §4.2) | Account messages by SMS and WhatsApp: login codes, security alerts | Sign-up, same screen | **Proposed:** stops non-OTP SMS/WhatsApp; a login code is still sent when you ask for one. Legal to confirm (`dpdp.md` L3) |
-| `reminders` | V1 · **Needs contract change** | Optional | Push reminders: 9pm log nudge, weekly check-in, bill reminders, goal milestones, salary-day message | At the first spend (stage 5), a pre-prompt before the OS dialog. Also You → Reminders | Reminder pushes stop at once. Service pushes (for example "your data export is ready") continue |
-| `analytics` | V1 · **Needs contract change** | Optional · **Proposed — legal sign-off** (§10) | Product analytics in PostHog EU | One card after tracker setup (stage 4), shown once. Also You → Privacy & consents | The SDK stops sending at once. PostHog person and events deleted (Proposed: within 30 days) |
-| `parser_improvement` | V1 · **Needs contract change** | Optional | Saving anonymised corrections to improve the Hinglish parser (plan §8 risks: "consented, anonymised corrections") | The first time the user corrects a parsed entry. Also Privacy & consents | Collection stops. Corrections already anonymised can't be linked back to you, so they stay |
+| `reminders` | V1 | Optional | Push reminders: 9pm log nudge, weekly check-in, bill reminders, goal milestones, salary-day message | At the first spend (stage 5), a pre-prompt before the OS dialog. Also You → Reminders | Reminder pushes stop at once. Service pushes (for example "your data export is ready") continue |
+| `analytics` | V1 | Optional · **Proposed — legal sign-off** (§10) | Product analytics in PostHog EU | One card after tracker setup (stage 4), shown once. Also You → Privacy & consents | The SDK stops sending at once. PostHog person and events deleted (Proposed: within 30 days) |
+| `parser_improvement` | V1 | Optional | Saving anonymised corrections to improve the Hinglish parser (plan §8 risks: "consented, anonymised corrections") | The first time the user corrects a parsed entry. Also Privacy & consents | Collection stops. Corrections already anonymised can't be linked back to you, so they stay |
 | `statement_processing` | V1 | Optional · **one consent per upload** | Reading one bank statement once (SH §11.5) | Statement upload screen (SH S-StmtUpload), on every upload | Proposed: delete the data that came from that statement. The audit row stays until account deletion (`retention.md` §5) |
 | `marketing` | V1 (owner, 2026-12-07; conflict-log 64) | Optional, never pre-ticked | PaisaRoll product news by SMS, WhatsApp, push or email (SH §4.2: "a separate optional marketing opt-in can be added later") | Sign-up, same screen, below the required ticks; P-Privacy switch | Messages stop |
 | `credit_bureau` | **Phase 2: defined, unused** | Optional · one consent per fetch | Fetching a credit report to show the score (SH §18.1) | Not shown in V1 (flag off; plan C6) | Future fetches stop |
@@ -187,7 +187,7 @@ Adapted from SH §14.2 for V1:
 
 ## 5. Version scheme
 
-- **Format (Proposed).** `documentVersion` is `<MAJOR>.<MINOR>`, for example `1.0`, counted per consent type. The contract's example value is a date (`2026-12-01`). A date can't show whether a change needs re-consent (§12, C4).
+- **Format (Proposed).** `documentVersion` is `<MAJOR>.<MINOR>`, for example `1.0`, counted per consent type. The contract uses this format since pass 2 (§12, C4); the seed publishes `1.0` for every V1 type.
 - **Storage.** The text lives in the `content` table: kind `legal`, key `consent.<type>`, with the version in the table's `version` column, locale `en` or `hi` (schema v0 `content_locale`). A published version is never edited. A fix becomes a new MINOR. The Hindi text uses the version number of the English text it translates.
 - **MAJOR bump** (re-consent needed): a new data item or purpose, a new processor or country receiving data, longer retention, or a change in what is required.
   - Required types: shown again at next open, and the app waits for an answer.
@@ -202,7 +202,7 @@ Adapted from SH §14.2 for V1:
 
 The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/db/src/schema/platform.ts`). SH §4.2 asks for "user ID, consent type, document version, timestamp, device ID, app version, IP".
 
-**Columns in schema v0:**
+**Columns** (schema v0, plus `locale`, `actor`, `text_sha256`, `surface` and `request_id` from pass 2):
 
 | Column | Example | Why |
 |---|---|---|
@@ -216,7 +216,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 | `ip` | full address, as received at the load balancer | SH §4.2 |
 | `created_at` | UTC timestamp | SH §4.2 "timestamp". Shown in IST |
 
-**Proposed additions** (the orchestrator decides; §12, C2):
+**Added in pass 2** (§12, C2):
 
 | Column | Need | Why |
 |---|---|---|
@@ -227,14 +227,14 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 | `request_id` | Useful | Links the row to logs |
 
 **Per-upload link.** Each `statement_processing` grant must point to one upload.
-- **Proposed:** the `statements` table (schema pass 2) stores the `consents.id` of the grant that allowed it.
+- **Built (pass 2):** `statements.consent_id` stores the `consents.id` of the grant that allowed the upload (restrict on delete).
 - This needs no new column on `consents`. Phase 2 can do the same for `lender_sharing`.
 
 **Rules:**
 - **Append-only.** The app's database role may only `INSERT` into `consents`.
 - **Kept for** the life of the account plus **3 years** after deletion. **Proposed — counsel to confirm**, so we can prove consent in a dispute (Act s.6(10)).
-  - Schema v0 deletes consent rows when the `users` row is deleted (`onDelete: 'cascade'`).
-  - So either the deletion job keeps a pseudonymised `users` row with status `deleted`, or the foreign key changes (§12, C6; `retention.md` §7).
+  - Since pass 2, `consents.user_id` restricts deletes, so the database refuses to delete a user who has consent rows.
+  - The deletion job keeps a pseudonymised `users` row with status `deleted` (§12, C6; `retention.md` §7).
 - **In the export.** The consent history is in every data export (`dpdp.md` D17).
 
 ## 7. What withdrawal does, purpose by purpose
@@ -297,16 +297,18 @@ Effect on KPIs: PostHog funnels cover only users who opt in, so read them as a s
 
 These were found while aligning this doc with contracts v0 and schema v0 (2026-12-06). Nothing was renamed silently: the IDs above follow the contract, and every remaining difference is listed here.
 
-| # | Difference | Where | Proposal |
-|---|---|---|---|
-| C1 | `reminders`, `analytics` and `parser_improvement` are V1 purposes but not in `ConsentType` or the `consent_type` enum. `score_refresh` (Phase 2) is also missing | `packages/contracts/src/routes/account.ts`; `packages/db/src/schema/platform.ts`. Product already relies on the first three (`docs/product/events.md` §3, `prd-v1.md` §10.5, `notifications.md` G13) | Add the three V1 types in contracts pass 2. Decide `score_refresh` in Phase 2. Without `reminders`, the evidence would be the OS permission plus `notification_prefs` alone. That proves less, so it is not recommended |
-| C2 | The ledger lacks `locale` and `actor` (needed) and a text hash, surface and request ID (useful) | `consents` table | Add `locale` and `actor` at least (§6) |
-| C3 | Contract v0 sends the ticks with `POST /auth/otp/verify`. Product verifies the code first and then shows P-Consent to new numbers (`prd-v1.md` §5.3–5.4). The app can't know a number is new before verifying | `VerifyOtpRequest.consents` | **As built (WS3 M2):** for a new number with no consents, verify answers `422 consents_required`. The code stays valid, and the reply doesn't count as a wrong code. The app shows P-Consent and verifies again with the same code and the consents. The contract documents this error in pass 2 |
-| C4 | `documentVersion` example is a date (`2026-12-01`). A date can't mark a change as needing re-consent | `ConsentGrant`, `SetConsentRequest` | `<MAJOR>.<MINOR>` (§5). The field is already a free string, so only the example and the description change |
-| C5 | The required 18+ declaration (§9) has no field in `VerifyOtpRequest` and no ledger type | `VerifyOtpRequest` | Add `ageConfirmed: true` (required for new users). Put the declaration's wording in the `terms_privacy` notice text, so that grant row is the evidence |
-| C6 | Consent rows are deleted with the user (`onDelete: 'cascade'`). `auth-sessions.md` §9, `prd-v1.md` §10.7 and journeys J13 say consent records outlive deletion | `consents.user_id` foreign key | The deletion job keeps a pseudonymised `users` row with status `deleted` (`retention.md` §7). Alternatively, drop the cascade |
-| C7 | Product docs used the old IDs `updates` and `statement` | `docs/product/` | Done: `events.md`, `prd-v1.md` and journeys use `account_updates` and `statement_processing` (2026-12-06) |
-| C8 | Analytics distinct ID: `events.md` §2 uses the user UUID after opt-in. `observability.md` §6 proposes a random per-install ID that resets on logout | Both docs | Either works with §10 option A. The user UUID makes deleting on withdrawal and on account deletion simpler. The orchestrator picks one |
+Status as of contracts pass 2 (2026-12-07) is in the last column.
+
+| # | Difference | Where | Proposal | Status |
+|---|---|---|---|---|
+| C1 | `reminders`, `analytics` and `parser_improvement` are V1 purposes but not in `ConsentType` or the `consent_type` enum. `score_refresh` (Phase 2) is also missing | `packages/contracts/src/routes/account.ts`; `packages/db/src/schema/platform.ts`. Product already relies on the first three (`docs/product/events.md` §3, `prd-v1.md` §10.5, `notifications.md` G13) | Add the three V1 types in contracts pass 2. Decide `score_refresh` in Phase 2. Without `reminders`, the evidence would be the OS permission plus `notification_prefs` alone. That proves less, so it is not recommended | **Done** for the three V1 types. `score_refresh` waits for Phase 2 |
+| C2 | The ledger lacks `locale` and `actor` (needed) and a text hash, surface and request ID (useful) | `consents` table | Add `locale` and `actor` at least (§6) | **Done:** `locale`, `actor`, `text_sha256`, `surface`, `request_id` |
+| C3 | Contract v0 sends the ticks with `POST /auth/otp/verify`. Product verifies the code first and then shows P-Consent to new numbers (`prd-v1.md` §5.3–5.4). The app can't know a number is new before verifying | `VerifyOtpRequest.consents` | **As built (WS3 M2):** for a new number with no consents, verify answers `422 consents_required`. The code stays valid, and the reply doesn't count as a wrong code. The app shows P-Consent and verifies again with the same code and the consents. The contract documents this error in pass 2 | **Documented as built by WS2: `400 consents_required`** (not 422), plus `400 age_confirmation_required`. The code stays valid. Owner to confirm 400 or ask WS2 to change it |
+| C4 | `documentVersion` example is a date (`2026-12-01`). A date can't mark a change as needing re-consent | `ConsentGrant`, `SetConsentRequest` | `<MAJOR>.<MINOR>` (§5). The field is already a free string, so only the example and the description change | **Done:** example `1.0`, description says MAJOR.MINOR |
+| C5 | The required 18+ declaration (§9) has no field in `VerifyOtpRequest` and no ledger type | `VerifyOtpRequest` | Add `ageConfirmed: true` (required for new users). Put the declaration's wording in the `terms_privacy` notice text, so that grant row is the evidence | **Done:** `ageConfirmed: true` in `VerifyOtpRequest`; required for new users |
+| C6 | Consent rows are deleted with the user (`onDelete: 'cascade'`). `auth-sessions.md` §9, `prd-v1.md` §10.7 and journeys J13 say consent records outlive deletion | `consents.user_id` foreign key | The deletion job keeps a pseudonymised `users` row with status `deleted` (`retention.md` §7). Alternatively, drop the cascade | **Done:** foreign key is `restrict`; the deletion job pseudonymises |
+| C7 | Product docs used the old IDs `updates` and `statement` | `docs/product/` | Done: `events.md`, `prd-v1.md` and journeys use `account_updates` and `statement_processing` (2026-12-06) | Done |
+| C8 | Analytics distinct ID: `events.md` §2 uses the user UUID after opt-in. `observability.md` §6 proposes a random per-install ID that resets on logout | Both docs | Either works with §10 option A. The user UUID makes deleting on withdrawal and on account deletion simpler. The orchestrator picks one | Open: orchestrator to pick |
 
 ## 13. Sources
 

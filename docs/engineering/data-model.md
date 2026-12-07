@@ -9,33 +9,86 @@ Postgres 17 on Cloud SQL (master plan §6). Drizzle defines the schema in TypeSc
 - **Names:** snake_case in SQL; camelCase keys in TypeScript (`casing: 'snake_case'`).
 - **Keys:** `uuid` primary keys (`gen_random_uuid()` for server-made rows; synced entries will use client UUIDv7).
 - **Times:** `timestamptz`, stored in UTC. Calendar days are computed in Asia/Kolkata by the app layer. A test fails on any time column without a time zone.
-- **Money:** `bigint` paise. A test fails on any `_paise` column of another type. There is no money in the platform tables yet.
+- **Money:** `bigint` paise. A test fails on any `_paise` column of another type. Planned and actual amounts are stored separately (product rule 4).
+- **Calendar days** (salary day, entry date, cycle start, IST day) are `date` columns holding the Asia/Kolkata day.
 - **Phone numbers** are never stored in plain text. `phone_enc` is AES-GCM ciphertext (key in Secret Manager), and `phone_hmac` is HMAC-SHA256 under a separate key, used for lookups. OTP codes and refresh tokens are stored only as hashes (`bytea`). A test enforces both.
-- **Ledgers are append-only:** a change is a new row. This applies to consents now and to coins later.
+- **Ledgers are append-only:** a change is a new row. This applies to consents and to `coin_ledger`.
+- **Users are pseudonymised, never deleted** (retention.md). Most user-owned rows cascade, but `consents` and `statements` → `consents` use `ON DELETE RESTRICT`, so a stray delete can't erase the consent record the DPDP Act asks us to keep.
 
 ## Platform tables (migration `0000_platform`)
 
 | Table | Purpose | Notes |
 |---|---|---|
 | `users` | One row per account | `phone_enc`, `phone_hmac` (unique), optional `name`/`email`, `referral_code` (unique), `referred_by`, `status` (`active`, `deletion_scheduled`, `deleted`) |
-| `consents` | Consent ledger (SH-BRD §4.2, DPDP) | type, granted/withdrawn, document version, install id, app version, IP, time; the latest row per type wins |
-| `devices` | App installs a user signed in on | One active device per user, enforced by a partial unique index (SH-BRD §4.4); attestation status; Expo push token |
+| `consents` | Consent ledger (SH-BRD §4.2, DPDP) | type, granted/withdrawn, document version (`MAJOR.MINOR`), locale, surface (`app`, `web`, `admin`), actor, install id, app version, IP, time; the latest row per type wins. Types: the six of v0 plus `reminders`, `analytics`, `parser_improvement` (pass 2, consents.md §12 C1). `user_id` restricts deletes |
+| `devices` | App installs a user signed in on | One active device per user, enforced by a partial unique index (SH-BRD §4.4); attestation status; App Attest key id and public key (iOS, pass 2); Expo push token |
 | `sessions` | Refresh tokens (hashed) | One family per sign-in; rotation adds a row and marks the old one rotated; reuse revokes the family (RFC 9700) |
 | `otp_requests` | OTPs (hashed) | Purpose, channel, attempts, expiry, consumed time |
 | `otp_lockouts` | Numbers locked after 3 wrong codes | Locked for 15 minutes; staff can clear it |
 | `rate_limits` | Fixed-window counters | Per phone, IP and device; no cache at launch (plan §6) |
 | `app_config` | Remote config versions | The highest version is live; every publish records who and why |
 | `content` | Versioned FAQ, insight, notification and legal copy | Key + locale + version |
-| `staff_users` | Admin console users | Role viewer/support/admin; email unique regardless of case |
+| `staff_users` | Admin console users | Role viewer/support/admin; email unique regardless of case; `sub` (the Google subject from IAP, unique, pass 2) stays stable when an email changes |
 | `audit_log` | Staff and system actions | Never holds personal data; `target_user_id` has no foreign key, so entries outlive deleted users |
 | `privacy_requests` | Data export (72 hours) and deletion (after 30 days) | Status, due time, download object and its expiry |
 | `entitlements` | Plus entitlement per user | Kept in step with RevenueCat; inert while Plus is off (C5) |
 | `webhook_events` | Webhook events already handled | Primary key provider + event id, for idempotent retries |
 
-## Still to come
+## Domain tables (migration `0001_domain`, pass 2)
 
-Domain tables follow in schema pass 2, before WS6 starts (master plan §6): `financial_profiles`, `assessments` (the internal score is stored server-side and never returned), `monthly_plans`, `tracker_profile`, `entries`, `category_map`, `goals`, `goal_deposits`, `bills`, `statements`, `streaks`, `streak_freezes`, `coin_ledger`, `badges`, `themes_owned`, `referrals`, `weekly_checkins`, `monthly_summaries`, `notifications`, `notification_prefs`, `benchmark_versions`.
+Defined in `packages/db/src/schema/{assessment,tracking,engagement}.ts`. Each table's comment cites its source.
+
+**Assessment** (`assessment.ts`)
+
+| Table | Purpose | Notes |
+|---|---|---|
+| `benchmark_versions` | Benchmark data versions the engine has used | Seeded with `v1` |
+| `financial_profiles` | Versioned quiz answers, one source of truth per answer | `answers` is the contract's `FinancialAnswers` JSON; "Not sure" stays `unknown`, never 0 |
+| `assessments` | Every assessment run | Engine and benchmark versions; identity, caps, bridge stage and obstacle, recommendations. The internal score is stored here and **never returned** (product rule 1) |
+| `monthly_plans` | One row per user per cycle | Planned lines and the Monthly Roll lifecycle (opening, contribution, spend, closing, excess; D5). Actuals live elsewhere |
+
+**Tracking** (`tracking.ts`)
+
+| Table | Purpose | Notes |
+|---|---|---|
+| `tracker_profiles` | Tracker setup per user | Salary day; salary itself lives in `financial_profiles` |
+| `balance_updates` | Every balance the user entered | Drives the "outdated" rule and the balance coins |
+| `entries` | Spends, income, investments, salary, card-bill payments, goal deposits | Phone-made rows use client UUIDv7 ids; server jobs only create rows. Deletes are tombstones kept ≥ 90 days. `change_seq` (sequence `entry_change_seq`, unique) is the pull cursor: **WS6 sets `nextval('entry_change_seq')` on every update and delete**, not only on insert (offline-sync.md) |
+| `sync_events` | Processed outbox event ids and their outcome | Kept ≥ 90 days; makes retries idempotent |
+| `no_spend_days` | "No spend today" markers | One per IST day, today only |
+| `category_remaps` | Categories moved to another bucket | Absent means the default map (D4) |
+| `goals` | Emergency fund and up to 5 custom goals | Partial unique index: one emergency goal per user |
+| `goal_deposits` | Deposits (+) and withdrawals (−) | Online only, with an idempotency key |
+| `goal_milestones` | First crossing of 25/50/75/100% | One row per goal and milestone |
+| `bills` | Bills and EMIs with reminders | |
+| `bill_occurrences` | Each due date: paid, skipped or unpaid | Reminder jobs read this |
+| `statements` | One audit row per upload with the pattern summary | The PDF and its transactions are never stored. `consent_id` → the upload's `statement_processing` grant (restrict) |
+| `parser_corrections` | Phrase → category corrections | Anonymised; no user link (consents.md §4.4) |
+
+**Engagement** (`engagement.ts`)
+
+| Table | Purpose | Notes |
+|---|---|---|
+| `streaks` | Streak state per user | Server-authoritative (D6) |
+| `streak_days` | How each IST day closed | Lets a late entry within 48 hours return a freeze |
+| `coin_ledger` | Append-only coin ledger | Balance is always the sum, never stored. Partial unique indexes on `(user, award_key)` (no double award) and `(user, idempotency_key)` (no double spend) |
+| `streak_freezes` | Freezes bought with coins | At most 2 held (D6) |
+| `user_badges` | Badges earned | One row per badge |
+| `user_themes` | Wrap themes owned and the selected one | Partial unique index: one selected theme per user. Classic is free |
+| `referrals` | One row per invited friend | A friend can be referred only once (`referrals_friend_key`) |
+| `fraud_markers` | Keyed hashes (`bytea`) of erased accounts' numbers and install ids | Kept 12 months so a re-registered number or device earns no referral reward (retention.md §7.3, Proposed) |
+| `weekly_checkins` | Weekly check-ins | Cards are the contract's `CheckinCard` list |
+| `monthly_summaries` | What a cycle closed with | Actuals, the category map in force, money type, report card and the monthly read. Late entries within 7 days update actuals only |
+| `notification_prefs` | Reminder switches | Daily reminder time defaults to 21:00 |
+| `notifications` | Every notification planned or sent | Quiet hours, the 2-a-day cap and no repeats. Never holds text with amounts |
+| `insight_impressions` | Which insight was shown where and when | Cooldowns and no repeats |
+| `user_moments` | One-time moments already shown | So a new phone doesn't repeat them |
+| `funnel_counters` | Anonymous pre-sign-up step counts | Step and IST day only: no user, device, install id or IP (Proposed) |
+
+**Seed (migration `0002_seed_app_config`).** `app_config` version 1: feature flags off, `sync_epoch` 1, minimum app versions `0.0.0`, and `consent.<type>.version` = `"1.0"` for `terms_privacy`, `account_updates`, `marketing`, `reminders`, `analytics`, `parser_improvement` and `statement_processing`. `benchmark_versions` `v1`. Both inserts use `ON CONFLICT DO NOTHING`, so the seed never overwrites a version published from the admin console.
 
 ## Verified
 
 The v0 migration was applied with the bundled `dist/migrate.js` to a local Postgres 17.11 on 2026-12-06. It created 14 tables, a second run was a no-op, a second active device for one user was rejected, and a staff email differing only in case was rejected.
+
+Pass 2 (migrations `0001_domain` and `0002_seed_app_config`) was applied to a local Postgres 17.12 on 2026-12-07: 46 tables in all, and a second run changed nothing. The seed rows were present. Deleting a user with consents was refused (`23503`); a second emergency goal and a repeated coin award were refused (`23505`); two inserted entries got `change_seq` 1 and 2.
