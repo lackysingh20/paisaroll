@@ -38,7 +38,7 @@ Checks on `main` after the last change: frozen install, lint 8/8, typecheck 8/8,
 
 The repo is going public (conflict log 68). The benchmark workbook moves to the private `paisaroll-business` repo; the engine's workbook check and `export.py --check` now read it from `PAISAROLL_BUSINESS_REPO` (or a sibling `paisaroll-business` folder) and report "skipped" without it.
 
-**Start every new workstream branch from the new `main`.** If history is rewritten before the first push, the old `ws1`–`ws4` branches keep the removed files: never push them or merge them into a new branch.
+**Start every new workstream branch from the new `main`** (`git switch -c ws<N>/<topic> main`). `main`'s history was rewritten before the first push to drop the business source documents, `costs.md` and `accounts-checklist.md`, which now live in the private [`lackysingh20/paisaroll-business`](https://github.com/lackysingh20/paisaroll-business) repo. The old `ws1/engine` … `ws5/statement-parser` branches still carry them: never push them or merge them into a new branch. A local pre-push hook refuses them.
 
 ### Review follow-ups (first items of each workstream's next task)
 

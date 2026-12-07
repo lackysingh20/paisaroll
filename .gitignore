@@ -46,3 +46,7 @@ __pycache__/
 
 # Claude Code local settings (shared settings.json stays tracked)
 .claude/settings.local.json
+
+# Business documents live in the private paisaroll-business repo (conflict log 68)
+docs/business/source/*
+!docs/business/source/README.md

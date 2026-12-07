@@ -1,9 +1,11 @@
 # Business source documents
 
-These are the **original business documents, unchanged.** They were moved here byte-for-byte on 2026-12-05, and the sha256 hashes below prove it.
+> **The files listed here are not in this public repo.** They are kept, unchanged, in the private [`lackysingh20/paisaroll-business`](https://github.com/lackysingh20/paisaroll-business) repo at this same path (owner decision, 2026-12-07; [conflict log](../conflict-log.md) row 68). This index stays so the docs can cite each source and its checksum. Never add the files here: `.gitignore` and a local pre-push check refuse them.
+
+These are the **original business documents, unchanged.** They were moved into this folder byte-for-byte on 2026-12-05, and the sha256 hashes below prove it.
 
 - **Never edit, rename or reformat a file in this folder.**
-- New versions from the business are added alongside, with a new row here.
+- New versions from the business go to the private repo, with a new row here.
 
 ## When sources disagree
 
