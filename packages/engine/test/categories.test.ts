@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BUCKET_IDS,
+  CATEGORIES_V1,
+  CATEGORY_IDS,
+  bucketOf,
+  categorize,
+  rollUp,
+} from '../src/categories';
+import { rupees } from '../src/money';
+
+describe('categories v1 (D4, master plan §2.3)', () => {
+  it('the data file has exactly the ten D4 categories and five plan buckets', () => {
+    expect(CATEGORIES_V1.categories.map((c) => c.id)).toEqual([...CATEGORY_IDS]);
+    expect(CATEGORIES_V1.buckets.map((b) => b.id)).toEqual([...BUCKET_IDS]);
+  });
+
+  it('default buckets follow master plan §2.3', () => {
+    expect(Object.fromEntries(CATEGORY_IDS.map((c) => [c, bucketOf(c)]))).toEqual({
+      food: 'daily_needs',
+      travel: 'daily_needs',
+      shopping: 'lifestyle',
+      bills: 'home_bills',
+      rent: 'home_bills',
+      family: 'family',
+      emis: 'loans_emis',
+      health: 'daily_needs',
+      fun: 'lifestyle',
+      other: 'lifestyle',
+    });
+  });
+
+  it("honours the user's remaps", () => {
+    expect(bucketOf('food', { food: 'lifestyle' })).toBe('lifestyle');
+    expect(bucketOf('travel', { food: 'lifestyle' })).toBe('daily_needs');
+  });
+
+  it('no keyword belongs to two categories', () => {
+    const all = CATEGORIES_V1.categories.flatMap((c) => c.keywords);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('categorizes by the first word that is a keyword, else Other', () => {
+    expect(categorize(['swiggy'])).toBe('food');
+    expect(categorize(['paid', 'for', 'petrol'])).toBe('travel');
+    expect(categorize(['Electricity'])).toBe('bills');
+    expect(categorize(['gift'])).toBe('other');
+    expect(categorize([])).toBe('other');
+  });
+
+  it('includes the statement parser words (WS5)', () => {
+    for (const [w, c] of [
+      ['pharmacy', 'health'],
+      ['dth', 'bills'],
+      ['loan', 'emis'],
+      ['cinema', 'fun'],
+      ['kirana', 'food'],
+    ] as const)
+      expect(categorize([w])).toBe(c);
+  });
+
+  it('rolls categories up into buckets, with remaps, and lists every bucket', () => {
+    const r = rollUp(
+      [
+        { category: 'food', amount: rupees(250) },
+        { category: 'travel', amount: rupees(80) },
+        { category: 'rent', amount: rupees(15_000) },
+        { category: 'shopping', amount: rupees(1_200) },
+      ],
+      { travel: 'lifestyle' },
+    );
+    expect(r).toEqual({
+      home_bills: rupees(15_000),
+      daily_needs: rupees(250),
+      family: 0,
+      loans_emis: 0,
+      lifestyle: rupees(1_280),
+    });
+  });
+});
