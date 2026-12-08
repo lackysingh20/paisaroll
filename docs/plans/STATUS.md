@@ -8,7 +8,7 @@ _Last updated: 2026-12-07 IST_
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
-| 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 merged 2026-12-07 | `main` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (merged 2026-12-07): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. Still to do: Semgrep pnpm settings |
+| 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 merged 2026-12-07 | `main` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (merged 2026-12-07): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. pnpm supply-chain settings added 2026-12-08 (ADR 0021) |
 | 1 | Engine | 1 | M3 merged 2026-12-07; next: engine-spec reconciliation | new branch from `main` | 346 tests. Start with the review follow-ups below |
 | 2 | Backend platform | 1 | M1 merged 2026-12-07; next: M2 | new branch from `main` | 146 tests. Fix the log leak below before any deploy |
 | 3 | Mobile foundation + design system | 1 | M1 and M2 steps 11–12 merged 2026-12-07; next: steps 13–15 | new branch from `main` | 63 + 50 tests. Consent screen rework before any release |
@@ -45,11 +45,11 @@ The repo is going public (conflict log 68). The benchmark workbook moves to the 
 | WS | Before | Follow-ups |
 |---|---|---|
 | WS1 | WS6 uses these modules | `eating_out` (CL 61): swiggy, zomato and restaurants map to it, and `bucketOf('eating_out')` must not throw. "No spend today" counts in the salary-credit look-back (CL 33). Late-entry window `entryDateStatus` (CL 63). A salary change applies from the next salary day (§11.3 rule 3). Parser: `t in DAY_WORDS` matches inherited keys ("constructor"). First grade on the 4th salary day (CL 32; the code gives the 5th). `goal_milestone` needs a ₹2,000 target and no 100% grant. Add `weekly_checkin`. Day map: `no_spend` vs `empty` |
-| WS2 | Any deploy | `errorFields` logs `err.stack`, which carries Drizzle's query params (names, emails, IPs). Verify accepts only `terms_privacy`, `account_updates` and `marketing` consents. Refresh lost-response grace window. DB TLS `verify-full` with the server CA. Attestation after commit needs try/catch and a time budget. Pin the phone key secret versions until a re-key job exists. Honour `users.status` at sign-in. Declare 429 on refresh and 503 `config_unavailable` in the contract |
+| WS2 | Any deploy | `errorFields` logs `err.stack`, which carries Drizzle's query params (names, emails, IPs). Verify accepts only `terms_privacy`, `account_updates` and `marketing` consents. Refresh lost-response grace window. DB TLS `verify-full` with the server CA. Attestation after commit needs try/catch and a time budget. Pin the phone key secret versions until a re-key job exists. Honour `users.status` at sign-in. Declare 429 on refresh and 503 `config_unavailable` in the contract. Semgrep (blocking in CI): AES-GCM decryption in `core/crypto.ts` must fix the tag length (`authTagLength: 16`), and `core/env.ts` has a TLS-verification bypass (the `verify-full` item above) |
 | WS3 | Any release (1); feature screens calling the API (rest) | Consent screen to `consents.md` §4.1 and PRD §5.4: itemised notice, "I'm 18 or older" tick, non-blocking invite code, in-app browser for links. `deviceId` as UUIDv7 in secure storage, excluded from backups. `signOut` must read the refresh token after any refresh. Act on `onSignedOut`. Pass `request.signal` and add timeouts. Clean pasted phone and code input before `maxLength`. Announce errors on iOS. Tests for the used-code back navigation, late 401 and `signOut`. Don't map every error to "offline". Write the Keychain before the memory cache. Landscape (CL 65) |
 | WS4 | Setting any repo variable or bootstrapping GCP | Keep emails, members and the billing account out of workflow-level `env`. Print only the `Plan:` line on public surfaces. WIF: pin `event_name`, `job_workflow_ref` and `repository_id`. Filter plan comments to `github-actions[bot]`. Skip plan jobs for fork PRs. Compose: add fake local values for `JWT_SIGNING_KEY`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` and `OTP_HMAC_KEY` (`compose up` fails on `main` without them). Revisit ADR 0401: public repos on Free have environments, CodeQL and dependency review. gitleaks flags the 10 `DB_PASSWORD = "db-password"` secret-name mappings in `envs/*/main.tf` (false positives): allowlist them so CI's scan passes. Turbo's test cache doesn't see whether a sibling `paisaroll-business` folder exists, so after a workbook change run `export.py --check` (uncached) |
-| WS5 | Next image build | Pin `python:3.13-slim` and `uv` by digest via `mirror.gcr.io`; fix the 12 HIGH Trivy findings |
-| Orchestrator | — | Done in pass 2 (below): WS2's contract and schema requests, the name rule (CL 69, Proposed), consent ids. Still open: Semgrep's pnpm supply-chain settings |
+| WS5 | Next image build | Pin `python:3.13-slim` and `uv` by digest via `mirror.gcr.io`; fix the 12 HIGH Trivy findings. Semgrep (blocking in CI): add a dependency cooldown to `pyproject.toml`'s uv settings, the Python twin of ADR 0021 |
+| Orchestrator | — | Done in pass 2 (below): WS2's contract and schema requests, the name rule (CL 69, Proposed), consent ids. Done 2026-12-08: pnpm supply-chain settings (ADR 0021). **After 2026-12-11:** delete `minimumReleaseAgeExclude` from `pnpm-workspace.yaml` and check a frozen install |
 
 ## Docs landed on `main` (2026-12-06)
 
@@ -124,6 +124,7 @@ Doc conflicts found while writing the briefs (owner or orchestrator to settle):
 | 2026-12-07 | The app supports portrait and landscape (WCAG 2.2 AA 1.3.4) (owner; conflict-log 65) |
 | 2026-12-07 | The success haptic is for the quiz reveal and a level-up only (owner; conflict-log 66) |
 | 2026-12-07 | The share card shows the identity, tagline and next milestone only, never the money type or badges (owner; conflict-log 67) |
+| 2026-12-08 | pnpm installs a dependency version only once it is 7 days old, refuses trust downgrades and blocks git or tarball sub-dependencies (ADR 0021). A version too new to install needs an exact-version exception from the orchestrator; never switch the settings off or set `trustLockfile` |
 
 ## External dependencies
 
