@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { localDate as d } from '../src/dates';
+import { addDays, localDate as d } from '../src/dates';
 import { rupees } from '../src/money';
 import {
+  LATE_ENTRY_DAYS,
   cycleOf,
   currentBalance,
+  entryDateStatus,
   leftUntilSalary,
   perDay,
   salaryCreditDue,
@@ -188,5 +190,66 @@ describe('left until salary and ₹ a day (SH §10.7)', () => {
       daysToSalary: 22,
       updateBalance: true,
     });
+  });
+});
+
+describe('entries dated in the cycle that just closed (CL 63, engine-spec §11.7)', () => {
+  it('T-10, T-11: the closed cycle takes entries until salary day + 6 (PROPOSED boundary, G26)', () => {
+    expect(LATE_ENTRY_DAYS).toBe(7);
+    expect(entryDateStatus(d('2026-11-30'), d('2026-12-07'), 1)).toBe('late_closed');
+    expect(entryDateStatus(d('2026-11-30'), d('2026-12-08'), 1)).toBe('cycle_closed');
+  });
+
+  it('T-12: two cycles back is closed', () => {
+    expect(entryDateStatus(d('2026-10-31'), d('2026-12-02'), 1)).toBe('cycle_closed');
+    // the first day of the cycle that just closed is still open; the day before it is not
+    expect(entryDateStatus(d('2026-11-01'), d('2026-12-02'), 1)).toBe('late_closed');
+  });
+
+  it('T-13: a date after the day it is received is refused', () => {
+    expect(entryDateStatus(d('2026-12-08'), d('2026-12-07'), 1)).toBe('entry_date_in_future');
+  });
+
+  it('T-14: the current cycle is open, including salary day and the day it is received', () => {
+    expect(entryDateStatus(d('2026-12-05'), d('2026-12-07'), 1)).toBe('current');
+    expect(entryDateStatus(d('2026-12-01'), d('2026-12-07'), 1)).toBe('current');
+    expect(entryDateStatus(d('2026-12-07'), d('2026-12-07'), 1)).toBe('current');
+    expect(entryDateStatus(d('2026-12-20'), d('2026-12-20'), 1)).toBe('current');
+  });
+
+  it('T-15: salary day 31 in February (cycle 01-31 … 02-27 closes on 02-28)', () => {
+    expect(entryDateStatus(d('2026-02-27'), d('2026-03-06'), 31)).toBe('late_closed');
+    expect(entryDateStatus(d('2026-02-27'), d('2026-03-07'), 31)).toBe('cycle_closed');
+  });
+
+  it('mid-cycle the cycle before is closed (the window is only the first 7 days)', () => {
+    expect(entryDateStatus(d('2026-11-30'), d('2026-12-20'), 1)).toBe('cycle_closed');
+  });
+
+  it('every date gets exactly the status its cycle implies (property)', () => {
+    const day = fc.integer({ min: 0, max: 3_000 }).map((n) => addDays(d('2025-01-01'), n));
+    fc.assert(
+      fc.property(
+        day,
+        fc.integer({ min: -70, max: 5 }),
+        fc.integer({ min: 1, max: 31 }),
+        (rec, back, sd) => {
+          const entry = addDays(rec, back);
+          const status = entryDateStatus(entry, rec, sd);
+          const cur = cycleOf(rec, sd);
+          const prev = cycleOf(addDays(cur.start, -1), sd);
+          const expected =
+            entry > rec
+              ? 'entry_date_in_future'
+              : entry >= cur.start
+                ? 'current'
+                : entry >= prev.start && rec <= addDays(cur.start, LATE_ENTRY_DAYS - 1)
+                  ? 'late_closed'
+                  : 'cycle_closed';
+          expect(status).toBe(expected);
+        },
+      ),
+      { numRuns: 2_000 },
+    );
   });
 });

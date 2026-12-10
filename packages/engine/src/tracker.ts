@@ -28,6 +28,35 @@ export function cycleOf(today: LocalDate, salaryDay: SalaryDay): Cycle {
   return { start, end: addDays(nextSalary, -1), nextSalary };
 }
 
+/**
+ * CL 63: the cycle that just closed takes entries for 7 days after its close. PROPOSED (engine-spec
+ * §11.7 rule 2, G26): measured on the day the entry is received, counting salary day, so the last
+ * accepted day is salary day + 6.
+ */
+export const LATE_ENTRY_DAYS = 7;
+
+export type EntryDateStatus = 'current' | 'late_closed' | 'cycle_closed' | 'entry_date_in_future';
+
+/**
+ * Whether an entry dated `entryDate` can be saved on `receivedOn` (engine-spec §11.7; Sync doc §9):
+ * the current cycle is open (SH §10.5); the cycle that just closed is open until salary day + 6
+ * (CL 63); older dates and future dates are refused. `receivedOn` is the IST day the entry reaches
+ * the server; on the phone, today.
+ */
+export function entryDateStatus(
+  entryDate: LocalDate,
+  receivedOn: LocalDate,
+  salaryDay: SalaryDay,
+): EntryDateStatus {
+  if (entryDate > receivedOn) return 'entry_date_in_future';
+  const current = cycleOf(receivedOn, salaryDay);
+  if (entryDate >= current.start) return 'current';
+  const closed = cycleOf(addDays(current.start, -1), salaryDay);
+  return entryDate >= closed.start && receivedOn <= addDays(current.start, LATE_ENTRY_DAYS - 1)
+    ? 'late_closed'
+    : 'cycle_closed';
+}
+
 /** Days the salary-credit rule looks back for a logged expense. */
 export const SALARY_CREDIT_LOOKBACK_DAYS = 5;
 /** A balance this many days old with no entries since is outdated (SH §10.6). */
