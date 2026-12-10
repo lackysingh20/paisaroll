@@ -1,10 +1,78 @@
 # WS-1 status: Financial engine (`@paisaroll/engine`)
 
-_Branch `ws1/engine` · worktree `../paisaroll-ws1` · last updated 2026-12-06_
+_Branch `ws1/engine-followups` · worktree `../paisaroll-ws1-followups` · last updated 2026-12-10_
 
 ## Milestone
 
-**M3: done.** M1 and M2 are merged into `main` (e58da0c). Every M3 deliverable is built and tested. The re-based Shugyo thresholds (R1–R13) and the smaller rules WS1-23 … WS1-36 are config labelled `PROPOSED`, waiting for business sign-off. Next: `engine-spec.md`'s "Differences to reconcile" once it is on `main`.
+**Follow-ups after M3 (2026-12-10): steps 1–3 done, step 4 in progress.** M1–M3 are merged into `main`.
+- Done on `ws1/engine-followups`, not pushed:
+  - the two functions WS6 stands in for (`eating_out`, `entryDateStatus`)
+  - the review follow-ups, except the grade timing and the day-map keys
+  - CL 70 (S-15)
+  - from the engine-spec reconciliation: the U+2212 minus and `ENGINE_VERSION`
+- Waiting on the orchestrator or owner: Q1 (grade timing), Q2 (day-map keys), Q3 (CL 70 and the monthly cap); see Blocked.
+- The re-based thresholds R1–R13 and WS1-23 … WS1-36 are still `PROPOSED` and waiting for business sign-off.
+
+The old branch `ws1/engine` and folder `../paisaroll-ws1` carry business files removed from history. Never use them again.
+
+## Follow-ups after M3 (2026-12-10)
+
+| Item | Commit | Where | Evidence |
+|---|---|---|---|
+| `eating_out` in Lifestyle, after `food` (contract order); swiggy, zomato and restaurant move from Food (CL 61). Eating out beats Food in one part (PROPOSED, G28) | `8f54f44` | `src/categories.ts`, `data/categories/v1/categories.json` | `test/categories.test.ts`: CAT-1 … CAT-3; `test/parser.test.ts`: P-13 … P-15. Two old tests asserted the pre-CL 61 rule (exactly 10 categories; swiggy is Food); they now assert CL 61, as spec D-17 asks |
+| `entryDateStatus(entryDate, receivedOn, salaryDay)` → `current \| late_closed \| cycle_closed \| entry_date_in_future`; `LATE_ENTRY_DAYS = 7`, last accepted day salary day + 6 (PROPOSED, G26) (CL 63) | `8f54f44` | `src/tracker.ts` | T-10 … T-15, P-18; property against the cycle rule |
+| "No spend today" taps count in the salary-credit look-back (CL 33, D-24): `currentBalance({ …, noSpendLoggedOn })` | `9ffdf05` | `src/tracker.ts` | T-4, T-5, T-5a |
+| A salary change applies from the next salary day (SH §10.7 edge cases): `currentBalance({ …, salaryChanges })`; the credit on salary day s uses the latest change saved before s | `9ffdf05`, `79e4ade` | `src/tracker.ts` | Mid-cycle change, change on salary day, several changes, any order, change before the balance |
+| Parser: day words are a `Map`, so "constructor 50" is an item, not a date word | `3211d5c` | `src/parser.ts` | constructor, toString, hasOwnProperty, valueOf |
+| `weekly_checkin` (10 coins, per week ref, habit; PROPOSED habit status) | `4ef5ceb` | `src/habits/coins.ts` | Earn table test; once per ref; ref required |
+| `goal_milestone`: `milestoneRewards` gives 25/50/75 only, and only for a target of ₹2,000 or more (PRD §9.9, Proposed there) | `4ef5ceb` | `src/goals.ts` | ₹1,999 / ₹2,000 edge; no grant at 100% |
+| CL 70: `clearNoSpendMark` clears the mark and reverses that day's no-spend coins under CL 34; the streak day stays | `77b76dc` | `src/habits/no-spend.ts` | S-15; same day; late entry; partly and fully spent coins; no earn; no mark; no double reversal |
+| D-1: U+2212 minus in `formatInr` and `formatInrCompact` | `0872c1e` | `src/money.ts` | F-2, F-3. The two old negative cases now expect U+2212 (copy-style §8) |
+| `ENGINE_VERSION` = `0.2.0`, equal to `package.json` (engine-spec §1.4; WS6 asked for it) | `819e104` | `src/version.ts` | `test/version.test.ts` |
+
+Commands run after the last change:
+
+```
+$ uv run scripts/xlsx-export/export.py --check                       → data/benchmarks up to date
+$ pnpm turbo run lint typecheck test --filter=@paisaroll/engine --force → Tasks: 3 successful, 3 total
+ Test Files  24 passed (24)
+      Tests  372 passed (372)
+allocation.ts / assessment/score.ts / assessment/identity.ts   100 (enforced)
+categories, tracker, parser, goals, no-spend, version            100
+All files  statements 99.68, branches 99.74, functions 100, lines 99.72
+$ pnpm exec prettier --check packages/engine data/categories          → clean
+```
+
+### Engine-spec §20 reconciliation
+
+| # | Topic | Outcome |
+|---|---|---|
+| D-1 | Minus sign | **Done** (`0872c1e`): U+2212 |
+| D-2 | Compact below ₹1 lakh | Open. copy-style §8 shows "₹25K" on axes and chips; the engine shows "₹45,000" below a lakh. Owner or design to say whether K is settled; the digits rule is open |
+| D-3 | `**` vs repeated squaring in the EMI | Open (WS1 + orchestrator). **WS1 proposes adopting repeated squaring**: plain multiplication rounds the same on Hermes and V8, `**` depends on each engine's `pow`. E-1 … E-6 stay as they are |
+| D-4 | Score arithmetic at band floors | Owner. Kept: bit-identical to the site (decision 3) |
+| D-5 … D-8, D-10 | Change requests | Kept: the site's behaviour until the owner or business decides (CL 31) |
+| D-9 | Follow-up questions apart from the top 3 | Owner or product. Kept |
+| D-11, D-13 | Grade start, coin reversal | Resolved before this pass |
+| D-12 | Strength key for the personal reason | Needs a contract field first (orchestrator). WS7 is waiting for it |
+| D-14 | vs usual with fewer than 3 cycles | Business. Kept (WS1-22) |
+| D-15, D-18 | Several numbers in one part; "&", "+", sau, hazaar | Owner or product. Kept |
+| D-16 | Commas between digits | Open (WS1 + orchestrator). **WS1 proposes the spec's reading**: only valid groupings, so "Lunch 250,80 auto" gives ₹250 and ₹80, not ₹25,080 (P-12) |
+| D-17 | Eating out | **Done** (`8f54f44`) |
+| D-19 | Entry date window | **Done** (`8f54f44`); boundary still PROPOSED (G26) |
+| D-20 | Which entries move a typed balance | Sync doc to align (orchestrator). The engine already follows the spec |
+| D-22 | "and" in amount words | Copy and engine owners. Kept: no "and" |
+| D-23 | `balance_below_goal` | Kept until CL 40 is signed off |
+| D-24 | Salary-credit look-back | **Done** (`9ffdf05`) |
+
+Not yet done: checking every §17 vector against the code. T-16 (G27: a late entry recomputes the closed cycle's Roll and moves the current Roll opening) is the one I know is untested; the parts exist (`attributeCycle`), the carry-over is the caller's.
+
+### Notes for WS6 (follow-ups)
+
+- **`entryDateStatus`:** WS6's shim returns `ok`; `current` and `late_closed` both mean `ok`.
+- **Coins:** `earn` a `no_spend_day` dated on the tap's day; `clearNoSpendMark` finds the coins by that date. `weekly_checkin` needs a ref (the check-in week). Pay `goal_milestone` only for what `milestoneRewards` returns.
+- **Taps after a CL 70 clear:** keep the cleared tap in the streak and in `noSpendLoggedOn`. Drop the day from the no-spend count, No-Spend Hero and the day map.
+- **`salaryChanges`:** each change's `on` is the IST date the salary edit was saved.
 
 ## Done (with evidence)
 
@@ -113,12 +181,15 @@ Thresholds in `vitest.config.ts` fail the run if allocation, score or identity d
 
 ## Next
 
-1. When `docs/engineering/engine-spec.md` is on `main`: merge and work through its "Differences to reconcile" with the orchestrator.
-2. Business sign-off on R1–R13 and WS1-13 … WS1-36; change config values as decided.
+1. Q1 and Q2 answered → grade timing and day-map keys (red/green), then the rest of the §17 vector check.
+2. D-3 and D-16, if the orchestrator agrees with WS1's proposals.
+3. Business sign-off on R1–R13 and WS1-13 … WS1-41; change config values as decided.
 
 ## Blocked
 
-Nothing. Waiting for `engine-spec.md` to land on `main`.
+- **Q1 (WS1-39), first grade on the 4th or 5th salary day (CL 32).** The code grades a cycle against the 3 full cycles before it. If the setup day counts as salary day 1, the first monthly-read grade comes on the 5th; counting from the first salary day after setup, it's the 4th, matching GR-1 and GR-1a. Proposed: keep the code and state the counting in the docs.
+- **Q2 (WS1-40), day-map keys.** The engine says `none | light | gold | dark | unavailable`, the contract `no_spend | nothing_logged | light | medium | dark | future`, the spec `no_spend | empty | low | mid | high`. Proposed: the contract's keys, plus `unavailable` through a contract-change request (Requests 7).
+- **Q3 (WS1-41), CL 70 and the 8-a-month limit.** See Open questions.
 
 ## Decisions recorded (owner, 2026-12-05)
 
@@ -135,6 +206,10 @@ Nothing. Waiting for `engine-spec.md` to land on `main`.
 8. **No-spend day** (owner, conflict log 33): the user taps "No spend today"; it is that day's streak entry and earns 5 coins (8 a month); 8 in a cycle earns No-Spend Hero; a day with nothing logged earns nothing.
 9. **First grade** (owner, conflict log 32): on the 4th salary day, against a full 3-cycle average; before that, "building your baseline". Letter bands are `PROPOSED`.
 10. **Goal-reward reversal** (owner, conflict log 34): only the coins still unspent; the balance never goes below zero.
+
+## Decisions recorded (owner, 2026-12-10)
+
+11. **A spend on a "No spend today" day** (owner, conflict log 70; WS1-33): the mark is cleared and that day's no-spend coins are reversed under CL 34. The streak day stays counted. Built: `clearNoSpendMark` (`77b76dc`).
 
 ## Open questions
 
@@ -174,10 +249,15 @@ For the orchestrator to move into `docs/business/open-questions.md`. All are bui
 | WS1-30 | Report card details (SH §12.8) | A category with no usual spend isn't graded; no spend at all → overall A; "fix one thing" is empty when every category is A; ties go to the larger spend |
 | WS1-31 | Money-type ties at equal strength in the same group | Table order (Super Saver before On-Track Saver, …) |
 | WS1-32 | Auto-Pay Fan | Subscriptions are flagged by the app. Strength is count ÷ 4 as written, so a type that qualifies only on the 8% rule is weak |
-| WS1-33 | An expense logged for a day already marked "No spend today" | **Question.** Proposed: remove the mark and take back its 5 coins (not built) |
+| WS1-33 | An expense logged for a day already marked "No spend today" | **Decided by the owner, 2026-12-10** (conflict log 70): the mark clears, the coins are reversed under CL 34, the streak day stays (`clearNoSpendMark`) |
 | WS1-34 | The lifestyle coin rule (R9) pays 50 coins to a user who logs nothing | **Question.** Proposed: also require 10 or more expenses in the cycle, the insights minimum (not built) |
 | WS1-35 | Saved health early in a cycle: deposits so far vs the whole month's plan show "Low" in the first days, as in Shugyo | **Question** (product rule 5, positive language). Proposed: no Saved label until the cycle's halfway point (not built) |
 | WS1-36 | Set-aside in "left until salary" when the quiz was skipped | ₹0 (nothing planned). Alternative: the custom goals' monthly targets |
+| WS1-37 | Does a "No spend today" tap after the balance was set stop the balance going outdated at 8 days (SH §10.6: "you haven't logged expenses for 8 days")? | **Question.** Not built: only expenses and income count there today. The tap does count for the salary credit (CL 33) |
+| WS1-38 | Foodie (R11) now that Eating out is its own category (CL 61) | **Question.** The engine still reads Food only, at 40%. Alternative: Eating out at SH's 30%, which matches SH's "food orders" |
+| WS1-39 | How salary days are counted for the first grade (CL 32) | **Question (Q1).** Proposed: count from the first salary day after setup, so the code's rule (3 full cycles before the graded one) gives the 4th, as GR-1 and GR-1a say |
+| WS1-40 | Day-map keys | **Question (Q2).** Proposed: the contract's `DayCell.band` keys, plus `unavailable` |
+| WS1-41 | Does a no-spend day whose coins were reversed (CL 70) still count towards the 8 a month? | **Question (Q3).** Proposed: no; the day is no longer a no-spend day. Today it still counts, because the earn stays in the ledger (and a fully spent reward writes no reversal) |
 
 ### Re-basing table R1–R13 (for business sign-off)
 
@@ -205,4 +285,6 @@ Unchanged from SH-BRD (they don't depend on 50·30·20): days of work, vs usual,
 
 Requests 1–5 (root devDependencies, `.prettierignore`, CI `export.py --check`, conflict-log rows) are done on `main` (orchestrator, 2026-12-05). The engine's `eslint.config.mjs` is now a re-export of the root config plus one ignore for the vendored site files.
 
-6. **Conflict log / open questions:** rows for WS1-13 … WS1-22 are on `main` (2026-12-06). Still to add: WS1-23 … WS1-36 and the R1–R13 table (status: sign-off). WS1-33, WS1-34 and WS1-35 are real questions for the business, not just sign-off.
+6. **Conflict log / open questions:** rows for WS1-13 … WS1-22 are on `main` (2026-12-06). Still to add: WS1-23 … WS1-41 and the R1–R13 table (status: sign-off). WS1-34, WS1-35 and WS1-37 … WS1-41 are real questions for the business, not just sign-off. WS1-33 is decided (CL 70).
+7. **Contract (if Q2 goes as proposed):** `DayCell.band` needs a key for a day with spend but no daily plan (an unknown answer). The engine returns `unavailable`.
+8. **Engine-spec §2.3 (doc):** add `entryDateStatus`'s constant `LATE_ENTRY_DAYS`, `currentBalance`'s `salaryChanges` and `noSpendLoggedOn`, `milestoneRewards`, `clearNoSpendMark` and `ENGINE_VERSION`. `reverse` returns `{ coins, entry | null }`, not a bare entry.
