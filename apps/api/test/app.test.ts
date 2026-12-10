@@ -33,21 +33,40 @@ describe('env', () => {
     expect(readPort({ PORT: '9000' })).toBe(9000);
   });
 
-  it('reads the database settings infra provides', () => {
+  const DB = { DB_HOST: '10.0.0.3', DB_NAME: 'paisaroll', DB_USER: 'api', DB_PASSWORD: 'p' };
+  const CA = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n';
+
+  it('reads the database settings infra provides, verifying the server against its CA', () => {
     const config = readDbConfig({
-      DB_HOST: '10.0.0.3',
-      DB_NAME: 'paisaroll',
-      DB_USER: 'api',
-      DB_PASSWORD: 'local-only',
-      DB_SSL: 'require',
+      ...DB,
+      DB_SSL: 'verify-full',
+      DB_CA_CERT: CA,
+      DB_SSL_SERVERNAME: 'abc123.asia-south1.sql.goog',
       DB_POOL_MAX: '8',
     });
-    expect(config).toMatchObject({
-      host: '10.0.0.3',
-      port: 5432,
-      max: 8,
-      ssl: { rejectUnauthorized: false },
+    expect(config).toMatchObject({ host: '10.0.0.3', port: 5432, max: 8 });
+    expect(config.ssl).toEqual({
+      ca: CA,
+      rejectUnauthorized: true,
+      servername: 'abc123.asia-south1.sql.goog',
     });
+  });
+
+  it('verifies the server by default and needs the CA to do it', () => {
+    expect(() => readDbConfig(DB)).toThrow(/DB_CA_CERT/);
+    expect(readDbConfig({ ...DB, DB_CA_CERT: CA }).ssl).toEqual({
+      ca: CA,
+      rejectUnauthorized: true,
+    });
+    expect(() => readDbConfig({ ...DB, DB_CA_CERT: 'not a pem' })).toThrow(/DB_CA_CERT/);
+  });
+
+  it('never encrypts without verifying: "require" is refused', () => {
+    expect(() => readDbConfig({ ...DB, DB_SSL: 'require', DB_CA_CERT: CA })).toThrow(/DB_SSL/);
+  });
+
+  it('turns TLS off only when asked (local compose)', () => {
+    expect(readDbConfig({ ...DB, DB_SSL: 'disable' }).ssl).toBe(false);
   });
 
   it('refuses to start without a database password', () => {

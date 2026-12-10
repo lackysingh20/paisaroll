@@ -90,10 +90,34 @@ export function createLogger(options: LoggerOptions): Logger {
   );
 }
 
-/** Error fields safe to log: type, code and stack. Never the message of a third-party error body. */
+/**
+ * Error fields safe to log: types, codes (a cause's SQLSTATE) and stack frames. Never a message:
+ * Drizzle puts the SQL and every bound value (phone numbers, names, emails, IPs) in its message,
+ * and Postgres echoes input values in its own. The stack starts with the message, so only the
+ * frames after its own header are kept; a stack whose header doesn't match is dropped.
+ */
 export function errorFields(err: unknown): Record<string, unknown> {
-  if (err instanceof Error) {
-    return { err_type: err.name, err_code: (err as { code?: unknown }).code, stack: err.stack };
-  }
-  return { err_type: typeof err };
+  if (!(err instanceof Error)) return { err_type: typeof err };
+  const cause = err.cause instanceof Error ? err.cause : undefined;
+  return {
+    err_type: err.name,
+    err_code: codeOf(err),
+    ...(cause ? { err_cause_type: cause.name, err_cause_code: codeOf(cause) } : {}),
+    stack: stackFrames(err),
+  };
+}
+
+function codeOf(err: Error): string | undefined {
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(code) ? code : undefined;
+}
+
+function stackFrames(err: Error): string | undefined {
+  const header = err.message ? `${err.name}: ${err.message}` : err.name;
+  if (!err.stack?.startsWith(`${header}\n`)) return undefined;
+  const frames = err.stack
+    .slice(header.length + 1)
+    .split('\n')
+    .filter((line) => /^\s+at /.test(line));
+  return frames.length > 0 ? frames.join('\n') : undefined;
 }

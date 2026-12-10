@@ -57,7 +57,7 @@ export function createPhoneCipher(current: string, previous: readonly string[] =
     encrypt(phone) {
       const header = Buffer.concat([Buffer.from([PHONE_FORMAT_V1]), currentId]);
       const nonce = randomBytes(NONCE_BYTES);
-      const cipher = createCipheriv('aes-256-gcm', encKey, nonce);
+      const cipher = createCipheriv('aes-256-gcm', encKey, nonce, { authTagLength: TAG_BYTES });
       cipher.setAAD(header);
       const ct = Buffer.concat([cipher.update(phone, 'utf8'), cipher.final()]);
       return Buffer.concat([header, nonce, ct, cipher.getAuthTag()]);
@@ -72,7 +72,8 @@ export function createPhoneCipher(current: string, previous: readonly string[] =
       const nonce = blob.subarray(HEADER_BYTES, HEADER_BYTES + NONCE_BYTES);
       const tag = blob.subarray(blob.length - TAG_BYTES);
       const ct = blob.subarray(HEADER_BYTES + NONCE_BYTES, blob.length - TAG_BYTES);
-      const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+      // A fixed tag length: GCM would otherwise accept a truncated tag, which is easier to forge.
+      const decipher = createDecipheriv('aes-256-gcm', key, nonce, { authTagLength: TAG_BYTES });
       decipher.setAAD(header);
       decipher.setAuthTag(tag);
       return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');

@@ -11,15 +11,28 @@ export function readPort(env: NodeJS.ProcessEnv = process.env) {
   return Port.parse(env.PORT);
 }
 
-const DbEnv = z.object({
-  DB_HOST: z.string().min(1),
-  DB_PORT: z.coerce.number().int().default(5432),
-  DB_NAME: z.string().min(1),
-  DB_USER: z.string().min(1),
-  DB_PASSWORD: z.string().min(1),
-  DB_SSL: z.enum(['disable', 'require']).default('require'),
-  DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
-});
+const DbEnv = z
+  .object({
+    DB_HOST: z.string().min(1),
+    DB_PORT: z.coerce.number().int().default(5432),
+    DB_NAME: z.string().min(1),
+    DB_USER: z.string().min(1),
+    DB_PASSWORD: z.string().min(1),
+    /** verify-full (ADR 0201): TLS, with the server certificate checked against DB_CA_CERT. */
+    DB_SSL: z.enum(['disable', 'verify-full']).default('verify-full'),
+    /** The instance's server CA (PEM). Public, not a secret. Required for verify-full. */
+    DB_CA_CERT: z
+      .string()
+      .regex(/-----BEGIN CERTIFICATE-----/, 'must be a PEM certificate')
+      .optional(),
+    /** The name the server certificate must carry, when DB_HOST is an IP the certificate doesn't list. */
+    DB_SSL_SERVERNAME: z.string().min(1).optional(),
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
+  })
+  .refine((e) => e.DB_SSL === 'disable' || e.DB_CA_CERT !== undefined, {
+    path: ['DB_CA_CERT'],
+    message: 'required when DB_SSL is verify-full',
+  });
 
 export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(DbEnv, env);
@@ -30,8 +43,14 @@ export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
     user: e.DB_USER,
     password: e.DB_PASSWORD,
     max: e.DB_POOL_MAX,
-    // Cloud SQL private IP with "require": encrypted, server certificate not pinned.
-    ssl: e.DB_SSL === 'require' ? { rejectUnauthorized: false } : false,
+    ssl:
+      e.DB_SSL === 'disable'
+        ? (false as const)
+        : {
+            ca: e.DB_CA_CERT!,
+            rejectUnauthorized: true as const,
+            ...(e.DB_SSL_SERVERNAME ? { servername: e.DB_SSL_SERVERNAME } : {}),
+          },
   };
 }
 
