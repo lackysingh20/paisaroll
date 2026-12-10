@@ -4,14 +4,15 @@ _Branch `ws1/engine-followups` · worktree `../paisaroll-ws1-followups` · last 
 
 ## Milestone
 
-**Follow-ups after M3 (2026-12-10): steps 1–3 done, step 4 in progress.** M1–M3 are merged into `main`.
+**Follow-ups after M3 (2026-12-10): done, except the open §20 items.** M1–M3 are merged into `main`.
 - Done on `ws1/engine-followups`, not pushed:
   - the two functions WS6 stands in for (`eating_out`, `entryDateStatus`)
-  - the review follow-ups, except the grade timing and the day-map keys
+  - every review follow-up
   - CL 70 (S-15)
+  - the owner's answers to Q1–Q3 (WS1-39 … WS1-41)
   - from the engine-spec reconciliation: the U+2212 minus and `ENGINE_VERSION`
-- Waiting on the orchestrator or owner: Q1 (grade timing), Q2 (day-map keys), Q3 (CL 70 and the monthly cap); see Blocked.
-- The re-based thresholds R1–R13 and WS1-23 … WS1-36 are still `PROPOSED` and waiting for business sign-off.
+- Still open in §20: D-2, D-3 and D-16 (see the table).
+- The re-based thresholds R1–R13 and WS1-23 … WS1-38 are still `PROPOSED` and waiting for business sign-off.
 
 The old branch `ws1/engine` and folder `../paisaroll-ws1` carry business files removed from history. Never use them again.
 
@@ -29,6 +30,9 @@ The old branch `ws1/engine` and folder `../paisaroll-ws1` carry business files r
 | CL 70: `clearNoSpendMark` clears the mark and reverses that day's no-spend coins under CL 34; the streak day stays | `77b76dc` | `src/habits/no-spend.ts` | S-15; same day; late entry; partly and fully spent coins; no earn; no mark; no double reversal |
 | D-1: U+2212 minus in `formatInr` and `formatInrCompact` | `0872c1e` | `src/money.ts` | F-2, F-3. The two old negative cases now expect U+2212 (copy-style §8) |
 | `ENGINE_VERSION` = `0.2.0`, equal to `package.json` (engine-spec §1.4; WS6 asked for it) | `819e104` | `src/version.ts` | `test/version.test.ts` |
+| First grade (CL 32; owner, Q1): code kept; salary days count after setup | `08516e8` | `test/grade.test.ts` | GR-1 (setup on a salary day, salary day 1 and 31) and GR-1a timelines |
+| Day map (owner, Q2): the contract's `DayCell.band` keys; with no daily plan, SH's fixed ₹300 / ₹800 bands on the day's spend; `unavailable` removed | `29848fb` | `src/analytics/buckets.ts`, `src/analytics/config.ts` | DM-1; `no_spend` / `nothing_logged`; `future`; R10 bands unchanged |
+| No-spend monthly limit (owner, Q3): a day frees its slot only when all its coins were taken back; a cleared day never counts for No-Spend Hero | `698c07e` | `src/habits/coins.ts` (`fullReversalFreesSlot`) | Full reversal frees; partly or fully spent doesn't; Hero after a clear |
 
 Commands run after the last change:
 
@@ -36,10 +40,11 @@ Commands run after the last change:
 $ uv run scripts/xlsx-export/export.py --check                       → data/benchmarks up to date
 $ pnpm turbo run lint typecheck test --filter=@paisaroll/engine --force → Tasks: 3 successful, 3 total
  Test Files  24 passed (24)
-      Tests  372 passed (372)
+      Tests  379 passed (379)
 allocation.ts / assessment/score.ts / assessment/identity.ts   100 (enforced)
-categories, tracker, parser, goals, no-spend, version            100
-All files  statements 99.68, branches 99.74, functions 100, lines 99.72
+categories, tracker, parser, goals, no-spend, buckets, grade, version   100
+coins.ts branches 98.59: the old expiringWithin branch (line 206), not new code
+All files  statements 99.68, branches 99.74, functions 100, lines 99.73
 $ pnpm exec prettier --check packages/engine data/categories          → clean
 ```
 
@@ -73,6 +78,7 @@ Not yet done: checking every §17 vector against the code. T-16 (G27: a late ent
 - **Coins:** `earn` a `no_spend_day` dated on the tap's day; `clearNoSpendMark` finds the coins by that date. `weekly_checkin` needs a ref (the check-in week). Pay `goal_milestone` only for what `milestoneRewards` returns.
 - **Taps after a CL 70 clear:** keep the cleared tap in the streak and in `noSpendLoggedOn`. Drop the day from the no-spend count, No-Spend Hero and the day map.
 - **`salaryChanges`:** each change's `on` is the IST date the salary edit was saved.
+- **Day map:** `dayBand(expenses, perDay, remaps, { noSpend, future })` returns the contract's `DayCell.band` directly. Pass `noSpend` only for a day whose mark still stands.
 
 ## Done (with evidence)
 
@@ -181,15 +187,13 @@ Thresholds in `vitest.config.ts` fail the run if allocation, score or identity d
 
 ## Next
 
-1. Q1 and Q2 answered → grade timing and day-map keys (red/green), then the rest of the §17 vector check.
+1. The rest of the §17 vector check (T-16 first).
 2. D-3 and D-16, if the orchestrator agrees with WS1's proposals.
-3. Business sign-off on R1–R13 and WS1-13 … WS1-41; change config values as decided.
+3. Business sign-off on R1–R13 and WS1-13 … WS1-38; change config values as decided.
 
 ## Blocked
 
-- **Q1 (WS1-39), first grade on the 4th or 5th salary day (CL 32).** The code grades a cycle against the 3 full cycles before it. If the setup day counts as salary day 1, the first monthly-read grade comes on the 5th; counting from the first salary day after setup, it's the 4th, matching GR-1 and GR-1a. Proposed: keep the code and state the counting in the docs.
-- **Q2 (WS1-40), day-map keys.** The engine says `none | light | gold | dark | unavailable`, the contract `no_spend | nothing_logged | light | medium | dark | future`, the spec `no_spend | empty | low | mid | high`. Proposed: the contract's keys, plus `unavailable` through a contract-change request (Requests 7).
-- **Q3 (WS1-41), CL 70 and the 8-a-month limit.** See Open questions.
+Nothing.
 
 ## Decisions recorded (owner, 2026-12-05)
 
@@ -210,6 +214,9 @@ Thresholds in `vitest.config.ts` fail the run if allocation, score or identity d
 ## Decisions recorded (owner, 2026-12-10)
 
 11. **A spend on a "No spend today" day** (owner, conflict log 70; WS1-33): the mark is cleared and that day's no-spend coins are reversed under CL 34. The streak day stays counted. Built: `clearNoSpendMark` (`77b76dc`).
+12. **First grade** (owner, WS1-39): keep the code. Salary days are counted after tracker setup, never from the setup day, so the first grade comes on the 4th salary day, or the 5th after a mid-cycle join.
+13. **Day-map keys** (owner, WS1-40): exactly the contract's `DayCell.band` keys. No `unavailable`: with no daily plan, SH's fixed ₹300 / ₹800 bands. No contract change.
+14. **No-spend monthly limit** (owner, WS1-41): it counts days whose coins stand. A day cleared under CL 70 frees its slot only when all its coins were taken back. A cleared day never counts for No-Spend Hero.
 
 ## Open questions
 
@@ -255,9 +262,9 @@ For the orchestrator to move into `docs/business/open-questions.md`. All are bui
 | WS1-36 | Set-aside in "left until salary" when the quiz was skipped | ₹0 (nothing planned). Alternative: the custom goals' monthly targets |
 | WS1-37 | Does a "No spend today" tap after the balance was set stop the balance going outdated at 8 days (SH §10.6: "you haven't logged expenses for 8 days")? | **Question.** Not built: only expenses and income count there today. The tap does count for the salary credit (CL 33) |
 | WS1-38 | Foodie (R11) now that Eating out is its own category (CL 61) | **Question.** The engine still reads Food only, at 40%. Alternative: Eating out at SH's 30%, which matches SH's "food orders" |
-| WS1-39 | How salary days are counted for the first grade (CL 32) | **Question (Q1).** Proposed: count from the first salary day after setup, so the code's rule (3 full cycles before the graded one) gives the 4th, as GR-1 and GR-1a say |
-| WS1-40 | Day-map keys | **Question (Q2).** Proposed: the contract's `DayCell.band` keys, plus `unavailable` |
-| WS1-41 | Does a no-spend day whose coins were reversed (CL 70) still count towards the 8 a month? | **Question (Q3).** Proposed: no; the day is no longer a no-spend day. Today it still counts, because the earn stays in the ledger (and a fully spent reward writes no reversal) |
+| WS1-39 | How salary days are counted for the first grade (CL 32) | **Decided by the owner, 2026-12-10** (decision 12) |
+| WS1-40 | Day-map keys | **Decided by the owner, 2026-12-10** (decision 13) |
+| WS1-41 | Does a no-spend day whose coins were reversed (CL 70) still count towards the 8 a month? | **Decided by the owner, 2026-12-10** (decision 14): only when all its coins were taken back is the slot freed |
 
 ### Re-basing table R1–R13 (for business sign-off)
 
@@ -285,6 +292,6 @@ Unchanged from SH-BRD (they don't depend on 50·30·20): days of work, vs usual,
 
 Requests 1–5 (root devDependencies, `.prettierignore`, CI `export.py --check`, conflict-log rows) are done on `main` (orchestrator, 2026-12-05). The engine's `eslint.config.mjs` is now a re-export of the root config plus one ignore for the vendored site files.
 
-6. **Conflict log / open questions:** rows for WS1-13 … WS1-22 are on `main` (2026-12-06). Still to add: WS1-23 … WS1-41 and the R1–R13 table (status: sign-off). WS1-34, WS1-35 and WS1-37 … WS1-41 are real questions for the business, not just sign-off. WS1-33 is decided (CL 70).
-7. **Contract (if Q2 goes as proposed):** `DayCell.band` needs a key for a day with spend but no daily plan (an unknown answer). The engine returns `unavailable`.
-8. **Engine-spec §2.3 (doc):** add `entryDateStatus`'s constant `LATE_ENTRY_DAYS`, `currentBalance`'s `salaryChanges` and `noSpendLoggedOn`, `milestoneRewards`, `clearNoSpendMark` and `ENGINE_VERSION`. `reverse` returns `{ coins, entry | null }`, not a bare entry.
+6. **Conflict log / open questions:** rows for WS1-13 … WS1-22 are on `main` (2026-12-06). Still to add: WS1-23 … WS1-41 and the R1–R13 table (status: sign-off). WS1-34, WS1-35, WS1-37 and WS1-38 are real questions for the business, not just sign-off. WS1-33 and WS1-39 … WS1-41 are decided by the owner.
+7. Withdrawn: the owner chose the fixed bands over an `unavailable` key, so no contract change.
+8. **Engine-spec §2.3 and §13.4 (doc):** `dayBand`'s keys and its `{ noSpend, future }` argument; the fixed bands use all of the day's spend, while R10 uses Daily needs + Lifestyle. Also add `entryDateStatus`'s constant `LATE_ENTRY_DAYS`, `currentBalance`'s `salaryChanges` and `noSpendLoggedOn`, `milestoneRewards`, `clearNoSpendMark` and `ENGINE_VERSION`. `reverse` returns `{ coins, entry | null }`, not a bare entry.
