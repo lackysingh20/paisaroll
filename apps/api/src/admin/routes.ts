@@ -1,0 +1,73 @@
+import type { RouteConfig } from '@hono/zod-openapi';
+import {
+  adminRoutes,
+  getStaffMe,
+  getUser,
+  revealUser,
+  revokeSessions,
+  searchUsers,
+  unlockOtp,
+} from '@paisaroll/contracts/admin';
+import type { Context } from 'hono';
+import { honoPath } from '../core/router';
+import type { AdminDeps } from './deps';
+import { createAdminRouter, staffOf, type AdminEnv } from './http';
+import { minRoleFor } from './roles';
+import { authenticateStaff, requireRole } from './staff';
+import * as usersService from './users';
+
+/**
+ * Every `/admin/*` route of admin-api (admin contract). IAP is verified and the staff member
+ * resolved before anything else; then each operation checks its role. Operations without a handler
+ * yet still get both guards, so they answer 401/403 like the rest.
+ *
+ * Mounted by `createAdminApp` (app.ts) after `requestContext` and `onError`.
+ */
+export function createAdminRoutes(deps: AdminDeps) {
+  const app = createAdminRouter();
+  app.use('/admin/*', authenticateStaff(deps));
+  for (const route of adminRoutes as readonly RouteConfig[]) {
+    if (!route.security?.length) continue;
+    app.on(route.method.toUpperCase(), honoPath(route.path), requireRole(minRoleFor(route)));
+  }
+
+  app.openapi(getStaffMe, (c) => {
+    const { email, role } = staffOf(c);
+    return c.json({ email, role }, 200);
+  });
+
+  // Registered before `getUser`, whose `/admin/users/{id}` would otherwise match "search".
+  app.openapi(searchUsers, async (c) => {
+    return c.json(await usersService.searchByPhone(deps, c.req.valid('query').phone), 200);
+  });
+
+  app.openapi(getUser, async (c) => {
+    return c.json(await usersService.userDetail(deps, c.req.valid('param').id), 200);
+  });
+
+  const actionOf = (c: Context<AdminEnv>, reason: string) => ({
+    staff: staffOf(c),
+    reason,
+    requestId: c.get('requestId'),
+  });
+
+  app.openapi(revealUser, async (c) => {
+    const { id } = c.req.valid('param');
+    const { reason } = c.req.valid('json');
+    return c.json(await usersService.revealContact(deps, id, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(revokeSessions, async (c) => {
+    const { id } = c.req.valid('param');
+    await usersService.revokeAllSessions(deps, id, actionOf(c, c.req.valid('json').reason));
+    return c.body(null, 204);
+  });
+
+  app.openapi(unlockOtp, async (c) => {
+    const { id } = c.req.valid('param');
+    await usersService.unlockOtp(deps, id, actionOf(c, c.req.valid('json').reason));
+    return c.body(null, 204);
+  });
+
+  return app;
+}
