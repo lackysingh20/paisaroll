@@ -93,6 +93,14 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
     expect(r.items).toEqual([{ ...item('coffee 300', 2, 'other'), ambiguous: true }]);
   });
 
+  it('only its own date words are date words: inherited object keys are ordinary words', () => {
+    for (const w of ['constructor', 'toString', 'hasOwnProperty', 'valueOf'])
+      expect(parseEntries(`${w} 50`)).toEqual({
+        items: [item(w.toLowerCase(), 50, 'other')],
+        unparsed: [],
+      });
+  });
+
   it('P-13 … P-15: restaurants and delivery are Eating out (CL 61); with Food words too, Eating out wins (PROPOSED, G28)', () => {
     expect(parseEntries('Swiggy 320').items).toEqual([item('swiggy', 320, 'eating_out')]);
     expect(parseEntries('zomato 450, kirana 600').items).toEqual([
