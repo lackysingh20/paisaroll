@@ -41,4 +41,14 @@ export const AUTH_LIMITS = {
 export const SESSION_POLICY = {
   /** SH-BRD §4.4: refresh token 30 days. Each rotation issues a fresh 30 days (sliding). */
   refreshTtlMs: 30 * DAY_MS,
+  /**
+   * PROPOSED (auth-sessions §6): a rotated refresh token presented again by the same install
+   * within this window is a lost-response retry, not reuse.
+   */
+  refreshRetryWindowMs: 60 * 1000,
+} as const;
+
+/** PROPOSED: how long sign-in waits for a Play Integrity or App Attest check before moving on. */
+export const ATTESTATION_POLICY = {
+  budgetMs: 3000,
 } as const;

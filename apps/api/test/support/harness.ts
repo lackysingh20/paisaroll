@@ -8,7 +8,10 @@ import { createApp } from '../../src/app';
 import { buildDeps } from '../../src/core/deps';
 import { createLogger } from '../../src/core/logger';
 import { TestOtpSender } from '../../src/modules/auth/otp-sender';
-import { TestAttestationVerifier } from '../../src/modules/devices/attestation';
+import {
+  TestAttestationVerifier,
+  type AttestationVerifier,
+} from '../../src/modules/devices/attestation';
 import { FakeClock, logCapture, testConfig } from './config';
 
 export const DOC_VERSION = '2026-12-01';
@@ -21,7 +24,7 @@ export const REQUIRED_CONSENTS = [
  * One app per test file over the shared Postgres container. Tables are emptied before each test
  * and the live config is seeded with consent versions (ADR 0200).
  */
-export function useHarness() {
+export function useHarness(options: { attestation?: AttestationVerifier } = {}) {
   const { db, pool } = createDb({ connectionString: inject('databaseUrl'), max: 4 });
   const clock = new FakeClock();
   const sender = new TestOtpSender('test');
@@ -39,7 +42,7 @@ export function useHarness() {
     logger,
     clock,
     otpSender: sender,
-    attestation: new TestAttestationVerifier('test'),
+    attestation: options.attestation ?? new TestAttestationVerifier('test'),
   });
   const app = createApp(deps);
 
@@ -144,6 +147,8 @@ export function useHarness() {
             : {}),
         },
         consents: options.consents ?? REQUIRED_CONSENTS,
+        // Required of new users (consents.md §9); ignored for existing ones.
+        ageConfirmed: true,
         ...(options.referralCode ? { referralCode: options.referralCode } : {}),
       },
     });

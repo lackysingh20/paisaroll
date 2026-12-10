@@ -1,31 +1,46 @@
-import type { ErrorStatus } from '@paisaroll/contracts';
+import type { ErrorCode, ErrorStatus } from '@paisaroll/contracts';
+import type { z } from 'zod';
+
+export type ErrorCodeName = z.infer<typeof ErrorCode>;
+
+/** Optional fields of the contract's ErrorResponse (api.md §4). */
+export interface ErrorExtras {
+  /** With 423, 429 and some 503s; also sent as the Retry-After header. */
+  retryAfterSeconds?: number;
+  /** With otp_invalid: wrong codes left before the number is locked. */
+  attemptsLeft?: number;
+}
 
 /**
  * Every failure the api returns on purpose. The error handler maps it to the contracts'
- * ErrorResponse: a stable `code` and a plain, kind `message` the app can show (product rule 5).
+ * ErrorResponse: a stable `code` from the contract's ErrorCode list and a plain, kind `message`
+ * the app can show (product rule 5).
  */
 export class AppError extends Error {
   override name = 'AppError';
   readonly status: ErrorStatus;
-  readonly code: string;
+  readonly code: ErrorCodeName;
+  readonly extras: ErrorExtras;
   readonly headers: Record<string, string>;
 
-  constructor(
-    status: ErrorStatus,
-    code: string,
-    message: string,
-    headers: Record<string, string> = {},
-  ) {
+  constructor(status: ErrorStatus, code: ErrorCodeName, message: string, extras: ErrorExtras = {}) {
     super(message);
     this.status = status;
     this.code = code;
-    this.headers = headers;
+    const retryAfterSeconds =
+      extras.retryAfterSeconds === undefined
+        ? undefined
+        : Math.max(1, Math.ceil(extras.retryAfterSeconds));
+    this.extras = {
+      ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
+      ...(extras.attemptsLeft === undefined ? {} : { attemptsLeft: extras.attemptsLeft }),
+    };
+    this.headers =
+      retryAfterSeconds === undefined ? {} : { 'Retry-After': String(retryAfterSeconds) };
   }
 }
 
-const retryAfter = (seconds: number) => ({
-  'Retry-After': String(Math.max(1, Math.ceil(seconds))),
-});
+const retryAfter = (seconds: number): ErrorExtras => ({ retryAfterSeconds: seconds });
 
 /** Wait in whole minutes, rounded up, for messages ("Try again in 4 minutes."). */
 function minutes(seconds: number): string {
@@ -46,7 +61,10 @@ export const errors = {
     new AppError(401, 'refresh_reused', 'For your safety, please sign in again.'),
   notFound: () => new AppError(404, 'not_found', 'Not found.'),
 
-  otpInvalid: () => new AppError(400, 'otp_invalid', "That code didn't match. Please try again."),
+  otpInvalid: (attemptsLeft: number) =>
+    new AppError(400, 'otp_invalid', "That code didn't match. Please try again.", {
+      attemptsLeft,
+    }),
   otpExpired: () => new AppError(410, 'otp_expired', 'That code has expired. Get a new one.'),
   otpLocked: (seconds: number) =>
     new AppError(
@@ -95,6 +113,12 @@ export const errors = {
       400,
       'consents_required',
       'Please agree to the Terms and Privacy Policy and to account updates to continue.',
+    ),
+  ageConfirmationRequired: () =>
+    new AppError(
+      400,
+      'age_confirmation_required',
+      "Please confirm that you're 18 or older to continue.",
     ),
   consentVersionOutdated: (status: 400 | 409) =>
     new AppError(

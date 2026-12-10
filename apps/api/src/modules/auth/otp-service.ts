@@ -215,7 +215,8 @@ export async function checkCode(
           sql`${otpRequests.createdAt} > coalesce((select max(consumed_at) from otp_requests where phone_hmac = ${input.phoneHmac}), '-infinity'::timestamptz)`,
         ),
       );
-    if ((count?.wrong ?? 0) >= OTP_POLICY.wrongCodesToLock) {
+    const wrong = count?.wrong ?? 0;
+    if (wrong >= OTP_POLICY.wrongCodesToLock) {
       const lockedUntil = addMs(now, OTP_POLICY.lockMs);
       await tx
         .insert(otpLockouts)
@@ -227,7 +228,7 @@ export async function checkCode(
       deps.logger.warn({ code: 'otp_locked' }, 'number locked after wrong codes');
       return { ok: false, error: errors.otpLocked(seconds(OTP_POLICY.lockMs)) };
     }
-    return { ok: false, error: errors.otpInvalid() };
+    return { ok: false, error: errors.otpInvalid(OTP_POLICY.wrongCodesToLock - wrong) };
   }
 
   await tx.update(otpRequests).set({ consumedAt: now }).where(eq(otpRequests.id, row.id));

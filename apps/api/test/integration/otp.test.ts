@@ -19,6 +19,7 @@ async function verify(otpRequestId: string, code: string, deviceId: string, phon
       code,
       device: { deviceId, platform: 'android', appVersion: '1.0.0' },
       consents: REQUIRED_CONSENTS,
+      ageConfirmed: true,
     },
   });
 }
@@ -271,6 +272,28 @@ describe('POST /auth/otp/verify: code rules', () => {
     expect(
       (await verify(fresh.body.otpRequestId, h.sender.lastCodeFor(PHONE)!, device)).status,
     ).toBe(200);
+  });
+
+  it('tells the app the tries left and the wait, in the body as well as Retry-After', async () => {
+    const device = uuid();
+    const sent = await h.sendOtp(PHONE, device);
+    const code = h.sender.lastCodeFor(PHONE)!;
+    const first = await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expect(first.body.error).toMatchObject({ code: 'otp_invalid', attemptsLeft: 2 });
+    expect(first.body.error.retryAfterSeconds).toBeUndefined();
+    const second = await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expect(second.body.error).toMatchObject({ code: 'otp_invalid', attemptsLeft: 1 });
+    const third = await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expectContract(third, verifyOtpRoute, 423);
+    expect(third.body.error).toMatchObject({ code: 'otp_locked', retryAfterSeconds: 900 });
+    expect(third.body.error.attemptsLeft).toBeUndefined();
+
+    h.clock.advance(15 * MIN);
+    await h.sendOtp(PHONE, device);
+    h.clock.advance(10_500);
+    const early = await h.sendOtp(PHONE, device);
+    expect(early.body.error).toMatchObject({ code: 'otp_resend_too_soon', retryAfterSeconds: 20 });
+    expect(early.headers.get('retry-after')).toBe('20');
   });
 
   it('keeps counting wrong codes across a fresh code', async () => {

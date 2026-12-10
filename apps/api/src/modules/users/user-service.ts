@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type { DbOrTx } from '../../core/db';
 import {
   generateReferralCode,
@@ -9,7 +9,7 @@ import {
 } from '../../core/crypto';
 import { errors } from '../../core/errors';
 
-const { users } = schema;
+const { users, privacyRequests } = schema;
 export type UserRow = typeof users.$inferSelect;
 
 export async function findUserByPhoneHmac(db: DbOrTx, phoneHmac: Buffer) {
@@ -74,8 +74,26 @@ export async function createUser(
   return row;
 }
 
+/** When a waiting account deletion runs (conflict-log 62); null when none is scheduled. */
+export async function deletionScheduledFor(db: DbOrTx, user: UserRow): Promise<Date | null> {
+  if (user.status !== 'deletion_scheduled') return null;
+  const [row] = await db
+    .select({ dueAt: privacyRequests.dueAt })
+    .from(privacyRequests)
+    .where(
+      and(
+        eq(privacyRequests.userId, user.id),
+        eq(privacyRequests.kind, 'delete'),
+        eq(privacyRequests.status, 'scheduled'),
+      ),
+    )
+    .orderBy(desc(privacyRequests.requestedAt))
+    .limit(1);
+  return row?.dueAt ?? null;
+}
+
 /** The contract's `Me`. Onboarding flags come from WS6's tables once they exist; false until then. */
-export function toMe(user: UserRow, cipher: PhoneCipher) {
+export function toMe(user: UserRow, cipher: PhoneCipher, deletionAt: Date | null = null) {
   return {
     id: user.id,
     phoneMasked: maskPhone(cipher.decrypt(user.phoneEnc)),
@@ -83,6 +101,12 @@ export function toMe(user: UserRow, cipher: PhoneCipher) {
     email: user.email,
     referralCode: user.referralCode,
     createdAt: user.createdAt.toISOString(),
+    ...(deletionAt ? { deletionScheduledFor: deletionAt.toISOString() } : {}),
     onboarding: { quizCompleted: false, trackerSetUp: false },
   };
+}
+
+/** `Me` for a user row, with the scheduled deletion when there is one. */
+export async function loadMe(db: DbOrTx, cipher: PhoneCipher, user: UserRow) {
+  return toMe(user, cipher, await deletionScheduledFor(db, user));
 }
