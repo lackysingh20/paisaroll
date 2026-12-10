@@ -1,13 +1,60 @@
 # WS-2 status: Backend platform
 
-_Branch `ws2/backend-platform` · worktree `../paisaroll-ws2` · updated 2026-12-06_
+_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-10_
 
 ## Milestone
 
-**M1 Core and sign-in: DONE_WITH_CONCERNS.** Everything in brief steps 1–9 is built and tested. The concerns are the requests below: contract and schema gaps, WS4 env additions, and one root-config line.
+**M1 Core and sign-in: merged into `main` (2026-12-07).** Detail below.
+**Review follow-ups (STATUS.md, WS2 row): DONE_WITH_CONCERNS (2026-12-10).** All built and tested. The concerns are the WS4 requests below: DB TLS settings and pinned phone keys. Staging won't start with `DB_SSL=require` until they land.
+**Pass 2 platform routes: in progress.**
 **M2 Privacy, config and billing: not started.**
 
-## Done (with evidence)
+## Review follow-ups (2026-12-10)
+
+| Follow-up | What changed |
+|---|---|
+| `errorFields` logged `err.stack` | `core/logger.ts`: type, code and the cause's SQLSTATE, plus stack frames only. The message is cut off by its own header, and a stack whose header doesn't match is dropped. A test builds a real Drizzle failed-query error whose params carry a phone number, email, name and IP, and checks both the helper and the 500 log line |
+| Semgrep: GCM tag length | `core/crypto.ts`: `authTagLength: 16` on the decipher and the cipher |
+| Semgrep: TLS bypass, DB `verify-full` | `core/env.ts`: `DB_SSL` is `verify-full` (default) or `disable`; `require` is refused. `DB_CA_CERT` is required for `verify-full`; `DB_SSL_SERVERNAME` is optional. ADR 0201 |
+| Verify accepts only the sign-up consents | `terms_privacy`, `account_updates` and `marketing`. Anything else is `400 invalid_request`, checked before the code is touched. Following pass 2, consents, the 18+ tick and an invite code from an *existing* user are ignored (M1 recorded consents) |
+| Refresh lost-response grace window | `session-service.ts`: same install, active device, within 60 s (PROPOSED, `SESSION_POLICY.refreshRetryWindowMs`), and no newer token used yet. The unused successor is revoked (`refresh_retry`) and a new token is issued in the family. Edge tested at 60 s and 60 s + 1 ms. ADR 0200 updated |
+| Attestation after commit | `sign-in.ts`: verify and store run in one try/catch, within a 3 s budget (PROPOSED, `ATTESTATION_POLICY`). A late answer is dropped and the device stays `unverified` |
+| Pin the phone key secret versions | Terraform is WS4's. Raised below (request W2), reasons in ADR 0201 |
+| `users.status` at sign-in | `deletion_scheduled` signs in and gets `Me.deletionScheduledFor` (also on `GET /me`). A `deleted` account can't be found by number: its HMAC is replaced at erasure (M2 job) |
+| 429 on refresh, 503 `config_unavailable` | Already in the pass 2 contract. Nothing to raise |
+| (pass 2) Error bodies | `retryAfterSeconds` (same as `Retry-After`) and `attemptsLeft` on `otp_invalid`. `AppError.code` is typed as the contract's `ErrorCode` |
+| (pass 2) Ledger fields | Every consent row records `locale`, `actor` (`user`), `surface` (`app`) and `request_id` |
+| (pass 2) `ageConfirmed` | Required of new users, checked after `consents_required`: `400 age_confirmation_required`, and the code stays valid |
+
+**Tests changed, not only added** (for the reviewer):
+- `test/app.test.ts`: the DB settings test pinned `require` → `rejectUnauthorized: false`, the behaviour this follow-up removes. It was replaced by four tests of the new contract.
+- `sign-in.test.ts`, the reuse test: it now waits 61 s before reusing. Its old scenario (the same install re-sending at once, with the successor unused) is the grace case by design. Its assertions are unchanged.
+- The verify helpers in `harness.ts`, `otp.test.ts` and `sign-in.test.ts` now send `ageConfirmed: true`, as the contract requires.
+
+Mutation checks: removing the error-body extras, or the attestation budget, turns the new tests red.
+
+Evidence:
+
+```
+$ pnpm turbo run lint typecheck test --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  13 passed (13)
+@paisaroll/api:test:       Tests  275 passed (275)
+ Tasks:    3 successful, 3 total
+
+$ semgrep scan --config p/default --error apps/api/src   # CI's pinned image
+(no findings; before: gcm-no-tag-length in core/crypto.ts, bypass-tls-verification in core/env.ts)
+
+$ verify-full against Postgres 17 with TLS (test CA, cert SAN DNS:abc123.asia-south1.sql.goog), DB_HOST=127.0.0.1
+right CA + right servername -> connected, ssl = true
+right CA, no servername (IP host) -> refused: Hostname/IP does not match certificate's altnames
+right CA + wrong servername -> refused: Host: evil.example.com. is not in the cert's altnames
+wrong CA -> refused: unable to verify the first certificate
+```
+
+Orchestrator commit `7112e2b` (the `PUBLIC` list in `authz.test.ts`): reviewed, no objection. It matches the contract and `api.md` §5.
+
+## M1 detail (merged)
+
 
 All under `apps/api` unless noted. Decisions: ADR 0200.
 
@@ -54,65 +101,58 @@ Additions are under Requests (WS4).
 
 ## Next
 
-- **M2:**
-  - privacy export and delete, with the `privacy-requests` job
-  - `GET /config`
-  - entitlements and the inert RevenueCat webhook
-  - the partner adapter types
-  - worker OIDC verification
-- Merge `main` once the auth-sessions, security, observability, testing, consents, retention and dpdp docs land, and reconcile with them.
+1. Pass 2 platform routes: `/me/moments` and `/metrics/funnel` (WS7 is waiting), then the web deletion routes and the new consent types on `PUT /consents/{type}`.
+2. M2: privacy export and deletion with the `privacy-requests` job (pseudonymise `users`), `GET /config`, entitlements and the inert RevenueCat webhook, the partner types and worker OIDC. Wire WS6's `requestDeletion` hook to the deletion start.
 
 ## Blocked
 
-- Nothing for M1. M2 privacy work needs `docs/compliance/retention.md` (not yet written) for the export contents and what deletion keeps.
+- Nothing for the follow-ups or the pass 2 routes.
+- M2 export storage waits on question Q2 below.
 
 ## Open questions (for the orchestrator to move to `open-questions.md`)
 
-1. **PROPOSED limits** (`core/policy.ts`); none come from a business document:
-   - per device: 10 sends a day
-   - per IP: 60 sends an hour
-   - verify: per device 10, per IP 100 in 10 minutes
-   - refresh: per device 20, per IP 600 in 10 minutes
-   - Play Integrity verdict at most 2 minutes old
-2. **PROPOSED reading of SH-BRD §4.2:**
-   - "a day" is the IST calendar day
-   - wrong codes count per number across fresh codes, within 15 minutes and since the last correct code
-3. **Refresh lost-response grace window** (auth-sessions draft §6: 60 s, same device). Not built. Strict reuse detection follows the brief. Flaky mobile networks may sign some users out. Recommend adding it.
-4. **Cloud SQL server CA verification (brief "ask" item 5).** Proposal: a new `DB_SSL=verify-full` mode with `DB_CA_CERT` (the instance's server CA PEM, from Terraform's `google_sql_database_instance.server_ca_cert`, not secret), giving `ssl: { ca, rejectUnauthorized: true }`. Cloud SQL server certs name the instance, not the private IP, so we'd also set `servername` from a `DB_SSL_SERVERNAME` var, or use `checkServerIdentity: () => undefined` with the CA pinned. Alternative: the Cloud SQL Node connector (a new dependency, needs an ADR). Awaiting the orchestrator's go; not built.
+M1 questions 1–3 stand (PROPOSED limits, the reading of SH-BRD §4.2, and the grace window, now built as PROPOSED 60 s). Question 4, DB CA verification, is answered: `verify-full`, ADR 0201.
+
+New:
+
+- **Q1. Restricted session while deletion is scheduled** (retention §7.5, "Proposed (WS2)"). Should a session signed in during the 30-day wait be limited to `GET /me`, `/privacy/delete/cancel` and `/auth/logout`?
+  - (a) **Recommended:** yes, `403` with a new code `deletion_scheduled`. This is a contract change: the code goes in `ErrorCode`, and `403` goes on the secured routes.
+  - (b) No limit.
+
+  Built as (b) until decided.
+- **Q2. Export storage and format.** There's no exports bucket in Terraform, and a ZIP needs a library or a hand-written writer.
+  - (a) **Recommended:** WS4 adds a private `exports` bucket with a 7-day lifecycle. The job writes one `paisaroll-data.json` through the GCS JSON API. `downloadUrl` is a 15-minute V4 signed URL signed by IAM `signBlob`. No new dependency.
+  - (b) As (a) plus a ZIP with `entries.csv`, using a hand-written store-only ZIP.
+  - (c) `@google-cloud/storage` and a ZIP library, each with an ADR.
+- **Q3. N05**, the day-0 SMS "Your data will be erased by {date}".
+  - (a) **Recommended:** WS6's notifications module sends it.
+  - (b) WS2 sends it through MSG91.
+- **Q4. RevenueCat re-fetch** needs an API key that isn't in the env contract.
+  - (a) **Recommended:** while Plus is off, record the event and stop. Add the client interface and a test adapter now, and the live adapter once the account exists (D14). WS4 adds `REVENUECAT_API_KEY` then.
+  - (b) Build the live adapter now.
+- **PROPOSED values added:** attestation budget 3 s (`ATTESTATION_POLICY`); refresh grace window 60 s (`SESSION_POLICY`).
 
 ## Requests
 
-**contract-change (`packages/contracts`):**
-1. `sendOtp`: add `503` (`otp_send_failed`, provider down). The api already returns it; the contract doesn't list it.
-2. `ErrorResponse`: optional `retryAfterSeconds` and `attemptsLeft`, so the app can show "N tries left" and a countdown. Today they're only in the `Retry-After` header.
-3. Document the error codes the api returns: `otp_invalid`, `otp_expired`, `otp_locked`, `otp_rate_limited`, `otp_resend_too_soon`, `whatsapp_not_available`, `otp_send_failed`, `rate_limited`, `unauthorized`, `token_expired`, `session_revoked`, `refresh_invalid`, `refresh_reused`, `consents_required`, `consent_version_outdated`, `consent_not_changeable`, `phone_mismatch`, `same_phone`, `phone_in_use`, `config_unavailable`, `invalid_request`, `not_found`, `internal_error`.
-4. `verifyOtp` lists 400/410/423/429. Missing consent versions return `503 config_unavailable`; consider adding 503.
+M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7 (`OTP_HMAC_KEY`) is done; 8–10 stand. Root-config request 11 was accepted at the merge.
 
-**contract-change (`packages/db`):**
-5. Seed migration for `app_config` version 1: flags off, `consent.terms_privacy.version` and `consent.account_updates.version` (PROPOSED `2026-12-01`). Without a row, sign-up returns `503 config_unavailable`.
-6. App Attest assertions (needed later for referral claims) need the attested key per device: `devices.app_attest_key_id`, `app_attest_public_key`, `app_attest_counter`. Today only attestation is checked.
+**WS4 (env contract and Terraform):**
+- **W1. DB TLS (ADR 0201).**
+  - Set `DB_SSL=verify-full` and `DB_CA_CERT`, the instance's server CA in PEM, in staging and prod.
+  - Choose the Cloud SQL server CA mode, and set `DB_SSL_SERVERNAME` to a name its server certificate carries.
+  - Until then the api refuses `DB_SSL=require` at start.
+  - `infra/docker/compose.yml` already uses `disable`.
+- **W2. Pin `phone-hmac-key` and `phone-encryption-key`** to explicit secret versions in `modules/cloud-run-service` and `modules/cloud-run-job` (today `version = "latest"`), until a re-key job exists (ADR 0201).
 
-**WS4 (env contract):**
-7. Add `OTP_HMAC_KEY` (generated, `run-api` only), as the brief says WS4 is doing.
-8. When rotating the JWT key, map the previous version to `JWT_SIGNING_KEY_PREVIOUS`.
-9. Non-secret vars for the live adapters:
-   - `MSG91_TEMPLATE_ID`
-   - `SMS_APP_HASH` (11 characters, from the Play app-signing certificate)
-   - `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`
-   - `APPLE_TEAM_ID`
-   Optional `EXTERNAL_PROVIDERS` (defaults are right for staging and prod).
-10. The `run-api` account needs Play Integrity access: link the GCP project in Play Console. The metadata token is requested with the `playintegrity` scope.
-
-**Root config (orchestrator):**
-11. `pnpm-workspace.yaml` denies `cpu-features`, `protobufjs` and `ssh2` builds (commit `f60e6e5`). Without the line, `pnpm install` fails once Testcontainers is installed. The owner approved this for my branch; it needs your review.
+**Orchestrator (docs):**
+- **D1.** `docs/engineering/security.md` §5 (Database row) and `docs/infra/environments.md` (the `DB_SSL` row) still say `require`. Change them to `verify-full` with `DB_CA_CERT` and `DB_SSL_SERVERNAME` (ADR 0201).
+- **D2.** `docs/engineering/adr/README.md`'s index doesn't list ADRs 0200 or 0201.
 
 **Notes for other workstreams:**
-- **WS3:**
-  - Send the attestation token on verify, with challenge = `otpRequestId`: `requestHash` for Play Integrity, `SHA-256(otpRequestId)` as clientDataHash for App Attest.
-  - Offer WhatsApp only at the 2nd resend; earlier sends get `400 whatsapp_not_available`.
-  - Read `Retry-After` on 423/429.
 - **WS6:**
-  - `GET /me` onboarding flags return `false` until your tables exist.
-  - `devices.attestation` is set on each sign-in, for the referral check.
-  - Pruning old `rate_limits` and `otp_requests` rows needs a job owner (retention PROPOSED: 30 days for `otp_requests`).
-- **Docs conflict:** the draft `docs/compliance/consents.md` uses purpose ids (`updates`, `statement`, `bureau`, `reminders`, `analytics`, `parser_improvement`) that differ from the contract and schema enum (`account_updates`, `statement_processing`, `credit_bureau`, …). The api follows the contract. This needs a conflict-log row.
+  - `AppError.code` is now typed as the contract's `ErrorCode`. `profile_version_conflict` (`modules/assessment/errors.ts` on your branch) isn't in the list, so it fails typecheck once merged with this branch, unless the contract adds it first.
+  - The harness's `useHarness()` now takes `{ attestation? }`.
+  - `signIn` sends `ageConfirmed: true`.
+- **WS3, WS7:**
+  - Error bodies now carry `retryAfterSeconds` and `attemptsLeft`.
+  - A rotated refresh token re-sent within 60 s from the same install is a retry, not theft.
