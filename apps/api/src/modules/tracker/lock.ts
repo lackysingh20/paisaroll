@@ -10,3 +10,11 @@ import type { Tx } from '../../core/db';
 export async function lockUser(tx: Tx, userId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 6))`);
 }
+
+/**
+ * The shared form of the same lock, for readers that must not see a user's write half-done: a pull
+ * waits for an in-flight push, so it never moves its cursor past a change still to commit.
+ */
+export async function lockUserShared(tx: Tx, userId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtextextended(${userId}, 6))`);
+}

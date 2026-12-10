@@ -8,7 +8,9 @@ import { registerAuthRoutes } from './modules/auth/routes';
 import { registerCategoryRoutes } from './modules/categories';
 import { registerConsentRoutes } from './modules/consents/routes';
 import { registerDeviceRoutes } from './modules/devices/routes';
+import { registerEntryRoutes } from './modules/entries';
 import { registerPlanRoutes } from './modules/plan';
+import { registerStreakRoutes } from './modules/streaks';
 import { registerTrackerRoutes } from './modules/tracker';
 import { registerUserRoutes } from './modules/users/routes';
 
@@ -28,6 +30,8 @@ export function createApp(deps: AppDeps) {
   registerPlanRoutes(app, deps);
   registerTrackerRoutes(app, deps);
   registerCategoryRoutes(app, deps);
+  registerEntryRoutes(app, deps);
+  registerStreakRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;

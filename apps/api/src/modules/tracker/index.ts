@@ -5,10 +5,11 @@ export {
   cycleAt,
   getTrackerRow,
   LATE_ENTRY_DAYS,
+  listCycles,
   requireTracker,
   trackerSummary,
   type TrackerRow,
 } from './service';
 export { istDateOf, istMidnight, istToday } from './dates';
-export { lockUser } from './lock';
+export { lockUser, lockUserShared } from './lock';
 export { registerTrackerRoutes } from './routes';

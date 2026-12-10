@@ -24,6 +24,7 @@ import { knownSalary, saveSalary } from '../assessment';
 import { getRemaps } from '../categories';
 import { award } from '../coins';
 import { liveConfig } from '../config/config-service';
+import { LATE_ENTRY_DAYS } from '../entries/engine-pending';
 import { balanceEntries, cycleTotals } from '../entries/store';
 import { ensureCurrentPlan, planRowForCycle, rollOpeningNow, syncCurrentPlan } from '../plan';
 import { asDate, istDateOf, istToday } from './dates';
@@ -37,8 +38,7 @@ type TrackerProfileBody = z.infer<typeof TrackerProfileSchema>;
 type TrackerSummaryBody = z.infer<typeof TrackerSummarySchema>;
 type CycleBody = z.infer<typeof CycleSchema>;
 
-/** CL 63: a closed cycle accepts entries for 7 days after its close (salary day + 6). */
-export const LATE_ENTRY_DAYS = 7;
+export { LATE_ENTRY_DAYS };
 
 export async function getTrackerRow(db: DbOrTx, userId: string): Promise<TrackerRow | null> {
   const [row] = await db

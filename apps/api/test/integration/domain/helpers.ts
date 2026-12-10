@@ -86,20 +86,45 @@ export function nextPhone() {
   return `+9197${String(phoneSeq).padStart(8, '0')}`;
 }
 
+/** testing §2.2 and product rule 1: names no response may carry, at any depth. */
+const FORBIDDEN = /score|weight|threshold|rank|plank|points/i;
+
+/** The no-score recorder (testing §2.2, Proposed): fails on any forbidden property name. */
+export function assertNoScoreNames(body: unknown, path = '$'): void {
+  if (Array.isArray(body)) {
+    body.forEach((v, i) => assertNoScoreNames(v, `${path}[${i}]`));
+    return;
+  }
+  if (body === null || typeof body !== 'object') return;
+  for (const [k, v] of Object.entries(body)) {
+    if (FORBIDDEN.test(k) || k === 'level') throw new Error(`response has "${k}" at ${path}`);
+    assertNoScoreNames(v, `${path}.${k}`);
+  }
+}
+
 /**
- * A signed-in user with helpers that call the api as them. `renew()` signs the same number in again
+ * A signed-in user with helpers that call the api as them. Every response goes through the no-score
+ * recorder. `renew()` signs the same number in again
  * on the same install, for tests that move the clock past the token lifetimes.
  */
 export async function newUser(h: Harness) {
   const phone = nextPhone();
   const s = await h.signIn(phone);
   let token = s.tokens.accessToken;
-  const as = (method: string, path: string, body?: unknown, headers?: Record<string, string>) =>
-    h.call(method, path, {
+  const as = async (
+    method: string,
+    path: string,
+    body?: unknown,
+    headers?: Record<string, string>,
+  ) => {
+    const res = await h.call(method, path, {
       token,
       ...(body === undefined ? {} : { body }),
       ...(headers ? { headers } : {}),
     });
+    assertNoScoreNames(res.body);
+    return res;
+  };
   const renew = async () => {
     token = (await h.signIn(phone, { deviceId: s.deviceId })).tokens.accessToken;
   };
@@ -159,4 +184,71 @@ export async function insertEntry(
     })
     .returning();
   return row!;
+}
+
+type Payload = Record<string, unknown>;
+
+/** An expense payload for `entry.create` (amount in paise; dated today in IST unless given). */
+export function expense(h: Harness, amountPaise: number, extra: Payload = {}): Payload {
+  return {
+    type: 'expense',
+    amountPaise,
+    category: 'food',
+    entryDate: istDay(h.clock.now()),
+    source: 'manual',
+    ...extra,
+  };
+}
+
+/** The IST calendar date of an instant. */
+export function istDay(at: Date): string {
+  return new Date(at.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** Sync events with fresh ids; `occurredAt` defaults to now on the test clock. */
+export const ev = {
+  create: (h: Harness, payload: Payload, entityId = randomUUID(), at = h.clock.now()) => ({
+    eventId: randomUUID(),
+    op: 'entry.create',
+    entityId,
+    occurredAt: at.toISOString(),
+    payload,
+  }),
+  update: (h: Harness, entityId: string, baseVersion: number, payload: Payload) => ({
+    eventId: randomUUID(),
+    op: 'entry.update',
+    entityId,
+    baseVersion,
+    occurredAt: h.clock.now().toISOString(),
+    payload,
+  }),
+  remove: (h: Harness, entityId: string, baseVersion: number) => ({
+    eventId: randomUUID(),
+    op: 'entry.delete',
+    entityId,
+    baseVersion,
+    occurredAt: h.clock.now().toISOString(),
+  }),
+  noSpend: (h: Harness, day = istDay(h.clock.now()), at = h.clock.now()) => ({
+    eventId: randomUUID(),
+    op: 'day.no_spend',
+    entityId: randomUUID(),
+    occurredAt: at.toISOString(),
+    payload: { day },
+  }),
+};
+
+/** POST /entries as the user's own install, with the device clock equal to the server clock. */
+export function push(
+  h: Harness,
+  u: User,
+  events: unknown[],
+  opts: { clientTime?: Date; deviceId?: string } = {},
+) {
+  return u.as('POST', '/entries', {
+    deviceId: opts.deviceId ?? u.deviceId,
+    clientTime: (opts.clientTime ?? h.clock.now()).toISOString(),
+    outboxOldestAgeSec: 0,
+    events,
+  });
 }

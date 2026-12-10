@@ -4,6 +4,7 @@ import {
   COIN_RULES,
   coinLots,
   earn,
+  reverse,
   type CoinEarnReason,
   type CoinEntry,
   type LocalDate,
@@ -54,6 +55,16 @@ export function availableCoins(ledger: readonly CoinEntry[], today: LocalDate): 
     .reduce((s, l) => s + l.remaining, 0);
 }
 
+/**
+ * The time for a new ledger row: after the user's last row, so `createdAt` order is the order the
+ * rows were made even within one millisecond, and an earn always comes before what takes from it.
+ * The caller holds the user lock.
+ */
+function nextStamp(rows: readonly LedgerRow[], now: Date): Date {
+  const last = rows.at(-1)?.createdAt.getTime() ?? 0;
+  return new Date(Math.max(now.getTime(), last + 1));
+}
+
 export interface AwardInput {
   reason: CoinEarnReason;
   on: LocalDate;
@@ -69,9 +80,8 @@ export interface AwardInput {
  */
 export async function award(tx: Tx, deps: AppDeps, userId: string, input: AwardInput) {
   await lockUser(tx, userId);
-  const ledger = toEngineLedger(await ledgerRows(tx, userId)).filter(
-    (e) => e.type !== 'earn' || e.reason in COIN_RULES,
-  );
+  const rows = await ledgerRows(tx, userId);
+  const ledger = toEngineLedger(rows).filter((e) => e.type !== 'earn' || e.reason in COIN_RULES);
   const id = randomUUID();
   const res = earn(ledger, {
     reason: input.reason,
@@ -92,11 +102,45 @@ export async function award(tx: Tx, deps: AppDeps, userId: string, input: AwardI
       expiresOn: res.entry.expiresOn,
       ref: input.ref ?? null,
       awardKey: input.awardKey,
-      createdAt: deps.clock.now(),
+      createdAt: nextStamp(rows, deps.clock.now()),
     })
     .onConflictDoNothing()
     .returning({ id: coinLedger.id });
   return inserted.length ? { coins: res.coins, id } : { coins: 0, id: null };
+}
+
+/**
+ * Takes back a reward under CL 34 (engine `reverse`): only what is left of its own lot, so the
+ * balance never goes below zero. `awardKey` makes it happen once. Returns the coins taken back.
+ */
+export async function reverseEarn(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  input: { earnId: string; on: LocalDate; detail: string | null; awardKey: string },
+) {
+  await lockUser(tx, userId);
+  const rows = await ledgerRows(tx, userId);
+  const id = randomUUID();
+  const res = reverse(toEngineLedger(rows), { earnId: input.earnId, on: input.on, id });
+  if (!res.entry) return { coins: 0 };
+  const inserted = await tx
+    .insert(coinLedger)
+    .values({
+      id,
+      userId,
+      type: 'reverse',
+      reason: 'reversal',
+      coins: res.entry.amount,
+      on: input.on,
+      reversesId: input.earnId,
+      detail: input.detail,
+      awardKey: input.awardKey,
+      createdAt: nextStamp(rows, deps.clock.now()),
+    })
+    .onConflictDoNothing()
+    .returning({ id: coinLedger.id });
+  return { coins: inserted.length ? res.coins : 0 };
 }
 
 /** The contract's CoinBalance. `tasks` are the live ways to earn (PRD §9.2). */

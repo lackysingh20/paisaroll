@@ -4,6 +4,7 @@ export {
   award,
   coinBalanceBody,
   ledgerRows,
+  reverseEarn,
   toEngineLedger,
   type AwardInput,
   type LedgerRow,
