@@ -17,13 +17,16 @@ export interface CoinRule {
   perDay?: true;
   /** At most this many per calendar month. */
   perMonth?: number;
+  /** A grant whose coins were all taken back no longer counts towards `perMonth`. */
+  fullReversalFreesSlot?: true;
 }
 
 /**
  * V1 earn table: SH §13.3 without the credit-score check (Phase 2) and without Plus 2× (Plus off).
  * "Wants within 30%" becomes lifestyle_within_plan (master plan §2.3); its predicate awaits sign-off.
- * Refs: goal_milestone "goalId:25"; goal_achieved goal id; cycle rewards the cycle start; referral
- * the friend's user id.
+ * Refs: goal_milestone "goalId:25" (only the milestones `milestoneRewards` returns); goal_achieved
+ * goal id; cycle rewards the cycle start; weekly_checkin the check-in week; referral the friend's
+ * user id.
  */
 export const COIN_RULES = {
   tracker_setup: { coins: 50, habit: false, once: true },
@@ -31,9 +34,16 @@ export const COIN_RULES = {
   goal_milestone: { coins: 25, habit: false, perRef: true },
   goal_achieved: { coins: 250, habit: false, perRef: true, perMonth: 1 },
   streak_week: { coins: 20, habit: true },
-  no_spend_day: { coins: 5, habit: true, perDay: true, perMonth: 8 },
+  /**
+   * The 8 a month count days whose coins stand: a day cleared under CL 70 frees its slot only when
+   * all its coins were taken back (owner, 2026-12-10), so tapping, spending the coins and then
+   * logging a spend frees nothing.
+   */
+  no_spend_day: { coins: 5, habit: true, perDay: true, perMonth: 8, fullReversalFreesSlot: true },
   lifestyle_within_plan: { coins: 50, habit: true, perRef: true },
   balance_fresh: { coins: 20, habit: true, perRef: true },
+  /** PRD §9.6 rule 3, §9.9 (Proposed there); PROPOSED (engine-spec §12.4): a habit reward. */
+  weekly_checkin: { coins: 10, habit: true, perRef: true },
   referral: { coins: 100, habit: false, perRef: true, perMonth: 5 },
 } as const satisfies Record<string, CoinRule>;
 
@@ -118,11 +128,17 @@ export function earn(
   if (rule.once && same.length > 0) return none('once');
   if (rule.perRef && same.some((e) => e.ref === req.ref)) return none('per_ref');
   if (rule.perDay && same.some((e) => e.on === req.on)) return none('per_day');
-  if (
-    rule.perMonth !== undefined &&
-    same.filter((e) => monthKey(e.on) === monthKey(req.on)).length >= rule.perMonth
-  )
-    return none('per_month');
+  if (rule.perMonth !== undefined) {
+    const takenBack = new Map<string, number>();
+    for (const e of ledger)
+      if (e.type === 'reverse') takenBack.set(e.ref, (takenBack.get(e.ref) ?? 0) - e.amount);
+    const stands = (e: CoinEarnEntry) =>
+      !rule.fullReversalFreesSlot || (takenBack.get(e.id) ?? 0) < e.amount;
+    if (
+      same.filter((e) => monthKey(e.on) === monthKey(req.on) && stands(e)).length >= rule.perMonth
+    )
+      return none('per_month');
+  }
 
   let coins = rule.coins;
   if (rule.habit) {

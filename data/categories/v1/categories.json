@@ -5,7 +5,8 @@
     "Master plan D4 and §2.3 (categories and default buckets)",
     "Master plan D5 (which plan line a bucket counts against)",
     "WS5 statement parser (health, bills, EMIs, fun and food words)",
-    "WS1 M3 Hinglish seed words (khana, sabzi, doodh, dawai, kiraya, bijli)"
+    "WS1 M3 Hinglish seed words (khana, sabzi, doodh, dawai, kiraya, bijli)",
+    "Conflict log 61 (owner, 2026-12-06): Eating out in Lifestyle; swiggy, zomato and restaurant move from Food"
   ],
   "owner": "WS1 curates; WS5 and the app read",
   "fallback_category": "other",
@@ -44,8 +45,6 @@
       "keywords": [
         "lunch",
         "dinner",
-        "swiggy",
-        "zomato",
         "grocery",
         "groceries",
         "kirana",
@@ -54,6 +53,12 @@
         "sabzi",
         "doodh"
       ]
+    },
+    {
+      "id": "eating_out",
+      "label": "Eating out",
+      "bucket": "lifestyle",
+      "keywords": ["swiggy", "zomato", "restaurant"]
     },
     {
       "id": "travel",

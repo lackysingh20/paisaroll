@@ -68,10 +68,13 @@ function groupIndian(n: number): string {
   return `${head.replace(/\B(?=(\d{2})+$)/g, ',')},${s.slice(-3)}`;
 }
 
-/** "₹1,00,000". Negative amounts get a leading "-". */
+/** The minus sign for amounts: U+2212, not the ASCII hyphen (copy-style §8; engine-spec D-1). */
+const MINUS = '\u2212';
+
+/** "₹1,00,000". Negative amounts get a leading "−" (U+2212); an amount that rounds to ₹0 has none. */
 export function formatInr(p: Paise): string {
   const r = toRupeesRounded(p);
-  return `${r < 0 ? '-' : ''}₹${groupIndian(Math.abs(r))}`;
+  return `${r < 0 ? MINUS : ''}₹${groupIndian(Math.abs(r))}`;
 }
 
 const LAKH = 1_00_000;
@@ -90,7 +93,7 @@ function oneDecimal(tenths: number): string {
 export function formatInrCompact(p: Paise): string {
   const r = toRupeesRounded(p);
   const a = Math.abs(r);
-  const sign = r < 0 ? '-' : '';
+  const sign = r < 0 ? MINUS : '';
   if (a < LAKH) return `${sign}₹${groupIndian(a)}`;
   const tenthsL = roundDivHalfUp(a * 10, LAKH);
   if (a < CRORE && tenthsL < 1_000) return `${sign}₹${oneDecimal(tenthsL)}L`;

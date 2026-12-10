@@ -216,7 +216,7 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 
 | Element | Type | Rule | Source |
 |---|---|---|---|
-| Age | TextField (numeric, 2–3 digits) + "Prefer not to say" chip | 18–100 accepted (**Proposed** upper bound). Under 18 → block (§4.10 rule 12, J20). Over 60 → allowed, benchmarks flagged "unsupported reference" (DIS-7). "Prefer not to say" → unknown → provisional | plan §2.3; PR-BRD §02; consents §9 |
+| Age | TextField (numeric, 2–3 digits) + "Prefer not to say" chip | 18–100 accepted (owner, 2026-12-10, conflict-log 72). Under 18 → block (§4.10 rule 12, J20). Over 60 → allowed, benchmarks flagged "unsupported reference" (DIS-7). "Prefer not to say" → unknown → provisional | plan §2.3; PR-BRD §02; consents §9 |
 | City | Chip list, single select | The 15 workbook cities (Mumbai, Bengaluru, Pune, Delhi, Hyderabad, Chennai, Kolkata, Jaipur, Nagpur, Surat, Indore, Lucknow, Ajmer, Satara, Rewa) + "Other city". "Other city" is the fallback instead of "Not sure" (**Proposed**) and makes the result provisional (Q9 WS1-12) | PR-XLSX "City factors"; site |
 | Monthly in-hand salary | AmountInput (Quiz) + "Not sure" | ₹1,000–₹10,00,000. Helper: "What reaches your bank each month, after tax and PF" (**Proposed**). Unknown salary → no plan amounts (Q9 WS1-11) | SH §10.1; PR-BRD §02 |
 | Other regular income (optional) | AmountInput (Quiz) | Shown separately on the plan; not used in V1 targets | PR-BRD §02 |
@@ -421,7 +421,7 @@ WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan 
 2. Three required ticks, none pre-ticked (consents §4.1; consents §10 option C rejected): **I'm 18 or older** · **I agree to the Terms of Use, and I consent to PaisaRoll using my details as described above** · **Send me account messages, like login codes and security alerts, by SMS and WhatsApp**.
 2a. **Optional tick, never pre-ticked:** "Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time." (`marketing`; consents §4.6, **Proposed** copy; conflict-log 64). Continue works without it.
 3. **Continue** enabled only when all three required boxes are ticked (SH §4.2). No helper shaming copy; the button simply stays disabled with the hint "Tick all three to continue." Continue verifies again with the same code, the two required consents (`terms_privacy`, `account_updates`), `marketing` when ticked, and the invite code, if any. This call creates the account (contracts `VerifyOtpRequest`). The "I'm 18 or older" tick has no contract field yet (§16.3 item 1).
-4. **Invite code (optional, collapsed):** "Have an invite code?" expands a field; pre-filled and expanded when the Play Install Referrer or the invite link carried a code ("Invite code applied: {CODE}"); 6 characters, letters and digits, case-insensitive (**Proposed**, PQ-14). Invalid: "That code didn't work. You can carry on without it." (plan §3 B; WS3 brief)
+4. **Invite code (optional, collapsed):** "Have an invite code?" expands a field; pre-filled and expanded when the Play Install Referrer or the invite link carried a code ("Invite code applied: {CODE}"); 8 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0/O/1/I), case-insensitive (owner, 2026-12-10, conflict-log 79; ADR 0200). An unknown code is ignored, never blocks sign-up. Invalid: "That code didn't work. You can carry on without it." (plan §3 B; WS3 brief)
 5. Terms and Privacy Policy links open in the in-app browser (W-03).
 6. Each grant stores: user, consent type, notice version and locale, text hash, timestamp, device ID, app version, IP (SH §4.2; consents §6).
 7. Back = cancel: nothing is stored; the user returns to P-Welcome with the quiz draft intact.
@@ -1359,7 +1359,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | ID | Area | Question | Proposal | § |
 |---|---|---|---|---|
 | PQ-1 | A | How long is an unsaved quiz kept on the phone? | 30 days | §4.3 |
-| PQ-2 | A | Upper age limit and "Prefer not to say" for age? | 18–100; "Prefer not to say" = unknown, provisional | §4.3 |
+| PQ-2 | A | Upper age limit and "Prefer not to say" for age? | Decided (owner, 2026-12-10, conflict-log 72): 18–100 in a number field; "Prefer not to say" = unknown, provisional | §4.3 |
 | PQ-3 | A | City "Not sure"? | No; "Other city" is the fallback (provisional) | §4.3 |
 | PQ-4 | A | Salary and expense slider steps | Salary ₹1k steps to ₹50k, ₹5k to ₹2L, ₹25k to ₹10L; expenses ₹500 steps | §4.3 |
 | PQ-5 | A | Quiz helper texts (home-loan EMI under Home & bills, premium counted once) | As in §4.3 tables | §4.3 |
@@ -1371,7 +1371,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-11 | A | First (partial) cycle | Plan applies in full, not prorated; Roll opening ₹0 | journeys J2, J7 |
 | PQ-12 | A | Re-install with new quiz answers on an existing account | Ask before replacing saved answers | journeys J1 |
 | PQ-13 | B | OTP auto-verify at 6 digits | Yes | §5.3 |
-| PQ-14 | B | Invite code format | 6 letters/digits, case-insensitive | §5.5, §9.8 |
+| PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200) | §5.5, §9.8 |
 | PQ-15 | B | Attestation failure at sign-up | Allowed; account can't trigger referral rewards | §5.7 |
 | PQ-16 | B | iOS screenshot protection on OTP screens | Hide content in the app switcher | §3.7 |
 | PQ-17 | C | Balance definition | Spending money only (salary account + cash); goal money excluded | §6.18 r2; P5 |

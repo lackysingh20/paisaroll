@@ -10,14 +10,28 @@ import {
 import { rupees } from '../src/money';
 
 describe('categories v1 (D4, master plan §2.3)', () => {
-  it('the data file has exactly the ten D4 categories and five plan buckets', () => {
+  it('the data file has the eleven categories (D4 + eating_out, CL 61) and five plan buckets', () => {
+    expect(CATEGORY_IDS).toEqual([
+      'food',
+      'eating_out',
+      'travel',
+      'shopping',
+      'bills',
+      'rent',
+      'family',
+      'emis',
+      'health',
+      'fun',
+      'other',
+    ]);
     expect(CATEGORIES_V1.categories.map((c) => c.id)).toEqual([...CATEGORY_IDS]);
     expect(CATEGORIES_V1.buckets.map((b) => b.id)).toEqual([...BUCKET_IDS]);
   });
 
-  it('default buckets follow master plan §2.3', () => {
+  it('default buckets follow master plan §2.3 and CL 61 (Eating out is Lifestyle)', () => {
     expect(Object.fromEntries(CATEGORY_IDS.map((c) => [c, bucketOf(c)]))).toEqual({
       food: 'daily_needs',
+      eating_out: 'lifestyle',
       travel: 'daily_needs',
       shopping: 'lifestyle',
       bills: 'home_bills',
@@ -41,7 +55,7 @@ describe('categories v1 (D4, master plan §2.3)', () => {
   });
 
   it('categorizes by the first word that is a keyword, else Other', () => {
-    expect(categorize(['swiggy'])).toBe('food');
+    expect(categorize(['lunch'])).toBe('food');
     expect(categorize(['paid', 'for', 'petrol'])).toBe('travel');
     expect(categorize(['Electricity'])).toBe('bills');
     expect(categorize(['gift'])).toBe('other');
@@ -57,6 +71,42 @@ describe('categories v1 (D4, master plan §2.3)', () => {
       ['kirana', 'food'],
     ] as const)
       expect(categorize([w])).toBe(c);
+  });
+
+  it('restaurants and food delivery are Eating out; groceries stay Food (CL 61, engine-spec §6.3)', () => {
+    expect(categorize(['swiggy'])).toBe('eating_out');
+    expect(categorize(['Zomato'])).toBe('eating_out');
+    expect(categorize(['restaurant'])).toBe('eating_out');
+    expect(categorize(['kirana'])).toBe('food');
+    expect(categorize(['doodh'])).toBe('food');
+  });
+
+  it('PROPOSED (G28): Eating out beats Food when both appear in the same part', () => {
+    expect(categorize(['lunch', 'from', 'swiggy'])).toBe('eating_out');
+    expect(categorize(['zomato', 'dinner'])).toBe('eating_out');
+    // every other mix keeps the first keyword (§6.3 rule 2)
+    expect(categorize(['petrol', 'swiggy'])).toBe('travel');
+    expect(categorize(['swiggy', 'petrol'])).toBe('eating_out');
+  });
+
+  it('CAT-1 … CAT-3: Eating out rolls up to Lifestyle and users can still remap it', () => {
+    expect(bucketOf('eating_out')).toBe('lifestyle');
+    const entries = [
+      { category: 'food', amount: rupees(600) },
+      { category: 'eating_out', amount: rupees(450) },
+      { category: 'rent', amount: rupees(12_000) },
+    ] as const;
+    expect(rollUp(entries)).toEqual({
+      home_bills: rupees(12_000),
+      daily_needs: rupees(600),
+      family: 0,
+      loans_emis: 0,
+      lifestyle: rupees(450),
+    });
+    expect(rollUp(entries, { eating_out: 'daily_needs' })).toMatchObject({
+      daily_needs: rupees(1_050),
+      lifestyle: 0,
+    });
   });
 
   it('rolls categories up into buckets, with remaps, and lists every bucket', () => {
