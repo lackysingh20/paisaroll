@@ -3,9 +3,13 @@ import { requireAuth } from './core/auth';
 import type { AppDeps } from './core/deps';
 import { createRouter, notFound, onError, requestContext } from './core/http';
 import { guardSecuredRoutes } from './core/router';
+import { registerAssessmentRoutes } from './modules/assessment';
 import { registerAuthRoutes } from './modules/auth/routes';
+import { registerCategoryRoutes } from './modules/categories';
 import { registerConsentRoutes } from './modules/consents/routes';
 import { registerDeviceRoutes } from './modules/devices/routes';
+import { registerPlanRoutes } from './modules/plan';
+import { registerTrackerRoutes } from './modules/tracker';
 import { registerUserRoutes } from './modules/users/routes';
 
 /** The app API (api.paisaroll.com). Modules mount their routes here as WS2 and WS6 build them. */
@@ -20,6 +24,10 @@ export function createApp(deps: AppDeps) {
   registerUserRoutes(app, deps);
   registerConsentRoutes(app, deps);
   registerDeviceRoutes(app, deps);
+  registerAssessmentRoutes(app, deps);
+  registerPlanRoutes(app, deps);
+  registerTrackerRoutes(app, deps);
+  registerCategoryRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;

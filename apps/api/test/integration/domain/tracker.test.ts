@@ -1,0 +1,321 @@
+import {
+  getFinancialProfile,
+  getTrackerProfile,
+  getTrackerSummary,
+  listCycles,
+  saveTrackerProfile,
+  updateBalance,
+} from '@paisaroll/contracts';
+import { schema } from '@paisaroll/db';
+import { eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+import { expectContract, useHarness } from '../../support/harness';
+import { insertEntry, newUser, rs, setUpTracker, takeQuiz, type User } from './helpers';
+
+const h = useHarness();
+const MIN = 60_000;
+const DAY = 86_400_000;
+
+const summaryOf = async (u: User) => {
+  const res = await u.as('GET', '/tracker/summary');
+  expectContract(res, getTrackerSummary, 200);
+  return res.body;
+};
+
+const coinRows = (userId: string) =>
+  h.db.select().from(schema.coinLedger).where(eq(schema.coinLedger.userId, userId));
+
+describe('tracker setup (PRD §6.3)', () => {
+  it('answers 404 tracker_not_set_up before setup', async () => {
+    const u = await newUser(h);
+    const checks = [
+      { method: 'GET', path: '/tracker/profile', route: getTrackerProfile },
+      { method: 'GET', path: '/tracker/summary', route: getTrackerSummary },
+      { method: 'GET', path: '/cycles', route: listCycles },
+      {
+        method: 'PUT',
+        path: '/tracker/balance',
+        route: updateBalance,
+        body: { amountPaise: rs(1_000) },
+      },
+    ];
+    for (const c of checks) {
+      const res = await u.as(c.method, c.path, c.body);
+      expectContract(res, c.route, 404);
+      expect(res.body.error.code).toBe('tracker_not_set_up');
+    }
+  });
+
+  it('sets up after the quiz: profile, +50 coins once, and the money card', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    const res = await setUpTracker(u);
+    expectContract(res, saveTrackerProfile, 200);
+    expect(res.body).toMatchObject({
+      salaryDay: 1,
+      nextSalaryDay: null,
+      balance: { amountPaise: rs(50_000) },
+      trackingSince: '2026-12-06',
+    });
+    const got = await u.as('GET', '/tracker/profile');
+    expectContract(got, getTrackerProfile, 200);
+    expect(got.body).toEqual(res.body);
+
+    // SH §13.3: +50 coins once; a later save earns nothing.
+    expectContract(
+      await u.as('PUT', '/tracker/profile', { salaryDay: 1 }),
+      saveTrackerProfile,
+      200,
+    );
+    const coins = await coinRows(u.id);
+    expect(coins).toHaveLength(1);
+    expect(coins[0]).toMatchObject({ type: 'earn', coins: 50, reason: 'tracker_setup' });
+
+    // Parity plan: emergency ₹7,500 + investing ₹11,500 still to set aside; 26 days to 1 Jan.
+    expect(await summaryOf(u)).toMatchObject({
+      cycle: {
+        start: '2026-12-01',
+        end: '2026-12-31',
+        nextSalaryDate: '2027-01-01',
+        status: 'open',
+        lateEntriesUntil: null,
+      },
+      balancePaise: rs(50_000),
+      outdated: null,
+      billsDuePaise: 0,
+      setAsidePaise: rs(19_000),
+      leftUntilSalaryPaise: rs(31_000),
+      perDayPaise: Math.floor(rs(31_000) / 26),
+      daysToSalary: 26,
+      spentPaise: 0,
+      incomePaise: 0,
+      lifestyleLeftPaise: rs(7_500),
+      beyondRollPaise: 0,
+    });
+  });
+
+  it('needs a balance at setup, and takes it only through PUT /tracker/balance after', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    const noBalance = await u.as('PUT', '/tracker/profile', { salaryDay: 1 });
+    expectContract(noBalance, saveTrackerProfile, 400);
+    expect(noBalance.body.error.code).toBe('invalid_request');
+
+    await setUpTracker(u);
+    const again = await setUpTracker(u, { balancePaise: rs(10_000) });
+    expectContract(again, saveTrackerProfile, 400);
+    expect(again.body.error.code).toBe('invalid_request');
+    expect((await summaryOf(u)).balancePaise).toBe(rs(50_000));
+  });
+
+  it('sets up on the skip path with a salary and no quiz (D2)', async () => {
+    const u = await newUser(h);
+    const noSalary = await setUpTracker(u);
+    expectContract(noSalary, saveTrackerProfile, 400);
+    expect(noSalary.body.error.code).toBe('invalid_request');
+
+    expectContract(await setUpTracker(u, { salaryPaise: rs(40_000) }), saveTrackerProfile, 200);
+    // A salary alone isn't a quiz: the answers stay hidden and there is no plan.
+    const profile = await u.as('GET', '/profile/financial');
+    expectContract(profile, getFinancialProfile, 404);
+    expect(profile.body.error.code).toBe('quiz_not_taken');
+    expect(await summaryOf(u)).toMatchObject({
+      balancePaise: rs(50_000),
+      setAsidePaise: 0,
+      leftUntilSalaryPaise: rs(50_000),
+      lifestyleLeftPaise: null,
+      beyondRollPaise: 0,
+    });
+    expect(await coinRows(u.id)).toHaveLength(1);
+  });
+});
+
+describe('money card (PRD §6.18; engine-spec §11)', () => {
+  it('counts spends, income and refunds, and shows lifestyle spend beyond the Roll (D5)', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    await setUpTracker(u);
+    h.clock.advance(MIN); // entries logged after the balance was set move it
+    const on = '2026-12-06';
+    await insertEntry(h, u.id, { amountPaise: rs(1_000), category: 'food', entryDate: on });
+    await insertEntry(h, u.id, { amountPaise: rs(3_000), category: 'eating_out', entryDate: on });
+    await insertEntry(h, u.id, {
+      type: 'income',
+      amountPaise: rs(2_000),
+      incomeKind: 'bonus',
+      entryDate: on,
+    });
+    await insertEntry(h, u.id, {
+      type: 'income',
+      amountPaise: rs(500),
+      incomeKind: 'refund',
+      category: 'eating_out',
+      entryDate: on,
+    });
+
+    // Eating out is lifestyle (CL 61); the refund lowers its spend and isn't income.
+    expect(await summaryOf(u)).toMatchObject({
+      balancePaise: rs(48_500),
+      spentPaise: rs(3_500),
+      incomePaise: rs(2_000),
+      setAsidePaise: rs(19_000),
+      leftUntilSalaryPaise: rs(29_500),
+      perDayPaise: Math.floor(rs(29_500) / 26),
+      lifestyleLeftPaise: rs(5_000),
+      beyondRollPaise: 0,
+    });
+
+    // Lifestyle ₹8,500 against ₹5,000 planned: the ₹2,500 Roll covers part, ₹1,000 is beyond it.
+    await insertEntry(h, u.id, { amountPaise: rs(6_000), category: 'shopping', entryDate: on });
+    expect(await summaryOf(u)).toMatchObject({
+      balancePaise: rs(42_500),
+      spentPaise: rs(9_500),
+      lifestyleLeftPaise: rs(-1_000),
+      beyondRollPaise: rs(1_000),
+    });
+  });
+
+  it('leaves planned investing out of the set-aside when the config turns it off', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    await setUpTracker(u);
+    await h.pool.query(
+      `update app_config set values = values || '{"tracker.reserve_planned_investing": false}'::jsonb`,
+    );
+    expect(await summaryOf(u)).toMatchObject({
+      setAsidePaise: rs(7_500),
+      leftUntilSalaryPaise: rs(42_500),
+    });
+  });
+
+  it('goes stale after 8 days with nothing logged; a new balance clears it (SH §10.6)', async () => {
+    const quiet = await newUser(h);
+    const active = await newUser(h);
+    for (const u of [quiet, active]) {
+      await takeQuiz(u);
+      await setUpTracker(u);
+    }
+    await insertEntry(h, active.id, {
+      amountPaise: rs(100),
+      entryDate: '2026-12-10',
+      at: new Date('2026-12-10T06:00:00.000Z'),
+    });
+
+    h.clock.advance(7 * DAY);
+    await quiet.renew();
+    expect((await summaryOf(quiet)).outdated).toBeNull();
+    h.clock.advance(DAY);
+    await quiet.renew();
+    await active.renew();
+    expect((await summaryOf(quiet)).outdated).toBe('stale');
+    expect((await summaryOf(active)).outdated).toBeNull();
+
+    const res = await quiet.as('PUT', '/tracker/balance', { amountPaise: rs(45_000) });
+    expectContract(res, updateBalance, 200);
+    expect(res.body).toMatchObject({
+      balancePaise: rs(45_000),
+      balanceUpdatedAt: h.clock.now().toISOString(),
+      outdated: null,
+    });
+  });
+
+  it('adds salary only when an expense was logged in the 5 days before salary day (SH §10.7)', async () => {
+    const quiet = await newUser(h);
+    const active = await newUser(h);
+    for (const u of [quiet, active]) {
+      await takeQuiz(u);
+      await setUpTracker(u);
+    }
+    await insertEntry(h, active.id, {
+      amountPaise: rs(1_000),
+      entryDate: '2026-12-29',
+      at: new Date('2026-12-29T06:00:00.000Z'),
+    });
+
+    h.clock.set('2027-01-02T04:30:00.000Z');
+    await quiet.renew();
+    await active.renew();
+    expect(await summaryOf(quiet)).toMatchObject({
+      balancePaise: rs(50_000),
+      outdated: 'salary_not_credited',
+    });
+    expect(await summaryOf(active)).toMatchObject({
+      cycle: { start: '2027-01-01', end: '2027-01-31' },
+      balancePaise: rs(50_000 - 1_000 + 50_000),
+      outdated: null,
+    });
+  });
+
+  it("never shows another user's money", async () => {
+    const a = await newUser(h);
+    const b = await newUser(h);
+    for (const u of [a, b]) {
+      await takeQuiz(u);
+      await setUpTracker(u);
+    }
+    h.clock.advance(MIN);
+    await insertEntry(h, a.id, { amountPaise: rs(4_000), entryDate: '2026-12-06' });
+    expect((await summaryOf(a)).spentPaise).toBe(rs(4_000));
+    expect(await summaryOf(b)).toMatchObject({ spentPaise: 0, balancePaise: rs(50_000) });
+  });
+});
+
+describe('salary day and cycles (SH §10.7)', () => {
+  it('keeps the current cycle when the salary day changes and applies it from the next (Proposed)', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    await setUpTracker(u);
+    const moved = await u.as('PUT', '/tracker/profile', { salaryDay: 15 });
+    expectContract(moved, saveTrackerProfile, 200);
+    expect(moved.body).toMatchObject({ salaryDay: 1, nextSalaryDay: 15 });
+    expect((await summaryOf(u)).cycle).toMatchObject({ start: '2026-12-01', end: '2026-12-31' });
+
+    const back = await u.as('PUT', '/tracker/profile', { salaryDay: 1 });
+    expect(back.body).toMatchObject({ salaryDay: 1, nextSalaryDay: null });
+  });
+
+  it('lists every cycle since tracking started, newest first, with the late-entry window (CL 63)', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    await setUpTracker(u);
+    const first = await u.as('GET', '/cycles');
+    expectContract(first, listCycles, 200);
+    expect(first.body.cycles).toEqual([
+      {
+        start: '2026-12-01',
+        end: '2026-12-31',
+        nextSalaryDate: '2027-01-01',
+        status: 'open',
+        lateEntriesUntil: null,
+      },
+    ]);
+
+    h.clock.set('2027-02-10T04:30:00.000Z');
+    await u.renew();
+    const later = await u.as('GET', '/cycles');
+    expectContract(later, listCycles, 200);
+    expect(later.body.cycles).toEqual([
+      {
+        start: '2027-02-01',
+        end: '2027-02-28',
+        nextSalaryDate: '2027-03-01',
+        status: 'open',
+        lateEntriesUntil: null,
+      },
+      {
+        start: '2027-01-01',
+        end: '2027-01-31',
+        nextSalaryDate: '2027-02-01',
+        status: 'closed',
+        lateEntriesUntil: '2027-02-07',
+      },
+      {
+        start: '2026-12-01',
+        end: '2026-12-31',
+        nextSalaryDate: '2027-01-01',
+        status: 'closed',
+        lateEntriesUntil: '2027-01-07',
+      },
+    ]);
+  });
+});

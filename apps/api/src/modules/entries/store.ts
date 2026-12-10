@@ -1,0 +1,138 @@
+import { schema } from '@paisaroll/db';
+import { addDays, type LocalDate, type Paise, type TrackerEntry } from '@paisaroll/engine';
+import { and, between, eq, gte, or } from 'drizzle-orm';
+import type { DbOrTx } from '../../core/db';
+import { CATEGORIES, rollUpByBucket, type Bucket, type Category, type Remaps } from '../categories';
+import { istDateOf, istMidnight } from '../tracker/dates';
+import { ENTRY_POLICY, SYNC_POLICY } from './policy';
+
+const { entries, goals } = schema;
+export type EntryRow = typeof entries.$inferSelect;
+
+/**
+ * The IST day an entry was logged, for the streak and the salary-credit look-back (offline-sync.md
+ * §9; engine-spec §12.2 rule 2): the day of the clock-corrected save time, or the day the server
+ * received it when the device clock was off by more than 10 minutes or the entry arrived more than
+ * 48 hours after it was saved. Never the entry date, so backdating can't repair a streak (D6).
+ */
+export function loggedDayOf(
+  e: Pick<EntryRow, 'occurredAt' | 'occurredAtCorrected' | 'receivedAt'>,
+): LocalDate {
+  const skew = Math.abs(e.occurredAtCorrected.getTime() - e.occurredAt.getTime());
+  const delay = e.receivedAt.getTime() - e.occurredAtCorrected.getTime();
+  const trusted = skew <= SYNC_POLICY.maxTrustedSkewMs && delay <= SYNC_POLICY.maxTrustedDelayMs;
+  return istDateOf(trusted ? e.occurredAtCorrected : e.receivedAt);
+}
+
+export interface CycleTotals {
+  /** Spend in the cycle: the sum of the per-category actuals. */
+  spentPaise: number;
+  /** Income entries in the cycle, refunds excluded while refunds reduce spend. */
+  incomePaise: number;
+  investmentPaise: number;
+  /** Deposits minus withdrawals in the cycle, by goal kind. */
+  goalDepositsPaise: { emergency: number; custom: number };
+  /** Spend minus refunds per category, floored at ₹0 (categories.md §6 rule 1, §8.3). */
+  byCategory: Record<Category, number>;
+  byBucket: Record<Bucket, Paise>;
+  expenseCount: number;
+}
+
+/** Totals of a cycle's live entries by entry date (categories.md §6, §8). */
+export async function cycleTotals(
+  db: DbOrTx,
+  userId: string,
+  cycle: { start: string; end: string },
+  remaps: Remaps,
+): Promise<CycleTotals> {
+  const rows = await db
+    .select({
+      type: entries.type,
+      amountPaise: entries.amountPaise,
+      category: entries.category,
+      incomeKind: entries.incomeKind,
+      goalKind: goals.kind,
+    })
+    .from(entries)
+    .leftJoin(goals, eq(goals.id, entries.goalId))
+    .where(
+      and(
+        eq(entries.userId, userId),
+        eq(entries.deleted, false),
+        between(entries.entryDate, cycle.start, cycle.end),
+      ),
+    );
+
+  const spend = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
+  const refunds = { ...spend };
+  const out = {
+    incomePaise: 0,
+    investmentPaise: 0,
+    goalDepositsPaise: { emergency: 0, custom: 0 },
+    expenseCount: 0,
+  };
+  for (const r of rows) {
+    switch (r.type) {
+      case 'expense':
+        spend[r.category!] += r.amountPaise;
+        out.expenseCount += 1;
+        break;
+      case 'income':
+        if (ENTRY_POLICY.refundsReduceSpend && r.incomeKind === 'refund' && r.category) {
+          refunds[r.category] += r.amountPaise;
+        } else {
+          out.incomePaise += r.amountPaise;
+        }
+        break;
+      case 'investment':
+        out.investmentPaise += r.amountPaise;
+        break;
+      case 'goal_deposit':
+        out.goalDepositsPaise[r.goalKind === 'emergency' ? 'emergency' : 'custom'] += r.amountPaise;
+        break;
+      // salary and card_bill_payment are never spend or income in the cycle maths (§8 rules 5, 7).
+    }
+  }
+  const byCategory = Object.fromEntries(
+    CATEGORIES.map((c) => [c, Math.max(0, spend[c] - refunds[c])]),
+  ) as Record<Category, number>;
+  const byBucket = rollUpByBucket(
+    CATEGORIES.map((c) => ({ category: c, amount: byCategory[c] })),
+    remaps,
+  );
+  const spentPaise = CATEGORIES.reduce((s, c) => s + byCategory[c], 0);
+  return { ...out, spentPaise, byCategory, byBucket };
+}
+
+/**
+ * Expense and income entries in the engine's shape for `currentBalance` (engine-spec §11.3): those
+ * that can be "since" the balance base, and those whose logged day can fall in a salary-credit
+ * look-back after it (5 days before a salary day).
+ */
+export async function balanceEntries(
+  db: DbOrTx,
+  userId: string,
+  base: { on: LocalDate },
+): Promise<TrackerEntry[]> {
+  const rows = await db
+    .select()
+    .from(entries)
+    .where(
+      and(
+        eq(entries.userId, userId),
+        eq(entries.deleted, false),
+        or(eq(entries.type, 'expense'), eq(entries.type, 'income')),
+        or(
+          gte(entries.entryDate, base.on),
+          gte(entries.receivedAt, istMidnight(addDays(base.on, -5))),
+        ),
+      ),
+    );
+  return rows.map((r) => ({
+    kind: r.type as 'expense' | 'income',
+    amount: r.amountPaise as Paise,
+    on: r.entryDate as LocalDate,
+    loggedOn: loggedDayOf(r),
+    loggedAt: r.occurredAtCorrected.getTime(),
+  }));
+}

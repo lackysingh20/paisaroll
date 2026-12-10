@@ -1,0 +1,125 @@
+import type { CoinBalance as CoinBalanceSchema } from '@paisaroll/contracts';
+import { schema } from '@paisaroll/db';
+import {
+  COIN_RULES,
+  coinLots,
+  earn,
+  type CoinEarnReason,
+  type CoinEntry,
+  type LocalDate,
+} from '@paisaroll/engine';
+import { asc, eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import type { z } from 'zod';
+import type { DbOrTx, Tx } from '../../core/db';
+import type { AppDeps } from '../../core/deps';
+import { lockUser } from '../tracker/lock';
+
+const { coinLedger } = schema;
+export type LedgerRow = typeof coinLedger.$inferSelect;
+type CoinBalanceBody = z.infer<typeof CoinBalanceSchema>;
+
+/** The ledger in the order entries were made (SH §13.7); the balance is always computed from it. */
+export async function ledgerRows(db: DbOrTx, userId: string): Promise<LedgerRow[]> {
+  return db
+    .select()
+    .from(coinLedger)
+    .where(eq(coinLedger.userId, userId))
+    .orderBy(asc(coinLedger.createdAt), asc(coinLedger.id));
+}
+
+/**
+ * Ledger rows in the engine's shape. Reasons the engine doesn't type (support adjustments) are
+ * still earns, spends or reversals and count the same way in lots and balances.
+ */
+export function toEngineLedger(rows: readonly LedgerRow[]): CoinEntry[] {
+  return rows.map(
+    (r) =>
+      ({
+        id: r.id,
+        type: r.type,
+        reason: r.reason,
+        amount: r.coins,
+        on: r.on,
+        ...(r.expiresOn ? { expiresOn: r.expiresOn } : {}),
+        ...(r.ref ? { ref: r.ref } : r.reversesId ? { ref: r.reversesId } : {}),
+      }) as CoinEntry,
+  );
+}
+
+/** Coins that can be spent today: what is left of every lot not yet expired (SH §13.1). */
+export function availableCoins(ledger: readonly CoinEntry[], today: LocalDate): number {
+  return coinLots(ledger)
+    .filter((l) => l.expiresOn > today)
+    .reduce((s, l) => s + l.remaining, 0);
+}
+
+export interface AwardInput {
+  reason: CoinEarnReason;
+  on: LocalDate;
+  /** goal, cycle or friend for per-ref rules (engine COIN_RULES). */
+  ref?: string;
+  /** Unique per user, reason and period (offline-sync §10), so replays can't double-award. */
+  awardKey: string;
+}
+
+/**
+ * Grants an earn rule through the engine (limits, the 200-a-day habit cap) and records it once.
+ * Takes the user lock, so concurrent awards see each other. Returns the coins granted (0 if none).
+ */
+export async function award(tx: Tx, deps: AppDeps, userId: string, input: AwardInput) {
+  await lockUser(tx, userId);
+  const ledger = toEngineLedger(await ledgerRows(tx, userId)).filter(
+    (e) => e.type !== 'earn' || e.reason in COIN_RULES,
+  );
+  const id = randomUUID();
+  const res = earn(ledger, {
+    reason: input.reason,
+    on: input.on,
+    id,
+    ...(input.ref === undefined ? {} : { ref: input.ref }),
+  });
+  if (!res.entry) return { coins: 0, id: null };
+  const inserted = await tx
+    .insert(coinLedger)
+    .values({
+      id,
+      userId,
+      type: 'earn',
+      reason: input.reason,
+      coins: res.coins,
+      on: input.on,
+      expiresOn: res.entry.expiresOn,
+      ref: input.ref ?? null,
+      awardKey: input.awardKey,
+      createdAt: deps.clock.now(),
+    })
+    .onConflictDoNothing()
+    .returning({ id: coinLedger.id });
+  return inserted.length ? { coins: res.coins, id } : { coins: 0, id: null };
+}
+
+/** The contract's CoinBalance. `tasks` are the live ways to earn (PRD §9.2). */
+export function coinBalanceBody(
+  rows: readonly LedgerRow[],
+  today: LocalDate,
+  tasks: CoinBalanceBody['tasks'],
+): CoinBalanceBody {
+  const ledger = toEngineLedger(rows);
+  const live = coinLots(ledger).filter((l) => l.remaining > 0 && l.expiresOn > today);
+  const first = live.reduce<string | null>(
+    (m, l) => (m === null || l.expiresOn < m ? l.expiresOn : m),
+    null,
+  );
+  return {
+    balance: Math.max(0, availableCoins(ledger, today)),
+    nextExpiry:
+      first === null
+        ? null
+        : {
+            coins: live.filter((l) => l.expiresOn === first).reduce((s, l) => s + l.remaining, 0),
+            on: first,
+          },
+    tasks,
+  };
+}

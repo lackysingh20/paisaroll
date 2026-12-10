@@ -1,0 +1,299 @@
+import type {
+  Cycle as CycleSchema,
+  SaveTrackerProfileRequest,
+  TrackerProfile as TrackerProfileSchema,
+  TrackerSummary as TrackerSummarySchema,
+} from '@paisaroll/contracts';
+import { schema } from '@paisaroll/db';
+import {
+  addDays,
+  attributeCycle,
+  currentBalance,
+  cycleOf,
+  leftUntilSalary,
+  perDay,
+  type Cycle,
+  type LocalDate,
+  type Paise,
+} from '@paisaroll/engine';
+import { desc, eq } from 'drizzle-orm';
+import type { z } from 'zod';
+import type { DbOrTx, Tx } from '../../core/db';
+import type { AppDeps } from '../../core/deps';
+import { knownSalary, saveSalary } from '../assessment';
+import { getRemaps } from '../categories';
+import { award } from '../coins';
+import { liveConfig } from '../config/config-service';
+import { balanceEntries, cycleTotals } from '../entries/store';
+import { ensureCurrentPlan, planRowForCycle, rollOpeningNow, syncCurrentPlan } from '../plan';
+import { asDate, istDateOf, istToday } from './dates';
+import { trackerErrors } from './errors';
+import { lockUser } from './lock';
+
+const { trackerProfiles, balanceUpdates, monthlySummaries } = schema;
+export type TrackerRow = typeof trackerProfiles.$inferSelect;
+type SaveRequest = z.infer<typeof SaveTrackerProfileRequest>;
+type TrackerProfileBody = z.infer<typeof TrackerProfileSchema>;
+type TrackerSummaryBody = z.infer<typeof TrackerSummarySchema>;
+type CycleBody = z.infer<typeof CycleSchema>;
+
+/** CL 63: a closed cycle accepts entries for 7 days after its close (salary day + 6). */
+export const LATE_ENTRY_DAYS = 7;
+
+export async function getTrackerRow(db: DbOrTx, userId: string): Promise<TrackerRow | null> {
+  const [row] = await db
+    .select()
+    .from(trackerProfiles)
+    .where(eq(trackerProfiles.userId, userId))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function requireTracker(db: DbOrTx, userId: string): Promise<TrackerRow> {
+  const row = await getTrackerRow(db, userId);
+  if (!row) throw trackerErrors.notSetUp();
+  return row;
+}
+
+/** The salary cycle containing `today` (engine `cycleOf`, SH §10.7). */
+export function cycleAt(row: Pick<TrackerRow, 'salaryDay'>, today: LocalDate): Cycle {
+  return cycleOf(today, row.salaryDay);
+}
+
+/** The current cycle's start, or today before setup (categories map `effectiveFrom`). */
+export async function currentCycleStart(deps: AppDeps, db: DbOrTx, userId: string) {
+  const row = await getTrackerRow(db, userId);
+  const today = istToday(deps.clock);
+  return row ? cycleAt(row, today).start : today;
+}
+
+function toProfileBody(row: TrackerRow): TrackerProfileBody {
+  return {
+    salaryDay: row.salaryDay,
+    nextSalaryDay: row.nextSalaryDay,
+    balance: { amountPaise: row.balanceBasePaise, updatedAt: row.balanceBaseAt.toISOString() },
+    trackingSince: row.trackingSince,
+    setUpAt: row.setUpAt.toISOString(),
+  };
+}
+
+export async function getTrackerProfile(db: DbOrTx, userId: string) {
+  return toProfileBody(await requireTracker(db, userId));
+}
+
+/**
+ * PUT /tracker/profile. The first save is setup (PRD §6.3): salary day and today's balance, plus the
+ * salary only when no known salary exists (skip path or "Not sure"); +50 coins once (SH §13.3).
+ * Later saves change the salary (identity now, plan from the next salary day, PRD §4.10 rule 8) or
+ * the salary day (from the next cycle; the current cycle keeps its end, Proposed).
+ */
+export async function saveTrackerProfile(deps: AppDeps, userId: string, body: SaveRequest) {
+  const now = deps.clock.now();
+  const today = istToday(deps.clock);
+  return deps.db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    const existing = await getTrackerRow(tx, userId);
+    if (!existing) return setUp(tx, deps, userId, body, now, today);
+
+    if (body.balancePaise !== undefined) throw trackerErrors.balanceNotHere();
+    if (body.salaryPaise !== undefined) {
+      const rollOpening = await rollOpeningNow(tx, deps, userId);
+      const saved = await saveSalary(tx, deps, userId, body.salaryPaise, {
+        ...(rollOpening === null ? {} : { rollOpening }),
+      });
+      if (saved) await syncCurrentPlan(tx, deps, userId);
+    }
+    const nextSalaryDay = body.salaryDay === existing.salaryDay ? null : body.salaryDay;
+    const [row] = await tx
+      .update(trackerProfiles)
+      .set({ nextSalaryDay, updatedAt: now })
+      .where(eq(trackerProfiles.userId, userId))
+      .returning();
+    return toProfileBody(row!);
+  });
+}
+
+async function setUp(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  body: SaveRequest,
+  now: Date,
+  today: LocalDate,
+) {
+  if (body.balancePaise === undefined) throw trackerErrors.balanceRequired();
+  if (body.salaryPaise === undefined && (await knownSalary(tx, userId)) === null) {
+    throw trackerErrors.salaryRequired();
+  }
+  // Salary given at setup: the skip path's first salary, or a change to the quiz answer.
+  if (body.salaryPaise !== undefined) await saveSalary(tx, deps, userId, body.salaryPaise, {});
+  const [row] = await tx
+    .insert(trackerProfiles)
+    .values({
+      userId,
+      salaryDay: body.salaryDay,
+      balanceBasePaise: body.balancePaise,
+      balanceBaseAt: now,
+      trackingSince: today,
+      setUpAt: now,
+      updatedAt: now,
+    })
+    .returning();
+  await tx
+    .insert(balanceUpdates)
+    .values({ userId, amountPaise: body.balancePaise, source: 'setup', at: now });
+  await award(tx, deps, userId, { reason: 'tracker_setup', on: today, awardKey: 'tracker_setup' });
+  await ensureCurrentPlan(tx, deps, userId);
+  return toProfileBody(row!);
+}
+
+/** PUT /tracker/balance: a new balance base; clears the outdated state (SH §10.6–10.7). */
+export async function updateBalance(deps: AppDeps, userId: string, amountPaise: number) {
+  const now = deps.clock.now();
+  await deps.db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    await requireTracker(tx, userId);
+    await tx
+      .update(trackerProfiles)
+      .set({
+        balanceBasePaise: amountPaise,
+        balanceBaseAt: now,
+        outdatedReason: null,
+        updatedAt: now,
+      })
+      .where(eq(trackerProfiles.userId, userId));
+    await tx.insert(balanceUpdates).values({ userId, amountPaise, source: 'manual', at: now });
+  });
+  return trackerSummary(deps, deps.db, userId);
+}
+
+/** `tracker.reserve_planned_investing` (PRD §14.2; default on, Proposed). */
+async function reservePlannedInvesting(db: DbOrTx): Promise<boolean> {
+  const v = (await liveConfig(db))?.values['tracker.reserve_planned_investing'];
+  return typeof v === 'boolean' ? v : true;
+}
+
+/**
+ * The spending-money balance (engine-spec §11.3) with the same engine call the phone makes. Salary
+ * credits are implicit in `currentBalance`, so the `salary` rows the 00:05 job writes are not added
+ * again. Goal deposits and investment entries (CL 39) aren't in it until the engine models them.
+ */
+export async function balanceNow(db: DbOrTx, deps: AppDeps, row: TrackerRow, today: LocalDate) {
+  const setOn = istDateOf(row.balanceBaseAt);
+  return currentBalance({
+    balance: {
+      amount: row.balanceBasePaise as Paise,
+      setOn,
+      setAt: row.balanceBaseAt.getTime(),
+    },
+    salary: ((await knownSalary(db, row.userId)) ?? 0) as Paise,
+    salaryDay: row.salaryDay,
+    today,
+    entries: await balanceEntries(db, row.userId, { on: setOn }),
+  });
+}
+
+function cycleBody(c: Cycle, status: 'open' | 'closed'): CycleBody {
+  return {
+    start: c.start,
+    end: c.end,
+    nextSalaryDate: c.nextSalary,
+    status,
+    lateEntriesUntil: status === 'closed' ? addDays(c.nextSalary, LATE_ENTRY_DAYS - 1) : null,
+  };
+}
+
+/** GET /tracker/summary: the money card (PRD §6.18 rules 1–7; engine-spec §11). */
+export async function trackerSummary(
+  deps: AppDeps,
+  db: DbOrTx,
+  userId: string,
+): Promise<TrackerSummaryBody> {
+  const row = await requireTracker(db, userId);
+  const today = istToday(deps.clock);
+  const cycle = cycleAt(row, today);
+  const balance = await balanceNow(db, deps, row, today);
+  const totals = await cycleTotals(db, userId, cycle, await getRemaps(db, userId));
+  const plan = await planRowForCycle(db, userId, cycle.start);
+
+  let setAside = 0;
+  let lifestyleLeft: number | null = null;
+  let beyondRoll = 0;
+  if (plan) {
+    const emergencyLeft = Math.max(0, plan.emergencyPaise - totals.goalDepositsPaise.emergency);
+    const investingLeft = (await reservePlannedInvesting(db))
+      ? Math.max(0, plan.investmentPaise - totals.investmentPaise - totals.goalDepositsPaise.custom)
+      : 0;
+    setAside = emergencyLeft + investingLeft;
+    const lifestyleActual = totals.byBucket.lifestyle;
+    const d5 = attributeCycle({
+      essentialsPlanned: plan.essentialsPaise as Paise,
+      essentialsActual: (totals.spentPaise - lifestyleActual) as Paise,
+      lifestylePlanned: plan.lifestylePaise as Paise,
+      lifestyleActual,
+      rollOpening: plan.rollOpeningPaise as Paise,
+      rollContribution: plan.rollContributionPaise as Paise,
+    });
+    lifestyleLeft =
+      plan.lifestylePaise + plan.rollOpeningPaise + plan.rollContributionPaise - lifestyleActual;
+    beyondRoll = d5.excess;
+  }
+  // Bills (M2) and the skip path's custom-goal set-aside (M2) are added with the goals module.
+  const billsDue = 0;
+  const left = leftUntilSalary({
+    balance: balance.balance,
+    billsDue: billsDue as Paise,
+    setAsideRemaining: setAside as Paise,
+  });
+  const day = perDay(left, today, row.salaryDay);
+  return {
+    asOf: deps.clock.now().toISOString(),
+    cycle: cycleBody(cycle, 'open'),
+    balancePaise: balance.balance,
+    balanceUpdatedAt: row.balanceBaseAt.toISOString(),
+    outdated: !balance.outdated
+      ? null
+      : balance.skipped.length > 0
+        ? 'salary_not_credited'
+        : 'stale',
+    billsDuePaise: billsDue,
+    setAsidePaise: setAside,
+    leftUntilSalaryPaise: left,
+    perDayPaise: day.perDay,
+    daysToSalary: day.daysToSalary,
+    spentPaise: totals.spentPaise,
+    incomePaise: totals.incomePaise,
+    lifestyleLeftPaise: lifestyleLeft,
+    beyondRollPaise: beyondRoll,
+  };
+}
+
+/**
+ * GET /cycles: every cycle since tracking started, newest first. Closed cycles come from the
+ * summaries the cycle-close job writes; cycles it hasn't closed are worked out with today's salary day.
+ */
+export async function listCycles(deps: AppDeps, db: DbOrTx, userId: string) {
+  const row = await requireTracker(db, userId);
+  const today = istToday(deps.clock);
+  const current = cycleAt(row, today);
+  const closed = await db
+    .select({ start: monthlySummaries.cycleStart, end: monthlySummaries.cycleEnd })
+    .from(monthlySummaries)
+    .where(eq(monthlySummaries.userId, userId))
+    .orderBy(desc(monthlySummaries.cycleStart));
+  const byStart = new Map(closed.map((c) => [c.start, c]));
+  const out: CycleBody[] = [cycleBody(current, 'open')];
+  for (let c = cycleAt(row, addDays(current.start, -1)); c.end >= row.trackingSince;) {
+    const stored = byStart.get(c.start);
+    const span = stored
+      ? {
+          start: asDate(stored.start),
+          end: asDate(stored.end),
+          nextSalary: addDays(asDate(stored.end), 1),
+        }
+      : c;
+    out.push(cycleBody(span, 'closed'));
+    c = cycleAt(row, addDays(span.start, -1));
+  }
+  return { cycles: out };
+}
