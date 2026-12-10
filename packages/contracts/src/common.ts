@@ -115,6 +115,8 @@ export const ErrorCode = z
     'consent_not_changeable',
     'age_confirmation_required',
     'under_18',
+    // account deletion wait (conflict log 76): a signed-in deletion_scheduled session may only read /me, cancel or log out
+    'deletion_scheduled',
     // assessment and tracker
     'quiz_not_taken',
     'tracker_not_set_up',

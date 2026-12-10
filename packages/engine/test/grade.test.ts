@@ -8,6 +8,7 @@ import {
 } from '../src/analytics';
 import type { CategoryId } from '../src/categories';
 import { addDays, localDate as d, type LocalDate } from '../src/dates';
+import { cycleOf } from '../src/tracker';
 import { rupees as R } from '../src/money';
 
 const e = (on: LocalDate, rs: number, category: CategoryId) => ({ amount: R(rs), on, category });
@@ -41,6 +42,43 @@ describe('report card: building the baseline (conflict log 32)', () => {
       });
     }
     expect(closed([e(NOV.start, 500, 'food')]).status).toBe('ready');
+  });
+});
+
+describe('report card: when the first grade comes (CL 32; owner 2026-12-10)', () => {
+  // Salary days are counted after tracker setup: the setup day is never salary day 1, even when it
+  // is a salary day. On each salary day the read grades the cycle that just closed against the full
+  // cycles before it; a short first cycle (joined mid-cycle) isn't a full cycle (PQ-45).
+  const readsFrom = (setupOn: string, salaryDay: number, salaryDays: number) => {
+    const full: PastCycle[] = [];
+    const statuses: string[] = [];
+    let s = cycleOf(d(setupOn), salaryDay).nextSalary;
+    for (let n = 1; n <= salaryDays; n++) {
+      const closedCycle = cycleOf(addDays(s, -1), salaryDay);
+      const expenses = [e(closedCycle.start, 1_000, 'food')];
+      statuses.push(
+        reportCard({ cycle: closedCycle, asOf: closedCycle.end, expenses, previous: full }).status,
+      );
+      if (closedCycle.start >= setupOn) full.push({ start: closedCycle.start, expenses });
+      s = cycleOf(s, salaryDay).nextSalary;
+    }
+    return statuses;
+  };
+  const baseline = 'building_baseline';
+
+  it('GR-1, setup on a salary day: salary days 1–3 build the baseline; the 4th has the first grade', () => {
+    expect(readsFrom('2026-12-01', 1, 4)).toEqual([baseline, baseline, baseline, 'ready']);
+    expect(readsFrom('2027-01-31', 31, 4)).toEqual([baseline, baseline, baseline, 'ready']);
+  });
+
+  it('GR-1a, joined mid-cycle: salary days 1–4 build the baseline; the 5th has the first grade', () => {
+    expect(readsFrom('2026-11-15', 1, 5)).toEqual([
+      baseline,
+      baseline,
+      baseline,
+      baseline,
+      'ready',
+    ]);
   });
 });
 

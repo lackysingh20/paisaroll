@@ -959,9 +959,9 @@ CL 33 (owner, 2026-12-06): the user taps "No spend today". The tap counts as tha
 
 1. `noSpendCheck` accepts the tap only for today (IST) and only if no expense dated today exists: otherwise `not_today` or `has_expenses` (CL 33 as briefed; WS1 `habits/no-spend.ts`). Nothing in the date picker, the parser or a late entry (§11.7) can mark an earlier day.
 2. One mark per day: a second tap the same day changes nothing, and the coins are paid once a day (CL 33 as briefed; WS1 `coins.ts`).
-3. Coins: 5 per no-spend day, at most 8 per calendar month (SH §13.3; WS1-16).
-4. If an expense dated on a marked day is added afterwards (later that day, or backdated from a later day, including a late entry under CL 63), the mark is cleared and that day's no-spend coins are reversed under the CL 34 rule. The streak day stays counted, because the tap was logged that day (§12.2 rule 2) (**PROPOSED (engine)**, §19 G13; WS1-33 proposes the same and hasn't built it).
-5. No-Spend Hero badge: 8 no-spend days in one cycle (SH §13.6; WS1 `NO_SPEND_HERO_DAYS`).
+3. Coins: 5 per no-spend day, at most 8 per calendar month (SH §13.3; WS1-16). The cap counts days whose coins stand: a day cleared under rule 4 frees its slot only when all its coins were taken back; if any had been spent, it still counts (owner, 2026-12-10, CL 75).
+4. If an expense dated on a marked day is added afterwards (later that day, or backdated from a later day, including a late entry under CL 63), the mark is cleared and that day's no-spend coins are reversed under the CL 34 rule. The streak day stays counted, because the tap was logged that day (§12.2 rule 2) (owner, 2026-12-10, CL 70; §19 G13; WS1-33, not built yet).
+5. No-Spend Hero badge: 8 no-spend days in one cycle (SH §13.6; WS1 `NO_SPEND_HERO_DAYS`). A day cleared under rule 4 doesn't count, because its mark is gone (CL 70).
 
 ### 12.4 Coins
 
@@ -1047,15 +1047,16 @@ How many past cycles "usual" needs is a difference: WS1 averages whatever exists
 
 ### 13.4 Day map
 
-SH §12.5. One cell per day of the cycle. Band thresholds are SH values, kept in config and listed in the R-table (R-table, pending):
+SH §12.5. One cell per day of the cycle. The engine returns the contract's `DayCell.band` keys (owner, 2026-12-10, CL 74). With a daily plan, a day is banded against it (R10, **PROPOSED**, R-table pending sign-off). With no daily plan (for example the skip path before the quiz), the fixed SH amounts below apply, so the map is never blank. Both sets of thresholds are kept in config:
 
-| Key | Day spend (SH value) |
+| Key | Day spend (fixed SH value, used when there is no plan) |
 |---|---|
 | `no_spend` | ₹0 with a "No spend today" tap (CL 33) |
-| `empty` | ₹0 and nothing logged (**PROPOSED (engine)**: CL 33 separates a confirmed no-spend day from an unlogged one) |
-| `low` | below ₹300 |
-| `mid` | ₹300–₹799 |
-| `high` | ₹800 or more |
+| `nothing_logged` | ₹0 and nothing logged (CL 33 separates a confirmed no-spend day from an unlogged one) |
+| `light` | below ₹300 |
+| `medium` | ₹300–₹799 |
+| `dark` | ₹800 or more |
+| `future` | a day after today |
 
 Flags: `today` (outlined), `future` (dashed). Facts: no-spend days vs last cycle, the weekday with the highest average, the biggest day; weekday-average bars (SH §12.5). Day spend = expenses dated that day. A bill marked paid counts only through the entry it creates: a credit-card bill records a `card_bill_payment` (not a spend), or one spend when the user says the card spends weren't logged (CL 48, **Proposed** (Q13); categories §8 rule 5; PR-BRD §05 "count underlying purchases once").
 
@@ -1098,7 +1099,7 @@ During the cycle the type is "so far this month" and can change; it locks on sal
 SH §12.8; CL 32 (owner, 2026-12-06):
 
 1. Each category is graded against the user's own 3-cycle average: A = at or below the average, or up to +5%; B = above +5% up to +15%; C = above +15% up to +30%; D = above +30%. Bounds are inclusive at the top (`this × 100 ≤ avg × 105` is A) (**PROPOSED (engine)** for the edges).
-2. The first grade appears on the 4th salary day, against a full 3-cycle average. Until then the monthly read says "building your baseline" (CL 32). A short first cycle (joined mid-cycle) doesn't count as one of the 3, so the first grade may come one salary day later (PRD PQ-45, **Proposed** there; vector GR-1a).
+2. The first grade appears on the 4th salary day, against a full 3-cycle average. Until then the monthly read says "building your baseline" (CL 32). Salary days are counted from after tracker setup: the setup day is never salary day 1, even when setup falls on a salary day. The closed cycle is graded against the 3 full cycles before it (owner, 2026-12-10, CL 73). A short first cycle (joined mid-cycle) doesn't count as one of the 3, so the first grade may come one salary day later (PRD PQ-45, **Proposed** there; vector GR-1a).
 3. A category with no spend in those 3 cycles isn't graded (**PROPOSED (engine)**, WS1 proposal).
 4. Overall grade: weighted by spend share and mapped to A, A−, B+, B, B−, C+, C, D (SH §12.8). The mapping is **PROPOSED (engine)** (WS1 proposal, §19 G11): A = 4, B = 3, C = 2, D = 1; weighted average ≥ 3.75 A, ≥ 3.5 A−, ≥ 3.25 B+, ≥ 2.75 B, ≥ 2.5 B−, ≥ 2.25 C+, ≥ 1.75 C, else D.
 5. "Fix one thing" = the worst-graded category with the largest spend (SH §12.8).
@@ -1368,7 +1369,7 @@ D6 and CL 33 (streak and freeze):
 | S-12 | any | On D+1 the user tries to mark D | `not_today`; nothing changes (CL 33 as briefed) |
 | S-13 | any | Expense ₹120 dated D, then a tap on D | `has_expenses`; the expense is D's streak entry |
 | S-14 | any | Second tap on D | No change; 5 coins paid once |
-| S-15 | 4, 0, — | Tap on D (5 coins, unspent); on D+1 an expense dated D is added | D's mark cleared; 5 coins reversed; D stays a streak day (**PROPOSED (engine)**, G13) |
+| S-15 | 4, 0, — | Tap on D (5 coins, unspent); on D+1 an expense dated D is added | D's mark cleared; 5 coins reversed; D stays a streak day (CL 70, G13) |
 
 ### 17.9 Benchmarks
 
@@ -1460,7 +1461,7 @@ D6 and CL 33 (streak and freeze):
 | GR-1a | Joined mid-cycle: salary days 1–4 / 5th | "building your baseline" / first grade (PQ-45, **Proposed**) |
 | GR-2 | Category average ₹1,000: spend 1,050 / 1,051 / 1,150 / 1,151 / 1,300 / 1,301 | A / B / B / C / C / D |
 | GR-3 | Food 50% A, Shopping 30% C, Travel 20% B | weighted 3.2 → B (PROPOSED mapping); fix one thing: Shopping |
-| DM-1 | ₹0 with tap / ₹0 without / ₹299 / ₹300 / ₹799 / ₹800 | `no_spend` / `empty` / `low` / `mid` / `mid` / `high` |
+| DM-1 | No plan: ₹0 with tap / ₹0 without / ₹299 / ₹300 / ₹799 / ₹800 | `no_spend` / `nothing_logged` / `light` / `medium` / `medium` / `dark` (CL 74) |
 
 ### 17.14 Parser
 
@@ -1563,7 +1564,7 @@ Everything below is built as config with the proposed value labelled `PROPOSED` 
 | G10 | Weekly check-in content | C4 puts it in V1 | Answered: the cards in PRD §9.6 (§13.8) | PRD §9.6 (**Proposed** there); Q3 covers timing |
 | G11 | Overall grade mapping (A, A−, … D) | SH §12.8 names the letters, not the cut-offs | A=4 … D=1 weighted by spend share; ≥3.75 A, ≥3.5 A−, ≥3.25 B+, ≥2.75 B, ≥2.5 B−, ≥2.25 C+, ≥1.75 C, else D (WS1 proposal) | WS-1.md Blocked |
 | G12 | What is a "subscription" for Auto-Pay Fan? | PaisaRoll has no subscriptions category | Recurring bills (bills list or statement bills) in Bills, Fun or Other, excluding rent and EMIs | New |
-| G13 | "No spend today" tapped, then an expense dated that day is added | CL 33 is silent on the correction | The mark clears and that day's no-spend coins are reversed (unspent coins only, CL 34); the streak day stays counted | New; WS1-33 proposes the same |
+| G13 | "No spend today" tapped, then an expense dated that day is added | CL 33 is silent on the correction | The mark clears and that day's no-spend coins are reversed (unspent coins only, CL 34); the streak day stays counted | Decided: owner, 2026-12-10 (CL 70); WS1-33 |
 | G14 | Early Spender when the last 7 days' spend is ₹0 | (first ÷ last) divides by zero | Every money-type strength stops at 5 (config), as WS1 built it | WS1-24 |
 | G15 | Do statement-imported rows count as streak entries? | An upload could fill many days at once | No: the streak counts entries the user logs | New |
 | G16 | Milestone promise when the score, not a cap, blocks the next identity | §8.6 | See §20 D-8 | Q9 |

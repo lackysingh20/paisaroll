@@ -21,9 +21,15 @@ export const HEALTH_CONFIG = {
 export const DAY_MAP_CONFIG = {
   /** R10 PROPOSED: the buckets whose spend is banded, and whose plan sets the daily plan. */
   buckets: ['daily_needs', 'lifestyle'] as readonly BucketId[],
-  /** R10 PROPOSED: gold from 1× the daily plan, dark from 2.5×. */
-  goldFromBps: 10_000,
+  /** R10 PROPOSED: medium from 1× the daily plan, dark from 2.5×. */
+  mediumFromBps: 10_000,
   darkFromBps: 25_000,
+  /**
+   * SH §12.5, PRD §8.5 (`insights.daymap_bands_inr`): with no daily plan, the day's spend is light
+   * below ₹300, medium from ₹300, dark from ₹800 (owner, 2026-12-10).
+   */
+  fixedMediumFrom: paise(300_00),
+  fixedDarkFrom: paise(800_00),
 } as const;
 
 /** SH §12.6: insights need 10 or more expenses in the cycle. */

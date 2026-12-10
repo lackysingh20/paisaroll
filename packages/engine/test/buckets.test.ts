@@ -4,6 +4,7 @@ import {
   bucketHealth,
   bucketPlan,
   dailyPlanOf,
+  DAY_MAP_CONFIG,
   dayBand,
   lifestyleWithinPlan,
   setAsideRemaining,
@@ -173,12 +174,22 @@ describe('R10 PROPOSED: day-map bands against the daily plan', () => {
     expect(dailyPlanOf({ ...plan10k, lifestyle: null }, cycle)).toBeNull();
   });
 
-  it('₹0 grey; under 1× light; 1× to 2.5× gold; 2.5× or more dark', () => {
-    expect(dayBand([], perDay)).toBe('none');
+  it('under 1× light; 1× to 2.5× medium; 2.5× or more dark (keys: contract DayCell.band)', () => {
     expect(dayBand([x(499, 'food')], perDay)).toBe('light');
-    expect(dayBand([x(300, 'food'), x(200, 'fun')], perDay)).toBe('gold');
-    expect(dayBand([x(1_249, 'fun')], perDay)).toBe('gold');
+    expect(dayBand([x(300, 'food'), x(200, 'fun')], perDay)).toBe('medium');
+    expect(dayBand([x(1_249, 'fun')], perDay)).toBe('medium');
     expect(dayBand([x(1_250, 'food')], perDay)).toBe('dark');
+  });
+
+  it('₹0: no_spend only with a "No spend today" tap, otherwise nothing_logged (CL 33)', () => {
+    expect(dayBand([], perDay, {}, { noSpend: true })).toBe('no_spend');
+    expect(dayBand([], perDay)).toBe('nothing_logged');
+    expect(dayBand([], perDay, {}, { noSpend: false })).toBe('nothing_logged');
+  });
+
+  it('a day after today is future', () => {
+    expect(dayBand([], perDay, {}, { future: true })).toBe('future');
+    expect(dayBand([], null, {}, { future: true, noSpend: true })).toBe('future');
   });
 
   it('only Daily needs and Lifestyle spend is banded: a rent-only day is light, not grey', () => {
@@ -186,8 +197,16 @@ describe('R10 PROPOSED: day-map bands against the daily plan', () => {
     expect(dayBand([x(5_000, 'shopping')], perDay, { shopping: 'home_bills' })).toBe('light');
   });
 
-  it('a day with spend but no daily plan is unavailable', () => {
-    expect(dayBand([x(10, 'food')], null)).toBe('unavailable');
-    expect(dayBand([], null)).toBe('none');
+  it('DM-1: with no daily plan, the day’s spend is banded by the fixed amounts (SH §12.5, PRD §8.5)', () => {
+    expect(DAY_MAP_CONFIG.fixedMediumFrom).toBe(R(300));
+    expect(DAY_MAP_CONFIG.fixedDarkFrom).toBe(R(800));
+    expect(dayBand([], null, {}, { noSpend: true })).toBe('no_spend');
+    expect(dayBand([], null)).toBe('nothing_logged');
+    expect(dayBand([x(299, 'food')], null)).toBe('light');
+    expect(dayBand([x(300, 'food')], null)).toBe('medium');
+    expect(dayBand([x(799, 'fun')], null)).toBe('medium');
+    expect(dayBand([x(800, 'food')], null)).toBe('dark');
+    // every expense dated that day counts here (engine-spec §13.4 "day spend")
+    expect(dayBand([x(200, 'food'), x(150, 'rent')], null)).toBe('medium');
   });
 });

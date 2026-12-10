@@ -113,21 +113,29 @@ export function dailyPlanOf(plan: BucketPlan, cycle: CycleSpan): Paise | null {
   return paise(Math.floor(sum / (daysBetween(cycle.start, cycle.end) + 1)));
 }
 
-export type DayBand = 'none' | 'light' | 'gold' | 'dark' | 'unavailable';
+/** The contract's `DayCell.band` keys (owner, 2026-12-10). */
+export type DayBand = 'no_spend' | 'nothing_logged' | 'light' | 'medium' | 'dark' | 'future';
 
 /**
- * R10 PROPOSED: a day's Daily needs + Lifestyle spend against the daily plan: under 1× light, to 2.5×
- * gold, 2.5× or more dark. Grey ('none') only when nothing was spent; a rent-only day is light.
+ * A day-map cell (SH §12.5). A day after today is `future`. With no spend, `no_spend` only for a day
+ * with a "No spend today" mark, otherwise `nothing_logged`: a day with nothing logged is never a
+ * no-spend day (CL 33). R10 PROPOSED: with a daily plan, the day's Daily needs + Lifestyle spend
+ * against it: under 1× light, to 2.5× medium, 2.5× or more dark, so a rent-only day is light. With no
+ * daily plan (an unknown answer), all of the day's spend against the fixed amounts (SH §12.5).
  */
 export function dayBand(
   expenses: readonly { amount: Paise; category: CategoryId }[],
   perDay: Paise | null,
   remaps: BucketRemaps = {},
+  day: { noSpend?: boolean; future?: boolean } = {},
 ): DayBand {
-  if (total(expenses) === 0) return 'none';
-  if (perDay === null) return 'unavailable';
+  if (day.future) return 'future';
+  const all = total(expenses);
+  if (all === 0) return day.noSpend ? 'no_spend' : 'nothing_logged';
   const c = DAY_MAP_CONFIG;
+  if (perDay === null)
+    return all < c.fixedMediumFrom ? 'light' : all < c.fixedDarkFrom ? 'medium' : 'dark';
   const s = total(expenses.filter((e) => c.buckets.includes(bucketOf(e.category, remaps))));
-  if (s === 0 || s * 10_000 < perDay * c.goldFromBps) return 'light';
-  return s * 10_000 < perDay * c.darkFromBps ? 'gold' : 'dark';
+  if (s === 0 || s * 10_000 < perDay * c.mediumFromBps) return 'light';
+  return s * 10_000 < perDay * c.darkFromBps ? 'medium' : 'dark';
 }

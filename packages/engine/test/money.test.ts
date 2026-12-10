@@ -105,9 +105,16 @@ describe('formatInr (Indian grouping)', () => {
     [3_00_000, '₹3,00,000'],
     [12_34_567, '₹12,34,567'],
     [1_00_00_000, '₹1,00,00,000'],
-    [-500, '-₹500'],
+    [-500, '−₹500'],
   ])('%d rupees → %s', (r, s) => {
     expect(formatInr(rupees(r))).toBe(s);
+  });
+
+  it('F-2, F-3: the minus sign is U+2212 (copy-style §8, engine-spec D-1); a ₹0 rounded amount has no sign', () => {
+    expect(formatInr(rupees(-250))).toBe('−₹250');
+    expect(formatInr(rupees(-250)).codePointAt(0)).toBe(0x2212);
+    expect(formatInr(paise(-40))).toBe('₹0');
+    expect(formatInrCompact(paise(-40))).toBe('₹0');
   });
 
   it('shows rounded rupees, never paise', () => {
@@ -128,7 +135,8 @@ describe('formatInrCompact (no Intl: Hermes lacks compact notation)', () => {
     [99_95_000, '₹1Cr'],
     [2_50_00_000, '₹2.5Cr'],
     [1_00_00_00_000, '₹100Cr'],
-    [-1_20_000, '-₹1.2L'],
+    [-1_20_000, '−₹1.2L'],
+    [-45_000, '−₹45,000'],
   ])('%d rupees → %s', (r, s) => {
     expect(formatInrCompact(rupees(r))).toBe(s);
   });
