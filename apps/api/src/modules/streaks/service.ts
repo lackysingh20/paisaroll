@@ -161,7 +161,7 @@ export async function closeRecentDays(tx: Tx, deps: AppDeps, userId: string) {
       )
       .where(eq(streakFreezes.id, f.id));
   }
-  const best = Math.max(row?.best ?? 0, state.current);
+  const best = Math.max(row?.best ?? 0, state.best);
   await tx
     .insert(streaks)
     .values({ userId, current: state.current, best, lastClosedDay: yesterday, updatedAt: now })

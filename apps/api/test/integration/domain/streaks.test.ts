@@ -36,6 +36,44 @@ async function nextDay(u: User, days = 1) {
 const ledger = (userId: string) =>
   h.db.select().from(schema.coinLedger).where(eq(schema.coinLedger.userId, userId));
 
+const weeklyCoins = async (u: User) =>
+  (await ledger(u.id)).filter((r) => r.reason === 'streak_week');
+
+/** One entry pushed each day at 10:00 IST for `n` days; ends at 10:00 IST on the next day. */
+async function logDays(u: User, n: number) {
+  for (let i = 0; i < n; i += 1) {
+    await pushOk(u, [ev.create(h, expense(h, rs(10)))]);
+    await nextDay(u);
+  }
+}
+
+/** An expense saved on the phone at `iso` (device clock right), sent later. */
+function savedOffline(iso: string, entryDate?: string) {
+  const at = new Date(iso);
+  const day = entryDate ?? new Date(at.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  return ev.create(h, expense(h, rs(50), { entryDate: day }), randomUUID(), at);
+}
+
+/** A freeze bought now with coins (the purchase route is M2). */
+async function giveFreeze(u: User) {
+  const [spend] = await h.db
+    .insert(schema.coinLedger)
+    .values({
+      userId: u.id,
+      type: 'spend',
+      reason: 'streak_freeze',
+      coins: -50,
+      on: '2026-12-12',
+      createdAt: h.clock.now(),
+    })
+    .returning();
+  const [freeze] = await h.db
+    .insert(schema.streakFreezes)
+    .values({ userId: u.id, coinEntryId: spend!.id, purchasedAt: h.clock.now() })
+    .returning();
+  return freeze!.id;
+}
+
 describe('streak (D6; engine-spec §12.2)', () => {
   it("counts today once it's logged; a backdated entry never repairs a missed day (scenario 11)", async () => {
     const u = await trackedUser(); // 6 Dec
@@ -67,62 +105,76 @@ describe('streak (D6; engine-spec §12.2)', () => {
     ]);
   });
 
-  it('uses a held freeze on a missed day and gives it back when that day arrives late (S-9)', async () => {
+  // engine-spec §17.8 S-9: start 6, day 7 closes broken, its offline entry syncs next morning.
+  it('S-9: closes a broken day again when its entry arrives next morning; weekly coins due', async () => {
     const u = await trackedUser();
-    await pushOk(u, [ev.create(h, expense(h, rs(100)))]); // 6 Dec
-    const [spend] = await h.db
-      .insert(schema.coinLedger)
-      .values({
-        userId: u.id,
-        type: 'spend',
-        reason: 'streak_freeze',
-        coins: -50,
-        on: '2026-12-06',
-      })
-      .returning();
-    const [freeze] = await h.db
-      .insert(schema.streakFreezes)
-      .values({ userId: u.id, coinEntryId: spend!.id, purchasedAt: h.clock.now() })
-      .returning();
-
-    // Saved offline at 20:00 IST on 7 Dec; the phone comes online at 09:00 IST on 8 Dec.
-    const savedAt = new Date('2026-12-07T14:30:00.000Z');
-    const offline = ev.create(
-      h,
-      expense(h, rs(80), { entryDate: '2026-12-07' }),
-      randomUUID(),
-      savedAt,
-    );
-    h.clock.set('2026-12-08T03:30:00.000Z');
+    await logDays(u, 6); // 6–11 Dec; now 10:00 IST on 12 Dec (day 7)
+    const offline = savedOffline('2026-12-12T16:30:00.000Z'); // 22:00 IST on day 7
+    h.clock.set('2026-12-12T19:30:00.000Z'); // 01:00 IST on 13 Dec: nothing synced
     await u.renew();
-    expect(await streakOf(u)).toMatchObject({ current: 1, freezesHeld: 0, todayLogged: false });
+    expect(await streakOf(u)).toMatchObject({ current: 0, best: 6 });
 
+    h.clock.set('2026-12-13T03:30:00.000Z'); // 09:00 IST
+    await u.renew();
     const res = await pushOk(u, [offline]);
     expect(res.authoritative.streak).toEqual({
-      current: 2,
-      best: 2,
-      freezesHeld: 1,
+      current: 7,
+      best: 7,
+      freezesHeld: 0,
       todayLogged: false,
-      lastLoggedDay: '2026-12-07',
+      lastLoggedDay: '2026-12-12',
     });
+    expect(await weeklyCoins(u)).toEqual([
+      expect.objectContaining({ coins: 20, on: '2026-12-12' }),
+    ]);
+  });
+
+  // S-10: start 6 with a freeze, day 7 closes frozen; the late entry returns the freeze.
+  it('S-10: uses a held freeze on a missed day and returns it when that day arrives late', async () => {
+    const u = await trackedUser();
+    await logDays(u, 6);
+    const freezeId = await giveFreeze(u); // bought on day 7, before it ended
+    const offline = savedOffline('2026-12-12T15:30:00.000Z'); // 21:00 IST on day 7
+    h.clock.set('2026-12-12T19:30:00.000Z');
+    await u.renew();
+    expect(await streakOf(u)).toMatchObject({ current: 6, freezesHeld: 0 });
+
+    h.clock.set('2026-12-13T04:30:00.000Z'); // 10:00 IST on 13 Dec
+    await u.renew();
+    const res = await pushOk(u, [offline]);
+    expect(res.authoritative.streak).toMatchObject({ current: 7, freezesHeld: 1 });
     const [after] = await h.db
       .select()
       .from(schema.streakFreezes)
-      .where(eq(schema.streakFreezes.id, freeze!.id));
+      .where(eq(schema.streakFreezes.id, freezeId));
     expect(after!.usedForDay).toBeNull();
     expect(after!.returnedAt).not.toBeNull();
+    expect(await weeklyCoins(u)).toHaveLength(1);
+  });
+
+  it('S-11: a save at 23:59:59 IST counts for that day, one at 00:00:00 IST for the next', async () => {
+    const u = await trackedUser();
+    const before = savedOffline('2026-12-06T18:29:59.000Z', '2026-12-06');
+    const after = savedOffline('2026-12-06T18:30:00.000Z', '2026-12-06');
+    h.clock.set('2026-12-07T04:30:00.000Z');
+    await u.renew();
+    const res = await pushOk(u, [before, after]);
+    expect(res.authoritative.streak).toMatchObject({ current: 2, todayLogged: true });
+    const days = await h.db
+      .select({ day: schema.streakDays.day })
+      .from(schema.streakDays)
+      .where(eq(schema.streakDays.userId, u.id));
+    expect(days).toEqual([{ day: '2026-12-06' }]);
   });
 
   it('pays the weekly coins once on every 7th streak day (SH §13.3)', async () => {
     const u = await trackedUser();
-    for (let i = 0; i < 7; i += 1) {
-      await pushOk(u, [ev.create(h, expense(h, rs(10)))]);
-      await nextDay(u);
-    }
+    await logDays(u, 7);
     expect(await streakOf(u)).toMatchObject({ current: 7, best: 7, todayLogged: false });
     await streakOf(u);
-    const weekly = (await ledger(u.id)).filter((r) => r.reason === 'streak_week');
-    expect(weekly).toEqual([expect.objectContaining({ coins: 20, on: '2026-12-12' })]);
+    expect(await weeklyCoins(u)).toEqual([
+      expect.objectContaining({ coins: 20, on: '2026-12-12' }),
+    ]);
   });
 });
 
