@@ -34,6 +34,7 @@ describe('coin earn rules (SH §13.3, master plan §2.3)', () => {
       no_spend_day: 5,
       lifestyle_within_plan: 50,
       balance_fresh: 20,
+      weekly_checkin: 10,
       referral: 100,
     });
     expect(HABIT_DAILY_CAP).toBe(200);
@@ -73,6 +74,19 @@ describe('coin earn rules (SH §13.3, master plan §2.3)', () => {
 
     for (let i = 0; i < 5; i++) l = append(l, at(l, '2026-12-15', 'referral', `f${i}`));
     expect(at(l, '2026-12-16', 'referral', 'f9').coins).toBe(0);
+  });
+
+  it('weekly check-in: 10 coins once a week (ref = the week), a habit reward (PRD §9.9; contract)', () => {
+    const one = at([], '2026-12-13', 'weekly_checkin', '2026-12-13');
+    expect(one.coins).toBe(10);
+    const l = append([], one);
+    expect(at(l, '2026-12-13', 'weekly_checkin', '2026-12-13')).toMatchObject({
+      coins: 0,
+      limit: 'per_ref',
+    });
+    expect(at(l, '2026-12-20', 'weekly_checkin', '2026-12-20').coins).toBe(10);
+    expect(COIN_RULES.weekly_checkin.habit).toBe(true);
+    expect(() => at([], '2026-12-13', 'weekly_checkin')).toThrow();
   });
 
   it('cycle rewards are once per cycle (ref = cycle start)', () => {

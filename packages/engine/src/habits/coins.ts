@@ -22,8 +22,9 @@ export interface CoinRule {
 /**
  * V1 earn table: SH §13.3 without the credit-score check (Phase 2) and without Plus 2× (Plus off).
  * "Wants within 30%" becomes lifestyle_within_plan (master plan §2.3); its predicate awaits sign-off.
- * Refs: goal_milestone "goalId:25"; goal_achieved goal id; cycle rewards the cycle start; referral
- * the friend's user id.
+ * Refs: goal_milestone "goalId:25" (only the milestones `milestoneRewards` returns); goal_achieved
+ * goal id; cycle rewards the cycle start; weekly_checkin the check-in week; referral the friend's
+ * user id.
  */
 export const COIN_RULES = {
   tracker_setup: { coins: 50, habit: false, once: true },
@@ -34,6 +35,8 @@ export const COIN_RULES = {
   no_spend_day: { coins: 5, habit: true, perDay: true, perMonth: 8 },
   lifestyle_within_plan: { coins: 50, habit: true, perRef: true },
   balance_fresh: { coins: 20, habit: true, perRef: true },
+  /** PRD §9.6 rule 3, §9.9 (Proposed there); PROPOSED (engine-spec §12.4): a habit reward. */
+  weekly_checkin: { coins: 10, habit: true, perRef: true },
   referral: { coins: 100, habit: false, perRef: true, perMonth: 5 },
 } as const satisfies Record<string, CoinRule>;
 
