@@ -161,3 +161,25 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export type ApiConfig = ReturnType<typeof readApiConfig>;
+
+/**
+ * Scheduled jobs (WS4 `secret_env.jobs`): the common settings and the two phone keys. Jobs get
+ * no JWT, OTP or provider secrets.
+ */
+const JobsEnv = CommonEnv.extend({
+  PHONE_HMAC_KEY: Key,
+  PHONE_ENCRYPTION_KEY: Key,
+});
+
+export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(JobsEnv, env);
+  return {
+    appEnv: e.APP_ENV,
+    logLevel: e.LOG_LEVEL,
+    gcpProjectId: e.GCP_PROJECT_ID,
+    version: e.K_REVISION,
+    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+  };
+}
+
+export type JobsConfig = ReturnType<typeof readJobsConfig>;

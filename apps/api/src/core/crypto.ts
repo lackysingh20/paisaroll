@@ -153,3 +153,13 @@ export function createKeyHasher(secret: string) {
   return (value: string): string => hmac(key, value).subarray(0, 16).toString('base64url');
 }
 export type KeyHasher = ReturnType<typeof createKeyHasher>;
+
+// ---------------------------------------------------------------------------------------------
+// Fraud markers (retention.md §7.3): keyed hashes of an erased account's install ids, kept 12
+// months so a re-registered device earns no referral reward. Phone markers reuse `phone_hmac`.
+
+export function createMarkerHasher(secret: string) {
+  const key = deriveKey(secret, 'fraud-marker');
+  return (installId: string): Buffer => hmac(key, installId);
+}
+export type MarkerHasher = ReturnType<typeof createMarkerHasher>;

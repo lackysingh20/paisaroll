@@ -54,7 +54,6 @@ export async function sendOtp(
   input: SendInput,
   ctx: { ip: string | null; auth: AuthContext | undefined },
 ) {
-  const now = deps.clock.now();
   const phoneHmac = deps.phoneHash(input.phone);
 
   if (input.purpose !== 'login') {
@@ -76,6 +75,39 @@ export async function sendOtp(
     `otp_send:device:${deps.keyHash(input.deviceId)}`,
     AUTH_LIMITS.otpSendPerDevice,
   );
+  return issueOtp(
+    deps,
+    {
+      phone: input.phone,
+      phoneHmac,
+      purpose: input.purpose,
+      channel: input.channel,
+      installId: input.deviceId,
+      deliver: true,
+    },
+    { ip: ctx.ip },
+  );
+}
+
+/**
+ * Records a send under the number's limits and lockout, then delivers the code if `deliver`.
+ * The web deletion page passes `deliver: false` for a number with no account, so its answer and
+ * limits are the same either way and no code goes out (website-setup.md §5).
+ */
+export async function issueOtp(
+  deps: AppDeps,
+  input: {
+    phone: string;
+    phoneHmac: Buffer;
+    purpose: OtpPurpose;
+    channel: OtpChannel;
+    installId: string | null;
+    deliver: boolean;
+  },
+  ctx: { ip: string | null },
+) {
+  const now = deps.clock.now();
+  const { phoneHmac } = input;
   if (ctx.ip) {
     await enforceLimit(
       deps.db,
@@ -126,25 +158,31 @@ export async function sendOtp(
       purpose: input.purpose,
       channel: input.channel,
       codeHash: deps.otpHasher.hash(id, code),
-      installId: input.deviceId,
+      installId: input.installId,
       ip: ctx.ip,
       createdAt: now,
       expiresAt: addMs(now, OTP_POLICY.validityMs),
     });
   });
 
-  try {
-    await deps.otpSender.send({ phone: input.phone, code, channel: input.channel });
-  } catch (err) {
-    deps.logger.error(
-      { code: 'otp_send_failed', channel: input.channel, ...errorFields(err) },
-      'otp send failed',
-    );
-    throw errors.otpSendFailed();
+  if (input.deliver) {
+    try {
+      await deps.otpSender.send({ phone: input.phone, code, channel: input.channel });
+    } catch (err) {
+      deps.logger.error(
+        { code: 'otp_send_failed', channel: input.channel, ...errorFields(err) },
+        'otp send failed',
+      );
+      throw errors.otpSendFailed();
+    }
   }
   deps.logger.info(
-    { code: 'otp_sent', channel: input.channel, purpose: input.purpose },
-    'otp sent',
+    {
+      code: input.deliver ? 'otp_sent' : 'otp_withheld',
+      channel: input.channel,
+      purpose: input.purpose,
+    },
+    input.deliver ? 'otp sent' : 'otp recorded, not sent: no account',
   );
   return {
     otpRequestId: id,
@@ -167,7 +205,8 @@ export async function checkCode(
     phoneHmac: Buffer;
     purpose: OtpPurpose;
     code: string;
-    installId: string;
+    /** The install that asked for the code; null for the web deletion page. */
+    installId: string | null;
   },
 ): Promise<Outcome<OtpRow>> {
   const now = deps.clock.now();
