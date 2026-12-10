@@ -200,6 +200,14 @@ describe('balance (SH §10.7)', () => {
         { on: '2027-01-15', amount: 70_000 },
       ]).balance,
     ).toBe(before + rupees(50_000) + rupees(55_000) + rupees(70_000));
+    // the order the changes are listed in doesn't matter, only the dates they were saved
+    expect(
+      at([
+        { on: '2027-01-15', amount: 70_000 },
+        { on: '2026-12-20', amount: 55_000 },
+        { on: '2026-12-10', amount: 60_000 },
+      ]).balance,
+    ).toBe(before + rupees(50_000) + rupees(55_000) + rupees(70_000));
     // a change saved before the balance was set is already in the salary credited after it
     expect(at([{ on: '2026-11-01', amount: 40_000 }]).balance).toBe(before + 3 * rupees(40_000));
   });
