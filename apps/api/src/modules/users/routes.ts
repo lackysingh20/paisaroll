@@ -1,4 +1,4 @@
-import { changePhone, getMe, updateMe } from '@paisaroll/contracts';
+import { changePhone, getMe, listMoments, markMomentSeen, updateMe } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { authOf } from '../../core/auth';
@@ -8,11 +8,22 @@ import { errors } from '../../core/errors';
 import type { Router } from '../../core/router';
 import { checkCode, type Outcome } from '../auth/otp-service';
 import { revokeSessions } from '../devices/device-service';
+import { markSeen, seenMoments } from './moments';
 import { findUserByPhoneHmac, getUser, loadMe, type UserRow } from './user-service';
 
 const { users } = schema;
 
 export function registerUserRoutes(app: Router, deps: AppDeps) {
+  app.openapi(listMoments, async (c) => {
+    return c.json({ seen: await seenMoments(deps.db, authOf(c).userId) }, 200);
+  });
+
+  app.openapi(markMomentSeen, async (c) => {
+    const { moment } = c.req.valid('param');
+    await markSeen(deps.db, authOf(c).userId, moment, deps.clock.now());
+    return c.body(null, 204);
+  });
+
   app.openapi(getMe, async (c) => {
     const user = await getUser(deps.db, authOf(c).userId);
     return c.json(await loadMe(deps.db, deps.phoneCipher, user), 200);

@@ -52,3 +52,11 @@ export const SESSION_POLICY = {
 export const ATTESTATION_POLICY = {
   budgetMs: 3000,
 } as const;
+
+/** PROPOSED: anonymous funnel counters (POST /metrics/funnel). */
+export const METRICS_POLICY = {
+  /** Per IP, keyed by a hash; the IP is never stored with a counter. */
+  funnelPerIp: { limit: 300, windowMs: 10 * MINUTE_MS },
+  /** Only today or yesterday in IST: a phone near midnight may send yesterday's step. */
+  funnelDaysBack: 1,
+} as const;
