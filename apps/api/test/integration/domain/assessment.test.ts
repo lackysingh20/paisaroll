@@ -97,12 +97,30 @@ describe('quiz answers and assessment (PRD §4.10)', () => {
     expect(versions).toHaveLength(2);
   });
 
-  it('refuses under 18 with under_18 and stores nothing (PRD §4.10 rule 12)', async () => {
+  it('refuses under 18, stores nothing and asks for the deletion (PRD §4.10 rule 12)', async () => {
+    const deletionsFor = (id: string) =>
+      h.logs.lines
+        .map((l) => JSON.parse(l) as { code?: string; reason?: string; user_id?: string })
+        .filter((l) => l.code === 'deletion_requested' && l.user_id === id);
+
     const u = await newUser(h);
     const res = await takeQuiz(u, { age: 17 });
     expectContract(res, saveFinancialProfile, 422);
     expect(res.body.error.code).toBe('under_18');
     expect(await h.db.select().from(schema.financialProfiles)).toHaveLength(0);
+    expect(deletionsFor(u.id)).toEqual([expect.objectContaining({ reason: 'under_18' })]);
+
+    // An account with a saved quiz edited to under 18: blocked, version 1 kept, deletion asked.
+    const adult = await newUser(h);
+    await takeQuiz(adult);
+    const edit = await takeQuiz(adult, { age: 16 }, 1);
+    expectContract(edit, saveFinancialProfile, 422);
+    const versions = await h.db
+      .select()
+      .from(schema.financialProfiles)
+      .where(eq(schema.financialProfiles.userId, adult.id));
+    expect(versions.map((v) => v.version)).toEqual([1]);
+    expect(deletionsFor(adult.id)).toHaveLength(1);
   });
 
   it('a salary change updates the identity now and the plan from the next salary day (rule 8)', async () => {

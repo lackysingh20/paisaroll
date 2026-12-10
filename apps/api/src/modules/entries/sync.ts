@@ -189,13 +189,8 @@ async function apply(tx: Tx, deps: AppDeps, ctx: Ctx, event: SyncEvent): Promise
 
 /** §9 table and CL 63: the future is refused; a cycle closed more than 7 days ago is closed. */
 function checkEntryDate(entryDate: string, tracker: TrackerRow, ctx: Ctx) {
-  const status = entryDateStatus({
-    entryDate: entryDate as LocalDate,
-    today: ctx.today,
-    salaryDay: tracker.salaryDay,
-  });
-  if (status === 'in_future') throw new Rejected('entry_date_in_future');
-  if (status === 'cycle_closed') throw new Rejected('cycle_closed');
+  const status = entryDateStatus(entryDate as LocalDate, ctx.today, tracker.salaryDay);
+  if (status === 'entry_date_in_future' || status === 'cycle_closed') throw new Rejected(status);
 }
 
 /** categories.md §8.3: a refund names the category it came back to. */

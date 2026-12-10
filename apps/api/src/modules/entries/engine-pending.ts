@@ -1,29 +1,40 @@
 /**
- * WS1 follow-up stand-in: `entryDateStatus` (CL 63) isn't in `@paisaroll/engine` yet. This is the
- * minimal decided rule, kept here so the swap to the engine call is one import. PENDING the
- * orchestrator's answer to WS6 Q2 (shared notes, WS6-assumptions.md); replace when WS1 lands it.
+ * TEMPORARY SHIM. Delete this file when WS1 ships these functions in `@paisaroll/engine` (WS1
+ * follow-ups; owner ruling 2026-12-10 on WS6 Q2). It holds only behaviour that is already decided,
+ * and nothing else goes in it:
+ * - `eating_out` counts as Lifestyle (CL 61). The engine's `bucketOf('eating_out')` throws until
+ *   then, so the api passes this default as a remap and the engine never looks it up itself.
+ * - `entryDateStatus` per engine-spec §11.7 (CL 63), with the spec's signature and results.
+ *
+ * The `it.fails` tests in test/unit/engine-follow-ups.test.ts turn red when WS1's versions land:
+ * then make them normal tests and delete the matching code here in the same commit.
  */
-import { addDays, cycleOf, type LocalDate } from '@paisaroll/engine';
+import { addDays, CATEGORY_IDS, cycleOf, type LocalDate } from '@paisaroll/engine';
 
-/** CL 63: a closed cycle takes entries for 7 days after its close (salary day + 6). */
-export const LATE_ENTRY_DAYS = 7;
+/** CL 61: the contract's eleventh category and its default bucket. */
+const PENDING_DEFAULTS = { eating_out: 'lifestyle' } as const;
 
-export type EntryDateStatus = 'ok' | 'in_future' | 'cycle_closed';
+/** The pending defaults the engine doesn't know yet (empty once WS1 lands them). */
+export function pendingDefaultBuckets(): Partial<Record<string, 'lifestyle'>> {
+  const known = CATEGORY_IDS as readonly string[];
+  return Object.fromEntries(Object.entries(PENDING_DEFAULTS).filter(([c]) => !known.includes(c)));
+}
 
-/**
- * offline-sync.md §9 table: the future is refused; the current cycle is open; the cycle that just
- * closed is open until 7 days after its close; anything older is closed. `today` is the IST day the
- * server received the event.
- */
-export function entryDateStatus(x: {
-  entryDate: LocalDate;
-  today: LocalDate;
-  salaryDay: number;
-}): EntryDateStatus {
-  if (x.entryDate > x.today) return 'in_future';
-  const current = cycleOf(x.today, x.salaryDay);
-  if (x.entryDate >= current.start) return 'ok';
-  const previous = cycleOf(addDays(current.start, -1), x.salaryDay);
-  const lateOpen = x.today <= addDays(current.start, LATE_ENTRY_DAYS - 1);
-  return lateOpen && x.entryDate >= previous.start ? 'ok' : 'cycle_closed';
+/** CL 63: the last accepted day is salary day + 6 (engine-spec §11.7 rule 2, §19 G26). */
+const LATE_ENTRY_DAYS = 7;
+
+export type EntryDateStatus = 'current' | 'late_closed' | 'cycle_closed' | 'entry_date_in_future';
+
+/** engine-spec §11.7 rule 1. `receivedOn` is the IST date the entry reaches the server. */
+export function entryDateStatus(
+  entryDate: LocalDate,
+  receivedOn: LocalDate,
+  salaryDay: number,
+): EntryDateStatus {
+  if (entryDate > receivedOn) return 'entry_date_in_future';
+  const current = cycleOf(receivedOn, salaryDay);
+  if (entryDate >= current.start) return 'current';
+  const justClosed = cycleOf(addDays(current.start, -1), salaryDay);
+  const lateOpen = receivedOn <= addDays(current.start, LATE_ENTRY_DAYS - 1);
+  return lateOpen && entryDate >= justClosed.start ? 'late_closed' : 'cycle_closed';
 }

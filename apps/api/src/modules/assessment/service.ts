@@ -15,7 +15,7 @@ import { desc, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
-import { ENGINE_VERSION } from './engine-pending';
+import { ENGINE_VERSION } from './engine-version';
 import { assessmentErrors } from './errors';
 import { toAssessmentBody, type AssessmentBody } from './mapping';
 
@@ -174,10 +174,9 @@ async function insertProfile(
   return row!;
 }
 
-function assertAdult(answers: FinancialAnswers) {
-  if (answers.age.status === 'known' && answers.age.value < MIN_AGE) {
-    throw assessmentErrors.under18();
-  }
+/** PRD §4.10 rule 12: an age answer under 18. "Prefer not to say" is not under 18. */
+export function isUnder18(answers: FinancialAnswers): boolean {
+  return answers.age.status === 'known' && answers.age.value < MIN_AGE;
 }
 
 /**
@@ -192,7 +191,7 @@ export async function saveProfileAndAssess(
   body: SaveRequest,
   overrides: AssessOverrides,
 ) {
-  assertAdult(body.answers);
+  if (isUnder18(body.answers)) throw assessmentErrors.under18();
   const before = await latestProfile(tx, userId);
   const quizTaken = await isQuizTaken(tx, userId);
   const visibleVersion = quizTaken ? (before?.version ?? null) : null;

@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import { errors } from '../../core/errors';
-import { pendingDefaultBuckets } from './engine-pending';
+import { pendingDefaultBuckets } from '../entries/engine-pending';
 
 const { categoryRemaps } = schema;
 
@@ -25,7 +25,7 @@ export const CATEGORIES: readonly Category[] = CategorySchema.options;
 
 /**
  * Remaps the engine can use as they are: the user's overrides on top of the defaults the engine
- * doesn't list yet (engine-pending.ts). The engine reads a remap before its own table.
+ * doesn't list yet (entries/engine-pending.ts). The engine reads a remap before its own table.
  */
 function engineRemaps(remaps: Remaps): BucketRemaps {
   return { ...pendingDefaultBuckets(), ...remaps } as BucketRemaps;

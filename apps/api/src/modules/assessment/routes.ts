@@ -8,7 +8,14 @@ import type { AppDeps } from '../../core/deps';
 import type { Router } from '../../core/router';
 import { rollOpeningNow, syncCurrentPlan } from '../plan';
 import { lockUser } from '../tracker/lock';
-import { getAssessment, getFinancialProfile as readProfile, saveProfileAndAssess } from './service';
+import { requestDeletion } from './deletion-hook';
+import { assessmentErrors } from './errors';
+import {
+  getAssessment,
+  isUnder18,
+  getFinancialProfile as readProfile,
+  saveProfileAndAssess,
+} from './service';
 
 export function registerAssessmentRoutes(app: Router, deps: AppDeps) {
   app.openapi(getFinancialProfile, async (c) => {
@@ -19,6 +26,11 @@ export function registerAssessmentRoutes(app: Router, deps: AppDeps) {
   app.openapi(saveFinancialProfile, async (c) => {
     const { userId } = authOf(c);
     const body = c.req.valid('json');
+    // Under 18: nothing is saved, and the account's deletion starts (rule 12; consents §9).
+    if (isUnder18(body.answers)) {
+      await requestDeletion(deps, userId, 'under_18');
+      throw assessmentErrors.under18();
+    }
     const saved = await deps.db.transaction(async (tx) => {
       await lockUser(tx, userId);
       const rollOpening = await rollOpeningNow(tx, deps, userId);

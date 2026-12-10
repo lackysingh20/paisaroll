@@ -219,4 +219,35 @@ describe('"No spend today" (CL 33; engine-spec §12.3)', () => {
     await pushOk(u, [ev.create(h, expense(h, rs(40)))]);
     expect((await ledger(u.id)).filter((r) => r.type === 'reverse')).toHaveLength(1);
   });
+
+  it('a late entry dated on a marked day in the cycle just closed also takes the coins back (CL 63)', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    await setUpTracker(u, { salaryDay: 7 }); // the cycle 7 Nov–6 Dec closes at the start of 7 Dec
+    await pushOk(u, [ev.noSpend(h)]); // 6 Dec
+    await nextDay(u);
+    const res = await pushOk(u, [ev.create(h, expense(h, rs(40), { entryDate: '2026-12-06' }))]);
+    expect(res.results[0]).toMatchObject({ status: 'applied' });
+    expect(res.authoritative.coins.balance).toBe(50);
+    // 6 Dec stays a streak day (the tap); 7 Dec is logged by this entry.
+    expect(res.authoritative.streak).toMatchObject({ current: 2, todayLogged: true });
+  });
+
+  it('takes back only the no-spend coins still unspent; the balance never goes below zero (CL 34)', async () => {
+    const u = await trackedUser();
+    await pushOk(u, [ev.noSpend(h)]); // 50 for setup + 5
+    await h.db.insert(schema.coinLedger).values({
+      userId: u.id,
+      type: 'spend',
+      reason: 'wrap_theme',
+      coins: -53, // the oldest lot first: all 50 setup coins and 3 of the 5
+      on: '2026-12-06',
+      createdAt: new Date(h.clock.now().getTime() + 60_000),
+    });
+    const res = await pushOk(u, [ev.create(h, expense(h, rs(40)))]);
+    expect(res.authoritative.coins.balance).toBe(0);
+    expect((await ledger(u.id)).filter((r) => r.type === 'reverse')).toEqual([
+      expect.objectContaining({ coins: -2 }),
+    ]);
+  });
 });
