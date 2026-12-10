@@ -26,15 +26,16 @@ export interface ParseResult {
 const MIN_INR = 1;
 const MAX_INR = 10_00_000;
 
-const DAY_WORDS: Record<string, number> = {
-  aaj: 0,
-  today: 0,
-  abhi: 0,
-  kal: -1,
-  yesterday: -1,
-  parso: -2,
-  parson: -2,
-};
+/** A Map, so inherited object keys ("constructor", "toString") are never date words. */
+const DAY_WORDS = new Map<string, number>([
+  ['aaj', 0],
+  ['today', 0],
+  ['abhi', 0],
+  ['kal', -1],
+  ['yesterday', -1],
+  ['parso', -2],
+  ['parson', -2],
+]);
 const FILLER = new Set(
   'ka ki ke ko pe par me mein for on at spent paid the a an of rs inr rupees rupaye rupay'.split(
     ' ',
@@ -73,7 +74,7 @@ export function parseEntries(text: string, dict: CategoryData = CATEGORIES_V1): 
       else if (n) {
         ambiguous = true;
         words.push(t);
-      } else if (t in DAY_WORDS) dayOffset = DAY_WORDS[t]!;
+      } else if (DAY_WORDS.has(t)) dayOffset = DAY_WORDS.get(t)!;
       else if (!FILLER.has(t)) words.push(t);
     }
 

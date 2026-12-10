@@ -1,12 +1,14 @@
 /**
- * Spend categories and their plan buckets (D4, master plan §2.3), from data/categories/v1.
- * Users can move a category to another bucket; callers pass those remaps.
+ * Spend categories and their plan buckets (D4 as amended by CL 61, master plan §2.3), from
+ * data/categories/v1. Users can move a category to another bucket; callers pass those remaps.
  */
 import categoriesJson from '../../../data/categories/v1/categories.json';
 import { paise, type Paise } from './money';
 
+/** D4's ten plus Eating out (CL 61), in the contract's order (`Category` in packages/contracts). */
 export const CATEGORY_IDS = [
   'food',
+  'eating_out',
   'travel',
   'shopping',
   'bills',
@@ -58,17 +60,19 @@ function keywordMap(dict: CategoryData): Map<string, CategoryId> {
   return m;
 }
 
-/** The category of the first word that is a dictionary keyword; otherwise the fallback (Other). */
+/**
+ * The category of the first word that is a dictionary keyword; otherwise the fallback (Other).
+ * PROPOSED (engine-spec §6.3 rule 4, G28): when the first keyword is Food and the words also hold
+ * an Eating out keyword ("lunch from swiggy"), Eating out wins: a delivered meal is eating out (CL 61).
+ */
 export function categorize(
   words: readonly string[],
   dict: CategoryData = CATEGORIES_V1,
 ): CategoryId {
   const m = keywordMap(dict);
-  for (const w of words) {
-    const c = m.get(w.toLowerCase());
-    if (c) return c;
-  }
-  return dict.fallback_category;
+  const found = words.map((w) => m.get(w.toLowerCase())).filter((c) => c !== undefined);
+  const first = found[0] ?? dict.fallback_category;
+  return first === 'food' && found.includes('eating_out') ? 'eating_out' : first;
 }
 
 /** Spend per bucket, honouring remaps. Every bucket is present. */
