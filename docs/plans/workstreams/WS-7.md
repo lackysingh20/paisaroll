@@ -11,7 +11,7 @@ Build the first-run journey and Home: the intro, the 5-step quiz, the reveal wit
 ## Start
 
 1. Branch from the new `main`: `git switch -c ws7/mobile-onboarding main`. Never use or merge the old `ws1`–`ws5` branches.
-2. Start M1 now: it needs only WS1's engine and WS3's shell, both on `main`. Start M2 once contracts pass 2 is on `main` and WS3 has landed M2 steps 13–15 (outbox, config client, telemetry).
+2. Start M1 now: it needs only WS1's engine and WS3's shell, both on `main`. Start M2 once contracts pass 2 is on `main` and WS3 has landed M2 steps 13–14 (outbox, config client, telemetry).
 
 ## Read first
 
@@ -41,7 +41,7 @@ Build the first-run journey and Home: the intro, the 5-step quiz, the reveal wit
 | From | What |
 |---|---|
 | WS1 | `assess()` on the device; the INR formatter and amount-to-words; parity with paisaroll.com |
-| WS3 | M2 steps 13–15; the consent-screen rework with the "I'm 18 or older" tick (`STATUS.md` WS3 follow-ups); landscape unlocked (CL 65); `deviceId` fixes |
+| WS3 | M2 steps 13–14 (outbox; config client and telemetry); the consent-screen rework with the "I'm 18 or older" tick (`STATUS.md` WS3 follow-ups); landscape unlocked (CL 65); `deviceId` fixes |
 | WS2 | `GET /me/moments`, `PUT /me/moments/{moment}`: one-time "seen" flags kept on the server (PRD §14.1 rule 5); yours are `analytics_card`, `reminders_prompt` and `reminders_prompt_retry` |
 | WS6 | `PUT /profile/financial`, `GET /assessment`, `GET /plan/current`, `GET/PUT /tracker/profile`, `GET /tracker/summary`, `GET /insights/today`, `GET /streak`, `GET /coins`. Build against the generated client and mock responses until WS6's routes land |
 
