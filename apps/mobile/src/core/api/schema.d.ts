@@ -1277,6 +1277,7 @@ export interface components {
       | 'consent_not_changeable'
       | 'age_confirmation_required'
       | 'under_18'
+      | 'deletion_scheduled'
       | 'quiz_not_taken'
       | 'tracker_not_set_up'
       | 'cycle_closed'
