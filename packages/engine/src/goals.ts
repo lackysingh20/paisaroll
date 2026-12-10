@@ -38,6 +38,24 @@ export function milestonesCrossed(before: Paise, after: Paise, target: Paise): n
   return GOAL_MILESTONES.filter((p) => before * 100 < p * target && p * target <= after * 100);
 }
 
+/**
+ * goal_milestone coins (SH §13.3; PRD §9.9, Proposed there): 25%, 50% and 75%, and only for a target
+ * of ₹2,000 or more. 100% earns the goal reward (with its own checks) and the badge instead.
+ */
+export const GOAL_MILESTONE_REWARD = {
+  milestones: [25, 50, 75],
+  /** PROPOSED (PRD §9.9): the same floor as the goal reward. */
+  minTarget: paise(2_000_00),
+} as const;
+
+/** The milestones a deposit crosses that earn goal_milestone coins. */
+export function milestoneRewards(before: Paise, after: Paise, target: Paise): number[] {
+  if (target < GOAL_MILESTONE_REWARD.minTarget) return [];
+  return milestonesCrossed(before, after, target).filter((p) =>
+    (GOAL_MILESTONE_REWARD.milestones as readonly number[]).includes(p),
+  );
+}
+
 /** SH §13.4 thresholds for the goal-achieved reward. */
 export const GOAL_REWARD_RULES = {
   minGoalAgeDays: 30,

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { parseEntries } from '../src/parser';
+import { addDays, localDate } from '../src/dates';
+import { entryDateStatus } from '../src/tracker';
 import { rupees } from '../src/money';
 
 const item = (label: string, inr: number, category: string, dayOffset = 0) => ({
@@ -89,6 +91,33 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
   it('with two numbers in a part, the first is the amount and the part is flagged', () => {
     const r = parseEntries('2 coffee 300');
     expect(r.items).toEqual([{ ...item('coffee 300', 2, 'other'), ambiguous: true }]);
+  });
+
+  it('only its own date words are date words: inherited object keys are ordinary words', () => {
+    for (const w of ['constructor', 'toString', 'hasOwnProperty', 'valueOf'])
+      expect(parseEntries(`${w} 50`)).toEqual({
+        items: [item(w.toLowerCase(), 50, 'other')],
+        unparsed: [],
+      });
+  });
+
+  it('P-13 … P-15: restaurants and delivery are Eating out (CL 61); with Food words too, Eating out wins (PROPOSED, G28)', () => {
+    expect(parseEntries('Swiggy 320').items).toEqual([item('swiggy', 320, 'eating_out')]);
+    expect(parseEntries('zomato 450, kirana 600').items).toEqual([
+      item('zomato', 450, 'eating_out'),
+      item('kirana', 600, 'food'),
+    ]);
+    expect(parseEntries('lunch from swiggy 320').items).toEqual([
+      item('lunch from swiggy', 320, 'eating_out'),
+    ]);
+  });
+
+  it('P-18: "kal 500 petrol" typed on salary day is dated in the cycle that just closed (CL 63)', () => {
+    const typedOn = localDate('2026-12-01');
+    const [p] = parseEntries('kal 500 petrol').items;
+    const on = addDays(typedOn, p!.dayOffset);
+    expect(on).toBe('2026-11-30');
+    expect(entryDateStatus(on, typedOn, 1)).toBe('late_closed');
   });
 
   it('never throws and never returns a negative or zero amount (property)', () => {
