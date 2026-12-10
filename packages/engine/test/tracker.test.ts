@@ -69,6 +69,30 @@ describe('salary credit (SH §10.7)', () => {
     expect(salaryCreditDue(salaryDate, [d('2026-12-01')])).toBe(false);
     expect(salaryCreditDue(salaryDate, [])).toBe(false);
   });
+
+  it('T-4, T-5, T-5a: a "No spend today" tap logged in the window also counts (CL 33, D-24)', () => {
+    const base = {
+      balance: { amount: rupees(10_000), setOn: d('2026-11-20'), setAt: 0 },
+      salary: rupees(50_000),
+      salaryDay: 1,
+      today: d('2026-12-01'),
+    };
+    const t4 = currentBalance({ ...base, entries: [spend(100, '2026-11-26')] });
+    expect(t4.credited).toEqual(['2026-12-01']);
+    const t5 = currentBalance({ ...base, entries: [spend(100, '2026-11-25')] });
+    expect(t5).toMatchObject({ skipped: ['2026-12-01'], outdated: true });
+    const t5a = currentBalance({
+      ...base,
+      entries: [spend(100, '2026-11-25')],
+      noSpendLoggedOn: [d('2026-11-28')],
+    });
+    expect(t5a).toMatchObject({ credited: ['2026-12-01'], skipped: [], outdated: false });
+    expect(t5a.balance).toBe(rupees(10_000 + 50_000 - 100));
+    // a tap outside the window doesn't count
+    expect(
+      currentBalance({ ...base, entries: [], noSpendLoggedOn: [d('2026-11-25')] }).skipped,
+    ).toEqual(['2026-12-01']);
+  });
 });
 
 const spend = (inr: number, on: string, loggedAt = 0, loggedOn = on): TrackerEntry => ({
@@ -146,6 +170,38 @@ describe('balance (SH §10.7)', () => {
     });
     expect(r.balance).toBe(rupees(70_000));
     expect(r.credited).toEqual([]);
+  });
+
+  it('a salary change applies from the next salary day (SH §10.7 edge cases)', () => {
+    const logged = ['2026-11-30', '2026-12-31', '2027-01-31'].map((x) => spend(0.01, x));
+    const at = (salaryChanges: { on: string; amount: number }[]) =>
+      currentBalance({
+        ...base,
+        today: d('2027-02-01'),
+        entries: logged,
+        salaryChanges: salaryChanges.map((c) => ({ on: d(c.on), amount: rupees(c.amount) })),
+      });
+    const before = rupees(20_000 - 0.03);
+    // no change: three credits of ₹50,000
+    expect(at([]).balance).toBe(before + 3 * rupees(50_000));
+    // changed mid-cycle on 12-10: the 12-01 credit is the old salary, 01-01 and 02-01 the new
+    expect(at([{ on: '2026-12-10', amount: 60_000 }]).balance).toBe(
+      before + rupees(50_000) + 2 * rupees(60_000),
+    );
+    // changed on salary day itself: that day's 00:05 credit is already done; it applies next time
+    expect(at([{ on: '2027-01-01', amount: 60_000 }]).balance).toBe(
+      before + 2 * rupees(50_000) + rupees(60_000),
+    );
+    // several changes: each credit uses the latest change saved before its salary day
+    expect(
+      at([
+        { on: '2026-12-10', amount: 60_000 },
+        { on: '2026-12-20', amount: 55_000 },
+        { on: '2027-01-15', amount: 70_000 },
+      ]).balance,
+    ).toBe(before + rupees(50_000) + rupees(55_000) + rupees(70_000));
+    // a change saved before the balance was set is already in the salary credited after it
+    expect(at([{ on: '2026-11-01', amount: 40_000 }]).balance).toBe(before + 3 * rupees(40_000));
   });
 
   it('a deleted entry is simply absent: its effect is reversed', () => {

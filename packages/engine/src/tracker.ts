@@ -57,18 +57,19 @@ export function entryDateStatus(
     : 'cycle_closed';
 }
 
-/** Days the salary-credit rule looks back for a logged expense. */
+/** Days the salary-credit rule looks back for a logged expense or "No spend today" tap. */
 export const SALARY_CREDIT_LOOKBACK_DAYS = 5;
 /** A balance this many days old with no entries since is outdated (SH §10.6). */
 export const BALANCE_STALE_DAYS = 8;
 
-/** Salary is added on salary day only if an expense was logged in the 5 days before it. */
-export function salaryCreditDue(
-  salaryDate: LocalDate,
-  expenseLoggedOn: readonly LocalDate[],
-): boolean {
+/**
+ * Salary is added on salary day only if something was logged in the 5 days before it (SH §10.7):
+ * an expense, or a "No spend today" tap (CL 33; engine-spec §11.3 rule 2, §20 D-24). `loggedOn` holds
+ * the logged days of both.
+ */
+export function salaryCreditDue(salaryDate: LocalDate, loggedOn: readonly LocalDate[]): boolean {
   const from = addDays(salaryDate, -SALARY_CREDIT_LOOKBACK_DAYS);
-  return expenseLoggedOn.some((d) => d >= from && d < salaryDate);
+  return loggedOn.some((d) => d >= from && d < salaryDate);
 }
 
 export interface TrackerEntry {
@@ -85,17 +86,29 @@ export interface TrackerEntry {
 export interface BalanceInput {
   /** The last balance the user entered, and when. */
   balance: { amount: Paise; setOn: LocalDate; setAt: number };
+  /** The salary in force before any of `salaryChanges`. */
   salary: Paise;
+  /**
+   * Salary edits, with the local date each was saved. A change applies from the next salary day
+   * (SH §10.7 edge cases): the credit on salary day s uses the latest change saved before s. A change
+   * saved on salary day itself comes after that day's 00:05 credit, so it applies the time after.
+   */
+  salaryChanges?: readonly { on: LocalDate; amount: Paise }[];
   salaryDay: SalaryDay;
   today: LocalDate;
   entries: readonly TrackerEntry[];
+  /**
+   * The logged day of every "No spend today" tap, for the salary-credit look-back (CL 33). Include
+   * taps whose mark was later cleared by an expense (CL 70): the tap was still logged that day.
+   */
+  noSpendLoggedOn?: readonly LocalDate[];
 }
 
 export interface BalanceResult {
   balance: Paise;
   /** Salary days since the balance was set on which salary was added. */
   credited: LocalDate[];
-  /** Salary days on which salary was not added (no recent expense). */
+  /** Salary days on which salary was not added (nothing logged in the 5 days before). */
   skipped: LocalDate[];
   /** Show "Update your balance" instead of the balance card (SH §10.6). */
   outdated: boolean;
@@ -107,19 +120,32 @@ export interface BalanceResult {
  * logged after the balance was set: the bank balance the user typed already includes earlier spends.
  */
 export function currentBalance(x: BalanceInput): BalanceResult {
-  const { balance, salary, salaryDay, today, entries } = x;
+  const { balance, salaryDay, today, entries } = x;
   const since = (e: TrackerEntry) =>
     e.on > balance.setOn || (e.on === balance.setOn && e.loggedAt > balance.setAt);
-  const expenseLoggedOn = entries.filter((e) => e.kind === 'expense').map((e) => e.loggedOn);
+  const loggedOn = [
+    ...entries.filter((e) => e.kind === 'expense').map((e) => e.loggedOn),
+    ...(x.noSpendLoggedOn ?? []),
+  ];
+  const salaryOn = (s: LocalDate): Paise => {
+    let amount = x.salary;
+    let savedOn: LocalDate | null = null;
+    for (const c of x.salaryChanges ?? [])
+      if (c.on < s && (savedOn === null || c.on >= savedOn)) [amount, savedOn] = [c.amount, c.on];
+    return amount;
+  };
 
   const credited: LocalDate[] = [];
   const skipped: LocalDate[] = [];
+  let total: number = balance.amount;
   for (let s = cycleOf(balance.setOn, salaryDay).nextSalary; s <= today;) {
-    (salaryCreditDue(s, expenseLoggedOn) ? credited : skipped).push(s);
+    if (salaryCreditDue(s, loggedOn)) {
+      credited.push(s);
+      total += salaryOn(s);
+    } else skipped.push(s);
     s = cycleOf(s, salaryDay).nextSalary;
   }
 
-  let total = balance.amount + credited.length * salary;
   for (const e of entries) if (since(e)) total += e.kind === 'income' ? e.amount : -e.amount;
 
   const stale = daysBetween(balance.setOn, today) >= BALANCE_STALE_DAYS && !entries.some(since);
