@@ -193,6 +193,22 @@ export async function issueOtp(
 }
 
 /**
+ * Support's "unlock OTP" (admin A-04; WS10 request R-2). Clears the number's lock and the wrong-code
+ * count behind it: the count is a 15-minute sliding window over `otp_requests.attempts`, so
+ * clearing the lock alone would let the next wrong code lock the number again. Takes the same
+ * per-number lock as sending and checking codes.
+ */
+export async function clearOtpLockout(tx: Tx, phoneHmac: Buffer, now: Date) {
+  await lockNumber(tx, phoneHmac);
+  const since = new Date(now.getTime() - OTP_POLICY.wrongCodeWindowMs);
+  await tx.delete(otpLockouts).where(eq(otpLockouts.phoneHmac, phoneHmac));
+  await tx
+    .update(otpRequests)
+    .set({ attempts: 0 })
+    .where(and(eq(otpRequests.phoneHmac, phoneHmac), gt(otpRequests.createdAt, since)));
+}
+
+/**
  * Checks a code inside the caller's transaction. A failure is returned, not thrown, so the caller
  * commits the attempt count (and any lock) before throwing it. On success the code is consumed.
  * Wrong codes count per number, across requests: a fresh code doesn't reset the count.

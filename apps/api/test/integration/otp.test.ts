@@ -5,6 +5,7 @@ import {
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { describe, expect, it } from 'vitest';
+import { clearOtpLockout } from '../../src/modules/auth/otp-service';
 import { expectContract, REQUIRED_CONSENTS, useHarness, uuid } from '../support/harness';
 
 const h = useHarness();
@@ -269,6 +270,30 @@ describe('POST /auth/otp/verify: code rules', () => {
     h.clock.advance(1000);
     const fresh = await h.sendOtp(PHONE, device);
     expect(fresh.status).toBe(202);
+    expect(
+      (await verify(fresh.body.otpRequestId, h.sender.lastCodeFor(PHONE)!, device)).status,
+    ).toBe(200);
+  });
+
+  it('support unlock (clearOtpLockout) clears the lock and the wrong-code count behind it', async () => {
+    const device = uuid();
+    const sent = await h.sendOtp(PHONE, device);
+    const code = h.sender.lastCodeFor(PHONE)!;
+    for (let i = 0; i < 3; i++) await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expect((await h.sendOtp(PHONE, device)).status).toBe(423);
+
+    const phoneHmac = h.deps.phoneHash(PHONE);
+    await h.db.transaction((tx) => clearOtpLockout(tx, phoneHmac, h.clock.now()));
+    h.clock.advance(31_000); // the resend wait still applies
+    const fresh = await h.sendOtp(PHONE, device);
+    expect(fresh.status).toBe(202);
+    // One wrong code after the unlock is a first try, not a fresh lock.
+    const wrong = await verify(
+      fresh.body.otpRequestId,
+      wrongCode(h.sender.lastCodeFor(PHONE)!),
+      device,
+    );
+    expect(wrong.body.error).toMatchObject({ code: 'otp_invalid', attemptsLeft: 2 });
     expect(
       (await verify(fresh.body.otpRequestId, h.sender.lastCodeFor(PHONE)!, device)).status,
     ).toBe(200);

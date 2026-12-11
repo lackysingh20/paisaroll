@@ -183,3 +183,55 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export type JobsConfig = ReturnType<typeof readJobsConfig>;
+
+/**
+ * admin-api (WS4 `secret_env.admin_api`; WS10 request R-2): the common settings, the two phone keys,
+ * the IAP audience and Sentry. No JWT or OTP keys: Terraform doesn't give them to admin-api.
+ */
+const AdminEnv = CommonEnv.extend({
+  PHONE_HMAC_KEY: Key,
+  PHONE_ENCRYPTION_KEY: Key,
+  /** The `aud` of IAP's signed header; Terraform sets it from the load balancer backend. */
+  IAP_AUDIENCE: z
+    .string()
+    .regex(
+      /^\/projects\/\d+\/global\/backendServices\/\d+$/,
+      'must be /projects/<number>/global/backendServices/<id>',
+    ),
+  SENTRY_DSN: ThirdPartySecret,
+});
+
+export function readAdminConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(AdminEnv, env);
+  return {
+    appEnv: e.APP_ENV,
+    logLevel: e.LOG_LEVEL,
+    gcpProjectId: e.GCP_PROJECT_ID,
+    version: e.K_REVISION,
+    iapAudience: e.IAP_AUDIENCE,
+    sentryDsn: e.SENTRY_DSN,
+    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+  };
+}
+
+export type AdminConfig = ReturnType<typeof readAdminConfig>;
+
+/**
+ * worker (WS4 `tasks_env`): what it needs to check Cloud Tasks' OIDC token. The audience is the
+ * worker's own URL; the token's email must be the tasks-invoker service account.
+ */
+const WorkerEnv = CommonEnv.extend({
+  TASKS_WORKER_URL: z.url(),
+  TASKS_INVOKER_SA: z.email(),
+});
+
+export function readWorkerConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(WorkerEnv, env);
+  return {
+    appEnv: e.APP_ENV,
+    logLevel: e.LOG_LEVEL,
+    gcpProjectId: e.GCP_PROJECT_ID,
+    version: e.K_REVISION,
+    tasks: { workerUrl: e.TASKS_WORKER_URL, invokerServiceAccount: e.TASKS_INVOKER_SA },
+  };
+}

@@ -3,12 +3,37 @@ import { describe, expect, it } from 'vitest';
 import { createAdminApp, createWorkerApp } from '../src/app';
 import { readDbConfig, readPort } from '../src/core/env';
 import { isJobName, JOB_NAMES } from '../src/jobs/registry';
-import { offlineApp } from './support/config';
+import { createLogger } from '../src/core/logger';
+import { logCapture, offlineApp } from './support/config';
 
 describe.each([
   ['api', offlineApp],
-  ['admin-api', createAdminApp],
-  ['worker', createWorkerApp],
+  [
+    'admin-api',
+    () =>
+      createAdminApp({
+        logger: createLogger({
+          level: 'silent',
+          service: 'admin-api',
+          env: 'test',
+          destination: logCapture().stream,
+        }),
+      }),
+  ],
+  [
+    'worker',
+    () =>
+      createWorkerApp({
+        logger: createLogger({
+          level: 'silent',
+          service: 'worker',
+          env: 'test',
+          destination: logCapture().stream,
+        }),
+        // /health needs no token; the token check itself is tested in unit/tasks-oidc.
+        verifyTask: async () => {},
+      }),
+  ],
 ])('%s', (name, create) => {
   it('answers GET /health with the contract shape', async () => {
     const res = await create().request('/health');
@@ -17,10 +42,11 @@ describe.each([
   });
 
   it('has no /healthz', async () => {
-    const res = await create().request('/healthz');
+    // The worker checks a token before routing; its test verifier accepts any.
+    const res = await create().request('/healthz', { headers: { authorization: 'Bearer t' } });
     expect(res.status).toBe(404);
-    // The api returns its request id in every error (WS2 brief, M1 step 2).
-    const requestId = name === 'api' ? { requestId: expect.any(String) } : {};
+    // Every service returns its request id in every error (WS2 brief, M1 step 2; R-2; step 14).
+    const requestId = { requestId: expect.any(String) };
     expect(await res.json()).toEqual({
       error: { code: 'not_found', message: 'Not found.', ...requestId },
     });

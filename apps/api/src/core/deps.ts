@@ -17,7 +17,7 @@ import {
   type PhoneCipher,
   type PhoneHasher,
 } from './crypto';
-import type { ApiConfig, JobsConfig } from './env';
+import type { AdminConfig, ApiConfig, JobsConfig } from './env';
 import { createJwt, type Jwt } from './jwt';
 import type { Logger } from './logger';
 
@@ -89,5 +89,33 @@ export function buildJobDeps(options: {
     phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
     markerHash: createMarkerHasher(config.keys.phoneHmac),
+  };
+}
+
+/**
+ * What admin-api handlers get from WS2 (WS10 request R-2). WS10 adds its IAP verifier to make its
+ * `AdminDeps`. No JWT, OTP or provider adapters.
+ */
+export interface AdminBaseDeps {
+  db: Db;
+  clock: Clock;
+  logger: Logger;
+  phoneCipher: PhoneCipher;
+  phoneHash: PhoneHasher;
+}
+
+export function buildAdminDeps(options: {
+  config: Pick<AdminConfig, 'keys'>;
+  db: Db;
+  logger: Logger;
+  clock?: Clock;
+}): AdminBaseDeps {
+  const { keys } = options.config;
+  return {
+    db: options.db,
+    clock: options.clock ?? systemClock,
+    logger: options.logger,
+    phoneCipher: createPhoneCipher(keys.phoneEncryption),
+    phoneHash: createPhoneHasher(keys.phoneHmac),
   };
 }
