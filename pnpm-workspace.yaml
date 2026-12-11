@@ -7,6 +7,8 @@ allowBuilds:
   protobufjs: false
   ssh2: false
   '@parcel/watcher': false
+  # Its postinstall only fetches the CLI binary, which comes from the @sentry/cli-<platform> optional packages.
+  '@sentry/cli': false
 
 # Supply-chain settings (Semgrep's package_managers.pnpm rules; ADR 0021).
 # A version must be 7 days old before pnpm installs it. pnpm also checks every lockfile entry.

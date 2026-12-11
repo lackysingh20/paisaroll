@@ -1,9 +1,3 @@
-import { useTranslation } from 'react-i18next';
+import { RevealScreen } from '@/features/reveal/RevealScreen';
 
-import { FlowPlaceholder } from '@/core/shell/FlowPlaceholder';
-import { SHELL } from '@/core/strings';
-
-export default function RevealScreen() {
-  const { t } = useTranslation(SHELL);
-  return <FlowPlaceholder title={t('flows.reveal')} />;
-}
+export default RevealScreen;

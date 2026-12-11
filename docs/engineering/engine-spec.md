@@ -1113,7 +1113,7 @@ SH §12.9; plan §3 F and §4 stage 9:
 2. Five cards (SH §12.9): headline (a saving moment, e.g. "You saved ₹2,500 for your phone"); four stats (Spent, Biggest day, Top category, No-spend days); report card (grade, comparison with last month, fix one thing; "building your baseline" before the 4th salary day); money type; next month: the next milestone and its ETA, plus a level-up teaser when the level rose (CL 53; PRD §8.9).
 3. The share card shows the identity and the next milestone only, never amounts (plan §3 F), so the milestone appears without its amount.
 4. Name and themes: "Your month" and the Wrap theme names are not final (Q4).
-5. Late entries (CL 63; §11.7): the read gains the note "Updated with late entries" (PRD §8.9; Sync doc §9). Its Spent, Biggest day, Top category and No-spend days figures are recomputed from the updated entries, so the read and Insights still match (SH §12.7); its report card and money type stay locked (CL 63). Which cards recompute is **PROPOSED (engine)** (§19 G27). The engine returns a `lateEntries: true` flag and the recomputed facts; the copy is the app's (D10).
+5. Late entries (CL 63; §11.7): the read gains the note "Updated with late entries" (PRD §8.9; Sync doc §9). Its Spent, Biggest day, Top category and No-spend days figures are recomputed from the updated entries, so the read and Insights still match (SH §12.7); its report card and money type stay locked (CL 63). Which cards recompute is **PROPOSED (engine)** (§19 G27). The engine returns the recomputed facts (§11.7). The api builds and stores the monthly read (WS6's brief, item 12): it sets `lateEntries: true` and keeps the locked report card and money type. The copy is the app's (D10).
 
 ### 13.8 Weekly check-in
 
@@ -1363,9 +1363,9 @@ D6 and CL 33 (streak and freeze):
 | S-8 | 3, 0, 49 coins | buy freeze | `insufficient_coins` |
 | S-9 | 6, 0, — | nothing synced by 01:00, so day 7 closes `broken`; an entry saved offline at 22:00 on day 7 syncs at 09:00 on day 8 | day 7 closed again: `extended`, current 7, weekly reward due |
 | S-10 | 6, 1, — | day 7 closes `frozen` (freezes 0); an entry saved at 21:00 on day 7 arrives at 10:00 on day 8 | day 7 closed again: `extended`, current 7, the freeze is returned (freezes 1) |
-| S-9 | 4, 0, — | day D empty; on D+1 the user logs an expense dated D | D still missed (`broken`): the logged date counts (§12.2 rule 2) |
-| S-10 | 4, 0, — | "No spend today" tapped on D, no expense dated D | `extended`; 5 coins (`no_spend_day`) |
-| S-11 | any | entry at 23:59:59 IST vs 00:00:00 IST | counts for D vs D+1 |
+| S-16 | 4, 0, — | day D empty; on D+1 the user logs an expense dated D | D still missed (`broken`): the logged date counts (§12.2 rule 2) |
+| S-17 | 4, 0, — | "No spend today" tapped on D, no expense dated D | `extended`; 5 coins (`no_spend_day`) |
+| S-11 | any | entry at 23:59:59 IST vs 00:00:00 IST | counts for D vs D+1. The caller turns the save time into its IST date; the engine takes the date (§12.2 rule 2) |
 | S-12 | any | On D+1 the user tries to mark D | `not_today`; nothing changes (CL 33 as briefed) |
 | S-13 | any | Expense ₹120 dated D, then a tap on D | `has_expenses`; the expense is D's streak entry |
 | S-14 | any | Second tap on D | No change; 5 coins paid once |
@@ -1408,7 +1408,7 @@ D6 and CL 33 (streak and freeze):
 | T-13 | `entryDateStatus(2026-12-08, received 2026-12-07, 1)` | `entry_date_in_future` |
 | T-14 | `entryDateStatus(2026-12-05, received 2026-12-07, 1)` | `current` |
 | T-15 | Salary day 31: entry 2026-02-27, received 2026-03-06 / 2026-03-07 | `late_closed` / `cycle_closed` (cycle 01-31 … 02-27 closes on 02-28, as in T-1 and T-2) |
-| T-16 | Derived example (plan D5), numbers of PR-Cat §7: Lifestyle plan ₹5,000; Roll opening ₹0 + contribution ₹2,500. Closed cycle's Lifestyle ₹6,000 (Roll used ₹1,000, closing ₹1,500). On day 3 a late Eating out entry ₹800 dated in that cycle arrives | Lifestyle actual ₹6,800; Roll used ₹1,800; closing ₹700; current cycle's Roll opening ₹1,500 → ₹700 (PROPOSED, G27); money type and grade unchanged; monthly read `lateEntries: true` |
+| T-16 | Derived example (plan D5), numbers of PR-Cat §7: Lifestyle plan ₹5,000; Roll opening ₹0 + contribution ₹2,500. Closed cycle's Lifestyle ₹6,000 (Roll used ₹1,000, closing ₹1,500). On day 3 a late Eating out entry ₹800 dated in that cycle arrives | Lifestyle actual ₹6,800; Roll used ₹1,800; closing ₹700; current cycle's Roll opening ₹1,500 → ₹700 (PROPOSED, G27); money type and grade unchanged; monthly read `lateEntries: true` (set by the api, §13.7 rule 5) |
 
 ### 17.11 Milestones
 
@@ -1453,8 +1453,8 @@ D6 and CL 33 (streak and freeze):
 | IN-2 | ₹3,100, salary ₹32,000 | 2.9 days |
 | IN-3 | This cycle ₹12,000; previous 10,000, 11,000, 12,000 | +9.09% (909 bps) |
 | IN-4 | This cycle ₹12,000; only 2 previous cycles | WS1: average of 2, `cycles: 2`. This spec: none until 3 cycles (§20 D-14) |
-| MT-1 | Weekend 1.533 (2.3×), Foodie 1.133 (34%), Comeback Kid 1.40 (21% below usual) | Comeback Kid (1.40 ≥ 0.9 × 1.533 = 1.38); also Weekend Spender |
-| MT-2 | Weekend 1.533 won the last 2 cycles; second best Foodie 1.133 | Keep Weekend Spender, "3 months in a row" (1.133 < 0.8 × 1.533 = 1.227) |
+| MT-1 | Weekend 1.533 (2.3×), Foodie 1.133 (34%), Comeback Kid 1.40 (21% below usual) | Comeback Kid (1.40 ≥ 0.9 × 1.533 = 1.38); also Weekend Spender. Foodie's 1.133 uses SH's 30% line; under R11's proposed 40% (§19, WS1-38) Food at 34% doesn't qualify, and the result is the same |
+| MT-2 | Weekend 1.533 won the last 2 cycles; second best Foodie 1.133 | Keep Weekend Spender, "3 months in a row" (1.133 < 0.8 × 1.533 = 1.227). Same result if Foodie doesn't qualify (R11, as MT-1) |
 | MT-3 | As MT-2 with Traveller 1.30 (26%) second | Traveller |
 | MT-4 | 9 expenses | locked: "Your money type unlocks after 10 expenses" |
 | GR-1 | Salary days 1–3 / 4th | "building your baseline" / first grade (CL 32) |
