@@ -166,9 +166,14 @@ function ConfigTables({ live }: { live: Config }) {
         <tbody>
           {Object.entries(live.values).map(([key, value]) => (
             <tr key={key}>
-              <td className="mono">
-                {key}
-                {isLockedKey(key) ? <span className="pill"> Locked</span> : null}
+              <td>
+                <span className="mono">{key}</span>
+                {isLockedKey(key) ? (
+                  <>
+                    {' '}
+                    <span className="pill">Locked</span>
+                  </>
+                ) : null}
               </td>
               <td>{String(value)}</td>
               <td>{typeof value}</td>

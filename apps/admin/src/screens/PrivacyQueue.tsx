@@ -97,10 +97,12 @@ export function PrivacyQueue({ kind }: { kind: Kind | undefined }) {
                     <td>
                       {formatDateTime(r.dueBy)}
                       {open ? (
-                        <span className={due.overdue ? 'pill pill-error' : 'pill'}>
+                        <>
                           {' '}
-                          {due.label}
-                        </span>
+                          <span className={due.overdue ? 'pill pill-error' : 'pill'}>
+                            {due.label}
+                          </span>
+                        </>
                       ) : null}
                     </td>
                   </tr>
