@@ -92,12 +92,12 @@ Checkbox, Switch, StepProgress, BarChart and RevealChecklist are additions: the 
 
 ### 0.5 Where the WS3 code differs from this spec
 
-Read from branch `ws3/mobile-foundation` on 2026-12-06. Listed for the owner and WS3 to settle; this document doesn't pick a side unless the row says "resolved".
+Read from branch `ws3/mobile-foundation` on 2026-12-06; rows W2, W13 and W14 updated from `ws3/mobile-m2` on 2026-12-11. Listed for the owner and WS3 to settle; this document doesn't pick a side unless the row says "resolved".
 
 | # | Item | WS3 code | This spec | Next step |
 |---|---|---|---|---|
 | W1 | Tokens | `durations`, `easings`, `radii`, `spacing`, `touchTarget` 48, `disabledOpacity` 0.38, `elevation` + `boxShadow()`, `typeScale` with `large` flags, light and dark colours with the brand-and-tokens.md §3.4 aliases | Same values | Matches |
-| W2 | Button | Variants `primary`, `secondary`, `text`; one size (min 48, padding 24 × 12, `headline` label) | Primary, secondary, tertiary (+ neutral), destructive (filled and text), inverse; sizes L 56 / M 48 / S 40; loading state; icons | WS3 builds the rest, or the owner trims the spec. Naming: code `text` = spec "tertiary" |
+| W2 | Button | Variants `primary`, `secondary`, `text`, `destructive` (`error` fill, `onError` label, pressed `error.strong`) and `destructiveText` (`error` label, pressed `tint`); one size (min 48, padding 24 × 12, `headline` label) | Primary, secondary, tertiary (+ neutral), destructive (filled and text), inverse; sizes L 56 / M 48 / S 40; loading state; icons | WS3 builds neutral, inverse, sizes L and S, loading and icons, or the owner trims the spec. Naming: code `text` = spec "tertiary", `destructiveText` = spec "destructive text" |
 | W3 | Chip | `ChipGroup`, single-select (radio) only; 40 high + `hitSlop` to 48; 16 check icon from `expo-symbols`; re-tapping the selected chip does nothing (no haptic) | Also multi-select, Not sure, category (icon), tile and day-grid variants; 20 check icon | WS3 |
 | W4 | Card | `default`, `outlined`, `hero` | Also highlight, info, prompt, outdated, tile and pressable | WS3 |
 | W5 | Amount text | `AmountText` (engine `formatInr` + `amountToWords`) | Was called `Money` | Resolved: this document now uses the code's name |
@@ -108,7 +108,8 @@ Read from branch `ws3/mobile-foundation` on 2026-12-06. Listed for the owner and
 | W10 | Primitives | `Screen` (scrolls by default, padding 16, gap 24), `Text` (type and colour tokens; font scaling never turned off), `ThemeProvider` (follows the phone, D8) | Not listed as components | Consistent with brand-and-tokens.md §4, §11 |
 | W11 | Icons | `expo-symbols`: SF Symbols on iOS, Material names on Android | Material Symbols Rounded on both platforms (BRD §3.2; brand-and-tokens.md §7); SF Symbols only in the iOS tab bar (**Proposed**) | Owner and WS3 |
 | W12 | Colour pairs | `declaredPairs` has no destructive pairs | Destructive filled Button: `onPrimary` on `error` (5.1:1) and on `error.strong` (7.3:1) in light; `bg` on `error` (10.9:1) in dark. `onPrimary` on `error` would also pass in dark (7.7:1, computed) as a single pair | **Added** (contracts pass 2): alias `onError` (light `onPrimary`, dark `bg`) on `error` and `error.strong`, tested in both themes. Open: dark `error.strong` resolves to `error`, so the destructive pressed fill matches its rest fill in dark (**Proposed** follow-up) |
-| W13 | Not built yet | — | IconButton, AmountInput, SegmentedControl, Switch, ListRow, BottomSheet, ConfirmSheet, Header, StepProgress, PlanBar, BarChart, Ladder, BridgeScene, GoalProgress, Heatmap, RevealChecklist, StreakChip, CoinPill, Badge, InsightTile, StoryCard, ShareCard, VoiceInputBar, Toast, Disclaimer | Later WS3, WS7 and WS8 milestones |
+| W13 | Not built yet | — | AmountInput, SegmentedControl, Switch, ListRow, BottomSheet, ConfirmSheet, Header, StepProgress, PlanBar, BarChart, Ladder, BridgeScene, GoalProgress, Heatmap, RevealChecklist, StreakChip, CoinPill, Badge, InsightTile, StoryCard, ShareCard, VoiceInputBar, Toast, Disclaimer | Later WS3, WS7 and WS8 milestones |
+| W14 | IconButton | `IconButton`: 48 × 48 target, 24 icon (`expo-symbols`), 40 circle; variants `standard` (pressed `tint`), `tonal` (`tint`, pressed `tint.pressed`) and `filled` (`primary`, `onPrimary` icon, pressed `primary.pressed`); label required; press scale 0.97, opacity only under Reduce Motion; disabled 0.38 | Also **Toggle** (selected state) and a focus ring | WS3 adds Toggle when the mic button needs it |
 
 ### 0.6 Where the source documents differ
 
