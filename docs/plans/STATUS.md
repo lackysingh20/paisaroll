@@ -2,23 +2,23 @@
 
 The orchestrator updates this board. Each workstream keeps its own detail in `status/WS-<n>.md`, on its branch until merged.
 
-_Last updated: 2026-12-10 IST_
+_Last updated: 2026-12-12 IST_
 
 ## Workstreams
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
 | 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 merged 2026-12-07 | `main` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (merged 2026-12-07): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. pnpm supply-chain settings added 2026-12-08 (ADR 0021) |
-| 1 | Engine | 1 | Follow-ups merged 2026-12-10 (`d45d785`); next: finish the engine-spec reconciliation | `ws1/engine-followups` | 379 tests. CL 61, 63, 70, 73–75 built |
-| 2 | Backend platform | 1 | Follow-ups and M2 in progress (started 2026-12-10) | `ws2/platform-m2` | Fix the log leak below before any deploy. Wires WS6's under-18 `requestDeletion` hook (release blocker) |
+| 1 | Engine | 1 | Engine-spec reconciliation merged 2026-12-12 (`745fabb`); next: rename the S-16/S-17 test titles | `ws1/engine-followups` | 504 tests (125 assert §17 vectors by ID). CL 61, 63, 70, 73–75 built. D-2, D-3, D-16 and WS1-37/38 still open |
+| 2 | Backend platform | 1 | Log-leak fixes done on its branch (`0886a56`, 329 tests), with R-2 and the under-18 hook; merge pending | `ws2/platform-m2` | Fix the log leak below before any deploy. Wires WS6's under-18 `requestDeletion` hook (release blocker) |
 | 3 | Mobile foundation + design system | 1 | Follow-ups and M2 in progress (started 2026-12-10): steps 13–14, then Storybook (15, G1) | `ws3/mobile-m2` | Consent screen rework before any release. WS7's M2 waits on steps 13–14 |
 | 4 | Infra & CI/CD | 1 | M2 and M3 workflows merged 2026-12-07; next: deploy and mobile workflows | new branch from `main` | The public-repo fixes below come before any repo variable or GCP bootstrap |
 | 5 | Statement parser | 1 | M1–M3 merged | `ws5/statement-parser` | 172 tests; container healthy. Bank templates stay provisional until real statements arrive |
-| 6 | Backend domain | 2 | M1 built on its branch (`0fd2d1b`); next: drop the engine shim now WS1 is on `main`, then M2 | `ws6/backend-domain` | Needs WS2's log-leak fix and the `requestDeletion` wiring before any deploy |
-| 7 | Mobile: onboarding → Home | 2 | M1 in progress (started 2026-12-10) | `ws7/mobile-onboarding` | M2 waits on WS3 M2 steps 13–14. Owner approved its edit of WS3's `app-shell.test.tsx` |
+| 6 | Backend domain | 2 | Shim dropped (`3a4a3e8`); M2 in progress: rewards, goals and bills built (`3d93cfe`, 358 tests); statements and referrals next | `ws6/backend-domain` | Needs WS2's log-leak fix and the `requestDeletion` wiring before any deploy |
+| 7 | Mobile: onboarding → Home | 2 | M1 merged 2026-12-12 (`4b3719f`, 149 mobile tests; PR #1 closes when `main` is pushed) | `ws7/mobile-onboarding` | M2 waits on WS3 M2 steps 13–14. Owner approved its edit of WS3's `app-shell.test.tsx` |
 | 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Ready to start | `ws8/mobile-features` | M1 also needs WS3's outbox (or an in-memory fake until then) |
 | 9 | QA, performance & release | 3 | Brief ready; waiting | `ws9/qa-release` | Needs waves 1–2 |
-| 10 | Admin console | 2 | M1 built on its branch (`c4e6f55`); next: M2 (admin web app) | `ws10/admin-console` | Contract gaps are CC-1 in its status file (orchestrator). The admin-api wiring in WS2's files (R-2) goes to WS2 |
+| 10 | Admin console | 2 | M2 built on its branch; PR #2 open; orchestrator verification next | `ws10/admin-console` | Contract gaps are CC-1 in its status file (orchestrator). The admin-api wiring in WS2's files (R-2) goes to WS2 |
 
 ## Merged into `main` (owner-approved, 2026-12-05)
 
