@@ -36,9 +36,11 @@ export interface Session {
    * session, e.g. `session_revoked` after a sign-in on another phone (auth-sessions.md §10).
    */
   signedOutReason: string | null;
+  /** The signed-in user's id (`Me.id`); null unless signed in. */
+  userId: string | null;
   api: ApiClient;
-  /** Stores the tokens from POST /auth/otp/verify. */
-  signIn: (tokens: TokenPair) => Promise<void>;
+  /** Stores the tokens and the user's id from POST /auth/otp/verify. */
+  signIn: (tokens: TokenPair, userId: string) => Promise<void>;
   /** Signs out this device (best effort on the server) and forgets the tokens. */
   signOut: () => Promise<void>;
   device: () => DeviceInfo;
@@ -61,6 +63,7 @@ export function SessionProvider({
   const [store] = useState(() => injected ?? createSecureTokenStore());
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [signedOutReason, setSignedOutReason] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const [{ api, ensureFresh }] = useState(() =>
     createApiClient({
@@ -71,6 +74,7 @@ export function SessionProvider({
       now: () => Date.now(),
       onSignedOut: (reason) => {
         setSignedOutReason(reason);
+        setUserId(null);
         setStatus('signedOut');
       },
     }),
@@ -85,7 +89,10 @@ export function SessionProvider({
     };
     launch().then(
       (session) => {
-        if (active) setStatus(session ? 'signedIn' : 'signedOut');
+        if (!active) return;
+        // A session saved without a user id predates the local database: sign in again.
+        setUserId(session?.userId ?? null);
+        setStatus(session?.userId ? 'signedIn' : 'signedOut');
       },
       // An unreadable Keychain/Keystore (e.g. before first unlock) means: sign in again.
       () => {
@@ -98,9 +105,10 @@ export function SessionProvider({
   }, [store]);
 
   const signIn = useCallback(
-    async (tokens: TokenPair) => {
-      await store.save(sessionFromTokens(tokens, Date.now()));
+    async (tokens: TokenPair, id: string) => {
+      await store.save(sessionFromTokens(tokens, id, Date.now()));
       setSignedOutReason(null);
+      setUserId(id);
       setStatus('signedIn');
     },
     [store],
@@ -118,6 +126,7 @@ export function SessionProvider({
     }
     await store.clear();
     setSignedOutReason('user');
+    setUserId(null);
     setStatus('signedOut');
   }, [api, ensureFresh, store]);
 
@@ -132,8 +141,8 @@ export function SessionProvider({
   );
 
   const value = useMemo(
-    () => ({ status, signedOutReason, api, signIn, signOut, device }),
-    [status, signedOutReason, api, signIn, signOut, device],
+    () => ({ status, signedOutReason, userId, api, signIn, signOut, device }),
+    [status, signedOutReason, userId, api, signIn, signOut, device],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

@@ -81,10 +81,13 @@ function setup(session: StoredSession | null, server = fakeServer(), now = 1_000
   return { authFetch, ensureFresh, store, server, onSignedOut };
 }
 
+const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+
 const fresh = (token = 'access-0', now = 1_000_000): StoredSession => ({
   accessToken: token,
   accessExpiresAt: now + 30 * MIN,
   refreshToken: 'refresh-0',
+  userId: USER,
 });
 
 describe('authFetch', () => {
@@ -111,6 +114,7 @@ describe('authFetch', () => {
     expect(server.refreshCalls()).toBe(1);
     expect(store.current?.accessToken).toBe('access-1');
     expect(store.current?.refreshToken).toBe('refresh-1-from-refresh-0-device-1');
+    expect(store.current?.userId).toBe(USER);
   });
 
   it('on a 401, refreshes once and retries the same request with its body', async () => {

@@ -12,7 +12,7 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
-const session = { accessToken: 'a', accessExpiresAt: 1, refreshToken: 'r' };
+const session = { accessToken: 'a', accessExpiresAt: 1, refreshToken: 'r', userId: 'u' };
 
 describe('secure token store', () => {
   it('round-trips the session through secure storage, this device only', async () => {

@@ -27,6 +27,7 @@ const stored: StoredSession = {
   accessToken: 'a',
   accessExpiresAt: Date.now() + 3_600_000,
   refreshToken: 'r',
+  userId: 'u',
 };
 
 function routes(initial: StoredSession | null) {

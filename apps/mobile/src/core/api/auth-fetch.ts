@@ -9,6 +9,8 @@ export interface StoredSession {
   /** Epoch ms. */
   accessExpiresAt: number;
   refreshToken: string;
+  /** The signed-in user's id (`Me.id`): names the local database and the telemetry identity. */
+  userId: string;
 }
 
 export interface TokenStore {
@@ -53,11 +55,12 @@ export const PUBLIC_ROUTES: readonly string[] = [
 /** Refresh early when the access token has less than this left. */
 const REFRESH_MARGIN_MS = 60_000;
 
-export function sessionFromTokens(tokens: TokenPair, now: number): StoredSession {
+export function sessionFromTokens(tokens: TokenPair, userId: string, now: number): StoredSession {
   return {
     accessToken: tokens.accessToken,
     accessExpiresAt: now + tokens.accessTokenExpiresInSeconds * 1000,
     refreshToken: tokens.refreshToken,
+    userId,
   };
 }
 
@@ -103,7 +106,8 @@ export function createAuthFetch(deps: AuthFetchDeps) {
       }),
     );
     if (response.ok) {
-      const next = sessionFromTokens((await response.json()) as TokenPair, deps.now());
+      const tokens = (await response.json()) as TokenPair;
+      const next = sessionFromTokens(tokens, current.userId, deps.now());
       await deps.store.save(next);
       return next;
     }

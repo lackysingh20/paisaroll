@@ -7,6 +7,8 @@ import { platformFetch } from '@/core/api/platform-fetch';
 
 import { SessionProvider, useSession, type Session } from './SessionProvider';
 
+const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
 
 const HOUR = 3_600_000;
@@ -80,6 +82,7 @@ describe('signOut', () => {
       accessToken: 'access-1',
       accessExpiresAt: Date.now() - 1,
       refreshToken: 'refresh-1',
+      userId: USER,
     });
     await act(() => session.signOut());
 
@@ -97,6 +100,7 @@ describe('signOut', () => {
       accessToken: 'access-1',
       accessExpiresAt: Date.now() + HOUR,
       refreshToken: 'refresh-1',
+      userId: USER,
     });
     await act(() => session.signOut());
     expect(store.current).toBeNull();
@@ -118,6 +122,7 @@ describe('a session ended by the server', () => {
       accessToken: 'access-1',
       accessExpiresAt: Date.now() + HOUR, // looks fresh here; the server has revoked it
       refreshToken: 'refresh-1',
+      userId: USER,
     });
     await act(async () => {
       await session.api.GET('/me');

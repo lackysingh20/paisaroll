@@ -92,7 +92,7 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
             },
           }),
         );
-        await signIn(result.tokens);
+        await signIn(result.tokens, result.user.id);
         if (signUp) clearPendingReferral();
         return { kind: 'signedIn', isNewUser: result.isNewUser };
       } catch (error) {

@@ -21,6 +21,7 @@ const session: StoredSession = {
   accessToken: 'tok',
   accessExpiresAt: 3_600_000,
   refreshToken: 'r',
+  userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
 };
 
 describe('createApiClient', () => {
