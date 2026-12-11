@@ -67,6 +67,7 @@ Under heavy load (emulator and Metro running), Jest's default worker count made 
 | ![Quiz 3](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz3-filled.png) | ![Reveal middle](../../../apps/mobile/screenshots/ws7-m1/android-dark-reveal-mid.png) |
 | ![Quiz 4](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz4-filled.png) | ![How we calculated this](../../../apps/mobile/screenshots/ws7-m1/android-dark-howcalc.png) |
 | ![Quiz 5](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz5-filled.png) | ![Start again](../../../apps/mobile/screenshots/ws7-m1/android-dark-start-again.png) |
+| ![Intro last card](../../../apps/mobile/screenshots/ws7-m1/android-light-intro3.png) | |
 | ![Reveal checks](../../../apps/mobile/screenshots/ws7-m1/android-light-reveal-checks.png) | |
 | ![Reveal top](../../../apps/mobile/screenshots/ws7-m1/android-light-reveal-top.png) | |
 | ![Reveal middle](../../../apps/mobile/screenshots/ws7-m1/android-light-reveal-mid.png) | |
@@ -83,6 +84,7 @@ Under heavy load (emulator and Metro running), Jest's default worker count made 
 | ![Reveal top](../../../apps/mobile/screenshots/ws7-m1/ios-light-reveal-top.png) | ![How we calculated this](../../../apps/mobile/screenshots/ws7-m1/ios-dark-howcalc.png) |
 | | ![Start again](../../../apps/mobile/screenshots/ws7-m1/ios-dark-start-again.png) |
 | | ![Quiz 1 after Start again](../../../apps/mobile/screenshots/ws7-m1/ios-dark-quiz1-after-start-again.png) |
+| | ![Intro last card](../../../apps/mobile/screenshots/ws7-m1/ios-dark-intro3.png) |
 
 The iOS run went through the whole parity flow by hand: the intro, all 5 steps, the step 2 summary ("₹28,500 of ₹50,000 spent · ₹21,500 left"), the reveal, HowCalc, Start again, and Close back to the intro. The app follows a live switch between light and dark.
 
@@ -137,7 +139,7 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 - The High Roller reason is a general line. The site lists the user's own answers there, which the result doesn't carry (D-12).
 - Share from the reveal is left to WS8 (P-Share).
 - On the iOS simulator, typing straight after focusing a box sometimes dropped the first digit. This looks like the simulator's input tool, not the app; to check on a real phone.
-- Screenshots are in `apps/mobile/screenshots/ws7-m1/`, a new folder next to WS3's `m1/` (3.3 MB, shrunk to 1000 px tall).
+- Screenshots are in `apps/mobile/screenshots/ws7-m1/`, a new folder next to WS3's `m1/` (28 files, shrunk to 1000 px tall).
 
 ## Next
 
