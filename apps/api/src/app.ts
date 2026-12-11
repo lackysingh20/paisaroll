@@ -5,12 +5,15 @@ import { createRouter, notFound, onError, requestContext } from './core/http';
 import { guardSecuredRoutes } from './core/router';
 import { registerAssessmentRoutes } from './modules/assessment';
 import { registerAuthRoutes } from './modules/auth/routes';
+import { registerBadgeRoutes } from './modules/badges';
 import { registerCategoryRoutes } from './modules/categories';
+import { registerCoinRoutes } from './modules/coins';
 import { registerConsentRoutes } from './modules/consents/routes';
 import { registerDeviceRoutes } from './modules/devices/routes';
 import { registerEntryRoutes } from './modules/entries';
 import { registerPlanRoutes } from './modules/plan';
 import { registerStreakRoutes } from './modules/streaks';
+import { registerThemeRoutes } from './modules/themes';
 import { registerTrackerRoutes } from './modules/tracker';
 import { registerUserRoutes } from './modules/users/routes';
 
@@ -32,6 +35,9 @@ export function createApp(deps: AppDeps) {
   registerCategoryRoutes(app, deps);
   registerEntryRoutes(app, deps);
   registerStreakRoutes(app, deps);
+  registerCoinRoutes(app, deps);
+  registerBadgeRoutes(app, deps);
+  registerThemeRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;

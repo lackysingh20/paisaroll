@@ -1,8 +1,9 @@
-import { getStreak } from '@paisaroll/contracts';
+import { buyStreakFreeze as buyStreakFreezeRoute, getStreak } from '@paisaroll/contracts';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
 import type { Router } from '../../core/router';
 import { lockUser } from '../tracker/lock';
+import { buyStreakFreeze } from './freezes';
 import { streakNow } from './service';
 
 export function registerStreakRoutes(app: Router, deps: AppDeps) {
@@ -14,5 +15,10 @@ export function registerStreakRoutes(app: Router, deps: AppDeps) {
       return streakNow(tx, deps, userId);
     });
     return c.json(body, 200);
+  });
+
+  app.openapi(buyStreakFreezeRoute, async (c) => {
+    const key = c.req.valid('header')['idempotency-key'];
+    return c.json(await buyStreakFreeze(deps, authOf(c).userId, key), 200);
   });
 }

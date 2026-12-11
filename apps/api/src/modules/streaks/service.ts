@@ -5,6 +5,7 @@ import { and, asc, between, desc, eq, gte, inArray, isNull, or } from 'drizzle-o
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
+import { grantBadge } from '../badges';
 import { award } from '../coins';
 import { loggedDayOf } from '../entries/store';
 import { istMidnight, istToday } from '../tracker/dates';
@@ -130,6 +131,7 @@ export async function closeRecentDays(tx: Tx, deps: AppDeps, userId: string) {
           on: d,
           awardKey: `streak_week:${runStart}:${res.state.current}`,
         });
+        await grantBadge(tx, deps, userId, 'streak_7');
       }
     } else if (res.outcome === 'frozen') {
       usedFor.set(held[0]!.id, d);

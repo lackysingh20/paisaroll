@@ -8,15 +8,22 @@ import type {
   SyncRejectCode,
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { entryDateStatus, type LocalDate, noSpendCheck } from '@paisaroll/engine';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import {
+  cycleOf,
+  entryDateStatus,
+  type LocalDate,
+  noSpendCheck,
+  noSpendHero,
+} from '@paisaroll/engine';
+import { and, between, eq, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { AuthContext } from '../../core/http';
 import { MINUTE_MS } from '../../core/clock';
 import type { Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { enforceLimit } from '../../core/rate-limit';
-import { award, coinBalanceBody, ledgerRows, reverseEarn } from '../coins';
+import { grantBadge } from '../badges';
+import { award, coinsNow, reverseEarn } from '../coins';
 import { streakNow } from '../streaks';
 import { getTrackerRow, type TrackerRow } from '../tracker';
 import { istDateOf, istToday } from '../tracker/dates';
@@ -104,9 +111,7 @@ export async function pushEntries(
   const authoritative = await deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
     const streak = await streakNow(tx, deps, userId);
-    // Ways to earn (tasks) come with the coins module in M2.
-    const coins = coinBalanceBody(await ledgerRows(tx, userId), istToday(deps.clock), []);
-    return { streak, coins };
+    return { streak, coins: await coinsNow(tx, deps, userId) };
   });
   return { serverTime: deps.clock.now().toISOString(), results, authoritative };
 }
@@ -333,6 +338,35 @@ async function remove(
  * "No spend today" (CL 33; §5.1; engine-spec §12.3): only for the day it was logged, only while
  * that day has no expense, once a day. Earns the no-spend coins under the engine's limits.
  */
+/** No-Spend Hero: 8 marks still standing in one cycle; a cleared day never counts (CL 33, CL 75). */
+async function grantNoSpendHero(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  day: LocalDate,
+  salaryDay: TrackerRow['salaryDay'],
+) {
+  const cycle = cycleOf(day, salaryDay);
+  const marks = await tx
+    .select({ day: noSpendDays.day })
+    .from(noSpendDays)
+    .where(
+      and(
+        eq(noSpendDays.userId, userId),
+        isNull(noSpendDays.cancelledAt),
+        between(noSpendDays.day, cycle.start, cycle.end),
+      ),
+    );
+  if (
+    noSpendHero(
+      marks.map((m) => m.day as LocalDate),
+      cycle,
+    )
+  ) {
+    await grantBadge(tx, deps, userId, 'no_spend_hero', cycle.start);
+  }
+}
+
 async function markNoSpend(
   tx: Tx,
   deps: AppDeps,
@@ -385,6 +419,7 @@ async function markNoSpend(
     on: day,
     awardKey: `no_spend_day:${day}`,
   });
+  await grantNoSpendHero(tx, deps, ctx.userId, day, ctx.tracker!.salaryDay);
   // The contract's entity ref needs a sequence position; a marker takes one (pulls skip the gap).
   const seq = await tx.execute<{ seq: string }>(sql`select ${nextChangeSeq} as seq`);
   return {

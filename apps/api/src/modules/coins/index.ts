@@ -5,7 +5,12 @@ export {
   coinBalanceBody,
   ledgerRows,
   reverseEarn,
+  spendByKey,
+  spendCoins,
   toEngineLedger,
   type AwardInput,
   type LedgerRow,
 } from './ledger';
+export { coinErrors } from './errors';
+export { coinsNow } from './service';
+export { registerCoinRoutes } from './routes';

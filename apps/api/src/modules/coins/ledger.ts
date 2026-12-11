@@ -5,11 +5,13 @@ import {
   coinLots,
   earn,
   reverse,
+  spend,
   type CoinEarnReason,
   type CoinEntry,
+  type CoinSpendReason,
   type LocalDate,
 } from '@paisaroll/engine';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
@@ -141,6 +143,55 @@ export async function reverseEarn(
     .onConflictDoNothing()
     .returning({ id: coinLedger.id });
   return { coins: inserted.length ? res.coins : 0 };
+}
+
+/** The coin spend made with this Idempotency-Key, if any (api.md rule 8). */
+export async function spendByKey(
+  db: DbOrTx,
+  userId: string,
+  idempotencyKey: string,
+): Promise<LedgerRow | null> {
+  const [row] = await db
+    .select()
+    .from(coinLedger)
+    .where(and(eq(coinLedger.userId, userId), eq(coinLedger.idempotencyKey, idempotencyKey)))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Spends coins on a PaisaRoll reward (engine `spend`: unexpired coins only, oldest lots first).
+ * Returns the ledger row id, or null when there aren't enough coins. Coins are never bought or paid
+ * out (product rule 7). Takes the user lock.
+ */
+export async function spendCoins(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  input: { coins: number; reason: CoinSpendReason; on: LocalDate; idempotencyKey: string },
+): Promise<string | null> {
+  await lockUser(tx, userId);
+  const rows = await ledgerRows(tx, userId);
+  const id = randomUUID();
+  const res = spend(toEngineLedger(rows), {
+    amount: input.coins,
+    on: input.on,
+    id,
+    reason: input.reason,
+  });
+  if (!res.ok) return null;
+  await tx.insert(coinLedger).values({
+    id,
+    userId,
+    type: 'spend',
+    reason: input.reason,
+    coins: res.entry.amount,
+    on: input.on,
+    actor: 'user',
+    idempotencyKey: input.idempotencyKey,
+    createdAt: nextStamp(rows, deps.clock.now()),
+  });
+  return id;
 }
 
 /** The contract's CoinBalance. `tasks` are the live ways to earn (PRD §9.2). */
