@@ -70,3 +70,6 @@ export const PRIVACY_POLICY = {
   /** PROPOSED (retention.md §7.3; dpdp.md L8): erased numbers and installs earn no referral reward. */
   fraudMarkerDays: 365,
 } as const;
+
+/** PROPOSED: GET /config is public; phones and the CDN may reuse it for 5 minutes. */
+export const CONFIG_POLICY = { cacheSeconds: 300 } as const;

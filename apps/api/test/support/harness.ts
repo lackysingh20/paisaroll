@@ -24,7 +24,9 @@ export const REQUIRED_CONSENTS = [
  * One app per test file over the shared Postgres container. Tables are emptied before each test
  * and the live config is seeded with consent versions (ADR 0200).
  */
-export function useHarness(options: { attestation?: AttestationVerifier } = {}) {
+export function useHarness(
+  options: { attestation?: AttestationVerifier; env?: Record<string, string> } = {},
+) {
   const { db, pool } = createDb({ connectionString: inject('databaseUrl'), max: 4 });
   const clock = new FakeClock();
   const sender = new TestOtpSender('test');
@@ -37,7 +39,7 @@ export function useHarness(options: { attestation?: AttestationVerifier } = {}) 
     destination: logs.stream,
   });
   const deps = buildDeps({
-    config: testConfig(),
+    config: testConfig(options.env),
     db,
     logger,
     clock,

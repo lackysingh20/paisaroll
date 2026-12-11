@@ -163,3 +163,10 @@ export function createMarkerHasher(secret: string) {
   return (installId: string): Buffer => hmac(key, installId);
 }
 export type MarkerHasher = ReturnType<typeof createMarkerHasher>;
+
+/** Compares two secrets in constant time, whatever their lengths (webhook shared secrets). */
+export function secretsMatch(given: string, expected: string): boolean {
+  const a = createHash('sha256').update(given).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}

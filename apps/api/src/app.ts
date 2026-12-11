@@ -4,6 +4,8 @@ import type { AppDeps } from './core/deps';
 import { createRouter, notFound, onError, requestContext } from './core/http';
 import { guardSecuredRoutes } from './core/router';
 import { registerAuthRoutes } from './modules/auth/routes';
+import { registerBillingRoutes } from './modules/billing/routes';
+import { registerConfigRoutes } from './modules/config/routes';
 import { registerConsentRoutes } from './modules/consents/routes';
 import { registerDeviceRoutes } from './modules/devices/routes';
 import { registerMetricsRoutes } from './modules/metrics/routes';
@@ -26,6 +28,8 @@ export function createApp(deps: AppDeps) {
   registerDeviceRoutes(app, deps);
   registerMetricsRoutes(app, deps);
   registerPrivacyRoutes(app, deps);
+  registerConfigRoutes(app, deps);
+  registerBillingRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;
