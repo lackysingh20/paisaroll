@@ -1,11 +1,11 @@
 # WS-3 status: Mobile foundation + design system
 
-_Branch `ws3/mobile-m2` · worktree `../paisaroll-ws3-m2` · updated 2026-12-11_
+_Branch `ws3/mobile-m2` · worktree `../paisaroll-ws3-m2` · updated 2026-12-12_
 
 ## Milestone
 
 **M1 Shell and design system: DONE.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark.
-**M2 Platform plumbing: in progress.** Steps 11 (typed API client) and 12 (auth screens) are done. The review follow-ups and pass 2 items are done in code and tests (below); their device check runs once with steps 13–14, which add native modules. Steps 13–14 (encrypted outbox; remote config and telemetry) are in progress; step 15 (Storybook, G1) comes after.
+**M2 Platform plumbing: in progress.** Steps 11 (typed API client), 12 (auth screens), the review follow-ups and pass 2, and steps 13 (encrypted outbox, preferences) and 14 (config, telemetry, push-token stub) are done in code and tests (below). One device check for all of them is next, because 13–14 add native modules. Step 15 (Storybook, G1) comes after.
 
 ## Done (with evidence)
 
@@ -136,16 +136,52 @@ $ npx prettier --check apps/mobile packages/ui   →  All matched files use Pret
 
 The act() warning seen earlier came from two un-awaited `fireEvent` calls (async in RNTL 14); fixed, and the run above has none.
 
+## M2 steps 13–14 (2026-12-12)
+
+Commits `c83bee4`, `306f0ce` (step 13), `3408828`, `ea8b29c` (step 14) on `ws3/mobile-m2`, after merging `main` at `22d417a` (the `@sentry/cli` build is denied there; both `@sentry/cli` 2.58.6, from `@sentry/bundler-plugins`, and 3.8.0 run their own binary from `@sentry/cli-darwin`, and the lockfile has the Linux x64 and arm64 binaries for both).
+
+| # | Item | Where | Evidence |
+|---|---|---|---|
+| 13.1 | **Encrypted database per user:** expo-sqlite with SQLCipher, file `user-<id>.db`, a random 256-bit key in the Keychain/Keystore (this device only). Another user's file is deleted first; a lost key starts the file again and says so (`wasReset`, offline-sync §12). Drizzle schema (entries, outbox, sync_meta, snapshots) with drizzle-kit migrations inlined into the bundle | `src/core/db`, `drizzle/`, `scripts/inline-migrations.mjs`, ADR 0306 | `db.test.ts` (6), on `node:sqlite` with a simulated key (`__mocks__/expo-sqlite.ts`); schema-drift test |
+| 13.2 | **Outbox writes:** each row and its event in one transaction; unsent events folded (create + update, create + delete, update + update); server-made entries read-only; "No spend today" only on an empty day, once | `src/core/outbox/store.ts` | `store.test.ts` (15) |
+| 13.3 | **Sync engine (offline-sync §6–§7, §11, §13):** push oldest first in batches of up to 100; applied, duplicate, rejected and gone; 400 isolates; 401/403 stop; 410 pulls everything again and re-pushes what a restore lost; 413 halves; 429/503 wait for `Retry-After`; 5xx back off with full jitter up to 5 min, and after 5 failures split the batch to set the poison event aside as `stuck` (reported to Sentry by code); events left in flight by a killed app are resent; pull by cursor until `hasMore` is false; unsynced local edits win over a pull | `src/core/outbox/sync.ts` | `sync.test.ts`: 17 scenario tests against a fake `/entries` (scenarios 1, 2, 5, 12, 13, 15, 17–20), plus **40 seeded fault-injection runs** checked against a model of the user's edits (ADR 0008). Planted bugs, each caught: no poison isolation, no in-flight recovery, no 413 halving, a pull overwriting a pending edit, an entry marked synced while an edit is unsent (scenario tests); edits folded into already-sent events, a field lost in update + update (fault-injection runs) |
+| 13.4 | **When sync runs (§11):** at launch, 2 s after a change, on foreground, on reconnect (expo-network), every 15 min in the foreground, and when a backoff ends; one run at a time | `scheduler.ts`, ADR 0307 | `scheduler.test.ts` (7) |
+| 13.5 | **`useOutbox()`:** opens on sign-in; a voluntary sign-out deletes the database, a forced one keeps it encrypted; `prepareSignOut()` syncs and returns what would be lost | `OutboxProvider.tsx`, `_layout.tsx` | `OutboxProvider.test.tsx` (3) |
+| 13.6 | **Preferences (MMKV):** the haptics switch is saved and applied at launch | `src/core/prefs` | `prefs.test.ts` (2); components.md W6, motion-haptics §7.4 |
+| 13.7 | The session keeps the user id (names the database and the telemetry identity); a stored session without one asks for sign-in again | `auth-fetch.ts`, `SessionProvider.tsx` | `SessionProvider.test.tsx` and the session tests |
+| 14.1 | **Sentry from launch** when `EXPO_PUBLIC_SENTRY_DSN` is set: errors only (no tracing, replay, screenshots, view hierarchy or HTTP payloads), `sendDefaultPii` off; `beforeSend` / `beforeBreadcrumb` keep route templates and the internal user id only, and mask numbers, amounts, emails and tokens; console breadcrumbs off in release | `src/core/telemetry/sentry.ts`, `scrub.ts`, ADR 0308 | `scrub.test.ts` (19), `sentry.test.ts` (3) |
+| 14.2 | **PostHog after consent:** EU host; the user UUID is the only identity (bootstrapped, no anonymous id); autocapture, lifecycle, replay, surveys, error capture, flags, remote config and GeoIP off; own MMKV queue. Withdrawing calls `optOut()` at once; sign-out flushes and forgets | `analytics.ts`, ADR 0309 | `analytics.test.ts` (14) |
+| 14.3 | **Typed `track()`:** the 77 client events and their properties are generated from events.md §4 and checked in `pnpm test`; values must be codes, bands, lists of codes, counts or booleans; anything that looks like a phone number, email, free text or an exact amount throws in development and is dropped in release | `events.ts`, `scripts/events-catalogue.mjs` | Drift check fails on a removed property (checked) |
+| 14.4 | **Consent gating:** `useTelemetry()` reads the `analytics` consent from `GET /consents` (kept on the phone for offline launches), sets it with the notice version from `/config`, and counts pre-sign-up quiz steps anonymously (`POST /metrics/funnel`: step and IST date, no token or id; nothing once signed in) | `TelemetryProvider.tsx` | `TelemetryProvider.test.tsx` (9), including events.md §7 criteria 3 and 4 |
+| 14.5 | **Push-token stub:** `registerPushToken()` → `PUT /devices/push-token` | `src/core/push` | `push-token.test.ts` (2) |
+| 14.6 | Config client: built in M2 step 12 (`src/core/config`); unchanged | — | `config.test.tsx` |
+
+### Commands run after the last change (2026-12-12)
+
+```
+$ pnpm lint        →  Tasks: 8 successful, 8 total
+$ pnpm typecheck   →  Tasks: 8 successful, 8 total
+$ pnpm test        →  Tasks: 8 successful, 8 total
+  @paisaroll/mobile:test: Test Suites: 31 passed, 31 total · Tests: 254 passed, 254 total
+$ pnpm --filter @paisaroll/mobile test   (after one more sync test)
+  Test Suites: 31 passed, 31 total · Tests: 255 passed, 255 total, and the three checks above
+  @paisaroll/mobile:test: API types match openapi.json
+  @paisaroll/mobile:test: Database migrations match drizzle/
+  @paisaroll/mobile:test: Analytics events match docs/product/events.md (77 client events)
+  @paisaroll/ui:test:     Tests: 62 passed, 62 total
+$ pnpm format:check  →  All matched files use Prettier code style!
+$ pnpm install       →  exit 0
+```
+
 ### Device check: pending
 
-`expo-web-browser` is a new native module, and steps 13–14 add more (SQLCipher, Sentry), so one native build after step 14 covers all of them: every changed screen on the Android emulator and the iOS simulator, light and dark, portrait and landscape, and `allowBackup="false"` in the merged manifest.
+`expo-web-browser` is a new native module, and steps 13–14 add more (SQLCipher, expo-network, Sentry, PostHog), so one native build covers all of them: every changed screen on the Android emulator and the iOS simulator, light and dark, portrait and landscape; `allowBackup="false"` in the merged manifest; the encrypted database opening; and one bundle of `expo-modules-core` (see Requests 12).
 
 ## Next
 
-1. M2 step 13: encrypted offline outbox (expo-sqlite with SQLCipher, Drizzle) and MMKV preferences (`offline-sync.md`).
-2. M2 step 14: config client (built), Sentry from launch with scrubbing, PostHog after the analytics consent, typed `track()`, push-token stub.
-3. Tell the orchestrator when 13–14 are ready to merge (WS7's M2 waits on them), then the device check above, then step 15 (Storybook, G1).
-4. When WS7 asks: promote AmountInput, StepProgress, Disclaimer, BottomSheet, ConfirmSheet and the provisional chip into `packages/ui`; review WS7's `app-shell.test.tsx` edit once it is on `main`.
+1. Device check for the review follow-ups and steps 13–14 (above).
+2. M2 step 15: Storybook on the device, with the components and static hero-screen compositions (gate G1).
+3. When WS7 asks: promote AmountInput, StepProgress, Disclaimer, BottomSheet, ConfirmSheet and the provisional chip into `packages/ui`; review WS7's `app-shell.test.tsx` edit once it is on `main`.
 
 ## Blocked
 
@@ -161,11 +197,17 @@ The act() warning seen earlier came from two un-awaited `fireEvent` calls (async
 6. **Button press:** a 0.97 scale while pressed with no transition, so it doesn't animate over 100ms as components.md §1 describes. **Proposed:** add the timed transition with the Storybook work in M2.
 7. **Company and grievance officer** in the notice are placeholders until legal supplies them.
 8. **Notice text vs version:** the notice text ships in the app, but its version comes from `GET /config`. A version bump without an app release would record a version whose text the user never saw. **Proposed:** serve the notice text with its version, or bump the version only with a release.
+9. **Resync window (offline-sync §13):** after a 410, the app re-pushes a lost entry only if its date is on or after the earliest entry the full pull returned. If the server ever returns a window rather than everything, older entries might be lost; if it returned nothing, nothing is re-pushed (an entry is never wrongly marked `id_conflict`). **Proposed:** the pull response states the window it covers (Requests 10). `id_conflict` regeneration (Proposed in the spec) is not built.
+10. **Haptics switch through sign-out:** kept, because it belongs to the phone (motion-haptics §7.4, **Proposed**).
+11. **Analytics on an offline sign-out:** events still queued are dropped with the identity. **Proposed:** accept (analytics only).
+12. **Render errors:** errors caught by Expo Router's error boundary may not reach Sentry. **Proposed:** report them from the root error boundary with the device-check build.
 
 ## Release gates
 
 - **Sentry legal basis (owner, 2026-12-10):** Sentry runs from launch, scrubbed (no user ID before sign-in, internal ID only after; IP not stored; no name, number, amount or token). Legal confirms the basis before release.
 - **Consent notice:** legal signs off the §4.1 notice text, the company name and the grievance officer.
+- **Vendor project settings (observability.md §5–6, Proposed):** Sentry server-side scrubbing and "don't store IP addresses" on (native crashes don't pass through the app's `beforeSend`); PostHog "discard client IP" on. Owner or WS2 sets them before release.
+- **Source maps:** the Sentry Expo plugin and Metro config for uploads come with the CI work (infra/cicd.md §6); without them, release stack traces are minified.
 
 ## Owner decisions for M2 (2026-12-10)
 
@@ -196,3 +238,6 @@ The act() warning seen earlier came from two un-awaited `fireEvent` calls (async
 7. **SMS template:** the server's Android SMS must end with the app hash (`getAppHash()` in `modules/sms-retriever`; differs for debug, release and Play-signed builds). The iOS line is `@paisaroll.com #<code>`.
 8. **screens.md route names and the invite field:** screens.md names the routes `/(auth)/consent` and `/(auth)/name` (built: `consents`, `profile`), and puts the invite code on P-Name (also PRD §5.10 #6), while PRD §5.4 and the owner put it on P-Consent. The app follows the owner; the docs need aligning.
 9. **Follow-ups not built yet:** back on P-Consent should return to P-Welcome (WS7's route); the re-consent screen for a MAJOR notice bump; the force-update screen; certificate pinning; dark `error.strong` resolves to `error`, so the destructive pressed fill matches its rest fill in dark.
+10. **Pull window (contract):** `GET /entries` with no cursor states the date window it covers, so a resync can tell a lost entry from one outside the window (open question 9).
+11. **pnpm skills approval:** `pnpm install` lists `expo-sqlite` as "awaiting approval" for its agent-skills folder (not a build script). WS3 left it unapproved; root config decides.
+12. **`expo-modules-core` twice:** the install has two peer variants of the same version. Jest pins one (`jest.config.js`); Metro may bundle both. Root lockfile fix, or confirm it is harmless in the device build.
