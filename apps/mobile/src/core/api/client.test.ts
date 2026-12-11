@@ -1,12 +1,12 @@
 import { createApiClient } from './client';
-import { ApiError, unwrap } from './errors';
+import { ApiError, TransportError, unwrap } from './errors';
 import type { StoredSession } from './auth-fetch';
 
 const BASE = 'https://api.test';
 
 function client(handler: (req: Request) => Response, session: StoredSession | null) {
   const fetch = jest.fn(async (req: Request) => handler(req));
-  const api = createApiClient({
+  const { api } = createApiClient({
     baseUrl: BASE,
     store: { load: async () => session, save: async () => undefined, clear: async () => undefined },
     getDeviceId: () => 'device-1',
@@ -72,11 +72,41 @@ describe('createApiClient', () => {
   });
 
   it('reports a missing connection as code "network"', async () => {
+    // platformFetch turns a failure to reach the server into TransportError('network').
     const { api } = client(() => {
-      throw new TypeError('Network request failed');
+      throw new TransportError('network');
     }, null);
     await expect(unwrap(api.GET('/config'))).rejects.toEqual(
       expect.objectContaining({ code: 'network', status: 0 }),
     );
+  });
+});
+
+describe('unwrap', () => {
+  it('maps a timeout to code "timeout", not "network"', async () => {
+    const { api } = client(() => {
+      throw new TransportError('timeout');
+    }, null);
+    await expect(unwrap(api.GET('/config'))).rejects.toEqual(
+      expect.objectContaining({ code: 'timeout', status: 0 }),
+    );
+  });
+
+  it('keeps a bug as code "unknown" with its cause, instead of calling it offline', async () => {
+    const bug = new SyntaxError('Unexpected token < in JSON');
+    const { api } = client(() => {
+      throw bug;
+    }, null);
+    const call = unwrap(api.GET('/config'));
+    await expect(call).rejects.toEqual(expect.objectContaining({ code: 'unknown', status: 0 }));
+    await expect(call).rejects.toHaveProperty('cause', bug);
+  });
+
+  it('passes an ApiError thrown below it through unchanged', async () => {
+    const thrown = new ApiError(503, 'config_unavailable', 'Try again soon.');
+    const { api } = client(() => {
+      throw thrown;
+    }, null);
+    await expect(unwrap(api.GET('/config'))).rejects.toBe(thrown);
   });
 });

@@ -1,11 +1,14 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
+import { openBrowserAsync } from 'expo-web-browser';
+import { BackHandler } from 'react-native';
 
 import { platformFetch } from '@/core/api/platform-fetch';
 
 import { clearPendingReferral, savePendingReferral } from './referral';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
 
 const APP = './src/app';
 const REQUEST_ID = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
@@ -42,7 +45,8 @@ function fakeApi(opts: { isNewUser: boolean; wrongCode?: boolean; resendAfterSec
           });
         }
         if (opts.isNewUser && (body?.consents as unknown[]).length === 0) {
-          return reply(422, { error: { code: 'consents_required', message: 'Consents needed.' } });
+          // 400 as built (contract verifyOtp; consents.md §12 C3).
+          return reply(400, { error: { code: 'consents_required', message: 'Consents needed.' } });
         }
         return reply(200, {
           tokens: {
@@ -64,11 +68,36 @@ function fakeApi(opts: { isNewUser: boolean; wrongCode?: boolean; resendAfterSec
         });
       case '/me':
         return reply(200, {});
+      case '/config':
+        return reply(200, {
+          configVersion: 1,
+          flags: { plusEnabled: false, partnerProductsEnabled: false },
+          minSupportedAppVersion: { android: '0.0.0', ios: '0.0.0' },
+          values: {
+            'consent.terms_privacy.version': '1.0',
+            'consent.account_updates.version': '1.0',
+            'consent.marketing.version': '1.0',
+          },
+        });
       default:
         return reply(404, { error: { code: 'not_found', message: 'Not found.' } });
     }
   });
   return calls;
+}
+
+const AGE = "I'm 18 or older.";
+const TERMS =
+  'I agree to the Terms of Use, and I consent to PaisaRoll using my details as described above.';
+const UPDATES =
+  'Send me account messages, like login codes and security alerts, by SMS and WhatsApp.';
+const MARKETING =
+  'Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time.';
+
+async function tickRequired(user: ReturnType<typeof userEvent.setup>) {
+  for (const name of [AGE, TERMS, UPDATES]) {
+    await user.press(screen.getByRole('checkbox', { name }));
+  }
 }
 
 async function enterPhoneAndCode(user: ReturnType<typeof userEvent.setup>) {
@@ -85,33 +114,34 @@ describe('sign-in', () => {
     clearPendingReferral();
   });
 
-  it('new user: code, then consents with the referral pre-filled, then name', async () => {
-    savePendingReferral('asha12');
+  it('new user: code, then the notice and ticks with the invite pre-filled, then name', async () => {
+    savePendingReferral('asha2345');
     const calls = fakeApi({ isNewUser: true });
     const user = userEvent.setup();
     await renderRouter(APP, { initialUrl: '/phone' });
 
     await enterPhoneAndCode(user);
-    expect(await screen.findByRole('header', { name: 'Before we start' })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('header', { name: 'Before we save your plan' }),
+    ).toBeOnTheScreen();
     expect(calls.find((c) => c.path === '/auth/otp/send')?.body).toMatchObject({
       phone: '+919876543210',
       purpose: 'login',
       channel: 'sms',
     });
 
-    // Required boxes start unticked and gate the button.
-    const agree = screen.getByRole('button', { name: 'Agree and continue' });
-    expect(agree).toBeDisabled();
+    // Nothing is pre-ticked; Continue waits for all three required ticks, and says so.
+    const next = screen.getByRole('button', { name: 'Continue' });
+    expect(next).toBeDisabled();
     for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked();
-    expect(screen.getByTestId('referral-input')).toHaveDisplayValue('ASHA12');
+    expect(screen.getByText('Tick all three to continue.')).toBeOnTheScreen();
+    // The invite code from the link is applied and shown.
+    expect(screen.getByTestId('invite-input')).toHaveDisplayValue('ASHA2345');
+    expect(screen.getByText('Invite code applied: ASHA2345')).toBeOnTheScreen();
 
-    await user.press(
-      screen.getByRole('checkbox', { name: 'I agree to the Terms and Privacy Policy' }),
-    );
-    await user.press(
-      screen.getByRole('checkbox', { name: 'Send me account updates on SMS and WhatsApp' }),
-    );
-    await user.press(screen.getByRole('button', { name: 'Agree and continue' }));
+    await tickRequired(user);
+    expect(screen.queryByText('Tick all three to continue.')).not.toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
 
     expect(
       await screen.findByRole('header', { name: 'What should we call you?' }),
@@ -121,10 +151,12 @@ describe('sign-in', () => {
     expect(verifies[1]!.body).toMatchObject({
       code: '482913',
       otpRequestId: REQUEST_ID,
-      referralCode: 'ASHA12',
+      referralCode: 'ASHA2345',
+      ageConfirmed: true,
+      // Versions from GET /config (consents.md §5), in the language shown.
       consents: [
-        { type: 'terms_privacy', documentVersion: '2026-12-01' },
-        { type: 'account_updates', documentVersion: '2026-12-01' },
+        { type: 'terms_privacy', documentVersion: '1.0', locale: 'en' },
+        { type: 'account_updates', documentVersion: '1.0', locale: 'en' },
       ],
     });
 
@@ -136,13 +168,154 @@ describe('sign-in', () => {
     });
   });
 
+  it('Continue stays off without the "I\'m 18 or older" tick', async () => {
+    fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await screen.findByRole('header', { name: 'Before we save your plan' });
+    await user.press(screen.getByRole('checkbox', { name: TERMS }));
+    await user.press(screen.getByRole('checkbox', { name: UPDATES }));
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(screen.getByText('Tick all three to continue.')).toBeOnTheScreen();
+  });
+
+  it('shows every row of the notice, and opens the documents in the in-app browser', async () => {
+    fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await screen.findByRole('header', { name: 'Before we save your plan' });
+
+    for (const heading of [
+      'What we use, and why',
+      'What we never ask for',
+      'Where your data goes',
+      'How long',
+      'Your choices',
+      'Questions or complaints',
+    ]) {
+      expect(screen.getByRole('header', { name: heading })).toBeOnTheScreen();
+    }
+    for (const what of [
+      'Your mobile number',
+      'Your name',
+      'Your email, only if you add it',
+      'Your age and city',
+      'Spends, income, balance, goals and bills you add',
+      'Coins, streaks, badges and referral codes',
+    ]) {
+      expect(screen.getByText(what)).toBeOnTheScreen();
+    }
+
+    await user.press(screen.getByRole('link', { name: 'Read the Terms of Use' }));
+    await user.press(screen.getByRole('link', { name: 'Read the Privacy Policy' }));
+    expect(openBrowserAsync).toHaveBeenNthCalledWith(1, 'https://paisaroll.com/terms');
+    expect(openBrowserAsync).toHaveBeenNthCalledWith(2, 'https://paisaroll.com/privacy');
+  });
+
+  it('the invite code never blocks sign-up; marketing is sent only when ticked', async () => {
+    const calls = fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await screen.findByRole('header', { name: 'Before we save your plan' });
+
+    // Collapsed when no link or referrer carried a code.
+    expect(screen.queryByTestId('invite-input')).not.toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Have an invite code?' }));
+    await user.type(screen.getByTestId('invite-input'), 'no!');
+    await fireEvent(screen.getByTestId('invite-input'), 'blur');
+    expect(
+      screen.getByText("That code didn't work. You can carry on without it."),
+    ).toBeOnTheScreen();
+
+    await tickRequired(user);
+    await user.press(screen.getByRole('checkbox', { name: MARKETING }));
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('header', { name: 'What should we call you?' });
+
+    const signUp = calls.filter((c) => c.path === '/auth/otp/verify')[1]!.body!;
+    expect(signUp.referralCode).toBeUndefined();
+    expect((signUp.consents as { type: string }[]).map((c) => c.type)).toEqual([
+      'terms_privacy',
+      'account_updates',
+      'marketing',
+    ]);
+  });
+
+  it('the invite field trims, upper-cases and keeps 8 characters of a pasted code', async () => {
+    const calls = fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await screen.findByRole('header', { name: 'Before we save your plan' });
+
+    await user.press(screen.getByRole('button', { name: 'Have an invite code?' }));
+    await user.paste(screen.getByTestId('invite-input'), '  xyzw6789q ');
+    expect(screen.getByTestId('invite-input')).toHaveDisplayValue('XYZW6789');
+    await fireEvent(screen.getByTestId('invite-input'), 'blur');
+    expect(screen.queryByText("That code didn't work. You can carry on without it.")).toBeNull();
+
+    await tickRequired(user);
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('header', { name: 'What should we call you?' });
+    expect(calls.filter((c) => c.path === '/auth/otp/verify')[1]!.body).toMatchObject({
+      referralCode: 'XYZW6789',
+    });
+  });
+
+  it("the name step can't go back to the used code", async () => {
+    const listen = jest.spyOn(BackHandler, 'addEventListener');
+    fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await screen.findByRole('header', { name: 'Before we save your plan' });
+    await tickRequired(user);
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('header', { name: 'What should we call you?' });
+
+    // Android hardware back: the name step's handler, registered last, consumes the press.
+    const handlers = listen.mock.calls.filter(([event]) => event === 'hardwareBackPress');
+    const latest = handlers.at(-1)![1] as () => boolean;
+    let consumed = false;
+    await act(async () => {
+      consumed = latest();
+    });
+    expect(consumed).toBe(true);
+    expect(screen).toHavePathname('/profile');
+    listen.mockRestore();
+  });
+
+  it('a pasted "+91 98765 43210" is kept whole', async () => {
+    const calls = fakeApi({ isNewUser: false });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    const field = screen.getByTestId('phone-input');
+    expect(field.props.maxLength).toBeUndefined(); // the native cap would cut a paste short
+    await user.paste(field, '+91 98765 43210');
+    expect(field).toHaveDisplayValue('9876543210');
+    await user.press(screen.getByRole('button', { name: 'Send code' }));
+    await screen.findByRole('header', { name: 'Enter the code' });
+    expect(calls.find((c) => c.path === '/auth/otp/send')!.body?.phone).toBe('+919876543210');
+
+    const code = screen.getByTestId('otp-input');
+    expect(code.props.maxLength).toBeUndefined();
+    await user.paste(code, '482 913');
+    await waitFor(() => expect(calls.some((c) => c.path === '/auth/otp/verify')).toBe(true));
+    expect(calls.find((c) => c.path === '/auth/otp/verify')!.body?.code).toBe('482913');
+  });
+
   it('returning user: straight to Home, never sees consents', async () => {
     const calls = fakeApi({ isNewUser: false });
     const user = userEvent.setup();
     await renderRouter(APP, { initialUrl: '/phone' });
     await enterPhoneAndCode(user);
     await waitFor(() => expect(screen).toHavePathname('/'));
-    expect(screen.queryByRole('header', { name: 'Before we start' })).not.toBeOnTheScreen();
+    expect(
+      screen.queryByRole('header', { name: 'Before we save your plan' }),
+    ).not.toBeOnTheScreen();
     expect(calls.filter((c) => c.path === '/auth/otp/verify')).toHaveLength(1);
   });
 
@@ -160,7 +333,8 @@ describe('sign-in', () => {
     await user.type(screen.getByTestId('phone-input'), '12345');
     await user.press(screen.getByRole('button', { name: 'Send code' }));
     expect(screen.getByText('Enter a valid 10-digit mobile number')).toBeOnTheScreen();
-    expect(calls).toHaveLength(0);
+    // No code is sent (the app's launch-time GET /config is the only call).
+    expect(calls.filter((c) => c.path.startsWith('/auth'))).toHaveLength(0);
   });
 
   it("a wrong code shows the server's kind message", async () => {

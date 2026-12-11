@@ -3,7 +3,7 @@
     "name": "PaisaRoll",
     "slug": "paisaroll",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "paisaroll",
     "userInterfaceStyle": "automatic",
@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "com.paisaroll.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#1B1640",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -93,7 +94,14 @@
             ]
           }
         }
-      ]
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

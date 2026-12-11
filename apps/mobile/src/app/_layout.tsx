@@ -6,7 +6,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { captureInstallReferrer } from '@/core/auth/referral';
+import { ConfigProvider } from '@/core/config';
 import { SessionProvider } from '@/core/session/SessionProvider';
+import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { navigationTheme } from '@/core/theme/navigationTheme';
 
 // A flow opened from a link still has the tabs underneath, so it presents as a modal and Close
@@ -15,6 +17,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 function AppNavigator() {
   const { scheme } = useTheme();
+  useLeaveWhenSignedOut();
   return (
     <NavigationThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style="auto" />
@@ -35,7 +38,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <SessionProvider>
-        <AppNavigator />
+        <ConfigProvider>
+          <AppNavigator />
+        </ConfigProvider>
       </SessionProvider>
     </ThemeProvider>
   );

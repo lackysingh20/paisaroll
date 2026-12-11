@@ -20,24 +20,26 @@ function memoryStore(
 }
 
 interface FakeServer {
-  fetch: jest.Mock<Promise<Response>, [Request]>;
+  fetch: jest.Mock<Promise<Response>, [Request, (AbortSignal | null)?]>;
   refreshCalls: () => number;
   /** Access tokens the server accepts. */
   valid: Set<string>;
 }
 
 /** A tiny server: /auth/refresh rotates tokens; other paths need a valid bearer token. */
-function fakeServer(opts: { refreshStatus?: number; refreshThrows?: boolean } = {}): FakeServer {
+function fakeServer(
+  opts: { refreshStatus?: number; refreshCode?: string; refreshThrows?: boolean } = {},
+): FakeServer {
   let n = 0;
   const valid = new Set<string>();
-  const fetch = jest.fn(async (req: Request) => {
+  const fetch = jest.fn(async (req: Request, _signal?: AbortSignal | null) => {
     const url = new URL(req.url);
     if (url.pathname === '/auth/refresh') {
       if (opts.refreshThrows) throw new TypeError('Network request failed');
       const body = (await req.json()) as { refreshToken: string; deviceId: string };
       if (opts.refreshStatus) {
         return Response.json(
-          { error: { code: 'refresh_invalid', message: 'x' } },
+          { error: { code: opts.refreshCode ?? 'refresh_invalid', message: 'x' } },
           { status: opts.refreshStatus },
         );
       }
@@ -68,7 +70,7 @@ function fakeServer(opts: { refreshStatus?: number; refreshThrows?: boolean } = 
 function setup(session: StoredSession | null, server = fakeServer(), now = 1_000_000) {
   const store = memoryStore(session);
   const onSignedOut = jest.fn();
-  const authFetch = createAuthFetch({
+  const { fetch: authFetch, ensureFresh } = createAuthFetch({
     baseUrl: BASE,
     store,
     getDeviceId: () => 'device-1',
@@ -76,7 +78,7 @@ function setup(session: StoredSession | null, server = fakeServer(), now = 1_000
     now: () => now,
     onSignedOut,
   });
-  return { authFetch, store, server, onSignedOut };
+  return { authFetch, ensureFresh, store, server, onSignedOut };
 }
 
 const fresh = (token = 'access-0', now = 1_000_000): StoredSession => ({
@@ -157,6 +159,52 @@ describe('authFetch', () => {
     expect(res.status).toBe(401);
     expect(store.current).toBeNull();
     expect(onSignedOut).toHaveBeenCalledTimes(1);
+    expect(onSignedOut).toHaveBeenCalledWith('refresh_invalid');
+  });
+
+  it('says why: another phone signed in (session_revoked)', async () => {
+    const server = fakeServer({ refreshStatus: 401, refreshCode: 'session_revoked' });
+    const { authFetch, onSignedOut } = setup(fresh(), server);
+    await authFetch(new Request(`${BASE}/me`));
+    expect(onSignedOut).toHaveBeenCalledWith('session_revoked');
+  });
+
+  it('signs out when the server says the token belongs to another device (403)', async () => {
+    const server = fakeServer({ refreshStatus: 403, refreshCode: 'device_mismatch' });
+    const { authFetch, store, onSignedOut } = setup(fresh(), server);
+    await authFetch(new Request(`${BASE}/me`));
+    expect(store.current).toBeNull();
+    expect(onSignedOut).toHaveBeenCalledWith('device_mismatch');
+  });
+
+  it('keeps the session and reports the server error when a refresh fails with 5xx', async () => {
+    const now = 1_000_000;
+    const session = { ...fresh(), accessExpiresAt: now - 1 };
+    const server = fakeServer({ refreshStatus: 503, refreshCode: 'service_unavailable' });
+    const { authFetch, store, onSignedOut } = setup(session, server);
+    await expect(authFetch(new Request(`${BASE}/me`))).rejects.toEqual(
+      expect.objectContaining({ name: 'ApiError', status: 503, code: 'service_unavailable' }),
+    );
+    expect(store.current).toEqual(session);
+    expect(onSignedOut).not.toHaveBeenCalled();
+  });
+
+  it("passes the caller's abort signal to the request and to its retry", async () => {
+    const { authFetch, server } = setup(fresh()); // access-0 is revoked: 401, refresh, retry
+    const controller = new AbortController();
+    await authFetch(new Request(`${BASE}/me`, { signal: controller.signal }));
+    const calls = server.fetch.mock.calls.filter(([r]) => r.url.endsWith('/me'));
+    expect(calls).toHaveLength(2);
+    for (const [, signal] of calls) expect(signal?.aborted).toBe(false);
+    controller.abort();
+    for (const [, signal] of calls) expect(signal?.aborted).toBe(true);
+  });
+
+  it("never lets one caller's abort cancel the shared refresh", async () => {
+    const { authFetch, server } = setup(fresh());
+    await authFetch(new Request(`${BASE}/me`, { signal: new AbortController().signal }));
+    const refresh = server.fetch.mock.calls.find(([r]) => r.url.endsWith('/auth/refresh'));
+    expect(refresh?.[1]).toBeUndefined();
   });
 
   it('keeps the session when the refresh fails for lack of network', async () => {
@@ -166,6 +214,20 @@ describe('authFetch', () => {
     await expect(authFetch(new Request(`${BASE}/me`))).rejects.toThrow('Network request failed');
     expect(store.current).toEqual(session);
     expect(onSignedOut).not.toHaveBeenCalled();
+  });
+
+  it('ensureFresh() rotates an expiring session and returns the new tokens', async () => {
+    const now = 1_000_000;
+    const { ensureFresh, store } = setup({ ...fresh(), accessExpiresAt: now + 10_000 });
+    const session = await ensureFresh();
+    expect(session?.refreshToken).toBe('refresh-1-from-refresh-0-device-1');
+    expect(store.current).toEqual(session);
+  });
+
+  it('ensureFresh() leaves a fresh session alone', async () => {
+    const { ensureFresh, server } = setup(fresh());
+    expect(await ensureFresh()).toEqual(fresh());
+    expect(server.refreshCalls()).toBe(0);
   });
 
   it('sends protected requests without a token when signed out, so the server answers 401', async () => {

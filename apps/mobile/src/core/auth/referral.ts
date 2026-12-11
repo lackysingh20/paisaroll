@@ -2,8 +2,9 @@ import * as Application from 'expo-application';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import { Platform } from 'react-native';
 
-/** PROPOSED code format until the referral spec lands: 4–16 letters and digits, case-insensitive. */
-const CODE = /^[A-Za-z0-9]{4,16}$/;
+/** ADR 0200 #3: 8 characters from 23456789ABCDEFGHJKLMNPQRSTUVWXYZ (no 0, O, 1 or I), any case. */
+const CODE_LENGTH = 8;
+const CODE = /^[2-9A-HJ-NP-Z]{8}$/;
 const PENDING = 'pending';
 const INSTALL_CHECKED = 'installReferrerChecked';
 
@@ -11,11 +12,16 @@ let storage: MMKV | undefined;
 const store = () => (storage ??= createMMKV({ id: 'paisaroll.referral' }));
 
 export function normalizeReferralCode(raw: string): string | null {
-  const code = raw.trim();
-  return CODE.test(code) ? code.toUpperCase() : null;
+  const code = raw.trim().toUpperCase();
+  return CODE.test(code) ? code : null;
 }
 
-/** Play Install Referrer string, e.g. "code=ASHA12&utm_source=invite" (PROPOSED format). */
+/** The invite field: trimmed, upper case, at most 8. Paste-safe, unlike a native maxLength. */
+export function cleanReferralInput(raw: string): string {
+  return raw.trim().toUpperCase().slice(0, CODE_LENGTH);
+}
+
+/** Play Install Referrer string, e.g. "code=ASHA2345&utm_source=invite" (PROPOSED format). */
 export function referralFromInstallReferrer(referrer: string): string | null {
   for (const pair of referrer.split('&')) {
     const [key, value = ''] = pair.split('=');

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
-import { toIndianMobile } from '@/core/auth/phone';
+import { cleanPhoneInput, toIndianMobile } from '@/core/auth/phone';
 import { AUTH } from '@/core/auth/strings';
 
 export default function PhoneScreen() {
@@ -63,7 +63,7 @@ export default function PhoneScreen() {
         error={error}
         value={value}
         onChangeText={(next) => {
-          setValue(next);
+          setValue(cleanPhoneInput(next));
           if (error) setError(undefined);
         }}
         onBlur={() => value && validate()}
@@ -71,7 +71,6 @@ export default function PhoneScreen() {
         keyboardType="number-pad"
         textContentType="telephoneNumber"
         autoComplete="tel"
-        maxLength={14}
         testID="phone-input"
       />
       <Button label={t('phone.submit')} onPress={submit} disabled={busy} />

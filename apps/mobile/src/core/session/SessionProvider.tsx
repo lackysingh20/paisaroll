@@ -15,12 +15,14 @@ import {
   createApiClient,
   createSecureTokenStore,
   getDeviceId,
+  loadDeviceId,
   platformFetch,
   sessionFromTokens,
   type ApiClient,
   type components,
   type TokenStore,
 } from '@/core/api';
+import { forgetPreviousInstall } from '@/core/install';
 
 type TokenPair = components['schemas']['TokenPair'];
 type DeviceInfo = components['schemas']['DeviceInfo'];
@@ -29,6 +31,11 @@ export type SessionStatus = 'loading' | 'signedIn' | 'signedOut';
 
 export interface Session {
   status: SessionStatus;
+  /**
+   * Why the last session ended: `user` (signed out here) or the server's code when it ended the
+   * session, e.g. `session_revoked` after a sign-in on another phone (auth-sessions.md §10).
+   */
+  signedOutReason: string | null;
   api: ApiClient;
   /** Stores the tokens from POST /auth/otp/verify. */
   signIn: (tokens: TokenPair) => Promise<void>;
@@ -53,21 +60,30 @@ export function SessionProvider({
 }: SessionProviderProps) {
   const [store] = useState(() => injected ?? createSecureTokenStore());
   const [status, setStatus] = useState<SessionStatus>('loading');
+  const [signedOutReason, setSignedOutReason] = useState<string | null>(null);
 
-  const [api] = useState(() =>
+  const [{ api, ensureFresh }] = useState(() =>
     createApiClient({
       baseUrl,
       store,
       getDeviceId,
       fetch: platformFetch,
       now: () => Date.now(),
-      onSignedOut: () => setStatus('signedOut'),
+      onSignedOut: (reason) => {
+        setSignedOutReason(reason);
+        setStatus('signedOut');
+      },
     }),
   );
 
   useEffect(() => {
     let active = true;
-    store.load().then(
+    const launch = async () => {
+      await forgetPreviousInstall();
+      await loadDeviceId();
+      return store.load();
+    };
+    launch().then(
       (session) => {
         if (active) setStatus(session ? 'signedIn' : 'signedOut');
       },
@@ -84,21 +100,26 @@ export function SessionProvider({
   const signIn = useCallback(
     async (tokens: TokenPair) => {
       await store.save(sessionFromTokens(tokens, Date.now()));
+      setSignedOutReason(null);
       setStatus('signedIn');
     },
     [store],
   );
 
   const signOut = useCallback(async () => {
-    const current = await store.load();
     try {
-      await api.POST('/auth/logout', { body: { refreshToken: current?.refreshToken } });
+      // Refresh first if needed, then read the token: a refresh rotates it (auth-sessions §6).
+      const current = await ensureFresh();
+      if (current) {
+        await api.POST('/auth/logout', { body: { refreshToken: current.refreshToken } });
+      }
     } catch {
-      // Offline: the token still gets forgotten here and expires on the server.
+      // Offline or a server error: the tokens are still forgotten here and expire on the server.
     }
     await store.clear();
+    setSignedOutReason('user');
     setStatus('signedOut');
-  }, [api, store]);
+  }, [api, ensureFresh, store]);
 
   const device = useCallback(
     (): DeviceInfo => ({
@@ -111,8 +132,8 @@ export function SessionProvider({
   );
 
   const value = useMemo(
-    () => ({ status, api, signIn, signOut, device }),
-    [status, api, signIn, signOut, device],
+    () => ({ status, signedOutReason, api, signIn, signOut, device }),
+    [status, signedOutReason, api, signIn, signOut, device],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

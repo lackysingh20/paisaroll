@@ -42,5 +42,7 @@ jest.mock('expo-application', () => ({
   getInstallReferrerAsync: jest.fn(async () => ''),
 }));
 
-// jest-expo stubs native modules to return undefined; ids must be real UUIDs (contract `Uuid`).
-jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => globalThis.crypto.randomUUID()) }));
+// jest-expo stubs native modules to return undefined; ids need real random bytes (contract `Uuid`).
+jest.mock('expo-crypto', () => ({
+  getRandomBytes: jest.fn((n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n))),
+}));

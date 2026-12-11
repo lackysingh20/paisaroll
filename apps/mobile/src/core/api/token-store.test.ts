@@ -36,4 +36,22 @@ describe('secure token store', () => {
     expect(await store.load()).toBeNull();
     expect(await createSecureTokenStore().load()).toBeNull();
   });
+
+  it('keeps the old session in memory when the Keychain write fails', async () => {
+    const store = createSecureTokenStore();
+    await store.save(session);
+    (SecureStore.setItemAsync as jest.Mock).mockRejectedValueOnce(new Error('Keychain locked'));
+    const next = { ...session, accessToken: 'b', refreshToken: 'r2' };
+    await expect(store.save(next)).rejects.toThrow('Keychain locked');
+    // Memory and storage still agree, so the next launch sees the same tokens.
+    expect(await store.load()).toEqual(session);
+  });
+
+  it('keeps the session in memory when the Keychain delete fails', async () => {
+    const store = createSecureTokenStore();
+    await store.save(session);
+    (SecureStore.deleteItemAsync as jest.Mock).mockRejectedValueOnce(new Error('Keychain locked'));
+    await expect(store.clear()).rejects.toThrow('Keychain locked');
+    expect(await store.load()).toEqual(session);
+  });
 });
