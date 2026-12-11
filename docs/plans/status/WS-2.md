@@ -1,13 +1,16 @@
 # WS-2 status: Backend platform
 
-_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-10_
+_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-11_
 
 ## Milestone
 
 **M1 Core and sign-in: merged into `main` (2026-12-07).** Detail below.
 **Review follow-ups (STATUS.md, WS2 row): DONE_WITH_CONCERNS (2026-12-10).** All built and tested. The concerns are the WS4 requests below: DB TLS settings and pinned phone keys. Staging won't start with `DB_SSL=require` until they land.
-**Pass 2 platform routes: in progress.**
-**M2 Privacy, config and billing: not started.**
+**Pass 2 platform routes: DONE (2026-12-11).** Moments, funnel counters, the web deletion page, the new consent types, `ageConfirmed`, `deletionScheduledFor`.
+**M2 Privacy, config and billing: DONE_WITH_CONCERNS (2026-12-11), except the data export.**
+- Built: deletion with the 30-day wait, the restricted session (owner's Q1), WS6's under-18 hook (the release blocker), the erasure job, `GET /config`, entitlements, the inert RevenueCat webhook, the partner types, worker OIDC, and WS10's R-2.
+- Not built: the export (`POST /privacy/export`, `GET /privacy/export/{id}`). It needs the `exports` bucket (request W3) and is next.
+- Concern: Docker Desktop stopped answering on 2026-12-11 and wouldn't restart. The integration suite ran against a local Postgres 17 with the real migrations, not Testcontainers. Re-run once Docker is back.
 
 ## Review follow-ups (2026-12-10)
 
@@ -52,6 +55,56 @@ wrong CA -> refused: unable to verify the first certificate
 ```
 
 Orchestrator commit `7112e2b` (the `PUBLIC` list in `authz.test.ts`): reviewed, no objection. It matches the contract and `api.md` §5.
+
+## Pass 2 routes and M2 (2026-12-11)
+
+Commits `09dd015` (OTP issuing split out), `bbdddcd` (deletion), `6acddc7` (config and billing), `850398c` (admin-api and worker). `main` merged at `cb65a32` (contract `f2abf14` with `deletion_scheduled`).
+
+| Item | What was built |
+|---|---|
+| App deletion | `POST /privacy/delete`: needs a fresh `delete` code from the same install. Day 0 (retention §7.2): request row due **00:00 IST on day 30** (C3, PROPOSED), `users.status = deletion_scheduled`, every session revoked, devices inactive with push tokens cleared, an audit row (`privacy.deletion_requested`: surface, reason, request ids, no personal data). Idempotent while one is waiting |
+| Keep my account | `POST /privacy/delete/cancel`: back to `active`, the request is `cancelled`, audited. `404` when nothing is waiting |
+| Restricted session (Q1, owner) | While `deletion_scheduled`, the session may only call `GET /me`, `POST /privacy/delete/cancel` and `POST /auth/logout`. Everything else is `403 deletion_scheduled`, including `POST /auth/otp/send` sent with that token. A refreshed token stays restricted. The allow-list lives in `core/auth.ts` |
+| Web deletion page | `POST /web/privacy/delete/otp`: the same answer for any number, the same limits and lockouts as sign-in, and a code goes out only when the number has an account. `POST /web/privacy/delete`: only a code sent by the web page works (`install_id` null), never one sent to the app. A matching guess for a number with no account is `410`. Recorded with surface `web`. CORS answers only `https://paisaroll.com`, and only on `/web/*` |
+| WS6 under-18 hook (release blocker) | `requestDeletion(deps, userId, 'under_18')` in `modules/privacy`, with the same signature as WS6's placeholder. It runs in its own transaction, with surface `system` and reason `under_18` |
+| Erasure job | `privacy-requests` (registry wired; `jobs.ts privacy-requests`): one transaction per due account, user row locked (`SKIP LOCKED`), status checked again. Order:<br>1. fraud markers for the old `phone_hmac` and every install, 12 months (PROPOSED);<br>2. every user-owned row deleted (27 tables);<br>3. `referrals.coin_entry_id` nulled where it pointed at the erased coins;<br>4. `users` pseudonymised: name and email null, random phone ciphertext and HMAC, new referral code, `referred_by` null, `deleted`.<br>Consents, referrals, the audit log and privacy requests are kept. A failed account is logged and retried next run; the run exits non-zero. A guard test compares the erase and keep lists with every foreign key to `users`, and every `*user_id` column, in the migrated database |
+| `GET /config` | Highest `app_config` version, `Cache-Control: public, max-age=300` (PROPOSED, `CONFIG_POLICY`), a missing flag reads as off, `503 config_unavailable` when nothing is published |
+| `GET /entitlements` | The caller's own row (or none / inactive) plus `plusEnabled` from config. No config means Plus is off |
+| RevenueCat webhook (Q4) | Shared secret compared in constant time. Every call is `401` until `REVENUECAT_WEBHOOK_SECRET` exists. Each event id is recorded once in `webhook_events` and left unprocessed (`processed_at` null) so it can be replayed later; no entitlement changes. `SubscriberSource` is the re-fetch interface; the live adapter comes with Plus |
+| Partner types | `modules/partners`: `CreditBureauAdapter`, `LenderAdapter`, `CardOffersAdapter`. Types only; the credit report stays opaque until Phase 2 defines it |
+| Worker OIDC | Every worker route but `/health` needs a Google-signed RS256 ID token. Checks: `aud` = `TASKS_WORKER_URL`, `email` = `TASKS_INVOKER_SA`, `email_verified`, `iss`, `exp`/`iat` with 30 s skew. `node:crypto` against Google's JWKS, refetched for an unknown key at most once a minute, failing closed. `readWorkerConfig` |
+| R-2 (WS10) | `readAdminConfig` (phone keys, `IAP_AUDIENCE`, Sentry; no JWT or OTP key), `buildAdminDeps`, `createAdminApp(deps, adminRoutes?)` with request context and error handler, the admin entry file, and `clearOtpLockout(tx, phoneHmac, now)` (clears the lock and the 15-minute wrong-code count, under the per-number lock) |
+
+**Tests changed, not only added** (for the reviewer):
+- `test/app.test.ts`:
+  - `createAdminApp` and `createWorkerApp` now take their dependencies.
+  - Their 404 bodies now carry `requestId`, as the api's do, since both have the request context.
+  - The `/healthz` request sends a token, because the worker checks one before routing. The assertion (404 `not_found`) is unchanged.
+- `test/support/harness.ts`: `useHarness({ env })` passes extra env to the config (for the webhook secret).
+
+Mutation checks, each turning its test red:
+- dropping the wrong-count reset from `clearOtpLockout`;
+- dropping the `deletion_scheduled` check from the auth guard;
+- dropping one table from the erase list (the guard test).
+
+Evidence, run after the last change:
+
+```
+$ pnpm exec prettier --check apps/api                      # clean
+$ pnpm turbo run lint typecheck build --filter=@paisaroll/api --force
+ Tasks:    3 successful, 3 total
+$ pnpm exec vitest run --project unit                      # apps/api
+ Test Files  9 passed (9)
+      Tests  81 passed (81)
+$ pnpm exec vitest run --config <scratch>/vitest.local-pg.mjs
+  # the integration project against a local Postgres 17.11 with the real migrations applied,
+  # because Docker Desktop was down (Testcontainers needs it)
+ Test Files  10 passed (10)
+      Tests  245 passed (245)
+$ node dist/admin.js; node dist/worker.js                  # with their env
+admin /health -> {"status":"ok"}; admin /nope -> 404 with requestId
+worker /health -> {"status":"ok"}; worker POST /tasks/x without a token -> 401
+```
 
 ## M1 detail (merged)
 
@@ -101,40 +154,46 @@ Additions are under Requests (WS4).
 
 ## Next
 
-1. Pass 2 platform routes: `/me/moments` and `/metrics/funnel` (WS7 is waiting), then the web deletion routes and the new consent types on `PUT /consents/{type}`.
-2. M2: privacy export and deletion with the `privacy-requests` job (pseudonymise `users`), `GET /config`, entitlements and the inert RevenueCat webhook, the partner types and worker OIDC. Wire WS6's `requestDeletion` hook to the deletion start.
+1. **Data export** (Q2 ruling): `POST /privacy/export` (fresh `export` code), `GET /privacy/export/{id}`, the export built in the `privacy-requests` job as one JSON file (contents from retention §8), written through the GCS JSON API, and a short-lived V4 signed URL made with IAM `signBlob`. No new dependency. Needs W3.
+2. **N05 with WS6** (Q3 ruling): a plain SMS send function in `core` on the MSG91 adapter, for WS6's notifications module. My deletion start calls WS6's N05 function after commit. The function names are agreed through the Requests below.
+3. Re-run the integration suite with Testcontainers once Docker Desktop is back.
 
 ## Blocked
 
-- Nothing for the follow-ups or the pass 2 routes.
-- M2 export storage waits on question Q2 below.
+- **Docker Desktop** stopped answering on 2026-12-11, and `docker desktop restart` failed ("processes still running"). The owner needs to quit and reopen it. Until then, integration evidence comes from a local Postgres 17 (above).
+- Export waits on W3 (the bucket).
 
 ## Open questions (for the orchestrator to move to `open-questions.md`)
 
-M1 questions 1–3 stand (PROPOSED limits, the reading of SH-BRD §4.2, and the grace window, now built as PROPOSED 60 s). Question 4, DB CA verification, is answered: `verify-full`, ADR 0201.
+M1 questions 1–3 stand. Q1–Q4 of 2026-12-10 are answered:
+- **Q1 (owner):** (a) restricted session, `403 deletion_scheduled`. Built.
+- **Q2:** (a) JSON in an `exports` bucket, signed URL via `signBlob`. Next.
+- **Q3:** (a) WS6 sends N05 with my SMS adapter. Next, with WS6.
+- **Q4:** (a) inert, with the interface. Built.
 
-New:
-
-- **Q1. Restricted session while deletion is scheduled** (retention §7.5, "Proposed (WS2)"). Should a session signed in during the 30-day wait be limited to `GET /me`, `/privacy/delete/cancel` and `/auth/logout`?
-  - (a) **Recommended:** yes, `403` with a new code `deletion_scheduled`. This is a contract change: the code goes in `ErrorCode`, and `403` goes on the secured routes.
-  - (b) No limit.
-
-  Built as (b) until decided.
-- **Q2. Export storage and format.** There's no exports bucket in Terraform, and a ZIP needs a library or a hand-written writer.
-  - (a) **Recommended:** WS4 adds a private `exports` bucket with a 7-day lifecycle. The job writes one `paisaroll-data.json` through the GCS JSON API. `downloadUrl` is a 15-minute V4 signed URL signed by IAM `signBlob`. No new dependency.
-  - (b) As (a) plus a ZIP with `entries.csv`, using a hand-written store-only ZIP.
-  - (c) `@google-cloud/storage` and a ZIP library, each with an ADR.
-- **Q3. N05**, the day-0 SMS "Your data will be erased by {date}".
-  - (a) **Recommended:** WS6's notifications module sends it.
-  - (b) WS2 sends it through MSG91.
-- **Q4. RevenueCat re-fetch** needs an API key that isn't in the env contract.
-  - (a) **Recommended:** while Plus is off, record the event and stop. Add the client interface and a test adapter now, and the live adapter once the account exists (D14). WS4 adds `REVENUECAT_API_KEY` then.
-  - (b) Build the live adapter now.
-- **PROPOSED values added:** attestation budget 3 s (`ATTESTATION_POLICY`); refresh grace window 60 s (`SESSION_POLICY`).
+**PROPOSED values added:**
+- `CONFIG_POLICY.cacheSeconds` 300;
+- `PRIVACY_POLICY.fraudMarkerDays` 365;
+- erasure due at 00:00 IST on day 30;
+- erasure batch of 100 accounts per run.
 
 ## Requests
 
 M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7 (`OTP_HMAC_KEY`) is done; 8–10 stand. Root-config request 11 was accepted at the merge.
+
+**Contract and docs (orchestrator, `contract-change`):**
+- **C1. `403` on the secured routes.** The restricted session refuses every secured route with `403 deletion_scheduled`, but most secured routes declare no `403`. The same goes for `POST /auth/otp/send` when a waiting account's token is sent. Proposal: add `403` through the shared bearer-route helper. Until then the tests check the error body directly, not with `expectContract`.
+- **C2.** `PUT /consents/{type}` can return `503 config_unavailable` but doesn't declare `503`.
+- **C3.** `POST /privacy/delete` declares `409`, which nothing returns now: a waiting account gets `403 deletion_scheduled` first. Keep or drop?
+- **C4. Conflict, retention §3.2 vs the schema.** §3.2 says a deleted user's side of a referral becomes a null reference, but `referrals.referrer_id` and `friend_id` are `NOT NULL`. Built:
+  - the referral row stays and points at the pseudonymised `users` row, which holds no personal data;
+  - only `coin_entry_id` is nulled, when it pointed at the erased user's coins.
+
+  Either §3.2 changes to say this, or the columns become nullable (schema change).
+- **C5. retention §7.5 C3.** `scheduledFor` is 00:00 IST on day 30 as proposed, which is less than 30 × 24 h after the request. `DeletionRequest.scheduledFor`'s description ("30 days after the request") could say "00:00 IST on day 30".
+- **D1.** `docs/engineering/security.md` §5 (Database row) and `docs/infra/environments.md` (the `DB_SSL` row) still say `require`. Change them to `verify-full` with `DB_CA_CERT` and `DB_SSL_SERVERNAME` (ADR 0201).
+- **D2.** `docs/engineering/adr/README.md`'s index doesn't list ADRs 0200 or 0201.
+- **D3.** `api.md` and retention §7 don't mention yet that the web deletion routes answer CORS only for `https://paisaroll.com`, or that worker routes need the OIDC token. One line each.
 
 **WS4 (env contract and Terraform):**
 - **W1. DB TLS (ADR 0201).**
@@ -143,16 +202,35 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
   - Until then the api refuses `DB_SSL=require` at start.
   - `infra/docker/compose.yml` already uses `disable`.
 - **W2. Pin `phone-hmac-key` and `phone-encryption-key`** to explicit secret versions in `modules/cloud-run-service` and `modules/cloud-run-job` (today `version = "latest"`), until a re-key job exists (ADR 0201).
-
-**Orchestrator (docs):**
-- **D1.** `docs/engineering/security.md` §5 (Database row) and `docs/infra/environments.md` (the `DB_SSL` row) still say `require`. Change them to `verify-full` with `DB_CA_CERT` and `DB_SSL_SERVERNAME` (ADR 0201).
-- **D2.** `docs/engineering/adr/README.md`'s index doesn't list ADRs 0200 or 0201.
+- **W3. `exports` bucket (Q2 ruling).**
+  - asia-south1, uniform bucket-level access, public access prevention enforced.
+  - Lifecycle: delete objects after 8 days (`export.download_days` 7, plus a day of margin).
+  - The jobs service account may create objects.
+  - The api service account may read them and sign URLs with `signBlob` on itself (`roles/iam.serviceAccountTokenCreator`).
+  - A plain env var `EXPORTS_BUCKET` for api and jobs.
+- **W4. `privacy-requests` job alerting.** The job exits non-zero when any account fails, and retries next hour. Alert after 3 failed runs in a row (retention §7.3, PROPOSED).
+- **Note:** admin-api reads `IAP_AUDIENCE` as Terraform already sets it, and the worker reads `TASKS_WORKER_URL` and `TASKS_INVOKER_SA` from `tasks_env`. Nothing new is needed for either.
 
 **Notes for other workstreams:**
 - **WS6:**
-  - `AppError.code` is now typed as the contract's `ErrorCode`. `profile_version_conflict` (`modules/assessment/errors.ts` on your branch) isn't in the list, so it fails typecheck once merged with this branch, unless the contract adds it first.
-  - The harness's `useHarness()` now takes `{ attestation? }`.
-  - `signIn` sends `ageConfirmed: true`.
+  - **Under-18 hook (release blocker):** replace the placeholder body in `modules/assessment/deletion-hook.ts` with `export { requestDeletion } from '../privacy';`. The signature is the same, and it returns the `DeletionRequest` body (ignore it if you like). It revokes the caller's sessions, so the app's next call after your `422 under_18` gets `401`.
+  - **Jobs** must skip `deletion_scheduled` users (retention §7.2 step 5), except N05.
+  - **N05 (Q3):** proposed names, to agree in both status files:
+    - your `sendDeletionNotice(deps, userId, { scheduledFor: Date })`, exported from your notifications module. My deletion start calls it after commit, for every surface.
+    - my `sendSms(deps, { phone, template, vars })` in `core`, for you to use. It needs an N05 MSG91 template id in the env (WS4).
+  - **Referral checks:** `hasFraudMarker(db, { phoneHmac, installMarker: deps.markerHash(installId) }, now)` from `modules/privacy` says whether a number or install belonged to an account erased in the last 12 months.
+  - **New user-linked tables** must go in the erase or keep list in `modules/privacy/erasure.ts`, or the guard test fails. That is deliberate.
+  - `useHarness()` now also takes `{ env }`.
+  - `AppError.code` is typed as the contract's `ErrorCode`. `profile_version_conflict` isn't in the list, so it fails typecheck once merged, unless the contract adds it first.
+  - **Question for the orchestrator:** `Me.onboarding` (`quizCompleted`, `trackerSetUp`) is still hard-coded false in `users/user-service.ts`. Once WS6's tables are on `main` it should read them. Who builds it?
+- **WS10 (R-2 done):**
+  - `readAdminConfig` and `buildAdminDeps` in `core`. The latter returns `{ db, clock, logger, phoneCipher, phoneHash }`; add your `iap`.
+  - `createAdminApp(deps, adminRoutes?)`.
+  - In `entrypoints/admin.ts`, pass `createAdminRoutes({ ...deps, iap: createIapVerifier({ audience: config.iapAudience, clock: deps.clock }) })` as the second argument. The file has a comment where.
+  - `clearOtpLockout(tx, phoneHmac, now)` from `modules/auth/otp-service` replaces your INTERIM one.
+  - Support-opened deletions (retention §7.1) need a staff actor on `startDeletion`. Ask when you build A-05.
 - **WS3, WS7:**
-  - Error bodies now carry `retryAfterSeconds` and `attemptsLeft`.
+  - Error bodies carry `retryAfterSeconds` and `attemptsLeft`.
   - A rotated refresh token re-sent within 60 s from the same install is a retry, not theft.
+  - A waiting account gets `403 deletion_scheduled` everywhere except `GET /me` (with `deletionScheduledFor`), `POST /privacy/delete/cancel` and `/auth/logout`.
+  - `GET /config` may be cached for 5 minutes.
