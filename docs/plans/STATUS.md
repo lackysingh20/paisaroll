@@ -105,7 +105,7 @@ Doc conflicts found while writing the briefs (owner or orchestrator to settle):
 |---|---|---|
 | 1 | Coin adjustments: PRD §13.1 lets support adjust within ±500 coins (Proposed); the admin contract allows admins only | Keep admin-only until the owner decides |
 | 2 | Actor label for staff actions on consents: PRD §13.5 says "support"; consents.md §6 and the schema use `staff:<id>` | `staff:<id>`, which names the person |
-| 3 | `engine-spec.md` §17.8 uses vector IDs S-9 and S-10 twice | Renumber the second pair (orchestrator doc fix) |
+| 3 | `engine-spec.md` §17.8 uses vector IDs S-9 and S-10 twice | Done 2026-12-11: the second pair is now S-16 and S-17 |
 | 4 | `testing.md` §2.4 and §5 still describe the repo as private (CL 68 made it public) | Orchestrator doc fix |
 
 ## Cross-session rulings
