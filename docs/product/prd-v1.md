@@ -210,7 +210,18 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 8. Answers are kept on the phone only (encrypted local storage) until the account is created (consents §3). The draft expires after 30 days (**Proposed**).
 9. Signed-in users (retake or skip path) see known answers pre-filled and labelled "From your setup" or "From your quiz" (plan §4 anti-repetition; WCAG 3.3.7).
 
-**Salary slider steps (Proposed):** ₹1,000–₹50,000 in ₹1,000 steps; ₹50,000–₹2,00,000 in ₹5,000 steps; ₹2,00,000–₹10,00,000 in ₹25,000 steps. The amount box accepts any whole rupee in range. Expense sliders run ₹0 to the salary entered (or ₹2,00,000 if salary is unknown) in ₹500 steps; the box accepts up to ₹10,00,000 (**Proposed**).
+**Slider steps (owner, 2026-12-10, conflict-log 71):** the same scales as paisaroll.com's quiz (`levelquiz.js`), kept in one config table. The slider offers only these values.
+
+| Field | Range and step |
+|---|---|
+| Salary | ₹5,000–₹1,00,000 in ₹1,000 · ₹1,00,000–₹2,00,000 in ₹2,500 · ₹2,00,000–₹5,00,000 in ₹10,000 · ₹5,00,000–₹10,00,000 in ₹25,000 |
+| Spends (Home & Bills, Daily needs, Family, Loans & EMIs, Lifestyle) | ₹0–₹50,000 in ₹500 · ₹50,000–₹1,00,000 in ₹1,000 · ₹1,00,000–₹3,00,000 in ₹5,000 |
+| Additional income | ₹0–₹50,000 in ₹500 · ₹50,000–₹2,00,000 in ₹2,500 |
+| Insurance premium | ₹0–₹10,000 in ₹100 · ₹10,000–₹30,000 in ₹500 |
+| Emergency fund | ₹0–₹1,00,000 in ₹1,000 · ₹1,00,000–₹10,00,000 in ₹10,000 · ₹10,00,000–₹50,00,000 in ₹50,000 |
+| Investments | ₹0–₹25,000 in ₹250 · ₹25,000–₹1,00,000 in ₹1,000 · ₹1,00,000–₹3,00,000 in ₹5,000 |
+
+The amount box accepts any whole rupee up to ₹10,00,000 a month, or ₹10,00,00,000 for the emergency fund (**Proposed**). Age is a number box, not a slider (conflict-log 72).
 
 **P-Quiz1: Let's get to know you** (PR-BRD §01 screen 1; plan §5.2 order: easy before sensitive)
 
@@ -1361,7 +1372,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-1 | A | How long is an unsaved quiz kept on the phone? | 30 days | §4.3 |
 | PQ-2 | A | Upper age limit and "Prefer not to say" for age? | Decided (owner, 2026-12-10, conflict-log 72): 18–100 in a number field; "Prefer not to say" = unknown, provisional | §4.3 |
 | PQ-3 | A | City "Not sure"? | No; "Other city" is the fallback (provisional) | §4.3 |
-| PQ-4 | A | Salary and expense slider steps | Salary ₹1k steps to ₹50k, ₹5k to ₹2L, ₹25k to ₹10L; expenses ₹500 steps | §4.3 |
+| PQ-4 | A | Salary and expense slider steps | **Decided** (owner, 2026-12-10, conflict-log 71): paisaroll.com's scales, listed in §4.3 | §4.3 |
 | PQ-5 | A | Quiz helper texts (home-loan EMI under Home & bills, premium counted once) | As in §4.3 tables | §4.3 |
 | PQ-6 | A | Milestone with no affordable contribution | "Free up some money each month to start" | §4.4 |
 | PQ-7 | A | Salary change timing | Identity now; plan and salary credit from the next salary day | §4.10 r8 |
