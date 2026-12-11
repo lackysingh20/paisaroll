@@ -1,4 +1,5 @@
 /** Quiz answers and assessments (PRD §4.10). Public functions for other modules. */
+export { assessmentErrors } from './errors';
 export {
   getAssessment,
   isQuizTaken,

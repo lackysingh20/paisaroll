@@ -2,6 +2,7 @@
 export {
   cycleTotals,
   balanceEntries,
+  insertGoalDepositEntry,
   loggedDayOf,
   noSpendTapDays,
   type CycleTotals,

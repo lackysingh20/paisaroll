@@ -1,7 +1,8 @@
 import { schema } from '@paisaroll/db';
 import { addDays, type LocalDate, type Paise, type TrackerEntry } from '@paisaroll/engine';
 import { and, between, eq, gte, or } from 'drizzle-orm';
-import type { DbOrTx } from '../../core/db';
+import { randomUUID } from 'node:crypto';
+import type { DbOrTx, Tx } from '../../core/db';
 import { CATEGORIES, rollUpByBucket, type Bucket, type Category, type Remaps } from '../categories';
 import { istDateOf, istMidnight } from '../tracker/dates';
 import { ENTRY_POLICY, SYNC_POLICY } from './policy';
@@ -109,6 +110,37 @@ export async function cycleTotals(
  * that can be "since" the balance base, and those whose logged day can fall in a salary-credit
  * look-back after it (5 days before a salary day).
  */
+/**
+ * A goal deposit (negative for a withdrawal) as a read-only server entry in the pull stream (WS-6
+ * brief step 6; categories.md §8). The caller holds the user lock, so `change_seq` stays in order.
+ */
+export async function insertGoalDepositEntry(
+  tx: Tx,
+  x: {
+    userId: string;
+    goalId: string;
+    goalDepositId: string;
+    amountPaise: number;
+    entryDate: LocalDate;
+    at: Date;
+  },
+): Promise<void> {
+  await tx.insert(entries).values({
+    id: randomUUID(),
+    userId: x.userId,
+    type: 'goal_deposit',
+    amountPaise: x.amountPaise,
+    entryDate: x.entryDate,
+    source: 'system',
+    occurredAt: x.at,
+    occurredAtCorrected: x.at,
+    receivedAt: x.at,
+    updatedAt: x.at,
+    goalId: x.goalId,
+    goalDepositId: x.goalDepositId,
+  });
+}
+
 /**
  * The days a "No spend today" tap was logged from `from` on, for the salary-credit look-back (CL 33;
  * D-24). Cleared marks count too: the tap was still logged that day (CL 70).

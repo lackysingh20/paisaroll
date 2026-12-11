@@ -16,6 +16,7 @@ import { asc, desc, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
+import { emergencySaved } from '../goals';
 import { assessmentErrors } from './errors';
 import { toAssessmentBody, type AssessmentBody } from './mapping';
 
@@ -136,8 +137,13 @@ export async function storeAssessment(
   input: { userId: string; profile: ProfileRow; trigger: AssessmentTrigger } & AssessOverrides,
 ) {
   const previous = await latestAssessmentRow(tx, input.userId);
+  // PRD §4.10 rule 9 (Proposed): once the emergency-fund goal exists, E is its saved amount.
+  const fund = await emergencySaved(tx, input.userId);
+  const answers = input.profile.answers as FinancialAnswers;
   const run = assess(
-    input.profile.answers as unknown as QuizAnswers,
+    (fund === null
+      ? answers
+      : { ...answers, emergencyFund: { status: 'known', value: fund } }) as unknown as QuizAnswers,
     input.rollOpening === undefined ? {} : { rollOpening: input.rollOpening },
   );
   // benchmark_versions records the data versions in use; the seed adds v1, this keeps it true.
