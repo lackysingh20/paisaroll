@@ -174,7 +174,7 @@ Owner decision, conflict log row 62; counsel confirms the wording. Account delet
 1. **Day 0.** The account is switched off and signed out at once (§7.2).
 2. **Days 0–30.**
    - Signing in with an OTP on that number offers **Keep my account**, which cancels the deletion (`POST /privacy/delete/cancel`), and **Continue deleting**, which signs out again.
-   - **Proposed (WS2):** while the account is `deletion_scheduled`, the session that sign-in creates may call only `/privacy/delete/cancel`, `/auth/logout` and `GET /me`. Every other route refuses with a stable error code.
+   - **Decided (owner, 2026-12-10, conflict log 76):** while the account is `deletion_scheduled`, the session that sign-in creates may call only `/privacy/delete/cancel`, `/auth/logout` and `GET /me`. Every other secured route refuses with 403 and the code `deletion_scheduled`.
 3. **Day 30.** Everything in §7.3 is erased. **Only then** can the same number open a new account, because `phone_hmac` stays unique until erasure.
 
 **Timing.**
@@ -261,7 +261,7 @@ Product updates the banner (C7).
 |---|---|---|---|
 | C1 | Schema v0 cascades `consents` (and `devices`, `sessions`, `entitlements`) when a `users` row is deleted. Consent records must outlive the account | Keep a pseudonymised `users` tombstone (§7.3) | Orchestrator (`consents.md` §12 C6) |
 | C2 | No store yet for referral fraud markers after deletion | A small table in schema pass 2 (`phone_hmac`, install IDs, `expires_at`) | Orchestrator; counsel (`dpdp.md` L8) |
-| C3 | Cancel window decided (conflict log row 62). Still open: `scheduledFor` timing, and what a signed-in `deletion_scheduled` session may do | `scheduledFor` = 00:00 IST on day 30; restricted session (§7.5) | WS2; orchestrator |
+| C3 | Cancel window decided (conflict log row 62); the restricted session is decided (conflict log 76, §7.5). Still open: `scheduledFor` timing | `scheduledFor` = 00:00 IST on day 30 | WS2; orchestrator |
 | C4 | Storing raw statement transactions (SH §11.6) vs storing only what the user applies | Conflict log row 47 (P13) proposes keeping only applied items and the pattern summary, with an optional current-cycle import. Awaiting sign-off (Q13) | Product; counsel |
 | C5 | `statement-parse` queue could store the PDF in a task payload | Direct api → parser request | Fixed on `ws4/infra` (96c7fc5, queue dropped); lands with WS4's PR |
 | C6 | No exports bucket in WS4's Terraform | Private bucket in `asia-south1`, uniform access, 7-day lifecycle delete | WS4 |

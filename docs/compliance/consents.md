@@ -38,7 +38,7 @@ IDs follow the contract and schema: `ConsentType` in `packages/contracts/src/rou
 **Covered by `terms_privacy`.** These are disclosed in the notice (§4.1) and rest on the required `terms_privacy` consent; they have no tick of their own. The one proposed exception is sending a login code to the number the user typed, which relies on the user's own request under DPDP s.7(a) (legal to confirm: `dpdp.md` D9, L4, L8):
 - Sending a login code to the number the user typed.
 - Security and fraud checks: rate limits, Play Integrity / App Attest, referral checks.
-- Crash diagnostics in Sentry: scrubbed, carrying only the internal user ID (`docs/engineering/observability.md` §5).
+- Crash diagnostics in Sentry: scrubbed, carrying only the internal user ID (`docs/engineering/observability.md` §5). Crash reports also run from app launch, before sign-up, with no user ID at all (owner, 2026-12-10, conflict log 77). Legal confirms the basis for those pre-sign-up reports before release (a release gate).
 - Server and security logs.
 - Support conversations the user starts on WhatsApp or by phone.
 - Matching a referral code the user typed.
@@ -308,7 +308,7 @@ Status as of contracts pass 2 (2026-12-07) is in the last column.
 | C5 | The required 18+ declaration (§9) has no field in `VerifyOtpRequest` and no ledger type | `VerifyOtpRequest` | Add `ageConfirmed: true` (required for new users). Put the declaration's wording in the `terms_privacy` notice text, so that grant row is the evidence | **Done:** `ageConfirmed: true` in `VerifyOtpRequest`; required for new users |
 | C6 | Consent rows are deleted with the user (`onDelete: 'cascade'`). `auth-sessions.md` §9, `prd-v1.md` §10.7 and journeys J13 say consent records outlive deletion | `consents.user_id` foreign key | The deletion job keeps a pseudonymised `users` row with status `deleted` (`retention.md` §7). Alternatively, drop the cascade | **Done:** foreign key is `restrict`; the deletion job pseudonymises |
 | C7 | Product docs used the old IDs `updates` and `statement` | `docs/product/` | Done: `events.md`, `prd-v1.md` and journeys use `account_updates` and `statement_processing` (2026-12-06) | Done |
-| C8 | Analytics distinct ID: `events.md` §2 uses the user UUID after opt-in. `observability.md` §6 proposes a random per-install ID that resets on logout | Both docs | Either works with §10 option A. The user UUID makes deleting on withdrawal and on account deletion simpler. The orchestrator picks one | Open: orchestrator to pick |
+| C8 | Analytics distinct ID: `events.md` §2 uses the user UUID after opt-in. `observability.md` §6 proposes a random per-install ID that resets on logout | Both docs | Either works with §10 option A. The user UUID makes deleting on withdrawal and on account deletion simpler | **Done:** the user UUID, set only after opt-in (owner, 2026-12-10, conflict log 78); `observability.md` §6 updated |
 
 ## 13. Sources
 

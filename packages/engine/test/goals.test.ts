@@ -5,6 +5,8 @@ import { rupees } from '../src/money';
 import {
   dailyTarget,
   goalRewardCheck,
+  GOAL_MILESTONE_REWARD,
+  milestoneRewards,
   milestonesCrossed,
   monthlyTarget,
   monthsLeft,
@@ -57,6 +59,18 @@ describe('goal targets (SH §10.2)', () => {
     expect(milestonesCrossed(rupees(3_750), rupees(15_000), rupees(15_000))).toEqual([50, 75, 100]);
     expect(milestonesCrossed(rupees(3_750), rupees(3_800), rupees(15_000))).toEqual([]);
     expect(milestonesCrossed(rupees(0), rupees(3_750), rupees(15_000))).toEqual([25]);
+  });
+
+  it('milestone coins: 25%, 50% and 75% only, and only for a target of ₹2,000 or more (PRD §9.9)', () => {
+    expect(GOAL_MILESTONE_REWARD.minTarget).toBe(rupees(2_000));
+    expect(milestoneRewards(rupees(2_400), rupees(5_100), rupees(10_000))).toEqual([25, 50]);
+    // reaching 100% earns the goal reward and the badge, not a milestone grant
+    expect(milestoneRewards(rupees(7_400), rupees(10_000), rupees(10_000))).toEqual([75]);
+    expect(milestoneRewards(rupees(7_600), rupees(10_000), rupees(10_000))).toEqual([]);
+    expect(milestonesCrossed(rupees(7_600), rupees(10_000), rupees(10_000))).toEqual([100]);
+    // target edge
+    expect(milestoneRewards(rupees(0), rupees(1_999), rupees(1_999))).toEqual([]);
+    expect(milestoneRewards(rupees(0), rupees(2_000), rupees(2_000))).toEqual([25, 50, 75]);
   });
 
   it('the monthly target pays off the goal by its date (property)', () => {

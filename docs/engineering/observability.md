@@ -174,7 +174,7 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 | Item | Rule |
 |---|---|
 | Projects | Mobile app (`@sentry/react-native`) and the Node services. WS4 also gives the statement-parser the `sentry-dsn` secret, but the parser doesn't use Sentry yet (WS5's call, with an ADR) |
-| Personal data | `sendDefaultPii` off; a `beforeSend` hook strips request bodies, headers, query strings and user fields other than the internal user ID; Sentry's server-side scrubbing and "don't store IP addresses" turned on (**Proposed** settings) |
+| Personal data | `sendDefaultPii` off; a `beforeSend` hook strips request bodies, headers, query strings and user fields other than the internal user ID; Sentry's server-side scrubbing and "don't store IP addresses" turned on (**Proposed** settings). The app reports crashes from launch; before sign-in an event carries no user ID at all (owner, 2026-12-10, conflict log 77) |
 | Breadcrumbs | Navigation and HTTP breadcrumbs keep route templates only; console breadcrumbs off in release |
 | Releases | Services: git SHA. App: version, build number and EAS Update ID, with source maps uploaded from CI (**Proposed**; [infra/cicd §6](../infra/cicd.md#6-mobileyml)) |
 | Environments | `APP_ENV` (`local`, `staging`, `prod`) |
@@ -188,7 +188,7 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 | PostHog Cloud EU; autocapture off; session replay off | plan §6 |
 | No personal data: no phone, name, email, free text, or exact amounts. Amounts appear only as bands | plan §6 |
 | Analytics only with the `analytics` consent (not in the contract's consent types yet; pending a contract change), as `docs/compliance/consents.md` §4.3 and §10 define (Proposed there, legal sign-off) | consents.md |
-| Distinct ID is a random per-install analytics ID, not the user UUID; reset on logout (**Proposed**) | — |
+| Distinct ID is the pseudonymous user UUID, set only after the user allows analytics; no install ID and no PostHog identity before sign-up (owner, 2026-12-10, conflict log 78; `events.md` §2) | — |
 | Client IP discarded and GeoIP enrichment off in project settings (**Proposed**) | — |
 | Event catalogue in `docs/product/events.md` (planned, plan §9); a test checks every event against it ([testing §3](testing.md#3-cross-cutting-rules)) | plan §9 |
 | Flags and remote config come from our `/config` endpoint, not PostHog flags | plan §6 |

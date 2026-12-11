@@ -1,6 +1,6 @@
 {
   "name": "@paisaroll/engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Pure, deterministic PaisaRoll financial engine shared by the app (offline) and the API.",
   "license": "UNLICENSED",
