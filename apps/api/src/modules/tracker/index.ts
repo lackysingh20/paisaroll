@@ -4,7 +4,6 @@ export {
   currentCycleStart,
   cycleAt,
   getTrackerRow,
-  LATE_ENTRY_DAYS,
   listCycles,
   requireTracker,
   trackerSummary,

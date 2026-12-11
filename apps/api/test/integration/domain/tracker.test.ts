@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   getFinancialProfile,
   getTrackerProfile,
@@ -10,7 +11,7 @@ import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { expectContract, useHarness } from '../../support/harness';
-import { insertEntry, newUser, rs, setUpTracker, takeQuiz, type User } from './helpers';
+import { answers, insertEntry, newUser, rs, setUpTracker, takeQuiz, type User } from './helpers';
 
 const h = useHarness();
 const MIN = 60_000;
@@ -244,6 +245,61 @@ describe('money card (PRD §6.18; engine-spec §11)', () => {
       balancePaise: rs(50_000 - 1_000 + 50_000),
       outdated: null,
     });
+  });
+
+  it('counts a "No spend today" tap in the 5 days before salary day, even a cleared one (CL 33, CL 70; D-24)', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    await setUpTracker(u);
+    // Before the look-back (27–31 Dec), so only the tap can make the credit due.
+    await insertEntry(h, u.id, {
+      amountPaise: rs(1_000),
+      entryDate: '2026-12-20',
+      at: new Date('2026-12-20T06:00:00.000Z'),
+    });
+    await h.db.insert(schema.noSpendDays).values({
+      id: randomUUID(),
+      userId: u.id,
+      day: '2026-12-28',
+      occurredAtCorrected: new Date('2026-12-28T06:00:00.000Z'),
+      cancelledAt: new Date('2026-12-28T12:00:00.000Z'),
+    });
+
+    h.clock.set('2027-01-02T04:30:00.000Z');
+    await u.renew();
+    expect(await summaryOf(u)).toMatchObject({
+      balancePaise: rs(50_000 - 1_000 + 50_000),
+      outdated: null,
+    });
+  });
+
+  it('credits a salary change from the next salary day, not the one it was saved on (engine-spec §11.3 rule 3)', async () => {
+    const u = await newUser(h);
+    await takeQuiz(u);
+    await setUpTracker(u);
+    const logSpend = (on: string) =>
+      insertEntry(h, u.id, {
+        amountPaise: rs(1_000),
+        entryDate: on,
+        at: new Date(`${on}T06:00:00.000Z`),
+      });
+    await logSpend('2026-12-29');
+
+    // Saved on salary day 1 Jan, after that day's credit: 1 Jan still credits ₹50,000.
+    h.clock.set('2027-01-01T04:30:00.000Z');
+    await u.renew();
+    const raised = await u.as('PUT', '/profile/financial', {
+      answers: answers({ salary: 80_000 }),
+      source: 'plan_inputs',
+      baseVersion: 1,
+    });
+    expect(raised.status).toBe(200);
+    expect((await summaryOf(u)).balancePaise).toBe(rs(50_000 - 1_000 + 50_000));
+
+    await logSpend('2027-01-29');
+    h.clock.set('2027-02-02T04:30:00.000Z');
+    await u.renew();
+    expect((await summaryOf(u)).balancePaise).toBe(rs(50_000 - 1_000 + 50_000 - 1_000 + 80_000));
   });
 
   it("never shows another user's money", async () => {

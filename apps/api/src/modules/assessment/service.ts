@@ -6,16 +6,16 @@ import type {
 import { schema } from '@paisaroll/db';
 import {
   assess,
-  BENCHMARKS_V1,
   type AssessmentResult,
+  BENCHMARKS_V1,
+  ENGINE_VERSION,
   type Paise,
   type QuizAnswers,
 } from '@paisaroll/engine';
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
-import { ENGINE_VERSION } from './engine-version';
 import { assessmentErrors } from './errors';
 import { toAssessmentBody, type AssessmentBody } from './mapping';
 
@@ -71,6 +71,19 @@ export function salaryOf(profile: ProfileRow | null): Paise | null {
 
 export async function knownSalary(db: DbOrTx, userId: string): Promise<Paise | null> {
   return salaryOf(await latestProfile(db, userId));
+}
+
+/** Every profile version's salary, oldest first, with when it was saved (engine-spec §11.3 rule 3). */
+export async function salaryVersions(
+  db: DbOrTx,
+  userId: string,
+): Promise<{ savedAt: Date; salary: Paise | null }[]> {
+  const rows = await db
+    .select()
+    .from(financialProfiles)
+    .where(eq(financialProfiles.userId, userId))
+    .orderBy(asc(financialProfiles.version));
+  return rows.map((r) => ({ savedAt: r.createdAt, salary: salaryOf(r) }));
 }
 
 function toProfileBody(row: ProfileRow): FinancialProfileBody {

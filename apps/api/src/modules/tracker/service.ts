@@ -10,6 +10,7 @@ import {
   attributeCycle,
   currentBalance,
   cycleOf,
+  LATE_ENTRY_DAYS,
   leftUntilSalary,
   perDay,
   type Cycle,
@@ -20,11 +21,11 @@ import { desc, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
-import { knownSalary, saveSalary } from '../assessment';
+import { knownSalary, salaryVersions, saveSalary } from '../assessment';
 import { getRemaps } from '../categories';
 import { award } from '../coins';
 import { liveConfig } from '../config/config-service';
-import { balanceEntries, cycleTotals } from '../entries/store';
+import { balanceEntries, cycleTotals, noSpendTapDays } from '../entries/store';
 import { ensureCurrentPlan, planRowForCycle, rollOpeningNow, syncCurrentPlan } from '../plan';
 import { asDate, istDateOf, istToday } from './dates';
 import { trackerErrors } from './errors';
@@ -36,9 +37,6 @@ type SaveRequest = z.infer<typeof SaveTrackerProfileRequest>;
 type TrackerProfileBody = z.infer<typeof TrackerProfileSchema>;
 type TrackerSummaryBody = z.infer<typeof TrackerSummarySchema>;
 type CycleBody = z.infer<typeof CycleSchema>;
-
-/** CL 63: a closed cycle accepts entries for 7 days after its close (salary day + 6). */
-export const LATE_ENTRY_DAYS = 7;
 
 export async function getTrackerRow(db: DbOrTx, userId: string): Promise<TrackerRow | null> {
   const [row] = await db
@@ -177,19 +175,27 @@ async function reservePlannedInvesting(db: DbOrTx): Promise<boolean> {
  * The spending-money balance (engine-spec §11.3) with the same engine call the phone makes. Salary
  * credits are implicit in `currentBalance`, so the `salary` rows the 00:05 job writes are not added
  * again. Goal deposits and investment entries (CL 39) aren't in it until the engine models them.
+ * Each salary edit counts from the next salary day after the IST day it was saved (rule 3), and a
+ * "No spend today" tap counts in the salary-credit look-back like an expense (rule 2; D-24).
  */
 export async function balanceNow(db: DbOrTx, deps: AppDeps, row: TrackerRow, today: LocalDate) {
   const setOn = istDateOf(row.balanceBaseAt);
+  const salaries = (await salaryVersions(db, row.userId)).map((v) => ({
+    on: istDateOf(v.savedAt),
+    amount: (v.salary ?? 0) as Paise,
+  }));
   return currentBalance({
     balance: {
       amount: row.balanceBasePaise as Paise,
       setOn,
       setAt: row.balanceBaseAt.getTime(),
     },
-    salary: ((await knownSalary(db, row.userId)) ?? 0) as Paise,
+    salary: salaries[0]?.amount ?? (0 as Paise),
+    salaryChanges: salaries.filter((v, i) => i > 0 && v.amount !== salaries[i - 1]!.amount),
     salaryDay: row.salaryDay,
     today,
     entries: await balanceEntries(db, row.userId, { on: setOn }),
+    noSpendLoggedOn: await noSpendTapDays(db, row.userId, addDays(setOn, -5)),
   });
 }
 

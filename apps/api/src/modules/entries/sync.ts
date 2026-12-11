@@ -8,7 +8,7 @@ import type {
   SyncRejectCode,
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { noSpendCheck, type LocalDate } from '@paisaroll/engine';
+import { entryDateStatus, type LocalDate, noSpendCheck } from '@paisaroll/engine';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { AuthContext } from '../../core/http';
@@ -21,7 +21,6 @@ import { streakNow } from '../streaks';
 import { getTrackerRow, type TrackerRow } from '../tracker';
 import { istDateOf, istToday } from '../tracker/dates';
 import { lockUser } from '../tracker/lock';
-import { entryDateStatus } from './engine-pending';
 import { entryErrors } from './errors';
 import { ENTRY_POLICY, SYNC_POLICY } from './policy';
 import { loggedDayOf, type EntryRow } from './store';

@@ -6,7 +6,7 @@ import { CATEGORIES, rollUpByBucket, type Bucket, type Category, type Remaps } f
 import { istDateOf, istMidnight } from '../tracker/dates';
 import { ENTRY_POLICY, SYNC_POLICY } from './policy';
 
-const { entries, goals } = schema;
+const { entries, goals, noSpendDays } = schema;
 export type EntryRow = typeof entries.$inferSelect;
 
 /**
@@ -109,6 +109,22 @@ export async function cycleTotals(
  * that can be "since" the balance base, and those whose logged day can fall in a salary-credit
  * look-back after it (5 days before a salary day).
  */
+/**
+ * The days a "No spend today" tap was logged from `from` on, for the salary-credit look-back (CL 33;
+ * D-24). Cleared marks count too: the tap was still logged that day (CL 70).
+ */
+export async function noSpendTapDays(
+  db: DbOrTx,
+  userId: string,
+  from: LocalDate,
+): Promise<LocalDate[]> {
+  const rows = await db
+    .select({ day: noSpendDays.day })
+    .from(noSpendDays)
+    .where(and(eq(noSpendDays.userId, userId), gte(noSpendDays.day, from)));
+  return rows.map((r) => r.day as LocalDate);
+}
+
 export async function balanceEntries(
   db: DbOrTx,
   userId: string,

@@ -6,6 +6,7 @@ export {
   latestAssessmentRow,
   latestProfile,
   reassess,
+  salaryVersions,
   saveSalary,
   type AssessmentTrigger,
   type FinancialAnswers,
