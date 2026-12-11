@@ -25,6 +25,7 @@ import { knownSalary, salaryVersions, saveSalary } from '../assessment';
 import { getRemaps } from '../categories';
 import { award } from '../coins';
 import { liveConfig } from '../config/config-service';
+import { unpaidBillsDue } from '../bills';
 import { balanceEntries, cycleTotals, noSpendTapDays } from '../entries/store';
 import { ensureCurrentPlan, planRowForCycle, rollOpeningNow, syncCurrentPlan } from '../plan';
 import { asDate, istDateOf, istToday } from './dates';
@@ -244,8 +245,8 @@ export async function trackerSummary(
       plan.lifestylePaise + plan.rollOpeningPaise + plan.rollContributionPaise - lifestyleActual;
     beyondRoll = d5.excess;
   }
-  // Bills (M2) and the skip path's custom-goal set-aside (M2) are added with the goals module.
-  const billsDue = 0;
+  // The skip path's custom-goal set-aside (PRD §6.18 rule 5) is still to come.
+  const billsDue = await unpaidBillsDue(db, userId, cycle.start, cycle.nextSalary);
   const left = leftUntilSalary({
     balance: balance.balance,
     billsDue: billsDue as Paise,

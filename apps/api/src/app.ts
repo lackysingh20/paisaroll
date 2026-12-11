@@ -6,6 +6,7 @@ import { guardSecuredRoutes } from './core/router';
 import { registerAssessmentRoutes } from './modules/assessment';
 import { registerAuthRoutes } from './modules/auth/routes';
 import { registerBadgeRoutes } from './modules/badges';
+import { registerBillRoutes } from './modules/bills';
 import { registerCategoryRoutes } from './modules/categories';
 import { registerCoinRoutes } from './modules/coins';
 import { registerConsentRoutes } from './modules/consents/routes';
@@ -40,6 +41,7 @@ export function createApp(deps: AppDeps) {
   registerBadgeRoutes(app, deps);
   registerThemeRoutes(app, deps);
   registerGoalRoutes(app, deps);
+  registerBillRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;

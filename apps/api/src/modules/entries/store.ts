@@ -142,6 +142,46 @@ export async function insertGoalDepositEntry(
 }
 
 /**
+ * A bill marked paid (PRD §6.16; categories.md §8.5): a spend (`expense`) or a `card_bill_payment`
+ * record, with source `bill`. Read-only on the phone like other server rows. The caller holds the
+ * user lock, so `change_seq` stays in order.
+ */
+export async function insertBillEntry(
+  tx: Tx,
+  x: {
+    id: string;
+    userId: string;
+    billId: string;
+    type: 'expense' | 'card_bill_payment';
+    amountPaise: number;
+    category: EntryRow['category'];
+    note: string;
+    entryDate: LocalDate;
+    at: Date;
+  },
+): Promise<EntryRow> {
+  const [row] = await tx
+    .insert(entries)
+    .values({
+      id: x.id,
+      userId: x.userId,
+      type: x.type,
+      amountPaise: x.amountPaise,
+      category: x.category,
+      note: x.note,
+      entryDate: x.entryDate,
+      source: 'bill',
+      occurredAt: x.at,
+      occurredAtCorrected: x.at,
+      receivedAt: x.at,
+      updatedAt: x.at,
+      billId: x.billId,
+    })
+    .returning();
+  return row!;
+}
+
+/**
  * The days a "No spend today" tap was logged from `from` on, for the salary-credit look-back (CL 33;
  * D-24). Cleared marks count too: the tap was still logged that day (CL 70).
  */

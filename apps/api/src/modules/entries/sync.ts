@@ -241,7 +241,8 @@ async function create(
       updatedAt: ctx.receivedAt,
     })
     .returning({ id: entries.id, version: entries.version, changeSeq: entries.changeSeq });
-  if (p.type === 'expense') await cancelNoSpend(tx, deps, ctx, p.entryDate);
+  if (p.type === 'expense')
+    await clearNoSpendMark(tx, deps, ctx.userId, p.entryDate, ctx.receivedAt);
   return { status: 'applied', entity: row! };
 }
 
@@ -304,7 +305,7 @@ async function update(
     .where(eq(entries.id, row.id))
     .returning({ id: entries.id, version: entries.version, changeSeq: entries.changeSeq });
   if (row.type === 'expense' && merged.entryDate !== row.entryDate) {
-    await cancelNoSpend(tx, deps, ctx, merged.entryDate);
+    await clearNoSpendMark(tx, deps, ctx.userId, merged.entryDate, ctx.receivedAt);
   }
   return { status: 'applied', entity: saved! };
 }
@@ -432,30 +433,33 @@ async function markNoSpend(
  * engine-spec §12.3 rule 4 (Proposed): an expense dated on a marked day clears the mark and takes
  * back that day's no-spend coins under CL 34 (only what is unspent). The streak day stays.
  */
-async function cancelNoSpend(tx: Tx, deps: AppDeps, ctx: Ctx, day: string) {
+export async function clearNoSpendMark(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  day: string,
+  at: Date,
+) {
   const [mark] = await tx
     .select({ id: noSpendDays.id })
     .from(noSpendDays)
     .where(
       and(
-        eq(noSpendDays.userId, ctx.userId),
+        eq(noSpendDays.userId, userId),
         eq(noSpendDays.day, day),
         isNull(noSpendDays.cancelledAt),
       ),
     )
     .limit(1);
   if (!mark) return;
-  await tx
-    .update(noSpendDays)
-    .set({ cancelledAt: ctx.receivedAt })
-    .where(eq(noSpendDays.id, mark.id));
+  await tx.update(noSpendDays).set({ cancelledAt: at }).where(eq(noSpendDays.id, mark.id));
   const [earned] = await tx
     .select({ id: coinLedger.id })
     .from(coinLedger)
-    .where(and(eq(coinLedger.userId, ctx.userId), eq(coinLedger.awardKey, `no_spend_day:${day}`)))
+    .where(and(eq(coinLedger.userId, userId), eq(coinLedger.awardKey, `no_spend_day:${day}`)))
     .limit(1);
   if (!earned) return;
-  await reverseEarn(tx, deps, ctx.userId, {
+  await reverseEarn(tx, deps, userId, {
     earnId: earned.id,
     on: istToday(deps.clock),
     // The contract's reversal details have no "spend logged" yet (contract-change request).
