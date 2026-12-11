@@ -110,9 +110,7 @@
       "indexes": {
         "entries_entry_date": {
           "name": "entries_entry_date",
-          "columns": [
-            "entry_date"
-          ],
+          "columns": ["entry_date"],
           "isUnique": false
         }
       },
@@ -214,24 +212,17 @@
       "indexes": {
         "outbox_event_id_unique": {
           "name": "outbox_event_id_unique",
-          "columns": [
-            "event_id"
-          ],
+          "columns": ["event_id"],
           "isUnique": true
         },
         "outbox_status_seq": {
           "name": "outbox_status_seq",
-          "columns": [
-            "status",
-            "seq"
-          ],
+          "columns": ["status", "seq"],
           "isUnique": false
         },
         "outbox_entity": {
           "name": "outbox_entity",
-          "columns": [
-            "entity_id"
-          ],
+          "columns": ["entity_id"],
           "isUnique": false
         }
       },
