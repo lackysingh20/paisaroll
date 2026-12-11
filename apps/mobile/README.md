@@ -95,6 +95,15 @@ Rules:
 
 ## Haptics and motion
 
-- Call `haptic('selection' | 'spendSaved' | 'error' | 'celebrate')` from `@paisaroll/ui`; never import `expo-haptics` directly. It respects the in-app haptics setting (`setHapticsEnabled`, a stub until preferences are stored).
+- Call `haptic('selection' | 'spendSaved' | 'error' | 'celebrate')` from `@paisaroll/ui`; never import `expo-haptics` directly. It respects the in-app haptics setting: the You screen's switch calls `setHapticsEnabled` from `@/core/prefs`, which saves it on the phone and applies it at once.
 - Check `useReduceMotion()` before animating; it updates live. Under Reduce Motion, swap movement for a fade or nothing.
 - Durations and easings come from `@paisaroll/design-tokens` (`durations`, `easings`). Never linear.
+
+## Entries, sync and telemetry
+
+- **Entries** (`docs/engineering/offline-sync.md`): `useOutbox()` from `@/core/outbox` gives the signed-in user's outbox, or `null` while signed out or still opening. Writes (`createEntry`, `updateEntry`, `deleteEntry`, `markNoSpend`) save on the phone at once and sync on their own; never wait for the network to show a change. Read with `listEntries` / `getEntry` and re-read on `subscribe`. `status()` counts pending, rejected and stuck changes; each entry has its own `syncState`. Coins and streaks come from `snapshot('coins' | 'streak')`, the server's last answer. How unsynced values look is in offline-sync §10.
+- **Sign-out:** before a voluntary sign-out, `await outbox.prepareSignOut()`. If it returns more than 0, warn that those changes are not saved yet (offline-sync §12); signing out then deletes this phone's copy.
+- **Screen tests** can provide a fake: `<OutboxContext value={fake}>`.
+- **Analytics:** `track('entry_added', { … })` from `@/core/telemetry`, only with events and properties in `docs/product/events.md` (the type checks both). Amounts go as bands, never numbers; a property that could be personal data throws in development. Nothing is sent until the user allows analytics (`useTelemetry().setAnalyticsAllowed`, from the analytics card or P-Privacy). Set screen and plan state with `setCommonProperties`. After changing events.md, run `pnpm --filter @paisaroll/mobile events:generate`.
+- **Before sign-up**, count quiz steps with `useTelemetry().countStep('quiz_started')`: a name and a date, nothing else.
+- **Crash reports** need nothing from features: they start at launch and are scrubbed. Never put personal data in an error message anyway.

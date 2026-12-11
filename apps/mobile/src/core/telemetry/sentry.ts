@@ -1,0 +1,42 @@
+import * as Sentry from '@sentry/react-native';
+
+import { scrubBreadcrumb, scrubEvent } from './scrub';
+
+let started = false;
+
+/**
+ * Crash reporting from launch (owner, 2026-12-10, Q1; observability.md §5): errors only, every
+ * event scrubbed (`scrub.ts`), no user before sign-in. Off when no DSN is set (local builds, tests).
+ * The DSN and environment are public build values per EAS profile (environments.md §7).
+ */
+export function startCrashReporting(dsn = process.env.EXPO_PUBLIC_SENTRY_DSN): boolean {
+  if (started || !dsn) return started;
+  const release = !__DEV__;
+  Sentry.init({
+    dsn,
+    environment: process.env.EXPO_PUBLIC_APP_ENV ?? 'local',
+    sendDefaultPii: false,
+    beforeSend: (event) => scrubEvent(event),
+    beforeBreadcrumb: (crumb) => scrubBreadcrumb(crumb, { release }),
+    // Errors only: no tracing, profiling, replay, screenshots, view hierarchy or HTTP payloads.
+    enableAutoPerformanceTracing: false,
+    enableUserInteractionTracing: false,
+    enableCaptureFailedRequests: false,
+    attachScreenshot: false,
+    attachViewHierarchy: false,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
+  });
+  started = true;
+  return true;
+}
+
+/** The internal user id after sign-in; nothing before it or after sign-out. */
+export function setCrashReportingUser(userId: string | null): void {
+  Sentry.setUser(userId ? { id: userId } : null);
+}
+
+/** An outbox event set aside as stuck (offline-sync §11): the code only, never the event. */
+export function reportSyncStuck(code: string): void {
+  Sentry.captureMessage('sync_stuck', { level: 'warning', tags: { code } });
+}

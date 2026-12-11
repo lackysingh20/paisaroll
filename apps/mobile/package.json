@@ -61,9 +61,10 @@
     "ios": "expo run:ios",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check",
+    "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check",
     "api:generate": "openapi-typescript ../../packages/contracts/openapi/openapi.json -o src/core/api/schema.d.ts && prettier --write src/core/api/schema.d.ts",
-    "db:generate": "drizzle-kit generate && node scripts/inline-migrations.mjs"
+    "db:generate": "drizzle-kit generate && prettier --write drizzle/meta && node scripts/inline-migrations.mjs",
+    "events:generate": "node scripts/events-catalogue.mjs"
   },
   "private": true
 }

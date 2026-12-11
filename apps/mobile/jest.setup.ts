@@ -59,3 +59,20 @@ jest.mock('expo-crypto', () => ({
 jest.mock('expo-network', () => ({
   addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
+
+// Telemetry SDKs (native, and ESM inside): stubs, so screens and layouts render in tests. Tests
+// that check telemetry mock them with their own fakes.
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  setUser: jest.fn(),
+  captureMessage: jest.fn(),
+}));
+jest.mock('posthog-react-native', () => ({
+  __esModule: true,
+  default: jest.fn().mockImplementation(() => ({
+    capture: jest.fn(),
+    optOut: jest.fn(),
+    reset: jest.fn(),
+    flush: jest.fn(async () => undefined),
+  })),
+}));

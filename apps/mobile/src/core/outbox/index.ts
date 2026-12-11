@@ -1,4 +1,10 @@
-export { OutboxContext, OutboxProvider, startOutbox, useOutbox } from './OutboxProvider';
+export {
+  OutboxContext,
+  OutboxProvider,
+  startOutbox,
+  useOutbox,
+  type OutboxOptions,
+} from './OutboxProvider';
 export {
   OutboxError,
   type EntryPatch,
