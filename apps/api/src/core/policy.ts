@@ -60,3 +60,13 @@ export const METRICS_POLICY = {
   /** Only today or yesterday in IST: a phone near midnight may send yesterday's step. */
   funnelDaysBack: 1,
 } as const;
+
+/**
+ * Account deletion (retention.md §7.5). The 30-day wait is the owner's decision (conflict log 62);
+ * erasure falling due at 00:00 IST on day 30 is PROPOSED (C3), so the hourly run ends inside 30 days.
+ */
+export const PRIVACY_POLICY = {
+  deletionWaitDays: 30,
+  /** PROPOSED (retention.md §7.3; dpdp.md L8): erased numbers and installs earn no referral reward. */
+  fraudMarkerDays: 365,
+} as const;

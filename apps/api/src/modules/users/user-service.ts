@@ -36,7 +36,7 @@ export async function findReferrer(db: DbOrTx, input: string | undefined) {
 }
 
 /** A referral code no one has yet. 32^8 codes make a clash rare; a race loses to the unique index. */
-async function newReferralCode(db: DbOrTx): Promise<string> {
+export async function newReferralCode(db: DbOrTx): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = generateReferralCode();
     const [taken] = await db

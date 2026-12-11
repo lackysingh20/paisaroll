@@ -127,6 +127,12 @@ export const errors = {
       'This notice has been updated. Please review the latest version.',
     ),
   consentNotChangeable: (message: string) => new AppError(409, 'consent_not_changeable', message),
+  deletionScheduled: () =>
+    new AppError(
+      403,
+      'deletion_scheduled',
+      'Your account is waiting to be deleted. Keep your account to carry on.',
+    ),
   configUnavailable: () =>
     new AppError(503, 'config_unavailable', 'Something is being updated. Please try again soon.'),
   internal: () =>
