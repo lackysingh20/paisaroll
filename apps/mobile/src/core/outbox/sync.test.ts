@@ -315,6 +315,20 @@ describe('sync engine: push', () => {
     expect(statuses().at(-1)).toBe('acked');
   });
 
+  it('an entry stays pending while a later edit is unsent, even after its create is acknowledged', async () => {
+    const { id } = store.createEntry(spend(1000));
+    server.next(() => 'network');
+    await engine.sync(); // the create was sent once, so the edit can't fold into it
+    store.updateEntry(id, { amountPaise: 2000 });
+    server.next(() => new Response('{}', { status: 413 })); // split: the create goes alone
+    server.next(() => undefined);
+    server.next(() => 'network'); // the edit's request fails
+    clock += BACKOFF_CAP_MS;
+    expect((await engine.sync()).state).toBe('waiting');
+    expect(server.rows.get(id)!.version).toBe(1);
+    expect(store.getEntry(id)).toMatchObject({ amountPaise: 2000, syncState: 'pending' });
+  });
+
   it('1,000 queued events go in batches of at most 100, in order (scenario 17)', async () => {
     const made = Array.from({ length: 1000 }, (_, i) => store.createEntry(spend(100 + i)));
     await engine.sync();
