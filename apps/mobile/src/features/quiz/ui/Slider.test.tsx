@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@paisaroll/ui';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { Slider } from './Slider';
 
@@ -29,8 +29,10 @@ async function setup(index: number | null = null) {
 describe('Slider gestures', () => {
   // The thumb glides with Animated.timing; fake timers let it finish before Jest tears down.
   beforeEach(() => jest.useFakeTimers());
-  afterEach(() => {
-    jest.runOnlyPendingTimers();
+  afterEach(async () => {
+    await act(async () => {
+      jest.runOnlyPendingTimers();
+    });
     jest.useRealTimers();
   });
 
