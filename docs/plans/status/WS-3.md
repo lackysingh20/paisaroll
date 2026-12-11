@@ -1,11 +1,11 @@
 # WS-3 status: Mobile foundation + design system
 
-_Branch `ws3/mobile-foundation` · worktree `../paisaroll-ws3` · updated 2026-12-06_
+_Branch `ws3/mobile-m2` · worktree `../paisaroll-ws3-m2` · updated 2026-12-11_
 
 ## Milestone
 
 **M1 Shell and design system: DONE.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark.
-**M2 Platform plumbing: in progress.** Steps 11 (typed API client) and 12 (auth screens) are done, including device checks on Android and iOS in both themes. Steps 13–15 (encrypted outbox, remote config and telemetry, Storybook) are not started.
+**M2 Platform plumbing: in progress.** Steps 11 (typed API client) and 12 (auth screens) are done. The review follow-ups and pass 2 items are done in code and tests (below); their device check runs once with steps 13–14, which add native modules. Steps 13–14 (encrypted outbox; remote config and telemetry) are in progress; step 15 (Storybook, G1) comes after.
 
 ## Done (with evidence)
 
@@ -101,11 +101,51 @@ Found and fixed on devices, each with a test that fails without the fix:
 4. **No way out of sign-in on iOS:** the first step now has Close. **No way back into a used code:** the name step has no back button, swipe or hardware back.
 
 
+## M2 review follow-ups and pass 2 (2026-12-11)
+
+Commits `61f2753` (ui) and `c802190` (mobile) on `ws3/mobile-m2`, after merging `main` at `192e715`.
+
+| # | Item | Where | Evidence |
+|---|---|---|---|
+| R1 | **Consent screen to consents.md §4.1 and PRD §5.4 (release blocker):** itemised notice (what we use and why, never asked for, where data goes, how long, your choices, questions or complaints), Terms and Privacy in the in-app browser, four ticks (18 or older, terms and privacy, account updates required; marketing optional; none pre-ticked; the reason shows while Continue is off) | `src/app/(auth)/consents.tsx`, `src/core/auth/strings/en.ts`, ADR 0305 | `sign-in.test.tsx`: 18+ gate, every notice row, both links open `openBrowserAsync` |
+| R2 | Sign-up sends `ageConfirmed: true` and each consent's `documentVersion` (from `GET /config`, `consent.<type>.version`) and `locale`; `consents_required` and `age_confirmation_required` both show the consent screen | `src/core/auth`, `src/core/config` | `consents.test.ts`, `config.test.tsx`, new-user flow test |
+| R3 | **Invite code (owner, 2026-12-10; ADR 0200 #3):** 8 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, any case. The field trims, upper-cases and keeps 8 (paste-safe, no native `maxLength`). A bad code shows a hint on leaving the field, is left out, and never blocks sign-up | `src/core/auth/referral.ts`, `consents.tsx` | `referral.test.ts` (look-alikes 0/O/1/I rejected); paste test fails without the cleaner (checked) |
+| R4 | `deviceId` is a UUIDv7 (RFC 9562) in secure storage, this device only. Android `allowBackup: false`; a fresh install clears Keychain items an earlier install left behind | `src/core/ids.ts`, `src/core/api/device.ts`, `src/core/install.ts`, `app.json` | RFC 9562 test vector; `device.test.ts`, `install.test.ts` |
+| R5 | `signOut` refreshes first, then sends the current refresh token; a forced sign-out (refresh 400/401/403) returns the user to the start; a 5xx keeps the session | `src/core/session`, `src/core/api/auth-fetch.ts` | `sign-out.test.tsx`, `useLeaveWhenSignedOut.test.tsx`, `auth-fetch.test.ts` (late 401, 403, 5xx) |
+| R6 | Requests follow the caller's `request.signal` and time out after 15 s; network, timeout and abort are told apart, and only a network failure reads "You're offline" (copy-style §9.2) | `platform-fetch.ts`, `errors.ts` | `platform-fetch.test.ts`, `client.test.ts` |
+| R7 | The Keychain is written before the memory cache | `token-store.ts` | A failed write or delete keeps the old cache |
+| R8 | Pasted phone numbers (`+91 98765 43210`) and codes are cleaned before any length cap | `src/core/auth/phone.ts` | `phone.test.ts`, paste test |
+| R9 | Errors are announced on iOS (`useAnnounce`; iOS has no live regions) | `packages/ui/src/useAnnounce.ts`, TextField, auth screens | `useAnnounce.test.tsx`, `TextField.test.tsx` |
+| R10 | Landscape unlocked (CL 65): `orientation: default` | `app.json` | Device check pending (below) |
+| R11 | Tests for the used-code back navigation (hardware back on the name step is consumed), a late 401 and `signOut` | `sign-in.test.tsx`, `auth-fetch.test.ts`, `sign-out.test.tsx` | Included above |
+| R12 | `onError` and `tint.pressed` in use: Button `destructive` / `destructiveText`, IconButton `standard` / `tonal` / `filled` | `packages/ui` | `Button.test.tsx`, `IconButton.test.tsx`; components.md §0.5 W2, W13, W14 |
+| R13 | Reviewed the orchestrator's `PUBLIC_ROUTES` edit (`7112e2b`) and `schema.d.ts`: match the contract; no change | `src/core/api` | Route sync test and the schema staleness check pass |
+
+One existing test changed its input, not its intent: in `client.test.ts` "a missing connection" now throws `TransportError('network')` instead of a raw `TypeError`, because `platformFetch` now classifies transport failures; a raw `TypeError` maps to `unknown`.
+
+### Commands run after the last change (2026-12-11)
+
+```
+$ pnpm turbo run lint typecheck test --filter=@paisaroll/mobile --filter=@paisaroll/ui --filter=@paisaroll/design-tokens --force
+@paisaroll/design-tokens:test:  Tests  101 passed (101)
+@paisaroll/ui:test:      Tests:       62 passed, 62 total
+@paisaroll/mobile:test:  Tests:       117 passed, 117 total
+ Tasks:    9 successful, 9 total
+$ npx prettier --check apps/mobile packages/ui   →  All matched files use Prettier code style!
+```
+
+The act() warning seen earlier came from two un-awaited `fireEvent` calls (async in RNTL 14); fixed, and the run above has none.
+
+### Device check: pending
+
+`expo-web-browser` is a new native module, and steps 13–14 add more (SQLCipher, Sentry), so one native build after step 14 covers all of them: every changed screen on the Android emulator and the iOS simulator, light and dark, portrait and landscape, and `allowBackup="false"` in the merged manifest.
+
 ## Next
 
-1. M2 step 13: encrypted offline outbox (expo-sqlite with SQLCipher, Drizzle) and MMKV preferences, after `offline-sync.md` lands (it isn't on `main` yet).
-2. When `docs/design/components.md` and `brand-and-tokens.md` land on `main`: merge `main` and bring `components.md` in line with `packages/ui` (for example, the doc's `Money` is `AmountText` in code, per the brief).
-3. M2 after that: encrypted outbox, remote config and telemetry, Storybook (G1).
+1. M2 step 13: encrypted offline outbox (expo-sqlite with SQLCipher, Drizzle) and MMKV preferences (`offline-sync.md`).
+2. M2 step 14: config client (built), Sentry from launch with scrubbing, PostHog after the analytics consent, typed `track()`, push-token stub.
+3. Tell the orchestrator when 13–14 are ready to merge (WS7's M2 waits on them), then the device check above, then step 15 (Storybook, G1).
+4. When WS7 asks: promote AmountInput, StepProgress, Disclaimer, BottomSheet, ConfirmSheet and the provisional chip into `packages/ui`; review WS7's `app-shell.test.tsx` edit once it is on `main`.
 
 ## Blocked
 
@@ -116,16 +156,30 @@ Found and fixed on devices, each with a test that fails without the fix:
 1. **Theme aliases and dark resolution** (brand-and-tokens.md §3.4): built and labelled PROPOSED, pending sign-off.
 2. **Android "celebrate" haptic:** Plan §5.5 says "one success" on Android. `expo-haptics` can only do that through `notificationAsync`, which Expo says uses the older Vibrator API on Android. **Proposed:** keep it (one short success), or use `AndroidHaptics.Confirm`.
 3. **Shell placeholder copy** (tab empty states, flow stubs) is PLACEHOLDER until `docs/product/copy-style.md` lands.
-4. **Referral code format:** PROPOSED as 4–16 letters and digits, case-insensitive; Play Install Referrer as `code={CODE}`.
-5. **Legal pages:** consent links PROPOSED as `https://paisaroll.com/terms` and `/privacy`.
+4. **Play Install Referrer format:** PROPOSED as `code={CODE}` (the code format itself is decided, R3).
+5. **Legal pages:** consent links PROPOSED as `https://paisaroll.com/terms` and `/privacy`. consents.md §11 also asks for three links (withdraw, rights, Board) that have no URLs yet; the notice shows them as text.
 6. **Button press:** a 0.97 scale while pressed with no transition, so it doesn't animate over 100ms as components.md §1 describes. **Proposed:** add the timed transition with the Storybook work in M2.
+7. **Company and grievance officer** in the notice are placeholders until legal supplies them.
+8. **Notice text vs version:** the notice text ships in the app, but its version comes from `GET /config`. A version bump without an app release would record a version whose text the user never saw. **Proposed:** serve the notice text with its version, or bump the version only with a release.
+
+## Release gates
+
+- **Sentry legal basis (owner, 2026-12-10):** Sentry runs from launch, scrubbed (no user ID before sign-in, internal ID only after; IP not stored; no name, number, amount or token). Legal confirms the basis before release.
+- **Consent notice:** legal signs off the §4.1 notice text, the company name and the grievance officer.
+
+## Owner decisions for M2 (2026-12-10)
+
+- **Sentry:** from launch, scrubbed, as in Release gates.
+- **PostHog:** the distinct ID is the user UUID, set only after analytics is allowed. No install ID and no PostHog identity before sign-up.
+- **Order:** outbox (13) and config + telemetry (14) first, then Storybook (15).
+- **Invite code:** 8 characters from ADR 0200's alphabet, case-insensitive; trim, upper-case, max 8; never block sign-up.
 
 ## Owner decisions for M2 (2026-12-06)
 
 - **Sign-up order:** verify the OTP first, without consents. If the server answers that consents are required (a new user), show the consent screen and verify again with the same code, sending the consents and the referral code. Returning users never see the consent screen.
 - **Consents:** `terms_privacy` and `account_updates` are required at sign-up; `marketing` is optional.
 - **Referral code:** an optional field on the consent step, pre-filled from the invite link or the Play Install Referrer, and sent with verify.
-- **Consent document version:** from `GET /config` (contract-change below); until then an app constant, `2026-12-01`, labelled PROPOSED.
+- **Consent document version:** from `GET /config` (built, R2).
 
 ## Notes for the team
 
@@ -133,10 +187,12 @@ Found and fixed on devices, each with a test that fails without the fix:
 
 ## Requests (contract-change)
 
-1. **`pnpm-workspace.yaml`:** `pnpm install` exits 1 (`ERR_PNPM_IGNORED_BUILDS`) because Jest 30 pulls in `@parcel/watcher`, whose build script pnpm 12 blocks. Proposed fix: run `pnpm approve-builds '!@parcel/watcher'` (deny; the prebuilt fallback works). Packages are installed; only the exit code fails.
+1. ~~`pnpm-workspace.yaml` `@parcel/watcher` build~~: done on `main` (`allowBuilds`).
 2. **`.prettierignore`:** add `apps/mobile/expo-env.d.ts` (written by `expo start`, git-ignored), so a local `pnpm format:check` stays clean.
-3. **Review of `packages/design-tokens` v0**, after which it becomes orchestrator-owned (brief).
-4. **`POST /auth/otp/verify`:** document the error for a new user who sent no consents, for example `422` with code `consents_required`. The code must stay valid so the app can verify again with consents (owner decision above).
-5. **`GET /config`:** add the current consent document versions and their URLs (Terms and Privacy, account updates, marketing), so legal can update a text without an app release.
+3. ~~Review of `packages/design-tokens` v0~~: done in contracts pass 2.
+4. ~~`consents_required` error~~: done in pass 2 (400).
+5. **`GET /config`:** versions are done; still wanted: the document URLs (Terms, Privacy, and the withdraw, rights and Board links of consents.md §11), and the notice text with its version (open question 8).
 6. **paisaroll.com `.well-known` files** (D17): `assetlinks.json` for `com.paisaroll.app` (App Links for `/r/*`) and `apple-app-site-association` with `applinks` and `webcredentials` for the app (Universal Links, and iOS one-time-code autofill from the domain-bound SMS line).
 7. **SMS template:** the server's Android SMS must end with the app hash (`getAppHash()` in `modules/sms-retriever`; differs for debug, release and Play-signed builds). The iOS line is `@paisaroll.com #<code>`.
+8. **screens.md route names and the invite field:** screens.md names the routes `/(auth)/consent` and `/(auth)/name` (built: `consents`, `profile`), and puts the invite code on P-Name (also PRD §5.10 #6), while PRD §5.4 and the owner put it on P-Consent. The app follows the owner; the docs need aligning.
+9. **Follow-ups not built yet:** back on P-Consent should return to P-Welcome (WS7's route); the re-consent screen for a MAJOR notice bump; the force-update screen; certificate pinning; dark `error.strong` resolves to `error`, so the destructive pressed fill matches its rest fill in dark.
