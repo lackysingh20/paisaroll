@@ -1,6 +1,6 @@
 # WS-2 status: Backend platform
 
-_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-11_
+_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-12_
 
 ## Milestone
 
@@ -11,6 +11,34 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 - Built: deletion with the 30-day wait, the restricted session (owner's Q1), WS6's under-18 hook (the release blocker), the erasure job, `GET /config`, entitlements, the inert RevenueCat webhook, the partner types, worker OIDC, and WS10's R-2.
 - Not built: the export (`POST /privacy/export`, `GET /privacy/export/{id}`). It needs the `exports` bucket (request W3) and is next.
 - Concerns: the contract requests C1–C5 below, and N05 not sent yet (it waits on WS6, Q3).
+**Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. None of this is on `main` until the branch merges.
+
+## Restart pass (2026-12-12)
+
+| Item | State |
+|---|---|
+| Log leak: `errorFields` (STATUS.md, WS2 row) | Built on 2026-12-10 (`8a98c5c`), not yet on `main`. Rechecked: putting `err.stack` back turns 3 tests red |
+| Log leak: the jobs entry | **New fix.** `entrypoints/jobs.ts` ran `await jobs[name]()` with nothing around it, so a job that threw got Node's own crash print: the message (Drizzle's SQL and every bound value) and the cause's `detail`. Reproduced with a `DrizzleQueryError`. Now `jobs/run.ts` `runJob` catches it, writes one `job_failed` line through `errorFields` and exits 1. A job's own non-zero exit code (privacy-requests) is kept. An unknown name still exits 2 |
+| R-2 (WS10) | Items 1–4 built. The `createAdminRoutes` mount waits on WS10's branch: `entrypoints/admin.ts` has the line in a comment |
+| Under-18 hook (WS6) | `requestDeletion(deps, userId, 'under_18')` matches WS6's placeholder on `ws6/backend-domain` (`9d899c0`) and its one caller. The wiring is the one-line re-export in the WS6 notes below |
+| Trivy HIGH findings (relayed by WS7) | Not WS2's files. api: bump the distroless digest in `apps/api/Dockerfile` (WS4). Bumped, it scans clean with CI's pinned Trivy. The parser's findings are WS5's. Detail in the shared notes, `WS2-trivy-image-cves.md` |
+
+Tests added: `test/unit/jobs-run.test.ts` (3). Changing `runJob` to log `String(err)` turns the first one red.
+
+Evidence (after the merge and the fix; Testcontainers Postgres 17):
+
+```
+$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  20 passed (20)
+@paisaroll/api:test:       Tests  329 passed (329)
+ Tasks:    4 successful, 4 total
+
+$ node dist/jobs.js privacy-requests   # database unreachable
+{"severity":"ERROR","message":"job failed","code":"job_failed","job":"privacy-requests","err_type":"Error","err_cause_type":"Error","err_cause_code":"ECONNREFUSED","stack":"    at NodePgPreparedQuery…"}
+exit=1
+$ node dist/jobs.js nope    -> {"severity":"ERROR","message":"unknown job",…}  exit=2
+$ node dist/jobs.js coins   -> {"severity":"WARNING","message":"job has no handler yet",…}  exit=0
+```
 
 ## Review follow-ups (2026-12-10)
 
@@ -209,6 +237,7 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
 - **WS6:**
   - **Under-18 hook (release blocker):** replace the placeholder body in `modules/assessment/deletion-hook.ts` with `export { requestDeletion } from '../privacy';`. The signature is the same, and it returns the `DeletionRequest` body (ignore it if you like). It revokes the caller's sessions, so the app's next call after your `422 under_18` gets `401`.
   - **Jobs** must skip `deletion_scheduled` users (retention §7.2 step 5), except N05.
+  - **Job errors:** a handler may simply throw. `runJob` logs it safely (`job_failed`) and exits 1. Don't log an error yourself with anything but `errorFields`.
   - **N05 (Q3):** proposed names, to agree in both status files:
     - your `sendDeletionNotice(deps, userId, { scheduledFor: Date })`, exported from your notifications module. My deletion start calls it after commit, for every surface.
     - my `sendSms(deps, { phone, template, vars })` in `core`, for you to use. It needs an N05 MSG91 template id in the env (WS4).
