@@ -64,6 +64,10 @@ _Branch `ws4/infra` · worktree `../paisaroll-ws4` · updated 2026-12-06_
   - The `# syntax=` line was dropped, because it fetched the Dockerfile frontend from Docker Hub on every build.
 - **Semgrep's finding in my Terraform** (Cloud SQL client certificates) is annotated inline as the accepted ADR 0400 exception, CKV_GCP_6.
 - **gitleaks false positives:** `DB_PASSWORD = "db-password"` maps an env var to a secret ID. It's allowlisted narrowly, by rule, path and exact value, in `infra/ci/gitleaks.toml`. A planted live-looking key is still caught.
+- **2026-12-12: base-image CVEs that failed CI's `image api` and `image statement-parser` jobs** (branch `ws4/image-cves`; the parser part done for WS5).
+  - **api:** the runtime `gcr.io/distroless/nodejs24-debian13:nonroot` digest goes from `205ca5a5…` to the tag's current index digest `5fdb66b6…`, which fixes `libc6` CVE-2026-136270. Node in the runtime is now v24.24.0, while the build stage stays on `node:24.23.0-slim`. Bumping the build pin to 24.24.0 would match the runtime; it's the same major, so the bundles run either way.
+  - **statement-parser:** both stages are pinned to `mirror.gcr.io/library/python:3.13-slim@sha256:168d3a5d…` (ADR 0402), which settles open question 4. That digest still ships the 9 vulnerable Debian packages, so the runtime stage runs `apt-get upgrade`, as admin-web does with `apk upgrade`. It also uninstalls pip: the 5 Python findings (msgpack, setuptools, urllib3) came from pip's vendored-package SBOM, `pip/_vendor/bom.cdx.json`, not from `uv.lock`.
+  - **Evidence** (linux/amd64, CI's Trivy 0.77.0 and flags on the image tarball): api 0, statement-parser 0, both exit 0. Both containers run `--read-only` and turn `healthy`, with `/health` 200, the api as uid 65532 and the parser as uid 10001.
 
 ## Next
 
