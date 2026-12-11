@@ -209,8 +209,7 @@ describe('§17.8 D6 and CL 33: streak, freeze and no-spend days', () => {
     expect(buyFreeze(s(3, 0), 49)).toEqual({ ok: false, reason: 'insufficient_coins' });
   });
 
-  // The spec uses S-9 and S-10 twice (§17.8); the re-close pair comes first.
-  it('S-9 (re-close): day 7 closed broken, then closed again with the late entry: extended, 7', () => {
+  it('S-9: day 7 closed broken, then closed again with the late entry: extended, 7', () => {
     const before = s(6, 0);
     expect(closeDay(before, false).outcome).toBe('broken');
     expect(closeDay(before, true)).toMatchObject({
@@ -220,7 +219,7 @@ describe('§17.8 D6 and CL 33: streak, freeze and no-spend days', () => {
     });
   });
 
-  it('S-10 (re-close): day 7 closed frozen, then closed again: extended, the freeze returned', () => {
+  it('S-10: day 7 closed frozen, then closed again: extended, the freeze returned', () => {
     const before = s(6, 1);
     expect(closeDay(before, false).state.freezesHeld).toBe(0);
     expect(closeDay(before, true)).toMatchObject({
@@ -229,14 +228,14 @@ describe('§17.8 D6 and CL 33: streak, freeze and no-spend days', () => {
     });
   });
 
-  it('S-9 (logged date): an expense dated D, logged on D+1, does not make D a streak day', () => {
+  it('S-16: an expense dated D, logged on D+1, does not make D a streak day', () => {
     const D = d('2026-12-06');
     const entries = [{ on: D, loggedOn: addDays(D, 1) }];
     const active = entries.some((e) => e.loggedOn === D); // §12.2 rule 2: the logged date counts
     expect(closeDay(s(4, 0), active)).toMatchObject({ outcome: 'broken', state: { current: 0 } });
   });
 
-  it('S-10 (no-spend tap): "No spend today" on D with no expense: extended and 5 coins', () => {
+  it('S-17: "No spend today" on D with no expense: extended and 5 coins', () => {
     const D = d('2026-12-06');
     expect(noSpendCheck({ day: D, today: D, expenseDays: [] })).toEqual({ ok: true });
     expect(closeDay(s(4, 0), true).outcome).toBe('extended');
