@@ -26,15 +26,15 @@ All under `apps/api/src/modules` unless noted. Every module has a public `index.
 | Freezes (M2 step 9) | `POST /streak/freezes` needs `Idempotency-Key`: engine `buyFreeze` (50 coins, at most 2 held). A retry with the same key returns the first result; the same key on another purchase gets 409 `idempotency_key_reused`. 409 `max_freezes_held` and `insufficient_coins`. |
 | Themes (M2 step 10) | `themes`: `GET /themes`, `POST /themes/{theme}/purchase` (Idempotency-Key; Sunset 50, Royal Night 100, engine-spec §12.4 rule 4), `PUT /themes/selected`. Classic is always owned and is the default. 409 `theme_owned` and `theme_not_owned`. |
 | Badges (M2 step 10) | `badges`: `GET /badges` lists every badge in contract order with `earnedAt` or null. Granted once each: `streak_7` with the streak week, `no_spend_hero` at 8 standing no-spend marks in a cycle (a cleared day never counts, CL 75), `goal_achiever` at a goal's 100%, `saver_10k` at ₹10,000 of net deposits. |
-| Goals (M2 step 6) | `goals`: `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/deposits`.<br>• the emergency fund is created only on request, opening at the quiz's emergency-fund amount; at most 5 active custom goals (409 `goal_limit_reached`)<br>• deposits and withdrawals need `Idempotency-Key`; a withdrawal above the saved amount gets 422; a date outside the current cycle gets 409 `cycle_closed`<br>• milestones 25/50/75 on first crossing only, with the engine's ₹2,000 floor; +coins for the first goal<br>• at 100%: achieved, the `goal_achiever` badge and the goal reward when `goalRewardCheck` passes (30 days, ₹2,000, 4 deposit days, balance updated within 7 days, 1 a month)<br>• deleting a goal or lowering its target reverses its milestone and reward coins earned in the last 30 days and still unspent (CL 34)<br>• each deposit is a read-only `goal_deposit` entry in the pull stream<br>• an emergency-fund deposit or deletion re-runs the assessment, with E = the goal's saved amount (PRD §4.10 rule 9) |
-| 5 Tests | 54 domain integration tests in `apps/api/test/integration/domain/`, on Testcontainers Postgres 17 with `expectContract` on every response:<br>• an IDOR case for every new route (WS2's authz matrix already covers 401)<br>• the sync suite: replays, every conflict rule, concurrent pushes with pulls running at the same time and a complete cursor, 410s, the date window, clock skew<br>• the engine-spec §17.8 vectors S-9, S-10 (both sets), S-11 and S-12<br>• a no-score recorder (testing §2.2) on every response a domain test reads<br><br>Unit tests in `test/unit/engine-follow-ups.test.ts`: the engine's `eating_out` bucket, `entryDateStatus` on vectors T-10 to T-15, T-5a and T-5, and a salary change. These were the Q1 `it.fails` tests; they became normal tests when WS1's code landed. |
+| Goals (M2 step 6) | `goals`: `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/deposits`.<br>• the emergency fund is created only on request, opening at the quiz's emergency-fund amount; at most 5 active custom goals (409 `goal_limit_reached`)<br>• deposits and withdrawals need `Idempotency-Key`; a withdrawal above the saved amount gets 422; a date outside the current cycle gets 409 `cycle_closed`<br>• milestones 25/50/75 on first crossing only, with the engine's ₹2,000 floor; +coins for the first goal<br>• at 100%: achieved, the `goal_achiever` badge and the goal reward when `goalRewardCheck` passes (30 days, ₹2,000, 4 deposit days, balance updated within 7 days, 1 a month)<br>• deleting a goal or lowering its target reverses its milestone and reward coins earned in the last 30 days and still unspent (CL 34)<br>• each deposit is a read-only `goal_deposit` entry in the pull stream<br>• an emergency-fund deposit or deletion re-runs the assessment, with E = the goal's saved amount (PRD §4.10 rule 9)<br>• goal and deposit stamps strictly increase per user (under the user lock), so list order and replays never depend on a random id |
+| 5 Tests | Domain integration tests (54 in M1; M2 adds `rewards.test.ts` and `goals.test.ts`) in `apps/api/test/integration/domain/`, on Testcontainers Postgres 17 with `expectContract` on every response:<br>• an IDOR case for every new route (WS2's authz matrix already covers 401)<br>• the sync suite: replays, every conflict rule, concurrent pushes with pulls running at the same time and a complete cursor, 410s, the date window, clock skew<br>• the engine-spec §17.8 vectors S-9, S-10 (both sets), S-11 and S-12<br>• a no-score recorder (testing §2.2) on every response a domain test reads<br><br>Unit tests in `test/unit/engine-follow-ups.test.ts`: the engine's `eating_out` bucket, `entryDateStatus` on vectors T-10 to T-15, T-5a and T-5, and a salary change. These were the Q1 `it.fails` tests; they became normal tests when WS1's code landed. |
 
 Evidence, run after the last change:
 
 ```
 $ pnpm turbo run lint typecheck test build --filter=@paisaroll/api
-@paisaroll/api:test:  Test Files  20 passed (20)
-@paisaroll/api:test:       Tests  318 passed (318)
+@paisaroll/api:test:  Test Files  22 passed (22)
+@paisaroll/api:test:       Tests  341 passed (341)
  Tasks:    4 successful, 4 total
 $ pnpm exec prettier --check apps/api/src apps/api/test
 All matched files use Prettier code style!
@@ -49,7 +49,9 @@ Mutation checks:
   - T-5a's credit is skipped
   - both credits use the old salary
 
-Commits: `a506f26`, `b3aab76`, `5bd2b41`.
+- M2: the deposit replay test (two deposits in one instant, the second crossing 25%) fails before goal and deposit stamps were made strictly increasing per user: the retry picked up the other deposit's milestone.
+
+Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` (coins, freezes, themes, badges), `4b439e3` (goals).
 
 ### Edits to shared files
 
