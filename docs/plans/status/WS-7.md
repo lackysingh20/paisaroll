@@ -1,0 +1,145 @@
+# WS-7 status: Mobile onboarding → Home
+
+_Branch `ws7/mobile-onboarding` · worktree `../paisaroll-ws7` · updated 2026-12-11_
+
+## Milestone
+
+**M1 Intro, quiz and reveal (offline): DONE, with concerns.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark. Not pushed; no PR yet (needs the owner's approval).
+**M2 Save, setup and Home: not started.** It waits on WS3's M2 steps 13–15 (outbox, config client, telemetry) reaching `main`.
+
+Not covered in M1, and planned for M3 step 13: landscape, 200% text, Reduce Motion, and TalkBack/VoiceOver passes on a device. RNTL tests already check the accessibility labels and the amounts read in words.
+
+## Done (with evidence)
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **P-Intro** (3 cards, swipe or Next, Skip, shown once per install) and **P-Welcome** (Find my money level · Do it later · I already have an account). A signed-out launch goes to the intro the first time, then to Welcome, or back into an unfinished quiz at its step | `features/intro/`, `features/home/launch.ts`, `app/(flows)/intro.tsx`, `welcome.tsx`, `app/(tabs)/index.tsx` | `intro.test.tsx` (14), `app-shell.test.tsx` signed-out rows (4) |
+| 2 | **Quiz P-Quiz1–5**: slider plus editable ₹ box with the numeric keypad; the track can be tapped (WCAG 2.5.7); no pre-filled amounts; "Not sure" stored as unknown, never ₹0; Next disabled with its reason shown; Back keeps answers; the draft resumes after the app is killed; under 18 blocks and clears the draft; Do it later starts the skip path | `features/quiz/` | `QuizScreen.test.tsx` (8), `answers.test.ts` (17), `draft-store.test.ts` (5), `scales.test.ts` (4), `Slider.test.tsx` (4) |
+| 3 | **Age** (orchestrator 2026-12-10 decision 2): a number box plus "Prefer not to say". 18–100 accepted; under 18 blocks; over 60 allowed and flagged as an unsupported reference; "Prefer not to say" is unknown and makes the result provisional (CL 72) | `features/quiz/model/answers.ts`, `config.ts` | `answers.test.ts` |
+| 4 | **P-Reveal**: staged real checks (at most 2 s, tap to skip, no fake progress bar); identity and ladder; the personal reason; plan bars with values printed; "What you might be missing"; 3 next steps with one highlighted; milestone and ETA; one success haptic on a fresh result only (CL 66); disclaimers; the provisional chip. **P-HowCalc** bottom sheet. Start again behind a confirm sheet | `features/reveal/` | `reveal.test.tsx` (15), `copy.test.ts` (12) |
+| 5 | **Parity** (brief step 4): the plan §11 example gives The Grinder, ₹23,500 / ₹7,500 / ₹5,000 / ₹2,500 / ₹11,500, "about 7 months" | engine `assess()` on the device | `reveal.test.tsx` PARITY row; the same numbers on the Android and iOS screens below |
+| 6 | **No numeric score anywhere**: no screen text, label or hint has a score, rank, level number or "12/20" | `reveal.test.tsx` | Mutation checks (below) |
+| 7 | **Pre-sign-up step counters** (decision 5): `POST /metrics/funnel` with `{step, day}` only, fire and forget, no ID of any kind; nothing goes to PostHog | `features/quiz/model/funnel.ts` | `funnel.test.ts` (3) |
+| 8 | **Components** built in my feature folders, tokens only, no feature imports, so WS3 can promote them (decision 4): AmountInput, Slider, StepProgress, Disclaimer, Heading (`quiz/ui/`); BottomSheet, ConfirmSheet, ProvisionalChip (`reveal/ui/`). AmountInput takes its strings as props and imports nothing from the quiz | see paths | Covered by the screen tests above |
+| 9 | **Slider scales** from the site's `levelquiz.js` SC table, in one config table (decision 1) | `features/quiz/model/scales.ts` | `scales.test.ts`; steps below |
+| 10 | **App-shell test rows updated** for the real onboarding screens (owner-approved edit to WS3's file; record below) | `core/shell/app-shell.test.tsx` | 14 pass |
+
+### Slider steps (from paisaroll.com `levelquiz.js`, lines 50–58)
+
+| Field | Range and step |
+|---|---|
+| Salary | ₹5,000–1,00,000 in ₹1,000 · ₹1–2 lakh in ₹2,500 · ₹2–5 lakh in ₹10,000 · ₹5–10 lakh in ₹25,000 |
+| Spends (home & bills, daily needs, family, loans & EMIs, lifestyle) | ₹0–50,000 in ₹500 · ₹50,000–1 lakh in ₹1,000 · ₹1–3 lakh in ₹5,000 |
+| Additional income | ₹0–50,000 in ₹500 · ₹50,000–2 lakh in ₹2,500 |
+| Insurance premium | ₹0–10,000 in ₹100 · ₹10,000–30,000 in ₹500 |
+| Emergency fund | ₹0–1 lakh in ₹1,000 · ₹1–10 lakh in ₹10,000 · ₹10–50 lakh in ₹50,000 |
+| Investments | ₹0–25,000 in ₹250 · ₹25,000–1 lakh in ₹1,000 · ₹1–3 lakh in ₹5,000 |
+
+The site's age slider (18–60 in steps of 1) isn't used; age is a number box (CL 72). The slider offers only these values. The typed box accepts any whole rupee up to ₹10,00,000 a month, or ₹10 crore for the emergency fund (both PROPOSED).
+
+### Mutation checks (each planted bug made tests fail, then was removed)
+
+Always showing the intro (2 fail) · `markIntroSeen` doing nothing (3 fail) · under 18 not clearing the draft · resuming on every focus · the haptic firing on a reopened result · unknown saved as ₹0 · a broken Skip · "12/20" in the reveal · the word "score" in the reveal · the slider bug found on the device.
+
+### Commands run after the last change (2026-12-11)
+
+```
+$ pnpm turbo run lint typecheck test --filter=@paisaroll/mobile --force
+@paisaroll/mobile:test: Test Suites: 24 passed, 24 total
+@paisaroll/mobile:test: Tests:       149 passed, 149 total
+ Tasks:    3 successful, 3 total
+  (0 console.error; console.warn only for expo's devtools socket and the (flows) anchor, see Requests)
+$ npx jest --json src/features src/core/shell   →  96 passed, 96 total, 10 suites
+$ npx prettier --check apps/mobile/src/features apps/mobile/src/app apps/mobile/src/core/shell/app-shell.test.tsx
+All matched files use Prettier code style!
+$ git log main..HEAD --format=%B | grep -ciE 'claude|co-authored|generated'   →  0
+```
+
+Under heavy load (emulator and Metro running), Jest's default worker count made some suites hit the 5 s timeout; `--maxWorkers=2` fixed it. With the devices stopped, the plain command above passes.
+
+### Screenshots: Android emulator (API 36, Pixel 7)
+
+| Light | Dark |
+|---|---|
+| ![Intro](../../../apps/mobile/screenshots/ws7-m1/android-light-intro1.png) | ![Intro](../../../apps/mobile/screenshots/ws7-m1/android-dark-intro1.png) |
+| ![Quiz 1](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz1-filled.png) | ![Welcome](../../../apps/mobile/screenshots/ws7-m1/android-dark-welcome.png) |
+| ![Quiz 2](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz2-filled.png) | ![Reveal top](../../../apps/mobile/screenshots/ws7-m1/android-dark-reveal-top.png) |
+| ![Quiz 3](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz3-filled.png) | ![Reveal middle](../../../apps/mobile/screenshots/ws7-m1/android-dark-reveal-mid.png) |
+| ![Quiz 4](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz4-filled.png) | ![How we calculated this](../../../apps/mobile/screenshots/ws7-m1/android-dark-howcalc.png) |
+| ![Quiz 5](../../../apps/mobile/screenshots/ws7-m1/android-light-quiz5-filled.png) | ![Start again](../../../apps/mobile/screenshots/ws7-m1/android-dark-start-again.png) |
+| ![Reveal checks](../../../apps/mobile/screenshots/ws7-m1/android-light-reveal-checks.png) | |
+| ![Reveal top](../../../apps/mobile/screenshots/ws7-m1/android-light-reveal-top.png) | |
+| ![Reveal middle](../../../apps/mobile/screenshots/ws7-m1/android-light-reveal-mid.png) | |
+| ![Reveal bottom](../../../apps/mobile/screenshots/ws7-m1/android-light-reveal-bottom.png) | |
+| ![How we calculated this](../../../apps/mobile/screenshots/ws7-m1/android-light-howcalc.png) | |
+| ![Start again](../../../apps/mobile/screenshots/ws7-m1/android-light-start-again.png) | |
+
+### Screenshots: iOS simulator (iPhone 18 Pro)
+
+| Light | Dark |
+|---|---|
+| ![Quiz 2 summary](../../../apps/mobile/screenshots/ws7-m1/ios-light-quiz2-summary.png) | ![Reveal top](../../../apps/mobile/screenshots/ws7-m1/ios-dark-reveal-top.png) |
+| ![Quiz 3](../../../apps/mobile/screenshots/ws7-m1/ios-light-quiz3.png) | ![Reveal bottom](../../../apps/mobile/screenshots/ws7-m1/ios-dark-reveal-bottom.png) |
+| ![Reveal top](../../../apps/mobile/screenshots/ws7-m1/ios-light-reveal-top.png) | ![How we calculated this](../../../apps/mobile/screenshots/ws7-m1/ios-dark-howcalc.png) |
+| | ![Start again](../../../apps/mobile/screenshots/ws7-m1/ios-dark-start-again.png) |
+| | ![Quiz 1 after Start again](../../../apps/mobile/screenshots/ws7-m1/ios-dark-quiz1-after-start-again.png) |
+
+The iOS run went through the whole parity flow by hand: the intro, all 5 steps, the step 2 summary ("₹28,500 of ₹50,000 spent · ₹21,500 left"), the reveal, HowCalc, Start again, and Close back to the intro. The app follows a live switch between light and dark.
+
+Found and fixed on the device: the HowCalc scrim was light in dark mode (it now uses `bg` in dark and `ink` in light).
+
+## Deviation from the 2026-12-10 decisions
+
+- **The slider uses React Native's responder props, not gesture-handler + Reanimated** (decision 4). There's no `GestureHandlerRootView` in the app (`app/_layout.tsx` is WS3's), and a gesture-handler slider needs one. The responder version gives tap-to-pick on release, drag, vertical scroll passing through to the page, and screen-reader steps; it's tested and checked on both devices. If WS3 adds the root, switching is local to `Slider.tsx`.
+
+## App-shell test edit (owner-approved, WS3's file)
+
+- **File:** `apps/mobile/src/core/shell/app-shell.test.tsx` (commit f45b1ec).
+- **Why:** my launch gate sends a signed-out launch to the intro or Welcome, so the old rows that expected Home without a session failed (7 failures before the edit).
+- **Rows now signed in (same checks):** Home; `/monthly-read` and `/check-in` close back to Home; a flow sits on top of the tabs; the dark setting.
+- **Rows updated:** `/quiz` checks the header "Step 1 of 5. Let's get to know you"; `/reveal` (with the parity draft saved) checks "You are The Grinder".
+- **New block, "app shell, signed-out launch":** first launch → intro; finishing the intro marks it seen; intro seen → Welcome; an unfinished quiz at step 3 → the quiz at step 3.
+- **Isolation:** the tokens, launch flag, draft store and intro flag are reset around each row. Result: 14 pass.
+
+## PROPOSED copy for the copy and Hinglish review
+
+Adapted from the site where it had wording, fixed to copy-style, marked `// PROPOSED` in the strings files:
+
+- **Intro** (`intro/strings/en.ts`): the three supporting lines ("Every month, your salary lands in your account." · "By the end of the month, it's hard to say where it all went." · "Five short questions turn your salary into a plan. Your answers stay on this phone.") and the Welcome promise "Your salary, planned. Every month."
+- **Quiz** (`quiz/strings/en.ts`): the additional-income helper; the "why" lines for steps 2–5; the no-salary summary "{{spent}} spent each month"; the under-18 notice body "We've cleared your answers from this phone."
+- **Reveal** (`reveal/strings/en.ts`): the High Roller reason and the fallback reason; "missing answers"; the extra-income and no-salary plan notes; "Your next steps" and its step lines; the milestone target phrases other than the emergency fund (PRD §4.4); the Start again sheet body; the HowCalc text (also needs professional and legal review, Q5); the error copy ("We couldn't work out your result" · "Your answers are still saved on this phone.").
+
+Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums ₹10,00,000 a month and ₹10 crore for the emergency fund; scrim opacity 0.4 (no token yet).
+
+## Release gates
+
+- Legal sign-off on consents §10 option A (the anonymous pre-sign-up step counters) before release.
+- Professional and legal review of the HowCalc wording (Q5).
+
+## Requests
+
+**To WS3:**
+1. Promote to `packages/ui`: AmountInput, Slider, StepProgress, Disclaimer, Heading, BottomSheet, ConfirmSheet, ProvisionalChip. They use tokens only and have no feature imports.
+2. An `(onboarding)` route group, or an anchor in the root stack. A signed-out launch makes `(flows)` the first screen, so Expo Router warns "Route "(flows)" uses presentation "fullScreenModal" but is the first screen in its native stack, so it is rendered as a card."
+3. The reason a session ended, so Welcome can show the right banner.
+4. A param on `/phone` that tells a log-in apart from the skip path (both arrive there now).
+5. A destructive Button variant (Start again uses secondary for now).
+6. A scrim opacity token (components.md §12).
+7. The MMKV mock: keep values per instance id across `createMMKV` calls, and support `getBoolean`.
+8. `keyboardDismissMode="on-drag"` on `Screen`. On iOS the number pad has no Done key, a drag doesn't close it, and it covers Next (tapping outside works).
+9. Confirm who owns the signed-out launch gate. It's in my `(tabs)/index.tsx` and `features/home/launch.ts` for now.
+10. `GestureHandlerRootView` in the root layout, if the gesture-handler slider is still wanted.
+
+## Open questions and concerns
+
+- "Emergency fund" (the site, PRD §4.4) or "emergency savings" (copy-style)? I used "emergency fund" throughout.
+- `intro_viewed` is counted once per card (3 per intro), not once per intro. Please confirm against events.md §4.
+- The High Roller reason is a general line. The site lists the user's own answers there, which the result doesn't carry (D-12).
+- Share from the reveal is left to WS8 (P-Share).
+- On the iOS simulator, typing straight after focusing a box sometimes dropped the first digit. This looks like the simulator's input tool, not the app; to check on a real phone.
+- Screenshots are in `apps/mobile/screenshots/ws7-m1/`, a new folder next to WS3's `m1/` (3.3 MB, shrunk to 1000 px tall).
+
+## Next
+
+- M2 starts when the orchestrator confirms WS3's steps 13–15 are on `main`.
+- Before then, with approval: push the branch and open the M1 PR with the dark-patterns checklist.
