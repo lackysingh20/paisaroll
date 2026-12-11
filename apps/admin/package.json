@@ -10,9 +10,14 @@
     "build": "vite build",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run && node scripts/check-api-schema.mjs",
+    "api:generate": "openapi-typescript ../../packages/contracts/openapi/admin-openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts"
   },
   "dependencies": {
+    "@paisaroll/design-tokens": "workspace:*",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
+    "openapi-fetch": "0.17.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -23,6 +28,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.0.1",
+    "openapi-typescript": "7.13.0",
     "typescript": "6.0.3",
     "vite": "8.4.1",
     "vitest": "5.1.2"

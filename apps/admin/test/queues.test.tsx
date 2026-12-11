@@ -1,0 +1,311 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { diffConfig, isLockedKey } from '../src/screens/Config';
+import { fakeApi, me, renderApp, USER_ID } from './support';
+
+const HOUR = 3_600_000;
+const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
+const page = <T,>(items: T[], nextCursor: string | null = null) => ({
+  status: 200,
+  body: { items, nextCursor },
+});
+
+describe('A-05 privacy queue', () => {
+  it('shows a timer against each limit, filters by kind and loads the next page', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/privacy/requests': (req) => {
+        const q = new URLSearchParams(req.search);
+        if (q.get('cursor') === 'p2') {
+          return page([
+            {
+              id: '0193a1b2-0000-7000-8000-000000000003',
+              userId: USER_ID,
+              kind: 'delete',
+              status: 'scheduled',
+              requestedAt: iso(-2 * 24 * HOUR),
+              dueBy: iso(28 * 24 * HOUR),
+            },
+          ]);
+        }
+        return page(
+          [
+            {
+              id: '0193a1b2-0000-7000-8000-000000000001',
+              userId: USER_ID,
+              kind: 'export',
+              status: 'queued',
+              requestedAt: iso(-75 * HOUR),
+              dueBy: iso(-3 * HOUR - 60_000),
+            },
+            {
+              id: '0193a1b2-0000-7000-8000-000000000002',
+              userId: USER_ID,
+              kind: 'export',
+              status: 'completed',
+              requestedAt: iso(-10 * HOUR),
+              dueBy: iso(62 * HOUR),
+            },
+          ],
+          'p2',
+        );
+      },
+    });
+    const { history } = renderApp('/privacy-requests');
+    expect(await screen.findByText('Overdue by 3 h')).toBeDefined();
+    // A finished request has no timer.
+    expect(screen.queryByText(/Due in 2 d/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Due in 27 d 23 h')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'delete' } });
+    await waitFor(() => expect(history.location.search).toBe('?kind=delete'));
+    await waitFor(() =>
+      expect(api.calls.some((c) => new URLSearchParams(c.search).get('kind') === 'delete')).toBe(
+        true,
+      ),
+    );
+  });
+});
+
+describe('A-07 referral review', () => {
+  const item = {
+    id: '0193a1b2-0000-7000-8000-0000000000aa',
+    referrerId: USER_ID,
+    friendId: '0193a1b2-0000-7000-8000-0000000000bb',
+    status: 'pending_review',
+    flags: ['repeat_device', 'attestation_failed'],
+    createdAt: iso(-HOUR),
+  };
+
+  it('shows the signals as plain labels and gives a viewer no decision', async () => {
+    fakeApi({ 'GET /admin/me': me('viewer'), 'GET /admin/referrals/review': page([item]) });
+    renderApp('/referrals/review');
+    expect(await screen.findByText('Device seen before')).toBeDefined();
+    expect(screen.getByText('Device check failed')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Review' })).toBeNull();
+  });
+
+  it('lets support reject with a reason', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('support'),
+      'GET /admin/referrals/review': page([item]),
+      'POST /admin/referrals/:id/decision': {
+        status: 200,
+        body: { ...item, status: 'rejected' },
+      },
+    });
+    renderApp('/referrals/review');
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Review referral' });
+    const reject = within(dialog).getByRole('button', { name: 'Reject' }) as HTMLButtonElement;
+    expect(reject.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/Note/), {
+      target: { value: 'Same device as referrer' },
+    });
+    fireEvent.click(reject);
+    expect(await screen.findByText('Referral rejected.', { selector: '.notice' })).toBeDefined();
+    expect(api.writes()[0]).toMatchObject({
+      path: `/admin/referrals/${item.id}/decision`,
+      body: { decision: 'reject', reason: 'Fraud review: Same device as referrer' },
+    });
+  });
+});
+
+describe('A-10 audit log', () => {
+  it('lists entries with plain action names and filters by user through the URL', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/audit': page([
+        {
+          id: '0193a1b2-0000-7000-8000-0000000000cc',
+          at: iso(-HOUR),
+          actorType: 'staff',
+          actor: '0193a1b2-0000-7000-8000-0000000000dd',
+          action: 'user.reveal',
+          targetUserId: USER_ID,
+          reason: 'Support request: Ticket 4821',
+        },
+      ]),
+    });
+    const { history } = renderApp('/audit');
+    expect(await screen.findByText('Revealed contact details')).toBeDefined();
+    expect(screen.getByText('Support request: Ticket 4821')).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('User ID'), { target: { value: 'not-a-uuid' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    expect(screen.getByText(/A user ID looks like/)).toBeDefined();
+    expect(history.location.search).toBe('');
+
+    fireEvent.change(screen.getByLabelText('User ID'), { target: { value: USER_ID } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    await waitFor(() =>
+      expect(new URLSearchParams(history.location.search).get('targetUserId')).toBe(USER_ID),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.some((c) => new URLSearchParams(c.search).get('targetUserId') === USER_ID),
+      ).toBe(true),
+    );
+  });
+});
+
+const live = {
+  version: 3,
+  flags: { plusEnabled: false, partnerProductsEnabled: false },
+  values: {
+    'consent.terms_privacy.version': '1.0',
+    sync_epoch: 1,
+    'reminders.maxPerDay': 2,
+  },
+  minSupportedAppVersion: { android: '1.0.0', ios: '1.0.0' },
+  publishedAt: iso(-24 * HOUR),
+  publishedBy: 'admin@paisaroll.com',
+};
+
+describe('A-08 config', () => {
+  it('locks consent notice versions and the sync epoch (PROPOSED)', () => {
+    expect(isLockedKey('consent.marketing.version')).toBe(true);
+    expect(isLockedKey('sync_epoch')).toBe(true);
+    expect(isLockedKey('reminders.maxPerDay')).toBe(false);
+  });
+
+  it('diffs in each key’s own type and flags bad values', () => {
+    const draft = {
+      flags: { plusEnabled: true, partnerProductsEnabled: false },
+      values: {
+        'consent.terms_privacy.version': '1.0',
+        sync_epoch: '1',
+        'reminders.maxPerDay': '3',
+      },
+      android: '1.2.0',
+      ios: '1.0',
+    };
+    expect(diffConfig(live, draft)).toEqual({
+      changes: [
+        { key: 'plusEnabled', from: 'false', to: 'true' },
+        { key: 'reminders.maxPerDay', from: '2', to: '3' },
+        { key: 'minSupportedAppVersion.android', from: '1.0.0', to: '1.2.0' },
+      ],
+      invalid: ['minSupportedAppVersion.ios'],
+    });
+    expect(
+      diffConfig(live, { ...draft, values: { ...draft.values, 'reminders.maxPerDay': 'two' } })
+        .invalid,
+    ).toContain('reminders.maxPerDay');
+  });
+
+  it('gives a viewer the tables and no Edit', async () => {
+    fakeApi({ 'GET /admin/me': me('viewer'), 'GET /admin/config': { status: 200, body: live } });
+    renderApp('/config');
+    expect(await screen.findByText(/Version 3, published/)).toBeDefined();
+    expect(screen.getAllByText('Locked')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('lets an admin publish after reviewing the diff, with the base version and a reason', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/config': { status: 200, body: live },
+      'PUT /admin/config': (req) => ({
+        status: 200,
+        body: { ...live, ...(req.body as object), version: 4 },
+      }),
+    });
+    renderApp('/config');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    // Locked keys have no input.
+    expect(screen.queryByRole('textbox', { name: 'sync_epoch' })).toBeNull();
+    const review = screen.getByRole('button', { name: /Review 0 changes/ }) as HTMLButtonElement;
+    expect(review.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'plusEnabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review 1 change' }));
+    expect(await screen.findByRole('heading', { name: 'Review changes' })).toBeDefined();
+    const row = screen.getByRole('row', { name: /plusEnabled/ });
+    expect(within(row).getByText('true')).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('Why is this needed?'), {
+      target: { value: 'Release' },
+    });
+    fireEvent.change(screen.getByLabelText(/Note/), {
+      target: { value: 'Plus launch for testers' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish version 4' }));
+    expect(await screen.findByText('Published version 4.', { selector: '.notice' })).toBeDefined();
+    expect(api.writes()[0]?.body).toEqual({
+      baseVersion: 3,
+      flags: { plusEnabled: true, partnerProductsEnabled: false },
+      values: live.values,
+      minSupportedAppVersion: live.minSupportedAppVersion,
+      reason: 'Release: Plus launch for testers',
+    });
+  });
+
+  it('explains a version conflict instead of overwriting', async () => {
+    fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/config': { status: 200, body: live },
+      'PUT /admin/config': {
+        status: 409,
+        body: { error: { code: 'version_conflict', message: 'Config changed.' } },
+      },
+    });
+    renderApp('/config');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'plusEnabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review 1 change' }));
+    fireEvent.change(await screen.findByLabelText(/Note/), { target: { value: 'Plus launch' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish version 4' }));
+    expect(await screen.findByText(/Someone changed this after you opened it/)).toBeDefined();
+  });
+});
+
+describe('A-09 content', () => {
+  const faq = {
+    key: 'faq.coins.cash',
+    locale: 'en',
+    kind: 'faq',
+    body: 'Coins have no cash value.',
+    version: 2,
+    updatedAt: iso(-HOUR),
+    updatedBy: 'admin@paisaroll.com',
+  };
+
+  it('shows a viewer the text read-only', async () => {
+    fakeApi({ 'GET /admin/me': me('viewer'), 'GET /admin/content': page([faq]) });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'faq.coins.cash' }));
+    const dialog = await screen.findByRole('dialog', { name: 'faq.coins.cash' });
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).getByText('Coins have no cash value.')).toBeDefined();
+  });
+
+  it('saves an admin edit as the next version against the version it was opened at', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/content': page([faq]),
+      'PUT /admin/content/:key': (req) => ({
+        status: 200,
+        body: { ...faq, body: (req.body as { body: string }).body, version: 3 },
+      }),
+    });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'faq.coins.cash' }));
+    const dialog = await screen.findByRole('dialog', { name: 'faq.coins.cash' });
+    const text = 'Coins have no cash value and cannot be bought.';
+    fireEvent.change(within(dialog).getByLabelText('Text'), { target: { value: text } });
+    expect(within(dialog).getByText(text, { selector: '.preview' })).toBeDefined();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save as version 3' }));
+    expect(
+      await screen.findByText('Saved faq.coins.cash as version 3.', { selector: '.notice' }),
+    ).toBeDefined();
+    expect(api.writes()[0]).toMatchObject({
+      method: 'PUT',
+      path: '/admin/content/faq.coins.cash',
+      body: { locale: 'en', kind: 'faq', body: text, baseVersion: 2 },
+    });
+  });
+});
