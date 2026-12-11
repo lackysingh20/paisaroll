@@ -3,9 +3,10 @@ import { createMMKV, type MMKV } from 'react-native-mmkv';
 
 import { DEVICE_ID_KEY } from './api/device';
 import { SESSION_KEY } from './api/token-store';
+import { DB_KEY } from './db/key';
 
 /** Every secure-storage item that belongs to one install. */
-const INSTALL_SCOPED_KEYS = [SESSION_KEY, DEVICE_ID_KEY];
+const INSTALL_SCOPED_KEYS = [SESSION_KEY, DEVICE_ID_KEY, DB_KEY];
 const MARKER = 'installed';
 
 let storage: MMKV | undefined;

@@ -92,7 +92,7 @@ Checkbox, Switch, StepProgress, BarChart and RevealChecklist are additions: the 
 
 ### 0.5 Where the WS3 code differs from this spec
 
-Read from branch `ws3/mobile-foundation` on 2026-12-06; rows W2, W13 and W14 updated from `ws3/mobile-m2` on 2026-12-11. Listed for the owner and WS3 to settle; this document doesn't pick a side unless the row says "resolved".
+Read from branch `ws3/mobile-foundation` on 2026-12-06; rows W2, W6, W13 and W14 updated from `ws3/mobile-m2` on 2026-12-11. Listed for the owner and WS3 to settle; this document doesn't pick a side unless the row says "resolved".
 
 | # | Item | WS3 code | This spec | Next step |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Read from branch `ws3/mobile-foundation` on 2026-12-06; rows W2, W13 and W14 upd
 | W3 | Chip | `ChipGroup`, single-select (radio) only; 40 high + `hitSlop` to 48; 16 check icon from `expo-symbols`; re-tapping the selected chip does nothing (no haptic) | Also multi-select, Not sure, category (icon), tile and day-grid variants; 20 check icon | WS3 |
 | W4 | Card | `default`, `outlined`, `hero` | Also highlight, info, prompt, outdated, tile and pressable | WS3 |
 | W5 | Amount text | `AmountText` (engine `formatInr` + `amountToWords`) | Was called `Money` | Resolved: this document now uses the code's name |
-| W6 | Haptics | `haptic(event)`: `selection`, `spendSaved`, `error`, `celebrate`; the toggle is an in-memory stub (default on) until the preferences store lands | Same map (motion-haptics.md §7) | Matches; persistence is a later WS3 milestone |
+| W6 | Haptics | `haptic(event)`: `selection`, `spendSaved`, `error`, `celebrate`; the toggle (default on) is saved in the app's preferences store (`apps/mobile` `core/prefs`, MMKV) and applied at launch | Same map (motion-haptics.md §7) | Matches |
 | W7 | Reduce Motion | `useReduceMotion()` reads the setting, listens for changes, assumes reduced until the first read | Same | Matches |
 | W8 | EmptyState | Title, body, one action; no illustration slot | Optional illustration (art-direction.md, A5) | WS3 adds the slot when the art lands |
 | W9 | Skeleton | `Skeleton` (one busy "Loading" label) + `SkeletonBlock` pulsing opacity 1 ↔ 0.5 over `xlong`, `standard`, still under Reduce Motion | Same | Matches |

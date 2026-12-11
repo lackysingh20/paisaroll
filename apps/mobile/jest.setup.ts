@@ -8,21 +8,29 @@ jest.mock('expo-haptics', () => ({
   AndroidHaptics: { Segment_Tick: 'segment-tick', Confirm: 'confirm', Reject: 'reject' },
 }));
 
-// MMKV is a Nitro native module; tests get an in-memory store with the same API.
-jest.mock('react-native-mmkv', () => ({
-  createMMKV: () => {
-    const items = new Map<string, string | number | boolean>();
-    return {
-      getString: (k: string) => {
-        const v = items.get(k);
-        return typeof v === 'string' ? v : undefined;
-      },
-      set: (k: string, v: string | number | boolean) => void items.set(k, v),
-      remove: (k: string) => items.delete(k),
-      clearAll: () => items.clear(),
-    };
-  },
-}));
+// MMKV is a Nitro native module; tests get an in-memory store with the same API, one per id.
+jest.mock('react-native-mmkv', () => {
+  const stores = new Map<string, Map<string, string | number | boolean>>();
+  return {
+    createMMKV: ({ id = 'mmkv.default' }: { id?: string } = {}) => {
+      const items = stores.get(id) ?? new Map<string, string | number | boolean>();
+      stores.set(id, items);
+      const typed =
+        <T>(type: string) =>
+        (k: string) => {
+          const v = items.get(k);
+          return typeof v === type ? (v as T) : undefined;
+        };
+      return {
+        getString: typed<string>('string'),
+        getBoolean: typed<boolean>('boolean'),
+        set: (k: string, v: string | number | boolean) => void items.set(k, v),
+        remove: (k: string) => items.delete(k),
+        clearAll: () => items.clear(),
+      };
+    },
+  };
+});
 
 // Keychain/Keystore: an in-memory stand-in shared by every test file in a run.
 jest.mock('expo-secure-store', () => {
@@ -45,4 +53,9 @@ jest.mock('expo-application', () => ({
 // jest-expo stubs native modules to return undefined; ids need real random bytes (contract `Uuid`).
 jest.mock('expo-crypto', () => ({
   getRandomBytes: jest.fn((n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n))),
+}));
+
+// The connection listener that triggers sync on reconnect; tests drive sync directly.
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
 }));

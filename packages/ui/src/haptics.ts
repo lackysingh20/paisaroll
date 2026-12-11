@@ -14,8 +14,8 @@ export type HapticEvent =
 let enabled = true;
 
 /**
- * STUB for the global haptics on/off setting (You → Settings, Plan §3 G). Held in memory until the
- * preferences store (MMKV, M2) persists it.
+ * The global haptics on/off setting (You → Settings, Plan §3 G), held in memory. The app saves it
+ * in its preferences store and applies it at launch (apps/mobile `core/prefs`).
  */
 export function setHapticsEnabled(value: boolean): void {
   enabled = value;

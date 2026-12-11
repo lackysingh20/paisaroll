@@ -7,6 +7,8 @@ import { useEffect } from 'react';
 
 import { captureInstallReferrer } from '@/core/auth/referral';
 import { ConfigProvider } from '@/core/config';
+import { OutboxProvider } from '@/core/outbox';
+import { applyStoredPrefs } from '@/core/prefs';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { navigationTheme } from '@/core/theme/navigationTheme';
@@ -33,13 +35,16 @@ function AppNavigator() {
 
 export default function RootLayout() {
   useEffect(() => {
+    applyStoredPrefs();
     void captureInstallReferrer();
   }, []);
   return (
     <ThemeProvider>
       <SessionProvider>
         <ConfigProvider>
-          <AppNavigator />
+          <OutboxProvider>
+            <AppNavigator />
+          </OutboxProvider>
         </ConfigProvider>
       </SessionProvider>
     </ThemeProvider>

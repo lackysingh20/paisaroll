@@ -1,0 +1,85 @@
+import type { components } from '@/core/api';
+import type {
+  Category,
+  EntrySource,
+  EntrySyncState,
+  EntryType,
+  IncomeKind,
+} from '@/core/db/schema';
+
+/** What the phone can create: expense, income or investment (contract `NewEntry`). */
+export type NewEntry = components['schemas']['NewEntry'];
+/** Only the fields that changed; `note: null` clears the note (contract `EntryPatch`). */
+export type EntryPatch = components['schemas']['EntryPatch'];
+
+export interface LocalEntry {
+  id: string;
+  type: EntryType;
+  amountPaise: number;
+  category: Category | null;
+  incomeKind: IncomeKind | null;
+  note: string | null;
+  /** `YYYY-MM-DD`, IST. */
+  entryDate: string;
+  source: EntrySource;
+  occurredAt: number;
+  /** `pending`: saved on this phone, syncing. `rejected`: show it with Fix and Delete. */
+  syncState: EntrySyncState;
+  /** The server's reason when rejected (`SyncRejectCode`), else null. */
+  rejectCode: string | null;
+}
+
+export interface SyncStatus {
+  /** Changes saved on this phone that the server hasn't acknowledged. */
+  pending: number;
+  rejected: number;
+  /** Isolated after repeated server errors; they wait for a fix (offline-sync §11). */
+  stuck: number;
+  oldestPendingAt: number | null;
+  lastSyncedAt: number | null;
+}
+
+/** Server values kept for offline reads (offline-sync §3 `snapshots`). */
+export type SnapshotKey = 'streak' | 'coins' | 'referrals' | 'tracker' | 'plan' | 'goals';
+
+export type OutboxErrorCode = 'not_found' | 'read_only' | 'day_has_entries' | 'already_marked';
+
+export class OutboxError extends Error {
+  constructor(readonly code: OutboxErrorCode) {
+    super(code);
+    this.name = 'OutboxError';
+  }
+}
+
+/**
+ * Entries on this phone and their sync (offline-sync.md). Every write is saved locally at once and
+ * queued for the server; reads never wait for the network. Screens get it from `useOutbox()`; screen
+ * tests can pass an in-memory fake of this interface to `<OutboxContext value={fake}>`.
+ */
+export interface Outbox {
+  /**
+   * True when this phone's database had to start again empty because its key was lost (for
+   * example the Keychain didn't come back): changes not yet synced are gone, so tell the user
+   * (offline-sync §12). Everything synced comes back from the server.
+   */
+  readonly wasReset: boolean;
+  createEntry(entry: NewEntry): LocalEntry;
+  /** Throws `OutboxError('read_only')` for entries the server made (salary, goal deposits, bills). */
+  updateEntry(id: string, patch: EntryPatch): LocalEntry;
+  deleteEntry(id: string): void;
+  /** "No spend today" (conflict-log 33): only while `day` has no entry, once a day. */
+  markNoSpend(day: string): void;
+  isNoSpendMarked(day: string): boolean;
+  getEntry(id: string): LocalEntry | undefined;
+  /** Live entries with `from <= entryDate <= to`, newest first. */
+  listEntries(range: { from: string; to: string }): LocalEntry[];
+  status(): SyncStatus;
+  snapshot<T>(key: SnapshotKey): { value: T; fetchedAt: number } | undefined;
+  saveSnapshot(key: SnapshotKey, value: unknown): void;
+  /** Called after every local write and every sync that changed something. */
+  subscribe(listener: () => void): () => void;
+  /** Sync soon (debounced); for pull-to-refresh. */
+  syncNow(): void;
+  /** Before a voluntary sign-out: a last sync, then how many changes would be lost (§12). */
+  prepareSignOut(): Promise<number>;
+}

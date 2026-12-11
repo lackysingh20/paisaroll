@@ -186,7 +186,7 @@ Scrolling · slider steps · typing and keypad presses (the system keyboard keep
 |---|---|---|
 | Where | P-You, a Switch row "Haptics" | Plan §3 G; Screens (P-You) |
 | Default | On (as WS3's stub does today) — **Proposed — needs sign-off** | research.md §B: "Make haptics optional" |
-| Storage | On the phone only, in the preferences store; WS3's toggle is in memory until that store lands | WS3 code (`setHapticsEnabled`) |
+| Storage | On the phone only, in the preferences store (`apps/mobile` `core/prefs`, MMKV), applied at launch. Kept through sign-out, because it belongs to the phone, not the account (**Proposed**) | WS3 code (`setHapticsEnabled`) |
 | Effect | Immediate. Turning it on plays one `selection` as a preview (**Proposed**) | — |
 | System settings | Never overridden. iOS silences haptics in Low Power Mode and when system haptics are off; Android applies its own vibration and touch-feedback settings | research.md §E |
 | Analytics | `haptics_toggled` | PRD §10.10 |
