@@ -1,17 +1,17 @@
 # WS-1 status: Financial engine (`@paisaroll/engine`)
 
-_Branch `ws1/engine-followups` · worktree `../paisaroll-ws1-followups` · last updated 2026-12-10_
+_Branch `ws1/engine-followups` · worktree `../paisaroll-ws1-followups` · last updated 2026-12-11_
 
 ## Milestone
 
-**Follow-ups after M3 (2026-12-10): done, except the open §20 items.** M1–M3 are merged into `main`.
+**Follow-ups after M3 and the engine-spec reconciliation (2026-12-11): done, except the open §20 items.** M1–M3 are merged into `main`.
 - Done on `ws1/engine-followups`, not pushed:
   - the two functions WS6 stands in for (`eating_out`, `entryDateStatus`)
   - every review follow-up
   - CL 70 (S-15)
   - the owner's answers to Q1–Q3 (WS1-39 … WS1-41)
-  - from the engine-spec reconciliation: the U+2212 minus and `ENGINE_VERSION`
-- Still open in §20: D-2, D-3 and D-16 (see the table).
+  - from the engine-spec reconciliation: the U+2212 minus, `ENGINE_VERSION`, and every §17 golden vector asserted by its ID (125 new tests, all pass, no engine change)
+- Still open in §20: D-2, D-3 and D-16 (see the table). Spec fixes from the vector sweep: request 9.
 - The re-based thresholds R1–R13 and WS1-23 … WS1-38 are still `PROPOSED` and waiting for business sign-off.
 
 The old branch `ws1/engine` and folder `../paisaroll-ws1` carry business files removed from history. Never use them again.
@@ -70,7 +70,24 @@ $ pnpm exec prettier --check packages/engine data/categories          → clean
 | D-23 | `balance_below_goal` | Kept until CL 40 is signed off |
 | D-24 | Salary-credit look-back | **Done** (`9ffdf05`) |
 
-Not yet done: checking every §17 vector against the code. T-16 (G27: a late entry recomputes the closed cycle's Roll and moves the current Roll opening) is the one I know is untested; the parts exist (`attributeCycle`), the carry-over is the caller's.
+### §17 golden-vector sweep (2026-12-11)
+
+Every §17 vector is now asserted by its ID, with the spec's inputs and expected values. Where §20 records a split, the test asserts WS1's value and names the D-item.
+
+| File | Sections | Result |
+|---|---|---|
+| `test/golden/spec-vectors.tracker.test.ts` | §17.8 (D5-1 … D5-8, S-1 … S-14), §17.10 (T-1 … T-3, T-6 … T-9, T-16), §17.12 (C-1 … C-8, G-1 … G-10, RF-1 … RF-3), §17.13 (IN-1 … IN-4, MT-1 … MT-4, GR-2, GR-3), §17.14 (P-1 … P-12, P-14, P-16, P-17, CAT-2), §17.15 (E-1 … E-6, F-1, F-4 … F-6) | 90 tests, all pass; no engine change needed |
+| `test/golden/spec-vectors.assessment.test.ts` | §17.2 (both rows), §17.4 (caps, base identity and bridge; PR-ID §5 lifestyle and investing), §17.5 (band edges; every §17.6 plan equals `allocate()`), §17.6 (I1 … I12), §17.7 (BR-2, BR-3, BR-5, BR-7), §17.9 (B-2 … B-11), §17.11 (M-1 … M-4) | 35 tests, all pass; no engine change needed |
+| Vectors already asserted elsewhere | §17.1 (16 scenarios) and the §17.3 rows that point at them, the plan §11 example, BR-1 and the planks (`allocation.golden.test.ts`, `assessment.golden.test.ts`); B-1, B-12 (`benchmarks.test.ts`); S-15, T-4, T-5, T-5a, T-10 … T-15, P-13, P-15, P-18, CAT-1, CAT-3, GR-1, GR-1a, DM-1, F-2, F-3 | Unchanged |
+
+WS1's value asserted (the spec's reading waits on the D-item): I11 (D-6), I12 (D-7), M-4 (D-8), G-9 (D-23), IN-4 (D-14), P-11 (D-15), P-12 (D-16), P-16 and P-17 (D-18), F-5 (D-2).
+
+Spec issues found (request 9):
+
+- **S-9 and S-10 are used twice in §17.8:** once for re-closing day 7, once for the logged-date and no-spend cases. The tests label them "(re-close)", "(logged date)" and "(no-spend tap)".
+- **MT-1 and MT-2:** Foodie 1.133 is Food at 34% against SH's 30%. WS1 reads Foodie at 40% (R11, PROPOSED), so Food at 34% doesn't qualify; both outcomes are the same either way. The rows could say so.
+- **T-16 and §13.7 rule 5:** the spec says "the engine returns a `lateEntries: true` flag and the recomputed facts", but the engine has no monthly read: WS1's brief doesn't list it and WS6's does (item 12). The test asserts the engine's parts: `late_closed` on day 3, the recomputed attribution (Lifestyle ₹6,800, Roll used ₹1,800, closing ₹700), and the closing that becomes the current opening (₹1,500 → ₹700). The read's flag, the locked money type and the locked grade are the caller's. Who owns the read needs a decision.
+- **S-11** (23:59:59 vs 00:00:00 IST) isn't engine behaviour: the engine takes `LocalDate`, and the caller turns a save time into its IST date (§12.2 rule 2).
 
 ### Notes for WS6 (follow-ups)
 
@@ -187,8 +204,8 @@ Thresholds in `vitest.config.ts` fail the run if allocation, score or identity d
 
 ## Next
 
-1. The rest of the §17 vector check (T-16 first).
-2. D-3 and D-16, if the orchestrator agrees with WS1's proposals.
+1. D-3 and D-16, if the orchestrator agrees with WS1's proposals.
+2. Request 9: the spec fixes from the §17 sweep, and who owns the monthly read.
 3. Business sign-off on R1–R13 and WS1-13 … WS1-38; change config values as decided.
 
 ## Blocked
@@ -295,3 +312,4 @@ Requests 1–5 (root devDependencies, `.prettierignore`, CI `export.py --check`,
 6. **Conflict log / open questions:** rows for WS1-13 … WS1-22 are on `main` (2026-12-06). Still to add: WS1-23 … WS1-41 and the R1–R13 table (status: sign-off). WS1-34, WS1-35, WS1-37 and WS1-38 are real questions for the business, not just sign-off. WS1-33 and WS1-39 … WS1-41 are decided by the owner.
 7. Withdrawn: the owner chose the fixed bands over an `unavailable` key, so no contract change.
 8. **Engine-spec §2.3 and §13.4 (doc):** `dayBand`'s keys and its `{ noSpend, future }` argument; the fixed bands use all of the day's spend, while R10 uses Daily needs + Lifestyle. Also add `entryDateStatus`'s constant `LATE_ENTRY_DAYS`, `currentBalance`'s `salaryChanges` and `noSpendLoggedOn`, `milestoneRewards`, `clearNoSpendMark` and `ENGINE_VERSION`. `reverse` returns `{ coins, entry | null }`, not a bare entry.
+9. **Engine-spec §17 (doc), from the vector sweep:** give the second S-9 and S-10 rows in §17.8 their own IDs. Note on MT-1 and MT-2 that Foodie's 1.133 assumes SH's 30% while R11 is pending. Decide who builds the monthly read that §13.7 rule 5 assigns to the engine (T-16): WS6's brief has it, WS1's doesn't.
