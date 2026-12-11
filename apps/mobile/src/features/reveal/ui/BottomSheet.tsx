@@ -1,0 +1,72 @@
+/**
+ * BottomSheet: a plain bottom sheet on RN's Modal (components.md §12 tokens): `bg` sheet (dark `surface.raised`),
+ * `xl` top corners, a dimming scrim (`ink`; `bg` in dark). Android back and a visible button close it, never only a swipe
+ * (WCAG 2.5.1). Reduce Motion fades. Candidate for packages/ui.
+ */
+import { radii } from '@paisaroll/design-tokens';
+import { useReduceMotion, useTheme } from '@paisaroll/ui';
+import type { ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/** PROPOSED: the scrim opacity has no token yet (components.md §12). */
+const SCRIM_OPACITY = 0.4;
+
+export interface BottomSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  testID?: string;
+}
+
+export function BottomSheet({ visible, onClose, children, testID }: BottomSheetProps) {
+  const { colors, scheme } = useTheme();
+  const reduceMotion = useReduceMotion();
+  const insets = useSafeAreaInsets();
+  // components.md §12 says `ink`, but dark `ink` is a light colour; dark uses `bg` so the scrim still dims.
+  const scrim = scheme === 'dark' ? colors.bg : colors.ink;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'fade' : 'slide'}
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <View style={styles.fill}>
+        <Pressable
+          style={[StyleSheet.absoluteFill, { backgroundColor: scrim, opacity: SCRIM_OPACITY }]}
+          onPress={onClose}
+          accessible={false}
+          importantForAccessibility="no"
+        />
+        <View
+          accessibilityViewIsModal
+          style={[
+            styles.sheet,
+            {
+              // `tint` is `surface.raised` in the dark theme.
+              backgroundColor: scheme === 'dark' ? colors.tint : colors.bg,
+              paddingBottom: insets.bottom + 16,
+            },
+          ]}
+          testID={testID}
+        >
+          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '90%',
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    paddingTop: 8,
+  },
+  content: { padding: 16, gap: 16 },
+});

@@ -1,0 +1,308 @@
+/**
+ * P-Reveal (PRD §4.4; plan §4 stage 2, §5.2). Fixed order: staged checks → identity and ladder →
+ * personal reason → plan bars → what you might be missing → three next steps → milestone → actions →
+ * disclaimers. Runs the engine on the phone; works offline. The checks and the one success haptic
+ * play only on the fresh reveal right after the quiz (`fresh=1`); reopening shows the result directly.
+ * Share on WhatsApp waits for WS8's P-Share. Motion: motion-haptics.md §6.1.
+ */
+import { durations, easings } from '@paisaroll/design-tokens';
+import { IDENTITIES } from '@paisaroll/engine';
+import {
+  AmountText,
+  Button,
+  Card,
+  EmptyState,
+  haptic,
+  Screen,
+  Text,
+  useReduceMotion,
+} from '@paisaroll/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  findNodeHandle,
+  StyleSheet,
+  View,
+} from 'react-native';
+
+import { useSession } from '@/core/session/SessionProvider';
+import type { QuizDraftAnswers } from '@/features/quiz/model/answers';
+import { clearDraft, loadDraft } from '@/features/quiz/model/draft-store';
+import { countFunnelStep, type FunnelStep } from '@/features/quiz/model/funnel';
+import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
+import { Heading, type HeadingRef } from '@/features/quiz/ui/Heading';
+
+import {
+  milestoneLines,
+  missingLine,
+  planNotes,
+  planRows,
+  reasonLine,
+  stepLines,
+} from './model/copy';
+import { disclaimersFor, runAssessment, type RevealOutcome } from './model/result';
+import { REVEAL } from './strings';
+import { ConfirmSheet } from './ui/ConfirmSheet';
+import { HowCalcSheet } from './ui/HowCalcSheet';
+import { Ladder } from './ui/Ladder';
+import { PlanBars } from './ui/PlanBars';
+import { ProvisionalChip } from './ui/ProvisionalChip';
+import { RevealChecklist } from './ui/RevealChecklist';
+
+type Loaded = { answers: QuizDraftAnswers | undefined; outcome: RevealOutcome };
+
+export function RevealScreen() {
+  const { t } = useTranslation(REVEAL);
+  const { api, status } = useSession();
+  const { fresh } = useLocalSearchParams<{ fresh?: string }>();
+  const reduceMotion = useReduceMotion();
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [checking, setChecking] = useState(fresh === '1');
+  const [sheet, setSheet] = useState<'howCalc' | 'startAgain' | null>(null);
+  const [appear] = useState(() => new Animated.Value(fresh === '1' ? 0 : 1));
+  const heading = useRef<HeadingRef>(null);
+  const shown = useRef(false);
+
+  const count = (step: FunnelStep) => {
+    if (status !== 'signedIn') countFunnelStep(api, step);
+  };
+
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    loadDraft().then((draft) => {
+      if (active) setLoaded({ answers: draft?.answers, outcome: runAssessment(draft?.answers) });
+    });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  const ok = loaded?.outcome.kind === 'ok';
+  const showing = ok && !checking;
+
+  // The identity appears: one success haptic on the fresh reveal, focus to the heading, count it once.
+  useEffect(() => {
+    if (!showing || shown.current) return;
+    shown.current = true;
+    if (fresh === '1') {
+      haptic('celebrate');
+      Animated.timing(appear, {
+        toValue: 1,
+        duration: durations.medium,
+        easing: Easing.bezier(...easings.emphasizedDecelerate),
+        useNativeDriver: true,
+      }).start();
+    }
+    const node = heading.current && findNodeHandle(heading.current);
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    count('reveal_viewed');
+    // Fires once when the identity first shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showing]);
+
+  if (!loaded) return <Screen edges={['top', 'bottom', 'left', 'right']}>{null}</Screen>;
+
+  const { outcome, answers } = loaded;
+
+  if (outcome.kind !== 'ok') {
+    const missing = outcome.kind === 'incomplete';
+    return (
+      <Screen edges={['top', 'bottom', 'left', 'right']} testID="reveal-error">
+        <EmptyState
+          title={missing ? t('error.missingTitle') : t('error.title')}
+          body={missing ? t('error.missingBody') : t('error.body')}
+        />
+        <Button
+          label={missing ? t('error.missingAction') : t('error.retry')}
+          onPress={() => (missing ? router.replace('/quiz') : setAttempt((n) => n + 1))}
+        />
+      </Screen>
+    );
+  }
+
+  if (checking) {
+    return (
+      <Screen edges={['top', 'bottom', 'left', 'right']} scroll={false} contentStyle={styles.noPad}>
+        <RevealChecklist reduceMotion={reduceMotion} onDone={() => setChecking(false)} />
+      </Screen>
+    );
+  }
+
+  const { result } = outcome;
+  const identity = IDENTITIES[result.identity];
+  const disclaimers = disclaimersFor(result, answers!);
+  const rows = planRows(t, result);
+  const reason = reasonLine(t, result);
+  const milestone = milestoneLines(t, result);
+  const steps = result.steps.map((s) => stepLines(t, s));
+  const signedIn = status === 'signedIn';
+  const animate = fresh === '1' && !reduceMotion;
+
+  const save = () => {
+    if (signedIn) {
+      router.replace('/');
+      return;
+    }
+    count('reveal_cta_tapped_save_plan');
+    router.push('/phone');
+  };
+
+  const startAgain = async () => {
+    setSheet(null);
+    await clearDraft();
+    router.replace('/quiz');
+  };
+
+  return (
+    <Screen edges={['top', 'bottom', 'left', 'right']} testID="reveal">
+      <Animated.View style={[styles.section, { opacity: appear }]}>
+        <Heading
+          ref={heading}
+          variant="display"
+          text={t('identity.heading', { identity: identity.name })}
+          testID="reveal-identity"
+        />
+        <Text variant="title3" color="text.2">
+          {identity.line}
+        </Text>
+        {result.provisional ? (
+          <ProvisionalChip label={t('identity.provisional')} testID="reveal-provisional" />
+        ) : null}
+      </Animated.View>
+
+      <Ladder current={result.identity} animate={animate} />
+
+      <Text variant="body" accessibilityLabel={reason.label} testID="reveal-reason">
+        {reason.text}
+      </Text>
+
+      <View style={styles.section}>
+        <Text variant="title3" accessibilityRole="header">
+          {t('plan.title')}
+        </Text>
+        {rows ? (
+          <PlanBars rows={rows} wipe={animate} />
+        ) : (
+          <Text variant="body" color="text.2" testID="plan-no-salary">
+            {t('plan.noSalary')}
+          </Text>
+        )}
+        {planNotes(t, result).map((note) => (
+          <Text key={note.text} variant="body" accessibilityLabel={note.label}>
+            {note.text}
+          </Text>
+        ))}
+      </View>
+
+      <Card variant="hero" style={styles.section} testID="reveal-missing">
+        <Text variant="headline" color="text.onInverse" accessibilityRole="header">
+          {t('missing.title')}
+        </Text>
+        <Text variant="body" color="text.onInverse">
+          {missingLine(t, result)}
+        </Text>
+      </Card>
+
+      {steps.length ? (
+        <View style={styles.section}>
+          <Text variant="title3" accessibilityRole="header">
+            {t('steps.title')}
+          </Text>
+          {steps.map((step, i) => (
+            <Card
+              key={step.title}
+              variant={i === 0 ? 'default' : 'outlined'}
+              style={styles.step}
+              testID={`reveal-step-${i + 1}`}
+            >
+              <Text variant="headline">{step.title}</Text>
+              {step.amount !== null ? <AmountText paise={step.amount} variant="amountM" /> : null}
+              <Text variant="body" color="text.2" accessibilityLabel={step.reason.label}>
+                {step.reason.text}
+              </Text>
+              <Text variant="body" accessibilityLabel={step.action.label}>
+                {step.action.text}
+              </Text>
+            </Card>
+          ))}
+        </View>
+      ) : null}
+
+      <Card variant="outlined" style={styles.step} testID="reveal-milestone">
+        <Text variant="headline" accessibilityLabel={milestone.line.label}>
+          {milestone.line.text}
+        </Text>
+        {milestone.note ? (
+          <Text variant="body" color="text.2">
+            {milestone.note}
+          </Text>
+        ) : null}
+      </Card>
+
+      <View style={styles.actions}>
+        <Button
+          label={signedIn ? t('actions.done') : t('actions.save')}
+          onPress={save}
+          testID="reveal-save"
+        />
+        <Button
+          label={t('actions.change')}
+          variant="secondary"
+          onPress={() => router.replace({ pathname: '/quiz', params: { step: '1' } })}
+          testID="reveal-change"
+        />
+        <Button
+          label={t('actions.howCalc')}
+          variant="text"
+          onPress={() => setSheet('howCalc')}
+          testID="reveal-how"
+        />
+        <Button
+          label={t('actions.startAgain')}
+          variant="text"
+          onPress={() => setSheet('startAgain')}
+          testID="reveal-start-again"
+        />
+      </View>
+
+      <View style={styles.section}>
+        {disclaimers.provisional ? <Disclaimer text={t('disclaimers.provisional')} /> : null}
+        {disclaimers.city ? (
+          <Disclaimer text={t('disclaimers.city', { city: disclaimers.city })} />
+        ) : null}
+        {disclaimers.outsideRange ? <Disclaimer text={t('disclaimers.outsideRange')} /> : null}
+        <Disclaimer text={t('disclaimers.estimates')} />
+        <Disclaimer text={t('disclaimers.general')} testID="dis-1" />
+      </View>
+
+      <HowCalcSheet
+        visible={sheet === 'howCalc'}
+        onClose={() => setSheet(null)}
+        disclaimers={disclaimers}
+      />
+      <ConfirmSheet
+        visible={sheet === 'startAgain'}
+        title={t('startAgain.title')}
+        body={t('startAgain.body')}
+        cancelLabel={t('startAgain.cancel')}
+        confirmLabel={t('startAgain.confirm')}
+        testID="start-again"
+        onCancel={() => setSheet(null)}
+        onConfirm={startAgain}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  noPad: { padding: 0 },
+  section: { gap: 12 },
+  step: { gap: 8 },
+  actions: { gap: 12 },
+});
