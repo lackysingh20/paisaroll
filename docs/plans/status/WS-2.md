@@ -10,7 +10,7 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 **M2 Privacy, config and billing: DONE_WITH_CONCERNS (2026-12-11), except the data export.**
 - Built: deletion with the 30-day wait, the restricted session (owner's Q1), WS6's under-18 hook (the release blocker), the erasure job, `GET /config`, entitlements, the inert RevenueCat webhook, the partner types, worker OIDC, and WS10's R-2.
 - Not built: the export (`POST /privacy/export`, `GET /privacy/export/{id}`). It needs the `exports` bucket (request W3) and is next.
-- Concern: Docker Desktop stopped answering on 2026-12-11 and wouldn't restart. The integration suite ran against a local Postgres 17 with the real migrations, not Testcontainers. Re-run once Docker is back.
+- Concerns: the contract requests C1–C5 below, and N05 not sent yet (it waits on WS6, Q3).
 
 ## Review follow-ups (2026-12-10)
 
@@ -93,14 +93,10 @@ Evidence, run after the last change:
 $ pnpm exec prettier --check apps/api                      # clean
 $ pnpm turbo run lint typecheck build --filter=@paisaroll/api --force
  Tasks:    3 successful, 3 total
-$ pnpm exec vitest run --project unit                      # apps/api
- Test Files  9 passed (9)
-      Tests  81 passed (81)
-$ pnpm exec vitest run --config <scratch>/vitest.local-pg.mjs
-  # the integration project against a local Postgres 17.11 with the real migrations applied,
-  # because Docker Desktop was down (Testcontainers needs it)
- Test Files  10 passed (10)
-      Tests  245 passed (245)
+$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  19 passed (19)        # unit + integration (Testcontainers, Postgres 17)
+@paisaroll/api:test:       Tests  326 passed (326)
+ Tasks:    4 successful, 4 total
 $ node dist/admin.js; node dist/worker.js                  # with their env
 admin /health -> {"status":"ok"}; admin /nope -> 404 with requestId
 worker /health -> {"status":"ok"}; worker POST /tasks/x without a token -> 401
@@ -156,11 +152,9 @@ Additions are under Requests (WS4).
 
 1. **Data export** (Q2 ruling): `POST /privacy/export` (fresh `export` code), `GET /privacy/export/{id}`, the export built in the `privacy-requests` job as one JSON file (contents from retention §8), written through the GCS JSON API, and a short-lived V4 signed URL made with IAM `signBlob`. No new dependency. Needs W3.
 2. **N05 with WS6** (Q3 ruling): a plain SMS send function in `core` on the MSG91 adapter, for WS6's notifications module. My deletion start calls WS6's N05 function after commit. The function names are agreed through the Requests below.
-3. Re-run the integration suite with Testcontainers once Docker Desktop is back.
 
 ## Blocked
 
-- **Docker Desktop** stopped answering on 2026-12-11, and `docker desktop restart` failed ("processes still running"). The owner needs to quit and reopen it. Until then, integration evidence comes from a local Postgres 17 (above).
 - Export waits on W3 (the bucket).
 
 ## Open questions (for the orchestrator to move to `open-questions.md`)
