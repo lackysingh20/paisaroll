@@ -5,7 +5,7 @@ _Branch `ws3/mobile-m2` · worktree `../paisaroll-ws3-m2` · updated 2026-12-12_
 ## Milestone
 
 **M1 Shell and design system: DONE.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark.
-**M2 Platform plumbing: in progress.** Steps 11 (typed API client), 12 (auth screens), the review follow-ups and pass 2, and steps 13 (encrypted outbox, preferences) and 14 (config, telemetry, push-token stub) are done in code and tests (below). One device check for all of them is next, because 13–14 add native modules. Step 15 (Storybook, G1) comes after.
+**M2 Platform plumbing: in progress.** Steps 11 (typed API client), 12 (auth screens), the review follow-ups and pass 2, and steps 13 (encrypted outbox, preferences) and 14 (config, telemetry, push-token stub) are done in code and tests (below). Their device check is half done: Android portrait passed; Android landscape and iOS are blocked (below). Step 15 (Storybook, G1) comes after.
 
 ## Done (with evidence)
 
@@ -173,19 +173,29 @@ $ pnpm format:check  →  All matched files use Prettier code style!
 $ pnpm install       →  exit 0
 ```
 
-### Device check: pending
+### Device check (2026-12-12): Android portrait done; Android landscape and iOS to do
 
-`expo-web-browser` is a new native module, and steps 13–14 add more (SQLCipher, expo-network, Sentry, PostHog), so one native build covers all of them: every changed screen on the Android emulator and the iOS simulator, light and dark, portrait and landscape; `allowBackup="false"` in the merged manifest; the encrypted database opening; and one bundle of `expo-modules-core` (see Requests 12).
+One native build covers the review follow-ups and steps 13–14 (`expo-web-browser`, SQLCipher, expo-network, Sentry, PostHog). Android: `expo run:android` debug build on the emulator (API 36). Metro pointed `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SENTRY_DSN` at a throwaway local stand-in (not committed), so nothing left the machine; `EXPO_PUBLIC_POSTHOG_KEY` was unset.
+
+- **Sign-up, light and dark portrait:** Maestro walked phone → code → consents → name → Home. The stand-in saw `otp/send` → `otp/verify` with no consents (400 `consents_required`) → `GET /config` → `otp/verify` with `terms_privacy`, `account_updates` and `ageConfirmed: true` → then, with the bearer token, `GET /consents`, the outbox's first pull `GET /entries` (no cursor, `limit=500`) and `PATCH /me`.
+- **Encrypted database:** `files/SQLite/user-<id>.db` starts with random bytes, not `SQLite format 3`, and has no readable table names. The key is in SecureStore (Android Keystore); the MMKV file next to it holds only the owner's internal user ID.
+- **`allowBackup`:** the installed package's flags are `DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA`, with no `ALLOW_BACKUP`.
+- **Screen capture:** on the code and consent screens the window flags include `SECURE`, and screenshots come out black. The screenshots of those two screens were taken with the two `usePreventScreenCapture()` calls commented out locally for that pass, then restored (`git status` clean).
+- **`expo-modules-core`:** three peer variants are installed; the Android bundle contains one (Requests 12).
+- **Sentry:** native init works. Across 12 clean installs it sent only release-health `session` envelopes; none held the planted phone number, name, code or tokens. Each carries a random per-install `did` (open question 13).
+- **Found:** in landscape, Android opens its full-screen keyboard over the auth fields (open question 14). The grey row on the first consent screenshot is Android's focus highlight: Maestro types with key events, which leave touch mode.
+
+Still to do: Android landscape (light and dark) and a retake of the dark phone step (the frame caught the sheet sliding in), then iOS in light and dark, portrait and landscape. Screenshots are committed with the full set.
 
 ## Next
 
-1. Device check for the review follow-ups and steps 13–14 (above).
+1. Finish the device check: Android landscape and all of iOS (above; blocked).
 2. M2 step 15: Storybook on the device, with the components and static hero-screen compositions (gate G1).
 3. When WS7 asks: promote AmountInput, StepProgress, Disclaimer, BottomSheet, ConfirmSheet and the provisional chip into `packages/ui`; review WS7's `app-shell.test.tsx` edit once it is on `main`.
 
 ## Blocked
 
-- Nothing.
+- **Device check (Android landscape, iOS):** the disk has 4.7 GB free. The first Android build failed with "No space left on device", and the iOS pods and build need about 6 GB more. The Mac also kept going to sleep with the lid closed, which stalls every pass. Needs the owner: free disk space and keep the Mac awake (lid open, on power).
 
 ## Open questions
 
@@ -201,6 +211,8 @@ $ pnpm install       →  exit 0
 10. **Haptics switch through sign-out:** kept, because it belongs to the phone (motion-haptics §7.4, **Proposed**).
 11. **Analytics on an offline sign-out:** events still queued are dropped with the identity. **Proposed:** accept (analytics only).
 12. **Render errors:** errors caught by Expo Router's error boundary may not reach Sentry. **Proposed:** report them from the root error boundary with the device-check build.
+13. **Sentry install ID before sign-in:** the crash-free-sessions KPI (plan §3) needs Sentry release-health sessions, and the native SDK puts a random per-install ID (`did`) on the sessions it sends before sign-in. The app can't strip it from JS. The owner's rule is "no user before sign-in" (2026-12-10). Options: (a) treat it as a pseudonymous install ID, not a user, and keep sessions (**Proposed**); (b) turn session tracking off and measure crash-free sessions another way. Also to check: whether native error events before sign-in carry the same ID as `user.id`. No error was triggered on the device.
+14. **Android landscape keyboard:** in landscape on a phone, Android opens its full-screen keyboard over the auth fields, hiding the title and the code screen's resend timer while the user types. This is the platform default. **Proposed:** keep it. If design wants the screen visible, `TextField` can set React Native's `disableFullscreenUI`.
 
 ## Release gates
 
@@ -240,4 +252,4 @@ $ pnpm install       →  exit 0
 9. **Follow-ups not built yet:** back on P-Consent should return to P-Welcome (WS7's route); the re-consent screen for a MAJOR notice bump; the force-update screen; certificate pinning; dark `error.strong` resolves to `error`, so the destructive pressed fill matches its rest fill in dark.
 10. **Pull window (contract):** `GET /entries` with no cursor states the date window it covers, so a resync can tell a lost entry from one outside the window (open question 9).
 11. **pnpm skills approval:** `pnpm install` lists `expo-sqlite` as "awaiting approval" for its agent-skills folder (not a build script). WS3 left it unapproved; root config decides.
-12. **`expo-modules-core` twice:** the install has two peer variants of the same version. Jest pins one (`jest.config.js`); Metro may bundle both. Root lockfile fix, or confirm it is harmless in the device build.
+12. **`expo-modules-core` twice:** the install has peer variants of the same version (three, by the device check). Jest pins one (`jest.config.js`). The Android bundle contains one, so no fix is needed if the iOS bundle agrees.
