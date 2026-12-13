@@ -1301,7 +1301,8 @@ export interface components {
       | 'max_freezes_held'
       | 'theme_owned'
       | 'theme_not_owned'
-      | 'checkin_already_completed';
+      | 'checkin_already_completed'
+      | 'forbidden';
     /**
      * @description The events marked ⓐ in events.md §4.
      * @enum {string}
