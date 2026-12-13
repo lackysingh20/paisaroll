@@ -146,6 +146,8 @@ export const ErrorCode = z
     'theme_owned',
     'theme_not_owned',
     'checkin_already_completed',
+    // admin console (WS-10 CC-1 F): a staff member without access (unknown, inactive or a role too low)
+    'forbidden',
   ])
   .openapi('ErrorCode', { description: 'Stable machine-readable error code.' });
 
