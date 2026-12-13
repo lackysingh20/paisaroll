@@ -39,6 +39,14 @@ M3: bank templates, hardening, container, contract doc (done, 2026-12-05). WS5 W
     - The linux/amd64 container (`--read-only`, uid 10001) turns `healthy`.
     - HDFC parse: 200 (156 rows, salary, 4 bills).
     - Locked SBI: no password 401, wrong password 401, right password 200.
+- **2026-12-13: uv dependency cooldown** (Semgrep `uv-missing-dependency-cooldown`, blocking in CI)
+  - `[tool.uv]` now has `exclude-newer = "7 days"`, matching pnpm's 7-day `minimumReleaseAge`. No package is exempt.
+  - It was held until 2026-12-12 12:53Z. Before then, fastapi 0.165.2 and pikepdf 10.18.4, both declared minimums, were under 7 days old, and the project couldn't resolve.
+  - The re-lock adds only `[options]` with `exclude-newer-span = "P7D"` to `uv.lock`. No version changed. uv stores the span rather than a date, so the lock doesn't go stale.
+  - Evidence:
+    - `uv lock --check`: exit 0.
+    - `uv run --locked pytest` → `172 passed`.
+    - Semgrep and the image rebuild: pending Docker.
 
 ## Next
 
