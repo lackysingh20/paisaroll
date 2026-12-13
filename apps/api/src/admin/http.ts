@@ -35,7 +35,7 @@ export function createAdminRouter() {
 
 export type AdminRouter = ReturnType<typeof createAdminRouter>;
 
-/** Not in `core/errors.ts` (WS2's); the `forbidden` code is in contract-change request CC-1 F. */
+/** Not in `core/errors.ts` (WS2's). `forbidden` is in the contract's `ErrorCode` (CC-1 F). */
 export const adminErrors = {
   forbidden: () => new AppError(403, 'forbidden', "You don't have access to this."),
 };

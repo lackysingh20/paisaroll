@@ -348,7 +348,8 @@ export interface components {
       | 'max_freezes_held'
       | 'theme_owned'
       | 'theme_not_owned'
-      | 'checkin_already_completed';
+      | 'checkin_already_completed'
+      | 'forbidden';
     AdminUserSummary: {
       /**
        * Format: uuid
