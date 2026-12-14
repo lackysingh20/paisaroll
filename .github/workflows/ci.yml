@@ -6,6 +6,9 @@
 #   images:   build api, admin-web and statement-parser with a layer cache, then Trivy.
 #   secrets:  gitleaks over the full history.
 #   semgrep:  Semgrep's free rules (PRs: only findings the PR introduces).
+#   codeql:   CodeQL for TypeScript/JavaScript, Python and the workflows (free on a public repo;
+#             cross-file dataflow, which Semgrep CE lacks). Results go to code scanning.
+#   dependency-review: PRs only; fails on a new dependency with a known vulnerability.
 # Terraform and workflow checks run in infra.yml.
 name: ci
 
@@ -172,3 +175,38 @@ jobs:
             -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" \
             semgrep scan --config p/default --metrics=off --disable-version-check --error \
             ${BASELINE:+--baseline-commit "$BASELINE"}
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # upload results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low

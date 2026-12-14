@@ -54,13 +54,15 @@ GitHub Actions reaches GCP through OIDC only. No service-account keys exist anyw
 
 | CI account | Who can use it | Can do |
 |---|---|---|
-| `tf-plan` | Any workflow in `lackysingh20/paisaroll`, including PRs | Read-only on all three projects; read state |
-| `tf-apply-staging` | Workflows on `main` | Admin of staging; its own state prefix only |
-| `tf-apply-prod` | A manual `workflow_dispatch` on `main` | Admin of prod; its own state prefix only |
-| `deploy-staging` | Workflows on `main` | Push images; deploy Cloud Run in staging |
-| `deploy-prod` | A manual `workflow_dispatch` on `main` | Pull images; deploy Cloud Run in prod |
+| `tf-plan` | `infra.yml` or `security.yml`, any ref, including same-repo PRs | Read-only on all three projects; read state |
+| `tf-apply-staging` | `infra.yml` on `main`, push or manual run | Admin of staging; its own state prefix only |
+| `tf-apply-prod` | `infra.yml` on `main`, manual run, in the `production` environment | Admin of prod; its own state prefix only |
+| `deploy-staging` | `deploy-services.yml` on `main`, push or manual run | Push images; deploy Cloud Run in staging |
+| `deploy-prod` | `deploy-services.yml` on `main`, manual run, in the `production` environment | Pull images; deploy Cloud Run in prod |
 
-The repo is private on GitHub Free, which has no environment approvals, so the manual dispatch is prod's approval gate. If the plan is upgraded, add a protected `production` environment as well.
+Federation accepts only this repository (name, owner and numeric ID) and only the `pull_request`, `push`, `workflow_dispatch` and `schedule` events (ADR 0401, revision of 2026-12-14).
+
+The repo is public, so GitHub Free includes protected environments. Prod changes need a manual run on `main` **and** the owner's approval in the `production` environment. Create it once: Settings → Environments → New environment `production` → Required reviewers: the owner; Deployment branches: `main` only. The `staging` environment needs no rules; GitHub creates it on the first run.
 
 ## Bootstrap (one time, owner only)
 
@@ -85,10 +87,16 @@ Then set these GitHub repository **variables** (Settings → Secrets and variabl
 | `GCP_SA_TF_PLAN`, `GCP_SA_TF_APPLY_STAGING`, `GCP_SA_TF_APPLY_PROD`, `GCP_SA_DEPLOY_STAGING`, `GCP_SA_DEPLOY_PROD` | bootstrap output `ci_service_accounts` |
 | `GCP_REGISTRY` | bootstrap output `registry_url` |
 | `GCP_PROJECT_OPS`, `GCP_PROJECT_STAGING`, `GCP_PROJECT_PROD` | bootstrap output `project_ids` |
+| `IAP_OAUTH2_CLIENT_ID` | only in Gmail mode (below) |
+
+And these repository **secrets** (same page, Secrets tab). They point at people or money, and the repo is public: GitHub masks secrets in logs (ADR 0401).
+
+| Secret | Value |
+|---|---|
 | `GCP_BILLING_ACCOUNT` | the billing account ID |
 | `ALERT_EMAILS` | HCL list, e.g. `["ops@paisaroll.com"]` |
 | `ADMIN_ALLOWED_MEMBERS` | HCL list, e.g. `["group:admin-staff@paisaroll.com"]` |
-| `IAP_OAUTH2_CLIENT_ID` | only in Gmail mode (below); its secret goes in the **secret** `IAP_OAUTH2_CLIENT_SECRET` |
+| `IAP_OAUTH2_CLIENT_SECRET` | only in Gmail mode (below) |
 
 ## Local stack (Docker Compose)
 

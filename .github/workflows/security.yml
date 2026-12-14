@@ -1,11 +1,12 @@
 # Weekly security checks (ADR 0401).
 #   dependencies: known vulnerabilities in every lockfile (OSV-Scanner). It also runs on PRs
-#                 that change a lockfile, in place of GitHub's dependency review, which a
-#                 private repo on GitHub Free doesn't have.
+#                 that change a lockfile. It covers uv.lock and pnpm-lock.yaml alike, and it
+#                 catches advisories published after a dependency was merged.
 #   drift:        a read-only Terraform plan per env. Any change means someone changed GCP
 #                 outside Terraform, or main has an unapplied change. Skipped until bootstrap
-#                 has run and GCP_WIF_PROVIDER is set.
-# Secret scanning, Trivy and CodeQL belong to ci.yml (WS-4 brief).
+#                 has run and GCP_WIF_PROVIDER is set. Only the "Plan:" counts are printed:
+#                 the repo is public (ADR 0401).
+# Secret scanning, Trivy, CodeQL and GitHub's dependency review belong to ci.yml.
 name: security
 
 on:
@@ -62,10 +63,11 @@ jobs:
       TF_ENV: ${{ matrix.env }}
       TF_VAR_project_id: ${{ matrix.env == 'prod' && vars.GCP_PROJECT_PROD || vars.GCP_PROJECT_STAGING }}
       TF_VAR_ops_project_id: ${{ vars.GCP_PROJECT_OPS }}
-      TF_VAR_billing_account: ${{ vars.GCP_BILLING_ACCOUNT }}
-      TF_VAR_notification_emails: ${{ vars.ALERT_EMAILS }}
-      TF_VAR_admin_allowed_members: ${{ vars.ADMIN_ALLOWED_MEMBERS }}
       TF_VAR_iap_oauth2_client_id: ${{ vars.IAP_OAUTH2_CLIENT_ID }}
+      # Secrets, so GitHub masks them if they ever reach the log (ADR 0401).
+      TF_VAR_billing_account: ${{ secrets.GCP_BILLING_ACCOUNT }}
+      TF_VAR_notification_emails: ${{ secrets.ALERT_EMAILS }}
+      TF_VAR_admin_allowed_members: ${{ secrets.ADMIN_ALLOWED_MEMBERS }}
       TF_VAR_iap_oauth2_client_secret: ${{ secrets.IAP_OAUTH2_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,14 +78,15 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_SA_TF_PLAN }}
       - name: terraform init
-        run: infra/scripts/tf.sh "$TF_ENV" init -no-color
+        run: |
+          infra/scripts/tf.sh "$TF_ENV" init -no-color > "$RUNNER_TEMP/init.txt" 2>&1 \
+            || { grep -E '^Error: ' "$RUNNER_TEMP/init.txt"; exit 1; }
       - name: terraform plan (read-only account, so no state lock)
         run: |
           set +e
           infra/scripts/tf.sh "$TF_ENV" plan -lock=false -no-color -detailed-exitcode > "$RUNNER_TEMP/plan.txt" 2>&1
           code=$?
           set -e
-          cat "$RUNNER_TEMP/plan.txt"
           case "$code" in
             0) echo "### \`$TF_ENV\`: no drift" >> "$GITHUB_STEP_SUMMARY" ;;
             2)
@@ -92,5 +95,9 @@ jobs:
               echo "::error title=Drift in $TF_ENV::GCP differs from Terraform on main. $summary"
               exit 1
               ;;
-            *) echo "::error title=Plan failed in $TF_ENV::exit $code"; exit 1 ;;
+            *)
+              grep -E '^Error: ' "$RUNNER_TEMP/plan.txt" | head -n 20 || true
+              echo "::error title=Plan failed in $TF_ENV::exit $code. Run infra/scripts/tf.sh $TF_ENV plan locally for detail."
+              exit 1
+              ;;
           esac

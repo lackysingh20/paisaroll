@@ -53,27 +53,19 @@ infra/
 
 One Workload Identity pool and an OIDC provider for GitHub Actions in `paisaroll-ops` (WS4 bootstrap):
 
-| Attribute | Mapped from |
-|---|---|
-| `attribute.repository` | `assertion.repository` |
-| `attribute.ref` | `assertion.ref` |
-| `attribute.event_name` | `assertion.event_name` |
-| `attribute.main` | `true` when `ref` is `refs/heads/main` |
-| `attribute.main_dispatch` | `true` when `ref` is `refs/heads/main` **and** the event is `workflow_dispatch` |
+The provider's condition pins the repository, repository owner and repository ID (`1487097244`) of `lackysingh20/paisaroll`, and allows only the `pull_request`, `push`, `workflow_dispatch` and `schedule` events. `pull_request_target` and `workflow_run`, which run with the base repo's rights on fork input, are refused (ADR 0401, revision of 2026-12-14; CKV_GCP_125).
 
-The provider's condition pins the repository, repository owner and (once known) repository ID of `lackysingh20/paisaroll` (ADR 0400, CKV_GCP_125).
+Each CI account is bound to one boolean attribute, computed from the token's claims (`WF` = `lackysingh20/paisaroll/.github/workflows`):
 
-| CI account | Bound to | Roles |
+| CI account | Attribute is `true` when | Roles |
 |---|---|---|
-| `tf-plan` | Any workflow in the repository, PRs included | `viewer` and `iam.securityReviewer` on all three projects; read state; billing viewer. Can't take the state lock, so plans run with `-lock=false` (ADR 0401) |
-| `tf-apply-staging` | `attribute.main = true` | Admin roles in staging (Cloud Run, Cloud SQL, Scheduler, Tasks, load balancing, network, security, IAM, IAP, logging, monitoring, Secret Manager, service networking, service usage, project IAM); its state prefix; budgets on the billing account |
-| `tf-apply-prod` | `attribute.main_dispatch = true` | Same roles in prod; its state prefix |
-| `deploy-staging` | `attribute.main = true` | Push to the registry; `run.developer` in staging; may act as the runtime service accounts |
-| `deploy-prod` | `attribute.main_dispatch = true` | Pull from the registry; `run.developer` in prod; may act as the runtime service accounts |
+| `tf-plan` | `job_workflow_ref` is `WF/infra.yml@…` or `WF/security.yml@…` (any ref, so PR plans and drift checks) | `viewer` and `iam.securityReviewer` on all three projects; read state; billing viewer. Can't take the state lock, so plans run with `-lock=false` (ADR 0401) |
+| `tf-apply-staging` | `job_workflow_ref` is `WF/infra.yml@refs/heads/main`, and the event is `push` or `workflow_dispatch` | Admin roles in staging (Cloud Run, Cloud SQL, Scheduler, Tasks, load balancing, network, security, IAM, IAP, logging, monitoring, Secret Manager, service networking, service usage, project IAM); its state prefix; budgets on the billing account |
+| `tf-apply-prod` | Same workflow and ref, the event is `workflow_dispatch`, and `environment` is `production` | Same roles in prod; its state prefix |
+| `deploy-staging` | `job_workflow_ref` is `WF/deploy-services.yml@refs/heads/main`, and the event is `push` or `workflow_dispatch` | Push to the registry; `run.developer` in staging; may act as the runtime service accounts |
+| `deploy-prod` | Same workflow and ref, the event is `workflow_dispatch`, and `environment` is `production` | Pull from the registry; `run.developer` in prod; may act as the runtime service accounts |
 
-The prod accounts can only be used by a manual run on `main`, which is prod's approval gate on a private repo without environment approvals ([cicd §9](cicd.md#9-the-github-plan)).
-
-**Proposed (orchestrator):** also bind the prod accounts to the specific workflow file (`job_workflow_ref` claim), so a manual run of any other workflow on `main` can't use them.
+So a prod change needs a manual run of the right workflow on `main` **and** the owner's approval in the protected `production` environment ([cicd §9](cicd.md#9-the-github-plan)). A manual run of any other workflow on `main` can't use the prod accounts.
 
 ## 5. Modules
 
