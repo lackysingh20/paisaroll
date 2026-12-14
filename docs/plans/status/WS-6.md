@@ -6,13 +6,11 @@ _Branch `ws6/backend-domain` · worktree `../paisaroll-ws6` · updated 2026-12-1
 
 **M1 Assessment, tracker and offline sync: DONE.** Brief steps 1–5 are built and tested. The owner's rulings on Q1–Q4 (2026-12-10) are applied. `main` is merged in (WS1's engine follow-ups, `d45d785`), and the temporary shim is gone. The under-18 deletion hook now calls WS2's real deletion (2026-12-14), which closes the release blocker.
 
-**M2: in progress** (owner approval relayed 2026-12-11). Built: goals (step 6), bills (7), statements (8), freeze purchase (9), coins with tasks and history, badges and themes (10). Left: referrals (11) and the skip path's custom-goal set-aside in the tracker summary (PRD §6.18 rule 5).
+**M2 Goals, bills, statements, habits and rewards: DONE** (2026-12-14). Brief steps 6–11 are built and tested, with the skip path's custom-goal set-aside (PRD §6.18 rule 5). Ready for the orchestrator to verify and merge: code at `dba0dd3`, on top of `main` at `f622ab5`.
 
-**M3: not started.**
+**M3: in progress** (2026-12-14).
 
-**Paused (2026-12-14):** the owner paused new work from these sessions; the next steps are planned elsewhere. The branch tip is the status commit directly on top of `bab1c47`; the code is at `58769c0`, where `pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force` passes 37 files and 567 tests. M2 left: referrals (11) and the skip path's custom-goal set-aside (PRD §6.18 rule 5).
-
-Nothing is merged into `main` or pushed.
+M1 and M2 up to `22a9500` were merged into `main` on 2026-12-14. The branch was fast-forwarded to `main` (`f622ab5`) before this work. Nothing is pushed.
 
 ## Done (with evidence)
 
@@ -31,20 +29,27 @@ All under `apps/api/src/modules` unless noted. Every module has a public `index.
 | Goals (M2 step 6) | `goals`: `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/deposits`.<br>• the emergency fund is created only on request, opening at the quiz's emergency-fund amount; at most 5 active custom goals (409 `goal_limit_reached`)<br>• deposits and withdrawals need `Idempotency-Key`; a withdrawal above the saved amount gets 422; a date outside the current cycle gets 409 `cycle_closed`<br>• milestones 25/50/75 on first crossing only, with the engine's ₹2,000 floor; +coins for the first goal<br>• at 100%: achieved, the `goal_achiever` badge and the goal reward when `goalRewardCheck` passes (30 days, ₹2,000, 4 deposit days, balance updated within 7 days, 1 a month)<br>• deleting a goal or lowering its target reverses its milestone and reward coins earned in the last 30 days and still unspent (CL 34)<br>• each deposit is a read-only `goal_deposit` entry in the pull stream<br>• an emergency-fund deposit or deletion re-runs the assessment, with E = the goal's saved amount (PRD §4.10 rule 9)<br>• goal and deposit stamps strictly increase per user (under the user lock), so list order and replays never depend on a random id |
 | Bills (M2 step 7) | `bills`: `GET/POST /bills`, `PATCH/DELETE /bills/{id}`, `POST /bills/{id}/paid`, `POST /bills/{id}/skip`.<br>• which due date a bill is on follows the owner's ruling below (`bills/occurrences.ts`, pure, for the M3 reminder jobs too); due day 31 is the last day of a short month<br>• mark paid: a spend in the bill's category with source `bill`, or a `card_bill_payment` record that leaves the balance alone (AC 10); the amount, category and date can be changed; 409 `bill_already_settled`<br>• the date must be in this cycle or the late-entry window (409 `cycle_closed`); needs the tracker (404 `tracker_not_set_up`)<br>• a bill spend clears that day's no-spend mark and its coins (CL 70); a card payment doesn't<br>• `Idempotency-Key`: the entry id is derived from the key (UUID v8 from a hash), so a retry returns the first result and the key on another body gets 409, with no key store<br>• `PATCH` changes only the fields sent (the contract's partial body fills in defaults)<br>• list: unpaid first, then by due date<br>• `GET /tracker/summary`: unpaid bills due from the cycle start to the next salary day come off left until salary (PRD §6.18 rule 6) |
 | Statements (M2 step 8) | `statements`: `POST /statements`, `POST /statements/{id}/apply`, `GET /statements`, `DELETE /statements/{id}/data`, following the owner's rulings of 2026-12-12 below.<br>• upload: the statement tick with the live version on every upload (400 `consent_required`, `consent_version_outdated`); a file without `%PDF-` in its first 1024 bytes gets 422 `statement_not_pdf` (the parser's own check); over 10 MB gets 413 `statement_too_large`. Neither calls the parser, and a request far over that is cut off while it is still arriving (Hono `bodyLimit`, already a dependency)<br>• 5 parse attempts an IST day, failures included (429)<br>• each attempt stores a `statement_processing` grant and an audit row: `parsed` (bank, period, months, transaction count, pattern) or `failed` with the parser's code<br>• the PDF goes from memory to WS5's parser (`statements/parser.ts`, `POST /v1/parse`, 30 s timeout, `X-Request-Id`; an identity token from the metadata server for an https URL) and is never written; the password and statement text never reach a log<br>• the parser's refusals become 422 `statement_*` (413 for `too_large`) with its own message; a parser that is down or answers outside its contract gets 503<br>• the preview: the pattern, the found salary, bills and closing balance, and this cycle's spend debits with `likelyDuplicate` (not stored)<br>• apply: only the ticked items, in one transaction, once (409 `statement_already_applied`). Bills must be ones the statement found (400); spends must be in the CL 63 window (400). With no tracker, a ticked salary and balance set it up (+50 coins, the first plan); without them it's 400. With a tracker, a different salary is a salary change, a different day waits for the next cycle, and a ticked balance is a new base with source `statement`<br>• statement spends are expenses with source `statement`; each clears its day's no-spend mark (CL 70)<br>• delete data: its bills are deleted, its spends get tombstones with a new `change_seq` (so phones drop them on the next pull), the row becomes `data_deleted`, and the audit fields stay. Repeats are no-ops. `tracker/service.ts` now exports `setUpTracker`, `changeSalary`, `changeSalaryDay` and `setBalance` for this; `saveTrackerProfile` and `updateBalance` use them |
+| Referrals (M2 step 11) | `referrals`: `GET /referrals`, and the decision at the friend's tracker setup (`qualifyReferral`, called from `tracker`'s setup, so a statement apply that sets up the tracker runs it too). Owner's rulings of 2026-12-14 below.<br>• the friend's facts for the engine's `referralCheck`: the phone is new unless WS2's fraud markers hold its `phone_hmac`; the device is new unless another account has a `devices` row for the install or a marker holds it; attestation is the active device's stored verdict, and only `passed` passes<br>• all pass: 100 coins to the inviter, award key `referral:<id>` (engine `earn`, 5 a calendar month) → `rewarded`; past the month's 5 → `not_eligible` with `monthly_cap`, never paid later (RF-3)<br>• phone or device seen → `not_eligible` at once, with its flags; otherwise (attestation failed or missing) → `pending_review`<br>• Squad Builder at 3 friends who passed every check (rewarded, approved, or past the cap)<br>• `GET /referrals`: code, link `https://paisaroll.com/r/{code}`, 100, this month's referral earns, and counts: Joined (everyone who signed up with the code), Finishing setup (no tracker yet, or held), Rewarded, Not eligible (failed, rejected, or past the cap)<br>• for WS10's A-07: `referralsForReview(db, { limit, after })` (held, oldest first; `createdKey` for a keyset cursor) and `decideReferral(tx, deps, { referralId, decision, reason, staff }, today)` inside WS10's audited transaction: approve pays if the month has room (`rewarded`), else `approved` with `monthly_cap`; reject → `rejected`; not held → 409 `version_conflict` (interim for `referral_not_pending`)<br>• an inviter whose account is erased gets no referral row |
+| Skip path set-aside (PRD §6.18 rule 5) | `GET /tracker/summary` with no plan this cycle: each active custom goal with a target date sets aside the engine's `monthlyTarget`, from what was saved before the cycle and counted from the cycle start (or the goal's creation, if later), less this cycle's net deposits, floored at ₹0 per goal (`goals.customGoalSetAside`). Once the quiz makes a plan, the plan's rule applies. |
 | 5 Tests | Domain integration tests (54 in M1; M2 adds `rewards.test.ts`, `goals.test.ts`, `bills.test.ts` and `statements.test.ts`, which runs a fake parser on `node:http` speaking WS5's wire format) in `apps/api/test/integration/domain/`, on Testcontainers Postgres 17 with `expectContract` on every response:<br>• an IDOR case for every new route (WS2's authz matrix already covers 401)<br>• the sync suite: replays, every conflict rule, concurrent pushes with pulls running at the same time and a complete cursor, 410s, the date window, clock skew<br>• the engine-spec §17.8 vectors S-9, S-10 (both sets), S-11 and S-12<br>• a no-score recorder (testing §2.2) on every response a domain test reads<br><br>Unit tests in `test/unit/engine-follow-ups.test.ts`: the engine's `eating_out` bucket, `entryDateStatus` on vectors T-10 to T-15, T-5a and T-5, and a salary change. These were the Q1 `it.fails` tests; they became normal tests when WS1's code landed. |
 
-Evidence, run after the last change:
+Evidence for M2, run after the last change (`dba0dd3`):
 
 ```
 $ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
-@paisaroll/api:test:  Test Files  37 passed (37)
-@paisaroll/api:test:       Tests  567 passed (567)
+@paisaroll/api:test:  Test Files  41 passed (41)
+@paisaroll/api:test:       Tests  614 passed (614)
  Tasks:    4 successful, 4 total
 $ pnpm exec prettier --check apps/api docs/plans/status/WS-6.md
 All matched files use Prettier code style!
 ```
 
 Mutation checks:
+- M2 referrals (`referrals.test.ts`, 12 tests), each run once and restored:
+  - no call from tracker setup: 8 tests red
+  - every failed check held for review (no "certain" split): the 4 repeat-phone and repeat-device tests red
+  - no Squad Builder grant: the RF-3 test red
+- M2 set-aside: computing the monthly saving from today's saved amount (the rejected option) gives ₹1,334 for ₹1,500 and turns the test red.
 - Removing the `change_seq` bump on update and delete turns the tombstone test red.
 - The S-9 vector caught a real bug: `best` dropped when a run broke inside the close window. It is fixed in `5bd2b41`.
 - Each `it.fails`, run once as a normal test, fails for its stated reason:
@@ -63,21 +68,31 @@ Mutation checks:
   - before the PDF check, a non-PDF reached the parser and answered 200
   - with the inner 10 MB check loosened, the 12 MB upload is still refused with the request cap on, and gets through with it off
 
-Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` (coins, freezes, themes, badges), `4b439e3` (goals), `3d93cfe` (bills), `b4f306c` (statements), `3119704` (WS2's real deletion for under 18, `version_conflict`), `58769c0` (non-PDF statements refused before the daily count; WS2's consent fields). `main` merged in at `ad74cdc`, `2e03e4a` (WS2's platform M2, WS10's admin console) and `5ff2d20` (`version_conflict`), all 2026-12-14. The run above is on `58769c0`, after those merges; the api suite now includes WS2's tests.
+Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` (coins, freezes, themes, badges), `4b439e3` (goals), `3d93cfe` (bills), `b4f306c` (statements), `3119704` (WS2's real deletion for under 18, `version_conflict`), `58769c0` (non-PDF statements refused before the daily count; WS2's consent fields). `main` merged in at `ad74cdc`, `2e03e4a` (WS2's platform M2, WS10's admin console) and `5ff2d20` (`version_conflict`), all 2026-12-14. M2 finished in `dba0dd3` (referrals, skip-path set-aside) after the fast-forward to `main` `f622ab5`. The run above is on `58769c0`, after those merges; the api suite now includes WS2's tests.
 
 ### Edits to shared files
 
 | File | Edit |
 |---|---|
-| `apps/api/src/app.ts` | One import and one mount line each for `assessment`, `plan`, `tracker`, `categories`, `entries` and `streaks` (M1), and `badges`, `coins`, `themes`, `goals`, `bills` and `statements` (M2). |
+| `apps/api/src/app.ts` | One import and one mount line each for `assessment`, `plan`, `tracker`, `categories`, `entries` and `streaks` (M1), and `badges`, `coins`, `themes`, `goals`, `bills`, `statements` and `referrals` (M2). |
 | `apps/api/package.json`, `pnpm-lock.yaml` | Added `"@paisaroll/engine": "workspace:*"` (a workspace package, not a new external dependency). |
 
 ## Next
 
-- M2: referrals, and the skip path's custom-goal set-aside (PRD §6.18 rule 5).
 - M3: insights, check-ins, jobs (including the test that server jobs never edit user entries), push, privacy hooks.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: first grade on the 4th salary day, `goal_milestone`, `weekly_checkin`, day map.
+
+## Decided (owner, 2026-12-14)
+
+| # | Ruling | Done |
+|---|---|---|
+| Referral counts | Joined is the total who signed up with the code; Finishing setup is those without a tracker yet or held for review; Rewarded and Not eligible are outcomes | `referralsOf` |
+| Referral failures | Split by certainty: a phone or device seen before is Not eligible at once; a failed or missing attestation is held for support (A-07) | `qualifyReferral` |
+| Monthly cap | Past the month's 5, a qualified friend pays nothing, now or later (RF-3), shows as Not eligible with `monthly_cap`, and still counts for Squad Builder | `qualifyReferral`, `decideReferral` |
+| Skip path set-aside | A custom goal's monthly saving is fixed at the cycle start; this cycle's net deposits come off it | `customGoalSetAside` |
+
+PRD §9.8, §6.18 rule 5 and journeys J9 need these rulings written in (orchestrator, request 7 below).
 
 ## Decided (owner, 2026-12-12)
 
@@ -108,7 +123,16 @@ Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` 
 
 ## Open questions (Proposed behaviour built as labelled code, needs sign-off)
 
-M2 (new):
+M2, referrals and set-aside (2026-12-14):
+- The referral row is written at the friend's setup, not at sign-up (WS2 records only `referred_by`), with `attribution` `typed`: the sign-up contract doesn't say how the code arrived (request 8).
+- A device is "seen" if any other account, active or not, has a `devices` row for the install. A friend with no active device at setup counts as a seen device.
+- An inviter whose account is erased gets no referral row; one waiting for deletion is still paid (the deletion can be cancelled).
+- Approving a held referral for an erased inviter marks it `approved` and pays nothing.
+- The set-aside counts a goal created mid-cycle from its creation day, and a goal with no target date sets nothing aside.
+- The referral review list shows only `pending_review` rows. A-07's "monthly count" signal (WS10's `referrerMonthCount`) isn't exported yet.
+- N18 (friend joined) and N19 (reward) pushes come with M3's notifications.
+
+M2:
 - Statements:
   - "This cycle's spends" are the parser's `spend` debits from the cycle start to today. The cycle is the tracker's or, with no tracker, the found salary day's; with neither there are none.
   - `likelyDuplicate`: a live expense of the same amount within 1 day (`statements/policy.ts`).
@@ -163,7 +187,7 @@ M1:
   - **N05 (Q3), agreeing to WS2's proposed names:**
     - Mine: `sendDeletionNotice(deps, userId, { scheduledFor: Date })`, exported from `modules/notifications` (M3). It writes an N05 `notifications` row (channel `sms`, dedupe key `N05:<scheduledFor>`). Outside quiet hours it sends at once through your `sendSms`; in quiet hours (10 pm–8 am IST, notifications G3) it is due at the next 8 am and the dispatcher sends it then. It sends even though the user is `deletion_scheduled`.
     - Yours: `sendSms(deps, { phone, template, vars })` in `core`. Two asks: (a) could it take `userId` instead of `phone`, so only `core` decrypts `phone_enc`? If not, I'll decrypt with `core/crypto`. (b) For a deferred send, the notifications table has no params column, so the dispatcher needs the date again: please export `pendingDeletion(db, userId): { scheduledFor: Date } | null` from `modules/privacy`. If the deletion was cancelled overnight, the dispatcher skips N05.
-- **Orchestrator (contract-change).** Done: `version_conflict` in `ErrorCode` (`cc73bad`, 2026-12-14); the api uses it for the stale-profile 409. Open, six requests:
+- **Orchestrator (contract-change).** Done: `version_conflict` in `ErrorCode` (`cc73bad`, 2026-12-14); the api uses it for the stale-profile 409. Open, eight requests (7 and 8 are new, 2026-12-14):
   1. A code for the statement parser being unavailable (say `statement_parser_unavailable`). The api returns 503 `internal_error` today.
   2. Add `statements.file_deleted_at`.
   3. `PATCH /bills/{id}`: `BillInput.partial()` still fills in `repeatsMonthly`, `category` and `remind` (zod 4 applies defaults inside `partial`). Please give it a body without defaults. The api works around it by reading the raw keys.
@@ -173,7 +197,10 @@ M1:
      - What is kept, "Applied items only": "Keep the pattern summary plus what the user ticks on review: salary, bills, today's balance. Past transactions are never stored. An optional 'Also add this cycle's spends' (off by default) adds only the ticked debits from this cycle. This is how the contract is already shaped." The owner first chose "Every transaction" (Shugyo BRD §11.6), then switched after I raised that it needs contract, schema and consent changes and risks double-counting logged spends, choosing: "Switch to the recommended rule. I build statements now on the current contract: pattern summary plus ticked salary, bills, balance and this cycle's ticked spends."
      - No tracker yet, "Apply sets it up": "Apply uses the statement's salary day and today's balance to set up the tracker, like P-Setup: +50 setup coins and the first plan. Salary and balance are then required. Matches J10's 'Your tracker is set up from your statement'."
      - The 5 uploads a day, "Every parse attempt": "Every upload that reaches the parser counts, including wrong-password and failed ones. This also caps PDF password guessing at 5 a day. Uploads refused earlier (no tick, over 10 MB, not a PDF) don't count."
+  7. Docs for the owner's 2026-12-14 referral and set-aside rulings (Decided, above): PRD §9.8 (what each count means, the review split, the cap), journeys J9 step 10, PRD §6.18 rule 5 (fixed at the cycle start).
+  8. A `referralSource` (`typed`, `install_referrer`, `link`) on `VerifyOtpRequest`, so `referrals.attribution` is real; WS2 would pass it through to WS6. Until then every row says `typed`.
 - **Infra:** `STATEMENT_PARSER_URL` must be the parser's `https://` Cloud Run URL (it is also the identity-token audience), and `run-api`'s service account needs `roles/run.invoker` on the parser service.
 - **WS2:** thanks for the deletion; the under-18 hook re-exports it (2026-12-14). The statement consent grant passes your new `locale`, `actor`, `surface` and `requestId` fields.
+- **WS10 (information):** A-07 can call `referralsForReview` and `decideReferral` from `modules/referrals` (Done table, Referrals row). A decision on a referral that isn't held is 409 `version_conflict` until the contract has `referral_not_pending` (your CC-1 F).
 - **WS2 (information):** a shared cursor helper in `core` would replace the copies in `entries` and `coins`.
 - **WS2 (information):** `core` sets no request body limit. `statements` adds its own (10 MB + 64 KB on `/statements`); other routes read whole bodies before their own checks.
