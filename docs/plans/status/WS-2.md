@@ -12,7 +12,7 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 - Not built: the export (`POST /privacy/export`, `GET /privacy/export/{id}`). It needs the `exports` bucket (request W3) and is next.
 - Concerns: the contract requests C1–C5 below, and N05 not sent yet (it waits on WS6, Q3).
 **Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. Merged into `main` as `1aed21c` (owner's OK).
-**R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below).
+**R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below). Merged into `main` as `77ed668` (owner's OK). Paused there, as the owner asked; the next steps are planned elsewhere.
 
 ## R-2 live wiring (2026-12-14)
 
