@@ -23,7 +23,9 @@ import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { knownSalary, salaryVersions, saveSalary } from '../assessment';
 import { getRemaps } from '../categories';
+import { customGoalSetAside } from '../goals';
 import { award } from '../coins';
+import { qualifyReferral } from '../referrals';
 import { liveConfig } from '../config/config-service';
 import { unpaidBillsDue } from '../bills';
 import { balanceEntries, cycleTotals, noSpendTapDays } from '../entries/store';
@@ -182,6 +184,8 @@ async function setUp(
     .values({ userId, amountPaise: body.balancePaise, source: 'setup', at: now });
   await award(tx, deps, userId, { reason: 'tracker_setup', on: today, awardKey: 'tracker_setup' });
   await ensureCurrentPlan(tx, deps, userId);
+  // The friend finished setup: decide a referral, if they signed up with a code (§4.5 step 4).
+  await qualifyReferral(tx, deps, userId, today);
   return toProfileBody(row!);
 }
 
@@ -252,7 +256,7 @@ export async function trackerSummary(
   const totals = await cycleTotals(db, userId, cycle, await getRemaps(db, userId));
   const plan = await planRowForCycle(db, userId, cycle.start);
 
-  let setAside = 0;
+  let setAside: number;
   let lifestyleLeft: number | null = null;
   let beyondRoll = 0;
   if (plan) {
@@ -273,8 +277,10 @@ export async function trackerSummary(
     lifestyleLeft =
       plan.lifestylePaise + plan.rollOpeningPaise + plan.rollContributionPaise - lifestyleActual;
     beyondRoll = d5.excess;
+  } else {
+    // The skip path: no plan this cycle, so the custom goals' monthly saving (rule 5).
+    setAside = await customGoalSetAside(db, userId, cycle.start);
   }
-  // The skip path's custom-goal set-aside (PRD §6.18 rule 5) is still to come.
   const billsDue = await unpaidBillsDue(db, userId, cycle.start, cycle.nextSalary);
   const left = leftUntilSalary({
     balance: balance.balance,

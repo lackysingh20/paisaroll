@@ -80,7 +80,12 @@ export interface AwardInput {
  * Grants an earn rule through the engine (limits, the 200-a-day habit cap) and records it once.
  * Takes the user lock, so concurrent awards see each other. Returns the coins granted (0 if none).
  */
-export async function award(tx: Tx, deps: AppDeps, userId: string, input: AwardInput) {
+export async function award(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+  input: AwardInput,
+) {
   await lockUser(tx, userId);
   const rows = await ledgerRows(tx, userId);
   const ledger = toEngineLedger(rows).filter((e) => e.type !== 'earn' || e.reason in COIN_RULES);

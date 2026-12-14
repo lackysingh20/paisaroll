@@ -21,6 +21,7 @@ import { registerGoalRoutes } from './modules/goals';
 import { registerMetricsRoutes } from './modules/metrics/routes';
 import { registerPlanRoutes } from './modules/plan';
 import { registerPrivacyRoutes } from './modules/privacy';
+import { registerReferralRoutes } from './modules/referrals';
 import { registerStatementRoutes } from './modules/statements';
 import { registerStreakRoutes } from './modules/streaks';
 import { registerThemeRoutes } from './modules/themes';
@@ -57,6 +58,7 @@ export function createApp(deps: AppDeps) {
   registerGoalRoutes(app, deps);
   registerBillRoutes(app, deps);
   registerStatementRoutes(app, deps);
+  registerReferralRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;

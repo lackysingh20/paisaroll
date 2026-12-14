@@ -107,9 +107,9 @@ export function assertNoScoreNames(body: unknown, path = '$'): void {
  * recorder. `renew()` signs the same number in again
  * on the same install, for tests that move the clock past the token lifetimes.
  */
-export async function newUser(h: Harness) {
+export async function newUser(h: Harness, options: Parameters<Harness['signIn']>[1] = {}) {
   const phone = nextPhone();
-  const s = await h.signIn(phone);
+  const s = await h.signIn(phone, options);
   let token = s.tokens.accessToken;
   const as = async (
     method: string,
@@ -128,9 +128,10 @@ export async function newUser(h: Harness) {
   const renew = async () => {
     token = (await h.signIn(phone, { deviceId: s.deviceId })).tokens.accessToken;
   };
-  return { id: s.user.id, deviceId: s.deviceId, as, renew };
+  return { id: s.user.id, phone, code: s.user.referralCode, deviceId: s.deviceId, as, renew };
 }
-export type User = Awaited<ReturnType<typeof newUser>>;
+/** A signed-in user; `phone` and `code` are left out so other test users fit it. */
+export type User = Omit<Awaited<ReturnType<typeof newUser>>, 'phone' | 'code'>;
 
 export async function takeQuiz(u: User, q: Partial<Quiz> = {}, baseVersion: number | null = null) {
   return u.as('PUT', '/profile/financial', {

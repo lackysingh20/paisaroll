@@ -14,7 +14,7 @@ type BadgesBody = z.infer<
 /** Records a badge the first time it is earned; a badge is never taken away (PRD §9.7). */
 export async function grantBadge(
   tx: Tx,
-  deps: AppDeps,
+  deps: Pick<AppDeps, 'clock'>,
   userId: string,
   badge: Badge,
   ref: string | null = null,
