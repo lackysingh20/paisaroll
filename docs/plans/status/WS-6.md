@@ -173,6 +173,10 @@ M1:
   - A no-spend marker uses up one `change_seq` value so it has the contract's entity ref.
 - `"No spend today"` follows the engine's rule (no expense that day). The contract text says "no entry".
 
+## Added by others (with the owner's OK)
+
+- **2026-12-15, coins (WS-10 R-5):** `adjustCoins` and `adjustmentByKey` in `modules/coins/ledger.ts`, exported from the module, for admin A-06. A grant is a `support_adjustment` earn that expires 12 months later, outside the habit cap; a removal is a `support_adjustment` spend, refused when it is more than the spendable balance. Both take the user lock and store the Idempotency-Key and `actor = staff:<id>`. Tested through `test/integration/admin-coins.test.ts`.
+
 ## Requests
 
 - **WS1:**
