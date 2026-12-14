@@ -1,0 +1,220 @@
+import type { CoinBalance as CoinBalanceSchema } from '@paisaroll/contracts';
+import { schema } from '@paisaroll/db';
+import {
+  COIN_RULES,
+  coinLots,
+  earn,
+  reverse,
+  spend,
+  type CoinEarnReason,
+  type CoinEntry,
+  type CoinSpendReason,
+  type LocalDate,
+} from '@paisaroll/engine';
+import { and, asc, eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import type { z } from 'zod';
+import type { DbOrTx, Tx } from '../../core/db';
+import type { AppDeps } from '../../core/deps';
+import { lockUser } from '../tracker/lock';
+
+const { coinLedger } = schema;
+export type LedgerRow = typeof coinLedger.$inferSelect;
+type CoinBalanceBody = z.infer<typeof CoinBalanceSchema>;
+
+/** The ledger in the order entries were made (SH §13.7); the balance is always computed from it. */
+export async function ledgerRows(db: DbOrTx, userId: string): Promise<LedgerRow[]> {
+  return db
+    .select()
+    .from(coinLedger)
+    .where(eq(coinLedger.userId, userId))
+    .orderBy(asc(coinLedger.createdAt), asc(coinLedger.id));
+}
+
+/**
+ * Ledger rows in the engine's shape. Reasons the engine doesn't type (support adjustments) are
+ * still earns, spends or reversals and count the same way in lots and balances.
+ */
+export function toEngineLedger(rows: readonly LedgerRow[]): CoinEntry[] {
+  return rows.map(
+    (r) =>
+      ({
+        id: r.id,
+        type: r.type,
+        reason: r.reason,
+        amount: r.coins,
+        on: r.on,
+        ...(r.expiresOn ? { expiresOn: r.expiresOn } : {}),
+        ...(r.ref ? { ref: r.ref } : r.reversesId ? { ref: r.reversesId } : {}),
+      }) as CoinEntry,
+  );
+}
+
+/** Coins that can be spent today: what is left of every lot not yet expired (SH §13.1). */
+export function availableCoins(ledger: readonly CoinEntry[], today: LocalDate): number {
+  return coinLots(ledger)
+    .filter((l) => l.expiresOn > today)
+    .reduce((s, l) => s + l.remaining, 0);
+}
+
+/**
+ * The time for a new ledger row: after the user's last row, so `createdAt` order is the order the
+ * rows were made even within one millisecond, and an earn always comes before what takes from it.
+ * The caller holds the user lock.
+ */
+function nextStamp(rows: readonly LedgerRow[], now: Date): Date {
+  const last = rows.at(-1)?.createdAt.getTime() ?? 0;
+  return new Date(Math.max(now.getTime(), last + 1));
+}
+
+export interface AwardInput {
+  reason: CoinEarnReason;
+  on: LocalDate;
+  /** goal, cycle or friend for per-ref rules (engine COIN_RULES). */
+  ref?: string;
+  /** Unique per user, reason and period (offline-sync §10), so replays can't double-award. */
+  awardKey: string;
+}
+
+/**
+ * Grants an earn rule through the engine (limits, the 200-a-day habit cap) and records it once.
+ * Takes the user lock, so concurrent awards see each other. Returns the coins granted (0 if none).
+ */
+export async function award(tx: Tx, deps: AppDeps, userId: string, input: AwardInput) {
+  await lockUser(tx, userId);
+  const rows = await ledgerRows(tx, userId);
+  const ledger = toEngineLedger(rows).filter((e) => e.type !== 'earn' || e.reason in COIN_RULES);
+  const id = randomUUID();
+  const res = earn(ledger, {
+    reason: input.reason,
+    on: input.on,
+    id,
+    ...(input.ref === undefined ? {} : { ref: input.ref }),
+  });
+  if (!res.entry) return { coins: 0, id: null };
+  const inserted = await tx
+    .insert(coinLedger)
+    .values({
+      id,
+      userId,
+      type: 'earn',
+      reason: input.reason,
+      coins: res.coins,
+      on: input.on,
+      expiresOn: res.entry.expiresOn,
+      ref: input.ref ?? null,
+      awardKey: input.awardKey,
+      createdAt: nextStamp(rows, deps.clock.now()),
+    })
+    .onConflictDoNothing()
+    .returning({ id: coinLedger.id });
+  return inserted.length ? { coins: res.coins, id } : { coins: 0, id: null };
+}
+
+/**
+ * Takes back a reward under CL 34 (engine `reverse`): only what is left of its own lot, so the
+ * balance never goes below zero. `awardKey` makes it happen once. Returns the coins taken back.
+ */
+export async function reverseEarn(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  input: { earnId: string; on: LocalDate; detail: string | null; awardKey: string },
+) {
+  await lockUser(tx, userId);
+  const rows = await ledgerRows(tx, userId);
+  const id = randomUUID();
+  const res = reverse(toEngineLedger(rows), { earnId: input.earnId, on: input.on, id });
+  if (!res.entry) return { coins: 0 };
+  const inserted = await tx
+    .insert(coinLedger)
+    .values({
+      id,
+      userId,
+      type: 'reverse',
+      reason: 'reversal',
+      coins: res.entry.amount,
+      on: input.on,
+      reversesId: input.earnId,
+      detail: input.detail,
+      awardKey: input.awardKey,
+      createdAt: nextStamp(rows, deps.clock.now()),
+    })
+    .onConflictDoNothing()
+    .returning({ id: coinLedger.id });
+  return { coins: inserted.length ? res.coins : 0 };
+}
+
+/** The coin spend made with this Idempotency-Key, if any (api.md rule 8). */
+export async function spendByKey(
+  db: DbOrTx,
+  userId: string,
+  idempotencyKey: string,
+): Promise<LedgerRow | null> {
+  const [row] = await db
+    .select()
+    .from(coinLedger)
+    .where(and(eq(coinLedger.userId, userId), eq(coinLedger.idempotencyKey, idempotencyKey)))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Spends coins on a PaisaRoll reward (engine `spend`: unexpired coins only, oldest lots first).
+ * Returns the ledger row id, or null when there aren't enough coins. Coins are never bought or paid
+ * out (product rule 7). Takes the user lock.
+ */
+export async function spendCoins(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  input: { coins: number; reason: CoinSpendReason; on: LocalDate; idempotencyKey: string },
+): Promise<string | null> {
+  await lockUser(tx, userId);
+  const rows = await ledgerRows(tx, userId);
+  const id = randomUUID();
+  const res = spend(toEngineLedger(rows), {
+    amount: input.coins,
+    on: input.on,
+    id,
+    reason: input.reason,
+  });
+  if (!res.ok) return null;
+  await tx.insert(coinLedger).values({
+    id,
+    userId,
+    type: 'spend',
+    reason: input.reason,
+    coins: res.entry.amount,
+    on: input.on,
+    actor: 'user',
+    idempotencyKey: input.idempotencyKey,
+    createdAt: nextStamp(rows, deps.clock.now()),
+  });
+  return id;
+}
+
+/** The contract's CoinBalance. `tasks` are the live ways to earn (PRD §9.2). */
+export function coinBalanceBody(
+  rows: readonly LedgerRow[],
+  today: LocalDate,
+  tasks: CoinBalanceBody['tasks'],
+): CoinBalanceBody {
+  const ledger = toEngineLedger(rows);
+  const live = coinLots(ledger).filter((l) => l.remaining > 0 && l.expiresOn > today);
+  const first = live.reduce<string | null>(
+    (m, l) => (m === null || l.expiresOn < m ? l.expiresOn : m),
+    null,
+  );
+  return {
+    balance: Math.max(0, availableCoins(ledger, today)),
+    nextExpiry:
+      first === null
+        ? null
+        : {
+            coins: live.filter((l) => l.expiresOn === first).reduce((s, l) => s + l.remaining, 0),
+            on: first,
+          },
+    tasks,
+  };
+}
