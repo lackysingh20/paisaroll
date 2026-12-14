@@ -26,6 +26,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@paisaroll/api..."
 COPY --from=prune /pruned/full/ ./
 COPY tsconfig.base.json ./
+# The engine bundles JSON from the repo-root data/ folder, which turbo prune leaves out.
+COPY data ./data
 RUN pnpm --filter @paisaroll/api build
 
 # Runtime: Node 24 and dist/ only (bundles + dist/migrations); no shell, no package manager.
