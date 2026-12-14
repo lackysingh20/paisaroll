@@ -375,3 +375,74 @@ describe('salary day and cycles (SH §10.7)', () => {
     ]);
   });
 });
+
+describe('skip path goal set-aside (PRD §6.18 rule 5; owner, 2026-12-14)', () => {
+  const goal = async (u: User, extra: Record<string, unknown> = {}) => {
+    const res = await u.as('POST', '/goals', {
+      kind: 'custom',
+      tile: 'new_phone',
+      name: 'New phone',
+      targetPaise: rs(15_000),
+      targetDate: '2027-06-06',
+      ...extra,
+    });
+    expect(res.status).toBe(201);
+    return res.body.id as string;
+  };
+  const move = async (u: User, goalId: string, rupees: number, direction = 'deposit') => {
+    const res = await u.as(
+      'POST',
+      `/goals/${goalId}/deposits`,
+      {
+        direction,
+        amountPaise: rs(rupees),
+        depositDate: new Date(h.clock.now().getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+      },
+      { 'idempotency-key': randomUUID() },
+    );
+    expect(res.status).toBe(201);
+  };
+  const setAside = async (u: User) => {
+    const s = await summaryOf(u);
+    expect(s.leftUntilSalaryPaise).toBe(
+      Math.max(0, s.balancePaise - s.billsDuePaise - s.setAsidePaise),
+    );
+    return s.setAsidePaise;
+  };
+
+  it("sets aside each custom goal's monthly saving, fixed at the cycle start, less this cycle's deposits", async () => {
+    const u = await newUser(h);
+    await setUpTracker(u, { salaryPaise: rs(40_000) }); // salary day 1: the cycle began 2026-12-01
+    expect(await setAside(u)).toBe(0);
+
+    // Created 2026-12-06 for 2027-06-06: 6 months, ₹2,500 a month (engine-spec G-1).
+    const phone = await goal(u);
+    expect(await setAside(u)).toBe(rs(2_500));
+    await move(u, phone, 1_000);
+    expect(await setAside(u)).toBe(rs(1_500)); // not recomputed from the new saved amount
+    await move(u, phone, 400, 'withdrawal');
+    expect(await setAside(u)).toBe(rs(1_900));
+    await move(u, phone, 5_000);
+    expect(await setAside(u)).toBe(0); // floored per goal
+
+    // A second goal adds its own; one past its saving doesn't offset it.
+    await goal(u, { name: 'Trip', tile: 'trip', targetPaise: rs(6_000), targetDate: '2027-02-06' });
+    expect(await setAside(u)).toBe(rs(3_000)); // ₹6,000 over 2 months
+
+    // Next cycle (2027-01-01): saved before it counts. Phone: (15,000 − 5,600) ÷ 6 = ₹1,567;
+    // trip: 6,000 ÷ 2 = ₹3,000.
+    h.clock.advance(27 * DAY);
+    await u.renew();
+    expect(await setAside(u)).toBe(rs(1_567) + rs(3_000));
+  });
+
+  it('uses the plan, not the goals, once the quiz is taken', async () => {
+    const u = await newUser(h);
+    await setUpTracker(u, { salaryPaise: rs(50_000) });
+    await goal(u);
+    expect(await setAside(u)).toBe(rs(2_500));
+    await takeQuiz(u);
+    // The parity plan: Emergency ₹7,500 + Investing ₹11,500.
+    expect(await setAside(u)).toBe(rs(19_000));
+  });
+});

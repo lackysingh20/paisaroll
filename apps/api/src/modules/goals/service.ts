@@ -87,6 +87,54 @@ async function netDeposits(db: DbOrTx, goalIds: string[]): Promise<Map<string, n
   return new Map(rows.map((r) => [r.goalId, Number(r.net)]));
 }
 
+/**
+ * The skip path's goal set-aside (PRD §6.18 rule 5; SH §10.7): what each active custom goal still
+ * needs this cycle. Its monthly saving is fixed when the cycle starts (owner, 2026-12-14): the
+ * engine's `monthlyTarget` from what was saved before the cycle, counted from the cycle start or
+ * the goal's creation if later. Net deposits this cycle come off it, floored at ₹0 per goal. A goal
+ * with no target date sets nothing aside.
+ */
+export async function customGoalSetAside(
+  db: DbOrTx,
+  userId: string,
+  cycleStart: LocalDate,
+): Promise<number> {
+  const rows = await db
+    .select()
+    .from(goals)
+    .where(and(eq(goals.userId, userId), eq(goals.kind, 'custom'), eq(goals.status, 'active')));
+  const dated = rows.filter((g) => g.targetDate !== null);
+  if (dated.length === 0) return 0;
+  const sums = await db
+    .select({
+      goalId: goalDeposits.goalId,
+      before: sql<string>`coalesce(sum(${goalDeposits.amountPaise}) filter (where ${goalDeposits.depositDate} < ${cycleStart}), 0)`,
+      during: sql<string>`coalesce(sum(${goalDeposits.amountPaise}) filter (where ${goalDeposits.depositDate} >= ${cycleStart}), 0)`,
+    })
+    .from(goalDeposits)
+    .where(
+      inArray(
+        goalDeposits.goalId,
+        dated.map((g) => g.id),
+      ),
+    )
+    .groupBy(goalDeposits.goalId);
+  const byGoal = new Map(sums.map((s) => [s.goalId, s]));
+  let total = 0;
+  for (const g of dated) {
+    const s = byGoal.get(g.id);
+    const created = istDateOf(g.createdAt);
+    const monthly = monthlyTarget({
+      target: g.targetPaise as Paise,
+      saved: (g.openingPaise + Number(s?.before ?? 0)) as Paise,
+      today: created > cycleStart ? created : cycleStart,
+      by: g.targetDate as LocalDate,
+    });
+    total += Math.max(0, monthly - Number(s?.during ?? 0));
+  }
+  return total;
+}
+
 async function reachedMilestones(db: DbOrTx, goalIds: string[]) {
   const out = new Map<string, Milestone[]>();
   if (goalIds.length === 0) return out;
