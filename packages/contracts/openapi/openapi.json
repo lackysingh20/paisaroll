@@ -201,7 +201,8 @@
           "theme_owned",
           "theme_not_owned",
           "checkin_already_completed",
-          "forbidden"
+          "forbidden",
+          "version_conflict"
         ],
         "description": "Stable machine-readable error code."
       },
