@@ -136,7 +136,13 @@ export async function pullEntries(
       t: now.getTime(),
       ...(window !== null && hasMore ? { f: window } : {}),
     };
-    return { changes: page.map(toChange), nextCursor: encode(next), hasMore, syncEpoch: epoch };
+    return {
+      changes: page.map(toChange),
+      nextCursor: encode(next),
+      hasMore,
+      syncEpoch: epoch,
+      windowStart: window,
+    };
   });
 }
 
