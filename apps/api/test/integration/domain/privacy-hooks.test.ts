@@ -2,6 +2,7 @@ import { schema } from '@paisaroll/db';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { buildJobDeps } from '../../../src/core/deps';
 import {
   DOMAIN_ERASED_TABLES,
   DOMAIN_EXPORTED_TABLES,
@@ -9,6 +10,10 @@ import {
   eraseUserDomainData,
   exportUserDomainData,
 } from '../../../src/modules/domain-privacy';
+import { eraseDueAccounts, requestDeletion } from '../../../src/modules/privacy';
+import { ERASED_TABLES } from '../../../src/modules/privacy/erasure';
+import { buildExportDocument } from '../../../src/modules/privacy/export-document';
+import { testJobsConfig } from '../../support/config';
 import { useHarness } from '../../support/harness';
 import {
   assertNoScoreNames,
@@ -406,5 +411,39 @@ describe('exportUserDomainData (retention.md §8)', () => {
   it('reads every table it erases, or says why one is left out (guard)', () => {
     const covered = new Set([...DOMAIN_EXPORTED_TABLES, ...Object.keys(DOMAIN_NOT_EXPORTED)]);
     expect(DOMAIN_ERASED_TABLES.filter((t) => !covered.has(t))).toEqual([]);
+  });
+});
+
+describe("wired into WS2's privacy-requests job (integration edit)", () => {
+  it('the export file carries every domain section exactly as exportUserDomainData gives it', async () => {
+    const { me } = await richAccount();
+    const domain = await exportUserDomainData(h.db, me.id);
+    const file = await buildExportDocument(h.db, h.deps, me.id, h.clock.now());
+    for (const [section, value] of Object.entries(domain)) {
+      expect(file[section as keyof typeof file], section).toEqual(value);
+    }
+    assertNoScoreNames(file);
+  });
+
+  it("the erasure run erases the domain data through WS6's function", async () => {
+    const { me, inviter, friend, inviterCoinId } = await richAccount();
+    const others = [await domainCounts(inviter.id), await domainCounts(friend.id)];
+    await requestDeletion(h.deps, me.id, 'under_18');
+    // Requested on 6 Dec 2026: due 00:00 IST on day 30.
+    h.clock.set('2027-01-04T19:00:00.000Z');
+    const jobDeps = buildJobDeps({
+      config: testJobsConfig(),
+      db: h.db,
+      logger: h.deps.logger,
+      clock: h.clock,
+    });
+    expect(await eraseDueAccounts(jobDeps)).toEqual({ erased: 1, failed: 0 });
+
+    expect(ERASED_TABLES).toEqual(expect.arrayContaining(DOMAIN_ERASED_TABLES));
+    expect(Object.entries(await domainCounts(me.id)).filter(([, n]) => n !== 0)).toEqual([]);
+    expect([await domainCounts(inviter.id), await domainCounts(friend.id)]).toEqual(others);
+    const referrals = await h.db.select().from(schema.referrals);
+    expect(referrals.find((r) => r.friendId === me.id)?.coinEntryId).toBe(inviterCoinId);
+    expect(referrals.find((r) => r.friendId === friend.id)?.coinEntryId).toBeNull();
   });
 });
