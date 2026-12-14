@@ -10,8 +10,8 @@
  * so nothing here is an unsigned bypass. ADMIN_DEV_ROLE picks the staff role (viewer, support,
  * admin; default admin).
  *
- * Routes M3 hasn't built yet (queues, config, content, audit) answer GETs with fixed sample data,
- * so their screens can be seen. Writes to them answer 404 as the real admin-api does today.
+ * Routes M3 hasn't built yet (referral review, config) answer GETs with fixed sample data, so their
+ * screens can be seen. Writes to them answer 404 as the real admin-api does today.
  */
 import { serve } from '@hono/node-server';
 import { getHealth } from '@paisaroll/contracts';
@@ -101,12 +101,31 @@ await db.insert(schema.coinLedger).values([
   { userId: asha, type: 'earn', reason: 'first_goal', coins: 20, on: '2026-12-02' },
 ]);
 const day = 86_400_000;
-await db.insert(schema.privacyRequests).values({
-  userId: asha,
-  kind: 'export',
-  status: 'queued',
-  dueAt: new Date(Date.now() + 70 * 3_600_000),
-});
+const fromNow = (ms: number) => new Date(Date.now() + ms);
+await db.insert(schema.privacyRequests).values([
+  { userId: asha, kind: 'export', status: 'queued', dueAt: fromNow(70 * 3_600_000) },
+  { userId: ravi, kind: 'export', status: 'processing', dueAt: fromNow(-3 * 3_600_000) },
+  { userId: ravi, kind: 'delete', status: 'scheduled', dueAt: fromNow(28 * day) },
+  { userId: asha, kind: 'export', status: 'ready', dueAt: fromNow(-2 * day) },
+]);
+await db.insert(schema.content).values([
+  {
+    key: 'faq.coins.cash',
+    locale: 'en',
+    version: 2,
+    kind: 'faq',
+    body: 'Coins have no cash value. You cannot buy them or turn them into money.',
+    updatedBy: 'admin@paisaroll.test',
+  },
+  {
+    key: 'legal.not_adviser',
+    locale: 'en',
+    version: 1,
+    kind: 'legal',
+    body: 'PaisaRoll is not a bank, NBFC or SEBI-registered adviser.',
+    updatedBy: 'admin@paisaroll.test',
+  },
+]);
 
 const iap = new FakeIap('dev-key');
 const sub = `accounts.google.com:${randomUUID()}`;
@@ -115,6 +134,15 @@ const [staff] = await db
   .insert(schema.staffUsers)
   .values({ email, sub, role, active: true, createdBy: 'admin-dev' })
   .returning({ id: schema.staffUsers.id });
+await db.insert(schema.auditLog).values({
+  at: fromNow(-600_000),
+  actorType: 'staff',
+  actor: staff!.id,
+  action: 'user.reveal',
+  targetUserId: asha,
+  reason: 'Support request: Ticket 4821, cannot sign in',
+  details: { requestId: 'admin-dev' },
+});
 
 const admin = createRouter();
 admin.use('*', requestContext(logger));
@@ -140,32 +168,6 @@ admin.notFound((c) => c.json(notFound(c.get('requestId')), 404));
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const page = (items: unknown[]) => ({ items, nextCursor: null });
 const SAMPLES: Record<string, unknown> = {
-  '/admin/privacy/requests': page([
-    {
-      id: randomUUID(),
-      userId: ravi,
-      kind: 'export',
-      status: 'queued',
-      requestedAt: ago(75 * 3_600_000),
-      dueBy: ago(3 * 3_600_000),
-    },
-    {
-      id: randomUUID(),
-      userId: asha,
-      kind: 'export',
-      status: 'queued',
-      requestedAt: ago(2 * 3_600_000),
-      dueBy: ago(-70 * 3_600_000),
-    },
-    {
-      id: randomUUID(),
-      userId: ravi,
-      kind: 'delete',
-      status: 'scheduled',
-      requestedAt: ago(2 * day),
-      dueBy: ago(-28 * day),
-    },
-  ]),
   '/admin/referrals/review': page([
     {
       id: randomUUID(),
@@ -188,46 +190,6 @@ const SAMPLES: Record<string, unknown> = {
     publishedAt: ago(5 * day),
     publishedBy: 'admin@paisaroll.test',
   },
-  '/admin/content': page([
-    {
-      key: 'faq.coins.cash',
-      locale: 'en',
-      kind: 'faq',
-      body: 'Coins have no cash value. You cannot buy them or turn them into money.',
-      version: 2,
-      updatedAt: ago(day),
-      updatedBy: 'admin@paisaroll.test',
-    },
-    {
-      key: 'legal.not_adviser',
-      locale: 'en',
-      kind: 'legal',
-      body: 'PaisaRoll is not a bank, NBFC or SEBI-registered adviser.',
-      version: 1,
-      updatedAt: ago(5 * day),
-      updatedBy: 'admin@paisaroll.test',
-    },
-  ]),
-  '/admin/audit': page([
-    {
-      id: randomUUID(),
-      at: ago(600_000),
-      actorType: 'staff',
-      actor: staff!.id,
-      action: 'user.reveal',
-      targetUserId: asha,
-      reason: 'Support request: Ticket 4821, cannot sign in',
-    },
-    {
-      id: randomUUID(),
-      at: ago(900_000),
-      actorType: 'staff',
-      actor: staff!.id,
-      action: 'staff.bind',
-      targetUserId: null,
-      reason: null,
-    },
-  ]),
 };
 
 serve({
