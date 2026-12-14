@@ -108,6 +108,7 @@ describe('A-07 referral review', () => {
     friendId: '0193a1b2-0000-7000-8000-0000000000bb',
     status: 'pending_review',
     flags: ['repeat_device', 'attestation_failed'],
+    referrerMonthCount: 3,
     createdAt: iso(-HOUR),
   };
 
@@ -116,7 +117,36 @@ describe('A-07 referral review', () => {
     renderApp('/referrals/review');
     expect(await screen.findByText('Device seen before')).toBeDefined();
     expect(screen.getByText('Device check failed')).toBeDefined();
+    // The monthly count signal (PRD §13.7): the referrer's rewards so far this month.
+    expect(screen.getByRole('columnheader', { name: 'Rewarded this month' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: '3' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Review' })).toBeNull();
+  });
+
+  it('says plainly when the referral was already decided', async () => {
+    fakeApi({
+      'GET /admin/me': me('support'),
+      'GET /admin/referrals/review': page([item]),
+      'POST /admin/referrals/:id/decision': {
+        status: 409,
+        body: {
+          error: {
+            code: 'referral_not_pending',
+            message: 'This referral was already decided. Reload to see it.',
+          },
+        },
+      },
+    });
+    renderApp('/referrals/review');
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Review referral' });
+    fireEvent.change(within(dialog).getByLabelText(/Note/), {
+      target: { value: 'Checked by hand' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    expect(
+      await within(dialog).findByText('This referral was already decided. Reload to see it.'),
+    ).toBeDefined();
   });
 
   it('lets support reject with a reason', async () => {

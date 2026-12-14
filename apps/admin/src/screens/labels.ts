@@ -57,4 +57,5 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'user.reveal': 'Revealed contact details',
   'user.sessions.revoke': 'Signed out everywhere',
   'user.otp.unlock': 'Unlocked OTP',
+  'referral.decide': 'Decided a referral',
 };
