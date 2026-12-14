@@ -15,7 +15,8 @@ export type AuditAction =
   | 'user.otp.unlock'
   | 'config.publish'
   | 'content.save'
-  | 'coins.adjust';
+  | 'coins.adjust'
+  | 'referral.decide';
 
 /**
  * One audit row, written in the caller's transaction so the change and its record commit

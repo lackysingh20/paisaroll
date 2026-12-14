@@ -2,12 +2,14 @@ import type { RouteConfig } from '@hono/zod-openapi';
 import {
   adjustCoins,
   adminRoutes,
+  decideReferral,
   getAdminConfig,
   getStaffMe,
   getUser,
   listAudit,
   listContent,
   listPrivacyRequests,
+  listReferralReviews,
   publishConfig,
   putContent,
   revealUser,
@@ -23,6 +25,7 @@ import * as contentService from './content';
 import type { AdminDeps } from './deps';
 import { createAdminRouter, staffOf, type AdminEnv } from './http';
 import * as privacy from './privacy';
+import * as referrals from './referrals';
 import { minRoleFor } from './roles';
 import { authenticateStaff, requireRole } from './staff';
 import * as usersService from './users';
@@ -92,6 +95,16 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(listPrivacyRequests, async (c) => {
     return c.json(await privacy.listPrivacyRequests(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(listReferralReviews, async (c) => {
+    return c.json(await referrals.listReferralReviews(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(decideReferral, async (c) => {
+    const { id } = c.req.valid('param');
+    const { decision, reason } = c.req.valid('json');
+    return c.json(await referrals.decideReferral(deps, id, decision, actionOf(c, reason)), 200);
   });
 
   app.openapi(getAdminConfig, async (c) => {
