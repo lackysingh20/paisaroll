@@ -1,9 +1,10 @@
 import { appRoutes, getHealth } from '@paisaroll/contracts';
+import type { AdminRouter } from './admin/http';
 import { allowedDuringDeletionWait, requireAuth } from './core/auth';
 import type { AdminBaseDeps, AppDeps } from './core/deps';
 import { createRouter, notFound, onError, requestContext } from './core/http';
 import type { Logger } from './core/logger';
-import { guardSecuredRoutes, type Router } from './core/router';
+import { guardSecuredRoutes } from './core/router';
 import { requireTaskToken, type TaskTokenVerifier } from './core/tasks-oidc';
 import { registerAuthRoutes } from './modules/auth/routes';
 import { registerBillingRoutes } from './modules/billing/routes';
@@ -41,7 +42,7 @@ export function createApp(deps: AppDeps) {
  * admin-api (admin.paisaroll.com, behind IAP). WS10's routes arrive as `adminRoutes`
  * (`createAdminRoutes(deps)`, which checks the IAP assertion on every /admin request).
  */
-export function createAdminApp(deps: Pick<AdminBaseDeps, 'logger'>, adminRoutes?: Router) {
+export function createAdminApp(deps: Pick<AdminBaseDeps, 'logger'>, adminRoutes?: AdminRouter) {
   const app = createRouter();
   app.use('*', requestContext(deps.logger));
   app.onError(onError(deps.logger));
