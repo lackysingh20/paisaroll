@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
 # Build from the repo root so the shared category dictionary can be copied in:
 #   docker build -f apps/statement-parser/Dockerfile -t paisaroll/statement-parser .
+# Base images are pinned by digest and pulled through Google's Docker Hub mirror (ADR 0402).
 
-FROM python:3.13-slim AS build
+FROM mirror.gcr.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
 COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/app/.venv
 WORKDIR /app
@@ -11,8 +12,15 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY apps/statement-parser/app ./app
 RUN python -m compileall -q app
 
-FROM python:3.13-slim
-RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin parser
+# Runtime. Debian security fixes are applied at build time because the published base lags them
+# (Trivy gate in ci.yml). pip is removed: the app runs from .venv, and pip's vendored packages
+# (pip/_vendor/bom.cdx.json) carry their own CVEs.
+FROM mirror.gcr.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall --yes --root-user-action=ignore pip \
+    && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin parser
 WORKDIR /app
 COPY --from=build /app/.venv ./.venv
 COPY --from=build /app/app ./app
