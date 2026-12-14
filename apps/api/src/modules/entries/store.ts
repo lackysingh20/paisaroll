@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { addDays, type LocalDate, type Paise, type TrackerEntry } from '@paisaroll/engine';
-import { and, between, eq, gte, or } from 'drizzle-orm';
+import { and, between, eq, gte, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { DbOrTx, Tx } from '../../core/db';
 import { CATEGORIES, rollUpByBucket, type Bucket, type Category, type Remaps } from '../categories';
@@ -179,6 +179,68 @@ export async function insertBillEntry(
     })
     .returning();
   return row!;
+}
+
+/**
+ * The spends a user ticked when applying a statement (PRD §6.15; CL 47 as the owner decided on
+ * 2026-12-12): source `statement`, editable on the phone in amount, category and note only. The
+ * caller holds the user lock, so `change_seq` stays in order.
+ */
+export async function insertStatementEntries(
+  tx: Tx,
+  x: {
+    userId: string;
+    statementId: string;
+    at: Date;
+    spends: readonly { date: LocalDate; amountPaise: number; category: Category; note?: string }[];
+  },
+): Promise<void> {
+  if (x.spends.length === 0) return;
+  await tx.insert(entries).values(
+    x.spends.map((s) => ({
+      id: randomUUID(),
+      userId: x.userId,
+      type: 'expense' as const,
+      amountPaise: s.amountPaise,
+      category: s.category,
+      note: s.note ?? null,
+      entryDate: s.date,
+      source: 'statement' as const,
+      occurredAt: x.at,
+      occurredAtCorrected: x.at,
+      receivedAt: x.at,
+      updatedAt: x.at,
+      statementId: x.statementId,
+    })),
+  );
+}
+
+/**
+ * "Delete data from this statement" (consents §4.9): tombstones every live entry it created, each
+ * with a new `change_seq`, so phones drop them on their next pull. The caller holds the user lock.
+ */
+export async function deleteStatementEntries(
+  tx: Tx,
+  userId: string,
+  statementId: string,
+  at: Date,
+): Promise<void> {
+  await tx
+    .update(entries)
+    .set({
+      deleted: true,
+      deletedAt: at,
+      version: sql`${entries.version} + 1`,
+      changeSeq: sql`nextval('entry_change_seq')`,
+      updatedAt: at,
+    })
+    .where(
+      and(
+        eq(entries.userId, userId),
+        eq(entries.statementId, statementId),
+        eq(entries.deleted, false),
+      ),
+    );
 }
 
 /**

@@ -14,6 +14,7 @@ import { registerDeviceRoutes } from './modules/devices/routes';
 import { registerEntryRoutes } from './modules/entries';
 import { registerGoalRoutes } from './modules/goals';
 import { registerPlanRoutes } from './modules/plan';
+import { registerStatementRoutes } from './modules/statements';
 import { registerStreakRoutes } from './modules/streaks';
 import { registerThemeRoutes } from './modules/themes';
 import { registerTrackerRoutes } from './modules/tracker';
@@ -42,6 +43,7 @@ export function createApp(deps: AppDeps) {
   registerThemeRoutes(app, deps);
   registerGoalRoutes(app, deps);
   registerBillRoutes(app, deps);
+  registerStatementRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;

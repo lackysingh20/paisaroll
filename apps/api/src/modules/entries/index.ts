@@ -2,8 +2,10 @@
 export {
   cycleTotals,
   balanceEntries,
+  deleteStatementEntries,
   insertBillEntry,
   insertGoalDepositEntry,
+  insertStatementEntries,
   loggedDayOf,
   noSpendTapDays,
   type CycleTotals,

@@ -273,6 +273,55 @@ export async function skipBill(deps: AppDeps, userId: string, id: string) {
   });
 }
 
+/**
+ * The bills a user ticked when applying a statement (PRD §6.15): source `statement`, repeating
+ * monthly with reminders on, editable like any bill. The caller holds the user lock.
+ */
+export async function createStatementBills(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  statementId: string,
+  found: readonly {
+    name: string;
+    amountPaise: number;
+    dayOfMonth: number;
+    category: BillRow['category'];
+  }[],
+): Promise<void> {
+  if (found.length === 0) return;
+  const now = deps.clock.now();
+  await tx.insert(bills).values(
+    found.map((b) => ({
+      userId,
+      name: b.name,
+      amountPaise: b.amountPaise,
+      dueDay: b.dayOfMonth,
+      category: b.category,
+      source: 'statement' as const,
+      statementId,
+      createdAt: now,
+      updatedAt: now,
+    })),
+  );
+}
+
+/** "Delete data from this statement" (consents §4.9): the bills it created are deleted. */
+export async function deleteStatementBills(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  statementId: string,
+): Promise<void> {
+  const now = deps.clock.now();
+  await tx
+    .update(bills)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(
+      and(eq(bills.userId, userId), eq(bills.statementId, statementId), isNull(bills.deletedAt)),
+    );
+}
+
 /** Unpaid bills due in [from, before), for left until salary (PRD §6.18 rule 6). */
 export async function unpaidBillsDue(
   db: DbOrTx,

@@ -95,21 +95,60 @@ export async function saveTrackerProfile(deps: AppDeps, userId: string, body: Sa
     if (!existing) return setUp(tx, deps, userId, body, now, today);
 
     if (body.balancePaise !== undefined) throw trackerErrors.balanceNotHere();
-    if (body.salaryPaise !== undefined) {
-      const rollOpening = await rollOpeningNow(tx, deps, userId);
-      const saved = await saveSalary(tx, deps, userId, body.salaryPaise, {
-        ...(rollOpening === null ? {} : { rollOpening }),
-      });
-      if (saved) await syncCurrentPlan(tx, deps, userId);
-    }
-    const nextSalaryDay = body.salaryDay === existing.salaryDay ? null : body.salaryDay;
-    const [row] = await tx
-      .update(trackerProfiles)
-      .set({ nextSalaryDay, updatedAt: now })
-      .where(eq(trackerProfiles.userId, userId))
-      .returning();
-    return toProfileBody(row!);
+    if (body.salaryPaise !== undefined) await changeSalary(tx, deps, userId, body.salaryPaise);
+    return toProfileBody(await changeSalaryDay(tx, deps, existing, body.salaryDay));
   });
+}
+
+/** First setup inside the caller's transaction and user lock (also the statement apply, J10). */
+export async function setUpTracker(tx: Tx, deps: AppDeps, userId: string, body: SaveRequest) {
+  return setUp(tx, deps, userId, body, deps.clock.now(), istToday(deps.clock));
+}
+
+/** A salary change: identity now, the plan from the next salary day (PRD §4.10 rule 8). */
+export async function changeSalary(tx: Tx, deps: AppDeps, userId: string, salaryPaise: number) {
+  const rollOpening = await rollOpeningNow(tx, deps, userId);
+  const saved = await saveSalary(tx, deps, userId, salaryPaise, {
+    ...(rollOpening === null ? {} : { rollOpening }),
+  });
+  if (saved) await syncCurrentPlan(tx, deps, userId);
+}
+
+/** A salary-day change waits for the next cycle; the current day cancels a pending one (Proposed). */
+export async function changeSalaryDay(
+  tx: Tx,
+  deps: AppDeps,
+  existing: TrackerRow,
+  salaryDay: TrackerRow['salaryDay'],
+): Promise<TrackerRow> {
+  const nextSalaryDay = salaryDay === existing.salaryDay ? null : salaryDay;
+  const [row] = await tx
+    .update(trackerProfiles)
+    .set({ nextSalaryDay, updatedAt: deps.clock.now() })
+    .where(eq(trackerProfiles.userId, existing.userId))
+    .returning();
+  return row!;
+}
+
+/** A new balance base; clears the outdated state (SH §10.6–10.7). Needs the tracker. */
+export async function setBalance(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  amountPaise: number,
+  source: 'manual' | 'statement',
+) {
+  const now = deps.clock.now();
+  await tx
+    .update(trackerProfiles)
+    .set({
+      balanceBasePaise: amountPaise,
+      balanceBaseAt: now,
+      outdatedReason: null,
+      updatedAt: now,
+    })
+    .where(eq(trackerProfiles.userId, userId));
+  await tx.insert(balanceUpdates).values({ userId, amountPaise, source, at: now });
 }
 
 async function setUp(
@@ -148,20 +187,10 @@ async function setUp(
 
 /** PUT /tracker/balance: a new balance base; clears the outdated state (SH §10.6–10.7). */
 export async function updateBalance(deps: AppDeps, userId: string, amountPaise: number) {
-  const now = deps.clock.now();
   await deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
     await requireTracker(tx, userId);
-    await tx
-      .update(trackerProfiles)
-      .set({
-        balanceBasePaise: amountPaise,
-        balanceBaseAt: now,
-        outdatedReason: null,
-        updatedAt: now,
-      })
-      .where(eq(trackerProfiles.userId, userId));
-    await tx.insert(balanceUpdates).values({ userId, amountPaise, source: 'manual', at: now });
+    await setBalance(tx, deps, userId, amountPaise, 'manual');
   });
   return trackerSummary(deps, deps.db, userId);
 }
