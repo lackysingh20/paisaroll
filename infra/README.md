@@ -133,7 +133,7 @@ CI runs it; the order is handled by dependencies. After the first apply:
 
 1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn` and `revenuecat-webhook-secret`. Add the real values as new versions; Terraform never reads or overwrites them:
    `printf %s "$VALUE" | gcloud secrets versions add msg91-auth-key --data-file=- --project=paisaroll-prod`
-2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`).
+2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`). **Except the phone keys:** services read `phone-hmac-key` and `phone-encryption-key` at a pinned version (`secret_versions` in `env.tf`), because a new key would make stored phone data unreadable or unfindable. Rotating them needs a re-key job first, then a bump of the pin (ADR 0201).
 3. **DNS.** Create the records below. The managed certificate turns ACTIVE only after DNS points at the LB, which takes 15–60 minutes.
 4. **Deploy.** The first deploy replaces Google's placeholder images. Terraform ignores `image` and `traffic` from then on, so it never rolls a deploy back.
 
@@ -185,7 +185,8 @@ Not decided yet. Both modes are supported:
   - Coins 01:00
   - Coin expiry 02:00
   - Bill reminders 10:00
-  - Nudges 21:00
+  - Nudges every 15 minutes (the users' reminder slots)
+  - Notifications dispatch every 5 minutes
   - Weekly check-in Sunday 19:00 (PROPOSED, open question 3)
   - Privacy export/deletion runs hourly (PROPOSED)
 - **Module pins.** Envs use local module paths for now. Once the repo is on GitHub, prod moves to `git::…//infra/terraform/modules/<m>?ref=modules-vX.Y.Z` tags, so staging can run ahead of prod.

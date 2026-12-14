@@ -73,12 +73,13 @@ So a prod change needs a manual run of the right workflow on `main` **and** the 
 |---|---|---|---|
 | `project-services` | Enable APIs | `project_id`, `services` | `services` |
 | `network` | VPC, Direct VPC egress subnet with Private Google Access, private services access for Cloud SQL, Cloud NAT with static IPs, deny-all ingress | `project_id`, `name`, `region`, `serverless_cidr`, `private_services_prefix_length`, `nat_ip_count` | `network_id`, `serverless_subnet_id`, `private_services_connection`, `nat_ips` |
-| `iam` | One service account per workload, project roles, who may act as them | `project_id`, `service_accounts`, `act_as_members` | `emails`, `members` |
+| `iam` | One service account per workload, project roles, who may act as them, who may sign as them (`token_creator_members`) | `project_id`, `service_accounts`, `act_as_members` | `emails`, `members` |
 | `artifact-registry` | Docker repository with immutable tags, vulnerability scanning, cleanup keeping the newest 30 versions | `project_id`, `region`, `repository_id`, `description`, `keep_recent_count`, `readers`, `writers` | `repository_url` |
-| `cloud-run-service` | A service: image (ignored after first deploy), `args`, port, health path (`/health` on `ws4/infra`), ingress, invokers, scaling, VPC egress, env and secret env | `project_id`, `region`, `name`, `image`, `args`, `port`, `health_path`, `service_account_email`, `ingress`, `invoker_iam_disabled`, `invoker_members`, `min_instances`, `max_instances`, `concurrency`, `cpu`, `memory`, `request_timeout`, `vpc_subnet_id`, `env`, `secret_env`, `labels`, `deletion_protection` | `name`, `uri` |
-| `cloud-run-job` | A job, same pattern | `project_id`, `region`, `name`, `image`, `args`, `service_account_email`, `timeout`, `max_retries`, `cpu`, `memory`, `vpc_subnet_id`, `env`, `secret_env`, `invoker_members`, `labels`, `deletion_protection` | `name`, `id` |
-| `cloudsql-postgres` | Postgres 17, Enterprise edition, private IP, TLS only, PITR, backups in the DR region, Query Insights, maintenance window | `project_id`, `name`, `region`, `backup_region`, `tier`, `high_availability`, `disk_size_gb`, `network_id`, `retained_backups` (30), `transaction_log_retention_days` (7), `database_name`, `user_name`, `password_secret_id`, `password_version`, `labels`, `deletion_protection` | `instance_name`, `connection_name`, `private_ip`, `database_name`, `user_name` |
+| `cloud-run-service` | A service: image (ignored after first deploy), `args`, port, health path (`/health` on `ws4/infra`), ingress, invokers, scaling, VPC egress, env and secret env | `project_id`, `region`, `name`, `image`, `args`, `port`, `health_path`, `service_account_email`, `ingress`, `invoker_iam_disabled`, `invoker_members`, `min_instances`, `max_instances`, `concurrency`, `cpu`, `memory`, `request_timeout`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions` (pins, e.g. the phone keys; others `latest`), `labels`, `deletion_protection` | `name`, `uri` |
+| `cloud-run-job` | A job, same pattern | `project_id`, `region`, `name`, `image`, `args`, `service_account_email`, `timeout`, `max_retries`, `cpu`, `memory`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions`, `invoker_members`, `labels`, `deletion_protection` | `name`, `id` |
+| `cloudsql-postgres` | Postgres 17, Enterprise edition, private IP, TLS only with a Google-managed CAS server CA (certificates carry the instance DNS name, for `verify-full`), PITR, backups in the DR region, Query Insights, maintenance window | `project_id`, `name`, `region`, `backup_region`, `tier`, `high_availability`, `disk_size_gb`, `network_id`, `retained_backups` (30), `transaction_log_retention_days` (7), `database_name`, `user_name`, `password_secret_id`, `password_version`, `labels`, `deletion_protection` | `instance_name`, `connection_name`, `dns_name`, `server_ca_pem`, `private_ip`, `database_name`, `user_name` |
 | `secrets` | Secrets replicated only in India; generated (write-only) or externally written; per-secret accessors | `project_id`, `secrets`, `replica_locations`, `labels` | `ids` |
+| `storage-bucket` | A private bucket for short-lived files: uniform access, public access prevented, no versioning or soft delete, objects deleted after N days; creator and viewer IAM | `project_id`, `name`, `location`, `delete_after_days`, `object_creators`, `object_viewers`, `labels` | `name` |
 | `scheduler` | Cloud Scheduler jobs that run Cloud Run Jobs in Asia/Kolkata time | `project_id`, `region`, `time_zone`, `jobs`, `invoker_service_account_email`, `paused` | `names` |
 | `tasks` | Cloud Tasks queues with rate limits and enqueuer IAM | `project_id`, `region`, `queues`, `enqueuers`, `logging_sampling_ratio` | `queue_ids` |
 | `lb-armor` | Global HTTPS load balancer, managed certificates, SSL policy (MODERN, TLS 1.2+), host and path routing, Cloud Armor OWASP rules and per-IP limits | `project_id`, `region`, `name`, `backends`, `hosts`, `default_backend`, `iap_oauth2_client_id`, `iap_oauth2_client_secret`, `waf_rules`, `waf_preview`, `general_rate_limit`, `sensitive_path_prefixes`, `sensitive_rate_limit` | `ip_address`, `backend_service_names`, `backend_service_ids`, `security_policy_id` |
@@ -105,7 +106,8 @@ So a prod change needs a manual run of the right workflow on `main` **and** the 
 | Cloud Run services and jobs | Lower-case, hyphenated, same in every env | `statement-parser`, `salary-credit` |
 | Secrets | Lower-case, hyphenated | `phone-hmac-key` |
 | Queues | Lower-case, hyphenated | `push-fanout` |
-| Network, database, LB | `paisaroll`, `paisaroll-pg` | — |
+| Network, database, LB | `paisaroll`, `paisaroll-pg` (the instance name is `sql.instance_name` in `env.tf`, so a restore can cut over to a clone) | — |
+| Buckets | `<project>-<purpose>` | `paisaroll-prod-exports` |
 | Labels | `app = "paisaroll"`, `env = "<env>"` on every labellable resource | — |
 
 ## 8. Plan and apply
@@ -178,7 +180,6 @@ From WS4 `infra/README.md` (Q11 unless noted):
 | Module pinning | Plan §7 says envs pin module versions; today both use local paths until the repo is on GitHub (§6) | WS4 |
 | DNS | Plan §7 wants DNS in Terraform where the provider allows; it is manual until Q7 is answered | Owner, WS4 |
 | `push-fanout` rate | 100 dispatches/s × messages per task must stay under Expo's 600/s (architecture §7) | WS4, WS6 |
-| Dispatcher cadence | The api's job registry has `notifications-dispatch` (every 5 minutes) and `nudges` (every 15 minutes, for the user-chosen reminder times); Terraform still schedules `nudges` at 21:00 only and has no `notifications-dispatch` job | WS4 |
 | Smoke-test job | Deploy smoke tests need an in-VPC job ([cicd §5](cicd.md#5-deploy-servicesyml)) | WS4 |
 | Restore tooling | A normally idle repair job for reaching restored instances ([database-restore §4](../engineering/runbooks/database-restore.md#4-clone-to-a-point-in-time)) | WS4 |
 | Regional DR | Environments are pinned to `asia-south1`; no written procedure to run in `asia-south2` | WS4 |
