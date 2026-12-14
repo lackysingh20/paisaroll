@@ -102,9 +102,18 @@ export const CoinEntry = z
     on: IsoDate,
     expiresOn: IsoDate.nullable(),
     detail: z
-      .enum(['goal_deleted', 'goal_target_lowered', 'referral_rejected', 'support'])
+      .enum([
+        'goal_deleted',
+        'goal_target_lowered',
+        'referral_rejected',
+        'support',
+        'no_spend_cleared',
+      ])
       .nullable()
-      .openapi({ description: 'Why a reversal happened, in words on screen.' }),
+      .openapi({
+        description:
+          'Why a reversal happened, in words on screen. `no_spend_cleared`: a spend was logged on a "No spend today" day (conflict-log 70).',
+      }),
   })
   .openapi('CoinEntry');
 

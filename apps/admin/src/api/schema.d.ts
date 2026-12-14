@@ -344,6 +344,7 @@ export interface components {
       | 'statement_no_transactions'
       | 'statement_unsupported_layout'
       | 'statement_already_applied'
+      | 'statement_parser_unavailable'
       | 'insufficient_coins'
       | 'max_freezes_held'
       | 'theme_owned'

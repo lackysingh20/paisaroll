@@ -196,6 +196,7 @@
           "statement_no_transactions",
           "statement_unsupported_layout",
           "statement_already_applied",
+          "statement_parser_unavailable",
           "insufficient_coins",
           "max_freezes_held",
           "theme_owned",
@@ -3622,6 +3623,38 @@
           "dueDay"
         ]
       },
+      "BillUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 30,
+            "description": "Appears in reminders."
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 100000000,
+            "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
+            "example": 2350000
+          },
+          "dueDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "repeatsMonthly": {
+            "type": "boolean"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "remind": {
+            "type": "boolean"
+          }
+        }
+      },
       "MarkBillPaidRequest": {
         "type": "object",
         "properties": {
@@ -5060,9 +5093,10 @@
               "goal_target_lowered",
               "referral_rejected",
               "support",
+              "no_spend_cleared",
               null
             ],
-            "description": "Why a reversal happened, in words on screen."
+            "description": "Why a reversal happened, in words on screen. `no_spend_cleared`: a spend was logged on a \"No spend today\" day (conflict-log 70)."
           }
         },
         "required": [
@@ -8697,38 +8731,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 30,
-                    "description": "Appears in reminders."
-                  },
-                  "amountPaise": {
-                    "type": "integer",
-                    "minimum": 100,
-                    "maximum": 100000000,
-                    "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
-                    "example": 2350000
-                  },
-                  "dueDay": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 31
-                  },
-                  "repeatsMonthly": {
-                    "type": "boolean",
-                    "default": true
-                  },
-                  "category": {
-                    "$ref": "#/components/schemas/Category"
-                  },
-                  "remind": {
-                    "type": "boolean",
-                    "default": true
-                  }
-                }
+                "$ref": "#/components/schemas/BillUpdate"
               }
             }
           }
@@ -9024,7 +9027,7 @@
           "statements"
         ],
         "summary": "Upload a bank statement PDF and see the pattern",
-        "description": "At most 5 uploads a day. Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick.",
+        "description": "At most 5 parse attempts an IST day, wrong-password and failed ones included; uploads refused before parsing (no tick, over 10 MB, not a PDF) do not count (owner, 2026-12-12). Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick; 503 statement_parser_unavailable when the parser is down or answers outside its contract.",
         "security": [
           {
             "bearerAuth": []

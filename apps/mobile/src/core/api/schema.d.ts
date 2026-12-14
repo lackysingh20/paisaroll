@@ -836,7 +836,7 @@ export interface paths {
     put?: never;
     /**
      * Upload a bank statement PDF and see the pattern
-     * @description At most 5 uploads a day. Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick.
+     * @description At most 5 parse attempts an IST day, wrong-password and failed ones included; uploads refused before parsing (no tick, over 10 MB, not a PDF) do not count (owner, 2026-12-12). Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick; 503 statement_parser_unavailable when the parser is down or answers outside its contract.
      */
     post: operations['uploadStatement'];
     delete?: never;
@@ -1297,6 +1297,7 @@ export interface components {
       | 'statement_no_transactions'
       | 'statement_unsupported_layout'
       | 'statement_already_applied'
+      | 'statement_parser_unavailable'
       | 'insufficient_coins'
       | 'max_freezes_held'
       | 'theme_owned'
@@ -2818,6 +2819,19 @@ export interface components {
       /** @default true */
       remind: boolean;
     };
+    BillUpdate: {
+      /** @description Appears in reminders. */
+      name?: string;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      amountPaise?: number;
+      dueDay?: number;
+      repeatsMonthly?: boolean;
+      category?: components['schemas']['Category'];
+      remind?: boolean;
+    };
     MarkBillPaidRequest: {
       /**
        * @description spend: add the amount as a spend. card_bill_payment: the card purchases were already logged one by one, so only a record is kept and the balance does not change (categories.md §8.5, Proposed).
@@ -3372,10 +3386,16 @@ export interface components {
        */
       expiresOn: string | null;
       /**
-       * @description Why a reversal happened, in words on screen.
+       * @description Why a reversal happened, in words on screen. `no_spend_cleared`: a spend was logged on a "No spend today" day (conflict-log 70).
        * @enum {string|null}
        */
-      detail: 'goal_deleted' | 'goal_target_lowered' | 'referral_rejected' | 'support' | null;
+      detail:
+        | 'goal_deleted'
+        | 'goal_target_lowered'
+        | 'referral_rejected'
+        | 'support'
+        | 'no_spend_cleared'
+        | null;
     };
     /**
      * @description prd-v1.md §9.7.
@@ -5923,21 +5943,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': {
-          /** @description Appears in reminders. */
-          name?: string;
-          /**
-           * @description Money in integer paise (₹1 = 100 paise). Never a float.
-           * @example 2350000
-           */
-          amountPaise?: number;
-          dueDay?: number;
-          /** @default true */
-          repeatsMonthly?: boolean;
-          category?: components['schemas']['Category'];
-          /** @default true */
-          remind?: boolean;
-        };
+        'application/json': components['schemas']['BillUpdate'];
       };
     };
     responses: {

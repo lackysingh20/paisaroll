@@ -140,6 +140,8 @@ export const ErrorCode = z
     'statement_no_transactions',
     'statement_unsupported_layout',
     'statement_already_applied',
+    // the statement parser is down or answered outside its contract (503; WS-6)
+    'statement_parser_unavailable',
     // coins and rewards
     'insufficient_coins',
     'max_freezes_held',

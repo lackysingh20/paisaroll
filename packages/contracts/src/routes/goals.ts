@@ -263,6 +263,22 @@ export const BillInput = z
   })
   .openapi('BillInput');
 
+/**
+ * PATCH body: only the fields sent change. Written out without BillInput's defaults, because zod
+ * applies defaults inside `.partial()`, which would reset unsent fields.
+ */
+export const BillUpdate = z
+  .object({
+    name: BillInput.shape.name,
+    amountPaise: BillInput.shape.amountPaise,
+    dueDay: BillInput.shape.dueDay,
+    repeatsMonthly: z.boolean(),
+    category: Category,
+    remind: z.boolean(),
+  })
+  .partial()
+  .openapi('BillUpdate');
+
 export const createBill = createRoute({
   method: 'post',
   path: '/bills',
@@ -286,7 +302,7 @@ export const updateBill = createRoute({
   security: bearerAuth,
   request: {
     params: z.object({ id: Uuid }),
-    body: { content: json(BillInput.partial()), required: true },
+    body: { content: json(BillUpdate), required: true },
   },
   responses: {
     200: { description: 'The bill.', content: json(Bill) },

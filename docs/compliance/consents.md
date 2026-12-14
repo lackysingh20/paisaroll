@@ -140,7 +140,7 @@ Adapted from SH §11.5. Shown on every upload.
 >
 > Checklist (SH §11.5): Download from your bank app or net banking · Last 3–6 months, PDF only · We read it once, then delete the file.
 
-**Pending sign-off:** SH §11.6 says "save transactions with source = statement". Conflict log row 47 (P13) proposes keeping only what the user applies plus the pattern summary, with an optional current-cycle import, and the audit row (Q13; `retention.md` §5). Decide before WS6 builds it.
+**Decided (owner, 2026-12-12; conflict log 47):** SH §11.6 said "save transactions with source = statement". Only what the user applies is kept (salary, bills, today's balance, and this cycle's spends if the optional row is ticked), plus the pattern summary and the audit row (`retention.md` §5). Past transactions are never stored, so the tick text above stays accurate.
 
 ### 4.6 Marketing (`marketing`) — optional tick at sign-up
 

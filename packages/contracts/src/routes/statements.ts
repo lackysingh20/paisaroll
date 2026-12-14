@@ -94,8 +94,10 @@ export const uploadStatement = createRoute({
   tags: ['statements'],
   summary: 'Upload a bank statement PDF and see the pattern',
   description:
-    'At most 5 uploads a day. Parser failures return 422 with statement_* codes; 413 statement_too_large; ' +
-    '400 consent_required without the tick.',
+    'At most 5 parse attempts an IST day, wrong-password and failed ones included; uploads refused before parsing ' +
+    '(no tick, over 10 MB, not a PDF) do not count (owner, 2026-12-12). Parser failures return 422 with statement_* ' +
+    'codes; 413 statement_too_large; 400 consent_required without the tick; 503 statement_parser_unavailable ' +
+    'when the parser is down or answers outside its contract.',
   security: bearerAuth,
   request: {
     body: { content: { 'multipart/form-data': { schema: StatementUpload } }, required: true },

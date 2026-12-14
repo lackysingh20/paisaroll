@@ -100,8 +100,7 @@ Defaults until pass 2 defines the columns. WS6 confirms each when the table is b
 4. The api records `statements.file_deleted_at` when the parse returns. With nothing written, this records the moment the file left memory (SH §16).
 
 **Derived data.**
-- **Proposed (data minimisation):** the parser's response is held only for the review screen. The api then saves only what the user applies: salary, salary day, bills and category averages. Raw transaction rows are not stored.
-- SH §11.6 says "save transactions with source = statement". Conflict log row 47 (P13) proposes keeping only the applied items and the pattern summary, with an optional current-cycle import; awaiting sign-off (Q13; C4).
+- **Decided (owner, 2026-12-12; conflict log 47):** the parser's response is held only for the review screen. The api then saves only what the user applies (salary, salary day, bills, today's balance, and this cycle's spends if ticked) and the pattern summary. Past transactions are never stored.
 
 **Withdrawal for one statement.** "Delete data from this statement" (P-Privacy) deletes the bills and entries that upload created. The `statements` audit row stays until account deletion (`consents.md` §7).
 
@@ -262,7 +261,7 @@ Product updates the banner (C7).
 | C1 | Schema v0 cascades `consents` (and `devices`, `sessions`, `entitlements`) when a `users` row is deleted. Consent records must outlive the account | Keep a pseudonymised `users` tombstone (§7.3) | Orchestrator (`consents.md` §12 C6) |
 | C2 | No store yet for referral fraud markers after deletion | A small table in schema pass 2 (`phone_hmac`, install IDs, `expires_at`) | Orchestrator; counsel (`dpdp.md` L8) |
 | C3 | Cancel window decided (conflict log row 62); the restricted session is decided (conflict log 76, §7.5). Still open: `scheduledFor` timing | `scheduledFor` = 00:00 IST on day 30 | WS2; orchestrator |
-| C4 | Storing raw statement transactions (SH §11.6) vs storing only what the user applies | Conflict log row 47 (P13) proposes keeping only applied items and the pattern summary, with an optional current-cycle import. Awaiting sign-off (Q13) | Product; counsel |
+| C4 | Storing raw statement transactions (SH §11.6) vs storing only what the user applies | **Decided** (owner, 2026-12-12; conflict log 47): only applied items and the pattern summary, with an optional current-cycle import (§5) | — |
 | C5 | `statement-parse` queue could store the PDF in a task payload | Direct api → parser request | Fixed on `ws4/infra` (96c7fc5, queue dropped); lands with WS4's PR |
 | C6 | No exports bucket in WS4's Terraform | Private bucket in `asia-south1`, uniform access, 7-day lifecycle delete | WS4 |
 | C7 | journeys J13 and `prd-v1.md` §10.7 said "no restore" and "Your account has been deleted" | Done: updated to the row 62 decision on 2026-12-06 | Orchestrator (product docs) |
