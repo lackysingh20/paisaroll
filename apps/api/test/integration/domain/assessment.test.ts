@@ -89,6 +89,7 @@ describe('quiz answers and assessment (PRD §4.10)', () => {
         baseVersion,
       });
       expectContract(stale, saveFinancialProfile, 409);
+      expect(stale.body.error.code).toBe('version_conflict');
     }
     const versions = await h.db
       .select()
@@ -98,17 +99,22 @@ describe('quiz answers and assessment (PRD §4.10)', () => {
   });
 
   it('refuses under 18, stores nothing and asks for the deletion (PRD §4.10 rule 12)', async () => {
-    const deletionsFor = (id: string) =>
-      h.logs.lines
-        .map((l) => JSON.parse(l) as { code?: string; reason?: string; user_id?: string })
-        .filter((l) => l.code === 'deletion_requested' && l.user_id === id);
+    // WS2's deletion (modules/privacy): an audit row, the 30-day wait, and the sessions revoked.
+    const deletionsFor = async (id: string) =>
+      (
+        await h.db.select().from(schema.auditLog).where(eq(schema.auditLog.targetUserId, id))
+      ).filter((a) => a.action === 'privacy.deletion_requested');
+    const statusOf = async (id: string) =>
+      (await h.db.select().from(schema.users).where(eq(schema.users.id, id)))[0]?.status;
 
     const u = await newUser(h);
     const res = await takeQuiz(u, { age: 17 });
     expectContract(res, saveFinancialProfile, 422);
     expect(res.body.error.code).toBe('under_18');
     expect(await h.db.select().from(schema.financialProfiles)).toHaveLength(0);
-    expect(deletionsFor(u.id)).toEqual([expect.objectContaining({ reason: 'under_18' })]);
+    expect(await deletionsFor(u.id)).toEqual([expect.objectContaining({ reason: 'under_18' })]);
+    expect(await statusOf(u.id)).toBe('deletion_scheduled');
+    expect((await u.as('GET', '/me')).body.error.code).toBe('session_revoked');
 
     // An account with a saved quiz edited to under 18: blocked, version 1 kept, deletion asked.
     const adult = await newUser(h);
@@ -120,7 +126,8 @@ describe('quiz answers and assessment (PRD §4.10)', () => {
       .from(schema.financialProfiles)
       .where(eq(schema.financialProfiles.userId, adult.id));
     expect(versions.map((v) => v.version)).toEqual([1]);
-    expect(deletionsFor(adult.id)).toHaveLength(1);
+    expect(await deletionsFor(adult.id)).toHaveLength(1);
+    expect(await statusOf(adult.id)).toBe('deletion_scheduled');
   });
 
   it('a salary change updates the identity now and the plan from the next salary day (rule 8)', async () => {

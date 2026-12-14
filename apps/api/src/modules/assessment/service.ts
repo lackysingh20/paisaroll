@@ -214,7 +214,7 @@ export async function saveProfileAndAssess(
   const before = await latestProfile(tx, userId);
   const quizTaken = await isQuizTaken(tx, userId);
   const visibleVersion = quizTaken ? (before?.version ?? null) : null;
-  if (body.baseVersion !== visibleVersion) throw assessmentErrors.profileVersionConflict();
+  if (body.baseVersion !== visibleVersion) throw assessmentErrors.versionConflict();
 
   const salaryChanged = quizTaken && salaryOf(before) !== salaryFromAnswers(body.answers);
   const profile = await insertProfile(tx, deps, userId, body.answers, body.source, before);
