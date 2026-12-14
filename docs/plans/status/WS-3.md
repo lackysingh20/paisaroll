@@ -1,11 +1,11 @@
 # WS-3 status: Mobile foundation + design system
 
-_Branch `ws3/mobile-m2` · worktree `../paisaroll-ws3-m2` · updated 2026-12-12_
+_Branch `ws3/mobile-m2` · worktree `../paisaroll-ws3-m2` · updated 2026-12-14_
 
 ## Milestone
 
 **M1 Shell and design system: DONE.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark.
-**M2 Platform plumbing: in progress.** Steps 11 (typed API client), 12 (auth screens), the review follow-ups and pass 2, and steps 13 (encrypted outbox, preferences) and 14 (config, telemetry, push-token stub) are done in code and tests (below). Their device check is half done: Android portrait passed; Android landscape and iOS are blocked (below). Step 15 (Storybook, G1) comes after.
+**M2 Platform plumbing: in progress.** Steps 11 (typed API client), 12 (auth screens), the review follow-ups and pass 2, and steps 13 (encrypted outbox, preferences) and 14 (config, telemetry, push-token stub) are done in code and tests (below). Their device check is half done: Android passed (portrait and landscape, light and dark); iOS is blocked (below). Step 15 (Storybook, G1) comes after.
 
 ## Done (with evidence)
 
@@ -173,7 +173,7 @@ $ pnpm format:check  →  All matched files use Prettier code style!
 $ pnpm install       →  exit 0
 ```
 
-### Device check (2026-12-12): Android portrait done; Android landscape and iOS to do
+### Device check (2026-12-12 and 2026-12-14): Android done; iOS to do
 
 One native build covers the review follow-ups and steps 13–14 (`expo-web-browser`, SQLCipher, expo-network, Sentry, PostHog). Android: `expo run:android` debug build on the emulator (API 36). Metro pointed `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SENTRY_DSN` at a throwaway local stand-in (not committed), so nothing left the machine; `EXPO_PUBLIC_POSTHOG_KEY` was unset.
 
@@ -184,18 +184,20 @@ One native build covers the review follow-ups and steps 13–14 (`expo-web-brows
 - **`expo-modules-core`:** three peer variants are installed; the Android bundle contains one (Requests 12).
 - **Sentry:** native init works. Across 12 clean installs it sent only release-health `session` envelopes; none held the planted phone number, name, code or tokens. Each carries a random per-install `did` (open question 13).
 - **Found:** in landscape, Android opens its full-screen keyboard over the auth fields (open question 14). The grey row on the first consent screenshot is Android's focus highlight: Maestro types with key events, which leave touch mode.
+- **Sign-up, light and dark landscape (2026-12-14):** the same walk, phone → code → consents → name → Home, in both themes, with the same calls at the stand-in. Eight more `session` envelopes; none held the planted data. Two flow fixes, neither an app fault: after a cold boot under load, an emulator "Pixel Launcher isn't responding" dialog covered Home, so the flow now taps Wait. In landscape, reaching the ticks on the long consent notice takes more swipes, so the scroll timeout is now 60 s.
+- **Found (design):** in landscape the auth screens use the full width, so lines in the consent notice run to about 105 characters. Proposed: cap the content width on wide screens. This is for the design owner; nothing is changed.
 
-Still to do: Android landscape (light and dark) and a retake of the dark phone step (the frame caught the sheet sliding in), then iOS in light and dark, portrait and landscape. Screenshots are committed with the full set.
+Still to do: a retake of the dark portrait phone step (it caught Home again before the sheet was drawn; the flow now waits for the animation, and the landscape pass shows that screen in dark), then iOS in light and dark, portrait and landscape. Screenshots are committed with the full set.
 
 ## Next
 
-1. Finish the device check: Android landscape and all of iOS (above; blocked).
+1. Finish the device check: all of iOS and the dark portrait phone retake on Android (above; blocked).
 2. M2 step 15: Storybook on the device, with the components and static hero-screen compositions (gate G1).
 3. When WS7 asks: promote AmountInput, StepProgress, Disclaimer, BottomSheet, ConfirmSheet and the provisional chip into `packages/ui`; review WS7's `app-shell.test.tsx` edit once it is on `main`.
 
 ## Blocked
 
-- **Device check (Android landscape, iOS):** the disk has 4.7 GB free. The first Android build failed with "No space left on device", and the iOS pods and build need about 6 GB more. The Mac also kept going to sleep with the lid closed, which stalls every pass. Needs the owner: free disk space and keep the Mac awake (lid open, on power).
+- **Device check (iOS):** on 2026-12-14 the pods installed and the Xcode build got about 400 files in. Then the Mac idle-slept on battery for four hours, because the build ran in the background and the app's keep-awake hold was refused. On waking, the load reached about 360 with swap nearly full, so I stopped. Needs the owner: the Mac on power and kept awake (or allow the keep-awake hold), with about 12 GB free. The generated `apps/mobile/ios/` (2.7 GB, git-ignored) is kept, so the next build resumes where this one stopped.
 
 ## Open questions
 
