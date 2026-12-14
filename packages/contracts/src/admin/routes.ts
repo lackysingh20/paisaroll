@@ -278,7 +278,10 @@ export const ConfigVersion = z
     values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
     minSupportedAppVersion: z.object({ android: z.string(), ios: z.string() }),
     publishedAt: Timestamp,
-    publishedBy: z.email(),
+    publishedBy: z.string().openapi({
+      description:
+        "The publishing staff member's email, or `migration` for a version seeded by a migration.",
+    }),
   })
   .openapi('AdminConfigVersion');
 

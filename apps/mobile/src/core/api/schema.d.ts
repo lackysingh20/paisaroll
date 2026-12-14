@@ -1302,7 +1302,8 @@ export interface components {
       | 'theme_owned'
       | 'theme_not_owned'
       | 'checkin_already_completed'
-      | 'forbidden';
+      | 'forbidden'
+      | 'version_conflict';
     /**
      * @description The events marked ⓐ in events.md §4.
      * @enum {string}
