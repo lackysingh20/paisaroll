@@ -22,7 +22,13 @@
   - OTP hash: `HMAC(otp key, otpRequestId ":" code)`, compared in constant time.
   - Refresh tokens: 32 random bytes in base64url, stored as SHA-256.
   - Refresh lifetime slides: each rotation gets 30 days.
-  - Reuse: a rotated token revokes the family and writes `audit_log`. There is no lost-response grace window yet (auth-sessions draft §6, open).
+  - Reuse: a rotated token revokes the family and writes `audit_log`.
+  - Lost-response retry (auth-sessions §6, **PROPOSED** 60 s; added 2026-12-10): a rotated token presented again isn't reuse when all of these hold:
+    - it comes from the same install, on its active device;
+    - it arrives within 60 s of its rotation;
+    - no token issued after it has been used. A successor used in the same millisecond counts as used.
+
+    The unused successor is revoked (`refresh_retry`) and a new token is issued in the same family.
 - **Wrong codes** count per number. A wrong code counts if it was made in the last 15 minutes and after the number's last correct code, so a fresh code doesn't reset the count. The 3rd one locks the number for 15 minutes. **PROPOSED** reading of SH-BRD §4.2.
 - **Per-number limits** count `otp_requests` rows: 3 in a sliding 10 minutes, 5 per IST day, 30 s between sends. Per-device and per-IP limits use fixed windows in `rate_limits`, keyed by a keyed hash, never the raw value. Their values are **PROPOSED** in `apps/api/src/core/policy.ts`.
 - **Sessions are checked on every request** with one indexed read, so revocation is immediate. The auth-sessions draft proposes a 60 s cache; not needed at launch load.

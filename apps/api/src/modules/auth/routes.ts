@@ -17,7 +17,10 @@ export function registerAuthRoutes(app: Router, deps: AppDeps) {
   });
 
   app.openapi(verifyOtp, async (c) => {
-    const result = await verify(deps, c.req.valid('json'), { ip: c.get('clientIp') });
+    const result = await verify(deps, c.req.valid('json'), {
+      ip: c.get('clientIp'),
+      requestId: c.get('requestId'),
+    });
     c.get('log').userId = result.user.id;
     return c.json(result, 200);
   });

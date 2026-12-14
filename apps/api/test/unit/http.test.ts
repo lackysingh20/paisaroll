@@ -1,7 +1,8 @@
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { describe, expect, it } from 'vitest';
 import { istDayStart, windowStart } from '../../src/core/clock';
-import { clientIpFrom, parseTrace } from '../../src/core/http';
-import { createLogger, logContext } from '../../src/core/logger';
+import { clientIpFrom, createRouter, onError, parseTrace } from '../../src/core/http';
+import { createLogger, errorFields, logContext } from '../../src/core/logger';
 import { logCapture } from '../support/config';
 
 describe('clientIpFrom', () => {
@@ -112,6 +113,70 @@ describe('logger', () => {
       '203.0.113.10',
     ]) {
       expect(lines[0]).not.toContain(secret);
+    }
+  });
+});
+
+describe('errorFields', () => {
+  // Drizzle puts the SQL and every bound value in the message, and the stack starts with it.
+  const params = ['+919876543210', 'asha@example.in', 'Asha Rao', '198.51.100.23'];
+  const pgError = Object.assign(new Error('invalid input syntax for type uuid: "Asha Rao"'), {
+    code: '22P02',
+    detail: 'Key (phone)=(+919876543210) already exists.',
+  });
+  const queryError = new DrizzleQueryError(
+    'insert into "users" ("phone", "email", "name", "ip") values ($1, $2, $3, $4)',
+    params,
+    pgError,
+  );
+
+  it('keeps the type, codes and stack frames, never a message, params or detail', () => {
+    const fields = errorFields(queryError);
+    const text = JSON.stringify(fields);
+    for (const value of [...params, '9876543210', 'Failed query', 'insert into', 'Key (phone)']) {
+      expect(text).not.toContain(value);
+    }
+    expect(fields).toMatchObject({
+      err_type: 'Error',
+      err_cause_type: 'Error',
+      err_cause_code: '22P02',
+    });
+    expect(String(fields.stack)).toMatch(/^\s+at /);
+  });
+
+  it('drops a stack whose first line is not the error header it came with', () => {
+    const err = new Error('first');
+    err.message = '+919876543210';
+    err.stack = 'Error: +919876543210\n    at somewhere (file.ts:1:1)';
+    expect(JSON.stringify(errorFields(err))).not.toContain('9876543210');
+    const tampered = new Error('x');
+    tampered.stack = 'Error: +919876543210 asha@example.in\n    at somewhere (file.ts:1:1)';
+    expect(JSON.stringify(errorFields(tampered))).not.toContain('9876543210');
+  });
+
+  it('keeps personal data out of the unhandled-error log line', async () => {
+    const { lines, stream } = logCapture();
+    const logger = createLogger({
+      level: 'info',
+      service: 'api',
+      env: 'test',
+      destination: stream,
+    });
+    const app = createRouter();
+    app.use('*', async (c, next) => {
+      c.set('requestId', 'req-12345678');
+      await next();
+    });
+    app.onError(onError(logger));
+    app.get('/boom', () => {
+      throw queryError;
+    });
+    const res = await app.request('/boom');
+    expect(res.status).toBe(500);
+    expect(lines.length).toBe(1);
+    for (const value of [...params, '9876543210', 'Failed query']) {
+      expect(lines[0]).not.toContain(value);
+      expect(await res.clone().text()).not.toContain(value);
     }
   });
 });

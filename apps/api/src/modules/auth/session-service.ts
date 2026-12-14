@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, gte, isNull, ne } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { addMs } from '../../core/clock';
 import { generateRefreshToken, hashRefreshToken } from '../../core/crypto';
@@ -75,6 +75,31 @@ export async function refreshSession(
 
       if (!row) return { ok: false, error: errors.refreshInvalid() };
       if (row.revokedAt) return { ok: false, error: errors.sessionRevoked() };
+      if (row.rotatedAt && (await isLostResponseRetry(tx, row, input.deviceId, now))) {
+        // auth-sessions §6: the app never got the answer. Plain hashes can't resend it, so the
+        // unused successor is replaced by a fresh token in the same family.
+        await tx
+          .update(sessions)
+          .set({ revokedAt: now, revokedReason: 'refresh_retry' })
+          .where(
+            and(
+              eq(sessions.familyId, row.familyId),
+              gte(sessions.createdAt, row.rotatedAt),
+              isNull(sessions.rotatedAt),
+              isNull(sessions.revokedAt),
+            ),
+          );
+        await tx.update(devices).set({ lastSeenAt: now }).where(eq(devices.id, row.deviceRowId));
+        const tokens = await createSession(deps, tx, {
+          userId: row.userId,
+          deviceRowId: row.deviceRowId,
+          installId: row.installId,
+          familyId: row.familyId,
+          at: now,
+        });
+        deps.logger.info({ code: 'refresh_retry' }, 'refresh retried after a lost response');
+        return { ok: true, value: tokens };
+      }
       if (row.rotatedAt) {
         await tx
           .update(sessions)
@@ -111,6 +136,39 @@ export async function refreshSession(
   );
   if (!outcome.ok) throw outcome.error;
   return outcome.value;
+}
+
+/**
+ * A rotated token presented again is a retry, not reuse, when it comes from the same install on
+ * its active device within the grace window, and no token issued after it has been used yet.
+ */
+async function isLostResponseRetry(
+  tx: Tx,
+  row: {
+    id: string;
+    familyId: string;
+    rotatedAt: Date | null;
+    installId: string;
+    deviceActive: boolean;
+  },
+  deviceId: string,
+  now: Date,
+): Promise<boolean> {
+  if (!row.rotatedAt || row.installId !== deviceId || !row.deviceActive) return false;
+  if (now.getTime() - row.rotatedAt.getTime() > SESSION_POLICY.refreshRetryWindowMs) return false;
+  const [used] = await tx
+    .select({ id: sessions.id })
+    .from(sessions)
+    // ">=" so a successor used in the same millisecond still counts: doubt means reuse.
+    .where(
+      and(
+        eq(sessions.familyId, row.familyId),
+        ne(sessions.id, row.id),
+        gte(sessions.rotatedAt, row.rotatedAt),
+      ),
+    )
+    .limit(1);
+  return !used;
 }
 
 /** Signs out this device: revokes the session family, clears the push token, device inactive. */

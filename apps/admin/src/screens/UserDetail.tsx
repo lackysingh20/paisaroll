@@ -1,0 +1,374 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { api, unwrap, type Schemas } from '../api/client';
+import { can, IfRole, useMe } from '../auth';
+import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
+import { formatCount, formatDate, formatDateTime } from '../format';
+import { CONSENT_LABEL, PRIVACY_KIND_LABEL, PRIVACY_STATUS_LABEL, STATUS_LABEL } from './labels';
+import { CoinAdjustDialog, ReasonActionDialog, RevealDialog } from './user-dialogs';
+
+type User = Schemas['AdminUserDetail'];
+type Contact = Schemas['AdminRevealedContact'];
+export type DetailTab = 'profile' | 'devices' | 'consents' | 'coins' | 'privacy';
+
+/** PROPOSED (PRD §13.3; WS-10 open question 3): how long revealed values stay on screen. */
+export const REVEAL_MS = 5 * 60_000;
+
+const TABS: { id: DetailTab; label: string }[] = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'devices', label: 'Sessions & devices' },
+  { id: 'consents', label: 'Consents' },
+  { id: 'coins', label: 'Coins' },
+  { id: 'privacy', label: 'Privacy requests' },
+];
+
+type DialogName = 'reveal' | 'revoke' | 'unlock' | 'coins';
+
+export const userQuery = (id: string) => ({
+  queryKey: ['user', id],
+  queryFn: () => unwrap(api.GET('/admin/users/{id}', { params: { path: { id } } })),
+});
+
+/**
+ * A-02 (PRD §13.3): the masked support view. The tracker summary, coin ledger, referrals and
+ * notifications tabs wait for their routes (contract-change request CC-1 C).
+ */
+export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const user = useQuery(userQuery(id));
+  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const [revealed, setRevealed] = useState<{ contact: Contact; until: Date } | null>(null);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!revealed) return;
+    const timer = setTimeout(() => setRevealed(null), revealed.until.getTime() - Date.now());
+    return () => clearTimeout(timer);
+  }, [revealed]);
+
+  if (user.isPending) return <Loading />;
+  if (user.isError) return <ErrorView error={user.error} onRetry={() => void user.refetch()} />;
+  const u = user.data;
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['user', id] });
+  const close = () => setDialog(null);
+
+  return (
+    <>
+      <PageHeader title={`User ${u.phoneMasked}`}>
+        <p className="muted">
+          {STATUS_LABEL[u.status]} · joined {formatDate(u.createdAt)} ·{' '}
+          <Link to="/audit" search={{ targetUserId: u.id }}>
+            Audit log for this user
+          </Link>
+        </p>
+      </PageHeader>
+      <p className="sr-only" role="status" aria-live="polite">
+        {notice}
+      </p>
+      {notice ? <p className="notice">{notice}</p> : null}
+
+      <Tabs current={tab} userId={id} />
+      <section
+        role="tabpanel"
+        id={`panel-${tab}`}
+        aria-labelledby={`tab-${tab}`}
+        tabIndex={0}
+        className="panel"
+      >
+        {tab === 'profile' ? (
+          <Profile
+            user={u}
+            revealed={revealed}
+            onReveal={can(me.role, 'support') ? () => setDialog('reveal') : undefined}
+            onHide={() => setRevealed(null)}
+          />
+        ) : tab === 'devices' ? (
+          <Devices
+            user={u}
+            onRevoke={() => setDialog('revoke')}
+            onUnlock={() => setDialog('unlock')}
+          />
+        ) : tab === 'consents' ? (
+          <Consents user={u} />
+        ) : tab === 'coins' ? (
+          <Coins user={u} onAdjust={() => setDialog('coins')} />
+        ) : (
+          <PrivacyRequests user={u} />
+        )}
+      </section>
+
+      <RevealDialog
+        userId={id}
+        open={dialog === 'reveal'}
+        onClose={close}
+        onRevealed={(contact) => setRevealed({ contact, until: new Date(Date.now() + REVEAL_MS) })}
+      />
+      <ReasonActionDialog
+        title="Sign out everywhere"
+        description="The user is signed out on every device and must sign in again with a code."
+        confirmLabel="Sign out everywhere"
+        danger
+        open={dialog === 'revoke'}
+        onClose={close}
+        onDone={() => {
+          setNotice('Signed out on every device.');
+          void refresh();
+        }}
+        run={(reason) =>
+          unwrap(
+            api.POST('/admin/users/{id}/sessions/revoke', {
+              params: { path: { id } },
+              body: { reason },
+            }),
+          )
+        }
+      />
+      <ReasonActionDialog
+        title="Unlock OTP"
+        description="Clears the 15-minute lock after wrong codes, so the user can try again now."
+        confirmLabel="Unlock"
+        open={dialog === 'unlock'}
+        onClose={close}
+        onDone={() => {
+          setNotice('OTP unlocked.');
+          void refresh();
+        }}
+        run={(reason) =>
+          unwrap(
+            api.POST('/admin/users/{id}/otp/unlock', {
+              params: { path: { id } },
+              body: { reason },
+            }),
+          )
+        }
+      />
+      <CoinAdjustDialog
+        userId={id}
+        balance={u.coinBalance}
+        open={dialog === 'coins'}
+        onClose={close}
+        onDone={(balance) => {
+          setNotice(`Coins adjusted. New balance: ${formatCount(balance)}.`);
+          void refresh();
+        }}
+      />
+    </>
+  );
+}
+
+/** WAI-ARIA tabs: arrow keys, Home and End move between tabs; the tab is kept in the URL. */
+function Tabs({ current, userId }: { current: DetailTab; userId: string }) {
+  const navigate = useNavigate();
+  const refs = useRef<Partial<Record<DetailTab, HTMLButtonElement | null>>>({});
+  const select = (tab: DetailTab, focus = false) => {
+    void navigate({ to: '/users/$id', params: { id: userId }, search: { tab }, replace: true });
+    if (focus) refs.current[tab]?.focus();
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const i = TABS.findIndex((t) => t.id === current);
+    const next =
+      e.key === 'ArrowRight'
+        ? (i + 1) % TABS.length
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + TABS.length) % TABS.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? TABS.length - 1
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    select(TABS[next]!.id, true);
+  };
+  return (
+    <div role="tablist" aria-label="User details" className="tabs" onKeyDown={onKeyDown}>
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          ref={(el) => {
+            refs.current[t.id] = el;
+          }}
+          type="button"
+          role="tab"
+          id={`tab-${t.id}`}
+          aria-selected={t.id === current}
+          aria-controls={`panel-${t.id}`}
+          tabIndex={t.id === current ? 0 : -1}
+          onClick={() => select(t.id)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Profile({
+  user,
+  revealed,
+  onReveal,
+  onHide,
+}: {
+  user: User;
+  revealed: { contact: Contact; until: Date } | null;
+  onReveal: (() => void) | undefined;
+  onHide: () => void;
+}) {
+  const c = revealed?.contact;
+  return (
+    <>
+      <dl className="facts">
+        <dt>Mobile</dt>
+        <dd>{c ? c.phone : user.phoneMasked}</dd>
+        <dt>Name</dt>
+        <dd>{c ? (c.name ?? '—') : (user.nameInitials ?? '—')}</dd>
+        <dt>Email</dt>
+        <dd>{c ? (c.email ?? '—') : (user.emailMasked ?? '—')}</dd>
+        <dt>Status</dt>
+        <dd>{STATUS_LABEL[user.status]}</dd>
+        <dt>Joined</dt>
+        <dd>{formatDateTime(user.createdAt)}</dd>
+      </dl>
+      {revealed ? (
+        <p className="notice">
+          Shown until {formatDateTime(revealed.until.toISOString())}.{' '}
+          <button type="button" onClick={onHide}>
+            Hide now
+          </button>
+        </p>
+      ) : onReveal && user.status !== 'deleted' ? (
+        <button type="button" onClick={onReveal}>
+          Reveal contact details
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+function Devices({
+  user,
+  onRevoke,
+  onUnlock,
+}: {
+  user: User;
+  onRevoke: () => void;
+  onUnlock: () => void;
+}) {
+  return (
+    <>
+      <p>
+        {user.otpLockedUntil
+          ? `OTP locked until ${formatDateTime(user.otpLockedUntil)} after wrong codes.`
+          : 'OTP is not locked.'}
+      </p>
+      <IfRole role="support">
+        <div className="actions">
+          <button type="button" className="danger" onClick={onRevoke}>
+            Sign out everywhere
+          </button>
+          <button type="button" onClick={onUnlock}>
+            Unlock OTP
+          </button>
+        </div>
+      </IfRole>
+      {user.devices.length === 0 ? (
+        <Empty>No devices.</Empty>
+      ) : (
+        <table>
+          <caption>Devices</caption>
+          <thead>
+            <tr>
+              <th scope="col">Platform</th>
+              <th scope="col">App version</th>
+              <th scope="col">Last seen</th>
+              <th scope="col">Signed in here</th>
+            </tr>
+          </thead>
+          <tbody>
+            {user.devices.map((d, i) => (
+              <tr key={i}>
+                <td>{d.platform === 'ios' ? 'iOS' : 'Android'}</td>
+                <td>{d.appVersion}</td>
+                <td>{formatDateTime(d.lastSeenAt)}</td>
+                <td>{d.active ? 'Yes' : 'No'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+function Consents({ user }: { user: User }) {
+  return (
+    <>
+      <p className="muted">Read-only. Staff can see consent but never give it for a user.</p>
+      {user.consents.length === 0 ? (
+        <Empty>No consent answers yet.</Empty>
+      ) : (
+        <table>
+          <caption>Current consent</caption>
+          <thead>
+            <tr>
+              <th scope="col">Purpose</th>
+              <th scope="col">State</th>
+              <th scope="col">Since</th>
+            </tr>
+          </thead>
+          <tbody>
+            {user.consents.map((c) => (
+              <tr key={c.type}>
+                <td>{CONSENT_LABEL[c.type]}</td>
+                <td>{c.status === 'granted' ? 'Given' : 'Withdrawn'}</td>
+                <td>{formatDateTime(c.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+function Coins({ user, onAdjust }: { user: User; onAdjust: () => void }) {
+  return (
+    <>
+      <p>
+        Balance: <strong>{formatCount(user.coinBalance)} coins</strong>. Coins have no cash value.
+      </p>
+      <IfRole role="admin">
+        <button type="button" onClick={onAdjust}>
+          Adjust coins
+        </button>
+      </IfRole>
+    </>
+  );
+}
+
+function PrivacyRequests({ user }: { user: User }) {
+  if (user.privacyRequests.length === 0) return <Empty>No export or deletion requests.</Empty>;
+  return (
+    <table>
+      <caption>Export and deletion requests</caption>
+      <thead>
+        <tr>
+          <th scope="col">Request</th>
+          <th scope="col">Status</th>
+          <th scope="col">Requested</th>
+        </tr>
+      </thead>
+      <tbody>
+        {user.privacyRequests.map((r) => (
+          <tr key={r.id}>
+            <td>{PRIVACY_KIND_LABEL[r.kind]}</td>
+            <td>{PRIVACY_STATUS_LABEL[r.status] ?? r.status}</td>
+            <td>{formatDateTime(r.requestedAt)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

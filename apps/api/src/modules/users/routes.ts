@@ -1,4 +1,4 @@
-import { changePhone, getMe, updateMe } from '@paisaroll/contracts';
+import { changePhone, getMe, listMoments, markMomentSeen, updateMe } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { authOf } from '../../core/auth';
@@ -8,14 +8,25 @@ import { errors } from '../../core/errors';
 import type { Router } from '../../core/router';
 import { checkCode, type Outcome } from '../auth/otp-service';
 import { revokeSessions } from '../devices/device-service';
-import { findUserByPhoneHmac, getUser, toMe, type UserRow } from './user-service';
+import { markSeen, seenMoments } from './moments';
+import { findUserByPhoneHmac, getUser, loadMe, type UserRow } from './user-service';
 
 const { users } = schema;
 
 export function registerUserRoutes(app: Router, deps: AppDeps) {
+  app.openapi(listMoments, async (c) => {
+    return c.json({ seen: await seenMoments(deps.db, authOf(c).userId) }, 200);
+  });
+
+  app.openapi(markMomentSeen, async (c) => {
+    const { moment } = c.req.valid('param');
+    await markSeen(deps.db, authOf(c).userId, moment, deps.clock.now());
+    return c.body(null, 204);
+  });
+
   app.openapi(getMe, async (c) => {
     const user = await getUser(deps.db, authOf(c).userId);
-    return c.json(toMe(user, deps.phoneCipher), 200);
+    return c.json(await loadMe(deps.db, deps.phoneCipher, user), 200);
   });
 
   app.openapi(updateMe, async (c) => {
@@ -30,7 +41,7 @@ export function registerUserRoutes(app: Router, deps: AppDeps) {
         .set({ ...changes, updatedAt: deps.clock.now() })
         .where(eq(users.id, userId));
     }
-    return c.json(toMe(await getUser(deps.db, userId), deps.phoneCipher), 200);
+    return c.json(await loadMe(deps.db, deps.phoneCipher, await getUser(deps.db, userId)), 200);
   });
 
   // A fresh OTP sent to the new number proves the user holds it (auth-sessions §7).
@@ -76,6 +87,6 @@ export function registerUserRoutes(app: Router, deps: AppDeps) {
     }
     if (!outcome.ok) throw outcome.error;
     deps.logger.info({ code: 'phone_changed' }, 'phone number changed');
-    return c.json(toMe(outcome.value, deps.phoneCipher), 200);
+    return c.json(await loadMe(deps.db, deps.phoneCipher, outcome.value), 200);
   });
 }

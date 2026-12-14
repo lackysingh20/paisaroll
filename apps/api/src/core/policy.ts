@@ -41,4 +41,35 @@ export const AUTH_LIMITS = {
 export const SESSION_POLICY = {
   /** SH-BRD §4.4: refresh token 30 days. Each rotation issues a fresh 30 days (sliding). */
   refreshTtlMs: 30 * DAY_MS,
+  /**
+   * PROPOSED (auth-sessions §6): a rotated refresh token presented again by the same install
+   * within this window is a lost-response retry, not reuse.
+   */
+  refreshRetryWindowMs: 60 * 1000,
 } as const;
+
+/** PROPOSED: how long sign-in waits for a Play Integrity or App Attest check before moving on. */
+export const ATTESTATION_POLICY = {
+  budgetMs: 3000,
+} as const;
+
+/** PROPOSED: anonymous funnel counters (POST /metrics/funnel). */
+export const METRICS_POLICY = {
+  /** Per IP, keyed by a hash; the IP is never stored with a counter. */
+  funnelPerIp: { limit: 300, windowMs: 10 * MINUTE_MS },
+  /** Only today or yesterday in IST: a phone near midnight may send yesterday's step. */
+  funnelDaysBack: 1,
+} as const;
+
+/**
+ * Account deletion (retention.md §7.5). The 30-day wait is the owner's decision (conflict log 62);
+ * erasure falling due at 00:00 IST on day 30 is PROPOSED (C3), so the hourly run ends inside 30 days.
+ */
+export const PRIVACY_POLICY = {
+  deletionWaitDays: 30,
+  /** PROPOSED (retention.md §7.3; dpdp.md L8): erased numbers and installs earn no referral reward. */
+  fraudMarkerDays: 365,
+} as const;
+
+/** PROPOSED: GET /config is public; phones and the CDN may reuse it for 5 minutes. */
+export const CONFIG_POLICY = { cacheSeconds: 300 } as const;

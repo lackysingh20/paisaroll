@@ -8,7 +8,10 @@ import { createApp } from '../../src/app';
 import { buildDeps } from '../../src/core/deps';
 import { createLogger } from '../../src/core/logger';
 import { TestOtpSender } from '../../src/modules/auth/otp-sender';
-import { TestAttestationVerifier } from '../../src/modules/devices/attestation';
+import {
+  TestAttestationVerifier,
+  type AttestationVerifier,
+} from '../../src/modules/devices/attestation';
 import { FakeClock, logCapture, testConfig } from './config';
 
 export const DOC_VERSION = '2026-12-01';
@@ -21,7 +24,9 @@ export const REQUIRED_CONSENTS = [
  * One app per test file over the shared Postgres container. Tables are emptied before each test
  * and the live config is seeded with consent versions (ADR 0200).
  */
-export function useHarness() {
+export function useHarness(
+  options: { attestation?: AttestationVerifier; env?: Record<string, string> } = {},
+) {
   const { db, pool } = createDb({ connectionString: inject('databaseUrl'), max: 4 });
   const clock = new FakeClock();
   const sender = new TestOtpSender('test');
@@ -34,12 +39,12 @@ export function useHarness() {
     destination: logs.stream,
   });
   const deps = buildDeps({
-    config: testConfig(),
+    config: testConfig(options.env),
     db,
     logger,
     clock,
     otpSender: sender,
-    attestation: new TestAttestationVerifier('test'),
+    attestation: options.attestation ?? new TestAttestationVerifier('test'),
   });
   const app = createApp(deps);
 
@@ -57,6 +62,9 @@ export function useHarness() {
         'consent.terms_privacy.version': DOC_VERSION,
         'consent.account_updates.version': DOC_VERSION,
         'consent.marketing.version': DOC_VERSION,
+        'consent.reminders.version': DOC_VERSION,
+        'consent.analytics.version': DOC_VERSION,
+        'consent.parser_improvement.version': DOC_VERSION,
       },
       minAndroidVersion: '1.0.0',
       minIosVersion: '1.0.0',
@@ -144,6 +152,8 @@ export function useHarness() {
             : {}),
         },
         consents: options.consents ?? REQUIRED_CONSENTS,
+        // Required of new users (consents.md §9); ignored for existing ones.
+        ageConfirmed: true,
         ...(options.referralCode ? { referralCode: options.referralCode } : {}),
       },
     });

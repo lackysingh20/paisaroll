@@ -1,3 +1,5 @@
+import type { RouteConfig } from '@hono/zod-openapi';
+import { cancelDeletion, getMe, logout } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import type { Context, MiddlewareHandler } from 'hono';
@@ -5,14 +7,30 @@ import type { AppDeps } from './deps';
 import { errors } from './errors';
 import type { AuthContext, HonoEnv } from './http';
 
-const { sessions, devices } = schema;
+const { sessions, devices, users } = schema;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * What a `deletion_scheduled` account may still call (owner, conflict log 76; retention.md §7.5):
+ * read /me, keep the account, or log out. Everything else is 403 `deletion_scheduled`.
+ */
+const DELETION_WAIT_ROUTES = new Set(
+  [getMe, cancelDeletion, logout].map((r) => `${r.method} ${r.path}`),
+);
+
+export function allowedDuringDeletionWait(route: Pick<RouteConfig, 'method' | 'path'>) {
+  return DELETION_WAIT_ROUTES.has(`${route.method} ${route.path}`);
+}
 
 /**
  * Verifies the bearer token and checks its session row on every request (one indexed read), so a
  * revoked session stops working at once (one active device, logout, reuse detection).
  */
-async function authenticate(deps: AppDeps, header: string): Promise<AuthContext> {
+async function authenticate(
+  deps: AppDeps,
+  header: string,
+  duringDeletionWait: boolean,
+): Promise<AuthContext> {
   const match = /^Bearer\s+(\S+)$/i.exec(header);
   if (!match?.[1]) throw errors.unauthorized();
   const claims = deps.jwt.verify(match[1]);
@@ -24,15 +42,20 @@ async function authenticate(deps: AppDeps, header: string): Promise<AuthContext>
       revokedAt: sessions.revokedAt,
       deviceRowId: sessions.deviceId,
       installId: devices.installId,
+      userStatus: users.status,
     })
     .from(sessions)
     .innerJoin(devices, eq(devices.id, sessions.deviceId))
+    .innerJoin(users, eq(users.id, sessions.userId))
     .where(eq(sessions.id, claims.sid))
     .limit(1);
   if (!row || row.userId !== claims.sub || row.installId !== claims.did) {
     throw errors.unauthorized();
   }
   if (row.revokedAt) throw errors.sessionRevoked();
+  if (row.userStatus === 'deletion_scheduled' && !duringDeletionWait) {
+    throw errors.deletionScheduled();
+  }
   return {
     userId: row.userId,
     sessionId: claims.sid,
@@ -43,21 +66,31 @@ async function authenticate(deps: AppDeps, header: string): Promise<AuthContext>
 }
 
 /** For routes the contract marks `security: bearerAuth`. */
-export function requireAuth(deps: AppDeps): MiddlewareHandler<HonoEnv> {
+export function requireAuth(
+  deps: AppDeps,
+  options: { duringDeletionWait?: boolean } = {},
+): MiddlewareHandler<HonoEnv> {
   return async (c, next) => {
-    const auth = await authenticate(deps, c.req.header('authorization') ?? '');
+    const auth = await authenticate(
+      deps,
+      c.req.header('authorization') ?? '',
+      options.duringDeletionWait ?? false,
+    );
     c.set('auth', auth);
     c.get('log').userId = auth.userId;
     await next();
   };
 }
 
-/** For routes that take a token only for some inputs (OTP send with a non-login purpose). */
+/**
+ * For routes that take a token only for some inputs (OTP send with a non-login purpose). A token
+ * from an account in the deletion wait is refused like on any secured route.
+ */
 export function optionalAuth(deps: AppDeps): MiddlewareHandler<HonoEnv> {
   return async (c, next) => {
     const header = c.req.header('authorization');
     if (header) {
-      const auth = await authenticate(deps, header);
+      const auth = await authenticate(deps, header, false);
       c.set('auth', auth);
       c.get('log').userId = auth.userId;
     }

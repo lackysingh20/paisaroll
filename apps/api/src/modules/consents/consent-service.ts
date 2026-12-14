@@ -9,22 +9,37 @@ const { consents } = schema;
 /** SH-BRD §4.2: both ticks are required to create an account. */
 export const REQUIRED_AT_SIGNUP: readonly ConsentTypeName[] = ['terms_privacy', 'account_updates'];
 
+/** The only types the sign-up screen asks for; marketing is optional (conflict-log 64). */
+export const ASKED_AT_SIGNUP: readonly ConsentTypeName[] = [...REQUIRED_AT_SIGNUP, 'marketing'];
+
+export type ConsentLocale = (typeof schema.contentLocale.enumValues)[number];
+export type ConsentSurface = (typeof schema.consentSurface.enumValues)[number];
+
 export interface ConsentGrantInput {
   type: ConsentTypeName;
   documentVersion: string;
+  /** Language the notice was shown in (consents.md §6). */
+  locale: ConsentLocale;
 }
 
-/** Context stored on every ledger row (SH-BRD §4.2): device (install id), app version, IP. */
+/**
+ * Context stored on every ledger row: device (install id), app version and IP (SH-BRD §4.2), plus
+ * who made the change, where, and the request it came with (consents.md §6).
+ */
 export interface ConsentContext {
   installId: string | null;
   appVersion: string | null;
   ip: string | null;
   at: Date;
+  /** `user`, `system` or `staff:<staff id>`. */
+  actor: string;
+  surface: ConsentSurface;
+  requestId: string | null;
 }
 
 /** Grants must name the live document version; an old one means the user saw an old notice. */
 export function checkGrantVersions(
-  grants: readonly ConsentGrantInput[],
+  grants: readonly Pick<ConsentGrantInput, 'type' | 'documentVersion'>[],
   current: Partial<Record<ConsentTypeName, string>>,
   status: 400 | 409,
 ) {
@@ -43,6 +58,7 @@ export async function recordConsents(
     type: ConsentTypeName;
     status: 'granted' | 'withdrawn';
     documentVersion: string;
+    locale: ConsentLocale;
   }[],
   ctx: ConsentContext,
 ) {
@@ -55,6 +71,10 @@ export async function recordConsents(
         type: r.type,
         status: r.status,
         documentVersion: r.documentVersion,
+        locale: r.locale,
+        actor: ctx.actor,
+        surface: ctx.surface,
+        requestId: ctx.requestId,
         installId: ctx.installId,
         appVersion: ctx.appVersion,
         ip: ctx.ip,

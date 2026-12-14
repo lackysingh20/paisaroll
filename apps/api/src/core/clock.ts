@@ -14,6 +14,11 @@ export function istDayStart(at: Date): Date {
   return new Date(shifted - (shifted % DAY_MS) - IST_OFFSET_MS);
 }
 
+/** The IST calendar date containing `at`, as YYYY-MM-DD (the contracts' IsoDate). */
+export function istDate(at: Date): string {
+  return new Date(at.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 /** Start of the fixed window of `windowMs` containing `at` (windows aligned to the Unix epoch). */
 export function windowStart(at: Date, windowMs: number): Date {
   return new Date(at.getTime() - (at.getTime() % windowMs));
