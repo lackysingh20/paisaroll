@@ -14,7 +14,7 @@ import { ErrorView } from './components/ui';
 import { AuditLog } from './screens/AuditLog';
 import { ConfigScreen } from './screens/Config';
 import { ContentScreen } from './screens/Content';
-import { PrivacyQueue } from './screens/PrivacyQueue';
+import { PRIVACY_STATUSES, PrivacyQueue, type PrivacyStatus } from './screens/PrivacyQueue';
 import { ReferralReview } from './screens/ReferralReview';
 import { UserDetail, type DetailTab } from './screens/UserDetail';
 import { UserSearch } from './screens/UserSearch';
@@ -137,10 +137,18 @@ const userRoute = createRoute({
 const privacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/privacy-requests',
-  validateSearch: (s: Record<string, unknown>): { kind?: 'export' | 'delete' } =>
-    s.kind === 'export' || s.kind === 'delete' ? { kind: s.kind } : {},
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { kind?: 'export' | 'delete'; status?: PrivacyStatus } => {
+    const status = PRIVACY_STATUSES.find((v) => v === s.status);
+    return {
+      ...(s.kind === 'export' || s.kind === 'delete' ? { kind: s.kind } : {}),
+      ...(status ? { status } : {}),
+    };
+  },
   component: function PrivacyRoute() {
-    return <PrivacyQueue kind={privacyRoute.useSearch().kind} />;
+    const { kind, status } = privacyRoute.useSearch();
+    return <PrivacyQueue kind={kind} status={status} />;
   },
 });
 
