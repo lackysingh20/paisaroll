@@ -8,7 +8,7 @@ _Last updated: 2026-12-14 IST_
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
-| 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 merged 2026-12-07 | `main` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (merged 2026-12-07): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. pnpm supply-chain settings added 2026-12-08 (ADR 0021) |
+| 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 merged 2026-12-07. Pass 3 (contracts, schema `0003`–`0004`, pnpm, docs) checked on `orch/contracts-pass3`, waiting for the owner's OK to merge | `main` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (merged 2026-12-07): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. pnpm supply-chain settings added 2026-12-08 (ADR 0021) |
 | 1 | Engine | 1 | Engine-spec reconciliation merged 2026-12-12 (`745fabb`, `a729790`) | `ws1/engine-followups` | 504 tests (125 assert §17 vectors by ID). CL 61, 63, 70, 73–75 built. D-2, D-3, D-16 and WS1-37/38 still open |
 | 2 | Backend platform | 1 | Follow-ups merged 2026-12-14 (`1aed21c`, `77ed668`): both log-leak fixes, R-2, the under-18 `requestDeletion`, and WS10's admin routes served from admin-api's entry point | `ws2/platform-m2` | The deploy blockers below are done except the phone-key pinning (WS4 request W2). WS6 uses the under-18 hook (on its branch) |
 | 3 | Mobile foundation + design system | 1 | M2 steps 11–14 built on its branch; device check in progress, pausing after it (tip in `status/WS-3.md`): Android landscape, then iOS in both themes. Then Storybook (15, G1) | `ws3/mobile-m2` | Consent screen rework before any release. WS7's M2 waits on steps 13–14. Needs mains power and about 12 GB free for native builds |
@@ -35,13 +35,39 @@ Orchestration moves to a new session from here; this section is the handoff.
 
 **Branches waiting:** `ws3/mobile-m2` (iOS device check, then Storybook). Each status file records where it stopped.
 
-**Orchestrator queue:**
-- WS6's six contract requests (`status/WS-6.md`): a parser-unavailable code, `statements.file_deleted_at`, a defaults-free `PATCH /bills/{id}` body, a retried-deposit store, a no-spend reversal `detail`, docs for the owner's 2026-12-12 statement rulings.
-- WS10's remaining CC-1 items: `referral_not_pending`, `staff_exists`, `last_admin`, POST for user search, the config-history route.
-- WS3 and WS6: `GET /entries` should state its pull window (contract change).
-- Root decision on pnpm's "awaiting approval" skills folders (`expo-sqlite`, `@tanstack/react-router`); delete `minimumReleaseAgeExclude`.
-- Accounts checklist: Sentry and PostHog vendor settings (server-side scrubbing, no IP). WS3 open question 13 (a random per-install Sentry ID before sign-in; proposed: accept) for the owner.
-- Owner and legal: WS10's product calls, the name rule (CL 69), the release gates.
+**Orchestrator queue** (pass 3 below takes the first six items of the handoff's queue):
+- WS6's requests 7 and 8 (new, 2026-12-14): docs for the owner's referral and set-aside rulings (PRD §9.8, J9 step 10, PRD §6.18 rule 5); `referralSource` on `VerifyOtpRequest`.
+- WS6's bills ruling of 2026-12-11: PRD §6.16 and PQ-29.
+- WS2's C6 (`409` on `POST /privacy/export`) and docs D1–D5 (`verify-full` in security §5 and environments; the ADR index for 0200 and 0201; CORS and OIDC lines; retention §8's export format; THIRD-PARTY-NOTICES for the GCS test fixture).
+- WS10's R-4: ADRs 1000 and 1001 in the ADR index.
+- Owner: WS3 open question 13 (a random per-install Sentry ID before sign-in; proposed: accept); WS10's product calls; the name rule (CL 69); the release gates.
+
+## Contracts pass 3 (`orch/contracts-pass3`, 2026-12-14): waiting for the owner's OK
+
+The owner's choices (2026-12-14): CC-1 lands in full, with one separate integration commit in WS10's files; package agent skills are denied; retention §3.2 follows WS2's build (C4); content gets the kinds `template` and `system_gate`.
+
+| # | Commit | What |
+|---|---|---|
+| 1 | `a323d37` | WS6's six requests: `statement_parser_unavailable`; `statements.file_deleted_at` and `goal_deposits.level_change` (migration `0003`); `BillUpdate` without defaults; coin detail `no_spend_cleared`; the 2026-12-12 statement rulings in PRD §6.13–6.15, PQ-28, P13, CL 47, consents §4.5 and retention §5 |
+| 2 | `90626a3`, `c82ccc4` | WS10's CC-1 A–F: staff routes, privacy retry, notes and withdrawal, the A-02 tabs, content drafts (migration `0004`), audit filters and CSV, the F items (codes, coin `reasonCode` and `Idempotency-Key`, reveal `field`, `referrerMonthCount`, `CONFIG_KEY_SPECS` and `GET /admin/config/schema`, `POST /admin/users/search`, config history). `c82ccc4` is the integration edit in WS10's files: role entries, `StaffMe.id`, the new privacy and content fields, `liveSessions`, the SPA's coin `reasonCode` and content labels |
+| 3 | `ec4fe90` | WS2's C1–C5: 403 on secured routes (tested), 503 on `PUT /consents/{type}`, no 409 on `POST /privacy/delete`, retention §3.2, `scheduledFor` at 00:00 IST on day 30 |
+| 4 | `958f38b`, `a284bf6` | `GET /entries` returns `windowStart`; `a284bf6` is the one-line integration edit in WS6's pull handler, with its test |
+| 5 | `0d5b97c` | pnpm: `permissions` denies the skills of `@tanstack/react-router` and `expo-sqlite`; `minimumReleaseAgeExclude` deleted; ADR 0021 |
+| 6 | `39b24f0` | testing.md §2.4 and §5 for a public repo; open questions Q9 (WS1-23…38, R1–R13), Q18 (WS2), Q19 (WS6) |
+
+Also, in the private `paisaroll-business` repo (local commit `75f188c`, not pushed): Sentry and PostHog server-side scrubbing settings in the accounts checklist.
+
+**Checks on the branch** after the last code change: `pnpm turbo run lint typecheck test build --force --continue --concurrency=3` 26/26 tasks (api 690 incl. Testcontainers, which applies migrations `0003` and `0004`; admin 33, mobile 149, engine 504, design-tokens 101, ui 50, contracts 38, db 6); `pnpm format:check` clean; `pnpm install --frozen-lockfile` from a clean `node_modules` passes the supply-chain check with nothing awaiting approval. Mutation checks: the 403 rule test fails without the route changes; the live-session count fails when revoked sessions are counted.
+
+**After it merges, merge `main`, then:**
+
+| WS | Act on |
+|---|---|
+| WS2 | C1–C5 are in. `PUT /consents/{type}` may now return 503 with `expectContract`. Tests that checked a 403 body by hand can use `expectContract` |
+| WS3 | `GET /entries` returns `windowStart`: re-push after a 410 only entries dated on or after it (offline-sync §13; your open question 9). Every secured route now declares 403. Regenerate nothing: `schema.d.ts` is regenerated on `main`. `expo-sqlite`'s skills are denied in `pnpm-workspace.yaml`, so your install should show nothing awaiting approval |
+| WS6 | Use `statement_parser_unavailable` for the parser 503; record `statements.file_deleted_at`; store and replay `goal_deposits.level_change`; read the `BillUpdate` body (the raw-keys workaround can go); `no_spend_cleared` as the reversal detail. Review `a284bf6` in `entries/pull.ts` |
+| WS8 | Start from the new `main`: the mobile `schema.d.ts` has the pass 3 changes |
+| WS10 | Review `c82ccc4` (your files). Expect a small conflict in `src/admin/users.ts` and `admin-users.test.ts` with your adapter swap (`7d5cad1`): keep both. Then build CC-1: A-11, A-05 actions, A-02 tabs, A-09 drafts (switch `adminPutContent` to support only once a save is a draft), A-10 filters (the list now accepts `action`, `from`, `to` but ignores them until you build them) and CSV, the SPA's move to `POST /admin/users/search` (then the GET goes) and to the reveal `field` |
 
 ## Merged into `main` (owner-approved, 2026-12-05)
 
@@ -129,7 +155,7 @@ Doc conflicts found while writing the briefs (owner or orchestrator to settle):
 | 1 | Coin adjustments: PRD §13.1 lets support adjust within ±500 coins (Proposed); the admin contract allows admins only | Keep admin-only until the owner decides |
 | 2 | Actor label for staff actions on consents: PRD §13.5 says "support"; consents.md §6 and the schema use `staff:<id>` | `staff:<id>`, which names the person |
 | 3 | `engine-spec.md` §17.8 uses vector IDs S-9 and S-10 twice | Done 2026-12-11: the second pair is now S-16 and S-17 |
-| 4 | `testing.md` §2.4 and §5 still describe the repo as private (CL 68 made it public) | Orchestrator doc fix |
+| 4 | `testing.md` §2.4 and §5 still describe the repo as private (CL 68 made it public) | Done in pass 3 (`39b24f0`) |
 
 ## Cross-session rulings
 
