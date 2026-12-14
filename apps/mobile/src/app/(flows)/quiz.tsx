@@ -1,9 +1,3 @@
-import { useTranslation } from 'react-i18next';
+import { QuizScreen } from '@/features/quiz/QuizScreen';
 
-import { FlowPlaceholder } from '@/core/shell/FlowPlaceholder';
-import { SHELL } from '@/core/strings';
-
-export default function QuizScreen() {
-  const { t } = useTranslation(SHELL);
-  return <FlowPlaceholder title={t('flows.quiz')} />;
-}
+export default QuizScreen;
