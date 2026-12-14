@@ -3,7 +3,7 @@ import { Writable } from 'node:stream';
 import { createApp } from '../../src/app';
 import type { Clock } from '../../src/core/clock';
 import { buildDeps } from '../../src/core/deps';
-import { readApiConfig } from '../../src/core/env';
+import { readApiConfig, readJobsConfig } from '../../src/core/env';
 import { createLogger } from '../../src/core/logger';
 import { TestOtpSender } from '../../src/modules/auth/otp-sender';
 import { TestAttestationVerifier } from '../../src/modules/devices/attestation';
@@ -21,6 +21,11 @@ export const TEST_ENV = {
 
 export function testConfig(overrides: Record<string, string> = {}) {
   return readApiConfig({ ...TEST_ENV, ...overrides });
+}
+
+/** The scheduled jobs' config from the same test env. */
+export function testJobsConfig() {
+  return readJobsConfig(TEST_ENV);
 }
 
 /** A clock tests move by hand. Starts at 10:00 IST on 6 Dec 2026. */

@@ -1,6 +1,8 @@
 import {
   cancelDeletion as cancelDeletionRoute,
+  getExport as getExportRoute,
   requestDeletion as requestDeletionRoute,
+  requestExport as requestExportRoute,
   requestWebDeletion,
   sendWebDeletionOtp,
 } from '@paisaroll/contracts';
@@ -14,12 +16,15 @@ import type { Router } from '../../core/router';
 import { checkCode, issueOtp, type Outcome } from '../auth/otp-service';
 import { findUserByPhoneHmac, getUser } from '../users/user-service';
 import {
+  afterDeletionStarted,
   cancelDeletion,
-  logScheduled,
   startDeletion,
   toDeletionDto,
   type PrivacyRequestRow,
 } from './deletion-service';
+import { getOwnExport, startExport, toExportDto } from './export-service';
+
+type Started = Awaited<ReturnType<typeof startDeletion>>;
 
 /** The web deletion page, paisaroll.com/delete-account (website-setup.md §5). */
 const WEB_ORIGIN = 'https://paisaroll.com';
@@ -29,7 +34,7 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
     const auth = authOf(c);
     const body = c.req.valid('json');
     const at = deps.clock.now();
-    const outcome = await deps.db.transaction(async (tx): Promise<Outcome<PrivacyRequestRow>> => {
+    const outcome = await deps.db.transaction(async (tx): Promise<Outcome<Started>> => {
       const user = await getUser(tx, auth.userId);
       const check = await checkCode(deps, tx, {
         otpRequestId: body.otpRequestId,
@@ -39,17 +44,43 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
         installId: auth.installId,
       });
       if (!check.ok) return check;
-      const row = await startDeletion(tx, auth.userId, {
+      const started = await startDeletion(tx, auth.userId, {
         surface: 'app',
         reason: 'user',
         requestId: c.get('requestId'),
         at,
       });
+      return { ok: true, value: started };
+    });
+    if (!outcome.ok) throw outcome.error;
+    await afterDeletionStarted(deps, outcome.value, 'app', 'user');
+    return c.json(toDeletionDto(outcome.value.row), 202);
+  });
+
+  app.openapi(requestExportRoute, async (c) => {
+    const auth = authOf(c);
+    const body = c.req.valid('json');
+    const at = deps.clock.now();
+    const outcome = await deps.db.transaction(async (tx): Promise<Outcome<PrivacyRequestRow>> => {
+      const user = await getUser(tx, auth.userId);
+      const check = await checkCode(deps, tx, {
+        otpRequestId: body.otpRequestId,
+        phoneHmac: user.phoneHmac,
+        purpose: 'export',
+        code: body.code,
+        installId: auth.installId,
+      });
+      if (!check.ok) return check;
+      const row = await startExport(tx, auth.userId, { at, requestId: c.get('requestId') });
       return { ok: true, value: row };
     });
     if (!outcome.ok) throw outcome.error;
-    logScheduled(deps, auth.userId, 'app', 'user');
-    return c.json(toDeletionDto(outcome.value), 202);
+    return c.json(await toExportDto(deps, outcome.value), 202);
+  });
+
+  app.openapi(getExportRoute, async (c) => {
+    const row = await getOwnExport(deps.db, authOf(c).userId, c.req.valid('param').id);
+    return c.json(await toExportDto(deps, row), 200);
   });
 
   app.openapi(cancelDeletionRoute, async (c) => {
@@ -90,7 +121,7 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
     }
     const phoneHmac = deps.phoneHash(body.phone);
     const at = deps.clock.now();
-    const outcome = await deps.db.transaction(async (tx): Promise<Outcome<PrivacyRequestRow>> => {
+    const outcome = await deps.db.transaction(async (tx): Promise<Outcome<Started>> => {
       // installId null: only a code sent by the web page works here, never one sent to the app.
       const check = await checkCode(deps, tx, {
         otpRequestId: body.otpRequestId,
@@ -103,16 +134,16 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
       const user = await findUserByPhoneHmac(tx, phoneHmac);
       // No code was sent for a number with no account, so a match can only be a guess.
       if (!user) return { ok: false, error: errors.otpExpired() };
-      const row = await startDeletion(tx, user.id, {
+      const started = await startDeletion(tx, user.id, {
         surface: 'web',
         reason: 'user',
         requestId: c.get('requestId'),
         at,
       });
-      return { ok: true, value: row };
+      return { ok: true, value: started };
     });
     if (!outcome.ok) throw outcome.error;
-    logScheduled(deps, outcome.value.userId, 'web', 'user');
-    return c.json(toDeletionDto(outcome.value), 202);
+    await afterDeletionStarted(deps, outcome.value, 'web', 'user');
+    return c.json(toDeletionDto(outcome.value.row), 202);
   });
 }

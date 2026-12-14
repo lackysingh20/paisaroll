@@ -1,5 +1,6 @@
 export {
   cancelDeletion,
+  pendingDeletion,
   requestDeletion,
   startDeletion,
   toDeletionDto,
