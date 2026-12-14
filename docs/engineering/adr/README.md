@@ -55,6 +55,8 @@ Rules:
 | 0403 | CI security scanners on GitHub Free | Accepted (WS4), 2026-12-06; on branch `ws4/infra`, not yet on `main` | WS4 |
 | [0500](0500-python-multipart.md) | python-multipart for the statement parser | Accepted (WS5), 2026-12-05 | WS5 |
 | [0501](0501-reportlab-test-fixtures.md) | reportlab for synthetic statement fixtures (dev only) | Accepted (WS5), 2026-12-05 | WS5 |
+| [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |
+| [1001](1001-admin-spa.md) | Admin console SPA | Proposed (WS10), 2026-12-11; awaiting orchestrator review | WS10 |
 
 ## Template
 
