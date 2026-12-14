@@ -1,0 +1,211 @@
+import type { QueryClient } from '@tanstack/react-query';
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Link,
+  Outlet,
+  redirect,
+  type RouterHistory,
+} from '@tanstack/react-router';
+import { ApiError, type StaffRole } from './api/client';
+import { meQuery, useMe } from './auth';
+import { ErrorView } from './components/ui';
+import { AuditLog } from './screens/AuditLog';
+import { ConfigScreen } from './screens/Config';
+import { ContentScreen } from './screens/Content';
+import { PrivacyQueue } from './screens/PrivacyQueue';
+import { ReferralReview } from './screens/ReferralReview';
+import { UserDetail, type DetailTab } from './screens/UserDetail';
+import { UserSearch } from './screens/UserSearch';
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
+
+const ROLE_LABEL: Record<StaffRole, string> = {
+  viewer: 'Viewer',
+  support: 'Support',
+  admin: 'Admin',
+};
+
+const NAV = [
+  { to: '/users', label: 'Users' },
+  { to: '/privacy-requests', label: 'Privacy requests' },
+  { to: '/referrals/review', label: 'Referrals' },
+  { to: '/config', label: 'Config' },
+  { to: '/content', label: 'Content' },
+  { to: '/audit', label: 'Audit log' },
+] as const;
+
+function Layout() {
+  const me = useMe();
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <span className="brand">PaisaRoll admin</span>
+        <nav aria-label="Main">
+          <ul>
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} activeProps={{ className: 'active', 'aria-current': 'page' }}>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className="who">
+          {me.email} <span className="badge">{ROLE_LABEL[me.role]}</span>
+        </p>
+      </header>
+      <main id="main" tabIndex={-1}>
+        <Outlet />
+      </main>
+      <footer className="footer">
+        Internal tool. Every change and every reveal is recorded in the audit log.
+      </footer>
+    </>
+  );
+}
+
+/** Shown when the sign-in itself fails: an expired IAP session (401) or someone who isn't staff. */
+function SignInError({ error }: { error: unknown }) {
+  const notStaff = error instanceof ApiError && error.status === 403;
+  return (
+    <main id="main" className="signin-error">
+      <h1>PaisaRoll admin</h1>
+      {notStaff ? (
+        <p role="alert">
+          This Google account isn&apos;t set up for the admin console. Ask an admin to add you.
+        </p>
+      ) : (
+        <ErrorView error={error} onRetry={() => window.location.reload()} />
+      )}
+    </main>
+  );
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  // Every screen needs the staff member and their role first (admin-api `GET /admin/me`).
+  beforeLoad: async ({ context }) => {
+    await context.queryClient.ensureQueryData(meQuery);
+  },
+  component: Layout,
+  errorComponent: SignInError,
+  notFoundComponent: () => <p className="state">Page not found.</p>,
+});
+
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  beforeLoad: () => {
+    throw redirect({ to: '/users' });
+  },
+});
+
+const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+const routeError = ({ error, reset }: { error: unknown; reset: () => void }) => (
+  <ErrorView error={error} onRetry={reset} />
+);
+
+const usersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/users',
+  component: UserSearch,
+});
+
+const TABS: readonly DetailTab[] = ['profile', 'devices', 'consents', 'coins', 'privacy'];
+const userRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/users/$id',
+  validateSearch: (s: Record<string, unknown>): { tab?: DetailTab } => {
+    const tab = TABS.find((t) => t === s.tab);
+    return tab ? { tab } : {};
+  },
+  component: function UserRoute() {
+    const { id } = userRoute.useParams();
+    const { tab } = userRoute.useSearch();
+    return <UserDetail id={id} tab={tab ?? 'profile'} />;
+  },
+  errorComponent: routeError,
+});
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy-requests',
+  validateSearch: (s: Record<string, unknown>): { kind?: 'export' | 'delete' } =>
+    s.kind === 'export' || s.kind === 'delete' ? { kind: s.kind } : {},
+  component: function PrivacyRoute() {
+    return <PrivacyQueue kind={privacyRoute.useSearch().kind} />;
+  },
+});
+
+const referralsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/referrals/review',
+  component: ReferralReview,
+});
+
+const configRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/config',
+  component: ConfigScreen,
+});
+
+const CONTENT_KINDS = ['faq', 'insight', 'notification', 'legal'] as const;
+const contentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/content',
+  validateSearch: (s: Record<string, unknown>): { kind?: (typeof CONTENT_KINDS)[number] } => {
+    const kind = CONTENT_KINDS.find((k) => k === s.kind);
+    return kind ? { kind } : {};
+  },
+  component: function ContentRoute() {
+    return <ContentScreen kind={contentRoute.useSearch().kind} />;
+  },
+});
+
+const auditRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/audit',
+  validateSearch: (s: Record<string, unknown>): { targetUserId?: string; actor?: string } => {
+    const targetUserId = str(s.targetUserId);
+    const actor = str(s.actor);
+    return { ...(targetUserId ? { targetUserId } : {}), ...(actor ? { actor } : {}) };
+  },
+  component: function AuditRoute() {
+    const search = auditRoute.useSearch();
+    return <AuditLog targetUserId={search.targetUserId} actor={search.actor} />;
+  },
+});
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  usersRoute,
+  userRoute,
+  privacyRoute,
+  referralsRoute,
+  configRoute,
+  contentRoute,
+  auditRoute,
+]);
+
+export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    ...(history ? { history } : {}),
+    defaultPreload: false,
+    defaultErrorComponent: routeError,
+  });
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>;
+  }
+}
