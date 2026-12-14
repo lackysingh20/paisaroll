@@ -4,7 +4,7 @@ _Branch `ws8/mobile-features` · worktree `../paisaroll-ws8` · updated 2026-12-
 
 ## Milestone
 
-**M1 Spends and adding entries (offline-first): built in code and tests, with concerns.** Not checked on a device yet (below). One WS3 test row needs the owner's decision (below).
+**M1 Spends and adding entries (offline-first): built in code and tests, with concerns.** Not checked on a device yet (below). The WS3 test row is updated with the owner's approval (below).
 **M2–M4: not started.** WS6's routes for M2 (goals, bills, statements, coins) are on `main`; referrals and M3's routes are not.
 
 Owner decisions for this session (2026-12-14):
@@ -54,9 +54,9 @@ $ npx prettier --check (WS8's files)    → clean
 
 Not started. The Mac was on battery (25%, about 40 minutes left), had 4.7 GB free disk, and another session's Android emulator was running. Screenshots need a signed-in user with tracking set up against the local Compose stack (P-Setup is WS7's M2 and isn't built), so the check also needs that stack running. Pending: Android and iOS, light and dark, plus landscape and 200% text for P-Spends and P-Entry (CL 65), TalkBack and VoiceOver.
 
-## Needs the owner's decision
+## Owner's decisions
 
-- **WS3's `app-shell.test.tsx` row `['/spends', 'Spends', 'No spends yet']`** asserts the placeholder that the WS8 brief says to replace. Signed out, the real Spends screen shows the "Track your salary and save for a goal" card, so the row fails. Proposed: change the row to assert the real screen's signed-out state, as WS7 did for its rows with the owner's approval. Not edited.
+- **WS3's `app-shell.test.tsx` row `['/spends', 'Spends', 'No spends yet']`** asserts the placeholder that the WS8 brief says to replace. Signed out, the real Spends screen shows the "Track your salary and save for a goal" card, so the row fails. **Decided (owner, 2026-12-15):** allowed, as for WS7's rows. The row is now its own test that opens `/spends` and checks the real screen's signed-out card; `app-shell.test.tsx` passes 14 of 14.
 
 ## Found while testing
 

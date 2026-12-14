@@ -47,8 +47,13 @@ describe('app shell', () => {
     expect(screen.getByRole('header', { name: 'Your day shows up here' })).toBeOnTheScreen();
   });
 
+  it('/spends opens the real Spends screen, which asks for tracker setup when signed out', async () => {
+    await renderRouter(APP, { initialUrl: '/spends' });
+    expect(screen.getByRole('header', { name: 'Spends' })).toBeOnTheScreen();
+    expect(await screen.findByText('Track your salary and save for a goal')).toBeOnTheScreen();
+  });
+
   it.each([
-    ['/spends', 'Spends', 'No spends yet'],
     ['/goals', 'Goals', 'No goals yet'],
     ['/you', 'You', 'Your profile and settings'],
   ])('%s shows its placeholder', async (url, title, empty) => {
