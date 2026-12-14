@@ -130,7 +130,7 @@ Defaults until pass 2 defines the columns. WS6 confirms each when the table is b
 | Under-18 found on an existing account | Starts automatically (`consents.md` §9; `prd-v1.md` §4.10 rule 12) |
 | Support request | A verified user asks by phone or WhatsApp. Support opens the request in the admin privacy queue; it's recorded with the staff actor (`consents.md` §6) |
 
-API: `POST /privacy/delete` with `OtpProof`; returns `DeletionRequest {status: scheduled, scheduledFor}` (`packages/contracts/src/routes/privacy.ts`).
+API: `POST /privacy/delete` with `OtpProof`; returns `DeletionRequest {status: scheduled, scheduledFor}` (`packages/contracts/src/routes/privacy.ts`). The web page calls `POST /web/privacy/delete/otp` and `POST /web/privacy/delete`; the api answers CORS for them only from `https://paisaroll.com`.
 
 ### 7.2 Day 0: on request
 
@@ -193,10 +193,10 @@ Product updates the banner (C7).
 |---|---|---|
 | Request | P-Export → fresh OTP → `POST /privacy/export` → `202` with `readyBy` = request + 72 hours | contract `privacy.ts`; SH §14.2 |
 | One at a time | A second request while one is open shows its status (**Proposed**) | `prd-v1.md` PQ-50 |
-| Build | The `privacy-requests` job (hourly, through the `exports` queue). **Proposed:** a ZIP holding `paisaroll-data.json` (every field below) and `entries.csv` | WS4 queues; `prd-v1.md` §10.6 |
+| Build | The `privacy-requests` job (hourly, through the `exports` queue). One JSON file, `paisaroll-data.json` (every field below), in the private `exports` bucket (owner's Q2 ruling, 2026-12-10) | WS4 queues; `prd-v1.md` §10.6; ADR 0202 |
 | Contents | Profile (name, masked phone, email), quiz answers, identity names and plans over time, the assessment explained in words, entries, goals and deposits, bills, coin ledger, streaks, badges, referral status (no friend details), notification preferences, consent history (`consents.md` §6), statement audit rows | journeys J14; `dpdp.md` D17 |
-| Never included | The internal score, weights, thresholds or plank counts (product rule 1). Whether a score is "personal data" the user may request is `dpdp.md` L7, counsel to confirm | `prd-v1.md` R1 |
-| Delivery | N04 push → **Download** in the app through a short-lived signed URL (`downloadUrl`). Not by email (`prd-v1.md` P12). The link requires the signed-in user | `notifications.md` N04 |
+| Never included | The internal score, weights, thresholds or plank counts (product rule 1). Whether a score is "personal data" the user may request is `dpdp.md` L7, counsel to confirm. Also left out (**Proposed**): sign-in session records (`sessions`), sync receipts (`sync_events`) and the audit log (`audit_log`), each with its reason written in the file; and `monthly_summaries.money_type_proof` | `prd-v1.md` R1; ADR 0202 |
+| Delivery | N04 push → **Download** in the app through a short-lived signed URL (`downloadUrl`). Not by email (`prd-v1.md` P12). The link requires the signed-in user. Each `GET /privacy/export/{id}` makes a fresh link that lasts 15 minutes (**Proposed**), never past the file's expiry | `notifications.md` N04; ADR 0202 |
 | Expiry | File deleted 7 days after ready (**Proposed**). Request status `expired` | `prd-v1.md` config `export.download_days` |
 
 ## 9. OTP records, audit logs and application logs
