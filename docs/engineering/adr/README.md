@@ -45,14 +45,21 @@ Rules:
 | [0013](0013-admin-behind-iap.md) | Admin console behind IAP | Accepted — 2026-12-05 | Orchestrator |
 | [0014](0014-runtime-versions.md) | Runtime versions: Node 24 LTS, Python 3.13 | Accepted — 2026-12-05 | Orchestrator |
 | [0020](0020-scaffold-dependencies.md) | Scaffold dependencies for contracts, database, API and admin | Accepted | Orchestrator |
+| [0021](0021-pnpm-supply-chain-settings.md) | pnpm supply-chain settings | Accepted | Orchestrator |
 | [0100](0100-xlsx-export-openpyxl.md) | Export the benchmark workbook with Python and openpyxl via uv | Accepted (owner), 2026-12-05 | WS1 |
 | [0101](0101-engine-dev-tooling.md) | Engine test and lint tooling | Accepted | WS1 |
 | [0200](0200-sign-in-sessions-and-keys.md) | Sign-in, sessions and key handling in the api | Accepted (owner decisions 1–4, 2026-12-06); the rest are WS2 decisions awaiting orchestrator review | WS2 |
 | [0201](0201-database-tls-and-key-pinning.md) | Database TLS verification and pinned phone keys | Proposed (WS2), 2026-12-10 | WS2 |
+| [0202](0202-data-export-storage-and-links.md) | Data export storage and download links | Proposed (WS2), 2026-12-14; format and transport per the owner's Q2 ruling of 2026-12-10 | WS2 |
+| [0300](0300-mobile-i18n-i18next.md) | Mobile i18n with i18next | Accepted (owner), 2026-12-05 | WS3 |
+| [0301](0301-plus-jakarta-sans-font-package.md) | Plus Jakarta Sans from @expo-google-fonts, embedded at build time | Accepted (owner), 2026-12-05 | WS3 |
+| [0302](0302-mobile-test-and-lint-tooling.md) | Mobile and UI test, lint and haptics tooling | Accepted | WS3 |
+| [0303](0303-mobile-api-client-and-device-storage.md) | Mobile API client, token storage and device id | Accepted | WS3 |
+| [0304](0304-sign-in-native-modules.md) | Sign-in native pieces: local SMS Retriever module, expo-screen-capture, expo-application | Accepted (owner chose the local module), 2026-12-06 | WS3 |
 | [0400](0400-terraform-toolchain.md) | Terraform toolchain, pins and accepted check exceptions | Accepted (WS4), 2026-12-05 | WS4 |
-| 0401 | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; on branch `ws4/infra`, not yet on `main` | WS4 |
-| 0402 | Container images and the local stack | Accepted (WS4); on branch `ws4/infra`, not yet on `main` | WS4 |
-| 0403 | CI security scanners on GitHub Free | Accepted (WS4), 2026-12-06; on branch `ws4/infra`, not yet on `main` | WS4 |
+| [0401](0401-github-actions-conventions.md) | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; revised 2026-12-14 for the public repo (owner) | WS4 |
+| [0402](0402-container-images.md) | Container images and the local stack | Accepted (WS4), 2026-12-06 | WS4 |
+| [0403](0403-ci-security-scanners.md) | CI security scanners on GitHub Free | Accepted (WS4), 2026-12-06; amended 2026-12-14 (public repo) | WS4 |
 | [0500](0500-python-multipart.md) | python-multipart for the statement parser | Accepted (WS5), 2026-12-05 | WS5 |
 | [0501](0501-reportlab-test-fixtures.md) | reportlab for synthetic statement fixtures (dev only) | Accepted (WS5), 2026-12-05 | WS5 |
 | [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |
