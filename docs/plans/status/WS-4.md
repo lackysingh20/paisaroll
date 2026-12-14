@@ -8,17 +8,19 @@ The old `ws4/infra` branch and `../paisaroll-ws4` worktree hold pre-rewrite hist
 
 **M1 Terraform: DONE** and on `main`. Nothing is applied (D14).
 **M2 Containers and local stack: DONE** and on `main`. The Compose stack needs the local keys added in this pass to start again (below).
-**M3 GitHub Actions: in progress.**
-- On `main`: `ci.yml`, `infra.yml`, `security.yml`, and the image CVE fixes (`916d709`). CI on GitHub is green on `main` (handoff 2026-12-14).
-- This pass: the public-repo hardening, WS2's and WS6's requests, then `deploy-services.yml` and `mobile.yml`.
+**M3 GitHub Actions: DONE** and on `main` (merged with `ws4/deploy` at `2dc215c`, in main since `c6f916d`). All five workflows exist: `ci.yml`, `infra.yml`, `security.yml`, `deploy-services.yml`, `mobile.yml`. The deploy and mobile workflows skip until the GCP project and `EXPO_TOKEN` exist (D14).
+**M4 Apply and operate: blocked** on the GCP account (D14) and the owner's repo settings (below).
 
 ## This pass (2026-12-14), in order
 
 | # | Item | State |
 |---|---|---|
-| 1 | Public-repo hardening (STATUS.md, review follow-ups, WS4 row) | In progress |
-| 2 | WS2 W1 (DB TLS), W2 (pin phone keys), W3 (exports bucket); WS6 parser URL and `run.invoker`; `notifications-dispatch` and `nudges` schedules; Cloud SQL instance name per environment | To do |
-| 3 | `deploy-services.yml` with an in-VPC smoke job; `mobile.yml` | To do |
+| 1 | Public-repo hardening (STATUS.md, review follow-ups, WS4 row) | Done, `a8af64c` |
+| 2 | WS2 W1 (DB TLS), W2 (pin phone keys), W3 (exports bucket); WS6 parser URL and `run.invoker`; `notifications-dispatch` and `nudges` schedules; Cloud SQL instance name per environment | Done, `027990f` |
+| 3 | `deploy-services.yml` with an in-VPC smoke job; `mobile.yml` | Done, `43ac5d9` |
+| 4 | Semgrep recheck: the fake Compose keys matched Semgrep's key patterns, so they were reshaped | Done, `2dc215c` |
+
+**Evidence (orchestrator check, 2026-12-14, on a clean copy of `main` with this branch merged):** `pnpm turbo run lint typecheck test build --force --continue` all tasks passed; `pnpm format:check` clean; Semgrep `p/default` with `--error` on the tracked tree: 0 findings (the only hit was the git-ignored, generated `packages/engine/coverage/prettify.js`, which CI's clean checkout doesn't have). This pass's session stopped at its usage limit before writing this record; the orchestrator wrote it from the commits.
 
 Already on `main` before this pass:
 - **gitleaks allowlist** for the `DB_PASSWORD = "db-password"` secret-name mappings (`infra/ci/gitleaks.toml`, narrow: rule, path and exact value).
