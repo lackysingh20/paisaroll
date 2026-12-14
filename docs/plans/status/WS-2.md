@@ -14,6 +14,22 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 **Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. Merged into `main` as `1aed21c` (owner's OK).
 **R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below).
 
+## R-2 live wiring (2026-12-14)
+
+- `entrypoints/admin.ts` mounts WS10's routes: `createAdminApp(deps, createAdminRoutes({ ...deps, iap }))`, with `iap` from `createIapVerifier({ audience: config.iapAudience, clock })`.
+- `app.ts`: `createAdminApp`'s optional routes are typed as WS10's `AdminRouter`, whose context adds `staff`. Hono's `route()` takes either.
+- New `test/integration/admin-entry.test.ts` starts the real entry file with `tsx` and admin-api's env (no JWT or OTP keys) against the Testcontainers database.
+  - `GET /admin/me` with no IAP header → `401 unauthorized`, with a `requestId`. Before the wiring it was 404 (seen red first).
+  - `/health` → 200; a path nothing serves → 404.
+  - A signed-in 200 can't be tested through the real entry, because it verifies against Google's live keys. WS10's own tests cover the handlers.
+
+```
+$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  25 passed (25)
+@paisaroll/api:test:       Tests  450 passed (450)
+ Tasks:    4 successful, 4 total
+```
+
 ## Restart pass (2026-12-12)
 
 | Item | State |
