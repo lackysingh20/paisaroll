@@ -1,5 +1,7 @@
 /** The coin ledger (SH §13; PRD §9.9). Coins have no cash value (product rule 7). */
 export {
+  adjustCoins,
+  adjustmentByKey,
   availableCoins,
   award,
   coinBalanceBody,
