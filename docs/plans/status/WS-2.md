@@ -1,6 +1,6 @@
 # WS-2 status: Backend platform
 
-_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-12_
+_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-14_
 
 ## Milestone
 
@@ -11,7 +11,8 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 - Built: deletion with the 30-day wait, the restricted session (owner's Q1), WS6's under-18 hook (the release blocker), the erasure job, `GET /config`, entitlements, the inert RevenueCat webhook, the partner types, worker OIDC, and WS10's R-2.
 - Not built: the export (`POST /privacy/export`, `GET /privacy/export/{id}`). It needs the `exports` bucket (request W3) and is next.
 - Concerns: the contract requests C1–C5 below, and N05 not sent yet (it waits on WS6, Q3).
-**Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. None of this is on `main` until the branch merges.
+**Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. Merged into `main` as `1aed21c` (owner's OK).
+**R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below).
 
 ## Restart pass (2026-12-12)
 
@@ -19,7 +20,7 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 |---|---|
 | Log leak: `errorFields` (STATUS.md, WS2 row) | Built on 2026-12-10 (`8a98c5c`), not yet on `main`. Rechecked: putting `err.stack` back turns 3 tests red |
 | Log leak: the jobs entry | **New fix.** `entrypoints/jobs.ts` ran `await jobs[name]()` with nothing around it, so a job that threw got Node's own crash print: the message (Drizzle's SQL and every bound value) and the cause's `detail`. Reproduced with a `DrizzleQueryError`. Now `jobs/run.ts` `runJob` catches it, writes one `job_failed` line through `errorFields` and exits 1. A job's own non-zero exit code (privacy-requests) is kept. An unknown name still exits 2 |
-| R-2 (WS10) | Items 1–4 built. The `createAdminRoutes` mount waits on WS10's branch: `entrypoints/admin.ts` has the line in a comment |
+| R-2 (WS10) | Items 1–4 built. The `createAdminRoutes` mount waited on WS10's branch; live since 2026-12-14 (below) |
 | Under-18 hook (WS6) | `requestDeletion(deps, userId, 'under_18')` matches WS6's placeholder on `ws6/backend-domain` (`9d899c0`) and its one caller. The wiring is the one-line re-export in the WS6 notes below |
 | Trivy HIGH findings (relayed by WS7) | Not WS2's files. api: bump the distroless digest in `apps/api/Dockerfile` (WS4). Bumped, it scans clean with CI's pinned Trivy. The parser's findings are WS5's. Detail in the shared notes, `WS2-trivy-image-cves.md` |
 
@@ -238,6 +239,7 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
   - **Under-18 hook (release blocker):** replace the placeholder body in `modules/assessment/deletion-hook.ts` with `export { requestDeletion } from '../privacy';`. The signature is the same, and it returns the `DeletionRequest` body (ignore it if you like). It revokes the caller's sessions, so the app's next call after your `422 under_18` gets `401`.
   - **Jobs** must skip `deletion_scheduled` users (retention §7.2 step 5), except N05.
   - **Job errors:** a handler may simply throw. `runJob` logs it safely (`job_failed`) and exits 1. Don't log an error yourself with anything but `errorFields`.
+  - **In your `jobs/` folder, two things are WS2's:** `jobs/run.ts` (the runner above) and the `privacy-requests` entry in `jobs/registry.ts`, already wired to `jobs/privacy-requests.ts`. Don't redo them; replace only your own placeholders.
   - **N05 (Q3):** proposed names, to agree in both status files:
     - your `sendDeletionNotice(deps, userId, { scheduledFor: Date })`, exported from your notifications module. My deletion start calls it after commit, for every surface.
     - my `sendSms(deps, { phone, template, vars })` in `core`, for you to use. It needs an N05 MSG91 template id in the env (WS4).
@@ -249,7 +251,8 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
 - **WS10 (R-2 done):**
   - `readAdminConfig` and `buildAdminDeps` in `core`. The latter returns `{ db, clock, logger, phoneCipher, phoneHash }`; add your `iap`.
   - `createAdminApp(deps, adminRoutes?)`.
-  - In `entrypoints/admin.ts`, pass `createAdminRoutes({ ...deps, iap: createIapVerifier({ audience: config.iapAudience, clock: deps.clock }) })` as the second argument. The file has a comment where.
+  - **Wired (2026-12-14):** `entrypoints/admin.ts` passes `createAdminRoutes({ ...deps, iap: createIapVerifier({ audience: config.iapAudience, clock: deps.clock }) })`. `test/integration/admin-entry.test.ts` starts that file and checks `/admin/me`.
+  - Your `test/support/admin-harness.ts` can now use `createAdminApp(adminDeps, createAdminRoutes(adminDeps))` instead of its own copy of the composition. It's your file, so I left it.
   - `clearOtpLockout(tx, phoneHmac, now)` from `modules/auth/otp-service` replaces your INTERIM one.
   - Support-opened deletions (retention §7.1) need a staff actor on `startDeletion`. Ask when you build A-05.
 - **WS3, WS7:**
