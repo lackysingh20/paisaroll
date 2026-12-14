@@ -8,7 +8,13 @@ import { decodeCursor, pageOf, PG_TIMESTAMP, UUID } from './paging';
 const { auditLog } = schema;
 
 /** Every action admin-api writes to `audit_log`. */
-export type AuditAction = 'staff.bind' | 'user.reveal' | 'user.sessions.revoke' | 'user.otp.unlock';
+export type AuditAction =
+  | 'staff.bind'
+  | 'user.reveal'
+  | 'user.sessions.revoke'
+  | 'user.otp.unlock'
+  | 'config.publish'
+  | 'content.save';
 
 /**
  * One audit row, written in the caller's transaction so the change and its record commit

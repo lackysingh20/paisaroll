@@ -10,8 +10,8 @@
  * so nothing here is an unsigned bypass. ADMIN_DEV_ROLE picks the staff role (viewer, support,
  * admin; default admin).
  *
- * Routes M3 hasn't built yet (referral review, config) answer GETs with fixed sample data, so their
- * screens can be seen. Writes to them answer 404 as the real admin-api does today.
+ * Referral review isn't built yet (it waits for WS6), so its GET answers with fixed sample data and
+ * its screen can be seen. Its write answers 404 as the real admin-api does today.
  */
 import { serve } from '@hono/node-server';
 import { getHealth } from '@paisaroll/contracts';
@@ -178,18 +178,6 @@ const SAMPLES: Record<string, unknown> = {
       createdAt: ago(3_600_000),
     },
   ]),
-  '/admin/config': {
-    version: 1,
-    flags: { plusEnabled: false, partnerProductsEnabled: false },
-    values: {
-      'consent.terms_privacy.version': '1.0',
-      'consent.marketing.version': '1.0',
-      sync_epoch: 1,
-    },
-    minSupportedAppVersion: { android: '1.0.0', ios: '1.0.0' },
-    publishedAt: ago(5 * day),
-    publishedBy: 'admin@paisaroll.test',
-  },
 };
 
 serve({
