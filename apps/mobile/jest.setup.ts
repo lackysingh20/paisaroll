@@ -8,10 +8,12 @@ jest.mock('expo-haptics', () => ({
   AndroidHaptics: { Segment_Tick: 'segment-tick', Confirm: 'confirm', Reject: 'reject' },
 }));
 
-// MMKV is a Nitro native module; tests get an in-memory store with the same API, one per id.
+// MMKV is a Nitro native module; tests get an in-memory store with the same API, one per id. Data
+// survives a reopen within a test (a restart) and is emptied before each test.
 jest.mock('react-native-mmkv', () => {
   const stores = new Map<string, Map<string, string | number | boolean>>();
   return {
+    __emptyAllForTests: () => stores.forEach((items) => items.clear()),
     createMMKV: ({ id = 'mmkv.default' }: { id?: string } = {}) => {
       const items = stores.get(id) ?? new Map<string, string | number | boolean>();
       stores.set(id, items);
@@ -32,15 +34,30 @@ jest.mock('react-native-mmkv', () => {
   };
 });
 
-// Keychain/Keystore: an in-memory stand-in shared by every test file in a run.
+// Keychain/Keystore: an in-memory stand-in, emptied before each test.
 jest.mock('expo-secure-store', () => {
   const items = new Map<string, string>();
   return {
+    __emptyAllForTests: () => items.clear(),
     WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'this-device-only',
     getItemAsync: jest.fn(async (k: string) => items.get(k) ?? null),
     setItemAsync: jest.fn(async (k: string, v: string) => void items.set(k, v)),
     deleteItemAsync: jest.fn(async (k: string) => void items.delete(k)),
   };
+});
+
+// Each test starts on a clean phone. A test file may replace these mocks with its own.
+beforeEach(() => {
+  jest.requireMock<{ __emptyAllForTests?: () => void }>('expo-secure-store').__emptyAllForTests?.();
+  const mmkv = jest.requireMock<{
+    __emptyAllForTests?: () => void;
+    createMMKV: (o: { id: string }) => { set: (k: string, v: string) => void };
+  }>('react-native-mmkv');
+  if (!mmkv.__emptyAllForTests) return;
+  mmkv.__emptyAllForTests();
+  // An existing install, so a saved session survives launch (src/core/install.ts; install.test.ts
+  // covers the first launch).
+  mmkv.createMMKV({ id: 'paisaroll.install' }).set('installed', '1');
 });
 
 jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }));
@@ -53,6 +70,7 @@ jest.mock('expo-application', () => ({
 // jest-expo stubs native modules to return undefined; ids need real random bytes (contract `Uuid`).
 jest.mock('expo-crypto', () => ({
   getRandomBytes: jest.fn((n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n))),
+  randomUUID: jest.fn(() => globalThis.crypto.randomUUID()),
 }));
 
 // The connection listener that triggers sync on reconnect; tests drive sync directly.

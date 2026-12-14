@@ -4,6 +4,7 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { BackHandler } from 'react-native';
 
 import { platformFetch } from '@/core/api/platform-fetch';
+import { markIntroSeen } from '@/features/intro/model/introSeen';
 
 import { clearPendingReferral, savePendingReferral } from './referral';
 
@@ -321,9 +322,11 @@ describe('sign-in', () => {
 
   it('the first step can always be closed (no forced sign-in)', async () => {
     fakeApi({ isNewUser: false });
+    markIntroSeen();
     await renderRouter(APP, { initialUrl: '/phone' });
     await userEvent.setup().press(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen).toHavePathname('/'));
+    // Signed out, Home hands over to P-Welcome (PRD §4.2).
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
   });
 
   it('an invalid number shows how to fix it and sends nothing', async () => {
