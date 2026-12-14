@@ -23,7 +23,7 @@ import {
 import { istToday } from '../tracker/dates';
 import { lockUser } from '../tracker/lock';
 import { statementErrors } from './errors';
-import { parseStatement, type ParsedStatement } from './parser';
+import { looksLikePdf, parseStatement, type ParsedStatement } from './parser';
 import { STATEMENT_POLICY } from './policy';
 
 const { statements, entries } = schema;
@@ -105,8 +105,8 @@ async function thisCycleDebits(
 }
 
 /**
- * POST /statements (PRD §6.13–6.14; consents §4.5). Checks the tick and the size first; refusals
- * there don't count toward the 5 a day. Every parse attempt counts, failures included (owner
+ * POST /statements (PRD §6.13–6.14; consents §4.5). Checks the tick, the size and that it is a
+ * PDF first; refusals there don't count toward the 5 a day. Every parse attempt counts, failures included (owner
  * 2026-12-12). Each attempt stores its own `statement_processing` grant and an audit row.
  */
 export async function uploadStatement(
@@ -116,6 +116,7 @@ export async function uploadStatement(
     file: Blob;
     password?: string;
     consentDocumentVersion: string;
+    locale: 'en' | 'hi';
     requestId: string;
     context: { installId: string | null; appVersion: string | null; ip: string | null };
   },
@@ -126,6 +127,9 @@ export async function uploadStatement(
     400,
   );
   if (input.file.size > STATEMENT_POLICY.maxBytes) throw statementErrors.tooLarge();
+  if (!(await looksLikePdf(input.file))) {
+    throw statementErrors.parser('not_pdf', 'Please upload your statement as a PDF.');
+  }
   await enforceLimit(deps.db, deps.clock, `statement-upload:${userId}`, {
     limit: STATEMENT_POLICY.uploadsPerDay,
     window: 'ist-day',
@@ -140,9 +144,10 @@ export async function uploadStatement(
         type: 'statement_processing',
         status: 'granted',
         documentVersion: input.consentDocumentVersion,
+        locale: input.locale,
       },
     ],
-    { ...input.context, at: now },
+    { ...input.context, at: now, actor: 'user', surface: 'app', requestId: input.requestId },
   );
   const failed = (failureCode: string) =>
     deps.db

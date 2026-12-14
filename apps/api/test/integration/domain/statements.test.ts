@@ -172,11 +172,17 @@ async function uploader() {
     return res;
   };
   const upload = async (
-    opts: { bytes?: number; password?: string; consent?: string | null } = {},
+    opts: {
+      bytes?: number;
+      password?: string;
+      consent?: string | null;
+      /** Where `%PDF-` starts; null for a file that isn't a PDF. */
+      pdfAt?: number | null;
+    } = {},
   ) => {
     const form = new FormData();
     const pdf = new Uint8Array(opts.bytes ?? 2_000);
-    pdf.set(new TextEncoder().encode('%PDF-1.7'));
+    if (opts.pdfAt !== null) pdf.set(new TextEncoder().encode('%PDF-1.7'), opts.pdfAt ?? 0);
     form.set('file', new Blob([pdf], { type: 'application/pdf' }), 'statement.pdf');
     if (opts.password !== undefined) form.set('password', opts.password);
     if (opts.consent !== null) form.set('consentDocumentVersion', opts.consent ?? DOC_VERSION);
@@ -333,6 +339,22 @@ describe('statement upload (PRD §6.13–6.14; statement-parser.md)', () => {
     expectContract(huge, uploadStatement, 413);
     expect(huge.body.error.code).toBe('statement_too_large');
     expect(seen).toEqual([]);
+  });
+
+  it("refuses a file that isn't a PDF without reading it, and it doesn't count (owner 2026-12-12)", async () => {
+    const u = await tracked();
+    for (let i = 0; i < 6; i += 1) {
+      const res = await u.upload({ pdfAt: null });
+      expectContract(res, uploadStatement, 422);
+      expect(res.body.error).toMatchObject({
+        code: 'statement_not_pdf',
+        message: 'Please upload your statement as a PDF.',
+      });
+    }
+    expect(seen).toEqual([]);
+    expect(await statementRows(u.id)).toEqual([]);
+    // Like the parser, the header may start anywhere in the first 1024 bytes.
+    expectContract(await u.upload({ pdfAt: 1_000 }), uploadStatement, 200);
   });
 
   it("passes the parser's errors on with its own words, and records the failed upload", async () => {

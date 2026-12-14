@@ -84,6 +84,15 @@ const ParserError = z.object({ code: z.enum(FAILURES), message: z.string().min(1
 export type ParseOutcome =
   { ok: true; result: ParsedStatement } | { ok: false; code: ParserFailure; message: string };
 
+/**
+ * The parser's own first check (statement-parser `check_is_pdf`): `%PDF-` anywhere in the first
+ * 1024 bytes, never the file name or declared type. Done here too, so a file that isn't a PDF
+ * doesn't use up one of the day's uploads (owner 2026-12-12).
+ */
+export async function looksLikePdf(file: Blob): Promise<boolean> {
+  return Buffer.from(await file.slice(0, 1024).arrayBuffer()).includes('%PDF-');
+}
+
 /** The parser stops at 20 s (statement-parser.md, PROPOSED); this leaves room for the upload. */
 const PARSE_TIMEOUT_MS = 30_000;
 const METADATA_IDENTITY =

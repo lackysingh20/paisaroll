@@ -36,6 +36,7 @@ export function registerStatementRoutes(app: Router, deps: AppDeps) {
         file: form.file,
         ...(form.password === undefined ? {} : { password: form.password }),
         consentDocumentVersion: form.consentDocumentVersion,
+        locale: form.locale,
         requestId: c.get('requestId'),
         context: {
           installId: auth.installId,
