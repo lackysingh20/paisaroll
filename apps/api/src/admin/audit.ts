@@ -14,7 +14,8 @@ export type AuditAction =
   | 'user.sessions.revoke'
   | 'user.otp.unlock'
   | 'config.publish'
-  | 'content.save';
+  | 'content.save'
+  | 'coins.adjust';
 
 /**
  * One audit row, written in the caller's transaction so the change and its record commit

@@ -27,7 +27,7 @@ Postgres 17 on Cloud SQL (master plan §6). Drizzle defines the schema in TypeSc
 | `otp_lockouts` | Numbers locked after 3 wrong codes | Locked for 15 minutes; staff can clear it |
 | `rate_limits` | Fixed-window counters | Per phone, IP and device; no cache at launch (plan §6) |
 | `app_config` | Remote config versions | The highest version is live; every publish records who and why |
-| `content` | Versioned FAQ, insight, notification and legal copy | Key + locale + version |
+| `content` | Versioned FAQ, insight, notification, legal, template and system-gate copy | Key + locale + version. `status` draft → published → retired (a save is a draft), `published_at`, `published_by`, and `legal_signoff_on` for legal texts (migration `0004`) |
 | `staff_users` | Admin console users | Role viewer/support/admin; email unique regardless of case; `sub` (the Google subject from IAP, unique, pass 2) stays stable when an email changes |
 | `audit_log` | Staff and system actions | Never holds personal data; `target_user_id` has no foreign key, so entries outlive deleted users |
 | `privacy_requests` | Data export (72 hours) and deletion (after 30 days) | Status, due time, download object and its expiry |
@@ -58,11 +58,11 @@ Defined in `packages/db/src/schema/{assessment,tracking,engagement}.ts`. Each ta
 | `no_spend_days` | "No spend today" markers | One per IST day, today only |
 | `category_remaps` | Categories moved to another bucket | Absent means the default map (D4) |
 | `goals` | Emergency fund and up to 5 custom goals | Partial unique index: one emergency goal per user |
-| `goal_deposits` | Deposits (+) and withdrawals (−) | Online only, with an idempotency key |
+| `goal_deposits` | Deposits (+) and withdrawals (−) | Online only, with an idempotency key. `level_change` keeps the first answer's level change, so a retry with the same key returns it again (migration `0003`) |
 | `goal_milestones` | First crossing of 25/50/75/100% | One row per goal and milestone |
 | `bills` | Bills and EMIs with reminders | |
 | `bill_occurrences` | Each due date: paid, skipped or unpaid | Reminder jobs read this |
-| `statements` | One audit row per upload with the pattern summary | The PDF and its transactions are never stored. `consent_id` → the upload's `statement_processing` grant (restrict) |
+| `statements` | One audit row per upload with the pattern summary | The PDF and its transactions are never stored. `consent_id` → the upload's `statement_processing` grant (restrict). `file_deleted_at`: when the parse returned and the file left memory (retention.md §5; migration `0003`) |
 | `parser_corrections` | Phrase → category corrections | Anonymised; no user link (consents.md §4.4) |
 
 **Engagement** (`engagement.ts`)

@@ -265,6 +265,8 @@ export const goalDeposits = pgTable(
     amountPaise: paise().notNull(),
     depositDate: day().notNull(),
     idempotencyKey: uuid().notNull(),
+    /** The first answer's `levelChange` ({ from, to } or null), so a retry with the same key returns it again. */
+    levelChange: jsonb().$type<{ from: string; to: string } | null>(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -362,6 +364,8 @@ export const statements = pgTable(
     pattern: jsonb().$type<Record<string, unknown>>(),
     uploadedAt: createdAt(),
     appliedAt: timestamp({ withTimezone: true }),
+    /** When the parse returned and the PDF left memory (retention.md §5 rule 4). Nothing is ever written to disk. */
+    fileDeletedAt: timestamp({ withTimezone: true }),
     dataDeletedAt: timestamp({ withTimezone: true }),
   },
   (t) => [index('statements_user_idx').on(t.userId)],

@@ -1,6 +1,6 @@
 # ADR 0403: CI security scanners on GitHub Free
 
-- **Status:** Accepted (WS4), 2026-12-06. GitHub plan: the owner keeps Free (no CodeQL).
+- **Status:** Accepted (WS4), 2026-12-06. GitHub plan: the owner keeps Free (no CodeQL). **Amended 2026-12-14:** the repo is public, so CodeQL and dependency review now run in `ci.yml` as well (ADR 0401, revision). Everything below still runs; the CodeQL gap in "Gaps that remain" is closed.
 - **Owner:** WS4
 
 ## Context

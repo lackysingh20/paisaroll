@@ -66,6 +66,8 @@ describe('A-05 GET /admin/privacy/requests', () => {
       status: 'processing',
       requestedAt: expect.any(String),
       dueBy: at(-3 * HOUR).toISOString(),
+      completedAt: null,
+      downloadExpiresAt: null,
     });
     expect(res.body.nextCursor).toBeNull();
   });
@@ -258,8 +260,12 @@ describe('A-09 GET /admin/content', () => {
       kind: 'faq',
       body: 'Coins have no cash value.',
       version: 2,
+      status: 'draft',
       updatedAt: expect.any(String),
       updatedBy: 'admin@paisaroll.com',
+      publishedAt: null,
+      publishedBy: null,
+      legalSignoffOn: null,
     });
   });
 

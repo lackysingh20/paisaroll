@@ -9,6 +9,7 @@
 !apps/*/package.json
 !apps/api/
 !packages/
+!data/
 **/node_modules
 **/dist
 **/coverage

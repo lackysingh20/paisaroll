@@ -9,6 +9,7 @@ import {
 import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { istToday } from '../../src/modules/tracker';
 import { scoreLikeKeys, useAdminHarness } from '../support/admin-harness';
 import { expectContract, REQUIRED_CONSENTS, uuid } from '../support/harness';
 
@@ -38,7 +39,7 @@ describe('GET /admin/me', () => {
     const staff = await h.addStaff('support');
     const res = await h.adminCall('GET', '/admin/me', { as: staff });
     expectContract(res, getStaffMe, 200);
-    expect(res.body).toEqual({ email: staff.email, role: 'support' });
+    expect(res.body).toEqual({ id: staff.id, email: staff.email, role: 'support' });
   });
 });
 
@@ -105,7 +106,7 @@ describe('A-02 GET /admin/users/{id}', () => {
       otpLockedUntil: null,
       coinBalance: 0,
       privacyRequests: [],
-      devices: [{ platform: 'android', appVersion: '1.0.0', active: true }],
+      devices: [{ platform: 'android', appVersion: '1.0.0', active: true, liveSessions: 1 }],
     });
     expect(res.body.consents.map((c: { type: string }) => c.type).sort()).toEqual(
       REQUIRED_CONSENTS.map((c) => c.type).sort(),
@@ -118,12 +119,53 @@ describe('A-02 GET /admin/users/{id}', () => {
     const m = await member();
     const today = '2026-12-06';
     await h.db.insert(schema.coinLedger).values([
-      { userId: m.user.id, type: 'earn', reason: 'referral', coins: 100, on: today },
-      { userId: m.user.id, type: 'spend', reason: 'streak_freeze', coins: -30, on: today },
+      {
+        userId: m.user.id,
+        type: 'earn',
+        reason: 'referral',
+        coins: 100,
+        on: today,
+        expiresOn: '2027-12-06',
+        createdAt: new Date('2026-12-06T04:00:00Z'),
+      },
+      {
+        userId: m.user.id,
+        type: 'spend',
+        reason: 'streak_freeze',
+        coins: -30,
+        on: today,
+        createdAt: new Date('2026-12-06T05:00:00Z'),
+      },
     ]);
     const viewer = await h.addStaff('viewer');
     const res = await h.adminCall('GET', `/admin/users/${m.user.id}`, { as: viewer });
     expect(res.body.coinBalance).toBe(70);
+  });
+
+  it('shows the balance the member sees: expired coins are not counted', async () => {
+    const m = await member();
+    const today = istToday(h.clock);
+    await h.db.insert(schema.coinLedger).values([
+      {
+        userId: m.user.id,
+        type: 'earn',
+        reason: 'tracker_setup',
+        coins: 50,
+        on: '2025-01-01',
+        expiresOn: '2026-01-01',
+      },
+      {
+        userId: m.user.id,
+        type: 'earn',
+        reason: 'referral',
+        coins: 100,
+        on: today,
+        expiresOn: '2099-01-01',
+      },
+    ]);
+    const viewer = await h.addStaff('viewer');
+    const res = await h.adminCall('GET', `/admin/users/${m.user.id}`, { as: viewer });
+    expect(res.body.coinBalance).toBe(100);
   });
 
   it('masks a deleted account without showing any digits', async () => {
@@ -236,6 +278,8 @@ describe('A-04 POST /admin/users/{id}/sessions/revoke', () => {
       body: { reason: REASON },
     });
     expectContract(res, revokeSessions, 204);
+    const detail = await h.adminCall('GET', `/admin/users/${m.user.id}`, { as: support });
+    expect(detail.body.devices.map((d: { liveSessions: number }) => d.liveSessions)).toEqual([0]);
 
     const me = await h.call('GET', '/me', { token: m.tokens.accessToken });
     expect(me.status).toBe(401);

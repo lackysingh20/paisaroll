@@ -613,7 +613,7 @@ List of cycles ("1–30 Nov") newest first. A past cycle opens Spends and Insigh
 | Checklist | "Download from your bank app or net banking · Last 3–6 months, PDF only · We read it once, then delete the file" | SH §11.5; consents §4.5 |
 | Statement tick (required, every upload) | Text per consents §4.5 | consents §4.5 |
 | **Show my pattern** | Enabled with a file and the tick; uploads and parses (target ≤ 30 s, §3.4) | SH §11.5 |
-| Limits | PDF only, ≤ 10 MB, 3–6 months (longer statements are trimmed to the latest 6), 5 uploads a day | parser Rules; SH §11.6, §18.2 |
+| Limits | PDF only, ≤ 10 MB, 3–6 months (longer statements are trimmed to the latest 6). 5 parse attempts an IST day: every upload that reaches the parser counts, wrong-password and failed ones included, which also caps PDF password guessing at 5 a day. Uploads refused earlier (no tick, over 10 MB, not a PDF) don't count | parser Rules; SH §11.6, §18.2; owner (2026-12-12) |
 | Errors | Parser messages shown as is: password required, password incorrect, not a PDF, too large, too short ("Upload at least 3 months"), no transactions, unsupported layout, unreadable | parser Errors |
 | DIS-9 | Visible | copy-style §7 |
 
@@ -627,11 +627,11 @@ Average monthly spend; 6 monthly bars with the highest highlighted (partial mont
 
 | Row | Default | Rule | Source |
 |---|---|---|---|
-| Salary and salary day | On if no salary is saved; off when it differs from the saved salary, with "Your saved salary is ₹50,000" | Turning it on with a different amount is a salary change (§4.10 rule 8) | SH §11.6; Q6 |
+| Salary and salary day | On if no salary is saved; off when it differs from the saved salary, with "Your saved salary is ₹50,000" | Turning it on with a different amount is a salary change (§4.10 rule 8). **No tracker yet:** Apply sets the tracker up from the statement's salary day and today's balance, like P-Setup (+50 setup coins and the first plan; J10 "Your tracker is set up from your statement"). Salary and balance are then required | SH §11.6; Q6; owner (2026-12-12) |
 | Each bill found | On | Created as a bill with `source = statement`; editable | SH §11.4, §11.6 |
 | Today's balance | On, only if the statement ended within the last 7 days; otherwise a field "What's your balance today?" | | SH §11.6; parser `closing_balance_paise` |
-| Also add this cycle's spends | **Off** | When on, lists this cycle's debits with likely duplicates of existing entries unticked ("Looks like you already added this") | **Proposed** |
-| **Apply** | — | Applies ticked items; the plan is not changed; past transactions are **not** stored as entries; only the applied items and the pattern summary are kept | Q6; site65 privacy ("only the summary is kept"); **Proposed** |
+| Also add this cycle's spends | **Off** | When on, lists this cycle's debits with likely duplicates of existing entries unticked ("Looks like you already added this"). Only the ticked debits are added | Owner (2026-12-12); the duplicate rule is **Proposed** |
+| **Apply** | — | Applies ticked items; the plan is not changed; past transactions are **not** stored as entries; only the applied items and the pattern summary are kept ("Applied items only") | Q6; site65 privacy ("only the summary is kept"); owner (2026-12-12), conflict-log 47 |
 
 ### 6.16 P-Bills
 
@@ -1332,7 +1332,7 @@ Rows 1–31 of `docs/business/conflict-log.md` apply as written. These further c
 | P10 | Amounts in the monthly read | SH §12.9 cards show amounts; plan §3 F share card has none | In-app cards may show the user's own amounts; share cards never | plan §3 F; SH §12.9 | Rule |
 | P11 | Recent entries count | SH §10.3 last 2 | Last 5 | §6.6 | **Proposed** |
 | P12 | Export delivery | SH §14.2 email | In the app | consents §4.8 | Rule |
-| P13 | Statement transactions | SH §11.6 "Save transactions with source = statement" | Keep only applied items and the pattern summary; optional current-cycle import | site65 privacy ("only the summary is kept"); Q6 | **Proposed** |
+| P13 | Statement transactions | SH §11.6 "Save transactions with source = statement" | Keep only applied items and the pattern summary; optional current-cycle import | site65 privacy ("only the summary is kept"); Q6 | **Decided** (owner, 2026-12-12) |
 | P14 | Card bill "mark paid" | SH §11.4 creates an expense; PR-BRD §05 count purchases once | Ask whether card spends were logged; record payment or one spend | categories §8 | **Proposed** |
 | P15 | EMI calculator tip | SH §9 "Lenders usually prefer total EMIs under 40%" | Sentence dropped; loan buttons hidden; "Add as an EMI reminder" added | plan C6, §3 H | **Proposed** |
 | P16 | Money type names | SH §12.7 "Shopaholic", "Payday Splurger" | Renames proposed; SH names until sign-off | copy-style §6; plan §3 rule 5 | **Proposed** |
@@ -1396,7 +1396,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-25 | C | Salary-date change timing | From the next cycle | §6.3 |
 | PQ-26 | C | Can users add spends before setup? | No; setup first | §6.19 |
 | PQ-27 | C | Statement suggestion trigger | Account age 8–21 days, fewer than 3 logging days in the last 7, 30-day cooldown | journeys J10 |
-| PQ-28 | C | Statement data kept | Applied items + pattern summary only; current-cycle import optional, off by default | §6.15; P13 |
+| PQ-28 | C | Statement data kept | **Decided** (owner, 2026-12-12; conflict-log 47): applied items + pattern summary only; current-cycle import optional, off by default | §6.15; P13 |
 | PQ-29 | C | Bills: paid status reset; reminder switch per bill; quiz-EMI prompt | Reset at next due date; per-bill switch on; prompt shown | §6.16–6.17 |
 | PQ-30 | C | Voice/text items per message | 10 | §6.9 |
 | PQ-31 | C | Recent entries on Spends | 5 | §6.6 |

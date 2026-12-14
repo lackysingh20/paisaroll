@@ -13,6 +13,7 @@ locals {
   run_url = { for s in ["worker", "statement-parser"] : s => "https://${s}-${data.google_project.this.number}.${local.region}.run.app" }
 
   deployer = "serviceAccount:deploy-${local.env}@${var.ops_project_id}.iam.gserviceaccount.com"
+  smoke    = "serviceAccount:run-smoke@${var.project_id}.iam.gserviceaccount.com"
   sa       = module.iam.members
 
   telemetry_roles = ["roles/logging.logWriter", "roles/monitoring.metricWriter", "roles/cloudtrace.agent"]
@@ -38,6 +39,7 @@ module "services" {
     "secretmanager.googleapis.com",
     "servicenetworking.googleapis.com",
     "sqladmin.googleapis.com",
+    "storage.googleapis.com",
   ]
 }
 
@@ -62,6 +64,8 @@ module "iam" {
     "run-api" = {
       display_name  = "api service"
       project_roles = local.telemetry_roles
+      # Signs V4 URLs for data exports as itself (signBlob; WS2 request W3).
+      token_creator_members = ["serviceAccount:run-api@${var.project_id}.iam.gserviceaccount.com"]
     }
     "run-admin-api" = {
       display_name  = "admin-api service"
@@ -81,6 +85,9 @@ module "iam" {
     "run-jobs" = {
       display_name  = "Scheduled jobs and migrations"
       project_roles = local.telemetry_roles
+    }
+    "run-smoke" = {
+      display_name = "Deploy smoke test (in-VPC /health checks; no roles)"
     }
     "scheduler-invoker" = {
       display_name = "Cloud Scheduler -> Cloud Run jobs"
@@ -127,7 +134,7 @@ module "db" {
   source = "../../modules/cloudsql-postgres"
 
   project_id          = var.project_id
-  name                = "paisaroll-pg"
+  name                = local.sql.instance_name # per env, so a restore can cut over to a clone
   region              = local.region
   backup_region       = local.dr_region
   tier                = local.sql.tier
@@ -142,13 +149,21 @@ module "db" {
 }
 
 locals {
-  # PROPOSED env-var contract; WS2 confirms.
+  # Env-var contract, confirmed by WS2. TLS is verified against the instance's CA and DNS
+  # name; services still connect to the private IP (ADR 0201).
   db_env = {
-    DB_HOST = module.db.private_ip
-    DB_PORT = "5432"
-    DB_NAME = module.db.database_name
-    DB_USER = module.db.user_name
-    DB_SSL  = "require"
+    DB_HOST           = module.db.private_ip
+    DB_PORT           = "5432"
+    DB_NAME           = module.db.database_name
+    DB_USER           = module.db.user_name
+    DB_SSL            = "verify-full"
+    DB_CA_CERT        = module.db.server_ca_pem
+    DB_SSL_SERVERNAME = module.db.dns_name
+  }
+
+  # Data exports: written by the privacy-requests job, read and signed by the api (W3).
+  exports_env = {
+    EXPORTS_BUCKET = module.exports_bucket.name
   }
 
   common_env = {
@@ -199,6 +214,22 @@ locals {
   }
 }
 
+# Data exports hold personal data: India only, private, deleted after 8 days (the 7-day
+# download window plus a day of margin; WS2 request W3, Q2 ruling).
+module "exports_bucket" {
+  source = "../../modules/storage-bucket"
+
+  project_id        = var.project_id
+  name              = "${var.project_id}-exports"
+  location          = local.region
+  delete_after_days = 8
+  object_creators   = [local.sa["run-jobs"]]
+  object_viewers    = [local.sa["run-api"]]
+  labels            = local.labels
+
+  depends_on = [module.services]
+}
+
 module "tasks" {
   source = "../../modules/tasks"
 
@@ -233,12 +264,13 @@ module "api" {
   concurrency           = local.run.api.concurrency
   memory                = local.run.api.memory
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env = merge(local.common_env, local.db_env, local.tasks_env, {
+  env = merge(local.common_env, local.db_env, local.tasks_env, local.exports_env, {
     DB_POOL_MAX          = tostring(local.run.api.db_pool)
     STATEMENT_PARSER_URL = local.run_url["statement-parser"]
   })
-  secret_env = local.secret_env.api
-  labels     = local.labels
+  secret_env      = local.secret_env.api
+  secret_versions = local.secret_versions
+  labels          = local.labels
 
   depends_on = [module.secrets, module.db]
 }
@@ -252,6 +284,7 @@ module "admin_api" {
   args                  = ["dist/admin.js"]
   service_account_email = module.iam.emails["run-admin-api"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  invoker_members       = [local.smoke]
   min_instances         = local.run.admin_api.min
   max_instances         = local.run.admin_api.max
   concurrency           = local.run.admin_api.concurrency
@@ -261,8 +294,9 @@ module "admin_api" {
     # admin-api verifies the IAP JWT against this audience.
     IAP_AUDIENCE = "/projects/${data.google_project.this.number}/global/backendServices/${module.lb.backend_service_ids["admin-api"]}"
   })
-  secret_env = local.secret_env.admin_api
-  labels     = local.labels
+  secret_env      = local.secret_env.admin_api
+  secret_versions = local.secret_versions
+  labels          = local.labels
 
   depends_on = [module.secrets, module.db]
 }
@@ -276,7 +310,7 @@ module "worker" {
   args                  = ["dist/worker.js"]
   service_account_email = module.iam.emails["run-worker"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_ONLY" # Cloud Tasks only
-  invoker_members       = [local.sa["tasks-invoker"]]
+  invoker_members       = [local.sa["tasks-invoker"], local.smoke]
   min_instances         = 0
   max_instances         = local.run.worker.max
   concurrency           = local.run.worker.concurrency
@@ -285,8 +319,9 @@ module "worker" {
   env = merge(local.common_env, local.db_env, local.tasks_env, {
     DB_POOL_MAX = tostring(local.run.worker.db_pool)
   })
-  secret_env = local.secret_env.worker
-  labels     = local.labels
+  secret_env      = local.secret_env.worker
+  secret_versions = local.secret_versions
+  labels          = local.labels
 
   depends_on = [module.secrets, module.db]
 }
@@ -299,6 +334,7 @@ module "admin_web" {
   name                  = "admin-web"
   service_account_email = module.iam.emails["run-admin-web"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  invoker_members       = [local.smoke]
   min_instances         = 0
   max_instances         = local.run.admin_web.max
   memory                = "256Mi"
@@ -318,7 +354,7 @@ module "statement_parser" {
   name                  = "statement-parser"
   service_account_email = module.iam.emails["run-statement-parser"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_ONLY"
-  invoker_members       = [local.sa["run-api"]]
+  invoker_members       = [local.sa["run-api"], local.smoke]
   min_instances         = 0
   max_instances         = local.run.statement_parser.max
   concurrency           = local.run.statement_parser.concurrency
@@ -335,14 +371,15 @@ module "statement_parser" {
 locals {
   # Times are Asia/Kolkata. PROPOSED values are open questions.
   scheduled_jobs = {
-    "salary-credit"    = { schedule = "5 0 * * *", description = "Salary credit, 00:05 daily" }
-    "cycle-close"      = { schedule = "10 0 * * *", description = "Monthly Roll cycle close, 00:10 daily" }
-    "coins"            = { schedule = "0 1 * * *", description = "Coin awards, 01:00 daily" }
-    "coin-expiry"      = { schedule = "0 2 * * *", description = "Coin FIFO expiry, 02:00 daily" }
-    "bill-reminders"   = { schedule = "0 10 * * *", description = "Bill and EMI reminders, 10:00 daily" }
-    "nudges"           = { schedule = "0 21 * * *", description = "Evening nudges, 21:00 daily" }
-    "weekly-checkin"   = { schedule = "0 19 * * 0", description = "PROPOSED Sunday 19:00 (open question 3)" }
-    "privacy-requests" = { schedule = "0 * * * *", description = "PROPOSED hourly data export and deletion runs" }
+    "salary-credit"          = { schedule = "5 0 * * *", description = "Salary credit, 00:05 daily" }
+    "cycle-close"            = { schedule = "10 0 * * *", description = "Monthly Roll cycle close, 00:10 daily" }
+    "coins"                  = { schedule = "0 1 * * *", description = "Coin awards, 01:00 daily" }
+    "coin-expiry"            = { schedule = "0 2 * * *", description = "Coin FIFO expiry, 02:00 daily" }
+    "bill-reminders"         = { schedule = "0 10 * * *", description = "Bill and EMI reminders, 10:00 daily" }
+    "nudges"                 = { schedule = "*/15 * * * *", description = "Nudges for the users' reminder slots, every 15 minutes" }
+    "notifications-dispatch" = { schedule = "*/5 * * * *", description = "Push dispatcher, every 5 minutes (notifications.md section 4)" }
+    "weekly-checkin"         = { schedule = "0 19 * * 0", description = "PROPOSED Sunday 19:00 (open question 3)" }
+    "privacy-requests"       = { schedule = "0 * * * *", description = "PROPOSED hourly data export and deletion runs" }
   }
 }
 
@@ -363,6 +400,53 @@ module "job_migrate" {
   depends_on = [module.secrets, module.db]
 }
 
+# Deploy smoke test (deploy-services.yml). GitHub's runners can't reach the services: their
+# ingress is load-balancer or internal only. This job runs inside the VPC, calls /health on
+# each URL in SMOKE_TARGETS (set per execution by the workflow: the new revisions' tagged
+# URLs) with an ID token for its audience, and fails if any answer isn't 2xx. Node from the
+# api image; no extra image or dependency. run-smoke holds only run.invoker on the services.
+locals {
+  smoke_js = <<-EOT
+    const targets = JSON.parse(process.env.SMOKE_TARGETS || '[]');
+    if (targets.length === 0) { console.error('SMOKE_TARGETS is empty'); process.exit(2); }
+    const md = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=';
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let failed = 0;
+    for (const t of targets) {
+      let last = '';
+      for (let i = 0; i < 3; i++) {
+        try {
+          const tok = await (await fetch(md + encodeURIComponent(t.audience), { headers: { 'Metadata-Flavor': 'Google' } })).text();
+          const r = await fetch(new URL('/health', t.url), { headers: { authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(10000) });
+          last = String(r.status);
+          if (r.ok) break;
+        } catch (e) { last = e.name; }
+        await sleep(5000);
+      }
+      const ok = last === '200';
+      if (!ok) failed++;
+      console.log(JSON.stringify({ severity: ok ? 'INFO' : 'ERROR', message: 'smoke', service: t.service, status: last }));
+    }
+    process.exit(failed ? 1 : 0);
+  EOT
+}
+
+module "job_smoke" {
+  source = "../../modules/cloud-run-job"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "smoke"
+  args                  = ["--input-type=module", "-e", local.smoke_js]
+  service_account_email = module.iam.emails["run-smoke"]
+  max_retries           = 0
+  timeout               = "300s"
+  vpc_subnet_id         = module.network.serverless_subnet_id
+  labels                = local.labels
+
+  depends_on = [module.services]
+}
+
 module "jobs" {
   source   = "../../modules/cloud-run-job"
   for_each = local.scheduled_jobs
@@ -374,8 +458,9 @@ module "jobs" {
   service_account_email = module.iam.emails["run-jobs"]
   invoker_members       = [local.sa["scheduler-invoker"]]
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  env                   = merge(local.common_env, local.db_env, local.exports_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
   secret_env            = local.secret_env.jobs
+  secret_versions       = local.secret_versions
   labels                = local.labels
 
   depends_on = [module.secrets, module.db]

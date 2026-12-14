@@ -1,0 +1,125 @@
+# Mobile builds and over-the-air updates through EAS (docs/infra/cicd.md §6).
+#   Push to main touching the app or a package it uses: preview. Expo's fingerprint action
+#     compares the native fingerprint with existing EAS builds of the `preview` profile. New
+#     native code → an EAS Build for Android and iOS. Same native code → `eas update` to the
+#     `preview` branch (staging), so JS-only merges ship over the air.
+#   Tag mobile-v*, or a manual run with action `production-build`: EAS Build with the
+#     `production` profile, then EAS Submit to the Play internal track and TestFlight
+#     (--auto-submit). Store releases after that are done by the owner in the consoles.
+#   Manual run with action `production-update`: `eas update` to the `production` branch. With
+#     fingerprint runtime versions it reaches only store builds with the same native code.
+# GitHub holds only EXPO_TOKEN; signing keys and store credentials live in EAS. Everything is
+# skipped until EXPO_TOKEN is set and apps/mobile/eas.json exists (WS3 owns the app config).
+name: mobile
+
+on:
+  push:
+    branches: [main]
+    tags: ['mobile-v*']
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'data/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'preview: fingerprint build or update to preview. production-build: store build + submit. production-update: OTA to production'
+        type: choice
+        options: [preview, production-build, production-update]
+        default: preview
+
+permissions: {}
+
+concurrency:
+  # Never cancel a build request or an update half-way.
+  group: mobile-${{ github.ref }}-${{ inputs.action || 'push' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  EAS_VERSION: '28.2.0' # 7-day release cooldown, as for pnpm (ADR 0021)
+
+jobs:
+  gate:
+    name: EAS ready?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      action: ${{ steps.check.outputs.action }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/mobile
+      - id: check
+        env:
+          HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+          INPUT_ACTION: ${{ inputs.action }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [[ "$REF_TYPE" == tag ]]; then action=production-build; else action="${INPUT_ACTION:-preview}"; fi
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+          if [[ "$HAS_TOKEN" == true && -f apps/mobile/eas.json ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=mobile skipped::EXPO_TOKEN or apps/mobile/eas.json is missing (docs/infra/cicd.md §6)."
+          fi
+
+  eas:
+    name: ${{ needs.gate.outputs.action }}
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30 # builds run on EAS; this job only starts them or publishes an update
+    permissions:
+      contents: read
+    env:
+      ACTION: ${{ needs.gate.outputs.action }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1, reads packageManager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Set up EAS CLI
+        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: ${{ env.EAS_VERSION }}
+          packager: pnpm
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: 'preview: build if the native fingerprint is new, else update over the air'
+        if: env.ACTION == 'preview'
+        uses: expo/expo-github-action/continuous-deploy-fingerprint@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          profile: preview
+          branch: preview
+          environment: preview
+          working-directory: apps/mobile
+
+      - name: 'production-build: build both platforms and submit to the internal tracks'
+        if: env.ACTION == 'production-build'
+        working-directory: apps/mobile
+        run: eas build --profile production --platform all --auto-submit --non-interactive --no-wait
+
+      - name: 'production-update: publish to the production branch'
+        if: env.ACTION == 'production-update'
+        working-directory: apps/mobile
+        env:
+          MESSAGE: ${{ github.sha }}
+        run: eas update --branch production --environment production --message "$MESSAGE" --non-interactive

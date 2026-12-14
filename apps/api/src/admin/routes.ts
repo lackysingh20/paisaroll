@@ -1,5 +1,6 @@
 import type { RouteConfig } from '@hono/zod-openapi';
 import {
+  adjustCoins,
   adminRoutes,
   getAdminConfig,
   getStaffMe,
@@ -42,8 +43,8 @@ export function createAdminRoutes(deps: AdminDeps) {
   }
 
   app.openapi(getStaffMe, (c) => {
-    const { email, role } = staffOf(c);
-    return c.json({ email, role }, 200);
+    const { id, email, role } = staffOf(c);
+    return c.json({ id, email, role }, 200);
   });
 
   // Registered before `getUser`, whose `/admin/users/{id}` would otherwise match "search".
@@ -77,6 +78,16 @@ export function createAdminRoutes(deps: AdminDeps) {
     const { id } = c.req.valid('param');
     await usersService.unlockOtp(deps, id, actionOf(c, c.req.valid('json').reason));
     return c.body(null, 204);
+  });
+
+  app.openapi(adjustCoins, async (c) => {
+    const result = await usersService.adjustMemberCoins(
+      deps,
+      c.req.valid('json'),
+      c.req.valid('header')['idempotency-key'],
+      { staff: staffOf(c), requestId: c.get('requestId') },
+    );
+    return c.json(result, 200);
   });
 
   app.openapi(listPrivacyRequests, async (c) => {

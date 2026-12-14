@@ -50,8 +50,12 @@ function toContentItem(r: Row) {
     kind: r.kind,
     body: r.body,
     version: r.version,
+    status: r.status,
     updatedAt: r.updatedAt.toISOString(),
     updatedBy: r.updatedBy,
+    publishedAt: r.publishedAt?.toISOString() ?? null,
+    publishedBy: r.publishedBy,
+    legalSignoffOn: r.legalSignoffOn,
   };
 }
 

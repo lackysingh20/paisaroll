@@ -26,7 +26,7 @@ export const requestExport = createRoute({
   request: { body: { content: json(OtpProof), required: true } },
   responses: {
     202: { description: 'Queued.', content: json(ExportRequest) },
-    ...errors(400, 401, 409, 410, 423, 429),
+    ...errors(400, 401, 403, 409, 410, 423, 429),
   },
 });
 
@@ -40,7 +40,7 @@ export const getExport = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     200: { description: 'The export request.', content: json(ExportRequest) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -50,7 +50,8 @@ export const DeletionRequest = z
     status: z.enum(['scheduled', 'cancelled', 'completed']),
     requestedAt: Timestamp,
     scheduledFor: Timestamp.openapi({
-      description: 'Deletion runs 30 days after the request; the user can cancel until then.',
+      description:
+        'Deletion runs at 00:00 IST on day 30 after the request (retention.md §7.5, PROPOSED); the user can cancel until then.',
     }),
   })
   .openapi('DeletionRequest');
@@ -66,7 +67,7 @@ export const requestDeletion = createRoute({
   request: { body: { content: json(OtpProof), required: true } },
   responses: {
     202: { description: 'Scheduled.', content: json(DeletionRequest) },
-    ...errors(400, 401, 409, 410, 423, 429),
+    ...errors(400, 401, 403, 410, 423, 429),
   },
 });
 

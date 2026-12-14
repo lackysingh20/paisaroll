@@ -42,7 +42,7 @@ export const sendOtp = createRoute({
   request: { body: { content: json(SendOtpRequest), required: true } },
   responses: {
     202: { description: 'Sent.', content: json(SendOtpResponse) },
-    ...errors(400, 401, 423, 429, 503),
+    ...errors(400, 401, 403, 423, 429, 503),
   },
 });
 

@@ -140,6 +140,8 @@ export const ErrorCode = z
     'statement_no_transactions',
     'statement_unsupported_layout',
     'statement_already_applied',
+    // the statement parser is down or answered outside its contract (503; WS-6)
+    'statement_parser_unavailable',
     // coins and rewards
     'insufficient_coins',
     'max_freezes_held',
@@ -150,6 +152,11 @@ export const ErrorCode = z
     'forbidden',
     // a save based on a version that is no longer live (409): admin config and content (WS-10 CC-1 F), the financial profile (WS-6)
     'version_conflict',
+    // admin console (WS-10 CC-1 F): a referral no longer held for review (409, A-07); a staff email already
+    // listed (409, A-11); a change that would leave no active admin (409, A-11)
+    'referral_not_pending',
+    'staff_exists',
+    'last_admin',
   ])
   .openapi('ErrorCode', { description: 'Stable machine-readable error code.' });
 
@@ -227,7 +234,11 @@ export function errors<const S extends readonly ErrorStatus[]>(
   return out as { [K in S[number]]: ErrorResponseConfig };
 }
 
-/** Security requirement for app routes: a 30-minute JWT access token. */
+/**
+ * Security requirement for app routes: a 30-minute JWT access token. Every such route also declares
+ * 403: an account waiting for deletion gets `403 deletion_scheduled` everywhere except `GET /me`,
+ * `POST /privacy/delete/cancel` and `POST /auth/logout` (test/routes.test.ts).
+ */
 export const bearerAuth = [{ bearerAuth: [] }];
 
 /** Security requirement for admin routes: Google IAP's signed header, verified server-side. */

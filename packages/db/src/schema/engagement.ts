@@ -102,7 +102,7 @@ export const coinLedger = pgTable(
     ref: text(),
     awardKey: text(),
     reversesId: uuid().references((): AnyPgColumn => coinLedger.id),
-    /** Reversal reason shown in words: goal_deleted, goal_target_lowered, referral_rejected, support. */
+    /** Reversal reason shown in words: goal_deleted, goal_target_lowered, referral_rejected, support, no_spend_cleared. */
     detail: text(),
     /** `system`, `user` or `staff:<staff id>`. */
     actor: text().notNull().default('system'),

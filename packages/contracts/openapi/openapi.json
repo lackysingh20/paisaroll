@@ -196,13 +196,17 @@
           "statement_no_transactions",
           "statement_unsupported_layout",
           "statement_already_applied",
+          "statement_parser_unavailable",
           "insufficient_coins",
           "max_freezes_held",
           "theme_owned",
           "theme_not_owned",
           "checkin_already_completed",
           "forbidden",
-          "version_conflict"
+          "version_conflict",
+          "referral_not_pending",
+          "staff_exists",
+          "last_admin"
         ],
         "description": "Stable machine-readable error code."
       },
@@ -890,7 +894,7 @@
           "scheduledFor": {
             "type": "string",
             "format": "date-time",
-            "description": "Deletion runs 30 days after the request; the user can cancel until then.",
+            "description": "Deletion runs at 00:00 IST on day 30 after the request (retention.md §7.5, PROPOSED); the user can cancel until then.",
             "example": "2026-12-05T18:30:00+05:30"
           }
         },
@@ -3622,6 +3626,38 @@
           "dueDay"
         ]
       },
+      "BillUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 30,
+            "description": "Appears in reminders."
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 100000000,
+            "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
+            "example": 2350000
+          },
+          "dueDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "repeatsMonthly": {
+            "type": "boolean"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "remind": {
+            "type": "boolean"
+          }
+        }
+      },
       "MarkBillPaidRequest": {
         "type": "object",
         "properties": {
@@ -5060,9 +5096,10 @@
               "goal_target_lowered",
               "referral_rejected",
               "support",
+              "no_spend_cleared",
               null
             ],
-            "description": "Why a reversal happened, in words on screen."
+            "description": "Why a reversal happened, in words on screen. `no_spend_cleared`: a spend was logged on a \"No spend today\" day (conflict-log 70)."
           }
         },
         "required": [
@@ -5555,6 +5592,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "423": {
             "description": "Locked for now. Try again later.",
             "content": {
@@ -5857,6 +5904,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5906,6 +5963,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5990,6 +6057,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -6040,6 +6117,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -6080,6 +6167,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6156,8 +6253,28 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6205,6 +6322,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6261,6 +6388,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -6290,6 +6427,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6351,6 +6498,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -6400,6 +6557,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6496,6 +6663,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -6563,8 +6740,8 @@
               }
             }
           },
-          "409": {
-            "description": "Conflicts with the current state.",
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6863,6 +7040,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -6992,6 +7179,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -7069,6 +7266,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Conflicts with the current state.",
             "content": {
@@ -7126,6 +7333,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -7165,6 +7382,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7274,6 +7501,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -7304,6 +7541,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7377,6 +7624,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Understood, but it cannot be processed.",
             "content": {
@@ -7415,6 +7672,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7490,6 +7757,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -7547,6 +7824,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -7585,6 +7872,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7639,6 +7936,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7826,13 +8133,23 @@
                     "syncEpoch": {
                       "type": "integer",
                       "exclusiveMinimum": 0
+                    },
+                    "windowStart": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "description": "A first sync (no cursor) and its later pages send only entries dated on or after this day: the start of the previous cycle, or today before tracker setup (offline-sync.md §7, Proposed). Older entries stay on the server (GET /cycles/{start}/entries); after a resync the phone re-pushes a lost entry only if it is dated on or after this day (§13). Null once the first sync is done: later pulls send every change, whatever its date.",
+                      "example": "2026-12-05"
                     }
                   },
                   "required": [
                     "changes",
                     "nextCursor",
                     "hasMore",
-                    "syncEpoch"
+                    "syncEpoch",
+                    "windowStart"
                   ]
                 }
               }
@@ -7850,6 +8167,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7965,6 +8292,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8102,6 +8439,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -8150,6 +8497,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8246,6 +8603,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -8298,6 +8665,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8367,6 +8744,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8534,6 +8921,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -8610,6 +9007,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -8664,6 +9071,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -8697,38 +9114,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 30,
-                    "description": "Appears in reminders."
-                  },
-                  "amountPaise": {
-                    "type": "integer",
-                    "minimum": 100,
-                    "maximum": 100000000,
-                    "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
-                    "example": 2350000
-                  },
-                  "dueDay": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 31
-                  },
-                  "repeatsMonthly": {
-                    "type": "boolean",
-                    "default": true
-                  },
-                  "category": {
-                    "$ref": "#/components/schemas/Category"
-                  },
-                  "remind": {
-                    "type": "boolean",
-                    "default": true
-                  }
-                }
+                "$ref": "#/components/schemas/BillUpdate"
               }
             }
           }
@@ -8756,6 +9142,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8805,6 +9201,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8926,6 +9332,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -8994,6 +9410,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -9024,7 +9450,7 @@
           "statements"
         ],
         "summary": "Upload a bank statement PDF and see the pattern",
-        "description": "At most 5 uploads a day. Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick.",
+        "description": "At most 5 parse attempts an IST day, wrong-password and failed ones included; uploads refused before parsing (no tick, over 10 MB, not a PDF) do not count (owner, 2026-12-12). Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick; 503 statement_parser_unavailable when the parser is down or answers outside its contract.",
         "security": [
           {
             "bearerAuth": []
@@ -9063,6 +9489,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9148,6 +9584,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9247,6 +9693,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found.",
             "content": {
@@ -9301,6 +9757,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9371,6 +9837,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9450,6 +9926,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -9503,6 +9989,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9587,6 +10083,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -9640,6 +10146,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9710,6 +10226,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9789,6 +10315,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -9818,6 +10354,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9899,6 +10445,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Conflicts with the current state.",
             "content": {
@@ -9947,6 +10503,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10046,6 +10612,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -10111,6 +10687,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -10151,6 +10737,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10236,6 +10832,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10339,6 +10945,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Conflicts with the current state.",
             "content": {
@@ -10384,6 +11000,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -10421,6 +11047,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10485,6 +11121,16 @@
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
             "content": {
               "application/json": {
                 "schema": {

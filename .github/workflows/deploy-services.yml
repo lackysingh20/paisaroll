@@ -1,0 +1,248 @@
+# Deploys the Cloud Run services and jobs (docs/infra/cicd.md §5, runbook deploy-and-rollback).
+#   Push to main:   build the three images once (tag = full git SHA), push, then deploy to staging:
+#                   migrate → no-traffic revisions → in-VPC smoke test → 100% → job images.
+#   Manual run on main (workflow_dispatch), with a git SHA that has images (default: this commit):
+#     staging  deploy    the same as a push; builds the images if that SHA has none yet.
+#     prod     deploy    the SHA's images, never rebuilt: migrate → no-traffic revisions → smoke
+#                        → 10% of api traffic (the other services 100%). Then watch for 15 min.
+#     prod     promote   api to 100% of the SHA, and every job to its image.
+#     any env  rollback  every service's traffic and every job's image back to an earlier SHA
+#                        that was deployed there. Migrations are never undone (expand/contract).
+# Prod runs in the protected `production` environment: the owner approves each run. Federation
+# enforces the same rules on GCP's side (docs/infra/terraform.md §4). Skipped until bootstrap
+# has run and GCP_WIF_PROVIDER is set.
+name: deploy-services
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'apps/admin/**'
+      - 'apps/statement-parser/**'
+      - 'packages/**'
+      - 'data/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'tsconfig.base.json'
+      - '.github/workflows/deploy-services.yml'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        type: choice
+        options: [staging, prod]
+        default: staging
+      action:
+        description: 'deploy (prod: ends at 10% canary), promote (prod: canary to 100%), rollback (to the SHA below)'
+        type: choice
+        options: [deploy, promote, rollback]
+        default: deploy
+      sha:
+        description: 'Full git SHA whose images to use. Empty = this commit. For prod, the SHA staging runs; for rollback, the earlier SHA'
+        type: string
+        default: ''
+
+permissions: {}
+
+concurrency:
+  # One deploy per environment at a time, never cancelled half-way.
+  group: deploy-${{ github.event_name == 'push' && 'staging' || inputs.environment }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REGION: asia-south1
+  GCLOUD_VERSION: '595.0.0'
+  SERVICES: api admin-api worker admin-web statement-parser
+
+jobs:
+  build:
+    name: build ${{ matrix.image.name }}
+    # Images are built only for staging, from main; prod always reuses them.
+    if: >-
+      vars.GCP_WIF_PROVIDER != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (inputs.environment == 'staging' && inputs.action == 'deploy'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image:
+          - { name: api, file: apps/api/Dockerfile }
+          - { name: admin-web, file: apps/admin/Dockerfile }
+          - { name: statement-parser, file: apps/statement-parser/Dockerfile }
+    env:
+      SHA: ${{ inputs.sha || github.sha }}
+      IMAGE: ${{ vars.GCP_REGISTRY }}/${{ matrix.image.name }}
+    steps:
+      - name: Check the SHA
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-character git SHA"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.SHA }}
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_DEPLOY_STAGING }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          version: ${{ env.GCLOUD_VERSION }}
+      - name: Log in to Artifact Registry
+        run: gcloud auth configure-docker "${IMAGE%%/*}" --quiet
+      - name: Already built? (tags are immutable, so a SHA is built once)
+        id: exists
+        run: |
+          if gcloud artifacts docker images describe "$IMAGE:$SHA" --format='value(image_summary.digest)' > /dev/null 2>&1; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE:$SHA exists; not rebuilding."
+          else
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.exists.outputs.built == 'false'
+      - name: Build and push
+        if: steps.exists.outputs.built == 'false'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.image.file }}
+          platforms: linux/amd64
+          tags: ${{ env.IMAGE }}:${{ env.SHA }}
+          push: true
+          # The same layer cache as ci.yml's image jobs.
+          cache-from: type=gha,scope=${{ matrix.image.name }}
+          cache-to: type=gha,scope=${{ matrix.image.name }},mode=max
+          provenance: false
+
+  deploy:
+    name: ${{ github.event_name == 'push' && 'deploy' || inputs.action }} (${{ github.event_name == 'push' && 'staging' || inputs.environment }})
+    needs: build
+    # Runs after a successful build, or with no build at all (prod, promote, rollback).
+    if: >-
+      always() && !cancelled() && needs.build.result != 'failure' &&
+      vars.GCP_WIF_PROVIDER != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      !(inputs.environment == 'staging' && inputs.action == 'promote')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ${{ (github.event_name == 'push' || inputs.environment == 'staging') && 'staging' || 'production' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ENV_NAME: ${{ github.event_name == 'push' && 'staging' || inputs.environment }}
+      ACTION: ${{ github.event_name == 'push' && 'deploy' || inputs.action }}
+      SHA: ${{ inputs.sha || github.sha }}
+      PROJECT: ${{ (github.event_name == 'push' || inputs.environment == 'staging') && vars.GCP_PROJECT_STAGING || vars.GCP_PROJECT_PROD }}
+      REGISTRY: ${{ vars.GCP_REGISTRY }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-character git SHA"; exit 1; }
+          echo "TAG=sha-${SHA:0:12}" >> "$GITHUB_ENV"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.ENV_NAME == 'prod' && vars.GCP_SA_DEPLOY_PROD || vars.GCP_SA_DEPLOY_STAGING }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          version: ${{ env.GCLOUD_VERSION }}
+
+      - name: Resolve image digests (deploy by digest, never by tag)
+        run: |
+          for img in api admin-web statement-parser; do
+            digest="$(gcloud artifacts docker images describe "$REGISTRY/$img:$SHA" --format='value(image_summary.digest)')"
+            [[ "$digest" == sha256:* ]] || { echo "::error::no $img image for $SHA; deploy it to staging first"; exit 1; }
+            var="DIGEST_${img//-/_}"
+            echo "${var^^}=$REGISTRY/$img@$digest" >> "$GITHUB_ENV"
+            echo "$img: $digest"
+          done
+
+      - name: Migrate (stops the deploy if it fails; nothing has moved yet)
+        if: env.ACTION == 'deploy'
+        run: |
+          gcloud run jobs update migrate --image="$DIGEST_API" --region="$REGION" --project="$PROJECT" --quiet
+          gcloud run jobs execute migrate --wait --region="$REGION" --project="$PROJECT"
+
+      - name: No-traffic revisions, tagged ${{ env.TAG }}
+        if: env.ACTION == 'deploy'
+        run: |
+          for svc in $SERVICES; do
+            case "$svc" in
+              admin-web) image="$DIGEST_ADMIN_WEB" ;;
+              statement-parser) image="$DIGEST_STATEMENT_PARSER" ;;
+              *) image="$DIGEST_API" ;;
+            esac
+            gcloud run services update "$svc" --image="$image" --no-traffic --tag="$TAG" \
+              --region="$REGION" --project="$PROJECT" --quiet
+          done
+
+      - name: Smoke test inside the VPC (/health on every new revision)
+        if: env.ACTION == 'deploy'
+        run: |
+          targets="$(for svc in $SERVICES; do
+            gcloud run services describe "$svc" --region="$REGION" --project="$PROJECT" --format=json |
+              jq -c --arg svc "$svc" --arg tag "$TAG" \
+                '{service: $svc, audience: .status.url, url: (.status.traffic[] | select(.tag == $tag) | .url)}'
+          done | jq -cs .)"
+          echo "$targets" | jq -r '.[] | "\(.service): \(.url)"'
+          [[ "$(echo "$targets" | jq length)" == "$(wc -w <<< "$SERVICES")" ]] || { echo "::error::a tagged URL is missing"; exit 1; }
+          gcloud run jobs update smoke --image="$DIGEST_API" --region="$REGION" --project="$PROJECT" --quiet
+          # ^@^ makes @ the separator, because the JSON value contains commas.
+          gcloud run jobs execute smoke --wait --region="$REGION" --project="$PROJECT" \
+            --update-env-vars="^@^SMOKE_TARGETS=$targets"
+
+      - name: Move traffic
+        run: |
+          shift_to() { # service, percent, tag
+            gcloud run services update-traffic "$1" --to-tags="$3=$2" --region="$REGION" --project="$PROJECT" --quiet
+          }
+          case "$ENV_NAME/$ACTION" in
+            staging/deploy | */rollback)
+              for svc in $SERVICES; do
+                if [[ "$ACTION" == rollback ]] && ! gcloud run services describe "$svc" --region="$REGION" --project="$PROJECT" \
+                     --format=json | jq -e --arg tag "$TAG" 'any(.status.traffic[]; .tag == $tag)' > /dev/null; then
+                  echo "::error::$svc has no revision tagged $TAG to roll back to"; exit 1
+                fi
+                shift_to "$svc" 100 "$TAG"
+              done ;;
+            prod/deploy)
+              for svc in $SERVICES; do
+                if [[ "$svc" == api ]]; then shift_to api 10 "$TAG"; else shift_to "$svc" 100 "$TAG"; fi
+              done
+              { echo "### Canary: 10% of api traffic on \`$TAG\`"
+                echo "Watch 5xx, p95 latency, SLO burn and Sentry for 15 minutes, then run this workflow"
+                echo "again with action \`promote\` and the same SHA, or \`rollback\` with the previous one."
+              } >> "$GITHUB_STEP_SUMMARY" ;;
+            prod/promote)
+              shift_to api 100 "$TAG" ;;
+          esac
+
+      - name: Point every job at the new api image
+        # Staging: after the deploy. Prod: at promote, so jobs run new code only once api does.
+        if: env.ENV_NAME == 'staging' && env.ACTION == 'deploy' || env.ACTION == 'promote' || env.ACTION == 'rollback'
+        run: |
+          for job in $(gcloud run jobs list --region="$REGION" --project="$PROJECT" --format='value(metadata.name)'); do
+            gcloud run jobs update "$job" --image="$DIGEST_API" --region="$REGION" --project="$PROJECT" --quiet
+          done
+
+      - name: Summary
+        run: |
+          {
+            echo "### $ENV_NAME: $ACTION \`$TAG\`"
+            for svc in $SERVICES; do
+              echo "- $svc: $(gcloud run services describe "$svc" --region="$REGION" --project="$PROJECT" --format=json |
+                jq -r '[.status.traffic[] | select(.percent > 0) | "\(.percent)% \(.tag // .revisionName)"] | join(", ")')"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,8 @@
 import type { CoinBalance as CoinBalanceSchema } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import {
+  addMonths,
+  COIN_EXPIRY_MONTHS,
   COIN_RULES,
   coinLots,
   earn,
@@ -80,7 +82,12 @@ export interface AwardInput {
  * Grants an earn rule through the engine (limits, the 200-a-day habit cap) and records it once.
  * Takes the user lock, so concurrent awards see each other. Returns the coins granted (0 if none).
  */
-export async function award(tx: Tx, deps: AppDeps, userId: string, input: AwardInput) {
+export async function award(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+  input: AwardInput,
+) {
   await lockUser(tx, userId);
   const rows = await ledgerRows(tx, userId);
   const ledger = toEngineLedger(rows).filter((e) => e.type !== 'earn' || e.reason in COIN_RULES);
@@ -188,6 +195,59 @@ export async function spendCoins(
     coins: res.entry.amount,
     on: input.on,
     actor: 'user',
+    idempotencyKey: input.idempotencyKey,
+    createdAt: nextStamp(rows, deps.clock.now()),
+  });
+  return id;
+}
+
+/** The staff adjustment made with this Idempotency-Key, for any member (security §8). */
+export async function adjustmentByKey(
+  db: DbOrTx,
+  idempotencyKey: string,
+): Promise<LedgerRow | null> {
+  const [row] = await db
+    .select()
+    .from(coinLedger)
+    .where(
+      and(
+        eq(coinLedger.idempotencyKey, idempotencyKey),
+        eq(coinLedger.reason, 'support_adjustment'),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * A staff coin adjustment (PRD §13.6; WS-10 request R-5, owner 2026-12-15). A grant is an earn
+ * that expires 12 months later like every earn, outside the 200-a-day habit cap. A removal takes
+ * from the oldest unexpired coins first, as a spend does, and is refused (null) when it is more
+ * than the member can spend, so the balance never goes below zero. Coins have no cash value
+ * (product rule 7). Takes the user lock. Returns the ledger row id.
+ */
+export async function adjustCoins(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+  input: { coins: number; on: LocalDate; actor: `staff:${string}`; idempotencyKey: string },
+): Promise<string | null> {
+  if (!Number.isSafeInteger(input.coins) || input.coins === 0)
+    throw new RangeError(`coin adjustment must be a non-zero integer, got ${input.coins}`);
+  await lockUser(tx, userId);
+  const rows = await ledgerRows(tx, userId);
+  if (input.coins < 0 && -input.coins > availableCoins(toEngineLedger(rows), input.on)) return null;
+  const id = randomUUID();
+  await tx.insert(coinLedger).values({
+    id,
+    userId,
+    type: input.coins > 0 ? 'earn' : 'spend',
+    reason: 'support_adjustment',
+    coins: input.coins,
+    on: input.on,
+    expiresOn: input.coins > 0 ? addMonths(input.on, COIN_EXPIRY_MONTHS) : null,
+    detail: 'support',
+    actor: input.actor,
     idempotencyKey: input.idempotencyKey,
     createdAt: nextStamp(rows, deps.clock.now()),
   });

@@ -41,7 +41,7 @@ export const getNotificationPrefs = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Preferences.', content: json(NotificationPrefs) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -55,7 +55,7 @@ export const setNotificationPrefs = createRoute({
   request: { body: { content: json(NotificationPrefs), required: true } },
   responses: {
     200: { description: 'Preferences.', content: json(NotificationPrefs) },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });
 
@@ -85,7 +85,7 @@ export const listMoments = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Seen moments.', content: json(z.object({ seen: z.array(Moment) })) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -99,7 +99,7 @@ export const markMomentSeen = createRoute({
   request: { params: z.object({ moment: Moment }) },
   responses: {
     204: { description: 'Recorded. Idempotent.' },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });
 

@@ -2,9 +2,9 @@ import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { buildJobDeps } from '../../src/core/deps';
-import type { JobsConfig } from '../../src/core/env';
 import { eraseDueAccounts, hasFraudMarker, requestDeletion } from '../../src/modules/privacy';
 import { ERASED_TABLES, KEPT, KEPT_UNLINKED } from '../../src/modules/privacy/erasure';
+import { testJobsConfig } from '../support/config';
 import { useHarness } from '../support/harness';
 
 const h = useHarness();
@@ -14,15 +14,12 @@ const FRIEND = '+919811111111';
 const DUE = new Date('2027-01-04T18:30:00.000Z');
 
 function jobDeps() {
-  const { config } = h.deps;
-  const jobs: JobsConfig = {
-    appEnv: config.appEnv,
-    logLevel: config.logLevel,
-    gcpProjectId: config.gcpProjectId,
-    version: config.version,
-    keys: { phoneHmac: config.keys.phoneHmac, phoneEncryption: config.keys.phoneEncryption },
-  };
-  return buildJobDeps({ config: jobs, db: h.db, logger: h.deps.logger, clock: h.clock });
+  return buildJobDeps({
+    config: testJobsConfig(),
+    db: h.db,
+    logger: h.deps.logger,
+    clock: h.clock,
+  });
 }
 
 async function userRow(id: string) {

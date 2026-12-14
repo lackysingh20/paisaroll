@@ -164,7 +164,14 @@ const configRoute = createRoute({
   component: ConfigScreen,
 });
 
-const CONTENT_KINDS = ['faq', 'insight', 'notification', 'legal'] as const;
+const CONTENT_KINDS = [
+  'faq',
+  'insight',
+  'notification',
+  'legal',
+  'template',
+  'system_gate',
+] as const;
 const contentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/content',

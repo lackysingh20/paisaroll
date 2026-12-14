@@ -69,6 +69,14 @@ export const PRIVACY_POLICY = {
   deletionWaitDays: 30,
   /** PROPOSED (retention.md §7.3; dpdp.md L8): erased numbers and installs earn no referral reward. */
   fraudMarkerDays: 365,
+  /**
+   * Data export (retention.md §8): ready within 72 hours, downloadable for 7 days (PROPOSED). The
+   * live config's `export.ready_hours` and `export.download_days` override these (prd-v1.md).
+   */
+  exportReadyHours: 72,
+  exportDownloadDays: 7,
+  /** PROPOSED: how long one download link works. A new link is made on every status read. */
+  exportLinkSeconds: 15 * 60,
 } as const;
 
 /** PROPOSED: GET /config is public; phones and the CDN may reuse it for 5 minutes. */

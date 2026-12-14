@@ -176,7 +176,7 @@ export const getInsightsSummary = createRoute({
   request: { query: CycleQuery },
   responses: {
     200: { description: 'The summary.', content: json(InsightsSummary) },
-    ...errors(400, 401, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -194,7 +194,7 @@ export const getTodayInsight = createRoute({
       description: 'The insight, or null.',
       content: json(z.object({ day: IsoDate, insight: Insight.nullable() })),
     },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -233,7 +233,7 @@ export const getDayMap = createRoute({
   request: { query: CycleQuery },
   responses: {
     200: { description: 'The day map.', content: json(DayMap) },
-    ...errors(400, 401, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -254,7 +254,7 @@ export const getMoneyType = createRoute({
         }),
       ),
     },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -268,7 +268,7 @@ export const getReportCard = createRoute({
   request: { query: CycleQuery },
   responses: {
     200: { description: 'The report card.', content: json(ReportCard) },
-    ...errors(400, 401, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -330,7 +330,7 @@ export const getMonthlyRead = createRoute({
   request: { query: CycleQuery },
   responses: {
     200: { description: 'The monthly read.', content: json(MonthlyRead) },
-    ...errors(400, 401, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -348,6 +348,6 @@ export const listMonthlyReads = createRoute({
         z.object({ reads: z.array(z.object({ cycle: CycleSpan, createdAt: Timestamp })) }),
       ),
     },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });

@@ -210,8 +210,12 @@ describe('A-09 PUT /admin/content/{key}', () => {
       kind: 'faq',
       body: 'Coins have no cash value.',
       version: 3,
+      status: 'draft',
       updatedAt: '2026-12-06T04:30:00.000Z',
       updatedBy: admin.email,
+      publishedAt: null,
+      publishedBy: null,
+      legalSignoffOn: null,
     });
     expect(await versions('faq.coins.cash', 'en')).toEqual([1, 2, 3]);
     expect(await versions('faq.coins.cash', 'hi')).toEqual([1]);

@@ -48,10 +48,17 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Find a user by full phone number (results masked) */
+    /**
+     * Find a user by full phone number (deprecated: use POST)
+     * @deprecated
+     */
     get: operations['adminSearchUsers'];
     put?: never;
-    post?: never;
+    /**
+     * Find a user by full phone number (results masked)
+     * @description The number travels in the body, so it never reaches request logs (WS-10 CC-1 F). Exact match only (PRD §13.2).
+     */
+    post: operations['adminFindUser'];
     delete?: never;
     options?: never;
     head?: never;
@@ -67,6 +74,74 @@ export interface paths {
     };
     /** Support view of one user (masked) */
     get: operations['adminGetUser'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/tracker': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The user's tracker state, without amounts */
+    get: operations['adminGetUserTracker'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/coins': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The user's coin ledger, newest first */
+    get: operations['adminListUserCoins'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/referrals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The user's referrals, as referrer and as friend */
+    get: operations['adminListUserReferrals'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/users/{id}/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notifications planned or sent to the user, newest first (no message text) */
+    get: operations['adminListUserNotifications'];
     put?: never;
     post?: never;
     delete?: never;
@@ -126,6 +201,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/users/{id}/consents/{type}/withdraw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record a user's withdrawal made through support (support or admin)
+     * @description Writes a `withdrawn` consent row with surface `admin` and actor `staff:<id>`, plus one audit row. Staff never grant consent, so there is no grant route (consents §8). `terms_privacy` and `account_updates` get 409 consent_not_changeable: those end only with account deletion.
+     */
+    post: operations['adminWithdrawConsent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/privacy/requests': {
     parameters: {
       query?: never;
@@ -143,6 +238,44 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/privacy/requests/{id}/retry': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Re-queue an overdue export (support or admin)
+     * @description PROPOSED (WS-10 open question 6): an export past `dueBy` while still queued or processing is queued again. Anything else gets 409.
+     */
+    post: operations['adminRetryPrivacyRequest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/privacy/requests/{id}/notes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notes on a privacy request, oldest first (support or admin) */
+    get: operations['adminListPrivacyNotes'];
+    put?: never;
+    /** Add a note to a privacy request (support or admin) */
+    post: operations['adminAddPrivacyNote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/coins/adjust': {
     parameters: {
       query?: never;
@@ -152,7 +285,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Add or remove coins with a reason (admin only) */
+    /**
+     * Add or remove coins with a reason (admin only)
+     * @description Moves coins, so it is idempotent (security §8): a retry with the same key returns the first result; the key on another body gets 409 idempotency_key_reused.
+     */
     post: operations['adminAdjustCoins'];
     delete?: never;
     options?: never;
@@ -186,7 +322,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Approve or reject a held referral (support or admin) */
+    /**
+     * Approve or reject a held referral (support or admin)
+     * @description 409 referral_not_pending when the referral is no longer held for review.
+     */
     post: operations['adminDecideReferral'];
     delete?: never;
     options?: never;
@@ -212,6 +351,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/config/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Config change history, newest first */
+    get: operations['adminListConfigVersions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/config/schema': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Each config key's type, default, range and lock
+     * @description Serves `CONFIG_KEY_SPECS` from the contracts package.
+     */
+    get: operations['adminGetConfigSchema'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/content': {
     parameters: {
       query?: never;
@@ -219,7 +395,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** FAQ, insight, notification and legal copy */
+    /** FAQ, insight, notification, legal, template and system-gate copy */
     get: operations['adminListContent'];
     put?: never;
     post?: never;
@@ -237,8 +413,65 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Save a new version of a content item (admin only) */
+    /**
+     * Save a draft version of a content item (support or admin)
+     * @description Saves the next version as a draft against the version opened (`null` for a new item); 409 version_conflict if another save came first. Nothing goes live until it is published.
+     */
     put: operations['adminPutContent'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/content/{key}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish a draft version (admin only)
+     * @description Makes the version live and retires the one it replaces. 409 version_conflict if it is not the latest draft. `legal` items need `legalSignoffOn` (400 without it). Consent notices are never published here (consents §5).
+     */
+    post: operations['adminPublishContent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/content/{key}/rollback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Republish an older version as a new version (admin only) */
+    post: operations['adminRollbackContent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/content/{key}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every version of one content item in one language, newest first */
+    get: operations['adminListContentVersions'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -263,6 +496,67 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/audit/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The filtered audit log as CSV (admin only; PROPOSED)
+     * @description Same filters as the list, newest first, at most 10,000 rows. The export writes its own audit row (`audit.export`).
+     */
+    get: operations['adminExportAudit'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/staff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Staff members and their roles (admin only) */
+    get: operations['adminListStaff'];
+    put?: never;
+    /**
+     * Add a staff member (admin only)
+     * @description 409 staff_exists when the email is already listed, ignoring case.
+     */
+    post: operations['adminCreateStaff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/staff/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a staff member's role or switch them off (admin only)
+     * @description 409 last_admin when it would leave no active admin. Staff cannot change their own row (403 forbidden).
+     */
+    patch: operations['adminUpdateStaff'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -272,6 +566,12 @@ export interface components {
       status: 'ok';
     };
     StaffMe: {
+      /**
+       * Format: uuid
+       * @description `staff_users.id`: marks "you" and matches audit actors.
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
       /** Format: email */
       email: string;
       role: components['schemas']['StaffRole'];
@@ -344,13 +644,17 @@ export interface components {
       | 'statement_no_transactions'
       | 'statement_unsupported_layout'
       | 'statement_already_applied'
+      | 'statement_parser_unavailable'
       | 'insufficient_coins'
       | 'max_freezes_held'
       | 'theme_owned'
       | 'theme_not_owned'
       | 'checkin_already_completed'
       | 'forbidden'
-      | 'version_conflict';
+      | 'version_conflict'
+      | 'referral_not_pending'
+      | 'staff_exists'
+      | 'last_admin';
     AdminUserSummary: {
       /**
        * Format: uuid
@@ -393,6 +697,8 @@ export interface components {
          */
         lastSeenAt: string;
         active: boolean;
+        /** @description Sessions on this device that a revoke would end: not revoked, not rotated, not expired. */
+        liveSessions: number;
       }[];
       /**
        * Format: date-time
@@ -410,7 +716,7 @@ export interface components {
         id: string;
         /** @enum {string} */
         kind: 'export' | 'delete';
-        status: string;
+        status: components['schemas']['AdminPrivacyRequestStatus'];
         /**
          * Format: date-time
          * @description ISO 8601 timestamp.
@@ -433,12 +739,170 @@ export interface components {
       | 'statement_processing'
       | 'credit_bureau'
       | 'lender_sharing';
-    AdminRevealedContact: {
-      phone: string;
-      /** Format: email */
-      email: string | null;
-      name: string | null;
+    /**
+     * @description Export: queued → processing → ready → expired. Deletion: scheduled → completed, or cancelled.
+     * @enum {string}
+     */
+    AdminPrivacyRequestStatus:
+      'queued' | 'processing' | 'ready' | 'expired' | 'scheduled' | 'cancelled' | 'completed';
+    AdminUserTracker: {
+      /**
+       * @description Null before tracker setup.
+       * @example 2026-12-05
+       */
+      cycleStart: string | null;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      cycleEnd: string | null;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      lastSyncAt: string | null;
+      entryCounts: {
+        total: number;
+        last30Days: number;
+      };
     };
+    AdminUserCoinEntry: components['schemas']['CoinEntry'] & {
+      /** @description `system` or `staff:<id>`. */
+      actor: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      createdAt: string;
+    };
+    /**
+     * @description Earn rules: prd-v1.md §9.9.
+     * @enum {string}
+     */
+    CoinEarnReason:
+      | 'tracker_setup'
+      | 'first_goal'
+      | 'goal_milestone'
+      | 'goal_achieved'
+      | 'streak_week'
+      | 'no_spend_day'
+      | 'lifestyle_within_plan'
+      | 'balance_fresh'
+      | 'weekly_checkin'
+      | 'referral'
+      | 'support_adjustment';
+    CoinEntry: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /** @enum {string} */
+      type: 'earn' | 'spend' | 'expire' | 'reverse';
+      reason:
+        | components['schemas']['CoinEarnReason']
+        | ('streak_freeze' | 'wrap_theme' | 'expiry' | 'reversal');
+      /**
+       * @description Positive for earn, negative otherwise.
+       * @example 50
+       */
+      coins: number;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      on: string;
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      expiresOn: string | null;
+      /**
+       * @description Why a reversal happened, in words on screen. `no_spend_cleared`: a spend was logged on a "No spend today" day (conflict-log 70).
+       * @enum {string|null}
+       */
+      detail:
+        | 'goal_deleted'
+        | 'goal_target_lowered'
+        | 'referral_rejected'
+        | 'support'
+        | 'no_spend_cleared'
+        | null;
+    };
+    AdminUserReferral: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /** @enum {string} */
+      side: 'referrer' | 'friend';
+      /** @enum {string} */
+      status:
+        | 'joined'
+        | 'finishing_setup'
+        | 'pending_review'
+        | 'approved'
+        | 'rewarded'
+        | 'not_eligible'
+        | 'rejected';
+      flags: (
+        'repeat_device' | 'repeat_phone' | 'attestation_failed' | 'monthly_cap' | 'setup_incomplete'
+      )[];
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      createdAt: string;
+    };
+    AdminUserNotification: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /** @description Catalogue id, N01–N20 (notifications.md). */
+      kind: string;
+      /** @enum {string} */
+      channel: 'push' | 'sms' | 'whatsapp';
+      /** @enum {string} */
+      status: 'scheduled' | 'sent' | 'skipped' | 'failed';
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      sentAt: string | null;
+    };
+    /** @description Only the field asked for, or all three when no field was named. */
+    AdminRevealedContact: {
+      phone?: string;
+      /** Format: email */
+      email?: string | null;
+      name?: string | null;
+    };
+    AdminRevealRequest: {
+      /** @description Why the action is needed. Stored in the audit log. */
+      reason: string;
+      field?: components['schemas']['AdminRevealField'];
+      reasonCode?: components['schemas']['AdminRevealReasonCode'];
+    };
+    /**
+     * @description Reveal only this field (data minimisation). Omitted: all three, for the SPA until it sends a field.
+     * @enum {string}
+     */
+    AdminRevealField: 'phone' | 'email' | 'name';
+    /** @enum {string} */
+    AdminRevealReasonCode: 'support_request' | 'privacy_request' | 'fraud_review' | 'other';
     AdminReasonRequest: {
       /** @description Why the action is needed. Stored in the audit log. */
       reason: string;
@@ -456,7 +920,7 @@ export interface components {
       userId: string;
       /** @enum {string} */
       kind: 'export' | 'delete';
-      status: string;
+      status: components['schemas']['AdminPrivacyRequestStatus'];
       /**
        * Format: date-time
        * @description ISO 8601 timestamp.
@@ -469,6 +933,35 @@ export interface components {
        * @example 2026-12-05T18:30:00+05:30
        */
       dueBy: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      completedAt: string | null;
+      /**
+       * Format: date-time
+       * @description Exports only.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      downloadExpiresAt: string | null;
+    };
+    /** @description PROPOSED (WS-10 open question 7): stored as `privacy_request.note` audit rows. Staff must not type personal data. */
+    AdminPrivacyNote: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      at: string;
+      /** @description `staff:<id>`. */
+      actor: string;
+      note: string;
     };
     AdminCoinAdjustRequest: {
       /**
@@ -478,6 +971,11 @@ export interface components {
       userId: string;
       /** @description Positive grants, negative removes. Coins have no cash value. */
       coins: number;
+      /**
+       * @description PRD §13.6. Stored in the audit row with the reason.
+       * @enum {string}
+       */
+      reasonCode: 'goodwill' | 'bug_fix' | 'fraud_reversal' | 'other';
       /** @description Why the action is needed. Stored in the audit log. */
       reason: string;
     };
@@ -502,6 +1000,8 @@ export interface components {
       flags: (
         'repeat_device' | 'repeat_phone' | 'attestation_failed' | 'monthly_cap' | 'setup_incomplete'
       )[];
+      /** @description Referrals the referrer has had rewarded this month (the monthly cap's signal). */
+      referrerMonthCount: number;
       /**
        * Format: date-time
        * @description ISO 8601 timestamp.
@@ -546,14 +1046,49 @@ export interface components {
       /** @description Why the action is needed. Stored in the audit log. */
       reason: string;
     };
+    AdminConfigVersionSummary: {
+      version: number;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      publishedAt: string;
+      /** @description The publishing staff member's email, or `migration` for a version seeded by a migration. */
+      publishedBy: string;
+      reason: string;
+    };
+    AdminConfigKeySpec: {
+      key: string;
+      /** @enum {string} */
+      section: 'flags' | 'values';
+      /** @enum {string} */
+      type: 'boolean' | 'integer' | 'string';
+      default: string | number | boolean;
+      min?: number;
+      max?: number;
+      /** @description Regular expression a string must match. */
+      pattern?: string;
+      /** @description Shown but not editable in A-08: it follows legal approval or forces every phone to resync. */
+      locked: boolean;
+      description: string;
+    };
     AdminContentItem: {
       key: string;
       /** @enum {string} */
       locale: 'en' | 'hi';
-      /** @enum {string} */
-      kind: 'faq' | 'insight' | 'notification' | 'legal';
+      /**
+       * @description `template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9).
+       * @enum {string}
+       */
+      kind: 'faq' | 'insight' | 'notification' | 'legal' | 'template' | 'system_gate';
       body: string;
       version: number;
+      /**
+       * @description A save is a draft; publishing makes it live and retires the version it replaces.
+       * @enum {string}
+       */
+      status: 'draft' | 'published' | 'retired';
       /**
        * Format: date-time
        * @description ISO 8601 timestamp.
@@ -562,6 +1097,18 @@ export interface components {
       updatedAt: string;
       /** Format: email */
       updatedBy: string;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      publishedAt: string | null;
+      publishedBy: string | null;
+      /**
+       * @description Legal only: the day counsel signed this text off.
+       * @example 2026-12-05
+       */
+      legalSignoffOn: string | null;
     };
     AdminAuditEntry: {
       /**
@@ -585,6 +1132,26 @@ export interface components {
        */
       targetUserId: string | null;
       reason: string | null;
+    };
+    AdminStaffUser: {
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /** Format: email */
+      email: string;
+      role: components['schemas']['StaffRole'];
+      active: boolean;
+      /** @description Has signed in at least once (their Google account is bound). */
+      signedIn: boolean;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      createdAt: string;
+      createdBy: string;
     };
   };
   responses: never;
@@ -704,6 +1271,61 @@ export interface operations {
       };
     };
   };
+  adminFindUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          phone: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Matches (0 or 1). */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            users: components['schemas']['AdminUserSummary'][];
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   adminGetUser: {
     parameters: {
       query?: never;
@@ -753,6 +1375,234 @@ export interface operations {
       };
     };
   };
+  adminGetUserTracker: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Tracker. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserTracker'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminListUserCoins: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ledger entries. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminUserCoinEntry'][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminListUserReferrals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Referrals. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminUserReferral'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminListUserNotifications: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Notifications. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminUserNotification'][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   adminRevealUser: {
     parameters: {
       query?: never;
@@ -764,7 +1614,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['AdminReasonRequest'];
+        'application/json': components['schemas']['AdminRevealRequest'];
       };
     };
     responses: {
@@ -935,13 +1785,90 @@ export interface operations {
       };
     };
   };
+  adminWithdrawConsent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        /** @description terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing, reminders, analytics and parser_improvement are optional and asked in context (consents.md §2). statement_processing is given per upload (SH-BRD §11.5) through POST /statements. credit_bureau and lender_sharing are Phase 2 hooks (C6). */
+        type: components['schemas']['ConsentType'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @description Why the action is needed. Stored in the audit log. */
+          reason: string;
+          /** @description The support ticket or chat the request came from. */
+          ticketRef: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Withdrawn. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   adminListPrivacyRequests: {
     parameters: {
       query?: {
         cursor?: string;
         limit?: number;
         kind?: 'export' | 'delete';
-        status?: string;
+        /** @description Omit for open requests: queued, processing and scheduled (PROPOSED). */
+        status?: components['schemas']['AdminPrivacyRequestStatus'] & unknown;
       };
       header?: never;
       path?: never;
@@ -990,10 +1917,199 @@ export interface operations {
       };
     };
   };
-  adminAdjustCoins: {
+  adminRetryPrivacyRequest: {
     parameters: {
       query?: never;
       header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonRequest'];
+      };
+    };
+    responses: {
+      /** @description The request. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPrivacyRequest'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminListPrivacyNotes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Notes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminPrivacyNote'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminAddPrivacyNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          note: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Added. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPrivacyNote'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminAdjustCoins: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One UUID per user action, reused on retries. */
+        'idempotency-key': string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -1048,6 +2164,15 @@ export interface operations {
       };
       /** @description Not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -1284,12 +2409,106 @@ export interface operations {
       };
     };
   };
+  adminListConfigVersions: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Versions. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminConfigVersionSummary'][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminGetConfigSchema: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Key specs. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            keys: components['schemas']['AdminConfigKeySpec'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   adminListContent: {
     parameters: {
       query?: {
         cursor?: string;
         limit?: number;
-        kind?: 'faq' | 'insight' | 'notification' | 'legal';
+        /** @description `template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9). */
+        kind?: 'faq' | 'insight' | 'notification' | 'legal' | 'template' | 'system_gate';
       };
       header?: never;
       path?: never;
@@ -1352,8 +2571,11 @@ export interface operations {
         'application/json': {
           /** @enum {string} */
           locale: 'en' | 'hi';
-          /** @enum {string} */
-          kind: 'faq' | 'insight' | 'notification' | 'legal';
+          /**
+           * @description `template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9).
+           * @enum {string}
+           */
+          kind: 'faq' | 'insight' | 'notification' | 'legal' | 'template' | 'system_gate';
           body: string;
           baseVersion: number | null;
         };
@@ -1407,6 +2629,230 @@ export interface operations {
       };
     };
   };
+  adminPublishContent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          locale: 'en' | 'hi';
+          version: number;
+          /**
+           * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+           * @example 2026-12-05
+           */
+          legalSignoffOn?: string;
+          /** @description Why the action is needed. Stored in the audit log. */
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The published version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminContentItem'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminRollbackContent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          locale: 'en' | 'hi';
+          toVersion: number;
+          /** @description Why the action is needed. Stored in the audit log. */
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The new live version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminContentItem'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminListContentVersions: {
+    parameters: {
+      query: {
+        cursor?: string;
+        limit?: number;
+        locale: 'en' | 'hi';
+      };
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Versions. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminContentItem'][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   adminListAudit: {
     parameters: {
       query?: {
@@ -1414,6 +2860,12 @@ export interface operations {
         limit?: number;
         targetUserId?: string;
         actor?: string;
+        /** @description Exact action, such as `user.reveal`. */
+        action?: string;
+        /** @description Inclusive. */
+        from?: string;
+        /** @description Exclusive. */
+        to?: string;
       };
       header?: never;
       path?: never;
@@ -1453,6 +2905,244 @@ export interface operations {
       };
       /** @description Signed in, but not allowed to do this. */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminExportAudit: {
+    parameters: {
+      query?: {
+        targetUserId?: string;
+        actor?: string;
+        /** @description Exact action, such as `user.reveal`. */
+        action?: string;
+        /** @description Inclusive. */
+        from?: string;
+        /** @description Exclusive. */
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description CSV, one header row. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/csv': string;
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminListStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Staff. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminStaffUser'][];
+          };
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminCreateStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** Format: email */
+          email: string;
+          role: components['schemas']['StaffRole'];
+          /** @description Why the action is needed. Stored in the audit log. */
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Added. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStaffUser'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminUpdateStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          role?: components['schemas']['StaffRole'];
+          active?: boolean;
+          /** @description Why the action is needed. Stored in the audit log. */
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The staff member. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStaffUser'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
