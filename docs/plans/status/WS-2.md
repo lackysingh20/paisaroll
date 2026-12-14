@@ -12,7 +12,53 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 - Not built: the export (`POST /privacy/export`, `GET /privacy/export/{id}`). It needs the `exports` bucket (request W3) and is next.
 - Concerns: the contract requests C1–C5 below, and N05 not sent yet (it waits on WS6, Q3).
 **Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. Merged into `main` as `1aed21c` (owner's OK).
-**R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below). Merged into `main` as `77ed668` (owner's OK). Paused there, as the owner asked; the next steps are planned elsewhere.
+**R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below). Merged into `main` as `77ed668` (owner's OK).
+**Data export and N05 (2026-12-14): DONE_WITH_CONCERNS.** `main` merged (fast-forward to `f622ab5`), then `2cae49d` (export) and `c2f6048` (N05). Not merged; waiting for the owner's verification and OK. The concerns: the bucket (W3) and the N05 template (W5) aren't in Terraform yet, WS6's notice functions don't exist yet, and the PROPOSED values below need sign-off.
+
+## Data export and N05 (2026-12-14)
+
+The owner chose, on 2026-12-14: draft the level explanation and the processor list, both labelled Proposed; a repeat request returns the open export; build WS2's half of N04/N05 with hooks; and check the signer against Google's conformance cases.
+
+**Export** (`2cae49d`; ADR 0202):
+
+| Part | What |
+|---|---|
+| `POST /privacy/export` | A fresh `export` code from the same install. Queues the request, due `export.ready_hours` (72) later, with an audit row (`privacy.export_requested`). While one is queued, or ready and in its window, the same one comes back with `202` (PQ-50, PROPOSED). Refused with `403 deletion_scheduled` during the deletion wait |
+| `GET /privacy/export/{id}` | The caller's own request only (`404` otherwise). While ready, a fresh V4 signed link, 15 minutes (PROPOSED), never past the file's expiry, never stored. Past `downloadExpiresAt` it reads `expired` at once |
+| Job | `privacy-requests` runs erasure, then exports. Exports: delete files past `export.download_days` (7), or whose account was erased; then build each queued one in one transaction (`SKIP LOCKED`, upload, `ready`, audit `privacy.export_ready`, then the N04 hook). A failure stays queued for the next run and the run exits 1. With no `EXPORTS_BUCKET`, it logs `exports_not_configured` and exits 1 |
+| File | `paisaroll-data.json`, built field by field (`export-document.ts`): profile with masked phone, money identity history with the explanation in words, quiz answers, plans, tracker, balances, entries, no-spend days, category changes, goals (deposits, milestones), bills (months), statement rows, coins, freezes, themes, streak, badges, referrals (no friend details), check-ins, monthly reads, insights shown, moments, notification preferences and history, consent history, devices, Plus, privacy requests, processors. Never `assessments.internal` or `moneyTypeProof`. Left out, with the reason in the file: `sessions`, `sync_events`, `audit_log` |
+| Storage | `ExportStore` port in `core/storage.ts`. The live adapter uses `fetch` only: the GCS JSON API, IAM `signBlob`, and the metadata server's token and email (`core/gcp.ts`; Play Integrity now shares the token helper). Tests use `test/support/export-store.ts` |
+
+**N05** (`c2f6048`):
+- `sendSms(deps, { userId, template, vars })` in `core/sms.ts`. Only `core` decrypts the number (WS6's ask a), and an erased account is refused. It uses MSG91's flow API with `MSG91_TEMPLATE_N05`, and a test adapter in local and test only.
+- `deps.deletionNotice(deps, userId, { scheduledFor })` is called after commit by every deletion start: app, web page and the under-18 rule. It runs once per new request, and a failed notice is logged (`deletion_notice_failed`), never failing the request. The default logs `deletion_notice_unwired` until WS6's function is plugged in.
+- `pendingDeletion(db, userId)` from `modules/privacy` (WS6's ask b) gives the date, or null once the deletion is cancelled or erased.
+- Jobs read `EXTERNAL_PROVIDERS`, `MSG91_AUTH_KEY` and `MSG91_TEMPLATE_N05` too, for WS6's dispatcher. Test adapters are refused in staging and prod, as for the api.
+
+**Tests:** `unit/storage.test.ts` (Google's 7 path-style V4 cases, byte for byte, plus the adapter), `integration/privacy-export.test.ts` (13), `unit/sms.test.ts`, `integration/privacy-notice.test.ts`.
+- Mutation checks, each turning a test red: putting `assessments.internal` in the file; dropping the query sort in the signer; dropping the owner check on `GET`; keeping an erased account's file; notifying on a repeat request; letting a notice failure throw; sending SMS to an erased account.
+- One mutation first stayed green (the erased-file test set its window after the build); the test was fixed and then went red.
+
+**Tests changed, not only added** (for the reviewer):
+- `privacy-erasure.test.ts`: `jobDeps()` builds its config with the new `testJobsConfig()` instead of copying fields by hand. Its assertions are unchanged.
+- `support/harness.ts`: new `exportStore` and `deletionNotice` options.
+- `startDeletion` now returns `{ row, created }`; its only callers are WS2's.
+
+Evidence, run after the last change (Testcontainers Postgres 17):
+
+```
+$ pnpm exec prettier --check apps/api          # All matched files use Prettier code style!
+$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  44 passed (44)
+@paisaroll/api:test:       Tests  635 passed (635)
+ Tasks:    4 successful, 4 total
+$ node dist/server.js        # APP_ENV=local, database unreachable
+GET /health -> {"status":"ok"}
+$ APP_ENV=prod EXTERNAL_PROVIDERS=test node dist/jobs.js privacy-requests
+{"severity":"ERROR","message":"job failed","code":"job_failed","job":"privacy-requests","err_type":"EnvError",…}
+$ APP_ENV=local EXPORTS_BUCKET=pr-exports node dist/jobs.js privacy-requests   # database unreachable
+{"severity":"ERROR",…,"err_cause_code":"ECONNREFUSED",…}
+```
 
 ## R-2 live wiring (2026-12-14)
 
@@ -195,12 +241,13 @@ Additions are under Requests (WS4).
 
 ## Next
 
-1. **Data export** (Q2 ruling): `POST /privacy/export` (fresh `export` code), `GET /privacy/export/{id}`, the export built in the `privacy-requests` job as one JSON file (contents from retention §8), written through the GCS JSON API, and a short-lived V4 signed URL made with IAM `signBlob`. No new dependency. Needs W3.
-2. **N05 with WS6** (Q3 ruling): a plain SMS send function in `core` on the MSG91 adapter, for WS6's notifications module. My deletion start calls WS6's N05 function after commit. The function names are agreed through the Requests below.
+1. The owner verifies and merges `ws2/platform-m2` (`c2f6048`).
+2. When WS6's notifications module lands, wire it into `core/deps.ts` (WS2's file, two lines): `deletionNotice: sendDeletionNotice` in `buildDeps`, and N04 as `exportReadyNotice` in `buildJobDeps`.
+3. When W3 exists: one real export in staging (upload, signed link, download, expiry).
 
 ## Blocked
 
-- Export waits on W3 (the bucket).
+- Nothing blocks the code. Live exports wait on W3 (the bucket), and the live N05 SMS waits on W5 and the DLT template (D14).
 
 ## Open questions (for the orchestrator to move to `open-questions.md`)
 
@@ -209,6 +256,13 @@ M1 questions 1–3 stand. Q1–Q4 of 2026-12-10 are answered:
 - **Q2:** (a) JSON in an `exports` bucket, signed URL via `signBlob`. Next.
 - **Q3:** (a) WS6 sends N05 with my SMS adapter. Next, with WS6.
 - **Q4:** (a) inert, with the interface. Built.
+
+**PROPOSED values added (2026-12-14, export):**
+- download link 15 minutes (`PRIVACY_POLICY.exportLinkSeconds`);
+- a repeat request while one is queued, or ready and in its window, returns it;
+- the level explanation (`LEVEL_EXPLAINED`) and the processor list (`PROCESSORS`) in `export-document.ts`: product and counsel to approve the words;
+- left out of the file: `sessions`, `sync_events`, `audit_log` and `monthly_summaries.money_type_proof`;
+- the consent history in the file includes the install id and IP each consent was given from (consents.md §6 stores them); counsel to confirm.
 
 **PROPOSED values added:**
 - `CONFIG_POLICY.cacheSeconds` 300;
@@ -232,6 +286,9 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
 - **C5. retention §7.5 C3.** `scheduledFor` is 00:00 IST on day 30 as proposed, which is less than 30 × 24 h after the request. `DeletionRequest.scheduledFor`'s description ("30 days after the request") could say "00:00 IST on day 30".
 - **D1.** `docs/engineering/security.md` §5 (Database row) and `docs/infra/environments.md` (the `DB_SSL` row) still say `require`. Change them to `verify-full` with `DB_CA_CERT` and `DB_SSL_SERVERNAME` (ADR 0201).
 - **D2.** `docs/engineering/adr/README.md`'s index doesn't list ADRs 0200 or 0201.
+- **C6. `POST /privacy/export` declares `409`**, which nothing returns: a repeat request gets the open one with `202` (owner's choice, 2026-12-14). Keep or drop?
+- **D4. retention §8.** The Build row proposes a ZIP with `entries.csv`; the Q2 ruling made it one JSON file, `paisaroll-data.json`. The Delivery row could add the 15-minute link. dpdp.md D17's acceptance says "every user-linked table": the file leaves out `sessions`, `sync_events` and `audit_log`, with reasons (ADR 0202).
+- **D5. THIRD-PARTY-NOTICES.md.** `apps/api/test/fixtures/gcs-v4-signatures.json` holds 7 cases from `googleapis/conformance-tests` (Apache-2.0, Copyright Google LLC). The source and licence are in the file; the notices file should list it.
 - **D3.** `api.md` and retention §7 don't mention yet that the web deletion routes answer CORS only for `https://paisaroll.com`, or that worker routes need the OIDC token. One line each.
 
 **WS4 (env contract and Terraform):**
@@ -241,12 +298,15 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
   - Until then the api refuses `DB_SSL=require` at start.
   - `infra/docker/compose.yml` already uses `disable`.
 - **W2. Pin `phone-hmac-key` and `phone-encryption-key`** to explicit secret versions in `modules/cloud-run-service` and `modules/cloud-run-job` (today `version = "latest"`), until a re-key job exists (ADR 0201).
-- **W3. `exports` bucket (Q2 ruling).**
+- **W3. `exports` bucket (Q2 ruling; updated 2026-12-14).**
   - asia-south1, uniform bucket-level access, public access prevention enforced.
   - Lifecycle: delete objects after 8 days (`export.download_days` 7, plus a day of margin).
-  - The jobs service account may create objects.
+  - The jobs service account may create **and delete** objects (the job deletes expired and erased accounts' files).
   - The api service account may read them and sign URLs with `signBlob` on itself (`roles/iam.serviceAccountTokenCreator`).
-  - A plain env var `EXPORTS_BUCKET` for api and jobs.
+  - A plain env var `EXPORTS_BUCKET` for api and jobs. Without it, exports stay queued and the job exits 1.
+- **W5. N05 SMS (Q3 ruling).**
+  - api: a plain env var `MSG91_TEMPLATE_N05`, the DLT template id for N05 (notifications.md §2.1).
+  - jobs: `MSG91_TEMPLATE_N05` and the `MSG91_AUTH_KEY` secret, for WS6's dispatcher. `EXTERNAL_PROVIDERS` defaults to `live` in staging and prod.
 - **W4. `privacy-requests` job alerting.** The job exits non-zero when any account fails, and retries next hour. Alert after 3 failed runs in a row (retention §7.3, PROPOSED).
 - **Note:** admin-api reads `IAP_AUDIENCE` as Terraform already sets it, and the worker reads `TASKS_WORKER_URL` and `TASKS_INVOKER_SA` from `tasks_env`. Nothing new is needed for either.
 
@@ -256,9 +316,11 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
   - **Jobs** must skip `deletion_scheduled` users (retention §7.2 step 5), except N05.
   - **Job errors:** a handler may simply throw. `runJob` logs it safely (`job_failed`) and exits 1. Don't log an error yourself with anything but `errorFields`.
   - **In your `jobs/` folder, two things are WS2's:** `jobs/run.ts` (the runner above) and the `privacy-requests` entry in `jobs/registry.ts`, already wired to `jobs/privacy-requests.ts`. Don't redo them; replace only your own placeholders.
-  - **N05 (Q3):** proposed names, to agree in both status files:
-    - your `sendDeletionNotice(deps, userId, { scheduledFor: Date })`, exported from your notifications module. My deletion start calls it after commit, for every surface.
-    - my `sendSms(deps, { phone, template, vars })` in `core`, for you to use. It needs an N05 MSG91 template id in the env (WS4).
+  - **N05 (Q3): built on my side (2026-12-14), with both your asks.**
+    - `sendSms(deps, { userId, template: 'deletion_notice', vars })` from `core/sms.ts`, with `userId` in place of `phone` (ask a). `deps` needs `db`, `phoneCipher` and `smsSender`; `AppDeps` and `JobDeps` both have them. `vars` are the template's MSG91 variable names, for example `{ date }`.
+    - `pendingDeletion(db, userId)` from `modules/privacy` (ask b): `{ scheduledFor }` or null.
+    - Your `sendDeletionNotice(deps, userId, { scheduledFor })` plugs in as `deps.deletionNotice`. Its type is `DeletionNotice` in `core/deps.ts`. Every deletion start calls it after commit, once per new request, and logs a failure. Tell me when it exists and I'll wire it, or ask the orchestrator if I'm not running.
+    - **N04 (new):** the export job calls `deps.exportReadyNotice(userId, exportId)` after each file is ready. Proposed for you: `sendExportReadyNotice(deps, userId, { exportId })` in your notifications module, as a push in the next allowed slot (notifications.md N04).
   - **Referral checks:** `hasFraudMarker(db, { phoneHmac, installMarker: deps.markerHash(installId) }, now)` from `modules/privacy` says whether a number or install belonged to an account erased in the last 12 months.
   - **New user-linked tables** must go in the erase or keep list in `modules/privacy/erasure.ts`, or the guard test fails. That is deliberate.
   - `useHarness()` now also takes `{ env }`.
