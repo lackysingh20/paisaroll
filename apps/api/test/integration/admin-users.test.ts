@@ -9,6 +9,7 @@ import {
 import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { istToday } from '../../src/modules/tracker';
 import { scoreLikeKeys, useAdminHarness } from '../support/admin-harness';
 import { expectContract, REQUIRED_CONSENTS, uuid } from '../support/harness';
 
@@ -118,12 +119,53 @@ describe('A-02 GET /admin/users/{id}', () => {
     const m = await member();
     const today = '2026-12-06';
     await h.db.insert(schema.coinLedger).values([
-      { userId: m.user.id, type: 'earn', reason: 'referral', coins: 100, on: today },
-      { userId: m.user.id, type: 'spend', reason: 'streak_freeze', coins: -30, on: today },
+      {
+        userId: m.user.id,
+        type: 'earn',
+        reason: 'referral',
+        coins: 100,
+        on: today,
+        expiresOn: '2027-12-06',
+        createdAt: new Date('2026-12-06T04:00:00Z'),
+      },
+      {
+        userId: m.user.id,
+        type: 'spend',
+        reason: 'streak_freeze',
+        coins: -30,
+        on: today,
+        createdAt: new Date('2026-12-06T05:00:00Z'),
+      },
     ]);
     const viewer = await h.addStaff('viewer');
     const res = await h.adminCall('GET', `/admin/users/${m.user.id}`, { as: viewer });
     expect(res.body.coinBalance).toBe(70);
+  });
+
+  it('shows the balance the member sees: expired coins are not counted', async () => {
+    const m = await member();
+    const today = istToday(h.clock);
+    await h.db.insert(schema.coinLedger).values([
+      {
+        userId: m.user.id,
+        type: 'earn',
+        reason: 'tracker_setup',
+        coins: 50,
+        on: '2025-01-01',
+        expiresOn: '2026-01-01',
+      },
+      {
+        userId: m.user.id,
+        type: 'earn',
+        reason: 'referral',
+        coins: 100,
+        on: today,
+        expiresOn: '2099-01-01',
+      },
+    ]);
+    const viewer = await h.addStaff('viewer');
+    const res = await h.adminCall('GET', `/admin/users/${m.user.id}`, { as: viewer });
+    expect(res.body.coinBalance).toBe(100);
   });
 
   it('masks a deleted account without showing any digits', async () => {

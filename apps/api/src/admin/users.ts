@@ -2,14 +2,17 @@ import { schema } from '@paisaroll/db';
 import { and, count, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { DbOrTx } from '../core/db';
 import { errors } from '../core/errors';
+import { clearOtpLockout } from '../modules/auth/otp-service';
+import { coinBalanceBody, ledgerRows } from '../modules/coins';
 import { currentConsents } from '../modules/consents/consent-service';
 import { listDevices, revokeSessions } from '../modules/devices/device-service';
+import { istToday } from '../modules/tracker';
 import { findUserByPhoneHmac } from '../modules/users/user-service';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
 import type { StaffContext } from './http';
 import { maskedPhoneFor, maskEmail, nameInitials } from './mask';
-import { clearOtpLockout, coinBalance, otpLockedUntil } from './ports';
+import { otpLockedUntil } from './ports';
 
 const { users, privacyRequests, sessions, devices: deviceRows } = schema;
 
@@ -37,6 +40,12 @@ export interface StaffAction {
   staff: StaffContext;
   reason: string;
   requestId: string;
+}
+
+/** The coins the member can spend today, as the app shows them: expired lots don't count. */
+async function coinBalance(deps: AdminDeps, userId: string) {
+  const rows = await ledgerRows(deps.db, userId);
+  return coinBalanceBody(rows, istToday(deps.clock), []).balance;
 }
 
 async function findUser(db: DbOrTx, userId: string): Promise<UserRow> {
@@ -69,7 +78,7 @@ export async function userDetail(deps: AdminDeps, userId: string) {
     listDevices(deps.db, user.id),
     liveSessionsByInstall(deps.db, user.id, deps.clock.now()),
     otpLockedUntil(deps.db, user.phoneHmac, deps.clock.now()),
-    coinBalance(deps.db, user.id),
+    coinBalance(deps, user.id),
     deps.db
       .select()
       .from(privacyRequests)
