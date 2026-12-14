@@ -29,6 +29,10 @@ resource "google_sql_database_instance" "this" {
       # TLS is required; client certificates are not (accepted exception: ADR 0400, CKV_GCP_6).
       # nosemgrep: terraform.gcp.security.gcp-sql-database-ssl-insecure-value-postgres-mysql.gcp-sql-database-ssl-insecure-value-postgres-mysql
       ssl_mode = "ENCRYPTED_ONLY"
+      # Server certificates from a Google-managed CAS CA carry the instance's DNS name, which
+      # the api verifies (DB_SSL=verify-full with DB_SSL_SERVERNAME; ADR 0201). The default
+      # per-instance CA's certificates don't name anything the api could check.
+      server_ca_mode = "GOOGLE_MANAGED_CAS_CA"
     }
 
     backup_configuration {
@@ -125,6 +129,13 @@ resource "google_sql_database_instance" "this" {
       value = "ddl,role"
     }
   }
+}
+
+# Every CA the instance trusts (the current one and, during a rotation, the next), so a CA
+# rotation never breaks verify-full: apply after Google adds the new CA, before it switches.
+data "google_sql_ca_certs" "this" {
+  project  = var.project_id
+  instance = google_sql_database_instance.this.name
 }
 
 resource "google_sql_database" "this" {

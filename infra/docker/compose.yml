@@ -3,8 +3,26 @@
 #   docker compose -f infra/docker/compose.yml up -d --build --wait
 #   docker compose -f infra/docker/compose.yml ps
 #   docker compose -f infra/docker/compose.yml down        # add -v to drop the database
-# Ports are bound to 127.0.0.1 only. The database password is a local throwaway value.
+# Ports are bound to 127.0.0.1 only. The database password and the keys below are local
+# throwaway values, never used anywhere else; staging and prod generate theirs in Secret Manager.
 name: paisaroll
+
+x-api-env: &api-env
+  APP_ENV: local
+  LOG_LEVEL: debug
+  DB_HOST: postgres
+  DB_PORT: '5432'
+  DB_NAME: paisaroll
+  DB_USER: paisaroll
+  DB_PASSWORD: local-only
+  DB_SSL: disable
+  DB_POOL_MAX: '5'
+  STATEMENT_PARSER_URL: http://statement-parser:8080
+  # Fake local keys (the api needs at least 32 characters each). Not secrets.
+  JWT_SIGNING_KEY: local-only-not-a-secret-jwt-signing-00000000000000000000000000000
+  PHONE_HMAC_KEY: local-only-not-a-secret-phone-hmac-000000000000000000000000000000
+  PHONE_ENCRYPTION_KEY: local-only-not-a-secret-phone-encryption-0000000000000000000000000
+  OTP_HMAC_KEY: local-only-not-a-secret-otp-hmac-00000000000000000000000000000000
 
 x-api: &api
   image: paisaroll/api:local
@@ -12,17 +30,7 @@ x-api: &api
     context: ../..
     dockerfile: apps/api/Dockerfile
   read_only: true
-  environment:
-    APP_ENV: local
-    LOG_LEVEL: debug
-    DB_HOST: postgres
-    DB_PORT: '5432'
-    DB_NAME: paisaroll
-    DB_USER: paisaroll
-    DB_PASSWORD: local-only
-    DB_SSL: disable
-    DB_POOL_MAX: '5'
-    STATEMENT_PARSER_URL: http://statement-parser:8080
+  environment: *api-env
 
 services:
   postgres:
@@ -65,6 +73,11 @@ services:
   admin-api:
     <<: *api
     command: ['dist/admin.js']
+    environment:
+      <<: *api-env
+      # A well-formed fake audience: admin-api starts, and every /admin/* call without a real
+      # IAP header gets 401 (there is no IAP locally).
+      IAP_AUDIENCE: /projects/0/global/backendServices/0
     ports:
       - '127.0.0.1:8081:8080'
     depends_on:

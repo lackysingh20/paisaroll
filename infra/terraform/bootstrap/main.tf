@@ -150,23 +150,35 @@ resource "google_iam_workload_identity_pool" "github" {
 }
 
 resource "google_iam_workload_identity_pool_provider" "github" {
-  #checkov:skip=CKV_GCP_125:The condition pins repository, repository_owner and (once set) repository_id, the claims Google recommends; each CI account's binding further restricts ref and event. Checkov only recognises literal sub-claim equality.
+  #checkov:skip=CKV_GCP_125:The condition pins repository, repository_owner, repository_id and the allowed events, the claims Google recommends; each CI account is further bound to one workflow file, ref, event and (prod) environment. Checkov only recognises literal sub-claim equality.
   project                            = google_project.this["ops"].project_id
   workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
   workload_identity_pool_provider_id = "github-actions"
   display_name                       = "GitHub Actions OIDC"
 
+  # One boolean attribute per CI account (see ci_accounts below). A token that
+  # carries no `environment` claim simply doesn't match the prod accounts.
   attribute_mapping = {
-    "google.subject"          = "assertion.sub"
-    "attribute.repository"    = "assertion.repository"
-    "attribute.ref"           = "assertion.ref"
-    "attribute.event_name"    = "assertion.event_name"
-    "attribute.main"          = "assertion.ref == 'refs/heads/main' ? 'true' : 'false'"
-    "attribute.main_dispatch" = "(assertion.ref == 'refs/heads/main' && assertion.event_name == 'workflow_dispatch') ? 'true' : 'false'"
+    "google.subject"             = "assertion.sub"
+    "attribute.repository"       = "assertion.repository"
+    "attribute.event_name"       = "assertion.event_name"
+    "attribute.job_workflow_ref" = "assertion.job_workflow_ref"
+    "attribute.tf_plan"          = "(assertion.job_workflow_ref.startsWith('${local.wf}/infra.yml@') || assertion.job_workflow_ref.startsWith('${local.wf}/security.yml@')) ? 'true' : 'false'"
+    "attribute.tf_apply_staging" = "(assertion.job_workflow_ref == '${local.wf}/infra.yml@refs/heads/main' && assertion.ref == 'refs/heads/main' && assertion.event_name in ['push', 'workflow_dispatch']) ? 'true' : 'false'"
+    "attribute.tf_apply_prod"    = "(assertion.job_workflow_ref == '${local.wf}/infra.yml@refs/heads/main' && assertion.ref == 'refs/heads/main' && assertion.event_name == 'workflow_dispatch' && has(assertion.environment) && assertion.environment == 'production') ? 'true' : 'false'"
+    "attribute.deploy_staging"   = "(assertion.job_workflow_ref == '${local.wf}/deploy-services.yml@refs/heads/main' && assertion.ref == 'refs/heads/main' && assertion.event_name in ['push', 'workflow_dispatch']) ? 'true' : 'false'"
+    "attribute.deploy_prod"      = "(assertion.job_workflow_ref == '${local.wf}/deploy-services.yml@refs/heads/main' && assertion.ref == 'refs/heads/main' && assertion.event_name == 'workflow_dispatch' && has(assertion.environment) && assertion.environment == 'production') ? 'true' : 'false'"
   }
 
-  # Only this repository (and, once known, its numeric ID) can exchange tokens.
-  attribute_condition = local.wif_condition
+  # Only this repository (by name, owner and numeric ID, so a re-created repo
+  # with the same name can't federate) and only these events. pull_request_target
+  # and workflow_run, which run with base-repo rights on fork input, are refused.
+  attribute_condition = join(" && ", [
+    "assertion.repository == '${var.github_repository}'",
+    "assertion.repository_owner == '${split("/", var.github_repository)[0]}'",
+    "assertion.repository_id == '${var.github_repository_id}'",
+    "assertion.event_name in ['pull_request', 'push', 'workflow_dispatch', 'schedule']",
+  ])
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
@@ -174,26 +186,21 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 }
 
 locals {
-  wif_condition = join(" && ", concat(
-    ["assertion.repository == '${var.github_repository}'", "assertion.repository_owner == '${split("/", var.github_repository)[0]}'"],
-    var.github_repository_id == null ? [] : ["assertion.repository_id == '${var.github_repository_id}'"],
-  ))
-}
-
-locals {
+  wf   = "${var.github_repository}/.github/workflows"
   pool = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}"
 
-  # Who may impersonate each CI account.
-  #   plan           any workflow in the repo (read-only, also PR plans)
-  #   *-staging      workflows running on main (push or dispatch)
-  #   *-prod         a manual workflow_dispatch on main (GitHub Free has no
-  #                  environment approvals; the dispatch is the approval)
+  # Who may impersonate each CI account (attributes above).
+  #   tf-plan           infra.yml or security.yml, any ref (PR plans, drift). Read-only.
+  #   tf-apply-staging  infra.yml on main, push or manual run
+  #   tf-apply-prod     infra.yml on main, manual run, in the protected `production` environment
+  #   deploy-staging    deploy-services.yml on main, push or manual run
+  #   deploy-prod       deploy-services.yml on main, manual run, in the `production` environment
   ci_accounts = {
-    "tf-plan"          = { who = "${local.pool}/attribute.repository/${var.github_repository}", desc = "Terraform plan (read-only) for PRs and drift checks" }
-    "tf-apply-staging" = { who = "${local.pool}/attribute.main/true", desc = "Terraform apply to staging from main" }
-    "tf-apply-prod"    = { who = "${local.pool}/attribute.main_dispatch/true", desc = "Terraform apply to prod by manual dispatch on main" }
-    "deploy-staging"   = { who = "${local.pool}/attribute.main/true", desc = "Build, push and deploy services to staging from main" }
-    "deploy-prod"      = { who = "${local.pool}/attribute.main_dispatch/true", desc = "Promote images to prod by manual dispatch on main" }
+    "tf-plan"          = { who = "${local.pool}/attribute.tf_plan/true", desc = "Terraform plan (read-only) for PRs and drift checks" }
+    "tf-apply-staging" = { who = "${local.pool}/attribute.tf_apply_staging/true", desc = "Terraform apply to staging from main" }
+    "tf-apply-prod"    = { who = "${local.pool}/attribute.tf_apply_prod/true", desc = "Terraform apply to prod by approved manual run on main" }
+    "deploy-staging"   = { who = "${local.pool}/attribute.deploy_staging/true", desc = "Build, push and deploy services to staging from main" }
+    "deploy-prod"      = { who = "${local.pool}/attribute.deploy_prod/true", desc = "Promote images to prod by approved manual run on main" }
   }
 }
 

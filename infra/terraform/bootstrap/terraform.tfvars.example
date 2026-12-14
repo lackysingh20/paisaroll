@@ -8,5 +8,5 @@ billing_account = "000000-000000-000000"
 # project_ids = { ops = "paisaroll-ops", staging = "paisaroll-staging", prod = "paisaroll-prod" }
 # state_bucket = "paisaroll-ops-tfstate"
 
-# After the repo is on GitHub: gh api repos/lackysingh20/paisaroll --jq .id
-# github_repository_id = "000000000"
+# Defaults to the public repo's ID; check with: gh api repos/lackysingh20/paisaroll --jq .id
+# github_repository_id = "1487097244"

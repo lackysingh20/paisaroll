@@ -10,6 +10,8 @@ variable "service_accounts" {
     description    = optional(string, "")
     project_roles  = optional(list(string), [])
     act_as_members = optional(list(string), [])
+    # Members that may sign blobs and mint tokens as this account.
+    token_creator_members = optional(list(string), [])
   }))
 }
 

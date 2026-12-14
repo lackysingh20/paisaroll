@@ -11,6 +11,7 @@ locals {
   }
 
   sql = {
+    instance_name     = "paisaroll-pg"     # change to cut over to a restored clone (database-restore.md section 5)
     tier              = "db-custom-2-8192" # 2 vCPU / 8 GB
     high_availability = true
     disk_size_gb      = 50
@@ -27,6 +28,13 @@ locals {
     statement_parser = { max = 5, concurrency = 2 } # PROPOSED by WS5
   }
   job_db_pool = 2
+
+  # Secrets pinned to a version instead of latest. A new version of either phone key would make
+  # stored phone data unreadable or unfindable; bump these only with a re-key job (ADR 0201).
+  secret_versions = {
+    "phone-hmac-key"       = "1"
+    "phone-encryption-key" = "1"
+  }
 
   waf_preview = false
 

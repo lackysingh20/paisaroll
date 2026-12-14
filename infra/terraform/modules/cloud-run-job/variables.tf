@@ -67,7 +67,13 @@ variable "env" {
 }
 
 variable "secret_env" {
-  description = "Environment variables read from Secret Manager: env var name => secret ID (latest version)."
+  description = "Environment variables read from Secret Manager: env var name => secret ID (latest version, unless pinned in secret_versions)."
+  type        = map(string)
+  default     = {}
+}
+
+variable "secret_versions" {
+  description = "Secret ID => pinned Secret Manager version, for secrets that must not follow latest (the phone keys, ADR 0201). Others use latest."
   type        = map(string)
   default     = {}
 }

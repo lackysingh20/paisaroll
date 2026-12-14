@@ -42,7 +42,7 @@ variable "github_repository" {
 }
 
 variable "github_repository_id" {
-  description = "Numeric GitHub repository ID; once known, pins federation to this exact repository even if the name is reused. null = match by name only."
+  description = "Numeric GitHub repository ID (gh api repos/lackysingh20/paisaroll --jq .id). Pins federation to this exact repository even if the name is reused."
   type        = string
-  default     = null
+  default     = "1487097244"
 }
