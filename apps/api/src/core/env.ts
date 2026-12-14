@@ -103,6 +103,8 @@ const ApiEnv = CommonEnv.extend({
   TASKS_WORKER_URL: Optional,
   TASKS_INVOKER_SA: Optional,
   STATEMENT_PARSER_URL: Optional,
+  /** The private data-export bucket (WS4 request W3). Unset: exports stay queued. */
+  EXPORTS_BUCKET: Optional,
 });
 
 export class EnvError extends Error {
@@ -157,6 +159,7 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
       invokerServiceAccount: e.TASKS_INVOKER_SA,
     },
     statementParserUrl: e.STATEMENT_PARSER_URL,
+    exportsBucket: e.EXPORTS_BUCKET,
   };
 }
 
@@ -169,6 +172,7 @@ export type ApiConfig = ReturnType<typeof readApiConfig>;
 const JobsEnv = CommonEnv.extend({
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  EXPORTS_BUCKET: Optional,
 });
 
 export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -179,6 +183,7 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
     keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+    exportsBucket: e.EXPORTS_BUCKET,
   };
 }
 

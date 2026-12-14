@@ -6,6 +6,7 @@ import { afterAll, beforeEach, expect, inject } from 'vitest';
 import type { z } from 'zod';
 import { createApp } from '../../src/app';
 import { buildDeps } from '../../src/core/deps';
+import type { ExportStore } from '../../src/core/storage';
 import { createLogger } from '../../src/core/logger';
 import { TestOtpSender } from '../../src/modules/auth/otp-sender';
 import {
@@ -25,7 +26,11 @@ export const REQUIRED_CONSENTS = [
  * and the live config is seeded with consent versions (ADR 0200).
  */
 export function useHarness(
-  options: { attestation?: AttestationVerifier; env?: Record<string, string> } = {},
+  options: {
+    attestation?: AttestationVerifier;
+    env?: Record<string, string>;
+    exportStore?: ExportStore | null;
+  } = {},
 ) {
   const { db, pool } = createDb({ connectionString: inject('databaseUrl'), max: 4 });
   const clock = new FakeClock();
@@ -45,6 +50,7 @@ export function useHarness(
     clock,
     otpSender: sender,
     attestation: options.attestation ?? new TestAttestationVerifier('test'),
+    exportStore: options.exportStore ?? null,
   });
   const app = createApp(deps);
 

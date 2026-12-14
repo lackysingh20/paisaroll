@@ -1,6 +1,8 @@
 import {
   cancelDeletion as cancelDeletionRoute,
+  getExport as getExportRoute,
   requestDeletion as requestDeletionRoute,
+  requestExport as requestExportRoute,
   requestWebDeletion,
   sendWebDeletionOtp,
 } from '@paisaroll/contracts';
@@ -20,6 +22,7 @@ import {
   toDeletionDto,
   type PrivacyRequestRow,
 } from './deletion-service';
+import { getOwnExport, startExport, toExportDto } from './export-service';
 
 /** The web deletion page, paisaroll.com/delete-account (website-setup.md §5). */
 const WEB_ORIGIN = 'https://paisaroll.com';
@@ -50,6 +53,32 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
     if (!outcome.ok) throw outcome.error;
     logScheduled(deps, auth.userId, 'app', 'user');
     return c.json(toDeletionDto(outcome.value), 202);
+  });
+
+  app.openapi(requestExportRoute, async (c) => {
+    const auth = authOf(c);
+    const body = c.req.valid('json');
+    const at = deps.clock.now();
+    const outcome = await deps.db.transaction(async (tx): Promise<Outcome<PrivacyRequestRow>> => {
+      const user = await getUser(tx, auth.userId);
+      const check = await checkCode(deps, tx, {
+        otpRequestId: body.otpRequestId,
+        phoneHmac: user.phoneHmac,
+        purpose: 'export',
+        code: body.code,
+        installId: auth.installId,
+      });
+      if (!check.ok) return check;
+      const row = await startExport(tx, auth.userId, { at, requestId: c.get('requestId') });
+      return { ok: true, value: row };
+    });
+    if (!outcome.ok) throw outcome.error;
+    return c.json(await toExportDto(deps, outcome.value), 202);
+  });
+
+  app.openapi(getExportRoute, async (c) => {
+    const row = await getOwnExport(deps.db, authOf(c).userId, c.req.valid('param').id);
+    return c.json(await toExportDto(deps, row), 200);
   });
 
   app.openapi(cancelDeletionRoute, async (c) => {

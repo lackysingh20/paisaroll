@@ -20,6 +20,12 @@ import {
 import type { AdminConfig, ApiConfig, JobsConfig } from './env';
 import { createJwt, type Jwt } from './jwt';
 import type { Logger } from './logger';
+import { createGcsExportStore, type ExportStore } from './storage';
+
+/** The live export store when a bucket is configured; none otherwise (WS4 W3). */
+function exportStoreFor(bucket: string | undefined): ExportStore | null {
+  return bucket ? createGcsExportStore({ bucket }) : null;
+}
 
 /** Everything a request handler needs, built once per process (or per test). */
 export interface AppDeps {
@@ -35,6 +41,7 @@ export interface AppDeps {
   markerHash: MarkerHasher;
   otpSender: OtpSender;
   attestation: AttestationVerifier;
+  exportStore: ExportStore | null;
 }
 
 export function buildDeps(options: {
@@ -44,6 +51,7 @@ export function buildDeps(options: {
   clock?: Clock;
   otpSender?: OtpSender;
   attestation?: AttestationVerifier;
+  exportStore?: ExportStore | null;
 }): AppDeps {
   const { config } = options;
   const clock = options.clock ?? systemClock;
@@ -60,6 +68,10 @@ export function buildDeps(options: {
     markerHash: createMarkerHasher(config.keys.phoneHmac),
     otpSender: options.otpSender ?? createOtpSender(config),
     attestation: options.attestation ?? createAttestationVerifier(config),
+    exportStore:
+      options.exportStore !== undefined
+        ? options.exportStore
+        : exportStoreFor(config.exportsBucket),
   };
 }
 
@@ -72,6 +84,9 @@ export interface JobDeps {
   phoneCipher: PhoneCipher;
   phoneHash: PhoneHasher;
   markerHash: MarkerHasher;
+  exportStore: ExportStore | null;
+  /** N04 "Your data is ready" (notifications.md). A no-op until WS6's notifications module lands. */
+  exportReadyNotice: (userId: string, exportId: string) => Promise<void>;
 }
 
 export function buildJobDeps(options: {
@@ -79,6 +94,8 @@ export function buildJobDeps(options: {
   db: Db;
   logger: Logger;
   clock?: Clock;
+  exportStore?: ExportStore | null;
+  exportReadyNotice?: JobDeps['exportReadyNotice'];
 }): JobDeps {
   const { config } = options;
   return {
@@ -89,6 +106,11 @@ export function buildJobDeps(options: {
     phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
     markerHash: createMarkerHasher(config.keys.phoneHmac),
+    exportStore:
+      options.exportStore !== undefined
+        ? options.exportStore
+        : exportStoreFor(config.exportsBucket),
+    exportReadyNotice: options.exportReadyNotice ?? (async () => {}),
   };
 }
 

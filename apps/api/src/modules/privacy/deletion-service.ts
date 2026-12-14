@@ -53,7 +53,7 @@ async function openDeletion(db: DbOrTx, userId: string) {
 }
 
 /** Serialises deletion start, cancel and erasure for one user. */
-async function lockUser(tx: Tx, userId: string) {
+export async function lockUser(tx: Tx, userId: string) {
   const [row] = await tx
     .select({ id: users.id })
     .from(users)

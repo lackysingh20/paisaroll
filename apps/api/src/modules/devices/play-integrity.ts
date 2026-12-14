@@ -1,3 +1,4 @@
+import { metadataAccessToken as metadataAccessTokenFor } from '../../core/gcp';
 import type { AttestationResult } from './attestation';
 
 /**
@@ -79,18 +80,6 @@ export function judge(
   return ok ? 'passed' : 'failed';
 }
 
-/** Access token for the Cloud Run service account, cached until a minute before it expires. */
-export function metadataAccessToken(fetchFn: typeof fetch) {
-  let cached: { token: string; expiresAt: number } | undefined;
-  return async () => {
-    if (cached && cached.expiresAt > Date.now()) return cached.token;
-    const res = await fetchFn(
-      `http://metadata.google.internal/computeMetadata/v1/instance/service-account/token?scopes=${encodeURIComponent(SCOPE)}`,
-      { headers: { 'Metadata-Flavor': 'Google' }, signal: AbortSignal.timeout(TIMEOUT_MS) },
-    );
-    if (!res.ok) throw new Error(`metadata token: status ${res.status}`);
-    const body = (await res.json()) as { access_token: string; expires_in: number };
-    cached = { token: body.access_token, expiresAt: Date.now() + (body.expires_in - 60) * 1000 };
-    return cached.token;
-  };
-}
+/** Access token for the Cloud Run service account, scoped to Play Integrity. */
+export const metadataAccessToken = (fetchFn: typeof fetch) =>
+  metadataAccessTokenFor(fetchFn, SCOPE);

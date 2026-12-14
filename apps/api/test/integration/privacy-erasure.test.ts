@@ -21,6 +21,7 @@ function jobDeps() {
     gcpProjectId: config.gcpProjectId,
     version: config.version,
     keys: { phoneHmac: config.keys.phoneHmac, phoneEncryption: config.keys.phoneEncryption },
+    exportsBucket: undefined,
   };
   return buildJobDeps({ config: jobs, db: h.db, logger: h.deps.logger, clock: h.clock });
 }
