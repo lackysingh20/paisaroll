@@ -46,6 +46,10 @@ export const adminErrors = {
       'referral_not_pending',
       'This referral was already decided. Reload to see it.',
     ),
+  staffExists: () =>
+    new AppError(409, 'staff_exists', 'Someone with this email is already on the staff list.'),
+  lastAdmin: () =>
+    new AppError(409, 'last_admin', 'This would leave no active admin. Add another admin first.'),
 };
 
 /** The caller on an admin route. The middleware guarantees it is set. */

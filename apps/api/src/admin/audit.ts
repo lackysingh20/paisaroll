@@ -16,7 +16,9 @@ export type AuditAction =
   | 'config.publish'
   | 'content.save'
   | 'coins.adjust'
-  | 'referral.decide';
+  | 'referral.decide'
+  | 'staff.create'
+  | 'staff.update';
 
 /**
  * One audit row, written in the caller's transaction so the change and its record commit

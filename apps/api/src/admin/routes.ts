@@ -2,6 +2,7 @@ import type { RouteConfig } from '@hono/zod-openapi';
 import {
   adjustCoins,
   adminRoutes,
+  createStaff,
   decideReferral,
   getAdminConfig,
   getStaffMe,
@@ -10,12 +11,14 @@ import {
   listContent,
   listPrivacyRequests,
   listReferralReviews,
+  listStaff,
   publishConfig,
   putContent,
   revealUser,
   revokeSessions,
   searchUsers,
   unlockOtp,
+  updateStaff,
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
 import { honoPath } from '../core/router';
@@ -27,6 +30,7 @@ import { createAdminRouter, staffOf, type AdminEnv } from './http';
 import * as privacy from './privacy';
 import * as referrals from './referrals';
 import { minRoleFor } from './roles';
+import * as staffService from './staff';
 import { authenticateStaff, requireRole } from './staff';
 import * as usersService from './users';
 
@@ -131,6 +135,21 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(listAudit, async (c) => {
     return c.json(await audit.listAudit(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(listStaff, async (c) => {
+    return c.json(await staffService.listStaff(deps), 200);
+  });
+
+  app.openapi(createStaff, async (c) => {
+    const { reason, ...body } = c.req.valid('json');
+    return c.json(await staffService.createStaff(deps, body, actionOf(c, reason)), 201);
+  });
+
+  app.openapi(updateStaff, async (c) => {
+    const { id } = c.req.valid('param');
+    const { reason, ...change } = c.req.valid('json');
+    return c.json(await staffService.updateStaff(deps, id, change, actionOf(c, reason)), 200);
   });
 
   return app;
