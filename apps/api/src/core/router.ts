@@ -10,13 +10,13 @@ export function honoPath(path: string): string {
 }
 
 /**
- * Puts `guard` in front of every route the contract marks with `security`, whether or not a
- * handler is mounted yet. The contract, not each module, decides which routes need a token.
+ * Puts `guardFor(route)` in front of every route the contract marks with `security`, whether or
+ * not a handler is mounted yet. The contract, not each module, decides which routes need a token.
  */
 export function guardSecuredRoutes(
   app: Router,
   routes: readonly RouteConfig[],
-  guard: MiddlewareHandler<HonoEnv>,
+  guardFor: (route: RouteConfig) => MiddlewareHandler<HonoEnv>,
 ) {
   const guarded = new Set<string>();
   for (const route of routes) {
@@ -24,6 +24,6 @@ export function guardSecuredRoutes(
     const key = `${route.method} ${route.path}`;
     if (guarded.has(key)) continue;
     guarded.add(key);
-    app.on(route.method.toUpperCase(), honoPath(route.path), guard);
+    app.on(route.method.toUpperCase(), honoPath(route.path), guardFor(route));
   }
 }

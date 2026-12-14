@@ -158,7 +158,9 @@
           "max_freezes_held",
           "theme_owned",
           "theme_not_owned",
-          "checkin_already_completed"
+          "checkin_already_completed",
+          "forbidden",
+          "version_conflict"
         ],
         "description": "Stable machine-readable error code."
       },
@@ -571,7 +573,7 @@
           },
           "publishedBy": {
             "type": "string",
-            "format": "email"
+            "description": "The publishing staff member's email, or `migration` for a version seeded by a migration."
           }
         },
         "required": [

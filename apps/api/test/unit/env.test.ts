@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvError, readApiConfig } from '../../src/core/env';
+import { EnvError, readAdminConfig, readApiConfig, readJobsConfig } from '../../src/core/env';
 import { TestOtpSender } from '../../src/modules/auth/otp-sender';
 import { TestAttestationVerifier } from '../../src/modules/devices/attestation';
 import { TEST_ENV } from '../support/config';
@@ -64,5 +64,47 @@ describe('test adapters', () => {
     expect(() => new TestAttestationVerifier('prod')).toThrow(/refused/);
     expect(() => new TestAttestationVerifier('staging')).toThrow(/refused/);
     expect(() => new TestOtpSender('local')).not.toThrow();
+  });
+});
+
+describe('admin-api and jobs config (Terraform secret_env.admin_api and .jobs)', () => {
+  const IAP = '/projects/123456789/global/backendServices/987654321';
+  const PHONE_KEYS = {
+    APP_ENV: 'prod',
+    PHONE_HMAC_KEY: TEST_ENV.PHONE_HMAC_KEY,
+    PHONE_ENCRYPTION_KEY: TEST_ENV.PHONE_ENCRYPTION_KEY,
+  };
+
+  it('admin-api starts with only the phone keys and the IAP audience: no JWT or OTP key', () => {
+    const config = readAdminConfig({ ...PHONE_KEYS, IAP_AUDIENCE: IAP, SENTRY_DSN: 'UNSET' });
+    expect(config).toMatchObject({
+      appEnv: 'prod',
+      iapAudience: IAP,
+      keys: {
+        phoneHmac: TEST_ENV.PHONE_HMAC_KEY,
+        phoneEncryption: TEST_ENV.PHONE_ENCRYPTION_KEY,
+      },
+    });
+    expect(config.sentryDsn).toBeUndefined();
+  });
+
+  it('admin-api refuses a missing or malformed IAP audience', () => {
+    expect(() => readAdminConfig(PHONE_KEYS)).toThrow('IAP_AUDIENCE');
+    expect(() => readAdminConfig({ ...PHONE_KEYS, IAP_AUDIENCE: 'admin.paisaroll.com' })).toThrow(
+      'IAP_AUDIENCE',
+    );
+    for (const key of ['PHONE_HMAC_KEY', 'PHONE_ENCRYPTION_KEY']) {
+      const env: Record<string, string> = { ...PHONE_KEYS, IAP_AUDIENCE: IAP };
+      delete env[key];
+      expect(() => readAdminConfig(env)).toThrow(key);
+    }
+  });
+
+  it('jobs start with only the phone keys', () => {
+    expect(readJobsConfig(PHONE_KEYS).keys).toEqual({
+      phoneHmac: TEST_ENV.PHONE_HMAC_KEY,
+      phoneEncryption: TEST_ENV.PHONE_ENCRYPTION_KEY,
+    });
+    expect(() => readJobsConfig({ APP_ENV: 'prod' })).toThrow('PHONE_HMAC_KEY');
   });
 });

@@ -30,6 +30,25 @@ M3: bank templates, hardening, container, contract doc (done, 2026-12-05). WS5 W
   - Contract doc: `docs/engineering/statement-parser.md`.
   - Evidence: `uv run pytest` → `172 passed`. Container (`--read-only`): `/health` 200, healthcheck `healthy`, HDFC parse 200 (156 rows, salary, 4 bills), Kotak wrong password 401 / right password 200. A 60 MB memory cap gives `unreadable` while the server stays up.
 
+- **2026-12-12: image CVEs** (done by WS4 for WS5, branch `ws4/image-cves`)
+  - CI's Trivy found 14 HIGH findings in the image. All came from the base image; none came from `uv.lock`.
+  - The `Dockerfile` now pins both stages to `mirror.gcr.io/library/python:3.13-slim@sha256:168d3a5d…`. The runtime stage runs `apt-get upgrade` (9 Debian findings) and uninstalls pip. The app runs from `.venv`, and pip's bundled SBOM listed the vulnerable msgpack, setuptools and urllib3 (5 findings).
+  - Evidence:
+    - Trivy: 0 findings, exit 0.
+    - `uv run pytest` → `172 passed`.
+    - The linux/amd64 container (`--read-only`, uid 10001) turns `healthy`.
+    - HDFC parse: 200 (156 rows, salary, 4 bills).
+    - Locked SBI: no password 401, wrong password 401, right password 200.
+- **2026-12-13: uv dependency cooldown** (Semgrep `uv-missing-dependency-cooldown`, blocking in CI)
+  - `[tool.uv]` now has `exclude-newer = "7 days"`, matching pnpm's 7-day `minimumReleaseAge`. No package is exempt.
+  - It was held until 2026-12-12 12:53Z. Before then, fastapi 0.165.2 and pikepdf 10.18.4, both declared minimums, were under 7 days old, and the project couldn't resolve.
+  - The re-lock adds only `[options]` with `exclude-newer-span = "P7D"` to `uv.lock`. No version changed. uv stores the span rather than a date, so the lock doesn't go stale.
+  - Evidence:
+    - `uv lock --check`: exit 0.
+    - `uv run --locked pytest` → `172 passed`.
+    - Semgrep (CI's image and flags, 2026-12-14): `main`'s `pyproject.toml` gives 1 blocking finding; this one gives 0.
+    - Image rebuilt with the new lock (`uv sync --locked`): Trivy 0, exit 0. The container (`--read-only`) turns `healthy`. HDFC parse 200 (156 rows, salary, 4 bills); locked SBI 401/401/200.
+
 ## Next
 
 - Review by the orchestrator; WS4 reviews the Dockerfile.

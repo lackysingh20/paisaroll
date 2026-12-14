@@ -17,6 +17,7 @@
     "@hono/zod-openapi": "1.6.4",
     "@paisaroll/contracts": "workspace:*",
     "@paisaroll/db": "workspace:*",
+    "@paisaroll/engine": "workspace:*",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
     "pino": "10.4.0",

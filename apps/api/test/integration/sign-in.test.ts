@@ -6,6 +6,10 @@ import { DOC_VERSION, expectContract, useHarness, uuid } from '../support/harnes
 
 const h = useHarness();
 const PHONE = '+919876543210';
+const REQUIRED = [
+  { type: 'terms_privacy', documentVersion: DOC_VERSION },
+  { type: 'account_updates', documentVersion: DOC_VERSION },
+];
 const DAY = 24 * 3600 * 1000;
 
 async function verifyWith(body: Record<string, unknown>, phone = PHONE) {
@@ -18,6 +22,7 @@ async function verifyWith(body: Record<string, unknown>, phone = PHONE) {
       code: h.sender.lastCodeFor(phone),
       device: { deviceId, platform: 'android', appVersion: '1.0.0' },
       consents: [],
+      ageConfirmed: true,
       ...body,
     },
   });
@@ -60,6 +65,7 @@ describe('first sign-in', () => {
       phone: PHONE,
       code: h.sender.lastCodeFor(PHONE),
       device: { deviceId, platform: 'android', appVersion: '1.0.0' },
+      ageConfirmed: true,
     };
     const missing = await h.call('POST', '/auth/otp/verify', {
       body: { ...body, consents: [{ type: 'terms_privacy', documentVersion: DOC_VERSION }] },
@@ -201,6 +207,8 @@ describe('POST /auth/refresh', () => {
     const rotated = await h.call('POST', '/auth/refresh', {
       body: { refreshToken: me.tokens.refreshToken, deviceId: me.deviceId },
     });
+    // Past the lost-response grace window (60 s, same install), a second use is reuse.
+    h.clock.advance(61_000);
     const reuse = await h.call('POST', '/auth/refresh', {
       body: { refreshToken: me.tokens.refreshToken, deviceId: me.deviceId },
     });
@@ -295,6 +303,206 @@ describe('POST /auth/logout', () => {
     const me = await h.signIn(PHONE);
     expect((await h.call('POST', '/auth/logout', { token: me.tokens.accessToken })).status).toBe(
       204,
+    );
+  });
+});
+
+describe('sign-up rules (contracts pass 2)', () => {
+  it('accepts only terms_privacy, account_updates and marketing at sign-up, keeping the code usable', async () => {
+    const deviceId = uuid();
+    const sent = await h.sendOtp(PHONE, deviceId);
+    const body = {
+      otpRequestId: sent.body.otpRequestId,
+      phone: PHONE,
+      code: h.sender.lastCodeFor(PHONE),
+      device: { deviceId, platform: 'android', appVersion: '1.0.0' },
+      ageConfirmed: true,
+    };
+    for (const type of ['reminders', 'analytics', 'parser_improvement', 'statement_processing']) {
+      const res = await h.call('POST', '/auth/otp/verify', {
+        body: { ...body, consents: [...REQUIRED, { type, documentVersion: DOC_VERSION }] },
+      });
+      expectContract(res, verifyOtpRoute, 400);
+      expect(res.body.error.code).toBe('invalid_request');
+    }
+    const ok = await h.call('POST', '/auth/otp/verify', {
+      body: {
+        ...body,
+        consents: [...REQUIRED, { type: 'marketing', documentVersion: DOC_VERSION }],
+      },
+    });
+    expect(ok.status).toBe(200);
+    const rows = await h.db.select().from(schema.consents);
+    expect(rows.map((r) => r.type).sort()).toEqual([
+      'account_updates',
+      'marketing',
+      'terms_privacy',
+    ]);
+  });
+
+  it('needs the 18+ tick from a new user, and keeps the code usable', async () => {
+    const deviceId = uuid();
+    const sent = await h.sendOtp(PHONE, deviceId);
+    const body = {
+      otpRequestId: sent.body.otpRequestId,
+      phone: PHONE,
+      code: h.sender.lastCodeFor(PHONE),
+      device: { deviceId, platform: 'android', appVersion: '1.0.0' },
+      consents: REQUIRED,
+    };
+    const missing = await h.call('POST', '/auth/otp/verify', { body });
+    expectContract(missing, verifyOtpRoute, 400);
+    expect(missing.body.error.code).toBe('age_confirmation_required');
+    expect(await h.db.select().from(schema.users)).toHaveLength(0);
+    const ok = await h.call('POST', '/auth/otp/verify', { body: { ...body, ageConfirmed: true } });
+    expect(ok.status).toBe(200);
+  });
+
+  it('asks for the consents before the 18+ tick', async () => {
+    const res = await verifyWith({ consents: [], ageConfirmed: undefined });
+    expect(res.body.error.code).toBe('consents_required');
+  });
+
+  it('ignores consents, the 18+ tick and an invite code from an existing user', async () => {
+    const friend = await h.signIn('+919811111111');
+    const first = await h.signIn(PHONE);
+    const res = await verifyWith({
+      consents: [
+        { type: 'terms_privacy', documentVersion: '0.1' },
+        { type: 'marketing', documentVersion: DOC_VERSION },
+      ],
+      ageConfirmed: undefined,
+      referralCode: friend.user.referralCode,
+    });
+    expectContract(res, verifyOtpRoute, 200);
+    expect(res.body.user.id).toBe(first.user.id);
+    const rows = await h.db
+      .select()
+      .from(schema.consents)
+      .where(eq(schema.consents.userId, first.user.id));
+    expect(rows.map((r) => r.type).sort()).toEqual(['account_updates', 'terms_privacy']);
+    const [user] = await h.db.select().from(schema.users).where(eq(schema.users.id, first.user.id));
+    expect(user!.referredBy).toBeNull();
+  });
+
+  it('records the locale, actor, surface and request id on each grant', async () => {
+    const res = await verifyWith(
+      {
+        consents: [
+          { type: 'terms_privacy', documentVersion: DOC_VERSION, locale: 'hi' },
+          { type: 'account_updates', documentVersion: DOC_VERSION },
+        ],
+      },
+      PHONE,
+    );
+    expect(res.status).toBe(200);
+    const rows = await h.db.select().from(schema.consents);
+    const byType = new Map(rows.map((r) => [r.type, r]));
+    expect(byType.get('terms_privacy')).toMatchObject({
+      locale: 'hi',
+      actor: 'user',
+      surface: 'app',
+    });
+    expect(byType.get('account_updates')).toMatchObject({
+      locale: 'en',
+      actor: 'user',
+      surface: 'app',
+    });
+    expect(rows.every((r) => r.requestId === res.headers.get('x-request-id'))).toBe(true);
+  });
+});
+
+describe('users.status at sign-in', () => {
+  it('signs in an account waiting for deletion and says when it will be deleted', async () => {
+    const me = await h.signIn(PHONE);
+    const scheduledFor = new Date('2027-01-04T18:30:00.000Z');
+    await h.db
+      .update(schema.users)
+      .set({ status: 'deletion_scheduled' })
+      .where(eq(schema.users.id, me.user.id));
+    await h.db.insert(schema.privacyRequests).values({
+      userId: me.user.id,
+      kind: 'delete',
+      status: 'scheduled',
+      requestedAt: h.clock.now(),
+      dueAt: scheduledFor,
+    });
+    const res = await verifyWith({});
+    expectContract(res, verifyOtpRoute, 200);
+    expect(res.body.isNewUser).toBe(false);
+    expect(res.body.user.deletionScheduledFor).toBe(scheduledFor.toISOString());
+    const meNow = await h.call('GET', '/me', { token: res.body.tokens.accessToken });
+    expectContract(meNow, getMe, 200);
+    expect(meNow.body.deletionScheduledFor).toBe(scheduledFor.toISOString());
+  });
+
+  it('leaves deletionScheduledFor out for an active account', async () => {
+    const me = await h.signIn(PHONE);
+    const res = await h.call('GET', '/me', { token: me.tokens.accessToken });
+    expect(res.body).not.toHaveProperty('deletionScheduledFor');
+  });
+});
+
+describe('refresh lost-response grace window (auth-sessions §6, PROPOSED 60 s)', () => {
+  const refresh = (refreshToken: string, deviceId: string) =>
+    h.call('POST', '/auth/refresh', { body: { refreshToken, deviceId } });
+
+  it('lets the same install retry a token whose answer was lost, and only the newest token works', async () => {
+    const me = await h.signIn(PHONE);
+    const lost = await refresh(me.tokens.refreshToken, me.deviceId);
+    expect(lost.status).toBe(200);
+    h.clock.advance(5_000);
+    const retry = await refresh(me.tokens.refreshToken, me.deviceId);
+    expectContract(retry, refreshTokens, 200);
+    expect(retry.body.refreshToken).not.toBe(lost.body.refreshToken);
+    // The lost answer's token was replaced: using it now is refused, not treated as theft.
+    expect((await refresh(lost.body.refreshToken, me.deviceId)).body.error.code).toBe(
+      'session_revoked',
+    );
+    // A second retry inside the window also works.
+    const again = await refresh(me.tokens.refreshToken, me.deviceId);
+    expect(again.status).toBe(200);
+    expect((await refresh(retry.body.refreshToken, me.deviceId)).body.error.code).toBe(
+      'session_revoked',
+    );
+    const next = await refresh(again.body.refreshToken, me.deviceId);
+    expect(next.status).toBe(200);
+    expect(await h.db.select().from(schema.auditLog)).toHaveLength(0);
+  });
+
+  it('allows the retry at exactly 60 s and treats 1 ms later as reuse', async () => {
+    const a = await h.signIn(PHONE);
+    await refresh(a.tokens.refreshToken, a.deviceId);
+    h.clock.advance(60_000);
+    expect((await refresh(a.tokens.refreshToken, a.deviceId)).status).toBe(200);
+
+    const b = await h.signIn('+919811111111');
+    await refresh(b.tokens.refreshToken, b.deviceId);
+    h.clock.advance(60_001);
+    expect((await refresh(b.tokens.refreshToken, b.deviceId)).body.error.code).toBe(
+      'refresh_reused',
+    );
+  });
+
+  it('treats the old token as reuse once a newer one has been used', async () => {
+    const me = await h.signIn(PHONE);
+    const r2 = await refresh(me.tokens.refreshToken, me.deviceId);
+    const r3 = await refresh(r2.body.refreshToken, me.deviceId);
+    expect(r3.status).toBe(200);
+    const reuse = await refresh(me.tokens.refreshToken, me.deviceId);
+    expect(reuse.body.error.code).toBe('refresh_reused');
+    expect((await refresh(r3.body.refreshToken, me.deviceId)).body.error.code).toBe(
+      'session_revoked',
+    );
+  });
+
+  it('treats the old token from another install as reuse', async () => {
+    const me = await h.signIn(PHONE);
+    const r2 = await refresh(me.tokens.refreshToken, me.deviceId);
+    const theft = await refresh(me.tokens.refreshToken, uuid());
+    expect(theft.body.error.code).toBe('refresh_reused');
+    expect((await refresh(r2.body.refreshToken, me.deviceId)).body.error.code).toBe(
+      'session_revoked',
     );
   });
 });

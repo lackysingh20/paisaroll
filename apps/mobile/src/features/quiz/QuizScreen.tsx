@@ -1,0 +1,198 @@
+/**
+ * P-Quiz1–5 (PRD §4.3; screens.md §3). One theme per screen with "Step N of 5"; Back keeps answers;
+ * Next stays disabled until every required question has an answer or "Not sure"; "Do it later" on
+ * every step starts the skip path (D2; J2). Works offline: nothing here touches the network except the
+ * anonymous step counters. Research: GOV.UK question pages, NN/g wizards and defaults (components.md).
+ */
+import { Button, Screen, Text } from '@paisaroll/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo, BackHandler, findNodeHandle, StyleSheet, View } from 'react-native';
+
+import { useSession } from '@/core/session/SessionProvider';
+
+import { isStepComplete, isUnderAge, type QuizStep } from './model/answers';
+import { STEP_COUNT } from './model/config';
+import { countFunnelStep, type FunnelStep } from './model/funnel';
+import { Step1, Step2, Step3, Step4, Step5, type StepProps } from './steps';
+import { QUIZ } from './strings';
+import { Heading, type HeadingRef } from './ui/Heading';
+import { StepProgress } from './ui/StepProgress';
+import { useQuizDraft } from './useQuizDraft';
+
+const BODIES: Record<QuizStep, ComponentType<StepProps>> = {
+  1: Step1,
+  2: Step2,
+  3: Step3,
+  4: Step4,
+  5: Step5,
+};
+
+const TITLE_KEYS = {
+  1: 'step1.title',
+  2: 'step2.title',
+  3: 'step3.title',
+  4: 'step4.title',
+  5: 'step5.title',
+} as const;
+const WHY_KEYS = {
+  1: 'step1.why',
+  2: 'step2.why',
+  3: 'step3.why',
+  4: 'step4.why',
+  5: 'step5.why',
+} as const;
+
+function leave() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+export function QuizScreen() {
+  const { t } = useTranslation(QUIZ);
+  const { api, status } = useSession();
+  const params = useLocalSearchParams<{ step?: string }>();
+  const { state, ready, resumed, update, setAnswer, clear } = useQuizDraft();
+  const [blocked, setBlocked] = useState(false);
+  const heading = useRef<HeadingRef>(null);
+  const started = useRef(false);
+  const step = state.step;
+
+  const count = (s: FunnelStep) => {
+    // Counters are for the anonymous pre-sign-up funnel only (events.md §3 rule 5).
+    if (status !== 'signedIn') countFunnelStep(api, s);
+  };
+
+  // Open at the requested step ("Change my numbers" → 1), else where the draft left off.
+  useEffect(() => {
+    if (!ready || started.current) return;
+    started.current = true;
+    const requested = Number(params.step);
+    // Editing reopens the draft as unfinished, so a kill mid-edit resumes the quiz, not the reveal.
+    if (requested >= 1 && requested <= STEP_COUNT) {
+      update({ step: requested as QuizStep, finished: false });
+    }
+    if (!resumed) count('quiz_started');
+    // Runs once, after the draft is read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  // Each step change moves the screen reader to the question heading (accessibility.md §3.4).
+  useEffect(() => {
+    if (!ready) return;
+    const node = heading.current && findNodeHandle(heading.current);
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+  }, [step, ready, blocked]);
+
+  const goBack = () => {
+    if (step > 1) update({ step: (step - 1) as QuizStep });
+    else leave();
+  };
+
+  // Android back goes to the previous step, keeping answers (plan §5.1 rule 1).
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (blocked || step === 1) return false;
+      update({ step: (step - 1) as QuizStep });
+      return true;
+    });
+    return () => sub.remove();
+  }, [step, blocked, update]);
+
+  const doItLater = () => {
+    count('quiz_skipped');
+    // Answers so far stay in the draft and pre-fill later (plan §4 skip path).
+    if (status === 'signedIn') leave();
+    else router.push('/phone');
+  };
+
+  const next = async () => {
+    if (step === 1 && isUnderAge(state.answers)) {
+      // PRD §4.10 rule 12; J20: the draft is cleared and no account can be created from it.
+      await clear();
+      count('quiz_blocked_under_18');
+      setBlocked(true);
+      return;
+    }
+    count(`quiz_step_completed_${step}`);
+    if (step < STEP_COUNT) {
+      update({ step: (step + 1) as QuizStep });
+      return;
+    }
+    update({ finished: true });
+    count('quiz_completed');
+    router.replace({ pathname: '/reveal', params: { fresh: '1' } });
+  };
+
+  if (!ready) return <Screen edges={['top', 'bottom', 'left', 'right']}>{null}</Screen>;
+
+  if (blocked) {
+    return (
+      <Screen edges={['top', 'bottom', 'left', 'right']} testID="quiz-under-age">
+        <View style={styles.block}>
+          <Heading ref={heading} text={t('underAge.title')} />
+          <Text variant="body" color="text.2">
+            {t('underAge.body')}
+          </Text>
+        </View>
+        <Button label={t('close')} onPress={leave} />
+      </Screen>
+    );
+  }
+
+  const Body = BODIES[step];
+  const complete = isStepComplete(step, state.answers);
+  const title = t(TITLE_KEYS[step]);
+
+  return (
+    // Keyed by step so each question starts at the top of the page.
+    <Screen key={step} edges={['top', 'bottom', 'left', 'right']} testID={`quiz-step-${step}`}>
+      <View style={styles.header}>
+        <Button
+          label={step === 1 ? t('close') : t('back')}
+          variant="text"
+          onPress={goBack}
+          testID="quiz-back"
+        />
+        <Button label={t('doItLater')} variant="text" onPress={doItLater} testID="quiz-later" />
+      </View>
+      <StepProgress
+        step={step}
+        total={STEP_COUNT}
+        label={t('stepOf', { step, total: STEP_COUNT })}
+      />
+      <View style={styles.intro}>
+        <Heading
+          ref={heading}
+          text={title}
+          accessibilityLabel={t('headingA11y', { step, total: STEP_COUNT, title })}
+        />
+        <Text variant="body" color="text.2">
+          {t(WHY_KEYS[step])}
+        </Text>
+      </View>
+      <Body answers={state.answers} setAnswer={setAnswer} />
+      <View style={styles.footer}>
+        {!complete && (
+          <Text variant="footnote" color="text.2" testID="quiz-next-reason">
+            {t('nextDisabledReason')}
+          </Text>
+        )}
+        <Button
+          label={step === STEP_COUNT ? t('seeIdentity') : t('next')}
+          disabled={!complete}
+          onPress={next}
+          testID="quiz-next"
+        />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -8 },
+  intro: { gap: 8 },
+  footer: { gap: 8, marginTop: 8 },
+  block: { flex: 1, gap: 12, justifyContent: 'center' },
+});

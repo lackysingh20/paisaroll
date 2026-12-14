@@ -2,23 +2,46 @@
 
 The orchestrator updates this board. Each workstream keeps its own detail in `status/WS-<n>.md`, on its branch until merged.
 
-_Last updated: 2026-12-10 IST_
+_Last updated: 2026-12-14 IST_
 
 ## Workstreams
 
 | WS | Name | Wave | State | Branch | Notes |
 |---|---|---|---|---|---|
 | 0 | Phase 0 foundation (orchestrator) | 0 | Pass 2 merged 2026-12-07 | `main` | Landed 2026-12-06: contracts v0, DB schema v0 (14 platform tables). Pass 2 (merged 2026-12-07): domain contracts (64 app paths), 32 domain tables (`0001_domain`), the `app_config` seed (`0002`), consent fixes, new tokens, WS6–WS10 briefs. pnpm supply-chain settings added 2026-12-08 (ADR 0021) |
-| 1 | Engine | 1 | Follow-ups merged 2026-12-10 (`d45d785`); next: finish the engine-spec reconciliation | `ws1/engine-followups` | 379 tests. CL 61, 63, 70, 73–75 built |
-| 2 | Backend platform | 1 | Follow-ups and M2 in progress (started 2026-12-10) | `ws2/platform-m2` | Fix the log leak below before any deploy. Wires WS6's under-18 `requestDeletion` hook (release blocker) |
-| 3 | Mobile foundation + design system | 1 | Follow-ups and M2 in progress (started 2026-12-10): steps 13–14, then Storybook (15, G1) | `ws3/mobile-m2` | Consent screen rework before any release. WS7's M2 waits on steps 13–14 |
-| 4 | Infra & CI/CD | 1 | M2 and M3 workflows merged 2026-12-07; next: deploy and mobile workflows | new branch from `main` | The public-repo fixes below come before any repo variable or GCP bootstrap |
-| 5 | Statement parser | 1 | M1–M3 merged | `ws5/statement-parser` | 172 tests; container healthy. Bank templates stay provisional until real statements arrive |
-| 6 | Backend domain | 2 | M1 built on its branch (`0fd2d1b`); next: drop the engine shim now WS1 is on `main`, then M2 | `ws6/backend-domain` | Needs WS2's log-leak fix and the `requestDeletion` wiring before any deploy |
-| 7 | Mobile: onboarding → Home | 2 | M1 in progress (started 2026-12-10) | `ws7/mobile-onboarding` | M2 waits on WS3 M2 steps 13–14. Owner approved its edit of WS3's `app-shell.test.tsx` |
+| 1 | Engine | 1 | Engine-spec reconciliation merged 2026-12-12 (`745fabb`, `a729790`) | `ws1/engine-followups` | 504 tests (125 assert §17 vectors by ID). CL 61, 63, 70, 73–75 built. D-2, D-3, D-16 and WS1-37/38 still open |
+| 2 | Backend platform | 1 | Follow-ups merged 2026-12-14 (`1aed21c`, `77ed668`): both log-leak fixes, R-2, the under-18 `requestDeletion`, and WS10's admin routes served from admin-api's entry point | `ws2/platform-m2` | The deploy blockers below are done except the phone-key pinning (WS4 request W2). WS6 uses the under-18 hook (on its branch) |
+| 3 | Mobile foundation + design system | 1 | M2 steps 11–14 built on its branch; device check in progress, pausing after it (tip in `status/WS-3.md`): Android landscape, then iOS in both themes. Then Storybook (15, G1) | `ws3/mobile-m2` | Consent screen rework before any release. WS7's M2 waits on steps 13–14. Needs mains power and about 12 GB free for native builds |
+| 4 | Infra & CI/CD | 1 | M2 and M3 workflows merged 2026-12-07; image CVE fixes merged 2026-12-14 (`916d709`: newer api runtime base, parser base pinned by digest via `mirror.gcr.io`); next: deploy and mobile workflows | new branch from `main` | The public-repo fixes below come before any repo variable or GCP bootstrap |
+| 5 | Statement parser | 1 | M1–M3 merged; image CVEs and the uv 7-day cooldown merged 2026-12-14 (`916d709`) | `ws5/statement-parser` | 172 tests; Trivy clean on the image, Semgrep 0 findings. Bank templates stay provisional until real statements arrive |
+| 6 | Backend domain | 2 | M2 so far merged 2026-12-14 (`c258044`): rewards, goals, bills and statements, the real under-18 deletion, `version_conflict`, the not-a-PDF check. Left in M2: referrals (step 11) and the skip path's custom-goal set-aside; then M3 | `ws6/backend-domain` | Six contract requests in `status/WS-6.md` (orchestrator) |
+| 7 | Mobile: onboarding → Home | 2 | M1 merged 2026-12-12 (`4b3719f`, 149 mobile tests; PR #1 merged) | `ws7/mobile-onboarding` | M2 waits on WS3 M2 steps 13–14. Owner approved its edit of WS3's `app-shell.test.tsx` |
 | 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Ready to start | `ws8/mobile-features` | M1 also needs WS3's outbox (or an in-memory fake until then) |
 | 9 | QA, performance & release | 3 | Brief ready; waiting | `ws9/qa-release` | Needs waves 1–2 |
-| 10 | Admin console | 2 | M1 built on its branch (`c4e6f55`); next: M2 (admin web app) | `ws10/admin-console` | Contract gaps are CC-1 in its status file (orchestrator). The admin-api wiring in WS2's files (R-2) goes to WS2 |
+| 10 | Admin console | 2 | M1 and M2 merged 2026-12-14 (`56b111f`; PR #2 merged). M3 so far merged 2026-12-14 (`eb8237c`): privacy queue, content and audit lists, config and content saves. Left: A-11 staff, A-06 coins (WS6's module is on `main`), A-07 referrals (waits for WS6 step 11), the INTERIM adapters, CC-1 routes | `ws10/admin-console` | `forbidden` and `version_conflict` added (`45a1f5b`, `cc73bad`). The rest of CC-1 in its status file (orchestrator) |
+
+## Latest merges and open items (2026-12-14)
+
+Orchestration moves to a new session from here; this section is the handoff.
+
+| Merged into `main` (owner-approved) | Commits | Checks on the merged tree |
+|---|---|---|
+| WS1 engine-spec reconciliation | `745fabb`, `a729790` | Engine 504 tests |
+| WS2 follow-ups + WS10 M1–M2 | `1aed21c`, `56b111f` | api 448 tests incl. Testcontainers; admin 31 + client check; lint, typecheck, build; Prettier |
+| Contracts: `forbidden`; `version_conflict` and `publishedBy` as a string | `45a1f5b`, `cc73bad` | contracts 36, admin 31, mobile 149, api 448 |
+| WS2 admin routes (R-2) + image CVE fixes | `77ed668`, `916d709` | api 450 incl. Testcontainers; lint, typecheck, build; Prettier; parser 172; Semgrep 0; Trivy (HIGH/CRITICAL) clean on the linux/amd64 parser image and the api runtime base |
+
+**Merged 2026-12-14 (owner-approved), after the handoff:** `ws2/platform-m2` `d35f84c` (`8341de3`), `ws6/backend-domain` `22a9500` (`c258044`), `ws10/admin-console` `c61376b` (`eb8237c`). Checked together on a scratch worktree from `main` first: `pnpm install --frozen-lockfile`; `pnpm turbo run lint typecheck test build --force --continue --concurrency=3` 26/26 tasks (api 600 incl. Testcontainers, admin 33, mobile 149, engine 503 + 1 skipped, design-tokens 101, ui 50, contracts 36, db 6); `pnpm format:check` clean. `main`'s tree equals the checked tree (`7477dfb`).
+
+**Branches waiting:** `ws3/mobile-m2` (iOS device check, then Storybook). Each status file records where it stopped.
+
+**Orchestrator queue:**
+- WS6's six contract requests (`status/WS-6.md`): a parser-unavailable code, `statements.file_deleted_at`, a defaults-free `PATCH /bills/{id}` body, a retried-deposit store, a no-spend reversal `detail`, docs for the owner's 2026-12-12 statement rulings.
+- WS10's remaining CC-1 items: `referral_not_pending`, `staff_exists`, `last_admin`, POST for user search, the config-history route.
+- WS3 and WS6: `GET /entries` should state its pull window (contract change).
+- Root decision on pnpm's "awaiting approval" skills folders (`expo-sqlite`, `@tanstack/react-router`); delete `minimumReleaseAgeExclude`.
+- Accounts checklist: Sentry and PostHog vendor settings (server-side scrubbing, no IP). WS3 open question 13 (a random per-install Sentry ID before sign-in; proposed: accept) for the owner.
+- Owner and legal: WS10's product calls, the name rule (CL 69), the release gates.
 
 ## Merged into `main` (owner-approved, 2026-12-05)
 
@@ -45,10 +68,10 @@ The repo is going public (conflict log 68). The benchmark workbook moves to the 
 | WS | Before | Follow-ups |
 |---|---|---|
 | WS1 | WS6 uses these modules | `eating_out` (CL 61): swiggy, zomato and restaurants map to it, and `bucketOf('eating_out')` must not throw. "No spend today" counts in the salary-credit look-back (CL 33). Late-entry window `entryDateStatus` (CL 63). A salary change applies from the next salary day (§11.3 rule 3). Parser: `t in DAY_WORDS` matches inherited keys ("constructor"). First grade on the 4th salary day (CL 32; the code gives the 5th). `goal_milestone` needs a ₹2,000 target and no 100% grant. Add `weekly_checkin`. Day map: `no_spend` vs `empty` |
-| WS2 | Any deploy | `errorFields` logs `err.stack`, which carries Drizzle's query params (names, emails, IPs). Verify accepts only `terms_privacy`, `account_updates` and `marketing` consents. Refresh lost-response grace window. DB TLS `verify-full` with the server CA. Attestation after commit needs try/catch and a time budget. Pin the phone key secret versions until a re-key job exists. Honour `users.status` at sign-in. Declare 429 on refresh and 503 `config_unavailable` in the contract. Semgrep (blocking in CI): AES-GCM decryption in `core/crypto.ts` must fix the tag length (`authTagLength: 16`), and `core/env.ts` has a TLS-verification bypass (the `verify-full` item above) |
+| WS2 | Any deploy | **Done** (merged `1aed21c`, `77ed668`; detail in `status/WS-2.md`): the `errorFields` and jobs log leaks, sign-up consents only, refresh grace window, DB TLS `verify-full`, attestation budget, `users.status` at sign-in, both Semgrep items; 429 and 503 were already in the contract. Still open: pin the phone key secret versions (Terraform, WS4 request W2) |
 | WS3 | Any release (1); feature screens calling the API (rest) | Consent screen to `consents.md` §4.1 and PRD §5.4: itemised notice, "I'm 18 or older" tick, non-blocking invite code, in-app browser for links. `deviceId` as UUIDv7 in secure storage, excluded from backups. `signOut` must read the refresh token after any refresh. Act on `onSignedOut`. Pass `request.signal` and add timeouts. Clean pasted phone and code input before `maxLength`. Announce errors on iOS. Tests for the used-code back navigation, late 401 and `signOut`. Don't map every error to "offline". Write the Keychain before the memory cache. Landscape (CL 65) |
 | WS4 | Setting any repo variable or bootstrapping GCP | Keep emails, members and the billing account out of workflow-level `env`. Print only the `Plan:` line on public surfaces. WIF: pin `event_name`, `job_workflow_ref` and `repository_id`. Filter plan comments to `github-actions[bot]`. Skip plan jobs for fork PRs. Compose: add fake local values for `JWT_SIGNING_KEY`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` and `OTP_HMAC_KEY` (`compose up` fails on `main` without them). Revisit ADR 0401: public repos on Free have environments, CodeQL and dependency review. gitleaks flags the 10 `DB_PASSWORD = "db-password"` secret-name mappings in `envs/*/main.tf` (false positives): allowlist them so CI's scan passes. Turbo's test cache doesn't see whether a sibling `paisaroll-business` folder exists, so after a workbook change run `export.py --check` (uncached) |
-| WS5 | Next image build | Pin `python:3.13-slim` and `uv` by digest via `mirror.gcr.io`; fix the 12 HIGH Trivy findings. Semgrep (blocking in CI): add a dependency cooldown to `pyproject.toml`'s uv settings, the Python twin of ADR 0021 |
+| WS5 | Next image build | **Done** 2026-12-14 (`916d709`): base images pinned by digest via `mirror.gcr.io`, HIGH CVEs cleared, uv 7-day cooldown. Semgrep 0 findings and Trivy clean on the merged tree |
 | Orchestrator | — | Done in pass 2 (below): WS2's contract and schema requests, the name rule (CL 69, Proposed), consent ids. Done 2026-12-08: pnpm supply-chain settings (ADR 0021). **After 2026-12-11:** delete `minimumReleaseAgeExclude` from `pnpm-workspace.yaml` and check a frozen install |
 
 ## Docs landed on `main` (2026-12-06)

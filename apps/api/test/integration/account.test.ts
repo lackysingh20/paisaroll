@@ -206,6 +206,46 @@ describe('consents', () => {
   });
 });
 
+describe('consent types added in pass 2', () => {
+  it('gives and withdraws reminders, analytics and parser_improvement, recording the context', async () => {
+    const me = await h.signIn(PHONE);
+    for (const type of ['reminders', 'analytics', 'parser_improvement']) {
+      const granted = await h.call('PUT', `/consents/${type}`, {
+        token: me.tokens.accessToken,
+        body: { status: 'granted', documentVersion: DOC_VERSION, locale: 'hi' },
+      });
+      expectContract(granted, setConsent, 200);
+      expect(granted.body).toMatchObject({ type, status: 'granted', documentVersion: DOC_VERSION });
+      h.clock.advance(1000);
+      const withdrawn = await h.call('PUT', `/consents/${type}`, {
+        token: me.tokens.accessToken,
+        body: { status: 'withdrawn', documentVersion: DOC_VERSION },
+      });
+      expect(withdrawn.body.status).toBe('withdrawn');
+      const rows = await h.db.select().from(schema.consents);
+      const mine = rows.filter((r) => r.type === type);
+      expect(mine.map((r) => [r.status, r.locale, r.actor, r.surface])).toEqual([
+        ['granted', 'hi', 'user', 'app'],
+        ['withdrawn', 'en', 'user', 'app'],
+      ]);
+      expect(mine.every((r) => r.installId === me.deviceId && r.requestId)).toBe(true);
+    }
+  });
+
+  it('answers 503 config_unavailable when a type has no published notice', async () => {
+    const me = await h.signIn(PHONE);
+    await h.pool.query(
+      `update app_config set values = values - 'consent.analytics.version' where version = 1`,
+    );
+    const res = await h.call('PUT', '/consents/analytics', {
+      token: me.tokens.accessToken,
+      body: { status: 'granted', documentVersion: DOC_VERSION },
+    });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('config_unavailable');
+  });
+});
+
 describe('devices', () => {
   it('lists the installs that signed in, with the active one marked', async () => {
     const first = await h.signIn(PHONE, { platform: 'ios' });

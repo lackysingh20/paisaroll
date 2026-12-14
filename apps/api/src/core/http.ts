@@ -46,7 +46,14 @@ export function notFound(requestId?: string): ErrorBody {
 }
 
 function errorBody(err: AppError, requestId: string | undefined): ErrorBody {
-  return { error: { code: err.code, message: err.message, ...(requestId ? { requestId } : {}) } };
+  return {
+    error: {
+      code: err.code,
+      message: err.message,
+      ...(requestId ? { requestId } : {}),
+      ...err.extras,
+    },
+  };
 }
 
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
