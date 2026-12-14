@@ -64,6 +64,16 @@ The assessment response carries the identity, caps as keys, the bridge as a stag
 
 `GET /admin/me`; `GET /admin/users/search?phone=`; `GET /admin/users/{id}` (masked); `POST /admin/users/{id}/reveal`, `/sessions/revoke`, `/otp/unlock` (each needs a reason); `GET /admin/privacy/requests`; `POST /admin/coins/adjust`; `GET /admin/referrals/review`, `POST /admin/referrals/{id}/decision`; `GET/PUT /admin/config`; `GET /admin/content`, `PUT /admin/content/{key}`; `GET /admin/audit`. Roles are viewer, support and admin. Every write and every reveal goes to the audit log.
 
+Added in contracts pass 3 (WS-10 CC-1, 2026-12-14):
+- **Search:** `POST /admin/users/search` with `{ phone }` in the body, so the number stays out of request logs. The `GET` form is deprecated and goes once the SPA switches.
+- **A-02 tabs:** `GET /admin/users/{id}/tracker`, `/coins`, `/referrals` and `/notifications`, with no amounts, notes or message text. Devices gain `liveSessions`. `POST /admin/users/{id}/reveal` takes an optional `field` and `reasonCode`, and then returns only that field.
+- **A-05:** `POST /admin/privacy/requests/{id}/retry`, `GET`/`POST …/notes` (audit rows, PROPOSED), and `POST /admin/users/{id}/consents/{type}/withdraw`. There is no grant route. Privacy statuses are the DB enum; `completedAt` and `downloadExpiresAt` are added.
+- **A-06 and A-07:** a coin adjustment needs `reasonCode` and `Idempotency-Key`. Review items carry `referrerMonthCount`; a decided referral gets `409 referral_not_pending`.
+- **A-08:** `GET /admin/config/versions` (history) and `GET /admin/config/schema`, which serves `CONFIG_KEY_SPECS` from the contracts package.
+- **A-09:** `PUT /admin/content/{key}` saves a draft. `POST …/publish` (legal items need `legalSignoffOn`), `POST …/rollback` and `GET …/versions` are added. Two new kinds: `template` and `system_gate`.
+- **A-10:** audit filters `action`, `from` and `to`, plus `GET /admin/audit/export` (CSV, at most 10,000 rows, PROPOSED).
+- **A-11:** `GET`/`POST /admin/staff` and `PATCH /admin/staff/{id}` (`409 staff_exists`, `409 last_admin`). `StaffMe` gains `id`.
+
 ## Changing a contract
 
 1. Edit `packages/contracts/src`.

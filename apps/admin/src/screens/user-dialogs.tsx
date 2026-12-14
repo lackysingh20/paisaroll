@@ -185,6 +185,14 @@ function ReasonActionForm({
 
 export const COIN_REASONS = ['Goodwill', 'Bug fix', 'Fraud reversal', 'Other'];
 
+/** The contract's reason code for each picker label (PRD §13.6). */
+const COIN_REASON_CODE = {
+  Goodwill: 'goodwill',
+  'Bug fix': 'bug_fix',
+  'Fraud reversal': 'fraud_reversal',
+  Other: 'other',
+} as const;
+
 /**
  * A-06 (PRD §13.6): add or remove coins with a reason code and a note, previewing the new
  * balance. Admin only until the owner decides on support (WS-10 open question 1). The balance
@@ -225,13 +233,25 @@ function CoinAdjustForm({
   const [direction, setDirection] = useState<'add' | 'remove'>('add');
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState<ReasonValue>({ kind: 'Goodwill', note: '' });
+  // One key per dialog: a retried submit is the same action (security §8).
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const coins = /^\d{1,5}$/.test(amount) ? Number(amount) * (direction === 'add' ? 1 : -1) : 0;
   const next = balance + coins;
   const text = reasonText(reason);
   const valid = coins !== 0 && next >= 0 && text !== null;
   const adjust = useMutation({
     mutationFn: () =>
-      unwrap(api.POST('/admin/coins/adjust', { body: { userId, coins, reason: text! } })),
+      unwrap(
+        api.POST('/admin/coins/adjust', {
+          params: { header: { 'idempotency-key': idempotencyKey } },
+          body: {
+            userId,
+            coins,
+            reasonCode: COIN_REASON_CODE[reason.kind as keyof typeof COIN_REASON_CODE],
+            reason: text!,
+          },
+        }),
+      ),
     onSuccess: (res) => {
       onDone(res.coinBalance);
       onClose();

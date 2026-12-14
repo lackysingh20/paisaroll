@@ -97,7 +97,7 @@ export const updateMe = createRoute({
   request: { body: { content: json(UpdateMeRequest), required: true } },
   responses: {
     200: { description: 'The updated user.', content: json(Me) },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });
 
@@ -122,7 +122,7 @@ export const changePhone = createRoute({
   request: { body: { content: json(ChangePhoneRequest), required: true } },
   responses: {
     200: { description: 'The updated user.', content: json(Me) },
-    ...errors(400, 401, 409, 410, 423),
+    ...errors(400, 401, 403, 409, 410, 423),
   },
 });
 
@@ -144,7 +144,7 @@ export const listConsents = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Consents.', content: json(z.object({ consents: z.array(Consent) })) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -172,7 +172,7 @@ export const setConsent = createRoute({
   },
   responses: {
     200: { description: 'The consent after the change.', content: json(Consent) },
-    ...errors(400, 401, 409),
+    ...errors(400, 401, 403, 409, 503),
   },
 });
 
@@ -196,7 +196,7 @@ export const listDevices = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Devices.', content: json(z.object({ devices: z.array(Device) })) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -214,6 +214,6 @@ export const registerPushToken = createRoute({
   request: { body: { content: json(RegisterPushTokenRequest), required: true } },
   responses: {
     204: { description: 'Saved.' },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });

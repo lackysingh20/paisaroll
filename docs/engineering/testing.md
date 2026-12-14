@@ -89,7 +89,7 @@ The plan §11 flow runs on an Android emulator and an iOS simulator:
 | Backend | The local Compose stack or staging, with the OTP test adapter accepting a fixed code for listed test numbers only (§6) |
 | Selectors | Stable `testID` props, never visible text (copy changes would break tests) (**Proposed**) |
 | Offline step | Where Maestro can't switch the network on a platform, a debug-build-only switch in the API client simulates offline (**Proposed**) |
-| Where it runs | **Proposed:** nightly on `main` and on every release candidate, not on each PR. iOS simulators need macOS runners, which use paid minutes much faster than Linux on a private repo; Maestro on EAS Workflows is the alternative (labelled alpha by Expo; $0.05 per test, research §9). WS9 decides with an ADR |
+| Where it runs | **Proposed:** nightly on `main` and on every release candidate, not on each PR, because simulator runs are slow. The repo is public (master plan C9; conflict log 68), so GitHub-hosted runners, macOS included, cost no Actions minutes. Maestro on EAS Workflows is the alternative (labelled alpha by Expo; $0.05 per test, research §9). WS9 decides with an ADR |
 
 ### 2.5 Load (k6)
 
@@ -160,7 +160,7 @@ Coverage is a floor, not a goal.
 
 ## 5. CI gates
 
-The repo is private and, per WS4, on GitHub Free, which has no branch protection for private repos (plan §7). Until the plan changes, "required" means: the orchestrator merges only with every listed check green (plan §10 coordination protocol). Workflow details are in [infra/cicd](../infra/cicd.md).
+The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public repos on Free can protect `main` and require these checks; ADR 0401 is to be revisited for that (STATUS, WS4 follow-ups). Until it is switched on, "required" means: the orchestrator merges only with every listed check green (plan §10 coordination protocol). Workflow details are in [infra/cicd](../infra/cicd.md).
 
 | Check | Workflow | Trigger |
 |---|---|---|
@@ -169,7 +169,7 @@ The repo is private and, per WS4, on GitHub Free, which has no branch protection
 | Token contrast; OpenAPI breaking-change diff | `ci.yml` | Every PR |
 | Parser tests (`uv run pytest`) | `ci.yml` | PRs touching the parser |
 | Docker builds of changed images; Trivy; gitleaks | `ci.yml` | Every PR |
-| Semgrep CE (instead of CodeQL, which GitHub Free lacks) | `ci.yml` | Every PR and push to `main` (ADR 0403) |
+| Semgrep CE (chosen while the repo was private; CodeQL is free for public repos, to revisit with ADR 0401) | `ci.yml` | Every PR and push to `main` (ADR 0403) |
 | Lockfile vulnerabilities (OSV-Scanner) | `security.yml` | PRs changing a lockfile; weekly |
 | Terraform and workflow static checks; plans | `infra.yml` | PRs touching `infra/**` or workflows |
 | Maestro E2E | `mobile.yml` or a nightly workflow (**Proposed**, §2.4) | Nightly; release candidates |

@@ -92,7 +92,7 @@ export const getFinancialProfile = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'The answers.', content: json(FinancialProfile) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -292,7 +292,7 @@ export const saveFinancialProfile = createRoute({
       description: 'The saved profile and the new assessment.',
       content: json(z.object({ profile: FinancialProfile, assessment: Assessment })),
     },
-    ...errors(400, 401, 409, 422),
+    ...errors(400, 401, 403, 409, 422),
   },
 });
 
@@ -306,7 +306,7 @@ export const getAssessment = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'The assessment.', content: json(Assessment) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -349,7 +349,7 @@ export const getCurrentPlan = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'The plan.', content: json(MonthlyPlan) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -366,6 +366,6 @@ export const listPlanHistory = createRoute({
       description: 'A page of plans.',
       content: json(z.object({ plans: z.array(MonthlyPlan), nextCursor: Cursor.nullable() })),
     },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });

@@ -836,7 +836,7 @@ export interface paths {
     put?: never;
     /**
      * Upload a bank statement PDF and see the pattern
-     * @description At most 5 uploads a day. Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick.
+     * @description At most 5 parse attempts an IST day, wrong-password and failed ones included; uploads refused before parsing (no tick, over 10 MB, not a PDF) do not count (owner, 2026-12-12). Parser failures return 422 with statement_* codes; 413 statement_too_large; 400 consent_required without the tick; 503 statement_parser_unavailable when the parser is down or answers outside its contract.
      */
     post: operations['uploadStatement'];
     delete?: never;
@@ -1297,13 +1297,17 @@ export interface components {
       | 'statement_no_transactions'
       | 'statement_unsupported_layout'
       | 'statement_already_applied'
+      | 'statement_parser_unavailable'
       | 'insufficient_coins'
       | 'max_freezes_held'
       | 'theme_owned'
       | 'theme_not_owned'
       | 'checkin_already_completed'
       | 'forbidden'
-      | 'version_conflict';
+      | 'version_conflict'
+      | 'referral_not_pending'
+      | 'staff_exists'
+      | 'last_admin';
     /**
      * @description The events marked ⓐ in events.md §4.
      * @enum {string}
@@ -1624,7 +1628,7 @@ export interface components {
       requestedAt: string;
       /**
        * Format: date-time
-       * @description Deletion runs 30 days after the request; the user can cancel until then.
+       * @description Deletion runs at 00:00 IST on day 30 after the request (retention.md §7.5, PROPOSED); the user can cancel until then.
        * @example 2026-12-05T18:30:00+05:30
        */
       scheduledFor: string;
@@ -2818,6 +2822,19 @@ export interface components {
       /** @default true */
       remind: boolean;
     };
+    BillUpdate: {
+      /** @description Appears in reminders. */
+      name?: string;
+      /**
+       * @description Money in integer paise (₹1 = 100 paise). Never a float.
+       * @example 2350000
+       */
+      amountPaise?: number;
+      dueDay?: number;
+      repeatsMonthly?: boolean;
+      category?: components['schemas']['Category'];
+      remind?: boolean;
+    };
     MarkBillPaidRequest: {
       /**
        * @description spend: add the amount as a spend. card_bill_payment: the card purchases were already logged one by one, so only a record is kept and the balance does not change (categories.md §8.5, Proposed).
@@ -3372,10 +3389,16 @@ export interface components {
        */
       expiresOn: string | null;
       /**
-       * @description Why a reversal happened, in words on screen.
+       * @description Why a reversal happened, in words on screen. `no_spend_cleared`: a spend was logged on a "No spend today" day (conflict-log 70).
        * @enum {string|null}
        */
-      detail: 'goal_deleted' | 'goal_target_lowered' | 'referral_rejected' | 'support' | null;
+      detail:
+        | 'goal_deleted'
+        | 'goal_target_lowered'
+        | 'referral_rejected'
+        | 'support'
+        | 'no_spend_cleared'
+        | null;
     };
     /**
      * @description prd-v1.md §9.7.
@@ -3643,6 +3666,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Locked for now. Try again later. */
       423: {
         headers: {
@@ -3892,6 +3924,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   changePhone: {
@@ -3927,6 +3968,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -3992,6 +4042,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   markMomentSeen: {
@@ -4031,6 +4090,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   listConsents: {
@@ -4055,6 +4123,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4107,8 +4184,26 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Conflicts with the current state. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Temporarily unavailable. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -4140,6 +4235,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4187,6 +4291,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   getNotificationPrefs: {
@@ -4209,6 +4322,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4258,6 +4380,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   requestExport: {
@@ -4293,6 +4424,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4367,6 +4507,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -4418,8 +4567,8 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Conflicts with the current state. */
-      409: {
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4659,6 +4808,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   revenuecatWebhook: {
@@ -4743,6 +4901,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -4797,6 +4964,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Conflicts with the current state. */
       409: {
         headers: {
@@ -4844,6 +5020,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -4875,6 +5060,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -4937,6 +5131,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   getTrackerProfile: {
@@ -4959,6 +5162,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5017,6 +5229,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Understood, but it cannot be processed. */
       422: {
         headers: {
@@ -5048,6 +5269,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5106,6 +5336,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -5146,6 +5385,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -5177,6 +5425,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5226,6 +5483,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   pullEntries: {
@@ -5253,6 +5519,11 @@ export interface operations {
             nextCursor: string;
             hasMore: boolean;
             syncEpoch: number;
+            /**
+             * @description A first sync (no cursor) and its later pages send only entries dated on or after this day: the start of the previous cycle, or today before tracker setup (offline-sync.md §7, Proposed). Older entries stay on the server (GET /cycles/{start}/entries); after a resync the phone re-pushes a lost entry only if it is dated on or after this day (§13). Null once the first sync is done: later pulls send every change, whatever its date.
+             * @example 2026-12-05
+             */
+            windowStart: string | null;
           };
         };
       };
@@ -5267,6 +5538,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5419,6 +5699,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -5510,6 +5799,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   createGoal: {
@@ -5545,6 +5843,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5592,6 +5899,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5652,6 +5968,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -5696,6 +6021,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5772,6 +6106,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -5830,6 +6173,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   createBill: {
@@ -5872,6 +6224,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   deleteBill: {
@@ -5901,6 +6262,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -5923,21 +6293,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': {
-          /** @description Appears in reminders. */
-          name?: string;
-          /**
-           * @description Money in integer paise (₹1 = 100 paise). Never a float.
-           * @example 2350000
-           */
-          amountPaise?: number;
-          dueDay?: number;
-          /** @default true */
-          repeatsMonthly?: boolean;
-          category?: components['schemas']['Category'];
-          /** @default true */
-          remind?: boolean;
-        };
+        'application/json': components['schemas']['BillUpdate'];
       };
     };
     responses: {
@@ -5961,6 +6317,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6027,6 +6392,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -6069,6 +6443,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6125,6 +6508,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   uploadStatement: {
@@ -6160,6 +6552,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6252,6 +6653,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -6292,6 +6702,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6349,6 +6768,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -6394,6 +6822,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   getDayMap: {
@@ -6428,6 +6865,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6483,6 +6929,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   getReportCard: {
@@ -6517,6 +6972,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6574,6 +7038,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not found. */
       404: {
         headers: {
@@ -6622,6 +7095,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   getStreak: {
@@ -6644,6 +7126,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6688,6 +7179,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6742,6 +7242,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   listCoinHistory: {
@@ -6788,6 +7297,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   listBadges: {
@@ -6827,6 +7345,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   listThemes: {
@@ -6851,6 +7378,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6898,6 +7434,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -6969,6 +7514,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Conflicts with the current state. */
       409: {
         headers: {
@@ -7007,6 +7561,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   getCurrentCheckin: {
@@ -7031,6 +7594,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -7069,6 +7641,15 @@ export interface operations {
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
         headers: {
           [name: string]: unknown;
         };

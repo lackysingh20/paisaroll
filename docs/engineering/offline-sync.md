@@ -198,13 +198,14 @@ Response (`200` whenever the batch was processed, even if some events were rejec
   ],
   "nextCursor": "eyJlIjoxLCJzIjo4MTI0MX0",
   "hasMore": false,
-  "syncEpoch": 1
+  "syncEpoch": 1,
+  "windowStart": null
 }
 ```
 
 - **Cursor:** opaque base64url of `{epoch, seq}`. Clients never parse it.
 - **No skipped rows.** `change_seq` comes from a database sequence assigned while the per-user lock is held, so for any one user, sequence order equals commit order. Without the lock, a transaction that took a lower number could commit after a reader had already moved past it.
-- **First sync** (no cursor, or after a resync): **Proposed** window of entries dated from the start of the previous cycle, plus snapshots. Older history is fetched online on demand.
+- **First sync** (no cursor, or after a resync): **Proposed** window of entries dated from the start of the previous cycle (today before tracker setup), plus snapshots. Older history is fetched online on demand. Every page of a first sync states the window in `windowStart`, so after a resync the phone re-pushes a lost entry only if it is dated on or after that day (§13). Later pulls carry `windowStart: null` and send every change, whatever its date.
 - **Page size:** `limit` default 500, maximum 1,000 (**Proposed**).
 - **Server-made changes** arrive this way: salary credits (SH §10.7), statement imports, "bill paid" expenses (SH §11.4).
 - **Tombstones** carry only `id`, `version`, `changeSeq`, `deleted: true`. **Proposed:** the server keeps tombstones at least 90 days. A cursor older than that, or from another epoch, gets `410 cursor_expired`, and the client resyncs.
@@ -296,7 +297,7 @@ Once an event has been sent, it is never changed, because the server may already
 
 After a point-in-time restore or any other server-side rewrite, operators increase the epoch ([database-restore](runbooks/database-restore.md)). Clients then get `410`, do a full resync and **reconcile**:
 
-1. Local `synced` entries inside the window that the server no longer has are pushed again as creates with their original entity and event IDs (the server lost those records in the restore, so the same keys are safe).
+1. Local `synced` entries dated on or after the full pull's `windowStart` (§7) that the server no longer has are pushed again as creates with their original entity and event IDs (the server lost those records in the restore, so the same keys are safe). Older ones are outside the window, not lost.
 2. Local tombstones that the server still shows as live are pushed again as deletes.
 3. Server-made entries come from the server.
 

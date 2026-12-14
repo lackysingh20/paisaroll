@@ -300,8 +300,11 @@ describe('pull cursor (offline-sync.md §7, §13)', () => {
     const nov = await insertEntry(h, u.id, { amountPaise: rs(10), entryDate: '2026-11-20' });
     const first = await pull(u);
     expect(first.changes.map((c: { id: string }) => c.id)).toEqual([nov.id]);
+    expect(first.windowStart).toBe('2026-11-01');
     // The cursor carries on after everything committed, so the old row isn't sent later either.
-    expect((await pull(u, first.nextCursor)).changes).toEqual([]);
+    const next = await pull(u, first.nextCursor);
+    expect(next.changes).toEqual([]);
+    expect(next.windowStart).toBeNull();
   });
 
   it('answers 410 for another sync epoch or a cursor past the tombstone horizon, 400 for junk', async () => {

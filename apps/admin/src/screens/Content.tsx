@@ -15,6 +15,8 @@ const KIND_LABEL: Record<Kind, string> = {
   insight: 'Insight copy',
   notification: 'Notification',
   legal: 'Disclaimer',
+  template: 'Reason and next-step templates',
+  system_gate: 'System-gate copy',
 };
 
 /** Consent notice texts (`consent.<type>`) change only after legal approval (consents §5). The api refuses them too. */

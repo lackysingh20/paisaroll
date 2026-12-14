@@ -37,7 +37,7 @@ export const getTrackerProfile = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'The tracker profile.', content: json(TrackerProfile) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -71,7 +71,7 @@ export const saveTrackerProfile = createRoute({
   request: { body: { content: json(SaveTrackerProfileRequest), required: true } },
   responses: {
     200: { description: 'The saved profile.', content: json(TrackerProfile) },
-    ...errors(400, 401, 422),
+    ...errors(400, 401, 403, 422),
   },
 });
 
@@ -126,7 +126,7 @@ export const getTrackerSummary = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'The summary.', content: json(TrackerSummary) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -146,7 +146,7 @@ export const updateBalance = createRoute({
   request: { body: { content: json(UpdateBalanceRequest), required: true } },
   responses: {
     200: { description: 'The new summary.', content: json(TrackerSummary) },
-    ...errors(400, 401, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -159,7 +159,7 @@ export const listCycles = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Cycles.', content: json(z.object({ cycles: z.array(Cycle) })) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -182,7 +182,7 @@ export const getCategoryMap = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'The map.', content: json(CategoryMap) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -207,6 +207,6 @@ export const setCategoryMap = createRoute({
   request: { body: { content: json(SetCategoryMapRequest), required: true } },
   responses: {
     200: { description: 'The new map.', content: json(CategoryMap) },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });

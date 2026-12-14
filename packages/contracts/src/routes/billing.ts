@@ -24,7 +24,7 @@ export const getEntitlements = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Entitlements.', content: json(Entitlements) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 

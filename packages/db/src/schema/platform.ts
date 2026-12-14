@@ -4,6 +4,7 @@ import {
   bigint,
   boolean,
   customType,
+  date,
   index,
   inet,
   integer,
@@ -227,9 +228,22 @@ export const appConfig = pgTable('app_config', {
   reason: text().notNull(),
 });
 
-export const contentKind = pgEnum('content_kind', ['faq', 'insight', 'notification', 'legal']);
+export const contentKind = pgEnum('content_kind', [
+  'faq',
+  'insight',
+  'notification',
+  'legal',
+  'template',
+  'system_gate',
+]);
 
-/** Versioned copy edited in admin: FAQ, insight and notification text, legal documents. */
+export const contentStatus = pgEnum('content_status', ['draft', 'published', 'retired']);
+
+/**
+ * Versioned copy edited in admin: FAQ, insight and notification text, legal documents, reason and
+ * next-step templates, system-gate copy. A save is a draft; publishing makes a version live and
+ * retires the one it replaces (PRD §13.9).
+ */
 export const content = pgTable(
   'content',
   {
@@ -238,8 +252,14 @@ export const content = pgTable(
     version: integer().notNull(),
     kind: contentKind().notNull(),
     body: text().notNull(),
+    status: contentStatus().notNull().default('draft'),
     updatedAt: createdAt(),
     updatedBy: text().notNull(),
+    publishedAt: timestamp({ withTimezone: true }),
+    /** The publishing staff member's email. */
+    publishedBy: text(),
+    /** Legal texts only: the day counsel signed this version off. */
+    legalSignoffOn: date({ mode: 'string' }),
   },
   (t) => [primaryKey({ columns: [t.key, t.locale, t.version] })],
 );

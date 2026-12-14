@@ -43,6 +43,8 @@ export async function listPrivacyRequests(
       status: privacyRequests.status,
       requestedAt: privacyRequests.requestedAt,
       dueAt: privacyRequests.dueAt,
+      completedAt: privacyRequests.completedAt,
+      downloadExpiresAt: privacyRequests.downloadExpiresAt,
       dueKey: sql<string>`${privacyRequests.dueAt}::text`,
     })
     .from(privacyRequests)
@@ -59,6 +61,8 @@ export async function listPrivacyRequests(
       status: r.status,
       requestedAt: r.requestedAt.toISOString(),
       dueBy: r.dueAt.toISOString(),
+      completedAt: r.completedAt?.toISOString() ?? null,
+      downloadExpiresAt: r.downloadExpiresAt?.toISOString() ?? null,
     }),
     (r) => [r.dueKey, r.id],
   );

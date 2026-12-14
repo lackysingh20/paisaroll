@@ -68,7 +68,7 @@ Defaults until pass 2 defines the columns. WS6 confirms each when the table is b
 | `tracker_profile`, `entries`, `category_map`, `goals`, `goal_deposits`, `bills` | Life of the account. A user-deleted entry is soft-deleted for sync, then purged after 90 days (**Proposed**, `offline-sync.md` tombstones) | Deleted |
 | `statements` | Audit row only: bank, months covered, transaction count, `file_deleted_at`, consent ID (SH §16; `consents.md` §6). No file and no raw transactions | Deleted |
 | `streaks`, `streak_freezes`, `coin_ledger`, `badges`, `themes_owned` | Life of the account | Deleted. Coins are forfeited; they have no cash value (plan rule 7) |
-| `referrals` | Life of both accounts | The deleted side's link is replaced by a null reference. The inviter keeps coins already earned. Fraud markers kept 12 months (§7.3) |
+| `referrals` | Life of both accounts | The row stays and keeps pointing at the deleted side's pseudonymised `users` row, which holds no personal data (§7.3), so the other side's history (monthly cap, Squad Builder count) stays whole. Only `coin_entry_id` is nulled when it pointed at the erased user's coins. The inviter keeps coins already earned. Fraud markers kept 12 months (§7.3). Owner, 2026-12-14 (WS-2 C4) |
 | `weekly_checkins`, `monthly_summaries` | Life of the account | Deleted |
 | `notifications`, `notification_prefs` | Sent-notification log: 90 days (**Proposed**). Preferences: life of the account | Deleted |
 | `benchmark_versions` | Not personal data | Kept |
@@ -100,8 +100,7 @@ Defaults until pass 2 defines the columns. WS6 confirms each when the table is b
 4. The api records `statements.file_deleted_at` when the parse returns. With nothing written, this records the moment the file left memory (SH §16).
 
 **Derived data.**
-- **Proposed (data minimisation):** the parser's response is held only for the review screen. The api then saves only what the user applies: salary, salary day, bills and category averages. Raw transaction rows are not stored.
-- SH §11.6 says "save transactions with source = statement". Conflict log row 47 (P13) proposes keeping only the applied items and the pattern summary, with an optional current-cycle import; awaiting sign-off (Q13; C4).
+- **Decided (owner, 2026-12-12; conflict log 47):** the parser's response is held only for the review screen. The api then saves only what the user applies (salary, salary day, bills, today's balance, and this cycle's spends if ticked) and the pattern summary. Past transactions are never stored.
 
 **Withdrawal for one statement.** "Delete data from this statement" (P-Privacy) deletes the bills and entries that upload created. The `statements` audit row stays until account deletion (`consents.md` §7).
 
@@ -179,7 +178,7 @@ Owner decision, conflict log row 62; counsel confirms the wording. Account delet
 
 **Timing.**
 - **Proposed:** `scheduledFor` = 00:00 IST on day 30. The hourly run then finishes on day 30, inside the 30-day promise (SH §14.2), never on day 31.
-- WS2 confirms this against the contract's "30 days after the request" (C3).
+- Built by WS2; the contract's `DeletionRequest.scheduledFor` now says "00:00 IST on day 30" (contracts pass 3).
 
 **Copy that follows from the decision.** Day-0 messages must say the account **will be** deleted on a date, not that it **has been**:
 - the P-Welcome banner: journeys J13 now says "Your account will be deleted on {date}. Sign in before then to keep it." and `prd-v1.md` §5 P-Welcome follows it;
@@ -262,7 +261,7 @@ Product updates the banner (C7).
 | C1 | Schema v0 cascades `consents` (and `devices`, `sessions`, `entitlements`) when a `users` row is deleted. Consent records must outlive the account | Keep a pseudonymised `users` tombstone (§7.3) | Orchestrator (`consents.md` §12 C6) |
 | C2 | No store yet for referral fraud markers after deletion | A small table in schema pass 2 (`phone_hmac`, install IDs, `expires_at`) | Orchestrator; counsel (`dpdp.md` L8) |
 | C3 | Cancel window decided (conflict log row 62); the restricted session is decided (conflict log 76, §7.5). Still open: `scheduledFor` timing | `scheduledFor` = 00:00 IST on day 30 | WS2; orchestrator |
-| C4 | Storing raw statement transactions (SH §11.6) vs storing only what the user applies | Conflict log row 47 (P13) proposes keeping only applied items and the pattern summary, with an optional current-cycle import. Awaiting sign-off (Q13) | Product; counsel |
+| C4 | Storing raw statement transactions (SH §11.6) vs storing only what the user applies | **Decided** (owner, 2026-12-12; conflict log 47): only applied items and the pattern summary, with an optional current-cycle import (§5) | — |
 | C5 | `statement-parse` queue could store the PDF in a task payload | Direct api → parser request | Fixed on `ws4/infra` (96c7fc5, queue dropped); lands with WS4's PR |
 | C6 | No exports bucket in WS4's Terraform | Private bucket in `asia-south1`, uniform access, 7-day lifecycle delete | WS4 |
 | C7 | journeys J13 and `prd-v1.md` §10.7 said "no restore" and "Your account has been deleted" | Done: updated to the row 62 decision on 2026-12-06 | Orchestrator (product docs) |
