@@ -1,0 +1,137 @@
+import { haptic } from '@paisaroll/ui';
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+
+import { createSecureTokenStore } from '@/core/api';
+import { platformFetch } from '@/core/api/platform-fetch';
+import {
+  createMemoryOutbox,
+  resetEntriesOutboxForTests,
+  type Outbox,
+} from '@/features/spends/data/outbox';
+import type { TrackerSummary } from '@/features/spends/model/summary';
+
+jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@paisaroll/ui', () => ({ ...jest.requireActual('@paisaroll/ui'), haptic: jest.fn() }));
+
+const APP = './src/app';
+const NOW = Date.UTC(2026, 11, 10, 6, 0);
+const SUMMARY: TrackerSummary = {
+  asOf: new Date(NOW - 60_000).toISOString(),
+  cycle: {
+    start: '2026-12-01',
+    end: '2026-12-31',
+    nextSalaryDate: '2027-01-01',
+    status: 'open',
+    lateEntriesUntil: null,
+  },
+  balancePaise: 2_000_000,
+  balanceUpdatedAt: new Date(NOW).toISOString(),
+  outdated: null,
+  billsDuePaise: 500_000,
+  setAsidePaise: 600_000,
+  leftUntilSalaryPaise: 900_000,
+  perDayPaise: 40_909,
+  daysToSalary: 22,
+  spentPaise: 0,
+  incomePaise: 0,
+  lifestyleLeftPaise: 300_000,
+  beyondRollPaise: 0,
+};
+
+let outbox: Outbox;
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const all = () => outbox.listEntries({ from: '2026-11-01', to: '2026-12-31' });
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  outbox = createMemoryOutbox({ now: () => Date.now() });
+  resetEntriesOutboxForTests(outbox);
+  (haptic as jest.Mock).mockClear();
+  (platformFetch as jest.Mock).mockImplementation(async (req: Request) =>
+    new URL(req.url).pathname === '/tracker/summary'
+      ? new Response(JSON.stringify(SUMMARY), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      : new Response(null, { status: 404 }),
+  );
+  await createSecureTokenStore().save({
+    accessToken: 'a',
+    accessExpiresAt: NOW + 3_600_000,
+    refreshToken: 'r',
+  });
+});
+
+afterEach(async () => {
+  jest.useRealTimers();
+  await createSecureTokenStore().clear();
+});
+
+describe('P-VoiceText (PRD §6.9)', () => {
+  it('reads "Lunch 250, auto 80" as two spends and saves both (AC3)', async () => {
+    await renderRouter(APP, { initialUrl: '/voice?text=Lunch%20250%2C%20auto%2080' });
+    expect(await screen.findByRole('header', { name: 'PaisaRoll understood' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('lunch, Food, two hundred fifty rupees, Today')).toBeOnTheScreen();
+    expect(screen.getByLabelText('auto, Travel, eighty rupees, Today')).toBeOnTheScreen();
+    // ₹9,000 − ₹330.
+    expect(await screen.findByText('₹8,670')).toBeOnTheScreen();
+
+    await user().press(screen.getByRole('button', { name: 'Save 2 spends' }));
+    await waitFor(() => expect(all()).toHaveLength(2));
+    expect(all().map((e) => [e.amountPaise, e.category, e.source, e.note])).toEqual(
+      expect.arrayContaining([
+        [25_000, 'food', 'text', 'lunch'],
+        [8_000, 'travel', 'text', 'auto'],
+      ]),
+    );
+    expect(haptic).toHaveBeenCalledWith('spendSaved');
+  });
+
+  it('a category can be changed and an item removed before saving', async () => {
+    await renderRouter(APP, { initialUrl: '/voice?text=xyz%2050%2C%20chai%2020' });
+    expect(
+      await screen.findByRole('button', { name: 'Change category for xyz' }),
+    ).toHaveTextContent('Other · Check category');
+    await user().press(screen.getByRole('button', { name: 'Change category for xyz' }));
+    await user().press(
+      within(await screen.findByTestId('category-sheet')).getByRole('radio', { name: 'Fun' }),
+    );
+    await user().press(screen.getByRole('button', { name: 'Remove chai' }));
+    await user().press(screen.getByRole('button', { name: 'Save 1 spend' }));
+    await waitFor(() => expect(all()).toHaveLength(1));
+    expect(all()[0]).toMatchObject({ amountPaise: 5_000, category: 'fun' });
+  });
+
+  it('a part with no amount must be fixed before saving', async () => {
+    await renderRouter(APP, { initialUrl: '/voice?text=lunch%2C%20auto%2080' });
+    expect(
+      await screen.findByText('We couldn’t find an amount in ‘lunch’. Try ‘Lunch 250’.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Save 1 spend' })).toBeDisabled();
+    expect(all()).toHaveLength(0);
+  });
+
+  it('nothing understood says how to write it', async () => {
+    await renderRouter(APP, { initialUrl: '/voice' });
+    await user().type(await screen.findByTestId('voice-text'), 'hello');
+    expect(
+      screen.getByText('We couldn’t find an amount in ‘hello’. Try ‘Lunch 250’.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps at most 10 items (PROPOSED) and says so', async () => {
+    const text = Array.from({ length: 12 }, (_, i) => `chai ${i + 10}`).join(', ');
+    await renderRouter(APP, { initialUrl: `/voice?text=${encodeURIComponent(text)}` });
+    expect(
+      await screen.findByText('We kept the first 10. Add the rest in another message.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Save 10 spends' })).toBeOnTheScreen();
+  });
+
+  it('has no microphone yet (Q15)', async () => {
+    await renderRouter(APP, { initialUrl: '/voice' });
+    await screen.findByRole('header', { name: 'Type it like a message' });
+    expect(screen.queryByLabelText(/voice|microphone/i)).toBeNull();
+  });
+});

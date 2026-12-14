@@ -1,0 +1,91 @@
+/**
+ * P-Balance (PRD §6.10): "Money in your bank today", ₹0–₹50,00,000. Saving resets the balance base
+ * and clears the outdated state. Needs internet (offline-sync §1): offline, the input is kept and
+ * the screen says so.
+ */
+import { Button, Screen, Text, haptic } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+
+import { useEntriesOutbox } from './data/outbox';
+import { SPENDS } from './strings';
+import { AmountField } from './ui/AmountField';
+import { showToast } from './ui/Toast';
+
+/** ₹50,00,000 (PRD §6.3, §6.10). */
+export const MAX_BALANCE_PAISE = 500_000_000;
+
+export function BalanceScreen() {
+  const { t } = useTranslation(SPENDS);
+  const { api } = useSession();
+  const outbox = useEntriesOutbox();
+  const [amount, setAmount] = useState<number | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const invalid = amount === null ? 'required' : amount > MAX_BALANCE_PAISE ? 'tooLarge' : null;
+
+  async function save() {
+    setSubmitted(true);
+    if (invalid || amount === null) {
+      haptic('error');
+      return;
+    }
+    setSaving(true);
+    setProblem(null);
+    try {
+      const summary = await unwrap(api.PUT('/tracker/balance', { body: { amountPaise: amount } }));
+      outbox?.saveSnapshot('tracker', summary);
+      haptic('spendSaved');
+      showToast(t('balance.saved'));
+      router.back();
+    } catch (e) {
+      setProblem(e instanceof ApiError && e.code !== 'network' ? 'error' : 'offline');
+      haptic('error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {t('balance.title')}
+        </Text>
+        <Button variant="text" label={t('balance.close')} onPress={() => router.back()} />
+      </View>
+      <AmountField
+        label={t('balance.label')}
+        helper={t('balance.helper')}
+        value={amount}
+        onChange={setAmount}
+        a11yLabel={(label, words) => `${label}, ${words}`}
+        error={
+          submitted && invalid
+            ? t(invalid === 'required' ? 'balance.required' : 'balance.tooLarge')
+            : null
+        }
+        autoFocus
+        testID="balance-amount"
+      />
+      {problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {t(problem === 'offline' ? 'balance.offline' : 'balance.error')}
+        </Text>
+      ) : null}
+      <Button label={t('balance.save')} onPress={save} disabled={saving} testID="balance-save" />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+});

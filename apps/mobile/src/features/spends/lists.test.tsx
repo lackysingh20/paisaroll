@@ -1,0 +1,236 @@
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+
+import { createSecureTokenStore } from '@/core/api';
+import { platformFetch } from '@/core/api/platform-fetch';
+
+import { createMemoryOutbox, resetEntriesOutboxForTests, type Outbox } from './data/outbox';
+import type { TrackerSummary } from './model/summary';
+
+jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+
+const APP = './src/app';
+const NOW = Date.UTC(2026, 11, 10, 6, 0);
+const SUMMARY: TrackerSummary = {
+  asOf: new Date(NOW - 60_000).toISOString(),
+  cycle: {
+    start: '2026-12-01',
+    end: '2026-12-31',
+    nextSalaryDate: '2027-01-01',
+    status: 'open',
+    lateEntriesUntil: null,
+  },
+  balancePaise: 2_000_000,
+  balanceUpdatedAt: new Date(NOW).toISOString(),
+  outdated: 'stale',
+  billsDuePaise: 0,
+  setAsidePaise: 0,
+  leftUntilSalaryPaise: 2_000_000,
+  perDayPaise: 90_909,
+  daysToSalary: 22,
+  spentPaise: 0,
+  incomePaise: 0,
+  lifestyleLeftPaise: null,
+  beyondRollPaise: 0,
+};
+
+type Handler = (req: Request) => Response | Promise<Response> | 'network';
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+function serve(routes: Record<string, Handler>) {
+  (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
+    const handler = routes[`${req.method} ${new URL(req.url).pathname}`];
+    const res = handler ? await handler(req) : new Response(null, { status: 404 });
+    if (res === 'network') throw new TypeError('Network request failed');
+    return res;
+  });
+}
+
+let outbox: Outbox;
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  outbox = createMemoryOutbox({ now: () => Date.now() });
+  resetEntriesOutboxForTests(outbox);
+  await createSecureTokenStore().save({
+    accessToken: 'a',
+    accessExpiresAt: NOW + 3_600_000,
+    refreshToken: 'r',
+  });
+});
+
+afterEach(async () => {
+  jest.useRealTimers();
+  await createSecureTokenStore().clear();
+});
+
+describe('P-EntryList (PRD §6.11)', () => {
+  beforeEach(() => {
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 25_000,
+      category: 'food',
+      note: 'Lunch',
+      entryDate: '2026-12-10',
+      source: 'manual',
+    });
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 8_000,
+      category: 'travel',
+      note: 'Auto',
+      entryDate: '2026-12-09',
+      source: 'manual',
+    });
+    outbox.createEntry({
+      type: 'income',
+      amountPaise: 100_000,
+      incomeKind: 'gift',
+      entryDate: '2026-11-28',
+      source: 'manual',
+    });
+    serve({ 'GET /tracker/summary': () => json(200, SUMMARY) });
+  });
+
+  it('groups this cycle by day, newest first, and filters by type', async () => {
+    await renderRouter(APP, { initialUrl: '/entries' });
+    const headings = await screen.findAllByRole('header');
+    expect(headings.map((h) => h.props.children)).toEqual(['All entries', 'Today', 'Yesterday']);
+    await user().press(screen.getByRole('radio', { name: 'Income' }));
+    expect(screen.getByText('No spends here this cycle.')).toBeOnTheScreen();
+  });
+
+  it('opens an entry to edit', async () => {
+    await renderRouter(APP, { initialUrl: '/entries' });
+    await user().press(await screen.findByText('Lunch'));
+    expect(await screen.findByRole('header', { name: 'Edit spend' })).toBeOnTheScreen();
+  });
+
+  it('a closed cycle comes from the server and is read-only', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      'GET /cycles/2026-11-01/entries': () =>
+        json(200, {
+          entries: [
+            {
+              id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
+              version: 1,
+              changeSeq: 4,
+              deleted: false,
+              type: 'expense',
+              amountPaise: 50_000,
+              category: 'shopping',
+              incomeKind: null,
+              note: 'Shoes',
+              entryDate: '2026-11-20',
+              source: 'manual',
+              occurredAt: '2026-11-20T10:00:00+05:30',
+              goalId: null,
+              billId: null,
+            },
+          ],
+          nextCursor: null,
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01' });
+    expect(await screen.findByText('Shoes')).toBeOnTheScreen();
+    expect(
+      screen.getByText('This cycle has closed. You can look, but not change it.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Shoes/ })).toBeNull();
+  });
+
+  it('a closed cycle offline says it needs internet, with Try again', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      'GET /cycles/2026-11-01/entries': () => 'network',
+    });
+    await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01' });
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to see past cycles.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+  });
+});
+
+describe('P-CyclePicker (PRD §6.12)', () => {
+  it('lists cycles newest first; a closed one opens read-only', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      'GET /cycles': () =>
+        json(200, {
+          cycles: [
+            {
+              start: '2026-11-01',
+              end: '2026-11-30',
+              nextSalaryDate: '2026-12-01',
+              status: 'closed',
+              lateEntriesUntil: '2026-12-07',
+            },
+            SUMMARY.cycle,
+          ],
+        }),
+      'GET /cycles/2026-11-01/entries': () => json(200, { entries: [], nextCursor: null }),
+    });
+    await renderRouter(APP, { initialUrl: '/cycles' });
+    const rows = await screen.findAllByTestId(/^cycle-/);
+    expect(rows[0]).toHaveAccessibleName('1–31 Dec, This cycle');
+    expect(rows[1]).toHaveAccessibleName('1–30 Nov, Closed');
+    await user().press(rows[1]!);
+    await waitFor(() => expect(screen).toHavePathname('/entries'));
+  });
+});
+
+describe('P-Balance (PRD §6.10)', () => {
+  it('saves the balance and keeps the new summary for offline', async () => {
+    const updated = { ...SUMMARY, outdated: null, balancePaise: 1_500_000 };
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      'PUT /tracker/balance': async (req) => {
+        expect(await req.json()).toEqual({ amountPaise: 1_500_000 });
+        return json(200, updated);
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/balance' });
+    await user().type(await screen.findByTestId('balance-amount'), '15000');
+    await user().press(screen.getByTestId('balance-save'));
+    await waitFor(() => expect(outbox.snapshot('tracker')?.value).toEqual(updated));
+  });
+
+  it('offline: keeps the input and says it needs internet', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      'PUT /tracker/balance': () => 'network',
+    });
+    await renderRouter(APP, { initialUrl: '/balance' });
+    await user().type(await screen.findByTestId('balance-amount'), '15000');
+    await user().press(screen.getByTestId('balance-save'));
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to update your balance.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('balance-amount')).toHaveDisplayValue('15,000');
+  });
+
+  it('allows ₹0 but not more than ₹50,00,000', async () => {
+    const sent: unknown[] = [];
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      'PUT /tracker/balance': async (req) => {
+        sent.push(await req.json());
+        return json(200, SUMMARY);
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/balance' });
+    await user().type(await screen.findByTestId('balance-amount'), '6000000');
+    await user().press(screen.getByTestId('balance-save'));
+    expect(screen.getByText('Enter up to ₹50,00,000')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+
+    await user().clear(screen.getByTestId('balance-amount'));
+    await user().type(screen.getByTestId('balance-amount'), '0');
+    await user().press(screen.getByTestId('balance-save'));
+    await waitFor(() => expect(sent).toEqual([{ amountPaise: 0 }]));
+  });
+});

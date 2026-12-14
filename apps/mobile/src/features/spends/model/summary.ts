@@ -1,0 +1,77 @@
+/**
+ * The money card on the phone (PRD §6.18 rule 11): the server's summary wins, and entries saved on
+ * this phone since it was fetched are applied on top, so a spend saved offline updates ₹ a day at
+ * once (PRD §6.19 AC2). Edits and deletes of older entries show once they sync and the summary is
+ * fetched again.
+ */
+import { bucketOf, daysBetween, localDate, type LocalDate } from '@paisaroll/engine';
+
+import type { components } from '@/core/api';
+
+import type { LocalEntry } from '../data/outbox';
+
+export type TrackerSummary = components['schemas']['TrackerSummary'];
+
+export interface LocalSummary {
+  balancePaise: number;
+  leftPaise: number;
+  perDayPaise: number;
+  /** Today included. */
+  daysToSalary: number;
+  spentPaise: number;
+  incomePaise: number;
+  /**
+   * Lifestyle plan + Roll available − lifestyle spent, floored at ₹0; null without a quiz plan
+   * (PRD §6.6 row 2, Proposed). Uses the default buckets until the user's category map is synced.
+   */
+  lifestyleLeftPaise: number | null;
+  /** Lifestyle spend beyond the Roll (D5); 0 when none. */
+  beyondRollPaise: number;
+  /** The balance is ₹0 or less: show "Update your balance" (PRD §6.2; SH §10.7). */
+  updateBalance: boolean;
+}
+
+export function localSummary(
+  summary: TrackerSummary,
+  entries: readonly LocalEntry[],
+  today: LocalDate,
+): LocalSummary {
+  const asOf = Date.parse(summary.asOf);
+  const { start, end } = summary.cycle;
+  let delta = 0;
+  let spent = summary.spentPaise;
+  let income = summary.incomePaise;
+  // The server's lifestyle room, before it was floored at ₹0.
+  let lifestyle =
+    summary.lifestyleLeftPaise === null
+      ? null
+      : summary.lifestyleLeftPaise - summary.beyondRollPaise;
+  for (const e of entries) {
+    // Rejected entries never reached the server's totals; older ones are already in them.
+    if (e.syncState === 'rejected' || e.occurredAt <= asOf) continue;
+    const inCycle = e.entryDate >= start && e.entryDate <= end;
+    if (e.type === 'expense') {
+      delta -= e.amountPaise;
+      if (inCycle) spent += e.amountPaise;
+      if (inCycle && lifestyle !== null && e.category && bucketOf(e.category) === 'lifestyle')
+        lifestyle -= e.amountPaise;
+    } else if (e.type === 'income') {
+      delta += e.amountPaise;
+      if (inCycle) income += e.amountPaise;
+    }
+    // Investment entries aren't offered yet (categories §8.4 is Proposed).
+  }
+  const left = summary.leftUntilSalaryPaise + delta;
+  const daysToSalary = daysBetween(today, localDate(summary.cycle.nextSalaryDate));
+  return {
+    balancePaise: summary.balancePaise + delta,
+    leftPaise: left,
+    perDayPaise: left < 0 ? 0 : Math.floor(left / daysToSalary),
+    daysToSalary,
+    spentPaise: spent,
+    incomePaise: income,
+    lifestyleLeftPaise: lifestyle === null ? null : Math.max(lifestyle, 0),
+    beyondRollPaise: lifestyle === null ? 0 : Math.max(-lifestyle, 0),
+    updateBalance: summary.balancePaise + delta <= 0,
+  };
+}
