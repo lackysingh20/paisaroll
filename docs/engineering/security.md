@@ -104,7 +104,7 @@ Rules:
 
 | Control | Setting | Source |
 |---|---|---|
-| Database | Cloud SQL Postgres 17, private IP only (`ipv4_enabled = false`), `ENCRYPTED_ONLY` TLS. The api encrypts (`DB_SSL=require`) but doesn't verify the server certificate yet (`apps/api/src/core/env.ts`, `rejectUnauthorized: false`): accepted for now inside the private VPC; WS2 proposes CA verification | WS4 `cloudsql-postgres` |
+| Database | Cloud SQL Postgres 17, private IP only (`ipv4_enabled = false`), `ENCRYPTED_ONLY` TLS. The api verifies the server certificate: `DB_SSL=verify-full` (the default; `require` is refused) with `DB_CA_CERT`, the instance's server CA in PEM, and `DB_SSL_SERVERNAME`, the name the server certificate carries when `DB_HOST` is an IP it doesn't list. `disable` is for local Compose only (`apps/api/src/core/env.ts`) | WS4 `cloudsql-postgres`; ADR 0201 |
 | Ingress | `api`, `admin-api`, `admin-web`: load balancer only. `worker`, `statement-parser`: internal only, invoker IAM required | WS4 `envs/*/main.tf` |
 | Egress | Direct VPC egress, all traffic through the VPC, Private Google Access, Cloud NAT with a static IP | WS4 `network` |
 | Firewall | Deny-all ingress on the VPC | WS4 `network` |

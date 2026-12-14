@@ -47,6 +47,8 @@ Rules:
 | [0020](0020-scaffold-dependencies.md) | Scaffold dependencies for contracts, database, API and admin | Accepted | Orchestrator |
 | [0100](0100-xlsx-export-openpyxl.md) | Export the benchmark workbook with Python and openpyxl via uv | Accepted (owner), 2026-12-05 | WS1 |
 | [0101](0101-engine-dev-tooling.md) | Engine test and lint tooling | Accepted | WS1 |
+| [0200](0200-sign-in-sessions-and-keys.md) | Sign-in, sessions and key handling in the api | Accepted (owner decisions 1–4, 2026-12-06); the rest are WS2 decisions awaiting orchestrator review | WS2 |
+| [0201](0201-database-tls-and-key-pinning.md) | Database TLS verification and pinned phone keys | Proposed (WS2), 2026-12-10 | WS2 |
 | [0400](0400-terraform-toolchain.md) | Terraform toolchain, pins and accepted check exceptions | Accepted (WS4), 2026-12-05 | WS4 |
 | 0401 | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; on branch `ws4/infra`, not yet on `main` | WS4 |
 | 0402 | Container images and the local stack | Accepted (WS4); on branch `ws4/infra`, not yet on `main` | WS4 |
