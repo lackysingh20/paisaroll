@@ -29,6 +29,8 @@ These are questions only the business can answer.
 | Q15 | Voice entry on phones without on-device speech recognition for the language: hide the mic, or allow cloud recognition? | Audio must not reach PaisaRoll or a third party without consent (`store-policies.md` §8; `consents.md` §2). Hiding the mic narrows a V1 feature (C3) on some phones | Show the mic only where on-device recognition is available; typed entry everywhere else | Owner, legal | Open |
 | Q16 | Play's financial-features declaration lists "Rewards, points… and other incentives". Do coins fall under it? | A wrong declaration can hold up review (`store-policies.md` §9) | Declare it if Play's help text covers in-app points with no cash value; record the reason either way (coins: plan §3 rule 7) | Owner, legal | Open |
 | Q17 | Engine readings the sources leave open: `engine-spec.md` §19 G5, G7, G9 (tile strength), G11–G14, G19, G21, G22 and G26–G29, and the change requests in §20 (D-2, D-4 to D-10, D-12, D-14 to D-16, D-18, D-22) | WS1 builds each as config or keeps the site's behaviour until answered (CL 31) | The "Proposed" column of each row | Owner, business | Open |
+| Q18 | Sign off the platform values WS2 built as `PROPOSED` (sign-in limits, the reading of SH-BRD §4.2, config caching, fraud markers, erasure timing); see the table below | None comes from a business document; each changes how often a real user is blocked or how long data is kept | As in the Q18 table | Owner; counsel for WS2-4 and WS2-5 | Open |
+| Q19 | Sign off the domain rules WS6 built as `PROPOSED` (statements, bills, coin tasks, goals, sync and streak details); see the table below | Each is visible to users or decides coins, streaks or money shown | As in the Q19 table | Product | Open |
 
 ### Q9: engine rules awaiting sign-off
 
@@ -57,6 +59,87 @@ These are from WS1. Details and code locations are in `docs/plans/status/WS-1.md
 | WS1-20 | "Kal" in an expense entry (Hinglish for yesterday or tomorrow) | Yesterday: entries record money already spent |
 | WS1-21 | Hinglish seed words | khana, sabzi, doodh → Food; dawai → Health; kiraya → Rent; bijli → Bills |
 | WS1-22 | "vs usual" with fewer than 3 past cycles | Average what exists; the insight says how many cycles it used |
+| WS1-23 | Mid-cycle ("so far") report card and Comeback Kid | Compare with earlier cycles up to the same day of the cycle, so rent paid on day 1 compares with rent paid on day 1 (`analytics/cycle.ts`) |
+| WS1-24 | Money-type strength when the denominator is zero (nothing spent in the last 7 days) | Every strength stops at 5 (`MONEY_TYPE_CONFIG.strengthCap`) |
+| WS1-25 | Night Owl: "after 10 pm" | Spends from 22:00 to 23:59 by the local hour the app supplies; 00:00–04:00 doesn't count; needs at least 10 expenses with a known time |
+| WS1-26 | Payday Splurger and Early Spender when tracking began after the cycle's first day | Neither qualifies: there's no data for the first days |
+| WS1-27 | Weekend Spender with no weekday spend | Doesn't qualify (no ratio to show) |
+| WS1-28 | On-Track Saver: "a goal deposit every week" | Full 7-day weeks from the cycle start (or tracking start), each with a deposit; strength 1 |
+| WS1-29 | Goal tip details (SH §12.6) | Typical = median spend in that category this cycle; cut = 2 × typical × 52 ÷ 12 a month, rounded down to the rupee, at most what the category cost this cycle; days to the goal = left × 30 ÷ monthly saving, rounded up |
+| WS1-30 | Report card details (SH §12.8) | A category with no usual spend isn't graded; no spend at all → overall A; "fix one thing" is empty when every category is A; ties go to the larger spend |
+| WS1-31 | Money-type ties at equal strength in the same group | Table order (Super Saver before On-Track Saver, …) |
+| WS1-32 | Auto-Pay Fan | Subscriptions are flagged by the app. Strength is count ÷ 4 as written, so a type that qualifies only on the 8% rule is weak |
+| WS1-34 | The lifestyle coin rule (R9) pays 50 coins to a user who logs nothing | **Question.** Proposed: also require 10 or more expenses in the cycle, the insights minimum (not built) |
+| WS1-35 | Saved health early in a cycle: deposits so far vs the whole month's plan show "Low" in the first days, as in Shugyo | **Question** (product rule 5, positive language). Proposed: no Saved label until the cycle's halfway point (not built) |
+| WS1-36 | Set-aside in "left until salary" when the quiz was skipped | ₹0 (nothing planned). Alternative: the custom goals' monthly targets |
+| WS1-37 | Does a "No spend today" tap after the balance was set stop the balance going outdated at 8 days (SH §10.6: "you haven't logged expenses for 8 days")? | **Question.** Not built: only expenses and income count there today. The tap does count for the salary credit (CL 33) |
+| WS1-38 | Foodie (R11) now that Eating out is its own category (CL 61) | **Question.** The engine still reads Food only, at 40%. Alternative: Eating out at SH's 30%, which matches SH's "food orders" |
+
+Moved from `docs/plans/status/WS-1.md` on 2026-12-14 (WS1-23 to WS1-38; WS1-33, 39, 40 and 41 are decided). Code locations and fuller detail stay in that file.
+
+### Q9 (continued): re-basing table R1–R13
+
+Shugyo's thresholds assumed a 50·30·20 split; master plan §2.3 re-bases them on PaisaRoll's buckets. The orchestrator gave the go on R1–R12 on 2026-12-06; R13 was added while building. All are `PROPOSED` in `src/analytics/config.ts`.
+
+| # | Shugyo rule (SH-BRD) | PaisaRoll rule | Why |
+|---|---|---|---|
+| R1 | Budget left = 80% of salary − spent (§10.7) | Plan minus actual for each of the 5 buckets. Home & Bills = home and bills + insurance premium; Daily needs, Family, Loans & EMIs as answered; Lifestyle = the plan's Lifestyle line. An unknown answer leaves that bucket without a plan | The 80% was "everything except saving"; PaisaRoll's spending lines are essentials and lifestyle |
+| R2 | Left until salary = balance − bills due − goal money not yet deposited (§10.7) | Money set aside = the plan's Emergency and Investing amounts not yet deposited this cycle; custom-goal deposits count against Investing; the Roll stays in "left until salary" | Shugyo's set-aside was the 20% saving; ₹ a day must not include money meant for investing |
+| R3 | Needs and Wants: within the ideal Healthy, up to 10% over Okay, more Low (§12.1) | Each essentials bucket against its own plan, same bands. Lifestyle: within plan Healthy; over but covered by the Roll Okay; beyond the Roll Low | D5, and the BRD's lifestyle score (5 within, 3 via the Roll, 1 excess) |
+| R4 | Saved: 20%+ Healthy, 15–19% Okay, under 15% Low (§12.1) | Goal deposits against planned saving (R2): 100%+ Healthy, 75%+ Okay, less Low; no label when nothing is planned | 15 ÷ 20 = 75%; unknown is not zero |
+| R5 | Super Saver: saved 20%+ of salary; strength saved% ÷ 20% (§12.7) | Deposits at least the planned saving; strength deposits ÷ planned | The same idea against the user's own plan |
+| R6 | Payday Splurger: 40%+ of Wants spend in the first 5 days (§12.7) | 40%+ of Lifestyle-bucket spend in the first 5 days | Wants corresponds to Lifestyle |
+| R7 | Steady Planner: all 3 buckets Healthy (§12.7) | Every bucket with a plan Healthy, and Saved Healthy (or nothing planned) | |
+| R8 | Goal tip: the top Wants category (§12.6) | The top Lifestyle-bucket category; the rest unchanged (WS1-29) | |
+| R9 | Coins: Wants within 30% at cycle end (§13.3) | Lifestyle within plan at cycle end, without the Roll; never on an unknown plan (see WS1-34) | Master plan §2.3 |
+| R10 | Day map: under ₹300 light, ₹300–799 gold, ₹800+ dark (§12.5) | The day's Daily needs + Lifestyle spend against the daily plan ((Daily needs + Lifestyle plan) ÷ days in the cycle): under 1× light, to 2.5× gold, 2.5×+ dark. Grey only with no spend; a rent-only day is light | ₹300 ≈ Wants a day on Shugyo's ₹32,000 example and ₹800 ≈ 2.5× that; fixed rupee bands would be dark every day for a ₹1 lakh earner |
+| R11 | Foodie: Food 30%+ of spend (§12.7) | Food 40%+ of spend. Alternative: keep 30% and count only food-ordering words, which needs a sub-tag in the dictionary | PaisaRoll's Food includes groceries ("kirana", "vegetables") |
+| R12 | Big-Ticket: one expense 25%+ of cycle spend (§12.7) | One expense 25%+ of variable spend (R13): Home & Bills and Loans & EMIs left out of both the expense and the total | Otherwise rent qualifies every month |
+| R13 *(new)* | Weekend Spender, Early Spender and Big-Ticket look at all spend (§12.7) | They look at variable spend: Home & Bills and Loans & EMIs left out | Rent and EMIs paid in the first days would make nearly everyone an Early Spender, and a weekend rent day a Weekend Spender |
+
+Unchanged from SH-BRD (they don't depend on 50·30·20): days of work, vs usual, Comeback Kid 15%, Weekend Spender 1.5×, Night Owl 30% after 10 pm, Early Spender 40%, Shopaholic 25%, Traveller 20%, Auto-Pay Fan 4 or 8%, Little-by-Little 40 under ₹200, grade bands +5/+15/+30%, insights at 10+ expenses, money type at 10+ expenses and 15+ days, the selection steps, the goal reward's ₹2,000 minimum.
+
+### Q18: platform values awaiting sign-off (WS2)
+
+From `docs/plans/status/WS-2.md` (open questions), moved 2026-12-14. Code: `apps/api/src/core/policy.ts` and the privacy module.
+
+| Ref | Rule | Proposed |
+|---|---|---|
+| WS2-1 | Sign-in limits that no business document sets | Per device 10 OTP sends a day; per IP 60 sends an hour. Verify: per device 10, per IP 100 in 10 minutes. Refresh: per device 20, per IP 600 in 10 minutes. A Play Integrity verdict is at most 2 minutes old |
+| WS2-2 | Reading of SH-BRD §4.2 | "A day" is the IST calendar day. Wrong codes count per number across fresh codes, within 15 minutes and since the last correct code |
+| WS2-3 | How long the app may cache `GET /config` | 300 seconds (`CONFIG_POLICY.cacheSeconds`) |
+| WS2-4 | How long fraud markers of erased accounts are kept | 365 days (`PRIVACY_POLICY.fraudMarkerDays`; retention §7.3; `dpdp.md` L8) |
+| WS2-5 | When an account deletion runs | 00:00 IST on day 30 after the request (retention §7.5), in batches of 100 accounts per hourly run |
+
+### Q19: domain rules awaiting sign-off (WS6)
+
+From `docs/plans/status/WS-6.md` (open questions), moved 2026-12-14. Code locations stay in that file. Two of WS6's items are already tracked: `tracker.reserve_planned_investing` on (PQ-18) and a salary-day change waiting for the next cycle (PQ-25).
+
+| Ref | Rule | Proposed (built) |
+|---|---|---|
+| WS6-1 | Which debits "Also add this cycle's spends" offers | The parser's spend debits from the cycle start to today. The cycle is the tracker's or, with no tracker, the found salary day's; with neither there are none |
+| WS6-2 | "Looks like you already added this" | A live expense of the same amount within 1 day |
+| WS6-3 | A parser outage (503) and the 5-a-day limit | It still uses one of the day's 5 attempts, because the 2026-12-12 ruling counts every attempt. **Question:** should outages count? |
+| WS6-4 | Apply with nothing ticked | Still marks the statement applied |
+| WS6-5 | Editing a found bill before Apply | Only the found bill's key is checked; name, amount, day and category may change |
+| WS6-6 | A ticked salary day equal to the current one | Cancels a pending salary-day change, as in P-Setup |
+| WS6-7 | Statement spends, bill spends and the streak | Neither counts for the streak: server-made rows don't (M1 rule) |
+| WS6-8 | "Delete data from this statement" | Keeps a salary or balance the statement set (they're the user's own answers now). On a statement never applied it still marks it `data_deleted`, and a later Apply gets 409 |
+| WS6-9 | When a bill's due date counts as settled | A paid or skipped mark after the previous due date, up to this one; so a payment made before a due-day edit still covers that month |
+| WS6-10 | One-off bills | Keep their single due date and stay listed |
+| WS6-11 | The spend that "Mark paid" creates | Its note is the bill's name; like other server rows it is read-only on the phone |
+| WS6-12 | Missed bills in "left until salary" | Missed bills from earlier in this cycle still count; earlier cycles' don't |
+| WS6-13 | Coin tasks on the Rewards screen | Up to 4, in order: tracker setup and first goal (until earned), streak week (progress of 7), no-spend day and referral (this month's earns against the cap; hidden once full). A task earned today shows as earned |
+| WS6-14 | Emergency-fund target | Steps from 1× to 3× to 6× monthly salary above the opening amount; reaching 100% of a step moves to the next, and only the 6× step completes the goal. Milestone coins once per goal, not per step. No known salary → 409 `quiz_not_taken`. Its name and target can't be edited |
+| WS6-15 | A custom goal edited so saved ≥ target | Achieved, with no coins and no badge (the reward needs a deposit) |
+| WS6-16 | Deposits to an achieved goal | Refused (409 `goal_not_active`) |
+| WS6-17 | Deposits before tracker setup | Only dated today |
+| WS6-18 | ₹10K Saver | Net deposits on goals that aren't deleted |
+| WS6-19 | Sync limits and clock rules | As `offline-sync.md` §6, §7 and §9 (`entries/policy.ts`) |
+| WS6-20 | Refunds and investment entries | Refunds reduce their category's spend; investment entries are accepted |
+| WS6-21 | When a day counts for the streak | As soon as today is logged; an entry deleted later still counts for that day; only phone-made expense and income entries count; `freezesHeld` stays at most 2 even when a returned freeze would make 3 |
+| WS6-22 | Sync edge cases | An update or delete for an entry the user doesn't own gets `invalid_entry`, not `gone`; edits and deletes need both the old and the new entry date inside the window; a no-spend marker uses one `change_seq` value |
+| WS6-23 | "No spend today" | Follows the engine: no expense that day. The contract's text says "no entry" |
 
 ## Adding a question
 
