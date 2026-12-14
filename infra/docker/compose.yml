@@ -19,10 +19,10 @@ x-api-env: &api-env
   DB_POOL_MAX: '5'
   STATEMENT_PARSER_URL: http://statement-parser:8080
   # Fake local keys (the api needs at least 32 characters each). Not secrets.
-  JWT_SIGNING_KEY: local-only-jwt-signing-key-0000000000000000000000000000000000000
-  PHONE_HMAC_KEY: local-only-phone-hmac-key-00000000000000000000000000000000000000
-  PHONE_ENCRYPTION_KEY: local-only-phone-encryption-key-0000000000000000000000000000000
-  OTP_HMAC_KEY: local-only-otp-hmac-key-000000000000000000000000000000000000000000
+  JWT_SIGNING_KEY: local-only-not-a-secret-jwt-signing-00000000000000000000000000000
+  PHONE_HMAC_KEY: local-only-not-a-secret-phone-hmac-000000000000000000000000000000
+  PHONE_ENCRYPTION_KEY: local-only-not-a-secret-phone-encryption-0000000000000000000000000
+  OTP_HMAC_KEY: local-only-not-a-secret-otp-hmac-00000000000000000000000000000000
 
 x-api: &api
   image: paisaroll/api:local
