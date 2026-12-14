@@ -20,12 +20,30 @@ import {
 import type { AdminConfig, ApiConfig, JobsConfig } from './env';
 import { createJwt, type Jwt } from './jwt';
 import type { Logger } from './logger';
+import { createSmsSender, type SmsSender } from './sms';
 import { createGcsExportStore, type ExportStore } from './storage';
 
 /** The live export store when a bucket is configured; none otherwise (WS4 W3). */
 function exportStoreFor(bucket: string | undefined): ExportStore | null {
   return bucket ? createGcsExportStore({ bucket }) : null;
 }
+
+/**
+ * N05, the deletion notice (WS6 Q3 ruling): WS6's `sendDeletionNotice` from its notifications
+ * module, called after a deletion starts. Until it is wired, the default logs that nothing went.
+ */
+export type DeletionNotice = (
+  deps: AppDeps,
+  userId: string,
+  details: { scheduledFor: Date },
+) => Promise<void>;
+
+const unwiredDeletionNotice: DeletionNotice = async (deps, userId) => {
+  deps.logger.warn(
+    { code: 'deletion_notice_unwired', user_id: userId },
+    'deletion notice (N05) not sent: no sender wired yet',
+  );
+};
 
 /** Everything a request handler needs, built once per process (or per test). */
 export interface AppDeps {
@@ -42,6 +60,8 @@ export interface AppDeps {
   otpSender: OtpSender;
   attestation: AttestationVerifier;
   exportStore: ExportStore | null;
+  smsSender: SmsSender;
+  deletionNotice: DeletionNotice;
 }
 
 export function buildDeps(options: {
@@ -52,6 +72,8 @@ export function buildDeps(options: {
   otpSender?: OtpSender;
   attestation?: AttestationVerifier;
   exportStore?: ExportStore | null;
+  smsSender?: SmsSender;
+  deletionNotice?: DeletionNotice;
 }): AppDeps {
   const { config } = options;
   const clock = options.clock ?? systemClock;
@@ -72,10 +94,15 @@ export function buildDeps(options: {
       options.exportStore !== undefined
         ? options.exportStore
         : exportStoreFor(config.exportsBucket),
+    smsSender: options.smsSender ?? createSmsSender(config.sms),
+    deletionNotice: options.deletionNotice ?? unwiredDeletionNotice,
   };
 }
 
-/** What a scheduled job needs: no JWT, OTP or provider adapters (WS4 `secret_env.jobs`). */
+/**
+ * What a scheduled job needs (WS4 `secret_env.jobs`): no JWT or OTP keys, and no sign-in code
+ * adapters. The SMS sender is for WS6's dispatcher (N05 held over quiet hours).
+ */
 export interface JobDeps {
   config: JobsConfig;
   db: Db;
@@ -85,6 +112,7 @@ export interface JobDeps {
   phoneHash: PhoneHasher;
   markerHash: MarkerHasher;
   exportStore: ExportStore | null;
+  smsSender: SmsSender;
   /** N04 "Your data is ready" (notifications.md). A no-op until WS6's notifications module lands. */
   exportReadyNotice: (userId: string, exportId: string) => Promise<void>;
 }
@@ -96,6 +124,7 @@ export function buildJobDeps(options: {
   clock?: Clock;
   exportStore?: ExportStore | null;
   exportReadyNotice?: JobDeps['exportReadyNotice'];
+  smsSender?: SmsSender;
 }): JobDeps {
   const { config } = options;
   return {
@@ -110,6 +139,7 @@ export function buildJobDeps(options: {
       options.exportStore !== undefined
         ? options.exportStore
         : exportStoreFor(config.exportsBucket),
+    smsSender: options.smsSender ?? createSmsSender(config.sms),
     exportReadyNotice: options.exportReadyNotice ?? (async () => {}),
   };
 }

@@ -90,6 +90,8 @@ const ApiEnv = CommonEnv.extend({
   EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
   MSG91_AUTH_KEY: ThirdPartySecret,
   MSG91_TEMPLATE_ID: Optional,
+  /** DLT template for N05, the deletion notice (notifications.md §2.1). */
+  MSG91_TEMPLATE_N05: Optional,
   /** Android SMS Retriever hash (11 characters) from the Play app-signing certificate. */
   SMS_APP_HASH: Optional,
   WHATSAPP_TOKEN: ThirdPartySecret,
@@ -122,15 +124,20 @@ function parseEnv<T extends z.ZodType>(schema: T, env: NodeJS.ProcessEnv): z.inf
   return result.data;
 }
 
-export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
-  const e = parseEnv(ApiEnv, env);
-  const providers =
-    e.EXTERNAL_PROVIDERS ?? (e.APP_ENV === 'local' || e.APP_ENV === 'test' ? 'test' : 'live');
-  if (providers === 'test' && (e.APP_ENV === 'staging' || e.APP_ENV === 'prod')) {
+/** Test adapters by default in local and test; refused in staging and prod. */
+function providersFor(appEnv: AppEnv, requested: 'test' | 'live' | undefined) {
+  const providers = requested ?? (appEnv === 'local' || appEnv === 'test' ? 'test' : 'live');
+  if (providers === 'test' && (appEnv === 'staging' || appEnv === 'prod')) {
     throw new EnvError(
-      `Invalid environment. EXTERNAL_PROVIDERS: test adapters are refused when APP_ENV is ${e.APP_ENV}`,
+      `Invalid environment. EXTERNAL_PROVIDERS: test adapters are refused when APP_ENV is ${appEnv}`,
     );
   }
+  return providers;
+}
+
+export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(ApiEnv, env);
+  const providers = providersFor(e.APP_ENV, e.EXTERNAL_PROVIDERS);
   return {
     appEnv: e.APP_ENV,
     logLevel: e.LOG_LEVEL,
@@ -145,6 +152,11 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
       otpHmac: e.OTP_HMAC_KEY,
     },
     msg91: { authKey: e.MSG91_AUTH_KEY, templateId: e.MSG91_TEMPLATE_ID, appHash: e.SMS_APP_HASH },
+    sms: {
+      appEnv: e.APP_ENV,
+      providers,
+      msg91: { authKey: e.MSG91_AUTH_KEY, templates: { deletion_notice: e.MSG91_TEMPLATE_N05 } },
+    },
     whatsapp: {
       token: e.WHATSAPP_TOKEN,
       phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID,
@@ -166,13 +178,16 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
 export type ApiConfig = ReturnType<typeof readApiConfig>;
 
 /**
- * Scheduled jobs (WS4 `secret_env.jobs`): the common settings and the two phone keys. Jobs get
- * no JWT, OTP or provider secrets.
+ * Scheduled jobs (WS4 `secret_env.jobs`): the common settings, the two phone keys, and MSG91 for
+ * service SMS sent later by WS6's dispatcher (N05 in quiet hours). No JWT or OTP keys.
  */
 const JobsEnv = CommonEnv.extend({
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
   EXPORTS_BUCKET: Optional,
+  EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
+  MSG91_AUTH_KEY: ThirdPartySecret,
+  MSG91_TEMPLATE_N05: Optional,
 });
 
 export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -184,6 +199,11 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     version: e.K_REVISION,
     keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
     exportsBucket: e.EXPORTS_BUCKET,
+    sms: {
+      appEnv: e.APP_ENV,
+      providers: providersFor(e.APP_ENV, e.EXTERNAL_PROVIDERS),
+      msg91: { authKey: e.MSG91_AUTH_KEY, templates: { deletion_notice: e.MSG91_TEMPLATE_N05 } },
+    },
   };
 }
 

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, expect, inject } from 'vitest';
 import type { z } from 'zod';
 import { createApp } from '../../src/app';
-import { buildDeps } from '../../src/core/deps';
+import { buildDeps, type DeletionNotice } from '../../src/core/deps';
 import type { ExportStore } from '../../src/core/storage';
 import { createLogger } from '../../src/core/logger';
 import { TestOtpSender } from '../../src/modules/auth/otp-sender';
@@ -30,6 +30,7 @@ export function useHarness(
     attestation?: AttestationVerifier;
     env?: Record<string, string>;
     exportStore?: ExportStore | null;
+    deletionNotice?: DeletionNotice;
   } = {},
 ) {
   const { db, pool } = createDb({ connectionString: inject('databaseUrl'), max: 4 });
@@ -51,6 +52,7 @@ export function useHarness(
     otpSender: sender,
     attestation: options.attestation ?? new TestAttestationVerifier('test'),
     exportStore: options.exportStore ?? null,
+    ...(options.deletionNotice ? { deletionNotice: options.deletionNotice } : {}),
   });
   const app = createApp(deps);
 

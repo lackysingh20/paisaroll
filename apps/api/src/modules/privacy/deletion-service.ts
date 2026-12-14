@@ -4,6 +4,7 @@ import { DAY_MS, istDayStart } from '../../core/clock';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import { errorFields } from '../../core/logger';
 import { PRIVACY_POLICY } from '../../core/policy';
 import { revokeSessions } from '../devices/device-service';
 
@@ -64,14 +65,30 @@ export async function lockUser(tx: Tx, userId: string) {
 }
 
 /**
+ * For WS6's notification dispatcher (WS6 request b): the waiting deletion's date, or null when
+ * none is waiting (cancelled overnight, or already erased). A held-over N05 is skipped then.
+ */
+export async function pendingDeletion(
+  db: DbOrTx,
+  userId: string,
+): Promise<{ scheduledFor: Date } | null> {
+  const open = await openDeletion(db, userId);
+  return open ? { scheduledFor: open.dueAt } : null;
+}
+
+/**
  * Day 0 of account deletion (retention.md §7.2), inside the caller's transaction: the request row,
  * `deletion_scheduled`, every session revoked and every push token cleared. Asking again while one
- * is waiting returns the waiting request.
+ * is waiting returns the waiting request, with `created` false.
  */
-export async function startDeletion(tx: Tx, userId: string, ctx: DeletionContext) {
+export async function startDeletion(
+  tx: Tx,
+  userId: string,
+  ctx: DeletionContext,
+): Promise<{ row: PrivacyRequestRow; created: boolean }> {
   await lockUser(tx, userId);
   const open = await openDeletion(tx, userId);
-  if (open) return open;
+  if (open) return { row: open, created: false };
   const [row] = await tx
     .insert(privacyRequests)
     .values({
@@ -105,7 +122,31 @@ export async function startDeletion(tx: Tx, userId: string, ctx: DeletionContext
       ...(ctx.requestId ? { requestId: ctx.requestId } : {}),
     },
   });
-  return row!;
+  return { row: row!, created: true };
+}
+
+/**
+ * After a deletion starts and commits (every surface): log it, then N05, the deletion notice
+ * (notifications.md §2.1; WS2 Q3 ruling). A waiting request asked for again sends nothing. The
+ * notice never fails the request: a failure is logged.
+ */
+export async function afterDeletionStarted(
+  deps: AppDeps,
+  started: { row: PrivacyRequestRow; created: boolean },
+  surface: DeletionSurface,
+  reason: DeletionReason,
+) {
+  const { row, created } = started;
+  logScheduled(deps, row.userId, surface, reason);
+  if (!created) return;
+  try {
+    await deps.deletionNotice(deps, row.userId, { scheduledFor: row.dueAt });
+  } catch (err) {
+    deps.logger.error(
+      { code: 'deletion_notice_failed', user_id: row.userId, ...errorFields(err) },
+      'deletion notice (N05) failed',
+    );
+  }
 }
 
 /** "Keep my account" during the wait (retention.md §7.5). 404 when nothing is waiting. */
@@ -139,17 +180,13 @@ export async function cancelDeletion(deps: AppDeps, userId: string, requestId: s
  * The hook WS6 calls when an existing account says it is under 18 (consents.md §9; PRD §4.10
  * rule 12). Same signature as WS6's placeholder. Runs in its own transaction.
  */
-export async function requestDeletion(
-  deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>,
-  userId: string,
-  reason: 'under_18',
-) {
+export async function requestDeletion(deps: AppDeps, userId: string, reason: 'under_18') {
   const at = deps.clock.now();
-  const row = await deps.db.transaction((tx) =>
+  const started = await deps.db.transaction((tx) =>
     startDeletion(tx, userId, { surface: 'system', reason, requestId: null, at }),
   );
-  logScheduled(deps, userId, 'system', reason);
-  return toDeletionDto(row);
+  await afterDeletionStarted(deps, started, 'system', reason);
+  return toDeletionDto(started.row);
 }
 
 export function logScheduled(

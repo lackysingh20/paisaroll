@@ -3,11 +3,11 @@ import { schema } from '@paisaroll/db';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DAY_MS, HOUR_MS } from '../../src/core/clock';
 import { buildJobDeps, type JobDeps } from '../../src/core/deps';
-import type { JobsConfig } from '../../src/core/env';
 import { eraseDueAccounts, requestDeletion } from '../../src/modules/privacy';
 import { ERASED_TABLES, KEPT, KEPT_UNLINKED } from '../../src/modules/privacy/erasure';
 import { EXPORTED_TABLES, NOT_EXPORTED } from '../../src/modules/privacy/export-document';
 import { runExports } from '../../src/modules/privacy/export-service';
+import { testJobsConfig } from '../support/config';
 import { FakeExportStore } from '../support/export-store';
 import { expectContract, useHarness } from '../support/harness';
 import { answers, assertNoScoreNames, insertEntry, rs } from './domain/helpers';
@@ -25,17 +25,8 @@ const OTHER = '+919811111111';
 function jobDeps(
   options: { store?: FakeExportStore | null; notices?: [string, string][] } = {},
 ): JobDeps {
-  const { config } = h.deps;
-  const jobs: JobsConfig = {
-    appEnv: config.appEnv,
-    logLevel: config.logLevel,
-    gcpProjectId: config.gcpProjectId,
-    version: config.version,
-    keys: { phoneHmac: config.keys.phoneHmac, phoneEncryption: config.keys.phoneEncryption },
-    exportsBucket: undefined,
-  };
   return buildJobDeps({
-    config: jobs,
+    config: testJobsConfig(),
     db: h.db,
     logger: h.deps.logger,
     clock: h.clock,
