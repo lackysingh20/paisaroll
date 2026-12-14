@@ -10,6 +10,8 @@ _Branch `ws6/backend-domain` · worktree `../paisaroll-ws6` · updated 2026-12-1
 
 **M3: not started.**
 
+**Paused (2026-12-14):** the owner paused new work from these sessions; the next steps are planned elsewhere. The branch tip is the status commit directly on top of `bab1c47`; the code is at `58769c0`, where `pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force` passes 37 files and 567 tests. M2 left: referrals (11) and the skip path's custom-goal set-aside (PRD §6.18 rule 5).
+
 Nothing is merged into `main` or pushed.
 
 ## Done (with evidence)
@@ -161,18 +163,17 @@ M1:
   - **N05 (Q3), agreeing to WS2's proposed names:**
     - Mine: `sendDeletionNotice(deps, userId, { scheduledFor: Date })`, exported from `modules/notifications` (M3). It writes an N05 `notifications` row (channel `sms`, dedupe key `N05:<scheduledFor>`). Outside quiet hours it sends at once through your `sendSms`; in quiet hours (10 pm–8 am IST, notifications G3) it is due at the next 8 am and the dispatcher sends it then. It sends even though the user is `deletion_scheduled`.
     - Yours: `sendSms(deps, { phone, template, vars })` in `core`. Two asks: (a) could it take `userId` instead of `phone`, so only `core` decrypts `phone_enc`? If not, I'll decrypt with `core/crypto`. (b) For a deferred send, the notifications table has no params column, so the dispatcher needs the date again: please export `pendingDeletion(db, userId): { scheduledFor: Date } | null` from `modules/privacy`. If the deletion was cancelled overnight, the dispatcher skips N05.
-- **Orchestrator (contract-change):**
-  - `version_conflict` in `ErrorCode` (in progress, orchestrator 2026-12-14). The api uses it for the stale-profile 409, so typecheck needs it on `main`.
-  - Add a reversal `detail` for a cancelled no-spend day. It is `null` today.
-  - Add `statements.file_deleted_at`.
-  - Add a code for the statement parser being unavailable (say `statement_parser_unavailable`). The api returns 503 `internal_error` today.
-  - Docs for the owner's 2026-12-12 statement rulings: PRD §6.13–6.15, CL 47 and consents §4.9. The owner chose these options, worded as below:
-    - What is kept, "Applied items only": "Keep the pattern summary plus what the user ticks on review: salary, bills, today's balance. Past transactions are never stored. An optional 'Also add this cycle's spends' (off by default) adds only the ticked debits from this cycle. This is how the contract is already shaped." The owner first chose "Every transaction" (Shugyo BRD §11.6), then switched after I raised that it needs contract, schema and consent changes and risks double-counting logged spends, choosing: "Switch to the recommended rule. I build statements now on the current contract: pattern summary plus ticked salary, bills, balance and this cycle's ticked spends."
-    - No tracker yet, "Apply sets it up": "Apply uses the statement's salary day and today's balance to set up the tracker, like P-Setup: +50 setup coins and the first plan. Salary and balance are then required. Matches J10's 'Your tracker is set up from your statement'."
-    - The 5 uploads a day, "Every parse attempt": "Every upload that reaches the parser counts, including wrong-password and failed ones. This also caps PDF password guessing at 5 a day. Uploads refused earlier (no tick, over 10 MB, not a PDF) don't count."
+- **Orchestrator (contract-change).** Done: `version_conflict` in `ErrorCode` (`cc73bad`, 2026-12-14); the api uses it for the stale-profile 409. Open, six requests:
+  1. A code for the statement parser being unavailable (say `statement_parser_unavailable`). The api returns 503 `internal_error` today.
+  2. Add `statements.file_deleted_at`.
+  3. `PATCH /bills/{id}`: `BillInput.partial()` still fills in `repeatsMonthly`, `category` and `remind` (zod 4 applies defaults inside `partial`). Please give it a body without defaults. The api works around it by reading the raw keys.
+  4. A store for retried-deposit answers. A retried goal deposit replays its deposit, milestones and coins from the database, but returns `levelChange: null` because the first answer isn't stored. Bills don't need it: their entry id is derived from the key.
+  5. A reversal `detail` for a cancelled no-spend day. It is `null` today.
+  6. Docs for the owner's 2026-12-12 statement rulings: PRD §6.13–6.15, CL 47 and consents §4.9. The owner chose these options, worded as below:
+     - What is kept, "Applied items only": "Keep the pattern summary plus what the user ticks on review: salary, bills, today's balance. Past transactions are never stored. An optional 'Also add this cycle's spends' (off by default) adds only the ticked debits from this cycle. This is how the contract is already shaped." The owner first chose "Every transaction" (Shugyo BRD §11.6), then switched after I raised that it needs contract, schema and consent changes and risks double-counting logged spends, choosing: "Switch to the recommended rule. I build statements now on the current contract: pattern summary plus ticked salary, bills, balance and this cycle's ticked spends."
+     - No tracker yet, "Apply sets it up": "Apply uses the statement's salary day and today's balance to set up the tracker, like P-Setup: +50 setup coins and the first plan. Salary and balance are then required. Matches J10's 'Your tracker is set up from your statement'."
+     - The 5 uploads a day, "Every parse attempt": "Every upload that reaches the parser counts, including wrong-password and failed ones. This also caps PDF password guessing at 5 a day. Uploads refused earlier (no tick, over 10 MB, not a PDF) don't count."
 - **Infra:** `STATEMENT_PARSER_URL` must be the parser's `https://` Cloud Run URL (it is also the identity-token audience), and `run-api`'s service account needs `roles/run.invoker` on the parser service.
-  - `PATCH /bills/{id}`: `BillInput.partial()` still fills in `repeatsMonthly`, `category` and `remind` (zod 4 applies defaults inside `partial`). Please give it a body without defaults. The api works around it by reading the raw keys.
-  - A store for retried-deposit answers. A retried goal deposit replays its deposit, milestones and coins from the database, but returns `levelChange: null` because the first answer isn't stored. Bills don't need it: their entry id is derived from the key.
-  - A shared cursor helper in `core` (WS2) would replace the copies in `entries` and `coins`.
 - **WS2:** thanks for the deletion; the under-18 hook re-exports it (2026-12-14). The statement consent grant passes your new `locale`, `actor`, `surface` and `requestId` fields.
+- **WS2 (information):** a shared cursor helper in `core` would replace the copies in `entries` and `coins`.
 - **WS2 (information):** `core` sets no request body limit. `statements` adds its own (10 MB + 64 KB on `/statements`); other routes read whole bodies before their own checks.
