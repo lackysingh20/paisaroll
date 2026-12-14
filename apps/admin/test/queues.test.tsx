@@ -339,4 +339,15 @@ describe('A-09 content', () => {
       body: { locale: 'en', kind: 'faq', body: text, baseVersion: 2 },
     });
   });
+
+  it('shows an admin a consent notice read-only: it changes only after legal approval', async () => {
+    const notice = { ...faq, key: 'consent.marketing', kind: 'legal', body: 'Notice text.' };
+    fakeApi({ 'GET /admin/me': me('admin'), 'GET /admin/content': page([notice]) });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'consent.marketing' }));
+    const dialog = await screen.findByRole('dialog', { name: 'consent.marketing' });
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /Save/ })).toBeNull();
+    expect(within(dialog).getByText(/change only after legal approval/)).toBeDefined();
+  });
 });

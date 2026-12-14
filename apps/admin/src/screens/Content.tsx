@@ -17,9 +17,12 @@ const KIND_LABEL: Record<Kind, string> = {
   legal: 'Disclaimer',
 };
 
+/** Consent notice texts (`consent.<type>`) change only after legal approval (consents §5). The api refuses them too. */
+export const isConsentNotice = (key: string) => key.startsWith('consent.');
+
 /**
  * A-09 (PRD §13.9): versioned copy. Each save is a new version. Draft, preview-before-publish and
- * roll back wait for their routes (CC-1 D). Consent notice texts are not edited here (consents §5).
+ * roll back wait for their routes (CC-1 D). Consent notice texts are shown but not edited here.
  */
 export function ContentScreen({ kind }: { kind: Kind | undefined }) {
   const id = useId();
@@ -121,7 +124,7 @@ export function ContentScreen({ kind }: { kind: Kind | undefined }) {
         {open ? (
           <ContentEditor
             item={open}
-            canEdit={can(me.role, 'admin')}
+            canEdit={can(me.role, 'admin') && !isConsentNotice(open.key)}
             onClose={() => setOpen(null)}
             onSaved={(saved) => setNotice(`Saved ${saved.key} as version ${saved.version}.`)}
           />
@@ -172,6 +175,9 @@ function ContentEditor({
         {KIND_LABEL[item.kind]} · {item.locale === 'hi' ? 'Hindi' : 'English'} · version{' '}
         {item.version}
       </p>
+      {isConsentNotice(item.key) ? (
+        <p className="muted">Consent notices change only after legal approval.</p>
+      ) : null}
       {canEdit ? (
         <>
           <label htmlFor={`${id}-body`}>Text</label>
