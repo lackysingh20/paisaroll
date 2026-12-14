@@ -1,12 +1,12 @@
 # WS-6 status: Backend domain
 
-_Branch `ws6/backend-domain` · worktree `../paisaroll-ws6` · updated 2026-12-11_
+_Branch `ws6/backend-domain` · worktree `../paisaroll-ws6` · updated 2026-12-14_
 
 ## Milestone
 
 **M1 Assessment, tracker and offline sync: DONE_WITH_CONCERNS.** Brief steps 1–5 are built and tested. The owner's rulings on Q1–Q4 (2026-12-10) are applied. `main` is merged in (WS1's engine follow-ups, `d45d785`), and the temporary shim is gone. The one concern left is the under-18 deletion hook, a release blocker for WS2.
 
-**M2: in progress** (owner approval relayed 2026-12-11). Built: goals (step 6), bills (7), freeze purchase (9), coins with tasks and history, badges and themes (10). Left: statements (8), referrals (11), and the skip path's custom-goal set-aside in the tracker summary (PRD §6.18 rule 5).
+**M2: in progress** (owner approval relayed 2026-12-11). Built: goals (step 6), bills (7), statements (8), freeze purchase (9), coins with tasks and history, badges and themes (10). Left: referrals (11) and the skip path's custom-goal set-aside in the tracker summary (PRD §6.18 rule 5).
 
 **M3: not started.**
 
@@ -28,16 +28,19 @@ All under `apps/api/src/modules` unless noted. Every module has a public `index.
 | Badges (M2 step 10) | `badges`: `GET /badges` lists every badge in contract order with `earnedAt` or null. Granted once each: `streak_7` with the streak week, `no_spend_hero` at 8 standing no-spend marks in a cycle (a cleared day never counts, CL 75), `goal_achiever` at a goal's 100%, `saver_10k` at ₹10,000 of net deposits. |
 | Goals (M2 step 6) | `goals`: `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/deposits`.<br>• the emergency fund is created only on request, opening at the quiz's emergency-fund amount; at most 5 active custom goals (409 `goal_limit_reached`)<br>• deposits and withdrawals need `Idempotency-Key`; a withdrawal above the saved amount gets 422; a date outside the current cycle gets 409 `cycle_closed`<br>• milestones 25/50/75 on first crossing only, with the engine's ₹2,000 floor; +coins for the first goal<br>• at 100%: achieved, the `goal_achiever` badge and the goal reward when `goalRewardCheck` passes (30 days, ₹2,000, 4 deposit days, balance updated within 7 days, 1 a month)<br>• deleting a goal or lowering its target reverses its milestone and reward coins earned in the last 30 days and still unspent (CL 34)<br>• each deposit is a read-only `goal_deposit` entry in the pull stream<br>• an emergency-fund deposit or deletion re-runs the assessment, with E = the goal's saved amount (PRD §4.10 rule 9)<br>• goal and deposit stamps strictly increase per user (under the user lock), so list order and replays never depend on a random id |
 | Bills (M2 step 7) | `bills`: `GET/POST /bills`, `PATCH/DELETE /bills/{id}`, `POST /bills/{id}/paid`, `POST /bills/{id}/skip`.<br>• which due date a bill is on follows the owner's ruling below (`bills/occurrences.ts`, pure, for the M3 reminder jobs too); due day 31 is the last day of a short month<br>• mark paid: a spend in the bill's category with source `bill`, or a `card_bill_payment` record that leaves the balance alone (AC 10); the amount, category and date can be changed; 409 `bill_already_settled`<br>• the date must be in this cycle or the late-entry window (409 `cycle_closed`); needs the tracker (404 `tracker_not_set_up`)<br>• a bill spend clears that day's no-spend mark and its coins (CL 70); a card payment doesn't<br>• `Idempotency-Key`: the entry id is derived from the key (UUID v8 from a hash), so a retry returns the first result and the key on another body gets 409, with no key store<br>• `PATCH` changes only the fields sent (the contract's partial body fills in defaults)<br>• list: unpaid first, then by due date<br>• `GET /tracker/summary`: unpaid bills due from the cycle start to the next salary day come off left until salary (PRD §6.18 rule 6) |
-| 5 Tests | Domain integration tests (54 in M1; M2 adds `rewards.test.ts` and `goals.test.ts`) in `apps/api/test/integration/domain/`, on Testcontainers Postgres 17 with `expectContract` on every response:<br>• an IDOR case for every new route (WS2's authz matrix already covers 401)<br>• the sync suite: replays, every conflict rule, concurrent pushes with pulls running at the same time and a complete cursor, 410s, the date window, clock skew<br>• the engine-spec §17.8 vectors S-9, S-10 (both sets), S-11 and S-12<br>• a no-score recorder (testing §2.2) on every response a domain test reads<br><br>Unit tests in `test/unit/engine-follow-ups.test.ts`: the engine's `eating_out` bucket, `entryDateStatus` on vectors T-10 to T-15, T-5a and T-5, and a salary change. These were the Q1 `it.fails` tests; they became normal tests when WS1's code landed. |
+| Statements (M2 step 8) | `statements`: `POST /statements`, `POST /statements/{id}/apply`, `GET /statements`, `DELETE /statements/{id}/data`, following the owner's rulings of 2026-12-12 below.<br>• upload: the statement tick with the live version on every upload (400 `consent_required`, `consent_version_outdated`); over 10 MB gets 413 `statement_too_large` without calling the parser, and a request far over that is cut off while it is still arriving (Hono `bodyLimit`, already a dependency)<br>• 5 parse attempts an IST day, failures included (429)<br>• each attempt stores a `statement_processing` grant and an audit row: `parsed` (bank, period, months, transaction count, pattern) or `failed` with the parser's code<br>• the PDF goes from memory to WS5's parser (`statements/parser.ts`, `POST /v1/parse`, 30 s timeout, `X-Request-Id`; an identity token from the metadata server for an https URL) and is never written; the password and statement text never reach a log<br>• the parser's refusals become 422 `statement_*` (413 for `too_large`) with its own message; a parser that is down or answers outside its contract gets 503<br>• the preview: the pattern, the found salary, bills and closing balance, and this cycle's spend debits with `likelyDuplicate` (not stored)<br>• apply: only the ticked items, in one transaction, once (409 `statement_already_applied`). Bills must be ones the statement found (400); spends must be in the CL 63 window (400). With no tracker, a ticked salary and balance set it up (+50 coins, the first plan); without them it's 400. With a tracker, a different salary is a salary change, a different day waits for the next cycle, and a ticked balance is a new base with source `statement`<br>• statement spends are expenses with source `statement`; each clears its day's no-spend mark (CL 70)<br>• delete data: its bills are deleted, its spends get tombstones with a new `change_seq` (so phones drop them on the next pull), the row becomes `data_deleted`, and the audit fields stay. Repeats are no-ops. `tracker/service.ts` now exports `setUpTracker`, `changeSalary`, `changeSalaryDay` and `setBalance` for this; `saveTrackerProfile` and `updateBalance` use them |
+| 5 Tests | Domain integration tests (54 in M1; M2 adds `rewards.test.ts`, `goals.test.ts`, `bills.test.ts` and `statements.test.ts`, which runs a fake parser on `node:http` speaking WS5's wire format) in `apps/api/test/integration/domain/`, on Testcontainers Postgres 17 with `expectContract` on every response:<br>• an IDOR case for every new route (WS2's authz matrix already covers 401)<br>• the sync suite: replays, every conflict rule, concurrent pushes with pulls running at the same time and a complete cursor, 410s, the date window, clock skew<br>• the engine-spec §17.8 vectors S-9, S-10 (both sets), S-11 and S-12<br>• a no-score recorder (testing §2.2) on every response a domain test reads<br><br>Unit tests in `test/unit/engine-follow-ups.test.ts`: the engine's `eating_out` bucket, `entryDateStatus` on vectors T-10 to T-15, T-5a and T-5, and a salary change. These were the Q1 `it.fails` tests; they became normal tests when WS1's code landed. |
 
 Evidence, run after the last change:
 
 ```
-$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api
-@paisaroll/api:test:  Test Files  24 passed (24)
-@paisaroll/api:test:       Tests  358 passed (358)
- Tasks:    4 successful, 4 total
-$ pnpm exec prettier --check apps/api/src apps/api/test
+$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --filter=@paisaroll/engine --force
+@paisaroll/engine:test:  Test Files  26 passed (26)
+@paisaroll/engine:test:       Tests  504 passed (504)
+@paisaroll/api:test:  Test Files  25 passed (25)
+@paisaroll/api:test:       Tests  372 passed (372)
+ Tasks:    7 successful, 7 total
+$ pnpm exec prettier --check apps/api packages/engine docs/plans/status/WS-6.md
 All matched files use Prettier code style!
 ```
 
@@ -54,20 +57,34 @@ Mutation checks:
 
 - M2: the bills edit test fails when `PATCH` applies every parsed field: a rename resets `repeatsMonthly`, `remind` and `category` to the defaults.
 
-Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` (coins, freezes, themes, badges), `4b439e3` (goals), `3d93cfe` (bills).
+- M2 statements, each turning exactly its own test red:
+  - dropping the found-bill check
+  - dropping the no-spend clear
+  - with the inner 10 MB check loosened, the 12 MB upload is still refused with the request cap on, and gets through with it off
+
+Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` (coins, freezes, themes, badges), `4b439e3` (goals), `3d93cfe` (bills), `b4f306c` (statements). `main` merged in at `ad74cdc` (2026-12-14: WS1's spec-vector tests, WS7's M1, the `@sentry/cli` install denial); the run above is after that merge.
 
 ### Edits to shared files
 
 | File | Edit |
 |---|---|
-| `apps/api/src/app.ts` | One import and one mount line each for `assessment`, `plan`, `tracker`, `categories`, `entries` and `streaks` (M1), and `badges`, `coins`, `themes`, `goals` and `bills` (M2). |
+| `apps/api/src/app.ts` | One import and one mount line each for `assessment`, `plan`, `tracker`, `categories`, `entries` and `streaks` (M1), and `badges`, `coins`, `themes`, `goals`, `bills` and `statements` (M2). |
 | `apps/api/package.json`, `pnpm-lock.yaml` | Added `"@paisaroll/engine": "workspace:*"` (a workspace package, not a new external dependency). |
 
 ## Next
 
-- M2: statements, referrals, and the skip path's custom-goal set-aside (PRD §6.18 rule 5).
+- M2: referrals, and the skip path's custom-goal set-aside (PRD §6.18 rule 5).
 - M3: insights, check-ins, jobs (including the test that server jobs never edit user entries), push, privacy hooks.
+  - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: first grade on the 4th salary day, `goal_milestone`, `weekly_checkin`, day map.
+
+## Decided (owner, 2026-12-12)
+
+| # | Ruling | Done |
+|---|---|---|
+| Statement data | Applied items only: keep the pattern summary and what the user ticks (salary, bills, today's balance, the optional this-cycle spends). Past transactions are never stored. CL 47, PRD §6.14–6.15 and consents §4.9 need the wording (orchestrator) | Only the pattern and the found bill keys are kept; no transaction is stored |
+| Statement with no tracker | Apply sets up the tracker from the statement's salary day and the ticked balance (+50 setup coins and the first plan, like P-Setup); salary and balance are then required | `applyStatement` → `setUpTracker` |
+| Upload cap | Every parse attempt counts toward the 5 a day, including wrong-password and failed attempts. Refusals before parsing (no tick, over 10 MB) don't count | `enforceLimit` just before the parser call |
 
 ## Decided (owner, 2026-12-11)
 
@@ -92,6 +109,15 @@ Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` 
 ## Open questions (Proposed behaviour built as labelled code, needs sign-off)
 
 M2 (new):
+- Statements:
+  - "This cycle's spends" are the parser's `spend` debits from the cycle start to today. The cycle is the tracker's or, with no tracker, the found salary day's; with neither there are none.
+  - `likelyDuplicate`: a live expense of the same amount within 1 day (`statements/policy.ts`).
+  - A parser outage (503) still uses up one of the day's 5 attempts and stores a `failed` row with `parser_unavailable`, because the ruling counts every attempt. Say if outages shouldn't count.
+  - Apply with nothing ticked still marks the statement applied.
+  - Only the found bill's key is checked; the user may change its name, amount, day and category before applying.
+  - A ticked salary day equal to the current one cancels a pending salary-day change, as in P-Setup.
+  - Statement spends don't count for the streak (server-made, like M1's rule).
+  - "Delete data" keeps a salary or balance the statement set: they are the user's own answers now. On a statement never applied it still marks it `data_deleted`, and a later Apply gets 409 `statement_already_applied`.
 - Bills:
   - A due date counts as settled when a paid or skipped row falls after the due date before it, up to it, so a payment made before a due-day edit still covers that month.
   - A one-off bill keeps its single due date and stays listed.
@@ -143,6 +169,10 @@ M1:
   - Add `profile_version_conflict` to `ErrorCode`. The api returns it with 409 today.
   - Add a reversal `detail` for a cancelled no-spend day. It is `null` today.
   - Add `statements.file_deleted_at`.
+  - Add a code for the statement parser being unavailable (say `statement_parser_unavailable`). The api returns 503 `internal_error` today.
+  - Docs for the 2026-12-12 statement rulings: PRD §6.14–6.15 and CL 47 (applied items only, no transactions kept; Apply sets up the tracker), consents §4.9, and the upload cap in PRD §6.13.
+- **Infra:** `STATEMENT_PARSER_URL` must be the parser's `https://` Cloud Run URL (it is also the identity-token audience), and `run-api`'s service account needs `roles/run.invoker` on the parser service.
   - `PATCH /bills/{id}`: `BillInput.partial()` still fills in `repeatsMonthly`, `category` and `remind` (zod 4 applies defaults inside `partial`). Please give it a body without defaults. The api works around it by reading the raw keys.
-  - Bills no longer need an idempotency store (the entry id is derived from the key). It would still help goal deposits: a retried deposit replays its deposit, milestones and coins from the database, but returns `levelChange: null` because the first answer isn't stored.
+  - A store for retried-deposit answers. A retried goal deposit replays its deposit, milestones and coins from the database, but returns `levelChange: null` because the first answer isn't stored. Bills don't need it: their entry id is derived from the key.
   - A shared cursor helper in `core` (WS2) would replace the copies in `entries` and `coins`.
+- **WS2 (information):** `core` sets no request body limit. `statements` adds its own (10 MB + 64 KB on `/statements`); other routes read whole bodies before their own checks.
