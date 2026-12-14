@@ -52,6 +52,9 @@ export function registerConsentRoutes(app: Router, deps: AppDeps) {
       appVersion: device?.appVersion ?? null,
       ip: c.get('clientIp'),
       at: deps.clock.now(),
+      actor: 'user',
+      surface: 'app',
+      requestId: c.get('requestId'),
     });
     deps.logger.info({ code: 'consent_changed', type, status: body.status }, 'consent changed');
     return c.json(toConsentDto(row!), 200);

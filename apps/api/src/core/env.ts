@@ -11,15 +11,28 @@ export function readPort(env: NodeJS.ProcessEnv = process.env) {
   return Port.parse(env.PORT);
 }
 
-const DbEnv = z.object({
-  DB_HOST: z.string().min(1),
-  DB_PORT: z.coerce.number().int().default(5432),
-  DB_NAME: z.string().min(1),
-  DB_USER: z.string().min(1),
-  DB_PASSWORD: z.string().min(1),
-  DB_SSL: z.enum(['disable', 'require']).default('require'),
-  DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
-});
+const DbEnv = z
+  .object({
+    DB_HOST: z.string().min(1),
+    DB_PORT: z.coerce.number().int().default(5432),
+    DB_NAME: z.string().min(1),
+    DB_USER: z.string().min(1),
+    DB_PASSWORD: z.string().min(1),
+    /** verify-full (ADR 0201): TLS, with the server certificate checked against DB_CA_CERT. */
+    DB_SSL: z.enum(['disable', 'verify-full']).default('verify-full'),
+    /** The instance's server CA (PEM). Public, not a secret. Required for verify-full. */
+    DB_CA_CERT: z
+      .string()
+      .regex(/-----BEGIN CERTIFICATE-----/, 'must be a PEM certificate')
+      .optional(),
+    /** The name the server certificate must carry, when DB_HOST is an IP the certificate doesn't list. */
+    DB_SSL_SERVERNAME: z.string().min(1).optional(),
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
+  })
+  .refine((e) => e.DB_SSL === 'disable' || e.DB_CA_CERT !== undefined, {
+    path: ['DB_CA_CERT'],
+    message: 'required when DB_SSL is verify-full',
+  });
 
 export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(DbEnv, env);
@@ -30,8 +43,14 @@ export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
     user: e.DB_USER,
     password: e.DB_PASSWORD,
     max: e.DB_POOL_MAX,
-    // Cloud SQL private IP with "require": encrypted, server certificate not pinned.
-    ssl: e.DB_SSL === 'require' ? { rejectUnauthorized: false } : false,
+    ssl:
+      e.DB_SSL === 'disable'
+        ? (false as const)
+        : {
+            ca: e.DB_CA_CERT!,
+            rejectUnauthorized: true as const,
+            ...(e.DB_SSL_SERVERNAME ? { servername: e.DB_SSL_SERVERNAME } : {}),
+          },
   };
 }
 
@@ -142,3 +161,77 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export type ApiConfig = ReturnType<typeof readApiConfig>;
+
+/**
+ * Scheduled jobs (WS4 `secret_env.jobs`): the common settings and the two phone keys. Jobs get
+ * no JWT, OTP or provider secrets.
+ */
+const JobsEnv = CommonEnv.extend({
+  PHONE_HMAC_KEY: Key,
+  PHONE_ENCRYPTION_KEY: Key,
+});
+
+export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(JobsEnv, env);
+  return {
+    appEnv: e.APP_ENV,
+    logLevel: e.LOG_LEVEL,
+    gcpProjectId: e.GCP_PROJECT_ID,
+    version: e.K_REVISION,
+    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+  };
+}
+
+export type JobsConfig = ReturnType<typeof readJobsConfig>;
+
+/**
+ * admin-api (WS4 `secret_env.admin_api`; WS10 request R-2): the common settings, the two phone keys,
+ * the IAP audience and Sentry. No JWT or OTP keys: Terraform doesn't give them to admin-api.
+ */
+const AdminEnv = CommonEnv.extend({
+  PHONE_HMAC_KEY: Key,
+  PHONE_ENCRYPTION_KEY: Key,
+  /** The `aud` of IAP's signed header; Terraform sets it from the load balancer backend. */
+  IAP_AUDIENCE: z
+    .string()
+    .regex(
+      /^\/projects\/\d+\/global\/backendServices\/\d+$/,
+      'must be /projects/<number>/global/backendServices/<id>',
+    ),
+  SENTRY_DSN: ThirdPartySecret,
+});
+
+export function readAdminConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(AdminEnv, env);
+  return {
+    appEnv: e.APP_ENV,
+    logLevel: e.LOG_LEVEL,
+    gcpProjectId: e.GCP_PROJECT_ID,
+    version: e.K_REVISION,
+    iapAudience: e.IAP_AUDIENCE,
+    sentryDsn: e.SENTRY_DSN,
+    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+  };
+}
+
+export type AdminConfig = ReturnType<typeof readAdminConfig>;
+
+/**
+ * worker (WS4 `tasks_env`): what it needs to check Cloud Tasks' OIDC token. The audience is the
+ * worker's own URL; the token's email must be the tasks-invoker service account.
+ */
+const WorkerEnv = CommonEnv.extend({
+  TASKS_WORKER_URL: z.url(),
+  TASKS_INVOKER_SA: z.email(),
+});
+
+export function readWorkerConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(WorkerEnv, env);
+  return {
+    appEnv: e.APP_ENV,
+    logLevel: e.LOG_LEVEL,
+    gcpProjectId: e.GCP_PROJECT_ID,
+    version: e.K_REVISION,
+    tasks: { workerUrl: e.TASKS_WORKER_URL, invokerServiceAccount: e.TASKS_INVOKER_SA },
+  };
+}

@@ -1,10 +1,11 @@
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
 import { errorFields } from '../../core/logger';
-import { AUTH_LIMITS } from '../../core/policy';
+import { ATTESTATION_POLICY, AUTH_LIMITS } from '../../core/policy';
 import { enforceLimit } from '../../core/rate-limit';
 import { consentVersions, type ConsentTypeName } from '../config/config-service';
 import {
+  ASKED_AT_SIGNUP,
   checkGrantVersions,
   recordConsents,
   REQUIRED_AT_SIGNUP,
@@ -12,7 +13,7 @@ import {
 } from '../consents/consent-service';
 import type { AttestationProvider, AttestationResult } from '../devices/attestation';
 import { activateDevice, recordAttestation, type DeviceInput } from '../devices/device-service';
-import { createUser, findReferrer, findUserByPhoneHmac, toMe } from '../users/user-service';
+import { createUser, findReferrer, findUserByPhoneHmac, loadMe } from '../users/user-service';
 import { checkCode, type Outcome } from './otp-service';
 import { createSession } from './session-service';
 
@@ -24,17 +25,31 @@ export interface VerifyInput {
     attestation?: { provider: AttestationProvider; token: string } | undefined;
   };
   consents: ConsentGrantInput[];
+  ageConfirmed?: true | undefined;
   referralCode?: string | undefined;
 }
 
+export interface VerifyContext {
+  ip: string | null;
+  requestId: string;
+}
+
 /**
- * POST /auth/otp/verify. Creates the user on first sign-in (with the two required consents and a
- * referral code), makes this install the one active device, and opens a new session family.
+ * POST /auth/otp/verify. Creates the user on first sign-in (with the required consents, the 18+
+ * tick and a referral code), makes this install the one active device, and opens a new session
+ * family. Consents, the tick and the invite code are ignored for existing users. An account
+ * waiting for deletion signs in as usual and gets `deletionScheduledFor` (conflict-log 62).
  * Attestation runs after the commit: its result is stored but never blocks sign-in (V1).
  */
-export async function verifyOtp(deps: AppDeps, input: VerifyInput, ctx: { ip: string | null }) {
+export async function verifyOtp(deps: AppDeps, input: VerifyInput, ctx: VerifyContext) {
   const now = deps.clock.now();
   const phoneHmac = deps.phoneHash(input.phone);
+
+  // The sign-up screen asks only for these; anything else is a client bug, refused before the
+  // code is touched so it stays usable.
+  if (input.consents.some((g) => !ASKED_AT_SIGNUP.includes(g.type))) {
+    throw errors.invalidRequest();
+  }
 
   await enforceLimit(
     deps.db,
@@ -70,15 +85,16 @@ export async function verifyOtp(deps: AppDeps, input: VerifyInput, ctx: { ip: st
       return { ok: true, value: await signIn() };
 
       async function signIn() {
+        // A deleted account's phone_hmac was replaced at erasure, so the number finds no user
+        // and signs up afresh (retention.md §7.3).
         let user = await findUserByPhoneHmac(tx, phoneHmac);
         const isNewUser = !user;
-        if (isNewUser) {
+        if (!user) {
+          // Throwing rolls back the transaction, so the code stays usable for the second verify.
           const given = new Set(input.consents.map((g) => g.type));
           if (!REQUIRED_AT_SIGNUP.every((t) => given.has(t))) throw errors.consentsRequired();
-        }
-        checkGrantVersions(input.consents, versions, 400);
-
-        if (!user) {
+          if (input.ageConfirmed !== true) throw errors.ageConfirmationRequired();
+          checkGrantVersions(input.consents, versions, 400);
           user = await createUser(
             tx,
             {
@@ -89,18 +105,21 @@ export async function verifyOtp(deps: AppDeps, input: VerifyInput, ctx: { ip: st
             },
             deps.phoneCipher,
           );
+          await recordConsents(
+            tx,
+            user.id,
+            input.consents.map((g) => ({ ...g, status: 'granted' as const })),
+            {
+              installId: input.device.deviceId,
+              appVersion: input.device.appVersion,
+              ip: ctx.ip,
+              at: now,
+              actor: 'user',
+              surface: 'app',
+              requestId: ctx.requestId,
+            },
+          );
         }
-        await recordConsents(
-          tx,
-          user.id,
-          input.consents.map((g) => ({ ...g, status: 'granted' as const })),
-          {
-            installId: input.device.deviceId,
-            appVersion: input.device.appVersion,
-            ip: ctx.ip,
-            at: now,
-          },
-        );
         const deviceRowId = await activateDevice(tx, user.id, input.device, now);
         const tokens = await createSession(deps, tx, {
           userId: user.id,
@@ -108,21 +127,27 @@ export async function verifyOtp(deps: AppDeps, input: VerifyInput, ctx: { ip: st
           installId: input.device.deviceId,
           at: now,
         });
-        return { user, isNewUser, tokens, deviceRowId };
+        const me = await loadMe(tx, deps.phoneCipher, user);
+        return { user, me, isNewUser, tokens, deviceRowId };
       }
     },
   );
   if (!outcome.ok) throw outcome.error;
 
-  const { user, isNewUser, tokens, deviceRowId } = outcome.value;
+  const { user, me, isNewUser, tokens, deviceRowId } = outcome.value;
   const attestation = await attest(deps, input, deviceRowId);
   deps.logger.info(
     { code: 'signed_in', user_id: user.id, new_user: isNewUser, attestation },
     'signed in',
   );
-  return { tokens, user: toMe(user, deps.phoneCipher), isNewUser };
+  return { tokens, user: me, isNewUser };
 }
 
+/**
+ * Checks the attestation token and stores the result, within a time budget. Nothing here can
+ * fail or hold up sign-in: an error, or a provider slower than the budget, leaves the device
+ * "unverified", and a late answer is dropped.
+ */
 async function attest(
   deps: AppDeps,
   input: VerifyInput,
@@ -130,21 +155,33 @@ async function attest(
 ): Promise<AttestationResult> {
   const given = input.device.attestation;
   if (!given) return 'unverified';
-  let result: AttestationResult;
+  let timer: NodeJS.Timeout | undefined;
+  const budget = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), ATTESTATION_POLICY.budgetMs);
+  });
   try {
-    result = await deps.attestation.verify({
-      provider: given.provider,
-      token: given.token,
-      platform: input.device.platform,
-      challenge: input.otpRequestId,
-    });
+    const verdict = await Promise.race([
+      deps.attestation.verify({
+        provider: given.provider,
+        token: given.token,
+        platform: input.device.platform,
+        challenge: input.otpRequestId,
+      }),
+      budget,
+    ]);
+    if (verdict === 'timeout') {
+      deps.logger.warn({ code: 'attestation_timeout' }, 'attestation check ran out of time');
+      return 'unverified';
+    }
+    await recordAttestation(deps.db, deviceRowId, verdict, deps.clock.now());
+    return verdict;
   } catch (err) {
     deps.logger.warn(
       { code: 'attestation_error', ...errorFields(err) },
       'attestation check failed to run',
     );
-    result = 'unverified';
+    return 'unverified';
+  } finally {
+    clearTimeout(timer);
   }
-  await recordAttestation(deps.db, deviceRowId, result, deps.clock.now());
-  return result;
 }

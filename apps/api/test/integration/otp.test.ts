@@ -5,6 +5,7 @@ import {
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { describe, expect, it } from 'vitest';
+import { clearOtpLockout } from '../../src/modules/auth/otp-service';
 import { expectContract, REQUIRED_CONSENTS, useHarness, uuid } from '../support/harness';
 
 const h = useHarness();
@@ -19,6 +20,7 @@ async function verify(otpRequestId: string, code: string, deviceId: string, phon
       code,
       device: { deviceId, platform: 'android', appVersion: '1.0.0' },
       consents: REQUIRED_CONSENTS,
+      ageConfirmed: true,
     },
   });
 }
@@ -271,6 +273,52 @@ describe('POST /auth/otp/verify: code rules', () => {
     expect(
       (await verify(fresh.body.otpRequestId, h.sender.lastCodeFor(PHONE)!, device)).status,
     ).toBe(200);
+  });
+
+  it('support unlock (clearOtpLockout) clears the lock and the wrong-code count behind it', async () => {
+    const device = uuid();
+    const sent = await h.sendOtp(PHONE, device);
+    const code = h.sender.lastCodeFor(PHONE)!;
+    for (let i = 0; i < 3; i++) await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expect((await h.sendOtp(PHONE, device)).status).toBe(423);
+
+    const phoneHmac = h.deps.phoneHash(PHONE);
+    await h.db.transaction((tx) => clearOtpLockout(tx, phoneHmac, h.clock.now()));
+    h.clock.advance(31_000); // the resend wait still applies
+    const fresh = await h.sendOtp(PHONE, device);
+    expect(fresh.status).toBe(202);
+    // One wrong code after the unlock is a first try, not a fresh lock.
+    const wrong = await verify(
+      fresh.body.otpRequestId,
+      wrongCode(h.sender.lastCodeFor(PHONE)!),
+      device,
+    );
+    expect(wrong.body.error).toMatchObject({ code: 'otp_invalid', attemptsLeft: 2 });
+    expect(
+      (await verify(fresh.body.otpRequestId, h.sender.lastCodeFor(PHONE)!, device)).status,
+    ).toBe(200);
+  });
+
+  it('tells the app the tries left and the wait, in the body as well as Retry-After', async () => {
+    const device = uuid();
+    const sent = await h.sendOtp(PHONE, device);
+    const code = h.sender.lastCodeFor(PHONE)!;
+    const first = await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expect(first.body.error).toMatchObject({ code: 'otp_invalid', attemptsLeft: 2 });
+    expect(first.body.error.retryAfterSeconds).toBeUndefined();
+    const second = await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expect(second.body.error).toMatchObject({ code: 'otp_invalid', attemptsLeft: 1 });
+    const third = await verify(sent.body.otpRequestId, wrongCode(code), device);
+    expectContract(third, verifyOtpRoute, 423);
+    expect(third.body.error).toMatchObject({ code: 'otp_locked', retryAfterSeconds: 900 });
+    expect(third.body.error.attemptsLeft).toBeUndefined();
+
+    h.clock.advance(15 * MIN);
+    await h.sendOtp(PHONE, device);
+    h.clock.advance(10_500);
+    const early = await h.sendOtp(PHONE, device);
+    expect(early.body.error).toMatchObject({ code: 'otp_resend_too_soon', retryAfterSeconds: 20 });
+    expect(early.headers.get('retry-after')).toBe('20');
   });
 
   it('keeps counting wrong codes across a fresh code', async () => {
