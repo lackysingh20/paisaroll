@@ -38,7 +38,7 @@ describe('GET /admin/me', () => {
     const staff = await h.addStaff('support');
     const res = await h.adminCall('GET', '/admin/me', { as: staff });
     expectContract(res, getStaffMe, 200);
-    expect(res.body).toEqual({ email: staff.email, role: 'support' });
+    expect(res.body).toEqual({ id: staff.id, email: staff.email, role: 'support' });
   });
 });
 
@@ -105,7 +105,7 @@ describe('A-02 GET /admin/users/{id}', () => {
       otpLockedUntil: null,
       coinBalance: 0,
       privacyRequests: [],
-      devices: [{ platform: 'android', appVersion: '1.0.0', active: true }],
+      devices: [{ platform: 'android', appVersion: '1.0.0', active: true, liveSessions: 1 }],
     });
     expect(res.body.consents.map((c: { type: string }) => c.type).sort()).toEqual(
       REQUIRED_CONSENTS.map((c) => c.type).sort(),
@@ -236,6 +236,8 @@ describe('A-04 POST /admin/users/{id}/sessions/revoke', () => {
       body: { reason: REASON },
     });
     expectContract(res, revokeSessions, 204);
+    const detail = await h.adminCall('GET', `/admin/users/${m.user.id}`, { as: support });
+    expect(detail.body.devices.map((d: { liveSessions: number }) => d.liveSessions)).toEqual([0]);
 
     const me = await h.call('GET', '/me', { token: m.tokens.accessToken });
     expect(me.status).toBe(401);

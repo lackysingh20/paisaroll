@@ -42,8 +42,8 @@ export function createAdminRoutes(deps: AdminDeps) {
   }
 
   app.openapi(getStaffMe, (c) => {
-    const { email, role } = staffOf(c);
-    return c.json({ email, role }, 200);
+    const { id, email, role } = staffOf(c);
+    return c.json({ id, email, role }, 200);
   });
 
   // Registered before `getUser`, whose `/admin/users/{id}` would otherwise match "search".

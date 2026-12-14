@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { DbOrTx } from '../core/db';
 import { errors } from '../core/errors';
 import { currentConsents } from '../modules/consents/consent-service';
@@ -11,7 +11,25 @@ import type { StaffContext } from './http';
 import { maskedPhoneFor, maskEmail, nameInitials } from './mask';
 import { clearOtpLockout, coinBalance, otpLockedUntil } from './ports';
 
-const { users, privacyRequests } = schema;
+const { users, privacyRequests, sessions, devices: deviceRows } = schema;
+
+/** Sessions a revoke would end, per install id: not revoked, not rotated, not expired. */
+async function liveSessionsByInstall(db: DbOrTx, userId: string, now: Date) {
+  const rows = await db
+    .select({ installId: deviceRows.installId, n: count() })
+    .from(sessions)
+    .innerJoin(deviceRows, eq(deviceRows.id, sessions.deviceId))
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        isNull(sessions.revokedAt),
+        isNull(sessions.rotatedAt),
+        gt(sessions.expiresAt, now),
+      ),
+    )
+    .groupBy(deviceRows.installId);
+  return new Map(rows.map((r) => [r.installId, r.n]));
+}
 type UserRow = typeof users.$inferSelect;
 
 /** Who did it, why, and the request it came from: every audited action carries these. */
@@ -46,9 +64,10 @@ export async function searchByPhone(deps: AdminDeps, phone: string) {
 /** A-02: the masked support view. No money amounts, entries or assessment internals. */
 export async function userDetail(deps: AdminDeps, userId: string) {
   const user = await findUser(deps.db, userId);
-  const [consents, devices, lockedUntil, coins, requests] = await Promise.all([
+  const [consents, devices, live, lockedUntil, coins, requests] = await Promise.all([
     currentConsents(deps.db, user.id),
     listDevices(deps.db, user.id),
+    liveSessionsByInstall(deps.db, user.id, deps.clock.now()),
     otpLockedUntil(deps.db, user.phoneHmac, deps.clock.now()),
     coinBalance(deps.db, user.id),
     deps.db
@@ -70,6 +89,7 @@ export async function userDetail(deps: AdminDeps, userId: string) {
       appVersion: d.appVersion,
       lastSeenAt: d.lastSeenAt,
       active: d.active,
+      liveSessions: live.get(d.deviceId) ?? 0,
     })),
     otpLockedUntil: lockedUntil?.toISOString() ?? null,
     coinBalance: coins,

@@ -32,6 +32,24 @@ const EXPECTED: Record<string, Role> = {
   adminListContent: 'viewer',
   adminPutContent: 'admin',
   adminListAudit: 'viewer',
+  adminFindUser: 'viewer',
+  adminGetUserTracker: 'viewer',
+  adminListUserCoins: 'viewer',
+  adminListUserReferrals: 'viewer',
+  adminListUserNotifications: 'viewer',
+  adminWithdrawConsent: 'support',
+  adminRetryPrivacyRequest: 'support',
+  adminListPrivacyNotes: 'support',
+  adminAddPrivacyNote: 'support',
+  adminListConfigVersions: 'viewer',
+  adminGetConfigSchema: 'viewer',
+  adminPublishContent: 'admin',
+  adminRollbackContent: 'admin',
+  adminListContentVersions: 'viewer',
+  adminExportAudit: 'admin',
+  adminListStaff: 'admin',
+  adminCreateStaff: 'admin',
+  adminUpdateStaff: 'admin',
 };
 
 const routes = adminRoutes as readonly RouteConfig[];
@@ -131,7 +149,7 @@ describe('staff lookup', () => {
 
     const first = await h.adminCall('GET', '/admin/me', { as });
     expect(first.status).toBe(200);
-    expect(first.body).toEqual({ email: 'Asha.Rao@PaisaRoll.com', role: 'support' });
+    expect(first.body).toEqual({ id: staff.id, email: 'Asha.Rao@PaisaRoll.com', role: 'support' });
     expect((await h.staffRow(staff.id))?.sub).toBe(staff.sub);
 
     expect((await h.adminCall('GET', '/admin/me', { as })).status).toBe(200);
