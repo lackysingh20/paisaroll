@@ -261,7 +261,7 @@ export const pullEntries = createRoute({
         }),
       ),
     },
-    ...errors(400, 401, 410),
+    ...errors(400, 401, 403, 410),
   },
 });
 
@@ -279,6 +279,6 @@ export const listCycleEntries = createRoute({
       description: 'A page of entries.',
       content: json(z.object({ entries: z.array(Entry), nextCursor: Cursor.nullable() })),
     },
-    ...errors(400, 401, 404),
+    ...errors(400, 401, 403, 404),
   },
 });

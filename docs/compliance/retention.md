@@ -68,7 +68,7 @@ Defaults until pass 2 defines the columns. WS6 confirms each when the table is b
 | `tracker_profile`, `entries`, `category_map`, `goals`, `goal_deposits`, `bills` | Life of the account. A user-deleted entry is soft-deleted for sync, then purged after 90 days (**Proposed**, `offline-sync.md` tombstones) | Deleted |
 | `statements` | Audit row only: bank, months covered, transaction count, `file_deleted_at`, consent ID (SH §16; `consents.md` §6). No file and no raw transactions | Deleted |
 | `streaks`, `streak_freezes`, `coin_ledger`, `badges`, `themes_owned` | Life of the account | Deleted. Coins are forfeited; they have no cash value (plan rule 7) |
-| `referrals` | Life of both accounts | The deleted side's link is replaced by a null reference. The inviter keeps coins already earned. Fraud markers kept 12 months (§7.3) |
+| `referrals` | Life of both accounts | The row stays and keeps pointing at the deleted side's pseudonymised `users` row, which holds no personal data (§7.3), so the other side's history (monthly cap, Squad Builder count) stays whole. Only `coin_entry_id` is nulled when it pointed at the erased user's coins. The inviter keeps coins already earned. Fraud markers kept 12 months (§7.3). Owner, 2026-12-14 (WS-2 C4) |
 | `weekly_checkins`, `monthly_summaries` | Life of the account | Deleted |
 | `notifications`, `notification_prefs` | Sent-notification log: 90 days (**Proposed**). Preferences: life of the account | Deleted |
 | `benchmark_versions` | Not personal data | Kept |
@@ -178,7 +178,7 @@ Owner decision, conflict log row 62; counsel confirms the wording. Account delet
 
 **Timing.**
 - **Proposed:** `scheduledFor` = 00:00 IST on day 30. The hourly run then finishes on day 30, inside the 30-day promise (SH §14.2), never on day 31.
-- WS2 confirms this against the contract's "30 days after the request" (C3).
+- Built by WS2; the contract's `DeletionRequest.scheduledFor` now says "00:00 IST on day 30" (contracts pass 3).
 
 **Copy that follows from the decision.** Day-0 messages must say the account **will be** deleted on a date, not that it **has been**:
 - the P-Welcome banner: journeys J13 now says "Your account will be deleted on {date}. Sign in before then to keep it." and `prd-v1.md` §5 P-Welcome follows it;

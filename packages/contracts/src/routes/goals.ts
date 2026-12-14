@@ -66,7 +66,7 @@ export const listGoals = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Goals.', content: json(z.object({ goals: z.array(Goal) })) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -102,7 +102,7 @@ export const createGoal = createRoute({
   request: { body: { content: json(CreateGoalRequest), required: true } },
   responses: {
     201: { description: 'Created.', content: json(Goal) },
-    ...errors(400, 401, 404, 409),
+    ...errors(400, 401, 403, 404, 409),
   },
 });
 
@@ -131,7 +131,7 @@ export const updateGoal = createRoute({
   },
   responses: {
     200: { description: 'The goal.', content: json(Goal) },
-    ...errors(400, 401, 404, 409),
+    ...errors(400, 401, 403, 404, 409),
   },
 });
 
@@ -147,7 +147,7 @@ export const deleteGoal = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     204: { description: 'Deleted.' },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -170,7 +170,7 @@ export const listGoalDeposits = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     200: { description: 'Deposits.', content: json(z.object({ deposits: z.array(GoalDeposit) })) },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -210,7 +210,7 @@ export const createGoalDeposit = createRoute({
         }),
       ),
     },
-    ...errors(400, 401, 404, 409, 422),
+    ...errors(400, 401, 403, 404, 409, 422),
   },
 });
 
@@ -248,7 +248,7 @@ export const listBills = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Bills.', content: json(z.object({ bills: z.array(Bill) })) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -289,7 +289,7 @@ export const createBill = createRoute({
   request: { body: { content: json(BillInput), required: true } },
   responses: {
     201: { description: 'Created.', content: json(Bill) },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });
 
@@ -306,7 +306,7 @@ export const updateBill = createRoute({
   },
   responses: {
     200: { description: 'The bill.', content: json(Bill) },
-    ...errors(400, 401, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -320,7 +320,7 @@ export const deleteBill = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     204: { description: 'Deleted.' },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });
 
@@ -356,7 +356,7 @@ export const markBillPaid = createRoute({
   },
   responses: {
     200: { description: 'Paid.', content: json(z.object({ bill: Bill, entry: Entry.nullable() })) },
-    ...errors(400, 401, 404, 409),
+    ...errors(400, 401, 403, 404, 409),
   },
 });
 
@@ -370,6 +370,6 @@ export const skipBill = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     200: { description: 'Skipped.', content: json(Bill) },
-    ...errors(401, 404, 409),
+    ...errors(401, 403, 404, 409),
   },
 });

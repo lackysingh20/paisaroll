@@ -234,7 +234,11 @@ export function errors<const S extends readonly ErrorStatus[]>(
   return out as { [K in S[number]]: ErrorResponseConfig };
 }
 
-/** Security requirement for app routes: a 30-minute JWT access token. */
+/**
+ * Security requirement for app routes: a 30-minute JWT access token. Every such route also declares
+ * 403: an account waiting for deletion gets `403 deletion_scheduled` everywhere except `GET /me`,
+ * `POST /privacy/delete/cancel` and `POST /auth/logout` (test/routes.test.ts).
+ */
 export const bearerAuth = [{ bearerAuth: [] }];
 
 /** Security requirement for admin routes: Google IAP's signed header, verified server-side. */

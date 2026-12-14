@@ -104,7 +104,7 @@ export const uploadStatement = createRoute({
   },
   responses: {
     200: { description: 'Parsed.', content: json(StatementPreview) },
-    ...errors(400, 401, 413, 422, 429, 503),
+    ...errors(400, 401, 403, 413, 422, 429, 503),
   },
 });
 
@@ -159,7 +159,7 @@ export const applyStatement = createRoute({
         }),
       ),
     },
-    ...errors(400, 401, 404, 409),
+    ...errors(400, 401, 403, 404, 409),
   },
 });
 
@@ -185,7 +185,7 @@ export const listStatements = createRoute({
       description: 'Statements.',
       content: json(z.object({ statements: z.array(StatementRecord) })),
     },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -200,6 +200,6 @@ export const deleteStatementData = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     204: { description: 'Deleted.' },
-    ...errors(401, 404),
+    ...errors(401, 403, 404),
   },
 });

@@ -39,7 +39,7 @@ export const getStreak = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'The streak.', content: json(Streak) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -86,7 +86,7 @@ export const getCoins = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Coins.', content: json(CoinBalance) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -130,7 +130,7 @@ export const listCoinHistory = createRoute({
       description: 'A page of ledger entries.',
       content: json(z.object({ entries: z.array(CoinEntry), nextCursor: Cursor.nullable() })),
     },
-    ...errors(400, 401),
+    ...errors(400, 401, 403),
   },
 });
 
@@ -150,7 +150,7 @@ export const buyStreakFreeze = createRoute({
       description: 'Bought.',
       content: json(z.object({ streak: Streak, coins: CoinBalance })),
     },
-    ...errors(400, 401, 409, 422),
+    ...errors(400, 401, 403, 409, 422),
   },
 });
 
@@ -174,7 +174,7 @@ export const listBadges = createRoute({
         }),
       ),
     },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -200,7 +200,7 @@ export const listThemes = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Themes.', content: json(z.object({ themes: z.array(Theme) })) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -218,7 +218,7 @@ export const buyTheme = createRoute({
       description: 'Bought.',
       content: json(z.object({ themes: z.array(Theme), coins: CoinBalance })),
     },
-    ...errors(400, 401, 409, 422),
+    ...errors(400, 401, 403, 409, 422),
   },
 });
 
@@ -232,7 +232,7 @@ export const selectTheme = createRoute({
   request: { body: { content: json(z.object({ theme: ThemeKey })), required: true } },
   responses: {
     200: { description: 'Themes.', content: json(z.object({ themes: z.array(Theme) })) },
-    ...errors(400, 401, 409),
+    ...errors(400, 401, 403, 409),
   },
 });
 
@@ -262,7 +262,7 @@ export const getReferrals = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Referrals.', content: json(Referrals) },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -320,7 +320,7 @@ export const getCurrentCheckin = createRoute({
       description: 'The check-in, or null.',
       content: json(z.object({ checkin: Checkin.nullable() })),
     },
-    ...errors(401),
+    ...errors(401, 403),
   },
 });
 
@@ -338,6 +338,6 @@ export const completeCheckin = createRoute({
       description: 'Completed.',
       content: json(z.object({ coinsAwarded: Coins.min(0), coins: CoinBalance })),
     },
-    ...errors(401, 404, 409),
+    ...errors(401, 403, 404, 409),
   },
 });
