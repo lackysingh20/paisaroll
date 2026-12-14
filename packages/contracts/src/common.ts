@@ -152,6 +152,11 @@ export const ErrorCode = z
     'forbidden',
     // a save based on a version that is no longer live (409): admin config and content (WS-10 CC-1 F), the financial profile (WS-6)
     'version_conflict',
+    // admin console (WS-10 CC-1 F): a referral no longer held for review (409, A-07); a staff email already
+    // listed (409, A-11); a change that would leave no active admin (409, A-11)
+    'referral_not_pending',
+    'staff_exists',
+    'last_admin',
   ])
   .openapi('ErrorCode', { description: 'Stable machine-readable error code.' });
 

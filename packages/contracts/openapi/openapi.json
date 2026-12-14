@@ -203,7 +203,10 @@
           "theme_not_owned",
           "checkin_already_completed",
           "forbidden",
-          "version_conflict"
+          "version_conflict",
+          "referral_not_pending",
+          "staff_exists",
+          "last_admin"
         ],
         "description": "Stable machine-readable error code."
       },

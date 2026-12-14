@@ -1304,7 +1304,10 @@ export interface components {
       | 'theme_not_owned'
       | 'checkin_already_completed'
       | 'forbidden'
-      | 'version_conflict';
+      | 'version_conflict'
+      | 'referral_not_pending'
+      | 'staff_exists'
+      | 'last_admin';
     /**
      * @description The events marked ⓐ in events.md §4.
      * @enum {string}

@@ -37,6 +37,12 @@
       "StaffMe": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f",
+            "description": "`staff_users.id`: marks \"you\" and matches audit actors."
+          },
           "email": {
             "type": "string",
             "format": "email"
@@ -46,6 +52,7 @@
           }
         },
         "required": [
+          "id",
           "email",
           "role"
         ]
@@ -161,7 +168,10 @@
           "theme_not_owned",
           "checkin_already_completed",
           "forbidden",
-          "version_conflict"
+          "version_conflict",
+          "referral_not_pending",
+          "staff_exists",
+          "last_admin"
         ],
         "description": "Stable machine-readable error code."
       },
@@ -271,13 +281,19 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "liveSessions": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Sessions on this device that a revoke would end: not revoked, not rotated, not expired."
                     }
                   },
                   "required": [
                     "platform",
                     "appVersion",
                     "lastSeenAt",
-                    "active"
+                    "active",
+                    "liveSessions"
                   ]
                 }
               },
@@ -312,7 +328,7 @@
                       ]
                     },
                     "status": {
-                      "type": "string"
+                      "$ref": "#/components/schemas/AdminPrivacyRequestStatus"
                     },
                     "requestedAt": {
                       "type": "string",
@@ -357,6 +373,305 @@
         ],
         "description": "terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing, reminders, analytics and parser_improvement are optional and asked in context (consents.md §2). statement_processing is given per upload (SH-BRD §11.5) through POST /statements. credit_bureau and lender_sharing are Phase 2 hooks (C6)."
       },
+      "AdminPrivacyRequestStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "processing",
+          "ready",
+          "expired",
+          "scheduled",
+          "cancelled",
+          "completed"
+        ],
+        "description": "Export: queued → processing → ready → expired. Deletion: scheduled → completed, or cancelled."
+      },
+      "AdminUserTracker": {
+        "type": "object",
+        "properties": {
+          "cycleStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Null before tracker setup.",
+            "example": "2026-12-05"
+          },
+          "cycleEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date in Asia/Kolkata (YYYY-MM-DD).",
+            "example": "2026-12-05"
+          },
+          "lastSyncAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "entryCounts": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "last30Days": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "total",
+              "last30Days"
+            ]
+          }
+        },
+        "required": [
+          "cycleStart",
+          "cycleEnd",
+          "lastSyncAt",
+          "entryCounts"
+        ]
+      },
+      "AdminUserCoinEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CoinEntry"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "actor": {
+                "type": "string",
+                "description": "`system` or `staff:<id>`."
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "ISO 8601 timestamp.",
+                "example": "2026-12-05T18:30:00+05:30"
+              }
+            },
+            "required": [
+              "actor",
+              "createdAt"
+            ]
+          }
+        ]
+      },
+      "CoinEarnReason": {
+        "type": "string",
+        "enum": [
+          "tracker_setup",
+          "first_goal",
+          "goal_milestone",
+          "goal_achieved",
+          "streak_week",
+          "no_spend_day",
+          "lifestyle_within_plan",
+          "balance_fresh",
+          "weekly_checkin",
+          "referral",
+          "support_adjustment"
+        ],
+        "description": "Earn rules: prd-v1.md §9.9."
+      },
+      "CoinEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "earn",
+              "spend",
+              "expire",
+              "reverse"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoinEarnReason"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "streak_freeze",
+                  "wrap_theme",
+                  "expiry",
+                  "reversal"
+                ]
+              }
+            ]
+          },
+          "coins": {
+            "type": "integer",
+            "description": "Positive for earn, negative otherwise.",
+            "example": 50
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date in Asia/Kolkata (YYYY-MM-DD).",
+            "example": "2026-12-05"
+          },
+          "expiresOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date in Asia/Kolkata (YYYY-MM-DD).",
+            "example": "2026-12-05"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "goal_deleted",
+              "goal_target_lowered",
+              "referral_rejected",
+              "support",
+              "no_spend_cleared",
+              null
+            ],
+            "description": "Why a reversal happened, in words on screen. `no_spend_cleared`: a spend was logged on a \"No spend today\" day (conflict-log 70)."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "reason",
+          "coins",
+          "on",
+          "expiresOn",
+          "detail"
+        ]
+      },
+      "AdminUserReferral": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "referrer",
+              "friend"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "joined",
+              "finishing_setup",
+              "pending_review",
+              "approved",
+              "rewarded",
+              "not_eligible",
+              "rejected"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "repeat_device",
+                "repeat_phone",
+                "attestation_failed",
+                "monthly_cap",
+                "setup_incomplete"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          }
+        },
+        "required": [
+          "id",
+          "side",
+          "status",
+          "flags",
+          "createdAt"
+        ]
+      },
+      "AdminUserNotification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Catalogue id, N01–N20 (notifications.md)."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "push",
+              "sms",
+              "whatsapp"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "sent",
+              "skipped",
+              "failed"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "sentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "channel",
+          "status",
+          "createdAt",
+          "sentAt"
+        ]
+      },
       "AdminRevealedContact": {
         "type": "object",
         "properties": {
@@ -377,10 +692,44 @@
             ]
           }
         },
+        "description": "Only the field asked for, or all three when no field was named."
+      },
+      "AdminRevealRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500,
+            "description": "Why the action is needed. Stored in the audit log."
+          },
+          "field": {
+            "$ref": "#/components/schemas/AdminRevealField"
+          },
+          "reasonCode": {
+            "$ref": "#/components/schemas/AdminRevealReasonCode"
+          }
+        },
         "required": [
+          "reason"
+        ]
+      },
+      "AdminRevealField": {
+        "type": "string",
+        "enum": [
           "phone",
           "email",
           "name"
+        ],
+        "description": "Reveal only this field (data minimisation). Omitted: all three, for the SPA until it sends a field."
+      },
+      "AdminRevealReasonCode": {
+        "type": "string",
+        "enum": [
+          "support_request",
+          "privacy_request",
+          "fraud_review",
+          "other"
         ]
       },
       "AdminReasonRequest": {
@@ -418,7 +767,7 @@
             ]
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/AdminPrivacyRequestStatus"
           },
           "requestedAt": {
             "type": "string",
@@ -431,6 +780,24 @@
             "format": "date-time",
             "description": "ISO 8601 timestamp.",
             "example": "2026-12-05T18:30:00+05:30"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "downloadExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Exports only.",
+            "example": "2026-12-05T18:30:00+05:30"
           }
         },
         "required": [
@@ -439,8 +806,40 @@
           "kind",
           "status",
           "requestedAt",
-          "dueBy"
+          "dueBy",
+          "completedAt",
+          "downloadExpiresAt"
         ]
+      },
+      "AdminPrivacyNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "actor": {
+            "type": "string",
+            "description": "`staff:<id>`."
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "note"
+        ],
+        "description": "PROPOSED (WS-10 open question 7): stored as `privacy_request.note` audit rows. Staff must not type personal data."
       },
       "AdminCoinAdjustRequest": {
         "type": "object",
@@ -454,6 +853,16 @@
             "type": "integer",
             "description": "Positive grants, negative removes. Coins have no cash value."
           },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "goodwill",
+              "bug_fix",
+              "fraud_reversal",
+              "other"
+            ],
+            "description": "PRD §13.6. Stored in the audit row with the reason."
+          },
           "reason": {
             "type": "string",
             "minLength": 10,
@@ -464,6 +873,7 @@
         "required": [
           "userId",
           "coins",
+          "reasonCode",
           "reason"
         ]
       },
@@ -507,6 +917,11 @@
               ]
             }
           },
+          "referrerMonthCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Referrals the referrer has had rewarded this month (the monthly cap's signal)."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -520,6 +935,7 @@
           "friendId",
           "status",
           "flags",
+          "referrerMonthCount",
           "createdAt"
         ]
       },
@@ -645,6 +1061,94 @@
           "reason"
         ]
       },
+      "AdminConfigVersionSummary": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "publishedBy": {
+            "type": "string",
+            "description": "The publishing staff member's email, or `migration` for a version seeded by a migration."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "publishedAt",
+          "publishedBy",
+          "reason"
+        ]
+      },
+      "AdminConfigKeySpec": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "flags",
+              "values"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "integer",
+              "string"
+            ]
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Regular expression a string must match."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Shown but not editable in A-08: it follows legal approval or forces every phone to resync."
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "section",
+          "type",
+          "default",
+          "locked",
+          "description"
+        ]
+      },
       "AdminContentItem": {
         "type": "object",
         "properties": {
@@ -665,14 +1169,26 @@
               "faq",
               "insight",
               "notification",
-              "legal"
-            ]
+              "legal",
+              "template",
+              "system_gate"
+            ],
+            "description": "`template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9)."
           },
           "body": {
             "type": "string"
           },
           "version": {
             "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "retired"
+            ],
+            "description": "A save is a draft; publishing makes it live and retires the version it replaces."
           },
           "updatedAt": {
             "type": "string",
@@ -683,6 +1199,30 @@
           "updatedBy": {
             "type": "string",
             "format": "email"
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "publishedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legalSignoffOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Legal only: the day counsel signed this text off.",
+            "example": "2026-12-05"
           }
         },
         "required": [
@@ -691,8 +1231,12 @@
           "kind",
           "body",
           "version",
+          "status",
           "updatedAt",
-          "updatedBy"
+          "updatedBy",
+          "publishedAt",
+          "publishedBy",
+          "legalSignoffOn"
         ]
       },
       "AdminAuditEntry": {
@@ -745,6 +1289,48 @@
           "action",
           "targetUserId",
           "reason"
+        ]
+      },
+      "AdminStaffUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/StaffRole"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "signedIn": {
+            "type": "boolean",
+            "description": "Has signed in at least once (their Google account is bound)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "active",
+          "signedIn",
+          "createdAt",
+          "createdBy"
         ]
       }
     },
@@ -825,7 +1411,8 @@
         "tags": [
           "admin"
         ],
-        "summary": "Find a user by full phone number (results masked)",
+        "summary": "Find a user by full phone number (deprecated: use POST)",
+        "deprecated": true,
         "security": [
           {
             "iap": []
@@ -842,6 +1429,91 @@
             "in": "query"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Matches (0 or 1).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUserSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "users"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "adminFindUser",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Find a user by full phone number (results masked)",
+        "description": "The number travels in the body, so it never reaches request logs (WS-10 CC-1 F). Exact match only (PRD §13.2).",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+91[6-9]\\d{9}$"
+                  }
+                },
+                "required": [
+                  "phone"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Matches (0 or 1).",
@@ -965,6 +1637,383 @@
         }
       }
     },
+    "/admin/users/{id}/tracker": {
+      "get": {
+        "operationId": "adminGetUserTracker",
+        "tags": [
+          "admin"
+        ],
+        "summary": "The user's tracker state, without amounts",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tracker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserTracker"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/coins": {
+      "get": {
+        "operationId": "adminListUserCoins",
+        "tags": [
+          "admin"
+        ],
+        "summary": "The user's coin ledger, newest first",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ledger entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUserCoinEntry"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/referrals": {
+      "get": {
+        "operationId": "adminListUserReferrals",
+        "tags": [
+          "admin"
+        ],
+        "summary": "The user's referrals, as referrer and as friend",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Referrals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUserReferral"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/notifications": {
+      "get": {
+        "operationId": "adminListUserNotifications",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Notifications planned or sent to the user, newest first (no message text)",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUserNotification"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/users/{id}/reveal": {
       "post": {
         "operationId": "adminRevealUser",
@@ -994,7 +2043,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminReasonRequest"
+                "$ref": "#/components/schemas/AdminRevealRequest"
               }
             }
           }
@@ -1215,6 +2264,125 @@
         }
       }
     },
+    "/admin/users/{id}/consents/{type}/withdraw": {
+      "post": {
+        "operationId": "adminWithdrawConsent",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Record a user's withdrawal made through support (support or admin)",
+        "description": "Writes a `withdrawn` consent row with surface `admin` and actor `staff:<id>`, plus one audit row. Staff never grant consent, so there is no grant route (consents §8). `terms_privacy` and `account_updates` get 409 consent_not_changeable: those end only with account deletion.",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ConsentType"
+            },
+            "required": true,
+            "description": "terms_privacy and account_updates are required at sign-up (SH-BRD §4.2). marketing, reminders, analytics and parser_improvement are optional and asked in context (consents.md §2). statement_processing is given per upload (SH-BRD §11.5) through POST /statements. credit_bureau and lender_sharing are Phase 2 hooks (C6).",
+            "name": "type",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "Why the action is needed. Stored in the audit log."
+                  },
+                  "ticketRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The support ticket or chat the request came from."
+                  }
+                },
+                "required": [
+                  "reason",
+                  "ticketRef"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Withdrawn."
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/privacy/requests": {
       "get": {
         "operationId": "adminListPrivacyRequests",
@@ -1261,9 +2429,17 @@
           },
           {
             "schema": {
-              "type": "string"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AdminPrivacyRequestStatus"
+                },
+                {
+                  "description": "Omit for open requests: queued, processing and scheduled (PROPOSED)."
+                }
+              ]
             },
             "required": false,
+            "description": "Omit for open requests: queued, processing and scheduled (PROPOSED).",
             "name": "status",
             "in": "query"
           }
@@ -1330,6 +2506,280 @@
         }
       }
     },
+    "/admin/privacy/requests/{id}/retry": {
+      "post": {
+        "operationId": "adminRetryPrivacyRequest",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Re-queue an overdue export (support or admin)",
+        "description": "PROPOSED (WS-10 open question 6): an export past `dueBy` while still queued or processing is queued again. Anything else gets 409.",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPrivacyRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/privacy/requests/{id}/notes": {
+      "get": {
+        "operationId": "adminListPrivacyNotes",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Notes on a privacy request, oldest first (support or admin)",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminPrivacyNote"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "adminAddPrivacyNote",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Add a note to a privacy request (support or admin)",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPrivacyNote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/coins/adjust": {
       "post": {
         "operationId": "adminAdjustCoins",
@@ -1337,9 +2787,24 @@
           "admin"
         ],
         "summary": "Add or remove coins with a reason (admin only)",
+        "description": "Moves coins, so it is idempotent (security §8): a retry with the same key returns the first result; the key on another body gets 409 idempotency_key_reused.",
         "security": [
           {
             "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f",
+              "description": "One UUID per user action, reused on retries."
+            },
+            "required": true,
+            "description": "One UUID per user action, reused on retries.",
+            "name": "idempotency-key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -1409,6 +2874,16 @@
           },
           "404": {
             "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1522,6 +2997,7 @@
           "admin"
         ],
         "summary": "Approve or reject a held referral (support or admin)",
+        "description": "409 referral_not_pending when the referral is no longer held for review.",
         "security": [
           {
             "iap": []
@@ -1752,13 +3228,166 @@
         }
       }
     },
+    "/admin/config/versions": {
+      "get": {
+        "operationId": "adminListConfigVersions",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Config change history, newest first",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminConfigVersionSummary"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/config/schema": {
+      "get": {
+        "operationId": "adminGetConfigSchema",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Each config key's type, default, range and lock",
+        "description": "Serves `CONFIG_KEY_SPECS` from the contracts package.",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Key specs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminConfigKeySpec"
+                      }
+                    }
+                  },
+                  "required": [
+                    "keys"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/content": {
       "get": {
         "operationId": "adminListContent",
         "tags": [
           "admin"
         ],
-        "summary": "FAQ, insight, notification and legal copy",
+        "summary": "FAQ, insight, notification, legal, template and system-gate copy",
         "security": [
           {
             "iap": []
@@ -1791,10 +3420,14 @@
                 "faq",
                 "insight",
                 "notification",
-                "legal"
-              ]
+                "legal",
+                "template",
+                "system_gate"
+              ],
+              "description": "`template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9)."
             },
             "required": false,
+            "description": "`template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9).",
             "name": "kind",
             "in": "query"
           }
@@ -1867,7 +3500,8 @@
         "tags": [
           "admin"
         ],
-        "summary": "Save a new version of a content item (admin only)",
+        "summary": "Save a draft version of a content item (support or admin)",
+        "description": "Saves the next version as a draft against the version opened (`null` for a new item); 409 version_conflict if another save came first. Nothing goes live until it is published.",
         "security": [
           {
             "iap": []
@@ -1904,8 +3538,11 @@
                       "faq",
                       "insight",
                       "notification",
-                      "legal"
-                    ]
+                      "legal",
+                      "template",
+                      "system_gate"
+                    ],
+                    "description": "`template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9)."
                   },
                   "body": {
                     "type": "string",
@@ -1983,6 +3620,381 @@
         }
       }
     },
+    "/admin/content/{key}/publish": {
+      "post": {
+        "operationId": "adminPublishContent",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Publish a draft version (admin only)",
+        "description": "Makes the version live and retires the one it replaces. 409 version_conflict if it is not the latest draft. `legal` items need `legalSignoffOn` (400 without it). Consent notices are never published here (consents §5).",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.-]+$"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "legalSignoffOn": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Calendar date in Asia/Kolkata (YYYY-MM-DD).",
+                    "example": "2026-12-05"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "Why the action is needed. Stored in the audit log."
+                  }
+                },
+                "required": [
+                  "locale",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The published version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/content/{key}/rollback": {
+      "post": {
+        "operationId": "adminRollbackContent",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Republish an older version as a new version (admin only)",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.-]+$"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi"
+                    ]
+                  },
+                  "toVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "Why the action is needed. Stored in the audit log."
+                  }
+                },
+                "required": [
+                  "locale",
+                  "toVersion",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new live version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/content/{key}/versions": {
+      "get": {
+        "operationId": "adminListContentVersions",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Every version of one content item in one language, newest first",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.-]+$"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "hi"
+              ]
+            },
+            "required": true,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminContentItem"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/audit": {
       "get": {
         "operationId": "adminListAudit",
@@ -2031,6 +4043,40 @@
             },
             "required": false,
             "name": "actor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Exact action, such as `user.reveal`."
+            },
+            "required": false,
+            "description": "Exact action, such as `user.reveal`.",
+            "name": "action",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Inclusive.",
+              "example": "2026-12-05T18:30:00+05:30"
+            },
+            "required": false,
+            "description": "Inclusive.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Exclusive.",
+              "example": "2026-12-05T18:30:00+05:30"
+            },
+            "required": false,
+            "description": "Exclusive.",
+            "name": "to",
             "in": "query"
           }
         ],
@@ -2085,6 +4131,385 @@
           },
           "403": {
             "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/audit/export": {
+      "get": {
+        "operationId": "adminExportAudit",
+        "tags": [
+          "admin"
+        ],
+        "summary": "The filtered audit log as CSV (admin only; PROPOSED)",
+        "description": "Same filters as the list, newest first, at most 10,000 rows. The export writes its own audit row (`audit.export`).",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": false,
+            "name": "targetUserId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "actor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Exact action, such as `user.reveal`."
+            },
+            "required": false,
+            "description": "Exact action, such as `user.reveal`.",
+            "name": "action",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Inclusive.",
+              "example": "2026-12-05T18:30:00+05:30"
+            },
+            "required": false,
+            "description": "Inclusive.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Exclusive.",
+              "example": "2026-12-05T18:30:00+05:30"
+            },
+            "required": false,
+            "description": "Exclusive.",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV, one header row.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/staff": {
+      "get": {
+        "operationId": "adminListStaff",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Staff members and their roles (admin only)",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminStaffUser"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "adminCreateStaff",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Add a staff member (admin only)",
+        "description": "409 staff_exists when the email is already listed, ignoring case.",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "role": {
+                    "$ref": "#/components/schemas/StaffRole"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "Why the action is needed. Stored in the audit log."
+                  }
+                },
+                "required": [
+                  "email",
+                  "role",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStaffUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/staff/{id}": {
+      "patch": {
+        "operationId": "adminUpdateStaff",
+        "tags": [
+          "admin"
+        ],
+        "summary": "Change a staff member's role or switch them off (admin only)",
+        "description": "409 last_admin when it would leave no active admin. Staff cannot change their own row (403 forbidden).",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "$ref": "#/components/schemas/StaffRole"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "Why the action is needed. Stored in the audit log."
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The staff member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStaffUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
             "content": {
               "application/json": {
                 "schema": {
