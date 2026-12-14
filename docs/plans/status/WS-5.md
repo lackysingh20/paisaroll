@@ -46,7 +46,8 @@ M3: bank templates, hardening, container, contract doc (done, 2026-12-05). WS5 W
   - Evidence:
     - `uv lock --check`: exit 0.
     - `uv run --locked pytest` → `172 passed`.
-    - Semgrep and the image rebuild: pending Docker.
+    - Semgrep (CI's image and flags, 2026-12-14): `main`'s `pyproject.toml` gives 1 blocking finding; this one gives 0.
+    - Image rebuilt with the new lock (`uv sync --locked`): Trivy 0, exit 0. The container (`--read-only`) turns `healthy`. HDFC parse 200 (156 rows, salary, 4 bills); locked SBI 401/401/200.
 
 ## Next
 
