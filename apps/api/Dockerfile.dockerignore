@@ -9,6 +9,8 @@
 !apps/*/package.json
 !apps/api/
 !packages/
+# packages/engine bundles the benchmark and category JSON from the root data/ folder.
+!data/
 **/node_modules
 **/dist
 **/coverage
