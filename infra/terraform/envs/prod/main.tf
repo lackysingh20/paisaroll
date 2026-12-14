@@ -13,6 +13,7 @@ locals {
   run_url = { for s in ["worker", "statement-parser"] : s => "https://${s}-${data.google_project.this.number}.${local.region}.run.app" }
 
   deployer = "serviceAccount:deploy-${local.env}@${var.ops_project_id}.iam.gserviceaccount.com"
+  smoke    = "serviceAccount:run-smoke@${var.project_id}.iam.gserviceaccount.com"
   sa       = module.iam.members
 
   telemetry_roles = ["roles/logging.logWriter", "roles/monitoring.metricWriter", "roles/cloudtrace.agent"]
@@ -84,6 +85,9 @@ module "iam" {
     "run-jobs" = {
       display_name  = "Scheduled jobs and migrations"
       project_roles = local.telemetry_roles
+    }
+    "run-smoke" = {
+      display_name = "Deploy smoke test (in-VPC /health checks; no roles)"
     }
     "scheduler-invoker" = {
       display_name = "Cloud Scheduler -> Cloud Run jobs"
@@ -280,6 +284,7 @@ module "admin_api" {
   args                  = ["dist/admin.js"]
   service_account_email = module.iam.emails["run-admin-api"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  invoker_members       = [local.smoke]
   min_instances         = local.run.admin_api.min
   max_instances         = local.run.admin_api.max
   concurrency           = local.run.admin_api.concurrency
@@ -305,7 +310,7 @@ module "worker" {
   args                  = ["dist/worker.js"]
   service_account_email = module.iam.emails["run-worker"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_ONLY" # Cloud Tasks only
-  invoker_members       = [local.sa["tasks-invoker"]]
+  invoker_members       = [local.sa["tasks-invoker"], local.smoke]
   min_instances         = 0
   max_instances         = local.run.worker.max
   concurrency           = local.run.worker.concurrency
@@ -329,6 +334,7 @@ module "admin_web" {
   name                  = "admin-web"
   service_account_email = module.iam.emails["run-admin-web"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  invoker_members       = [local.smoke]
   min_instances         = 0
   max_instances         = local.run.admin_web.max
   memory                = "256Mi"
@@ -348,7 +354,7 @@ module "statement_parser" {
   name                  = "statement-parser"
   service_account_email = module.iam.emails["run-statement-parser"]
   ingress               = "INGRESS_TRAFFIC_INTERNAL_ONLY"
-  invoker_members       = [local.sa["run-api"]]
+  invoker_members       = [local.sa["run-api"], local.smoke]
   min_instances         = 0
   max_instances         = local.run.statement_parser.max
   concurrency           = local.run.statement_parser.concurrency
@@ -392,6 +398,53 @@ module "job_migrate" {
   labels                = local.labels
 
   depends_on = [module.secrets, module.db]
+}
+
+# Deploy smoke test (deploy-services.yml). GitHub's runners can't reach the services: their
+# ingress is load-balancer or internal only. This job runs inside the VPC, calls /health on
+# each URL in SMOKE_TARGETS (set per execution by the workflow: the new revisions' tagged
+# URLs) with an ID token for its audience, and fails if any answer isn't 2xx. Node from the
+# api image; no extra image or dependency. run-smoke holds only run.invoker on the services.
+locals {
+  smoke_js = <<-EOT
+    const targets = JSON.parse(process.env.SMOKE_TARGETS || '[]');
+    if (targets.length === 0) { console.error('SMOKE_TARGETS is empty'); process.exit(2); }
+    const md = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=';
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let failed = 0;
+    for (const t of targets) {
+      let last = '';
+      for (let i = 0; i < 3; i++) {
+        try {
+          const tok = await (await fetch(md + encodeURIComponent(t.audience), { headers: { 'Metadata-Flavor': 'Google' } })).text();
+          const r = await fetch(new URL('/health', t.url), { headers: { authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(10000) });
+          last = String(r.status);
+          if (r.ok) break;
+        } catch (e) { last = e.name; }
+        await sleep(5000);
+      }
+      const ok = last === '200';
+      if (!ok) failed++;
+      console.log(JSON.stringify({ severity: ok ? 'INFO' : 'ERROR', message: 'smoke', service: t.service, status: last }));
+    }
+    process.exit(failed ? 1 : 0);
+  EOT
+}
+
+module "job_smoke" {
+  source = "../../modules/cloud-run-job"
+
+  project_id            = var.project_id
+  region                = local.region
+  name                  = "smoke"
+  args                  = ["--input-type=module", "-e", local.smoke_js]
+  service_account_email = module.iam.emails["run-smoke"]
+  max_retries           = 0
+  timeout               = "300s"
+  vpc_subnet_id         = module.network.serverless_subnet_id
+  labels                = local.labels
+
+  depends_on = [module.services]
 }
 
 module "jobs" {

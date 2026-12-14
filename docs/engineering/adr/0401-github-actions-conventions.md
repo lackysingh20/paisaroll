@@ -25,6 +25,8 @@ The workflows must be written before there's a GCP account (D14), on a private r
   | `actions/cache` | v6.1.0 (`55cc834…`) | Trivy's vulnerability database, refreshed daily |
   | `github/codeql-action` (`init`, `analyze`) | v4.39.6 (`8195958…`) | CodeQL in `ci.yml` (revision below) |
   | `actions/dependency-review-action` | v5.0.1 (`bbc44d1…`) | dependency review on PRs (`ci.yml`) |
+  | `google-github-actions/setup-gcloud` | v3.0.1 (`aa5489c…`), gcloud 595.0.0 | `deploy-services.yml` |
+  | `expo/expo-github-action` (setup, `continuous-deploy-fingerprint`) | 9.0.2 (`5273c21…`), eas-cli 28.2.0 | `mobile.yml` (EAS Build, Submit, Update) |
   | `rhysd/actionlint` image | 1.7.12 | lints every workflow, with shellcheck (`check.sh actionlint`) |
   | `ghcr.io/google/osv-scanner` image | v2.7.1 | known vulnerabilities in every lockfile |
   | Terraform, TFLint, Checkov images | ADR 0400 | `check.sh`, and `tf.sh` for plan and apply |
@@ -60,4 +62,5 @@ The repo went public (conflict log 68) and stays on GitHub Free. On a public rep
 - **Identifiers that point at people or money are secrets, not variables:** `GCP_BILLING_ACCOUNT`, `ALERT_EMAILS` and `ADMIN_ALLOWED_MEMBERS`. GitHub masks secrets in logs. They're read only by the jobs that reach GCP, never at workflow level.
 - **Terraform output stays off public surfaces.** Plans and applies write to a file in the runner. The log, step summary and PR comment show only the `Plan:` counts, `Apply complete`, and on failure the `Error:` title lines (which name the problem, not variable values). The full plan is read locally: `infra/scripts/tf.sh <env> plan`, with the owner's own login.
 - **PR plan jobs skip PRs from forks,** and the plan comment updates only a comment written by `github-actions[bot]`.
+- **CLIs follow the 7-day release cooldown** that pnpm uses (ADR 0021): eas-cli 28.2.0, not the 2-day-old 28.3.1.
 - **Federation is pinned per CI account** to the repository ID, the allowed events (`pull_request`, `push`, `workflow_dispatch`, `schedule`; never `pull_request_target` or `workflow_run`) and its workflow file through `job_workflow_ref` (`docs/infra/terraform.md` §4).

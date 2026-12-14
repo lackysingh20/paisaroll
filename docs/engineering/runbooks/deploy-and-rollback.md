@@ -1,7 +1,7 @@
 # Runbook: deploy and roll back
 
 > Owner: WS4 (pipelines), orchestrator (release decisions). The pipelines themselves are described in [infra/cicd](../../infra/cicd.md).
-> Sources: plan §7 (`deploy-services.yml`, `mobile.yml`), §11 (rollback drill); WS4 `infra/README.md`, ADR 0401, bootstrap (CI accounts); `docs/infra/environments.md`. `deploy-services.yml` and `mobile.yml` are not written yet (WS4 M3), so their inputs below are **Proposed** and WS4 updates this runbook when they land.
+> Sources: plan §7 (`deploy-services.yml`, `mobile.yml`), §11 (rollback drill); WS4 `infra/README.md`, ADR 0401, bootstrap (CI accounts); `docs/infra/environments.md`; `.github/workflows/deploy-services.yml` and `mobile.yml` (WS4, 2026-12-14).
 
 ---
 
@@ -26,13 +26,15 @@ merge to main
   └─ deploy-services.yml (automatic)
        build once → push (tag = git SHA) → migrate job (staging) → no-traffic revision
        → smoke test → 100% staging traffic
-manual "Run workflow" on main, environment = prod     <- this is prod's approval (WS4)
+manual "Run workflow" on main, environment = prod, action = deploy, sha = <staging's SHA>
+  └─ the owner approves the run (GitHub environment `production`)
   └─ deploy-services.yml (prod)
-       same image digests → migrate job (prod) → no-traffic revision → smoke test
-       → 10% canary → watch → 100%
+       same image digests → migrate job (prod) → no-traffic revisions → smoke test
+       → 10% canary → stop
+watch for 15 minutes, then run again with action = promote (100%) or rollback
 ```
 
-Images are never rebuilt for prod (plan §7). The `deploy-prod` account can pull images and deploy Cloud Run in prod, and only a manual dispatch on `main` can use it (WS4 Workload Identity Federation, `attribute.main_dispatch`).
+Images are never rebuilt for prod (plan §7). The `deploy-prod` account can pull images and deploy Cloud Run in prod. Only `deploy-services.yml`, run manually on `main` in the `production` environment, can use it (Workload Identity Federation; `docs/infra/terraform.md` §4).
 
 ## 3. Before a prod deploy
 
@@ -46,14 +48,13 @@ Images are never rebuilt for prod (plan §7). The `deploy-prod` account can pull
 
 ## 4. Promote to prod
 
-1. GitHub → Actions → `deploy-services` → **Run workflow** on `main`, environment `prod`, and the git SHA that staging is running (**Proposed** inputs).
-2. The workflow resolves each image's digest from the immutable SHA tag and deploys by digest.
-3. It runs the `migrate` job in prod and stops if it fails (§6).
-4. It deploys no-traffic revisions, runs the smoke test (**Proposed:** an in-VPC smoke job, because `api` accepts only load-balancer traffic; [infra/cicd §5](../../infra/cicd.md#5-deploy-servicesyml)), then sends 10% of `api` traffic to the new revision.
-5. **Watch for 15 minutes (Proposed)**: 5xx rate, p95 latency, SLO burn ([observability §3](../observability.md#3-metrics-and-slos)), Sentry new issues, sync reject codes, OTP verify results.
-6. Healthy → the workflow (or a second dispatch, WS4 decides) moves traffic to 100%. Unhealthy → §5.
-
-`worker`, `admin-api`, `admin-web` and `statement-parser` have low or internal traffic; they go straight to 100% after their smoke checks (**Proposed**).
+1. GitHub → Actions → `deploy-services` → **Run workflow** on `main`: environment `prod`, action `deploy`, and the full git SHA that staging is running (the staging run's summary shows it).
+2. Approve the run when GitHub asks (environment `production`).
+3. The workflow resolves each image's digest from the immutable SHA tag and deploys by digest. A SHA with no images stops here: deploy it to staging first.
+4. It runs the `migrate` job in prod and stops if it fails (§6).
+5. It deploys no-traffic revisions tagged `sha-<12 chars>` and runs the in-VPC `smoke` job against them (`api` accepts only load-balancer traffic; [infra/cicd §5](../../infra/cicd.md#5-deploy-servicesyml)). Then it sends 10% of `api` traffic to the new revision. `worker`, `admin-api`, `admin-web` and `statement-parser` go straight to 100%: their traffic is low or internal. Jobs keep the old image for now.
+6. **Watch for 15 minutes (Proposed)**: 5xx rate, p95 latency, SLO burn ([observability §3](../observability.md#3-metrics-and-slos)), Sentry new issues, sync reject codes, OTP verify results.
+7. Healthy → run the workflow again with action `promote` and the same SHA: `api` goes to 100% and every job gets the new image. Unhealthy → §5.
 
 ## 5. Roll back
 
@@ -66,7 +67,7 @@ Use the least invasive lever that stops the harm.
 | 3 | **Job image back** | Point affected jobs at the previous image digest | Minutes |
 | 4 | **Fix forward** | New commit through the normal path | Hours |
 
-**Traffic back, through CI (Proposed):** run `deploy-services` on `main` with `action = rollback` and the service name; it moves traffic to the last revision that served 100%.
+**Traffic back, through CI:** run `deploy-services` on `main` with the environment, action `rollback` and the **previous release's full SHA** (from the earlier run's summary or the revision tags). Every service's traffic goes to the revision tagged `sha-<12 chars>` of that SHA, and every job goes back to its `api` image. The SHA must have been deployed in that environment; a prod rollback needs the owner's approval like any prod run.
 
 **Traffic back, break-glass** (owner credentials; record it in the incident log):
 

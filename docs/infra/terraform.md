@@ -101,7 +101,7 @@ So a prod change needs a manual run of the right workflow on `main` **and** the 
 | Thing | Pattern | Examples |
 |---|---|---|
 | Projects | `paisaroll-<ops\|staging\|prod>` (**Proposed**) | `paisaroll-prod` |
-| Runtime service accounts | `run-<service>`, plus `scheduler-invoker`, `tasks-invoker` | `run-api`, `run-jobs` |
+| Runtime service accounts | `run-<service>`, plus `run-jobs`, `run-smoke` (deploy smoke test), `scheduler-invoker`, `tasks-invoker` | `run-api`, `run-jobs` |
 | CI service accounts | `tf-plan`, `tf-apply-<env>`, `deploy-<env>` | `deploy-prod` |
 | Cloud Run services and jobs | Lower-case, hyphenated, same in every env | `statement-parser`, `salary-credit` |
 | Secrets | Lower-case, hyphenated | `phone-hmac-key` |
@@ -180,7 +180,6 @@ From WS4 `infra/README.md` (Q11 unless noted):
 | Module pinning | Plan §7 says envs pin module versions; today both use local paths until the repo is on GitHub (§6) | WS4 |
 | DNS | Plan §7 wants DNS in Terraform where the provider allows; it is manual until Q7 is answered | Owner, WS4 |
 | `push-fanout` rate | 100 dispatches/s × messages per task must stay under Expo's 600/s (architecture §7) | WS4, WS6 |
-| Smoke-test job | Deploy smoke tests need an in-VPC job ([cicd §5](cicd.md#5-deploy-servicesyml)) | WS4 |
 | Restore tooling | A normally idle repair job for reaching restored instances ([database-restore §4](../engineering/runbooks/database-restore.md#4-clone-to-a-point-in-time)) | WS4 |
 | Regional DR | Environments are pinned to `asia-south1`; no written procedure to run in `asia-south2` | WS4 |
 | Job-success and OTP-delivery alerts | Not yet in `monitoring` ([observability §3.1](../engineering/observability.md#31-service-level-objectives)) | WS4 |
