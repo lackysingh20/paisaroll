@@ -148,6 +148,8 @@ export const ErrorCode = z
     'checkin_already_completed',
     // admin console (WS-10 CC-1 F): a staff member without access (unknown, inactive or a role too low)
     'forbidden',
+    // a save based on a version that is no longer live (409): admin config and content (WS-10 CC-1 F), the financial profile (WS-6)
+    'version_conflict',
   ])
   .openapi('ErrorCode', { description: 'Stable machine-readable error code.' });
 

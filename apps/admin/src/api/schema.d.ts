@@ -349,7 +349,8 @@ export interface components {
       | 'theme_owned'
       | 'theme_not_owned'
       | 'checkin_already_completed'
-      | 'forbidden';
+      | 'forbidden'
+      | 'version_conflict';
     AdminUserSummary: {
       /**
        * Format: uuid
@@ -526,7 +527,7 @@ export interface components {
        * @example 2026-12-05T18:30:00+05:30
        */
       publishedAt: string;
-      /** Format: email */
+      /** @description The publishing staff member's email, or `migration` for a version seeded by a migration. */
       publishedBy: string;
     };
     AdminPublishConfigRequest: {
