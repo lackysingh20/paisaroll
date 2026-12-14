@@ -5519,6 +5519,11 @@ export interface operations {
             nextCursor: string;
             hasMore: boolean;
             syncEpoch: number;
+            /**
+             * @description A first sync (no cursor) and its later pages send only entries dated on or after this day: the start of the previous cycle, or today before tracker setup (offline-sync.md §7, Proposed). Older entries stay on the server (GET /cycles/{start}/entries); after a resync the phone re-pushes a lost entry only if it is dated on or after this day (§13). Null once the first sync is done: later pulls send every change, whatever its date.
+             * @example 2026-12-05
+             */
+            windowStart: string | null;
           };
         };
       };
