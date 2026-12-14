@@ -14,11 +14,11 @@ _Last updated: 2026-12-14 IST_
 | 3 | Mobile foundation + design system | 1 | M2 steps 11–14 built on its branch; device check in progress, pausing after it (tip in `status/WS-3.md`): Android landscape, then iOS in both themes. Then Storybook (15, G1) | `ws3/mobile-m2` | Consent screen rework before any release. WS7's M2 waits on steps 13–14. Needs mains power and about 12 GB free for native builds |
 | 4 | Infra & CI/CD | 1 | M2 and M3 workflows merged 2026-12-07; image CVE fixes merged 2026-12-14 (`916d709`: newer api runtime base, parser base pinned by digest via `mirror.gcr.io`); next: deploy and mobile workflows | new branch from `main` | The public-repo fixes below come before any repo variable or GCP bootstrap |
 | 5 | Statement parser | 1 | M1–M3 merged; image CVEs and the uv 7-day cooldown merged 2026-12-14 (`916d709`) | `ws5/statement-parser` | 172 tests; Trivy clean on the image, Semgrep 0 findings. Bank templates stay provisional until real statements arrive |
-| 6 | Backend domain | 2 | M2 in progress on its branch: rewards, goals, bills and statements; `main` merged with the real under-18 deletion, `version_conflict` and a not-a-PDF check (code `58769c0`, 567 api tests). Paused at `22a9500`; merge awaits orchestrator verification and the owner | `ws6/backend-domain` | Six contract requests in `status/WS-6.md` (orchestrator) |
+| 6 | Backend domain | 2 | M2 so far merged 2026-12-14 (`c258044`): rewards, goals, bills and statements, the real under-18 deletion, `version_conflict`, the not-a-PDF check. Left in M2: referrals (step 11) and the skip path's custom-goal set-aside; then M3 | `ws6/backend-domain` | Six contract requests in `status/WS-6.md` (orchestrator) |
 | 7 | Mobile: onboarding → Home | 2 | M1 merged 2026-12-12 (`4b3719f`, 149 mobile tests; PR #1 merged) | `ws7/mobile-onboarding` | M2 waits on WS3 M2 steps 13–14. Owner approved its edit of WS3's `app-shell.test.tsx` |
 | 8 | Mobile: Spends, Goals, Insights, Rewards, You | 2 | Ready to start | `ws8/mobile-features` | M1 also needs WS3's outbox (or an in-memory fake until then) |
 | 9 | QA, performance & release | 3 | Brief ready; waiting | `ws9/qa-release` | Needs waves 1–2 |
-| 10 | Admin console | 2 | M1 and M2 merged 2026-12-14 (`56b111f`; PR #2 merged). M3 on its branch, paused at `c61376b` (admin 33, api 479 tests): privacy queue, content and audit lists, then the config and content saves; done and left in its status file. Coins and referrals wait for WS6 | `ws10/admin-console` | `forbidden` and `version_conflict` added (`45a1f5b`, `cc73bad`). The rest of CC-1 in its status file (orchestrator) |
+| 10 | Admin console | 2 | M1 and M2 merged 2026-12-14 (`56b111f`; PR #2 merged). M3 so far merged 2026-12-14 (`eb8237c`): privacy queue, content and audit lists, config and content saves. Left: A-11 staff, A-06 coins (WS6's module is on `main`), A-07 referrals (waits for WS6 step 11), the INTERIM adapters, CC-1 routes | `ws10/admin-console` | `forbidden` and `version_conflict` added (`45a1f5b`, `cc73bad`). The rest of CC-1 in its status file (orchestrator) |
 
 ## Latest merges and open items (2026-12-14)
 
@@ -31,7 +31,9 @@ Orchestration moves to a new session from here; this section is the handoff.
 | Contracts: `forbidden`; `version_conflict` and `publishedBy` as a string | `45a1f5b`, `cc73bad` | contracts 36, admin 31, mobile 149, api 448 |
 | WS2 admin routes (R-2) + image CVE fixes | `77ed668`, `916d709` | api 450 incl. Testcontainers; lint, typecheck, build; Prettier; parser 172; Semgrep 0; Trivy (HIGH/CRITICAL) clean on the linux/amd64 parser image and the api runtime base |
 
-**Branches waiting:** `ws6/backend-domain` `22a9500` and `ws10/admin-console` `c61376b` (paused; verify, then the owner decides), `ws3/mobile-m2` (device check, then paused). Each status file records where it stopped.
+**Merged 2026-12-14 (owner-approved), after the handoff:** `ws2/platform-m2` `d35f84c` (`8341de3`), `ws6/backend-domain` `22a9500` (`c258044`), `ws10/admin-console` `c61376b` (`eb8237c`). Checked together on a scratch worktree from `main` first: `pnpm install --frozen-lockfile`; `pnpm turbo run lint typecheck test build --force --continue --concurrency=3` 26/26 tasks (api 600 incl. Testcontainers, admin 33, mobile 149, engine 503 + 1 skipped, design-tokens 101, ui 50, contracts 36, db 6); `pnpm format:check` clean. `main`'s tree equals the checked tree (`7477dfb`).
+
+**Branches waiting:** `ws3/mobile-m2` (iOS device check, then Storybook). Each status file records where it stopped.
 
 **Orchestrator queue:**
 - WS6's six contract requests (`status/WS-6.md`): a parser-unavailable code, `statements.file_deleted_at`, a defaults-free `PATCH /bills/{id}` body, a retried-deposit store, a no-spend reversal `detail`, docs for the owner's 2026-12-12 statement rulings.
