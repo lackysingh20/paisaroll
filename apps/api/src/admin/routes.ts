@@ -1,8 +1,14 @@
 import type { RouteConfig } from '@hono/zod-openapi';
 import {
   adminRoutes,
+  getAdminConfig,
   getStaffMe,
   getUser,
+  listAudit,
+  listContent,
+  listPrivacyRequests,
+  publishConfig,
+  putContent,
   revealUser,
   revokeSessions,
   searchUsers,
@@ -10,8 +16,12 @@ import {
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
 import { honoPath } from '../core/router';
+import * as audit from './audit';
+import * as configService from './config';
+import * as contentService from './content';
 import type { AdminDeps } from './deps';
 import { createAdminRouter, staffOf, type AdminEnv } from './http';
+import * as privacy from './privacy';
 import { minRoleFor } from './roles';
 import { authenticateStaff, requireRole } from './staff';
 import * as usersService from './users';
@@ -67,6 +77,36 @@ export function createAdminRoutes(deps: AdminDeps) {
     const { id } = c.req.valid('param');
     await usersService.unlockOtp(deps, id, actionOf(c, c.req.valid('json').reason));
     return c.body(null, 204);
+  });
+
+  app.openapi(listPrivacyRequests, async (c) => {
+    return c.json(await privacy.listPrivacyRequests(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(getAdminConfig, async (c) => {
+    return c.json(await configService.getConfig(deps), 200);
+  });
+
+  app.openapi(publishConfig, async (c) => {
+    const { reason, ...draft } = c.req.valid('json');
+    return c.json(await configService.publishConfig(deps, draft, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(listContent, async (c) => {
+    return c.json(await contentService.listContent(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(putContent, async (c) => {
+    const { key } = c.req.valid('param');
+    const saved = await contentService.saveContent(deps, key, c.req.valid('json'), {
+      staff: staffOf(c),
+      requestId: c.get('requestId'),
+    });
+    return c.json(saved, 200);
+  });
+
+  app.openapi(listAudit, async (c) => {
+    return c.json(await audit.listAudit(deps, c.req.valid('query')), 200);
   });
 
   return app;

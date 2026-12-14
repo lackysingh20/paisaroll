@@ -9,16 +9,36 @@ import { PRIVACY_KIND_LABEL, PRIVACY_STATUS_LABEL } from './labels';
 
 type Kind = 'export' | 'delete';
 
+export const PRIVACY_STATUSES = [
+  'queued',
+  'processing',
+  'scheduled',
+  'ready',
+  'expired',
+  'cancelled',
+  'completed',
+] as const;
+export type PrivacyStatus = (typeof PRIVACY_STATUSES)[number];
+
+/** Clock still running: export not ready yet, or deletion not run yet. The api's default list. */
+const OPEN: readonly string[] = ['queued', 'processing', 'scheduled'];
+
 /**
  * A-05 (PRD §13.5): export and deletion requests, oldest due first, with a timer against each
- * limit (export 72 hours, deletion 30 days). Retry, notes and support-recorded withdrawals wait for
- * their routes (CC-1 B).
+ * limit (export 72 hours, deletion 30 days). Open requests by default; Status reaches finished
+ * ones. Retry, notes and support-recorded withdrawals wait for their routes (CC-1 B).
  */
-export function PrivacyQueue({ kind }: { kind: Kind | undefined }) {
+export function PrivacyQueue({
+  kind,
+  status,
+}: {
+  kind: Kind | undefined;
+  status: PrivacyStatus | undefined;
+}) {
   const id = useId();
   const navigate = useNavigate();
   const list = useInfiniteQuery({
-    queryKey: ['privacy-requests', kind ?? 'all'],
+    queryKey: ['privacy-requests', kind ?? 'all', status ?? 'open'],
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextCursor,
     queryFn: ({ pageParam }) =>
@@ -28,6 +48,7 @@ export function PrivacyQueue({ kind }: { kind: Kind | undefined }) {
             query: {
               limit: 25,
               ...(kind ? { kind } : {}),
+              ...(status ? { status } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),
             },
           },
@@ -52,7 +73,7 @@ export function PrivacyQueue({ kind }: { kind: Kind | undefined }) {
           onChange={(e) =>
             void navigate({
               to: '/privacy-requests',
-              search: { kind: (e.target.value || undefined) as Kind | undefined },
+              search: { kind: (e.target.value || undefined) as Kind | undefined, status },
             })
           }
         >
@@ -60,13 +81,31 @@ export function PrivacyQueue({ kind }: { kind: Kind | undefined }) {
           <option value="export">{PRIVACY_KIND_LABEL.export}</option>
           <option value="delete">{PRIVACY_KIND_LABEL.delete}</option>
         </select>
+        <label htmlFor={`${id}-status`}>Status</label>
+        <select
+          id={`${id}-status`}
+          value={status ?? ''}
+          onChange={(e) =>
+            void navigate({
+              to: '/privacy-requests',
+              search: { kind, status: (e.target.value || undefined) as PrivacyStatus | undefined },
+            })
+          }
+        >
+          <option value="">Open</option>
+          {PRIVACY_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {PRIVACY_STATUS_LABEL[s]}
+            </option>
+          ))}
+        </select>
       </div>
       {list.isPending ? (
         <Loading />
       ) : list.isError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
       ) : items.length === 0 ? (
-        <Empty>No requests waiting.</Empty>
+        <Empty>{status ? 'No requests with this status.' : 'No requests waiting.'}</Empty>
       ) : (
         <>
           <table>
@@ -83,7 +122,7 @@ export function PrivacyQueue({ kind }: { kind: Kind | undefined }) {
             <tbody>
               {items.map((r) => {
                 const due = timeLeft(r.dueBy, now);
-                const open = !['completed', 'cancelled', 'expired'].includes(r.status);
+                const open = OPEN.includes(r.status);
                 return (
                   <tr key={r.id}>
                     <td>{PRIVACY_KIND_LABEL[r.kind]}</td>

@@ -68,6 +68,37 @@ describe('A-05 privacy queue', () => {
       ),
     );
   });
+
+  it('lists open requests by default and reaches finished ones through Status', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/privacy/requests': (req) =>
+        new URLSearchParams(req.search).get('status') === 'ready'
+          ? page([
+              {
+                id: '0193a1b2-0000-7000-8000-000000000004',
+                userId: USER_ID,
+                kind: 'export',
+                status: 'ready',
+                requestedAt: iso(-10 * HOUR),
+                dueBy: iso(62 * HOUR),
+              },
+            ])
+          : page([]),
+    });
+    const { history } = renderApp('/privacy-requests?kind=export');
+    expect(await screen.findByText('No requests waiting.')).toBeDefined();
+    expect(new URLSearchParams(api.calls.at(-1)!.search).has('status')).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ready' } });
+    await waitFor(() => {
+      const q = new URLSearchParams(history.location.search);
+      expect([q.get('kind'), q.get('status')]).toEqual(['export', 'ready']);
+    });
+    expect(await screen.findByRole('cell', { name: 'Ready' })).toBeDefined();
+    // A ready export met its 72-hour limit, so it has no timer.
+    expect(screen.queryByText(/Due in/)).toBeNull();
+  });
 });
 
 describe('A-07 referral review', () => {
@@ -307,5 +338,16 @@ describe('A-09 content', () => {
       path: '/admin/content/faq.coins.cash',
       body: { locale: 'en', kind: 'faq', body: text, baseVersion: 2 },
     });
+  });
+
+  it('shows an admin a consent notice read-only: it changes only after legal approval', async () => {
+    const notice = { ...faq, key: 'consent.marketing', kind: 'legal', body: 'Notice text.' };
+    fakeApi({ 'GET /admin/me': me('admin'), 'GET /admin/content': page([notice]) });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'consent.marketing' }));
+    const dialog = await screen.findByRole('dialog', { name: 'consent.marketing' });
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /Save/ })).toBeNull();
+    expect(within(dialog).getByText(/change only after legal approval/)).toBeDefined();
   });
 });
