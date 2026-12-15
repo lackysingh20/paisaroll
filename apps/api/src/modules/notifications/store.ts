@@ -21,6 +21,8 @@ export type NotSentReason =
   | 'unknown_kind'
   | 'no_copy'
   | 'amount_in_text'
+  /** A `{name}` in the copy had no value (`params.ts`). */
+  | 'missing_param'
   | 'device_not_registered'
   | 'provider_error';
 

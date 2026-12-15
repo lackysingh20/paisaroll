@@ -1,5 +1,6 @@
 /** Reminder switches, the dispatcher and Expo push (notifications.md; brief M3 item 15). */
 export { registerNotificationRoutes } from './routes';
+export { scheduleBillReminders } from './bill-reminders';
 export { sendDeletionNotice } from './deletion-notice';
 export { dispatchDue, type DispatchDeps, type DispatchSummary } from './dispatcher';
 export { checkReceipts } from './receipts';

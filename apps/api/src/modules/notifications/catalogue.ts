@@ -89,10 +89,23 @@ export interface PushCopy {
 }
 
 /**
- * Seed copy for pushes with no placeholders (§2), word for word. A kind's producer adds its copy
- * here when it is built; live copy edited in A-Content isn't read yet (open question).
+ * Seed copy for pushes (§2), word for word. A kind's producer adds its copy here when it is built;
+ * live copy edited in A-Content isn't read yet (open question). `{name}` placeholders are filled
+ * when the push is sent (`params.ts`), in the text and the deep link.
  */
 export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
+  N07: {
+    variants: [
+      "{bill} is due on {date}. Mark it paid once it's done.",
+      'Heads-up: {bill} is due on {date}.',
+      '{bill} is due in 2 days. Keep the money ready.',
+    ],
+    deepLink: 'paisaroll://bills/{id}',
+  },
+  N08: {
+    variants: ['{bill} is due today.', "Today's the day for {bill}. Tap to mark it paid."],
+    deepLink: 'paisaroll://bills/{id}',
+  },
   N18: {
     variants: [
       'A friend joined PaisaRoll with your invite.',

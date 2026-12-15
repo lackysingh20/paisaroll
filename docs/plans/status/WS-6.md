@@ -251,9 +251,25 @@ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
  Tasks:    4 successful, 4 total
 ```
 
+## M3 items 14–15: bill reminders and push placeholders (2026-12-15)
+
+- Job `bill-reminders` (10:00 IST, `jobs/bill-reminders.ts`, `notifications/bill-reminders.ts`): N08 for each bill due today and N07 for each due in 2 days, only for bills with `remind` on and an unpaid occurrence, users not `deletion_scheduled`. Dedupe key `N07|N08:<bill id>:<due date>`, so a re-run plans nothing. Sent at once (10:00); class T, so the dispatcher's rules decide the rest.
+- Placeholders (`notifications/params.ts`): when a push is sent, `{bill}`, `{date}` and `{id}` are read from what its dedupe key names, so no column is added. A bill paid, skipped, deleted or muted by then is `skipped` / `not_relevant` (G5). A placeholder with no value fails as `missing_param`. The rupee check (G2) runs on the filled text, so a bill named with an amount is refused (P-BillEdit already says the name appears in reminders).
+- N07 and N08 copy is notifications §2.2 word for word, in `PUSH_COPY`; the deep link is `paisaroll://bills/{id}`.
+- `bills` exports `billsDueOn` and `unpaidBillName`.
+
+**Tests** (`bill-reminders.test.ts`, 4): N07 two days before, planned once and sent with name, date and link; N08 dropped after Mark paid; none with reminders off or for `deletion_scheduled`; a name with an amount refused.
+
+```
+pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  65 passed (65)
+@paisaroll/api:test:       Tests  891 passed (891)
+ Tasks:    4 successful, 4 total
+```
+
 ## Next
 
-- M3: insights (summary, today, parser corrections), the other jobs (coin-expiry, bill-reminders, nudges) and the pushes with placeholders. Q27 decides how a salary-day change is applied at the close.
+- M3: insights (summary, today, parser corrections), the other jobs (coin-expiry, nudges) and their pushes (N12, N13, N14, N16, N17, and N09–N11 on salary day), using the placeholder step built for N07/N08. Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 

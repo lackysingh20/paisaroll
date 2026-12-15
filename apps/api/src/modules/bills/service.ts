@@ -1,6 +1,6 @@
 import type { Bill as BillSchema, BillInput, MarkBillPaidRequest } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { entryDateStatus, type LocalDate } from '@paisaroll/engine';
+import { addDays, entryDateStatus, type LocalDate } from '@paisaroll/engine';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import type { z } from 'zod';
@@ -358,4 +358,36 @@ export async function unpaidBillsList(
       })),
     )
     .sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0));
+}
+
+/**
+ * Bills with reminders on and an unpaid occurrence due on `day`, for the 10:00 reminders
+ * (notifications §2.2).
+ */
+export async function billsDueOn(
+  db: DbOrTx,
+  userId: string,
+  day: LocalDate,
+): Promise<{ id: string; name: string }[]> {
+  const rows = await activeBills(db, userId);
+  const settled = await settledRows(
+    db,
+    rows.map((b) => b.id),
+  );
+  return rows
+    .filter(
+      (b) =>
+        b.remind &&
+        unpaidDueDates(termsOf(b), settled.get(b.id) ?? [], day, addDays(day, 1)).length > 0,
+    )
+    .map((b) => ({ id: b.id, name: b.name }));
+}
+
+/**
+ * The bill's name while its occurrence on `day` is still unpaid and reminders are on, else null: a
+ * reminder is dropped once the bill is marked paid, skipped, deleted or muted (notifications G5).
+ */
+export async function unpaidBillName(db: DbOrTx, userId: string, billId: string, day: LocalDate) {
+  const due = await billsDueOn(db, userId, day);
+  return due.find((b) => b.id === billId)?.name ?? null;
 }

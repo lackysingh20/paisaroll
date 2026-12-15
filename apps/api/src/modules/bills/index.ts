@@ -2,8 +2,10 @@
 export { billState, unpaidDueDates, type BillTerms } from './occurrences';
 export { registerBillRoutes } from './routes';
 export {
+  billsDueOn,
   createStatementBills,
   deleteStatementBills,
   unpaidBillsDue,
+  unpaidBillName,
   unpaidBillsList,
 } from './service';

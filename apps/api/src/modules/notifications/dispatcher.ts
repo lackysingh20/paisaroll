@@ -1,4 +1,5 @@
-import type { Clock } from '../../core/clock';
+import type { LocalDate } from '@paisaroll/engine';
+import { istDate, type Clock } from '../../core/clock';
 import type { Db, Tx } from '../../core/db';
 import type { PhoneCipher } from '../../core/crypto';
 import { errorFields, type Logger } from '../../core/logger';
@@ -7,6 +8,7 @@ import { PUSH_COPY, defOf, isKind, type Kind } from './catalogue';
 import { deliverDeletionNotice } from './deletion-notice';
 import type { PushMessage, PushSender } from './push';
 import { removeDeadToken } from './receipts';
+import { fill, paramsFor } from './params';
 import { decide, deferralsOf, hasRupeeAmount, variantFor } from './rules';
 import {
   defer,
@@ -131,10 +133,24 @@ async function dispatchUser(
         logProviderError(deps.logger, 'sms', delivery.error);
       }
     } else {
+      const params = await paramsFor(tx, row, istDate(now) as LocalDate);
+      if (params === null) {
+        await markNotSent(tx, row.id, 'skipped', 'not_relevant');
+        summary.skipped += 1;
+        continue;
+      }
       const picked = pickedThisRun.get(row.kind) ?? 0;
       pickedThisRun.set(row.kind, picked + 1);
-      const built = buildPush(row, device!, (await sentBefore(tx, userId, row.kind)) + picked);
-      if (built) outgoing.push(built);
+      const built = buildPush(
+        row,
+        device!,
+        (await sentBefore(tx, userId, row.kind)) + picked,
+        params,
+      );
+      if (built === 'missing_param') {
+        await markNotSent(tx, row.id, 'failed', 'missing_param');
+        summary.failed += 1;
+      } else if (built) outgoing.push(built);
       else {
         await markNotSent(tx, row.id, 'failed', 'amount_in_text');
         summary.failed += 1;
@@ -149,11 +165,20 @@ async function dispatchUser(
 }
 
 /** The next copy variant (G6), refused if it carries a rupee amount (G1, G2). */
-function buildPush(row: NotificationRow & { kind: Kind }, device: PushTarget, sent: number) {
+function buildPush(
+  row: NotificationRow & { kind: Kind },
+  device: PushTarget,
+  sent: number,
+  params: Record<string, string>,
+) {
   const copy = PUSH_COPY[row.kind]!;
   const index = variantFor(sent, copy.variants.length);
-  const body = copy.variants[index]!;
-  if (hasRupeeAmount(body) || (copy.title !== undefined && hasRupeeAmount(copy.title))) {
+  const body = fill(copy.variants[index]!, params);
+  const title = copy.title === undefined ? undefined : fill(copy.title, params);
+  const url = fill(copy.deepLink, params);
+  if (body === null || title === null || url === null) return 'missing_param' as const;
+  // G2: checked after filling, so a bill name the user typed with an amount is refused too.
+  if (hasRupeeAmount(body) || (title !== undefined && hasRupeeAmount(title))) {
     return null;
   }
   const variant = `v${index + 1}`;
@@ -162,9 +187,9 @@ function buildPush(row: NotificationRow & { kind: Kind }, device: PushTarget, se
     variant,
     message: {
       to: device.token,
-      ...(copy.title !== undefined ? { title: copy.title } : {}),
+      ...(title !== undefined ? { title } : {}),
       body,
-      data: { url: copy.deepLink, kind: row.kind, variant },
+      data: { url, kind: row.kind, variant },
     },
   };
 }
