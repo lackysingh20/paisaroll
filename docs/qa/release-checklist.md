@@ -71,7 +71,7 @@ Pre-conditions:
 - [ ] Gates G-1 to G-7 done (Q24 confirms which apply).
 - [ ] Drills before beta: rollback ([deploy-and-rollback](../engineering/runbooks/deploy-and-rollback.md)), database restore ([database-restore](../engineering/runbooks/database-restore.md)), incident tabletop (dpdp §10). Run by: WS4, incident lead; WS9 records.
 - [ ] k6 report at 500 rps with p95 under 300 ms, or the gap accepted in writing (testing §2.5, §5). Run by: WS9; staging resize by WS4.
-- [ ] G3 accessibility audit run and signed off (`accessibility-audit-plan.md`; testing §5). Run by: WS9; Owner signs.
+- [ ] G3 accessibility audit run and signed off ([audit plan](accessibility-audit-plan.md); testing §5). Run by: WS9; Owner signs.
 - [ ] No-score sweep and the dark-patterns checklist §3 over every surface (WS-9 brief items 12–13). Run by: WS9.
 - [ ] Data safety form filled in from the [Play draft](store-listing/play-data-safety-draft.md), after Q23. Run by: Owner (business-run).
 - [ ] Financial features declaration: "no loans, no lending partners, no credit, no money movement, no investment or insurance products"; coins answered per Q16 (store-policies §9). Run by: Owner, counsel.
