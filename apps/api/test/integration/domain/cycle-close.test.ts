@@ -1,10 +1,21 @@
 import { schema } from '@paisaroll/db';
 import { addDays, type LocalDate } from '@paisaroll/engine';
 import { and, asc, eq, ne } from 'drizzle-orm';
+import { getMonthlyRead, listMonthlyReads, pushEntries } from '@paisaroll/contracts';
 import { describe, expect, it } from 'vitest';
 import { closeCycles, creditSalaries, salaryDaysOn } from '../../../src/modules/cycle-close';
-import { useHarness } from '../../support/harness';
-import { insertEntry, newUser, rs, setUpTracker, takeQuiz, type User } from './helpers';
+import { expectContract, useHarness } from '../../support/harness';
+import {
+  ev,
+  expense,
+  insertEntry,
+  newUser,
+  push,
+  rs,
+  setUpTracker,
+  takeQuiz,
+  type User,
+} from './helpers';
 
 const h = useHarness();
 const { entries, monthlyPlans, monthlySummaries, coinLedger, assessments, trackerProfiles, users } =
@@ -119,16 +130,16 @@ describe('job salary-credit (engine-spec §11.3; architecture §4.4)', () => {
   });
 });
 
-describe('job cycle-close (engine-spec §5.3, §12.4, §13; plan §4 stage 9)', () => {
-  /** Set up on salary day, then a small spend every 3 days: never stale, 11 expenses, Lifestyle in plan. */
-  async function fullCycle() {
-    const u = await trackedUser('2027-01-01');
-    for (let d = '2027-01-01' as LocalDate; d <= '2027-01-31'; d = addDays(d, 3)) {
-      await spend(u, d, 200);
-    }
-    return u;
+/** Set up on salary day, then a small spend every 3 days: never stale, 11 expenses, Lifestyle in plan. */
+async function fullCycle(until = '2027-01-31') {
+  const u = await trackedUser('2027-01-01');
+  for (let d = '2027-01-01' as LocalDate; d <= until; d = addDays(d, 3)) {
+    await spend(u, d, 200);
   }
+  return u;
+}
 
+describe('job cycle-close (engine-spec §5.3, §12.4, §13; plan §4 stage 9)', () => {
   it('closes once: D5 on the plan, the next plan opens with the Roll closing, summary stored', async () => {
     const u = await fullCycle();
     const userEntries = () =>
@@ -249,5 +260,106 @@ describe('job cycle-close (engine-spec §5.3, §12.4, §13; plan §4 stage 9)', 
     expect(await closeCycles(h.deps)).toEqual({ closed: 1, alreadyClosed: 0, notTracked: 0 });
     const [s] = await h.db.select().from(monthlySummaries).where(eq(monthlySummaries.userId, u.id));
     expect(s).toMatchObject({ cycleStart: '2027-01-01', spentPaise: rs(500), daysLogged: 1 });
+  });
+});
+
+describe('monthly read (PRD §8.9; engine-spec §13.7)', () => {
+  type Read = { cycle: { start: string }; soFar: boolean; updatedWithLateEntries: boolean };
+  type Cards = { kind: string; [k: string]: unknown }[];
+  const read = async (u: User, cycle?: string) => {
+    const res = await u.as('GET', `/insights/monthly-read${cycle ? `?cycle=${cycle}` : ''}`);
+    expectContract(res, getMonthlyRead, 200);
+    return res.body as Read & { cards: Cards };
+  };
+  const card = (r: { cards: Cards }, kind: string) => r.cards.find((c) => c.kind === kind);
+
+  it('"your month so far" before the close: habit headline, numbers, baseline, next month', async () => {
+    const u = await fullCycle('2027-01-20');
+    await at('2027-01-20', '10:00', u);
+    const r = await read(u);
+    expect(r).toMatchObject({ cycle: { start: '2027-01-01' }, soFar: true, theme: 'classic' });
+    expect(r.cards.map((c) => c.kind)).toEqual([
+      'headline',
+      'numbers',
+      'report_card',
+      'next_month',
+    ]);
+    expect(card(r, 'headline')).toEqual({
+      kind: 'headline',
+      savedPaise: 0,
+      goalName: null,
+      daysLogged: 7,
+    });
+    expect(card(r, 'numbers')).toMatchObject({
+      spentPaise: rs(1_400),
+      topCategory: 'food',
+      noSpendDays: 0,
+      rollCarriedPaise: null,
+    });
+    expect(card(r, 'report_card')).toMatchObject({
+      reportCard: { status: 'building_baseline' },
+      previousOverall: null,
+    });
+    const list = await u.as('GET', '/insights/monthly-reads');
+    expectContract(list, listMonthlyReads, 200);
+    expect(list.body).toEqual({ reads: [] });
+  });
+
+  it('a closed read keeps its money type and grade; a late entry updates the numbers and the note', async () => {
+    const u = await fullCycle();
+    await at('2027-02-01', '00:10', u);
+    await closeCycles(h.deps);
+    await at('2027-02-03', '10:00', u);
+
+    const r = await read(u, '2027-01-01');
+    expect(r).toMatchObject({ soFar: false, updatedWithLateEntries: false });
+    const [summary] = await h.db
+      .select()
+      .from(monthlySummaries)
+      .where(eq(monthlySummaries.userId, u.id));
+    expect(card(r, 'numbers')).toMatchObject({
+      spentPaise: rs(2_200),
+      rollCarriedPaise: summary!.rollCarriedPaise,
+    });
+    // PRD §8.12 AC 3: the read's money type equals the one Insights shows for the closed cycle.
+    const mt = await u.as('GET', '/insights/money-type');
+    expect(card(r, 'money_type')).toMatchObject({
+      moneyType: { status: 'ready', type: mt.body.history[0].type, soFar: false, inARow: 1 },
+    });
+    const list = await u.as('GET', '/insights/monthly-reads');
+    expect(list.body.reads).toEqual([
+      { cycle: { start: '2027-01-01', end: '2027-01-31' }, createdAt: expect.any(String) },
+    ]);
+
+    // A late spend for 30 January, within 7 days of the close (CL 63).
+    const res = await push(h, u, [
+      ev.create(h, expense(h, rs(5_000), { category: 'shopping', entryDate: '2027-01-30' })),
+    ]);
+    expectContract(res, pushEntries, 200);
+    expect(res.body.results[0].status).toBe('applied');
+    const late = await read(u, '2027-01-01');
+    expect(late.updatedWithLateEntries).toBe(true);
+    expect(card(late, 'numbers')).toMatchObject({
+      spentPaise: rs(7_200),
+      topCategory: 'shopping',
+    });
+    expect(card(late, 'report_card')).toEqual(card(r, 'report_card'));
+    expect(card(late, 'money_type')).toEqual(card(r, 'money_type'));
+    // The open cycle's read is unaffected.
+    expect((await read(u)).updatedWithLateEntries).toBe(false);
+  });
+
+  it('each user reads only their own month (IDOR)', async () => {
+    const a = await fullCycle();
+    const b = await trackedUser('2027-01-20');
+    await spend(b, '2027-01-25', 999);
+    await at('2027-02-01', '00:10', a, b);
+    await closeCycles(h.deps);
+    await at('2027-02-02', '10:00', a, b);
+    expect(card(await read(b, '2027-01-01'), 'numbers')).toMatchObject({ spentPaise: rs(999) });
+    expect(card(await read(a, '2027-01-01'), 'numbers')).toMatchObject({ spentPaise: rs(2_200) });
+    // A cycle before b started tracking is not b's to read.
+    const res = await b.as('GET', '/insights/monthly-read?cycle=2026-12-01');
+    expect(res.status).toBe(404);
   });
 });

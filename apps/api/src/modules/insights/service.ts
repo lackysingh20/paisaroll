@@ -32,7 +32,7 @@ const HISTORY_CYCLES = 6;
  * The cycle a `?cycle=` names: the current one when it is left out, otherwise one listed in
  * GET /cycles (404 for any other date), with the cycle before it, if tracked.
  */
-async function cycleOfQuery(deps: AppDeps, userId: string, start: string | undefined) {
+export async function cycleOfQuery(deps: AppDeps, userId: string, start: string | undefined) {
   const tracker = await requireTracker(deps.db, userId);
   const { cycles } = await listCycles(deps, deps.db, userId);
   const i = start === undefined ? 0 : cycles.findIndex((c) => c.start === start);
@@ -54,7 +54,7 @@ async function cycleOfQuery(deps: AppDeps, userId: string, start: string | undef
  * The engine's unlock (SH §12.7 step 1) says only "locked"; the card says what is still needed,
  * counted as the engine counts: expenses and days from the cycle start, or tracking start if later.
  */
-function moneyTypeCard(f: CycleFacts, trackingSince: LocalDate): MoneyTypeCardBody {
+export function moneyTypeCard(f: CycleFacts, trackingSince: LocalDate): MoneyTypeCardBody {
   if (f.moneyType.status === 'ready') {
     const { type, also, proof, inARow, soFar } = f.moneyType;
     return { status: 'ready', type, also, proof: { ...proof }, inARow, soFar };
@@ -88,7 +88,7 @@ export async function moneyTypeNow(deps: AppDeps, userId: string) {
   return { current: moneyTypeCard(facts, tracker.trackingSince as LocalDate), history };
 }
 
-function reportCardBody(r: ReportCard): ReportCardBody {
+export function reportCardBody(r: ReportCard): ReportCardBody {
   if (r.status === 'building_baseline') return { status: r.status, cyclesLeft: r.cyclesLeft };
   return {
     status: 'ready',

@@ -8,7 +8,7 @@ _Branch `ws6/jobs` (from `ws6/backend-domain`, `main` merged in) · updated 2026
 
 **M2 Goals, bills, statements, habits and rewards: DONE** (2026-12-14). Brief steps 6–11 are built and tested, with the skip path's custom-goal set-aside (PRD §6.18 rule 5). Ready for the orchestrator to verify and merge: code at `dba0dd3`, on top of `main` at `f622ab5`.
 
-**M3: in progress** (2026-12-15). Item 12 (insights) in part: money type, report card and day map are built and tested (`fd52f40`, on `main` at `8cc53aa`). The summary, today's insight, the monthly read and parser corrections are left (M3 item 12 below). Item 14 in part: the `salary-credit` and `cycle-close` jobs are built and tested on `ws6/jobs` (below); the other jobs are left.
+**M3: in progress** (2026-12-15). Item 12 (insights) in part: money type, report card and day map are built and tested (`fd52f40`, on `main` at `8cc53aa`). The monthly read is built on `ws6/jobs` (below). The summary, today's insight and parser corrections are left (M3 item 12 below). Item 14 in part: the `salary-credit` and `cycle-close` jobs are built and tested on `ws6/jobs` (below); the other jobs are left.
 
 M1 and M2 up to `22a9500` were merged into `main` on 2026-12-14. The branch was fast-forwarded to `main` (`f622ab5`) before this work. Nothing is pushed.
 
@@ -187,7 +187,7 @@ Module `modules/cycle-close`, job files `jobs/salary-credit.ts` and `jobs/cycle-
 | `cycle-close` 00:10 | Same users. In one transaction per user: the salary step first (**PROPOSED**: in place of the per-user marker, so a slow 00:05 run can't leave a cycle closed before its salary); `closePlan` (D5: Roll spent, closing, excess); cycle coins; `reassess(..., 'cycle_close', { rollOpening: rollClosing })`; `ensureCurrentPlan` for the new cycle (opening = the closed plan's closing); the `monthly_summaries` row (actuals, category map, locked money type and report card from `cycleFacts`, days logged, no-spend days, identity before and after, selected theme, `lateEntriesUntil` = salary day + 6). An existing summary makes a re-run return early. |
 
 - Cycle coins: `lifestyle_within_plan` when `lifestyleOverspend = 0` and the cycle has at least 10 expenses (**PROPOSED**, WS1-34; `CYCLE_CLOSE_POLICY` in `core/policy.ts`); `balance_fresh` when `outdatedDuring` (from the stash draft, now in `tracker/service.ts`) finds no outdated day from the cycle start, or tracking start if later. Award keys `<reason>:<cycle start>`.
-- Not done: a pending salary-day change (`next_salary_day`) is left unapplied. It needs a stored cycle start, which changes data shape (open question Q27). The monthly-read cards and the salary-day push are not built yet; the summary holds what they need.
+- Not done: a pending salary-day change (`next_salary_day`) is left unapplied. It needs a stored cycle start, which changes data shape (open question Q27). The salary-day push is not built yet.
 - `balanceNow` takes `Pick<AppDeps, 'clock'>` so the jobs can call it.
 
 **Tests** (`test/integration/domain/cycle-close.test.ts`, 9, Testcontainers Postgres 17): salary days 28–31 on 28 February; credit at 00:00 and not at 23:59, twice with one entry; the skip path and its outdated reason; `deletion_scheduled` left out; close once (run twice) with D5 on the plan, the next plan's opening, the summary, one `cycle_close` assessment, both coins, user entries unchanged and `GET /cycles` reading the stored span; no `lifestyle_within_plan` after an overspend (Roll drawn to 0, excess recorded); no `balance_fresh` when stale; a mid-cycle joiner's summary.
@@ -199,9 +199,27 @@ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
  Tasks:    4 successful, 4 total
 ```
 
+## M3 item 12: monthly read (2026-12-15)
+
+`GET /insights/monthly-read` and `GET /insights/monthly-reads` (`insights/monthly-read.ts`). A read is built from the summary the cycle close stored, so no new column is needed:
+
+- Closed cycle: the report card and money type are the ones locked on salary day (CL 63). Spent, Biggest day, Top category and No-spend days, and the plan check, are worked out from the entries as they stand (engine-spec §13.7 rule 5, PROPOSED (engine) G27), so the read matches Insights after late entries. `inARow` counts back through closed cycles.
+- Open cycle (no `cycle`, or the current one): "your month so far" from `cycleFacts`.
+- Cards only with data: headline when something was saved or logged (the goal that took the most money is named); numbers when there is a spend; report card always ("building your baseline" before the 4th salary day); money type once unlocked; next month when the quiz is taken, with `levelChange` only when the level rose on salary day.
+- A late entry accepted for the just-closed cycle (`late_closed`, CL 63) sets `updatedWithLateEntries` on that cycle's summary, after the event is applied (`entries/sync.ts`).
+
+**Tests** (3 more in `cycle-close.test.ts`): so far before the close; a closed read with the money type equal to Insights' (PRD §8.12 AC 3), then a late spend that updates the numbers and the note but not the grade or type; IDOR and a cycle before tracking (404).
+
+```
+pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  62 passed (62)
+@paisaroll/api:test:       Tests  879 passed (879)
+ Tasks:    4 successful, 4 total
+```
+
 ## Next
 
-- M3: insights (summary, today, monthly read, parser corrections), check-ins, the other jobs (coins, coin-expiry, bill-reminders, nudges, weekly-checkin), push. Q27 decides how a salary-day change is applied at the close.
+- M3: insights (summary, today, parser corrections), check-ins, the other jobs (coins, coin-expiry, bill-reminders, nudges, weekly-checkin), push. Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 
