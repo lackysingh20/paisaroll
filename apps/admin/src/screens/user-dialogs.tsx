@@ -310,3 +310,88 @@ function CoinAdjustForm({
     </form>
   );
 }
+
+type ConsentType = Schemas['ConsentType'];
+
+/**
+ * A support-recorded withdrawal (consents §6, §8): a verified user asked support to withdraw one
+ * consent. It needs a reason and the ticket it came from. Staff never give consent.
+ */
+export function WithdrawConsentDialog({
+  userId,
+  type,
+  label,
+  onClose,
+  onDone,
+}: {
+  userId: string;
+  type: ConsentType | null;
+  label: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  return (
+    <Dialog open={type !== null} title={`Record withdrawal: ${label}`} onClose={onClose}>
+      {type ? (
+        <WithdrawConsentForm userId={userId} type={type} onClose={onClose} onDone={onDone} />
+      ) : null}
+    </Dialog>
+  );
+}
+
+function WithdrawConsentForm({
+  userId,
+  type,
+  onClose,
+  onDone,
+}: {
+  userId: string;
+  type: ConsentType;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const id = useId();
+  const [reason, setReason] = useState<ReasonValue>({ kind: 'Support request', note: '' });
+  const [ticketRef, setTicketRef] = useState('');
+  const text = reasonText(reason);
+  const ticket = ticketRef.trim();
+  const withdraw = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/admin/users/{id}/consents/{type}/withdraw', {
+          params: { path: { id: userId, type } },
+          body: { reason: text!, ticketRef: ticket },
+        }),
+      ),
+    onSuccess: () => {
+      onDone();
+      onClose();
+    },
+  });
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (text && ticket) withdraw.mutate();
+      }}
+    >
+      <p>Only when the user asked for it. The change takes effect at once and is recorded.</p>
+      <label htmlFor={`${id}-ticket`}>Ticket or chat reference</label>
+      <input
+        id={`${id}-ticket`}
+        maxLength={64}
+        autoComplete="off"
+        value={ticketRef}
+        onChange={(e) => setTicketRef(e.target.value)}
+      />
+      <ReasonField value={reason} onChange={setReason} kinds={['Support request', 'Other']} />
+      {withdraw.isError ? <ErrorView error={withdraw.error} /> : null}
+      <Actions
+        onCancel={onClose}
+        confirmLabel="Record withdrawal"
+        disabled={!text || !ticket}
+        pending={withdraw.isPending}
+      />
+    </form>
+  );
+}

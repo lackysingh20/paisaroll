@@ -2,7 +2,7 @@
 
 The orchestrator updates this board. Each workstream keeps its own detail in `status/WS-<n>.md`, on its branch until merged.
 
-_Last updated: 2026-12-14 IST_
+_Last updated: 2026-12-15 IST_
 
 ## Workstreams
 
@@ -35,11 +35,13 @@ Orchestration moves to a new session from here; this section is the handoff.
 
 **Branches waiting:** `ws3/mobile-m2` (iOS device check, then Storybook). Each status file records where it stopped.
 
-**Orchestrator queue** (pass 3 below takes the first six items of the handoff's queue):
-- WS6's requests 7 and 8 (new, 2026-12-14): docs for the owner's referral and set-aside rulings (PRD §9.8, J9 step 10, PRD §6.18 rule 5); `referralSource` on `VerifyOtpRequest`.
-- WS6's bills ruling of 2026-12-11: PRD §6.16 and PQ-29.
-- WS2's C6 (`409` on `POST /privacy/export`) and docs D1–D5 (`verify-full` in security §5 and environments; the ADR index for 0200 and 0201; CORS and OIDC lines; retention §8's export format; THIRD-PARTY-NOTICES for the GCS test fixture).
-- WS10's R-4: ADRs 1000 and 1001 in the ADR index.
+**Orchestrator queue** (pass 3 below took the first six items of the handoff's queue; pass 4, `orch/contracts-pass4` from `main` `c6f916d`, 2026-12-15, takes the next four and waits for the owner's OK. Docs only: no contract or schema change, so nothing was regenerated):
+- WS6's request 7: **done** `8f9283b`. The owner's referral and set-aside rulings in PRD §9.8 (the counts, the split by certainty, the cap), J9 step 10 and PRD §6.18 rule 5 (fixed at the cycle start).
+- WS6's request 8 (`referralSource` on `VerifyOtpRequest`): **held for the owner** `23e7cae`. Nothing can keep the source between sign-up and the friend's setup (`users` has only `referred_by`; WS6 writes the referral row at setup and skips a friend who has one), so storing it needs a schema change. Open question Q20, proposed: a nullable `users.referral_source`.
+- WS6's bills ruling of 2026-12-11: **done** `88ed356`. PRD §6.16 and PQ-29.
+- WS2's D1–D5: **done** `0a65abc` (`environments.md` already said `verify-full`). WS2's C6: **waiting for a decision**. `POST /privacy/export` already declares `409` and nothing returns it (a repeat gets the open request with `202`); WS2 asks keep or drop. Proposed: drop, as C3 was in pass 3.
+- WS10's R-4: **done** `78c689f`.
+- Pass 4 checks: `pnpm install --frozen-lockfile` passes the supply-chain check; `pnpm turbo run lint typecheck test build --force --continue --concurrency=2` 26/26 tasks (api 740 incl. Testcontainers, admin 33, mobile 149, engine 504, design-tokens 101, ui 50, contracts 38, db 6); `pnpm format:check` clean.
 - Owner: WS3 open question 13 (a random per-install Sentry ID before sign-in; proposed: accept); WS10's product calls; the name rule (CL 69); the release gates.
 
 ## Contracts pass 3 (`orch/contracts-pass3`, 2026-12-14): waiting for the owner's OK

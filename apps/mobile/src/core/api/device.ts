@@ -1,20 +1,41 @@
-import { randomUUID } from 'expo-crypto';
-import { createMMKV, type MMKV } from 'react-native-mmkv';
+import * as SecureStore from 'expo-secure-store';
 
-const KEY = 'deviceId';
+import { uuidv7 } from '../ids';
 
-let storage: MMKV | undefined;
+export const DEVICE_ID_KEY = 'paisaroll.device.v1';
+
+/** Keychain / Keystore, this device only: a backup or a new phone never carries it over. */
+const OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
+
+let deviceId: string | undefined;
 
 /**
- * Install-scoped device id (contract `deviceId`). Kept in app storage, which is wiped on uninstall;
- * the Keychain would survive a reinstall on iOS.
+ * Reads this install's device id (contract `deviceId`; auth-sessions.md §5), making a UUIDv7 the
+ * first time. Runs once at launch, after `forgetPreviousInstall()`, so a reinstall gets a new id
+ * even though the iOS Keychain outlives an uninstall. If secure storage can't be read (e.g. before
+ * the first unlock), the id lives in memory for this launch only.
  */
-export function getDeviceId(): string {
-  storage ??= createMMKV({ id: 'paisaroll.device' });
-  let id = storage.getString(KEY);
-  if (!id) {
-    id = randomUUID();
-    storage.set(KEY, id);
+export async function loadDeviceId(): Promise<string> {
+  if (deviceId) return deviceId;
+  try {
+    const stored = await SecureStore.getItemAsync(DEVICE_ID_KEY, OPTIONS);
+    if (stored) return (deviceId = stored);
+    const made = uuidv7();
+    await SecureStore.setItemAsync(DEVICE_ID_KEY, made, OPTIONS);
+    return (deviceId = made);
+  } catch {
+    return (deviceId = uuidv7());
   }
-  return id;
+}
+
+/** The id `loadDeviceId()` read at launch. */
+export function getDeviceId(): string {
+  if (!deviceId) throw new Error('getDeviceId() called before loadDeviceId() finished');
+  return deviceId;
+}
+
+export function resetDeviceIdForTests(): void {
+  deviceId = undefined;
 }

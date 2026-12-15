@@ -45,4 +45,24 @@ describe('Button', () => {
     await userEvent.setup().press(button);
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it.each(['light', 'dark'] as const)(
+    'destructive (filled) uses error with the onError label, pressed error.strong, in %s',
+    async (scheme) => {
+      const c = colors[scheme];
+      await renderThemed(<Button label="Delete goal" variant="destructive" />, scheme);
+      expect(screen.getByRole('button')).toHaveStyle({ backgroundColor: c.error });
+      expect(screen.getByText('Delete goal')).toHaveStyle({ color: c.onError });
+      await renderThemed(<Button label="Delete" variant="destructive" testOnly_pressed />, scheme);
+      expect(screen.getByRole('button', { name: 'Delete' })).toHaveStyle({
+        backgroundColor: c['error.strong'],
+      });
+    },
+  );
+
+  it('destructive text is an error-coloured label with no fill', async () => {
+    await renderThemed(<Button label="Delete my account" variant="destructiveText" />);
+    expect(screen.getByText('Delete my account')).toHaveStyle({ color: colors.light.error });
+    expect(screen.getByRole('button')).not.toHaveStyle({ backgroundColor: colors.light.error });
+  });
 });

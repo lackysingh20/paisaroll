@@ -52,9 +52,12 @@ export function fakeApi(routes: Record<string, Handler | Reply>) {
   return { calls, writes: () => calls.filter((c) => c.method !== 'GET') };
 }
 
+/** The signed-in staff member's `staff_users.id` in every test. */
+export const ME_ID = '0193a1b2-0000-7000-8000-00000000a11e';
+
 export const me = (role: StaffRole) => ({
   status: 200,
-  body: { email: `${role}@paisaroll.com`, role },
+  body: { id: ME_ID, email: `${role}@paisaroll.com`, role },
 });
 
 export const USER_ID = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';

@@ -17,7 +17,11 @@ import { Text } from './Text';
 import { useTheme } from './theme';
 import { useReduceMotion } from './useReduceMotion';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'text';
+/**
+ * `text` is the spec's "tertiary". `destructive` is the filled final confirm; `destructiveText`
+ * the entry point, e.g. "Delete my account" (components.md §1).
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'text' | 'destructive' | 'destructiveText';
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   /** The visible label, which is also the accessible name. */
@@ -30,6 +34,8 @@ const labelColor: Record<ButtonVariant, ColorName> = {
   primary: 'onPrimary',
   secondary: 'ink',
   text: 'primary',
+  destructive: 'onError',
+  destructiveText: 'error',
 };
 
 function container(variant: ButtonVariant, pressed: boolean, c: ThemeColors): ViewStyle {
@@ -43,7 +49,10 @@ function container(variant: ButtonVariant, pressed: boolean, c: ThemeColors): Vi
         backgroundColor: pressed ? c.tint : undefined,
       };
     case 'text':
+    case 'destructiveText':
       return { backgroundColor: pressed ? c.tint : undefined };
+    case 'destructive':
+      return { backgroundColor: pressed ? c['error.strong'] : c.error };
   }
 }
 

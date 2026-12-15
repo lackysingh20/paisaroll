@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { and, asc, eq, getTableName, gt, inArray, lte, or } from 'drizzle-orm';
+import { and, asc, eq, getTableName, gt, lte, or } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { randomUUID } from 'node:crypto';
 import { DAY_MS } from '../../core/clock';
@@ -7,40 +7,17 @@ import type { DbOrTx, Tx } from '../../core/db';
 import type { JobDeps } from '../../core/deps';
 import { errorFields } from '../../core/logger';
 import { PRIVACY_POLICY } from '../../core/policy';
+import { DOMAIN_ERASED_TABLES, eraseUserDomainData } from '../domain-privacy';
 import { newReferralCode } from '../users/user-service';
 
 const s = schema;
 
 /**
- * Every table whose rows belong to one user, deleted at erasure (retention.md §3.2, §7.3), in an
- * order that satisfies the foreign keys between them. A guard test checks this list, `KEPT` and
- * `KEPT_UNLINKED` against every foreign key to `users` in the migrated database.
+ * Every platform table whose rows belong to one user, deleted at erasure (retention.md §3.1, §7.3),
+ * after WS6's domain tables (`eraseUserDomainData`). A guard test checks `ERASED_TABLES`, `KEPT`
+ * and `KEPT_UNLINKED` against every foreign key to `users` in the migrated database.
  */
 const ERASED: readonly (readonly [PgTable, PgColumn])[] = [
-  [s.monthlyPlans, s.monthlyPlans.userId],
-  [s.assessments, s.assessments.userId],
-  [s.financialProfiles, s.financialProfiles.userId],
-  [s.entries, s.entries.userId],
-  [s.goalDeposits, s.goalDeposits.userId],
-  [s.goals, s.goals.userId],
-  [s.bills, s.bills.userId],
-  [s.statements, s.statements.userId],
-  [s.trackerProfiles, s.trackerProfiles.userId],
-  [s.balanceUpdates, s.balanceUpdates.userId],
-  [s.syncEvents, s.syncEvents.userId],
-  [s.noSpendDays, s.noSpendDays.userId],
-  [s.categoryRemaps, s.categoryRemaps.userId],
-  [s.streakFreezes, s.streakFreezes.userId],
-  [s.userThemes, s.userThemes.userId],
-  [s.coinLedger, s.coinLedger.userId],
-  [s.streaks, s.streaks.userId],
-  [s.streakDays, s.streakDays.userId],
-  [s.userBadges, s.userBadges.userId],
-  [s.weeklyCheckins, s.weeklyCheckins.userId],
-  [s.monthlySummaries, s.monthlySummaries.userId],
-  [s.notificationPrefs, s.notificationPrefs.userId],
-  [s.notifications, s.notifications.userId],
-  [s.insightImpressions, s.insightImpressions.userId],
   [s.userMoments, s.userMoments.userId],
   [s.sessions, s.sessions.userId],
   [s.devices, s.devices.userId],
@@ -51,7 +28,10 @@ const ERASED: readonly (readonly [PgTable, PgColumn])[] = [
 export const KEPT = ['consents', 'referrals'] as const;
 /** Kept, and linked by id only (no foreign key). */
 export const KEPT_UNLINKED = ['audit_log', 'privacy_requests'] as const;
-export const ERASED_TABLES = ERASED.map(([table]) => getTableName(table));
+export const ERASED_TABLES = [
+  ...DOMAIN_ERASED_TABLES,
+  ...ERASED.map(([table]) => getTableName(table)),
+];
 
 /** How many due requests one run takes; the rest wait for the next hourly run. */
 const BATCH = 100;
@@ -122,15 +102,8 @@ async function eraseOne(
 
   await writeFraudMarkers(deps, tx, user.id, user.phoneHmac, now);
 
-  // A referral row stays (retention.md §3.2); only its link to a deleted coin entry goes.
-  const ownCoins = tx
-    .select({ id: s.coinLedger.id })
-    .from(s.coinLedger)
-    .where(eq(s.coinLedger.userId, user.id));
-  await tx
-    .update(s.referrals)
-    .set({ coinEntryId: null })
-    .where(inArray(s.referrals.coinEntryId, ownCoins));
+  // WS6's tables; a referral row stays (retention.md §3.2).
+  await eraseUserDomainData(tx, user.id);
   for (const [table, userId] of ERASED) {
     await tx.delete(table).where(eq(userId, user.id));
   }

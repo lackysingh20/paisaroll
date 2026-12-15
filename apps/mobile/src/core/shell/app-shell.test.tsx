@@ -27,6 +27,7 @@ async function signIn() {
     accessToken: 'test-access',
     accessExpiresAt: Date.now() + 15 * 60_000,
     refreshToken: 'test-refresh',
+    userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
   });
 }
 

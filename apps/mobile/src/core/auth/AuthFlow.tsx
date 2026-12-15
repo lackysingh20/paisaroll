@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 
-import { CONSENTS_REQUIRED_CODE } from './consents';
+import { SIGN_UP_CONSENT_CODES } from './consents';
 import { clearPendingReferral } from './referral';
 
 type OtpChannel = components['schemas']['OtpChannel'];
@@ -21,16 +21,22 @@ interface FlowState {
   code: string | null;
 }
 
+/** What the consent step adds to the second verify, which creates the account. */
+export interface SignUp {
+  consents: ConsentGrant[];
+  /** The "I'm 18 or older" tick (consents.md §9). */
+  ageConfirmed: true;
+  referralCode?: string;
+}
+
 export type VerifyResult = { kind: 'consentsRequired' } | { kind: 'signedIn'; isNewUser: boolean };
 
 interface AuthFlow extends FlowState {
   /** WhatsApp is offered after the second resend (SH-BRD §4.2). */
   canUseWhatsApp: boolean;
   sendCode: (phone: string, channel?: OtpChannel) => Promise<void>;
-  verify: (
-    code: string,
-    extra?: { consents: ConsentGrant[]; referralCode?: string },
-  ) => Promise<VerifyResult>;
+  /** First without `signUp`; a new number then verifies again with it (owner, 2026-12-06). */
+  verify: (code: string, signUp?: SignUp) => Promise<VerifyResult>;
 }
 
 const initial: FlowState = {
@@ -69,7 +75,7 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
   );
 
   const verify = useCallback<AuthFlow['verify']>(
-    async (code, extra) => {
+    async (code, signUp) => {
       if (!state.phone || !state.otpRequestId) throw new ApiError(0, 'no_otp_request', '');
       setState((prev) => ({ ...prev, code }));
       try {
@@ -80,16 +86,17 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
               phone: state.phone,
               code,
               device: device(),
-              consents: extra?.consents ?? [],
-              referralCode: extra?.referralCode,
+              consents: signUp?.consents ?? [],
+              ageConfirmed: signUp?.ageConfirmed,
+              referralCode: signUp?.referralCode,
             },
           }),
         );
-        await signIn(result.tokens);
-        if (extra?.referralCode) clearPendingReferral();
+        await signIn(result.tokens, result.user.id);
+        if (signUp) clearPendingReferral();
         return { kind: 'signedIn', isNewUser: result.isNewUser };
       } catch (error) {
-        if (error instanceof ApiError && error.code === CONSENTS_REQUIRED_CODE) {
+        if (error instanceof ApiError && SIGN_UP_CONSENT_CODES.includes(error.code)) {
           return { kind: 'consentsRequired' };
         }
         throw error;
@@ -111,13 +118,14 @@ export function useAuthFlow(): AuthFlow {
   return flow;
 }
 
-/** The text to show for a failed call: the server's kind message, or ours. */
+/** The text to show for a failed call: the server's kind message, or ours (copy-style §9.2). */
 export function errorMessage(
   error: unknown,
-  t: (key: 'errors.generic' | 'errors.network') => string,
+  t: (key: 'errors.generic' | 'errors.network' | 'errors.timeout') => string,
 ): string {
   if (error instanceof ApiError) {
     if (error.code === 'network') return t('errors.network');
+    if (error.code === 'timeout') return t('errors.timeout');
     if (error.message) return error.message;
   }
   return t('errors.generic');

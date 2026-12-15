@@ -208,7 +208,7 @@
 7. Friend's account created → `referral_signed_up` → N18 to the inviter ("A friend joined PaisaRoll with your invite.", no name).
 8. Qualified when all hold (plan §2.3): the phone is new to PaisaRoll; the device is new; Play Integrity / App Attest passes; the friend finishes tracker setup. Then +100 coins to the inviter (at most 5 rewards a calendar month, plan §2.3) → N19. `referral_qualified`, `referral_rewarded`.
 9. Third qualified friend → **Squad Builder** badge (plan §2.3; SH §13.6).
-10. **Not qualified:** status "Not eligible" with a neutral reason ("This phone was already used with PaisaRoll"); suspicious cases go to admin review A-07. Monthly cap reached: "You've earned this month's invite rewards. New ones count from {date}." (**Proposed**). `referral_rejected`.
+10. **Not qualified** (owner, 2026-12-14: split by certainty): a phone or device seen before is "Not eligible" at once, with a neutral reason ("This phone was already used with PaisaRoll"); a failed or missing attestation is held for support (admin review A-07) and counts as "Finishing setup" until decided. **Monthly cap reached** (owner, 2026-12-14): past the month's 5, a qualified friend pays nothing, now or later, shows as "Not eligible" and still counts for Squad Builder. Message: "You've earned this month's invite rewards. New ones count from {date}." (**Proposed**). `referral_rejected`.
 11. The friend gets no coins in V1 (**Proposed**; plan §2.3 names only the inviter's reward). Phone and device hashes are kept after deletion only as long as needed for fraud checks (12 months, `compliance/dpdp.md` §12 L8, counsel to confirm).
 
 ---

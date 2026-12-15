@@ -35,11 +35,21 @@ export function createAdminRouter() {
 
 export type AdminRouter = ReturnType<typeof createAdminRouter>;
 
-/** Not in `core/errors.ts` (WS2's). Both codes are in the contract's `ErrorCode` (CC-1 F). */
+/** Not in `core/errors.ts` (WS2's). Every code is in the contract's `ErrorCode` (CC-1 F). */
 export const adminErrors = {
   forbidden: () => new AppError(403, 'forbidden', "You don't have access to this."),
   versionConflict: () =>
     new AppError(409, 'version_conflict', 'Someone changed this first. Reload to see the latest.'),
+  referralNotPending: () =>
+    new AppError(
+      409,
+      'referral_not_pending',
+      'This referral was already decided. Reload to see it.',
+    ),
+  staffExists: () =>
+    new AppError(409, 'staff_exists', 'Someone with this email is already on the staff list.'),
+  lastAdmin: () =>
+    new AppError(409, 'last_admin', 'This would leave no active admin. Add another admin first.'),
 };
 
 /** The caller on an admin route. The middleware guarantees it is set. */

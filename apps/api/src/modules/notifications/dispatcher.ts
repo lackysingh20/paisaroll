@@ -1,0 +1,228 @@
+import type { Clock } from '../../core/clock';
+import type { Db, Tx } from '../../core/db';
+import type { PhoneCipher } from '../../core/crypto';
+import { errorFields, type Logger } from '../../core/logger';
+import type { SmsSender } from '../../core/sms';
+import { PUSH_COPY, defOf, isKind, type Kind } from './catalogue';
+import { deliverDeletionNotice } from './deletion-notice';
+import type { PushMessage, PushSender } from './push';
+import { removeDeadToken } from './receipts';
+import { decide, deferralsOf, hasRupeeAmount, variantFor } from './rules';
+import {
+  defer,
+  dueRows,
+  dueUserIds,
+  lockRecipient,
+  markNotSent,
+  markSent,
+  postpone,
+  recipientOf,
+  sentBefore,
+  type NotificationRow,
+  type PushTarget,
+} from './store';
+
+export interface DispatchDeps {
+  db: Db;
+  clock: Clock;
+  logger: Logger;
+  phoneCipher: PhoneCipher;
+  smsSender: SmsSender;
+  push: PushSender;
+}
+
+export interface DispatchSummary {
+  sent: number;
+  skipped: number;
+  /** Held over quiet hours. */
+  waiting: number;
+  deferred: number;
+  failed: number;
+  /** Failures of the push or SMS service itself (the job exits 1 on these). */
+  providerErrors: number;
+}
+
+interface Outgoing {
+  row: NotificationRow;
+  message: PushMessage;
+  variant: string;
+}
+
+/**
+ * The `notifications-dispatch` job's body (notifications §4.1): every due message, one user at a
+ * time under the user's send lock, through the rules in `rules.ts`. A message is sent at most once:
+ * it leaves `scheduled` in the same transaction, so a second run finds nothing to do. Provider
+ * failures are recorded as failed, not retried.
+ */
+export async function dispatchDue(deps: DispatchDeps): Promise<DispatchSummary> {
+  const now = deps.clock.now();
+  const summary: DispatchSummary = {
+    sent: 0,
+    skipped: 0,
+    waiting: 0,
+    deferred: 0,
+    failed: 0,
+    providerErrors: 0,
+  };
+  for (const userId of await dueUserIds(deps.db, now)) {
+    await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, summary));
+  }
+  return summary;
+}
+
+async function dispatchUser(
+  tx: Tx,
+  deps: DispatchDeps,
+  userId: string,
+  now: Date,
+  summary: DispatchSummary,
+) {
+  await lockRecipient(tx, userId);
+  const rows = await dueRows(tx, userId, now);
+  const ready: (NotificationRow & { kind: Kind })[] = [];
+  for (const row of rows) {
+    const reason = !isKind(row.kind)
+      ? 'unknown_kind'
+      : defOf(row.kind).channel === 'push' && !PUSH_COPY[row.kind]
+        ? 'no_copy'
+        : null;
+    if (reason) {
+      await markNotSent(tx, row.id, 'failed', reason);
+      summary.failed += 1;
+    } else {
+      ready.push(row as NotificationRow & { kind: Kind });
+    }
+  }
+  if (ready.length === 0) return;
+
+  const { recipient, device } = await recipientOf(tx, userId, now);
+  const byId = new Map(ready.map((r) => [r.id, r]));
+  const decisions = decide(
+    now,
+    recipient,
+    ready.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      scheduledFor: r.scheduledFor,
+      deferrals: deferralsOf(r.dedupeKey),
+    })),
+  );
+
+  const outgoing: Outgoing[] = [];
+  const pickedThisRun = new Map<Kind, number>();
+  for (const d of decisions) {
+    const row = byId.get(d.id)!;
+    if (d.action === 'skip') {
+      await markNotSent(tx, row.id, 'skipped', d.reason);
+      summary.skipped += 1;
+    } else if (d.action === 'wait') {
+      await postpone(tx, row.id, d.until);
+      summary.waiting += 1;
+    } else if (d.action === 'defer') {
+      await defer(tx, row, d.until, now);
+      summary.deferred += 1;
+    } else if (row.kind === 'N05') {
+      const delivery = await deliverDeletionNotice(tx, deps, row, now);
+      if (delivery.status === 'sent') summary.sent += 1;
+      else if (delivery.status === 'skipped') summary.skipped += 1;
+      else {
+        summary.failed += 1;
+        summary.providerErrors += 1;
+        logProviderError(deps.logger, 'sms', delivery.error);
+      }
+    } else {
+      const picked = pickedThisRun.get(row.kind) ?? 0;
+      pickedThisRun.set(row.kind, picked + 1);
+      const built = buildPush(row, device!, (await sentBefore(tx, userId, row.kind)) + picked);
+      if (built) outgoing.push(built);
+      else {
+        await markNotSent(tx, row.id, 'failed', 'amount_in_text');
+        summary.failed += 1;
+        deps.logger.error(
+          { code: 'notification_amount_in_text', notification_id: row.kind },
+          'push text with a rupee amount refused',
+        );
+      }
+    }
+  }
+  if (outgoing.length > 0) await sendPushes(tx, deps, outgoing, device!, now, summary);
+}
+
+/** The next copy variant (G6), refused if it carries a rupee amount (G1, G2). */
+function buildPush(row: NotificationRow & { kind: Kind }, device: PushTarget, sent: number) {
+  const copy = PUSH_COPY[row.kind]!;
+  const index = variantFor(sent, copy.variants.length);
+  const body = copy.variants[index]!;
+  if (hasRupeeAmount(body) || (copy.title !== undefined && hasRupeeAmount(copy.title))) {
+    return null;
+  }
+  const variant = `v${index + 1}`;
+  return {
+    row,
+    variant,
+    message: {
+      to: device.token,
+      ...(copy.title !== undefined ? { title: copy.title } : {}),
+      body,
+      data: { url: copy.deepLink, kind: row.kind, variant },
+    },
+  };
+}
+
+async function sendPushes(
+  tx: Tx,
+  deps: DispatchDeps,
+  outgoing: Outgoing[],
+  device: PushTarget,
+  now: Date,
+  summary: DispatchSummary,
+) {
+  let tickets;
+  try {
+    tickets = await deps.push.send(outgoing.map((o) => o.message));
+  } catch (err) {
+    for (const o of outgoing) await markNotSent(tx, o.row.id, 'failed', 'provider_error');
+    summary.failed += outgoing.length;
+    summary.providerErrors += 1;
+    logProviderError(deps.logger, 'push', err);
+    return;
+  }
+  for (const [i, o] of outgoing.entries()) {
+    const ticket = tickets[i]!;
+    if (ticket.status === 'ok') {
+      await markSent(tx, o.row.id, now);
+      summary.sent += 1;
+      deps.logger.info(
+        {
+          code: 'notification_sent',
+          user_id: o.row.userId,
+          notification_id: o.row.kind,
+          class: defOf(o.row.kind as Kind).class.toLowerCase(),
+          channel: 'push',
+          variant: o.variant,
+          deferred: deferralsOf(o.row.dedupeKey) > 0 || o.row.scheduledFor > o.row.createdAt,
+        },
+        'notification sent',
+      );
+    } else if (ticket.error === 'DeviceNotRegistered') {
+      await markNotSent(tx, o.row.id, 'failed', 'device_not_registered');
+      summary.failed += 1;
+      await removeDeadToken(tx, device);
+    } else {
+      await markNotSent(tx, o.row.id, 'failed', 'provider_error');
+      summary.failed += 1;
+      summary.providerErrors += 1;
+      deps.logger.error(
+        { code: 'push_ticket_error', notification_id: o.row.kind, error: ticket.error },
+        'push ticket error',
+      );
+    }
+  }
+}
+
+function logProviderError(logger: Logger, channel: 'push' | 'sms', err: unknown) {
+  logger.error(
+    { code: 'notification_provider_error', channel, ...errorFields(err) },
+    'notification provider failed',
+  );
+}

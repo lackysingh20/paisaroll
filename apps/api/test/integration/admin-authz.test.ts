@@ -30,7 +30,8 @@ const EXPECTED: Record<string, Role> = {
   adminGetConfig: 'viewer',
   adminPublishConfig: 'admin',
   adminListContent: 'viewer',
-  adminPutContent: 'admin',
+  // A save is a draft since CC-1 D: PRD §13.1 gives support "edit drafts", the contract "support or admin".
+  adminPutContent: 'support',
   adminListAudit: 'viewer',
   adminFindUser: 'viewer',
   adminGetUserTracker: 'viewer',

@@ -2,45 +2,108 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { api, unwrap } from '../api/client';
+import { IfRole } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
 import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatDateTime } from '../format';
 import { AUDIT_ACTION_LABEL } from './labels';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A calendar day in IST, as `<input type="date">` gives it. */
+export const IST_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The A-10 filters kept in the URL: IDs, an action name and IST days, never personal data. */
+export interface AuditSearch {
+  targetUserId?: string;
+  actor?: string;
+  action?: string;
+  from?: string;
+  to?: string;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const istStart = (day: string) => new Date(`${day}T00:00:00+05:30`);
 
 /**
- * A-10 (PRD §13.10): staff and system actions, newest first, read-only. Filters by user and staff
- * member. Action and date filters and the CSV export wait for their routes (CC-1 E).
+ * The contract's filters: `from` is the start of the first IST day; `to` (exclusive) is the start
+ * of the day after the last, so both days chosen are included.
  */
-export function AuditLog({
-  targetUserId,
-  actor,
-}: {
-  targetUserId: string | undefined;
-  actor: string | undefined;
-}) {
+function queryOf(search: AuditSearch) {
+  const { targetUserId, actor, action, from, to } = search;
+  return {
+    ...(targetUserId ? { targetUserId } : {}),
+    ...(actor ? { actor } : {}),
+    ...(action ? { action } : {}),
+    ...(from ? { from: istStart(from).toISOString() } : {}),
+    ...(to ? { to: new Date(istStart(to).getTime() + DAY_MS).toISOString() } : {}),
+  };
+}
+
+/** Downloads the filtered log as CSV (admin only; admin-api refuses anyone else). */
+function ExportButton({ search }: { search: AuditSearch }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  return (
+    <>
+      <button
+        type="button"
+        disabled={state === 'busy'}
+        onClick={async () => {
+          setState('busy');
+          const { data, response } = await api.GET('/admin/audit/export', {
+            params: { query: queryOf(search) },
+            parseAs: 'blob',
+          });
+          if (!response.ok || !data) {
+            setState('failed');
+            return;
+          }
+          const name =
+            /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ??
+            'paisaroll-audit.csv';
+          const url = URL.createObjectURL(data);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          a.click();
+          URL.revokeObjectURL(url);
+          setState('idle');
+        }}
+      >
+        {state === 'busy' ? 'Exporting…' : 'Export CSV'}
+      </button>
+      {state === 'failed' ? (
+        <p role="alert" className="field-error">
+          The export didn&apos;t work. Please try again.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * A-10 (PRD §13.10): staff and system actions, newest first, read-only. Filters by user, staff
+ * member, action and IST date; admins can export the filtered log as CSV (at most 10,000 rows).
+ */
+export function AuditLog({ search }: { search: AuditSearch }) {
   const id = useId();
   const navigate = useNavigate();
-  const [user, setUser] = useState(targetUserId ?? '');
-  const [staff, setStaff] = useState(actor ?? '');
+  const [user, setUser] = useState(search.targetUserId ?? '');
+  const [staff, setStaff] = useState(search.actor ?? '');
+  const [action, setAction] = useState(search.action ?? '');
+  const [from, setFrom] = useState(search.from ?? '');
+  const [to, setTo] = useState(search.to ?? '');
   const userInvalid = user.trim() !== '' && !UUID.test(user.trim());
+  const rangeInvalid = from !== '' && to !== '' && to < from;
+  const query = queryOf(search);
 
   const list = useInfiniteQuery({
-    queryKey: ['audit', targetUserId ?? '', actor ?? ''],
+    queryKey: ['audit', query],
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextCursor,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/admin/audit', {
-          params: {
-            query: {
-              limit: 50,
-              ...(targetUserId ? { targetUserId } : {}),
-              ...(actor ? { actor } : {}),
-              ...(pageParam ? { cursor: pageParam } : {}),
-            },
-          },
+          params: { query: { limit: 50, ...query, ...(pageParam ? { cursor: pageParam } : {}) } },
         }),
       ),
   });
@@ -53,12 +116,15 @@ export function AuditLog({
         className="filters"
         onSubmit={(e) => {
           e.preventDefault();
-          if (userInvalid) return;
+          if (userInvalid || rangeInvalid) return;
           void navigate({
             to: '/audit',
             search: {
               targetUserId: user.trim().toLowerCase() || undefined,
               actor: staff.trim() || undefined,
+              action: action || undefined,
+              from: from || undefined,
+              to: to || undefined,
             },
           });
         }}
@@ -72,8 +138,38 @@ export function AuditLog({
         />
         <label htmlFor={`${id}-actor`}>Staff ID</label>
         <input id={`${id}-actor`} value={staff} onChange={(e) => setStaff(e.target.value)} />
+        <label htmlFor={`${id}-action`}>Action</label>
+        <select id={`${id}-action`} value={action} onChange={(e) => setAction(e.target.value)}>
+          <option value="">Any action</option>
+          {Object.entries(AUDIT_ACTION_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <label htmlFor={`${id}-from`}>From (IST)</label>
+        <input
+          id={`${id}-from`}
+          type="date"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <label htmlFor={`${id}-to`}>To (IST)</label>
+        <input
+          id={`${id}-to`}
+          type="date"
+          value={to}
+          aria-invalid={rangeInvalid}
+          onChange={(e) => setTo(e.target.value)}
+        />
         <button type="submit">Filter</button>
+        <IfRole role="admin">
+          <ExportButton search={search} />
+        </IfRole>
         {userInvalid ? <p className="field-error">A user ID looks like 0193a1b2-…</p> : null}
+        {rangeInvalid ? (
+          <p className="field-error">The end date is before the start date.</p>
+        ) : null}
       </form>
       {list.isPending ? (
         <Loading />

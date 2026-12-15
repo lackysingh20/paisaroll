@@ -85,8 +85,10 @@ export function useAdminHarness() {
       ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
     });
     const text = await res.text();
+    // JSON is parsed; another body (the A-10 CSV export) is returned as text.
+    const isJson = !text || /json/.test(res.headers.get('content-type') ?? '');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const body: any = text ? JSON.parse(text) : undefined;
+    const body: any = isJson ? (text ? JSON.parse(text) : undefined) : text;
     return { status: res.status, headers: res.headers, body };
   }
 

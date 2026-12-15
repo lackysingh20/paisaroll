@@ -2,6 +2,7 @@
 export {
   decideReferral,
   qualifyReferral,
+  referralRowsOf,
   referralsForReview,
   referralsOf,
   type ReferralFlag,

@@ -10,11 +10,10 @@ export const statementErrors = {
   /** The parser's own words are shown as they are (PRD §6.13). */
   parser: (code: ParserFailure, message: string) =>
     new AppError(code === 'too_large' ? 413 : 422, `statement_${code}`, message),
-  // The contract has no code for this yet (contract-change request).
   parserUnavailable: () =>
     new AppError(
       503,
-      'internal_error',
+      'statement_parser_unavailable',
       "We can't read statements just now. Please try again in a few minutes.",
     ),
   alreadyApplied: () =>

@@ -1,0 +1,142 @@
+import { addNetworkStateListener } from 'expo-network';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { getDeviceId, type ApiClient } from '@/core/api';
+import { deleteUserDatabase, openUserDatabase, type OpenedDatabase } from '@/core/db';
+import { useSession } from '@/core/session/SessionProvider';
+
+import { startScheduler } from './scheduler';
+import { createOutboxStore } from './store';
+import { createSyncEngine } from './sync';
+import type { Outbox } from './types';
+
+/** The signed-in user's outbox, or null (signed out, or still opening). Tests may provide a fake. */
+export const OutboxContext = createContext<Outbox | null>(null);
+
+export function useOutbox(): Outbox | null {
+  return useContext(OutboxContext);
+}
+
+export interface OutboxOptions {
+  /** A poison event was set aside (offline-sync §11): report the code, never data. */
+  onStuck?: (code: string) => void;
+}
+
+/** Wires the store, the sync engine and the scheduler to one open database. */
+export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: OutboxOptions = {}) {
+  const store = createOutboxStore(opened.db, { now: Date.now });
+  const engine = createSyncEngine({
+    db: opened.db,
+    api,
+    store,
+    deviceId: getDeviceId,
+    onStuck: options.onStuck,
+  });
+  engine.recover();
+  const scheduler = startScheduler({
+    sync: engine.sync,
+    now: Date.now,
+    subscribeAppState: (callback) => {
+      const subscription = AppState.addEventListener('change', (state) =>
+        callback(state === 'active'),
+      );
+      return () => subscription.remove();
+    },
+    subscribeOnline: (callback) => {
+      const subscription = addNetworkStateListener((state) =>
+        callback(Boolean(state.isInternetReachable ?? state.isConnected)),
+      );
+      return () => subscription.remove();
+    },
+  });
+
+  /** A local write: sync 2 seconds after the last one. */
+  const thenSync =
+    <A extends unknown[], R>(write: (...args: A) => R) =>
+    (...args: A): R => {
+      const result = write(...args);
+      scheduler.changed();
+      return result;
+    };
+
+  const outbox: Outbox = {
+    wasReset: opened.reset,
+    createEntry: thenSync(store.createEntry),
+    updateEntry: thenSync(store.updateEntry),
+    deleteEntry: thenSync(store.deleteEntry),
+    markNoSpend: thenSync(store.markNoSpend),
+    isNoSpendMarked: store.isNoSpendMarked,
+    getEntry: store.getEntry,
+    listEntries: store.listEntries,
+    status: store.status,
+    snapshot: store.snapshot,
+    saveSnapshot: store.saveSnapshot,
+    subscribe: store.subscribe,
+    syncNow: scheduler.changed,
+    async prepareSignOut() {
+      await scheduler.flush();
+      const { pending, stuck } = store.status();
+      return pending + stuck;
+    },
+  };
+  return {
+    outbox,
+    stop: () => {
+      scheduler.stop();
+      opened.close();
+    },
+  };
+}
+
+/**
+ * Opens the signed-in user's encrypted database and keeps it in sync while signed in. A voluntary
+ * sign-out deletes it from the phone; a forced one (another phone signed in) keeps it encrypted
+ * for the same user's return (offline-sync.md §12).
+ */
+export function OutboxProvider({
+  children,
+  options,
+}: {
+  children: ReactNode;
+  options?: OutboxOptions;
+}) {
+  const { status, userId, api, signedOutReason } = useSession();
+  const [open, setOpen] = useState<{ userId: string; outbox: Outbox } | null>(null);
+  const lastUser = useRef<string | null>(null);
+  const optionsRef = useRef(options);
+
+  useEffect(() => {
+    if (status !== 'signedIn' || !userId) return;
+    let cancelled = false;
+    let running: ReturnType<typeof startOutbox> | undefined;
+    openUserDatabase(userId).then(
+      (opened) => {
+        if (cancelled) {
+          opened.close();
+          return;
+        }
+        lastUser.current = userId;
+        running = startOutbox(opened, api, optionsRef.current);
+        setOpen({ userId, outbox: running.outbox });
+      },
+      () => {
+        // The database can't be opened: entries stay unavailable until the next launch.
+      },
+    );
+    return () => {
+      cancelled = true;
+      running?.stop();
+    };
+  }, [status, userId, api]);
+
+  useEffect(() => {
+    if (status === 'signedOut' && signedOutReason === 'user' && lastUser.current) {
+      deleteUserDatabase(lastUser.current);
+      lastUser.current = null;
+    }
+  }, [status, signedOutReason]);
+
+  const outbox = status === 'signedIn' && open?.userId === userId ? open.outbox : null;
+  return <OutboxContext value={outbox}>{children}</OutboxContext>;
+}

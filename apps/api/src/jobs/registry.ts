@@ -4,6 +4,7 @@
  * `notifications-dispatch` every 5 minutes (docs/product/notifications.md §4). WS6 replaces each
  * placeholder with the real handler; WS2 owns `privacy-requests`.
  */
+import { notificationsDispatchJob } from './notifications-dispatch';
 import { privacyRequestsJob } from './privacy-requests';
 
 export type JobHandler = () => Promise<void>;
@@ -35,6 +36,7 @@ export const jobs: Record<JobName, JobHandler> = {
     JobName,
     JobHandler
   >),
+  'notifications-dispatch': notificationsDispatchJob,
   'privacy-requests': privacyRequestsJob,
 };
 

@@ -1,4 +1,4 @@
-import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
+import { Button, haptic, Screen, Text, TextField, useAnnounce } from '@paisaroll/ui';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,7 @@ export default function ProfileScreen() {
   const [emailError, setEmailError] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  useAnnounce(error);
 
   const checkName = () => {
     const ok = NAME.test(name.trim());

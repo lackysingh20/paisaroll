@@ -6,6 +6,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { fontFor } from './fonts';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useAnnounce } from './useAnnounce';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
   /** Always visible, above the field. Never replaced by a placeholder. */
@@ -47,6 +48,7 @@ export function TextField({
       : { borderColor: colors['border.control'], borderWidth: 1 };
   const type = variant === 'code' ? typeScale.amountM : typeScale.body;
   const accessibleName = optionalText ? `${label} ${optionalText}` : label;
+  useAnnounce(error);
 
   return (
     <View style={styles.root}>

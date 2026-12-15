@@ -9,13 +9,14 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { ApiError, type StaffRole } from './api/client';
-import { meQuery, useMe } from './auth';
+import { can, meQuery, useMe } from './auth';
 import { ErrorView } from './components/ui';
-import { AuditLog } from './screens/AuditLog';
+import { AuditLog, IST_DAY, type AuditSearch } from './screens/AuditLog';
 import { ConfigScreen } from './screens/Config';
 import { ContentScreen } from './screens/Content';
 import { PRIVACY_STATUSES, PrivacyQueue, type PrivacyStatus } from './screens/PrivacyQueue';
 import { ReferralReview } from './screens/ReferralReview';
+import { StaffScreen } from './screens/Staff';
 import { UserDetail, type DetailTab } from './screens/UserDetail';
 import { UserSearch } from './screens/UserSearch';
 
@@ -29,14 +30,15 @@ const ROLE_LABEL: Record<StaffRole, string> = {
   admin: 'Admin',
 };
 
-const NAV = [
-  { to: '/users', label: 'Users' },
-  { to: '/privacy-requests', label: 'Privacy requests' },
-  { to: '/referrals/review', label: 'Referrals' },
-  { to: '/config', label: 'Config' },
-  { to: '/content', label: 'Content' },
-  { to: '/audit', label: 'Audit log' },
-] as const;
+const NAV: readonly { to: string; label: string; role: StaffRole }[] = [
+  { to: '/users', label: 'Users', role: 'viewer' },
+  { to: '/privacy-requests', label: 'Privacy requests', role: 'viewer' },
+  { to: '/referrals/review', label: 'Referrals', role: 'viewer' },
+  { to: '/config', label: 'Config', role: 'viewer' },
+  { to: '/content', label: 'Content', role: 'viewer' },
+  { to: '/audit', label: 'Audit log', role: 'viewer' },
+  { to: '/staff', label: 'Staff', role: 'admin' },
+];
 
 function Layout() {
   const me = useMe();
@@ -49,7 +51,7 @@ function Layout() {
         <span className="brand">PaisaRoll admin</span>
         <nav aria-label="Main">
           <ul>
-            {NAV.map((item) => (
+            {NAV.filter((item) => can(me.role, item.role)).map((item) => (
               <li key={item.to}>
                 <Link to={item.to} activeProps={{ className: 'active', 'aria-current': 'page' }}>
                   {item.label}
@@ -118,7 +120,14 @@ const usersRoute = createRoute({
   component: UserSearch,
 });
 
-const TABS: readonly DetailTab[] = ['profile', 'devices', 'consents', 'coins', 'privacy'];
+const TABS: readonly DetailTab[] = [
+  'profile',
+  'devices',
+  'consents',
+  'coins',
+  'referrals',
+  'privacy',
+];
 const userRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/users/$id',
@@ -187,15 +196,29 @@ const contentRoute = createRoute({
 const auditRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/audit',
-  validateSearch: (s: Record<string, unknown>): { targetUserId?: string; actor?: string } => {
-    const targetUserId = str(s.targetUserId);
-    const actor = str(s.actor);
-    return { ...(targetUserId ? { targetUserId } : {}), ...(actor ? { actor } : {}) };
+  validateSearch: (s: Record<string, unknown>): AuditSearch => {
+    const day = (v: unknown) => {
+      const d = str(v);
+      return d && IST_DAY.test(d) ? d : undefined;
+    };
+    const found = {
+      targetUserId: str(s.targetUserId),
+      actor: str(s.actor),
+      action: str(s.action),
+      from: day(s.from),
+      to: day(s.to),
+    };
+    return Object.fromEntries(Object.entries(found).filter(([, v]) => v)) as AuditSearch;
   },
   component: function AuditRoute() {
-    const search = auditRoute.useSearch();
-    return <AuditLog targetUserId={search.targetUserId} actor={search.actor} />;
+    return <AuditLog search={auditRoute.useSearch()} />;
   },
+});
+
+const staffRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/staff',
+  component: StaffScreen,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -207,6 +230,7 @@ const routeTree = rootRoute.addChildren([
   configRoute,
   contentRoute,
   auditRoute,
+  staffRoute,
 ]);
 
 export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {

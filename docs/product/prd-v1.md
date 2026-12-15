@@ -635,7 +635,7 @@ Average monthly spend; 6 monthly bars with the highest highlighted (partial mont
 
 ### 6.16 P-Bills
 
-Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 days" / "Due today" / "Not marked paid yet" (no "overdue" alarm wording, R5), category icon. Actions: **Mark paid** (creates a spend in the bill's category, editable; credit-card bills follow categories §8 item 5), **Skip this month**, tap → P-BillEdit. Paid bills move to a "Paid this cycle" group and reset at the next due date (**Proposed**). Empty: "Add rent, EMIs and bills, and we'll remind you before they're due." If the quiz's Loans & EMIs answer is above ₹0 and no EMI bill exists: "You told us you pay EMIs. Add them for reminders." (**Proposed**).
+Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 days" / "Due today" / "Not marked paid yet" (no "overdue" alarm wording, R5), category icon. Actions: **Mark paid** (creates a spend in the bill's category, editable; credit-card bills follow categories §8 item 5), **Skip this month**, tap → P-BillEdit. Paid bills move to a "Paid this cycle" group (**Proposed**). **Decided (owner, 2026-12-11; PQ-29):** a bill shows its next due date and can be marked paid early (from N07). Paid shows until that date passes, then next month's appears. A missed date shows "Not marked paid yet" until the next one arrives. Empty: "Add rent, EMIs and bills, and we'll remind you before they're due." If the quiz's Loans & EMIs answer is above ₹0 and no EMI bill exists: "You told us you pay EMIs. Add them for reminders." (**Proposed**).
 
 ### 6.17 P-BillEdit
 
@@ -655,7 +655,7 @@ Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 da
 2. **Balance (spending money):** last balance the user entered + salary credits since + income since − spends since − goal deposits since + goal withdrawals since − investment entries since. A `card_bill_payment` doesn't change it (categories §8). "Since" compares `occurred_at_corrected` with the balance base time (sync §9). SH §10.1's "total of all accounts and cash" becomes spending money only, so money moved into goals leaves the balance (**Proposed**; §15).
 3. **Salary credit (00:05 on salary day):** add the salary only if at least one spend (or a "No spend today" marker, conflict-log 33) was logged in the last 5 days; otherwise mark the balance outdated and don't add it (SH §10.7).
 4. **Outdated:** salary day without the salary added, or the balance is 8+ days old with no entries. Cleared by saving a balance (SH §10.6).
-5. **Planned set-asides (reserve):** remaining planned Emergency (plan line − emergency-fund deposits this cycle) + remaining planned Investing (plan line − investment entries − custom-goal deposits this cycle), each floored at ₹0. Config `tracker.reserve_planned_investing` (default on, **Proposed**). Skip path: the custom goals' monthly saving not yet deposited (SH §10.7 "goal set-aside").
+5. **Planned set-asides (reserve):** remaining planned Emergency (plan line − emergency-fund deposits this cycle) + remaining planned Investing (plan line − investment entries − custom-goal deposits this cycle), each floored at ₹0. Config `tracker.reserve_planned_investing` (default on, **Proposed**). Skip path: the custom goals' monthly saving not yet deposited (SH §10.7 "goal set-aside"). A custom goal's monthly saving is fixed at the cycle start; this cycle's net deposits come off it (owner, 2026-12-14).
 6. **Left until salary** = balance − unpaid bills due before the next salary day − reserve (SH §10.7).
 7. **₹ a day** = left until salary ÷ days to salary, today included; never below ₹0 (SH §10.7).
 8. **Plan vs actual and the Roll:** categories §6–§7 (plan §2.3, D5).
@@ -962,10 +962,14 @@ Earned badges show on P-You and goal cards; on share cards except ₹10K Saver (
 | Code card | The user's code (6 characters, **Proposed**), **Copy** | plan §3 B |
 | How it works | "Earn 100 coins when a friend finishes setting up PaisaRoll. Up to 5 a month." | plan §2.3 |
 | **Share on WhatsApp** / Share | Message with the link `https://paisaroll.com/r/{CODE}` (W-02; the app's App Links already use `/r/`) | plan D17 |
-| Invite status | Counts by status: Joined, Finishing setup, Rewarded, Not eligible. No friend names or numbers (**Proposed**). No ranking (R5) | plan §3 rule 5 |
+| Invite status | Counts by status: Joined, Finishing setup, Rewarded, Not eligible. Joined is the total who signed up with the code; Finishing setup is those without a tracker yet or held for review; Rewarded and Not eligible are outcomes. No friend names or numbers (**Proposed**). No ranking (R5) | plan §3 rule 5; owner (2026-12-14) |
 | Empty | "No invites yet. Share your code with a friend whose salary disappears by the 20th." (copy from I09) | notifications.md I09 |
 
-**Qualification** (plan §2.3; CL 15): the friend's phone and device are both new to PaisaRoll; the device passes Play Integrity / App Attest; the friend finishes tracker setup. Reward 100 coins to the inviter, at most 5 a calendar month. Squad Builder at 3. The friend gets no reward in V1 (**Proposed**). Flagged cases go to A-07. Android attribution uses the Play Install Referrer; iOS uses the typed code (§5.5).
+**Qualification** (plan §2.3; CL 15): the friend's phone and device are both new to PaisaRoll; the device passes Play Integrity / App Attest; the friend finishes tracker setup. Reward 100 coins to the inviter, at most 5 a calendar month. Squad Builder at 3. The friend gets no reward in V1 (**Proposed**). Android attribution uses the Play Install Referrer; iOS uses the typed code (§5.5).
+
+**Decided (owner, 2026-12-14):**
+- **Failures, split by certainty:** a phone or device seen before is Not eligible at once; a failed or missing attestation is held for support (A-07).
+- **Monthly cap:** past the month's 5, a qualified friend pays nothing, now or later (engine-spec §17.12 RF-3), shows as Not eligible with `monthly_cap`, and still counts for Squad Builder.
 
 ### 9.9 Coin rules
 
@@ -1397,7 +1401,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-26 | C | Can users add spends before setup? | No; setup first | §6.19 |
 | PQ-27 | C | Statement suggestion trigger | Account age 8–21 days, fewer than 3 logging days in the last 7, 30-day cooldown | journeys J10 |
 | PQ-28 | C | Statement data kept | **Decided** (owner, 2026-12-12; conflict-log 47): applied items + pattern summary only; current-cycle import optional, off by default | §6.15; P13 |
-| PQ-29 | C | Bills: paid status reset; reminder switch per bill; quiz-EMI prompt | Reset at next due date; per-bill switch on; prompt shown | §6.16–6.17 |
+| PQ-29 | C | Bills: paid status reset; reminder switch per bill; quiz-EMI prompt | Paid status **Decided** (owner, 2026-12-11), replacing "reset at next due date": a bill shows its next due date and can be marked paid early (from N07); paid shows until that date passes, then next month's appears; a missed date shows "Not marked paid yet" until the next one arrives. Per-bill switch on; prompt shown | §6.16–6.17 |
 | PQ-30 | C | Voice/text items per message | 10 | §6.9 |
 | PQ-31 | C | Recent entries on Spends | 5 | §6.6 |
 | PQ-32 | D | Emergency-fund target steps | 1× → 3× → 6× salary, stepping up automatically | §7.6 r1 |

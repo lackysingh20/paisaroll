@@ -1,6 +1,6 @@
 # WS-6 status: Backend domain
 
-_Branch `ws6/backend-domain` · worktree `../paisaroll-ws6` · updated 2026-12-14_
+_Branch `ws6/backend-domain` · worktree `../paisaroll-ws6` · updated 2026-12-15_
 
 ## Milestone
 
@@ -8,7 +8,7 @@ _Branch `ws6/backend-domain` · worktree `../paisaroll-ws6` · updated 2026-12-1
 
 **M2 Goals, bills, statements, habits and rewards: DONE** (2026-12-14). Brief steps 6–11 are built and tested, with the skip path's custom-goal set-aside (PRD §6.18 rule 5). Ready for the orchestrator to verify and merge: code at `dba0dd3`, on top of `main` at `f622ab5`.
 
-**M3: in progress** (2026-12-14).
+**M3: in progress** (2026-12-15). Item 12 (insights) in part: money type, report card and day map are built and tested (`fd52f40`, on `main` at `8cc53aa`). The summary, today's insight, the monthly read and parser corrections are left (M3 item 12 below).
 
 M1 and M2 up to `22a9500` were merged into `main` on 2026-12-14. The branch was fast-forwarded to `main` (`f622ab5`) before this work. Nothing is pushed.
 
@@ -70,18 +70,118 @@ Mutation checks:
 
 Commits: M1 `a506f26`, `b3aab76`, `5bd2b41`, `0fd2d1b`, `3a4a3e8`; M2 `82257c8` (coins, freezes, themes, badges), `4b439e3` (goals), `3d93cfe` (bills), `b4f306c` (statements), `3119704` (WS2's real deletion for under 18, `version_conflict`), `58769c0` (non-PDF statements refused before the daily count; WS2's consent fields). `main` merged in at `ad74cdc`, `2e03e4a` (WS2's platform M2, WS10's admin console) and `5ff2d20` (`version_conflict`), all 2026-12-14. M2 finished in `dba0dd3` (referrals, skip-path set-aside) after the fast-forward to `main` `f622ab5`. The run above is on `58769c0`, after those merges; the api suite now includes WS2's tests.
 
+### M3 item 12: insights (2026-12-15)
+
+Built in `insights` (`fd52f40`), on the previous session's data layer `insights/facts.ts`:
+
+| Route | What |
+|---|---|
+| `GET /insights/money-type` | The engine's `moneyType` for this cycle so far. While locked, `spendsNeeded` and `daysNeeded` are the engine's `MONEY_TYPE_CONFIG` (10 spends, 15 days, SH §12.7 step 1) less what the engine counts: from the cycle start, or the tracking start if later. `history`: the types in `monthly_summaries`, newest first, at most 6, cycles with no type left out; the last 2 also feed step 4 ("3 months in a row"). Empty until cycle-close exists |
+| `GET /insights/report-card?cycle=` | The engine's `reportCard`. A closed cycle is graded against the 3 full cycles before it; a full cycle is one tracked from its first day, so a setup on a salary day counts (GR-1) and a short first cycle doesn't (GR-1a). An open cycle never counts the setup cycle (CL 73: salary days count from after setup), so no grade shows before the 4th salary day (CL 32; PRD §8.12 AC 4). A closed cycle with a stored `monthly_summaries.report_card` returns that card, read as the contract's `ReportCard` (CL 63); until the close runs, it is graded as it closed |
+| `GET /insights/daymap?cycle=` | The engine's `dayBand` for each day: against the cycle plan's daily plan (`dailyPlanOf`, R10), or the fixed bands without one (CL 74). Only standing "No spend today" marks (CL 70). Days after today are `future`. Also the biggest day, no-spend days, last cycle's (null in the first tracked cycle) and weekday averages |
+| All three | `?cycle=` must be a cycle `GET /cycles` lists, otherwise 404 `not_found` (as `GET /cycles/{start}/entries`); a malformed date is 400. Report card and day map answer 404 `tracker_not_set_up` before setup |
+
+`facts.ts` changes from the draft: `pastFullCycles` now counts a cycle that starts on the setup day (the draft skipped it, which breaks GR-1); `cycleFacts` takes today and works out `asOf`; it adds `dailyPlan`. The draft's `loggedDaysIn`, days logged, top category and top goal name are removed: no route used them yet, and the monthly read will build and test them.
+
+Tests: `test/integration/domain/insights.test.ts`, 9 tests, with `expectContract` and the no-score recorder on every response: the 404s and cycle checks; money type locked counts, unlock and IDOR; history and "in a row"; GR-1 (3rd salary day building the baseline; on the 4th, the closed cycle graded against the setup cycle and this cycle so far); GR-1a; a stored card and IDOR; DM-1 with no plan (bands, today, future, a cancelled mark, weekday averages); R10 at its edges (₹354 and ₹355, ₹887 and ₹888 against ₹354.83 a day; a rent-only day is light), a past cycle, last cycle's no-spend days and IDOR.
+
+Mutation checks, each run once and restored, each turning exactly its own test red:
+- the setup cycle never counted (the draft's rule): GR-1
+- no open-cycle rule: GR-1
+- cancelled marks counted: DM-1
+- days with nothing logged averaged as ₹0: DM-1
+- the stored card ignored: the stored-card test
+- no daily plan: the R10 test
+
+Evidence, run on `fd52f40`:
+
+```
+$ pnpm install --frozen-lockfile
+$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force --concurrency=2
+@paisaroll/api:test:  Test Files  47 passed (47)
+@paisaroll/api:test:       Tests  758 passed (758)
+ Tasks:    4 successful, 4 total
+$ pnpm exec prettier --check apps/api docs
+All matched files use Prettier code style!
+```
+
+Left in item 12:
+- `GET /insights/summary`: not built. Its `tiles` need the engine's insight pool, which doesn't exist: how a tile is scored (engine-spec §13.3 rule 1; §19 G9 leaves tile strength open), "never the same insight two cycles in a row" (nothing in `packages/db` stores the tiles shown), merchant group (no merchant field or grouping rule) and subscriptions (§19 G12). The contract's empty `tiles` is right only below 10 spends, so sending it always would wrongly show "Add a few more spends". `goalTip`: the engine's `goalTip` exists, but which goal it is for (the emergency fund or one of up to 5 custom goals) and which monthly saving it starts from aren't defined. The other parts (buckets, saved, Roll, vs last cycle) can come from `facts.ts` once these are decided.
+- `GET /insights/today`: needs the engine's pool with cooldowns (PRD §8.11 rules 2–3; the 7-day cooldown is Proposed; the early pool isn't in the engine).
+- `GET /insights/monthly-read` and `/insights/monthly-reads`: wait for cycle-close, which makes and stores the read.
+- `POST /parser/corrections`.
+- The cycle-close draft (`closePlan` in `plan`, `outdatedDuring` in `tracker`) is not committed. It is kept in the stash "ws6 cycle-close draft: closePlan, outdatedDuring" for brief item 14.
+
+Proposed in item 12 (needs sign-off):
+- The report card's open and closed rules above, which reconcile GR-1 with PRD §8.12 AC 4. Counting the setup cycle for an open cycle too would show a "so far" grade on the 3rd salary day after a setup on a salary day.
+- A weekday's average is over its days with data (a spend or a standing mark): a day with nothing logged is unknown, not ₹0 (product rule 2; CL 33). A weekday with no such day shows ₹0, because the contract's `averagePaise` can't be null. Half-up to the paisa.
+- The engine's unlock counts days from the cycle start, so the money type is locked again for the first 14 days of every cycle. Should `current` show the last closed type until then?
+- With no tracker the money type answers 200, locked at 10 spends and 15 days: the contract lists no 404 for it.
+- Money type history is newest first.
+- Until cycle-close stores a cycle's category map, a closed cycle uses today's map (categories §5 rule 3), and earlier cycles are walked back with today's salary day.
+- Cycle-close must store the contract's `ReportCard` body in `monthly_summaries.report_card`.
+
 ### Edits to shared files
 
 | File | Edit |
 |---|---|
-| `apps/api/src/app.ts` | One import and one mount line each for `assessment`, `plan`, `tracker`, `categories`, `entries` and `streaks` (M1), and `badges`, `coins`, `themes`, `goals`, `bills`, `statements` and `referrals` (M2). |
+| `apps/api/src/app.ts` | One import and one mount line each for `assessment`, `plan`, `tracker`, `categories`, `entries` and `streaks` (M1), and `badges`, `coins`, `themes`, `goals`, `bills`, `statements` and `referrals` (M2), and `insights` (M3). |
 | `apps/api/package.json`, `pnpm-lock.yaml` | Added `"@paisaroll/engine": "workspace:*"` (a workspace package, not a new external dependency). |
+
+## M3 item 16: privacy hooks (2026-12-15)
+
+**DONE_WITH_CONCERNS.** Branch `ws6/privacy-hooks`, cut from `main` at `ad8896c`. Commits: `ade3b88` (the hooks and their tests), `a60b8c4` (integration edit in WS2's files). Not merged, not pushed.
+
+**What I found first.** WS2's `privacy-requests` job already erased and exported WS6's tables inline, in `modules/privacy/erasure.ts` and `export-document.ts`. It left no hook. This item moves that domain part into WS6's code (brief item 16; architecture §5 rule 4: a module writes only its own tables). The output stays the same, apart from one added field (below).
+
+| Part | What |
+|---|---|
+| `eraseUserDomainData(tx, userId)` | `modules/domain-privacy/erase.ts`. Runs inside the caller's transaction. Deletes the user's rows in all 24 WS6 tables that have a `user_id` (retention §3.2, §7.3). Goal milestones and bill months go with their goal or bill (`on delete cascade`). The internal score goes with its assessment row. `referrals` is kept on both sides; only `coin_entry_id` is nulled where it pointed at this user's coins, so the other side keeps its history and coins (§3.2, owner 2026-12-14). Idempotent |
+| `exportUserDomainData(db, userId)` | `modules/domain-privacy/export.ts`. Returns the domain sections of `paisaroll-data.json` (retention §8), field by field, moved unchanged from WS2's builder. One addition: each statement row now has `fileDeletedAt`, part of the audit row in §3.2. Never `assessments.internal` or `monthly_summaries.money_type_proof`. Referrals carry only status, attribution and date. `LEVEL_EXPLAINED` moved here with the money identity section; it is still PROPOSED (WS2's wording) |
+| Guard lists | `DOMAIN_ERASED_TABLES`, `DOMAIN_EXPORTED_TABLES` and `DOMAIN_NOT_EXPORTED` (`sync_events`, with WS2's reason). WS2's `ERASED_TABLES`, `EXPORTED_TABLES` and `NOT_EXPORTED` are built from them, so WS2's guard tests pass unchanged |
+| Integration edit (`a60b8c4`) | `privacy/erasure.ts`: the job writes fraud markers, then calls `eraseUserDomainData`, then deletes the platform rows (`user_moments`, `sessions`, `devices`, `entitlements`) and pseudonymises `users`. `privacy/export-document.ts`: spreads `exportUserDomainData` after `profile`. It keeps the platform sections (moments, consents, devices, Plus, privacy requests, processors). No WS2 test changed |
+| Not touched | `parser_corrections`: it has no user link (consents §4.4). Purges while an account is active (tombstones after 90 days, the notification log after 90 days) are jobs, not erasure |
+
+**Tests** (`test/integration/domain/privacy-hooks.test.ts`, 10, Testcontainers Postgres 17). The fixture fills every WS6 table for one user. It uses routes for the quiz, tracker, balance, sync, no-spend, category map, goal and deposit, bill paid, freeze and theme. It writes the M3 tables (check-ins, monthly reads, notifications, insights) and the statement row directly. The user has an inviter and an invited friend, each with data of their own.
+- Erasure: the WS6 tables come from the migrated database (every table with a `user_id`, less WS2's), not from the code under test. Each one is non-empty before and empty after. The other two users' rows don't change, and neither do the users row, consents, devices or sessions. A guard checks the database list against `DOMAIN_ERASED_TABLES`. Referral rows and the coin links: checked. Idempotence: checked.
+- Export: every section holds the user's data. `assertNoScoreNames` runs over the whole result. No value from `assessments.internal` and no `internal` or `moneyTypeProof` key appears (the fixture's proof holds a `steadyScore` key). No inviter or friend id or name appears. A guard checks that every erased table is exported or has a reason.
+- Wiring: the file built by `buildExportDocument` carries each domain section exactly as the hook returns it. This test was red before the edit (`fileDeletedAt`). `eraseDueAccounts` erases every WS6 table and handles the referrals.
+
+Mutation checks, each run once and restored:
+- no referral coin nulling: 3 tests red
+- `insight_impressions` left out of the erase list: 3 tests red (this first stayed green, while the test read the list from the code; the test was fixed to read the database)
+- `internal` added to the export: the no-score test red
+- a friend id in the referrals: 2 tests red
+- the job without `eraseUserDomainData`: my wiring test and WS2's erasure test red
+- the file without the domain sections: my wiring test and 2 of WS2's export tests red
+
+Evidence, run after the last change:
+
+```
+$ pnpm install --frozen-lockfile        # Lockfile is up to date
+$ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force --concurrency=2
+@paisaroll/api:build: built dist/{server,admin,worker,migrate,jobs}.js
+@paisaroll/api:test:  Test Files  47 passed (47)
+@paisaroll/api:test:       Tests  759 passed (759)
+ Tasks:    4 successful, 4 total
+$ pnpm exec prettier --check apps/api docs
+All matched files use Prettier code style!
+```
+
+**Open questions (item 16):**
+1. **Ownership.** WS2 built the domain erasure and export on purpose (WS-2 status: "New user-linked tables must go in the erase or keep list in `modules/privacy/erasure.ts`… That is deliberate"). This item moves them to WS6. WS2 and the orchestrator should confirm. To drop the move, drop both commits together: `ade3b88` on its own would duplicate WS2's code.
+2. **New folder.** `apps/api/src/modules/domain-privacy/` isn't in my brief's owned paths. The hooks span most of WS6's modules, from assessment to notifications, so none of the existing folders fits. The orchestrator could add it to the brief or name another place.
+3. **`statements.file_deleted_at` is never written.** The column exists (migration 0003, my request 2), but `statements/service.ts` doesn't set it when the parse returns (retention §5 rule 4). The export shows `null` until it does. That is a fix in the statements module, out of this item's scope; I can make it next.
+4. **The statement's consent id.** §3.2 lists it in the audit row, but it is left out of the file: the consent history in the file carries no ids, so on its own it would mean nothing to the user. Confirm.
+5. `EXPORT_FORMAT_VERSION` stays 1 after adding `fileDeletedAt`, which only adds a field. WS2 owns that constant.
+
+**Question 3 fixed (2026-12-15, `552bfe1`):** every upload that reaches the parser now sets `statements.file_deleted_at` as the parse returns, whether parsed, refused or with the parser unavailable; the new test in `statements.test.ts` was red first.
 
 ## Next
 
 - M3: insights, check-ins, jobs (including the test that server jobs never edit user entries), push, privacy hooks.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
-- The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: first grade on the 4th salary day, `goal_milestone`, `weekly_checkin`, day map.
+- The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 
 ## Decided (owner, 2026-12-14)
 
@@ -176,6 +276,7 @@ M1:
 ## Added by others (with the owner's OK)
 
 - **2026-12-15, coins (WS-10 R-5):** `adjustCoins` and `adjustmentByKey` in `modules/coins/ledger.ts`, exported from the module, for admin A-06. A grant is a `support_adjustment` earn that expires 12 months later, outside the habit cap; a removal is a `support_adjustment` spend, refused when it is more than the spendable balance. Both take the user lock and store the Idempotency-Key and `actor = staff:<id>`. Tested through `test/integration/admin-coins.test.ts`.
+- **2026-12-15, referrals (WS-10 CC-1 C, under the orchestrator's rule for reads the contract defines):** `referralRowsOf(db, userId)` in `modules/referrals/service.ts`, exported from the module, for admin A-02's referrals tab. A read only: the user's referral rows as referrer and as friend, newest first, with status and flags, never the other person (`AdminUserReferral`). Tested through `test/integration/admin-user-tabs.test.ts`.
 
 ## Requests
 

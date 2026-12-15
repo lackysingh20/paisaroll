@@ -9,9 +9,6 @@
  * key the verifier trusts, standing in for Google's IAP: the verifier still checks the signature,
  * so nothing here is an unsigned bypass. ADMIN_DEV_ROLE picks the staff role (viewer, support,
  * admin; default admin).
- *
- * Referral review isn't built yet (it waits for WS6), so its GET answers with fixed sample data and
- * its screen can be seen. Its write answers 404 as the real admin-api does today.
  */
 import { serve } from '@hono/node-server';
 import { getHealth } from '@paisaroll/contracts';
@@ -84,6 +81,8 @@ async function signUp(phone: string, platform: 'android' | 'ios') {
         { type: 'terms_privacy', documentVersion: '1.0' },
         { type: 'account_updates', documentVersion: '1.0' },
       ],
+      // Required of new users (consents.md §9).
+      ageConfirmed: true,
     }),
   });
   if (res.status !== 200) throw new Error(`sign-up failed: ${res.status} ${await res.text()}`);
@@ -102,6 +101,14 @@ await db.insert(schema.coinLedger).values([
 ]);
 const day = 86_400_000;
 const fromNow = (ms: number) => new Date(Date.now() + ms);
+await db.insert(schema.referrals).values({
+  referrerId: asha,
+  friendId: ravi,
+  attribution: 'typed',
+  status: 'pending_review',
+  flags: ['attestation_failed'],
+  createdAt: fromNow(-3_600_000),
+});
 await db.insert(schema.privacyRequests).values([
   { userId: asha, kind: 'export', status: 'queued', dueAt: fromNow(70 * 3_600_000) },
   { userId: ravi, kind: 'export', status: 'processing', dueAt: fromNow(-3 * 3_600_000) },
@@ -165,28 +172,10 @@ admin.route(
 );
 admin.notFound((c) => c.json(notFound(c.get('requestId')), 404));
 
-const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
-const page = (items: unknown[]) => ({ items, nextCursor: null });
-const SAMPLES: Record<string, unknown> = {
-  '/admin/referrals/review': page([
-    {
-      id: randomUUID(),
-      referrerId: asha,
-      friendId: ravi,
-      status: 'pending_review',
-      flags: ['repeat_device', 'attestation_failed'],
-      createdAt: ago(3_600_000),
-    },
-  ]),
-};
-
 serve({
   hostname: '127.0.0.1',
   port: PORT,
   fetch: (request: Request) => {
-    const url = new URL(request.url);
-    const sample = SAMPLES[url.pathname];
-    if (request.method === 'GET' && sample) return Response.json(sample);
     const headers = new Headers(request.headers);
     headers.set(IAP_HEADER, iap.assertion({ sub, email }, Math.floor(Date.now() / 1000)));
     return admin.fetch(new Request(request, { headers }));
