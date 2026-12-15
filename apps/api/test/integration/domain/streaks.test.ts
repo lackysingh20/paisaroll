@@ -1,4 +1,4 @@
-import { getStreak, pushEntries } from '@paisaroll/contracts';
+import { getStreak, listCoinHistory, pushEntries } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { and, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -207,8 +207,11 @@ describe('"No spend today" (CL 33; engine-spec §12.3)', () => {
     const rows = await ledger(u.id);
     const earned = rows.find((r) => r.reason === 'no_spend_day')!;
     expect(rows.filter((r) => r.type === 'reverse')).toEqual([
-      expect.objectContaining({ coins: -5, reversesId: earned.id }),
+      expect.objectContaining({ coins: -5, reversesId: earned.id, detail: 'no_spend_cleared' }),
     ]);
+    const history = await u.as('GET', '/coins/history');
+    expectContract(history, listCoinHistory, 200);
+    expect(history.body.entries[0]).toMatchObject({ coins: -5, detail: 'no_spend_cleared' });
     const [mark] = await h.db
       .select()
       .from(schema.noSpendDays)
