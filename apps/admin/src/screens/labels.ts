@@ -51,6 +51,35 @@ export const REFERRAL_STATUS_LABEL: Record<Schemas['AdminReferralReviewItem']['s
   rewarded: 'Rewarded',
 };
 
+export const USER_REFERRAL_STATUS_LABEL: Record<Schemas['AdminUserReferral']['status'], string> = {
+  joined: 'Joined',
+  finishing_setup: 'Finishing setup',
+  pending_review: 'Waiting for review',
+  approved: 'Approved',
+  rewarded: 'Rewarded',
+  not_eligible: 'Not eligible',
+  rejected: 'Rejected',
+};
+
+/** Coin ledger reasons in words (PRD §9.3); a reason not listed shows as stored. */
+export const COIN_REASON_LABEL: Record<string, string> = {
+  tracker_setup: 'Tracker set up',
+  first_goal: 'First goal',
+  goal_milestone: 'Goal milestone',
+  goal_achieved: 'Goal achieved',
+  streak_week: 'Streak week',
+  no_spend_day: 'No-spend day',
+  lifestyle_within_plan: 'Lifestyle within plan',
+  balance_fresh: 'Balance kept fresh',
+  weekly_checkin: 'Weekly check-in',
+  referral: 'Referral',
+  support_adjustment: 'Support adjustment',
+  streak_freeze: 'Streak freeze',
+  wrap_theme: 'Wrap theme',
+  expiry: 'Expired',
+  reversal: 'Reversed',
+};
+
 /** Audit actions admin-api writes today (apps/api/src/admin/audit.ts); others show as stored. */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'staff.bind': 'First sign-in',

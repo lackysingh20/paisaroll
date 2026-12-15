@@ -120,7 +120,14 @@ const usersRoute = createRoute({
   component: UserSearch,
 });
 
-const TABS: readonly DetailTab[] = ['profile', 'devices', 'consents', 'coins', 'privacy'];
+const TABS: readonly DetailTab[] = [
+  'profile',
+  'devices',
+  'consents',
+  'coins',
+  'referrals',
+  'privacy',
+];
 const userRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/users/$id',

@@ -1,11 +1,20 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, IfRole, useMe } from '../auth';
+import { LoadMore, nextCursor } from '../components/paging';
 import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatCount, formatDate, formatDateTime } from '../format';
-import { CONSENT_LABEL, PRIVACY_KIND_LABEL, PRIVACY_STATUS_LABEL, STATUS_LABEL } from './labels';
+import {
+  COIN_REASON_LABEL,
+  CONSENT_LABEL,
+  PRIVACY_KIND_LABEL,
+  PRIVACY_STATUS_LABEL,
+  REFERRAL_FLAG_LABEL,
+  STATUS_LABEL,
+  USER_REFERRAL_STATUS_LABEL,
+} from './labels';
 import {
   CoinAdjustDialog,
   ReasonActionDialog,
@@ -15,7 +24,7 @@ import {
 
 type User = Schemas['AdminUserDetail'];
 type Contact = Schemas['AdminRevealedContact'];
-export type DetailTab = 'profile' | 'devices' | 'consents' | 'coins' | 'privacy';
+export type DetailTab = 'profile' | 'devices' | 'consents' | 'coins' | 'referrals' | 'privacy';
 
 /** PROPOSED (PRD §13.3; WS-10 open question 3): how long revealed values stay on screen. */
 export const REVEAL_MS = 5 * 60_000;
@@ -25,6 +34,7 @@ const TABS: { id: DetailTab; label: string }[] = [
   { id: 'devices', label: 'Sessions & devices' },
   { id: 'consents', label: 'Consents' },
   { id: 'coins', label: 'Coins' },
+  { id: 'referrals', label: 'Referrals' },
   { id: 'privacy', label: 'Privacy requests' },
 ];
 
@@ -105,6 +115,8 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
           />
         ) : tab === 'coins' ? (
           <Coins user={u} onAdjust={() => setDialog('coins')} />
+        ) : tab === 'referrals' ? (
+          <Referrals userId={u.id} />
         ) : (
           <PrivacyRequests user={u} />
         )}
@@ -389,7 +401,111 @@ function Coins({ user, onAdjust }: { user: User; onAdjust: () => void }) {
           Adjust coins
         </button>
       </IfRole>
+      <CoinLedger userId={user.id} />
     </>
+  );
+}
+
+/** "staff:<id>" → "Staff" with a link to their audit entries; the rest in words. */
+function actorLabel(actor: string) {
+  if (actor.startsWith('staff:')) {
+    return (
+      <Link to="/audit" search={{ actor: actor.slice('staff:'.length) }}>
+        Staff
+      </Link>
+    );
+  }
+  return actor === 'user' ? 'User' : 'PaisaRoll';
+}
+
+/** The coin ledger (PRD §13.3), newest first. Coins have no cash value. */
+function CoinLedger({ userId }: { userId: string }) {
+  const ledger = useInfiniteQuery({
+    queryKey: ['user', userId, 'coins'],
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/admin/users/{id}/coins', {
+          params: {
+            path: { id: userId },
+            query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
+      ),
+  });
+  if (ledger.isPending) return <Loading />;
+  if (ledger.isError) {
+    return <ErrorView error={ledger.error} onRetry={() => void ledger.refetch()} />;
+  }
+  const items = ledger.data.pages.flatMap((p) => p.items);
+  if (items.length === 0) return <Empty>No coin entries yet.</Empty>;
+  return (
+    <>
+      <table>
+        <caption>Coin ledger, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Entry</th>
+            <th scope="col">Coins</th>
+            <th scope="col">Expires</th>
+            <th scope="col">By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((e) => (
+            <tr key={e.id}>
+              <td>{formatDate(e.on)}</td>
+              <td>{COIN_REASON_LABEL[e.reason] ?? e.reason}</td>
+              <td>{e.coins > 0 ? `+${formatCount(e.coins)}` : formatCount(e.coins)}</td>
+              <td>{e.expiresOn ? formatDate(e.expiresOn) : '—'}</td>
+              <td>{actorLabel(e.actor)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <LoadMore query={ledger} />
+    </>
+  );
+}
+
+/** Referrals as referrer and as friend (PRD §13.3): statuses and signals, never the other person. */
+function Referrals({ userId }: { userId: string }) {
+  const list = useQuery({
+    queryKey: ['user', userId, 'referrals'],
+    queryFn: () =>
+      unwrap(api.GET('/admin/users/{id}/referrals', { params: { path: { id: userId } } })),
+  });
+  if (list.isPending) return <Loading />;
+  if (list.isError) return <ErrorView error={list.error} onRetry={() => void list.refetch()} />;
+  if (list.data.items.length === 0) return <Empty>No referrals.</Empty>;
+  return (
+    <table>
+      <caption>Referrals, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">As</th>
+          <th scope="col">Status</th>
+          <th scope="col">Signals</th>
+          <th scope="col">Started</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.data.items.map((r) => (
+          <tr key={r.id}>
+            <td>{r.side === 'referrer' ? 'Invited a friend' : 'Was invited'}</td>
+            <td>{USER_REFERRAL_STATUS_LABEL[r.status]}</td>
+            <td>
+              {r.flags.length === 0
+                ? 'None'
+                : r.flags.map((f) => REFERRAL_FLAG_LABEL[f]).join(', ')}
+            </td>
+            <td>{formatDateTime(r.createdAt)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

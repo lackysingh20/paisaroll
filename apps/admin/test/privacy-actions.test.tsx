@@ -126,3 +126,83 @@ describe('A-02 consents: support-recorded withdrawal', () => {
     });
   });
 });
+
+describe('A-02 coin ledger and referrals tabs', () => {
+  it('shows the coin ledger newest first, in words, with staff entries linked to the audit log', async () => {
+    fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/users/:id': { status: 200, body: userDetail() },
+      'GET /admin/users/:id/coins': {
+        status: 200,
+        body: {
+          items: [
+            {
+              id: '0193a1b2-0000-7000-8000-0000000000c1',
+              type: 'earn',
+              reason: 'support_adjustment',
+              coins: 20,
+              on: '2026-12-03',
+              expiresOn: '2027-12-03',
+              detail: 'support',
+              actor: 'staff:0193a1b2-0000-7000-8000-0000000000d1',
+              createdAt: '2026-12-03T04:00:00.000Z',
+            },
+            {
+              id: '0193a1b2-0000-7000-8000-0000000000c2',
+              type: 'spend',
+              reason: 'streak_freeze',
+              coins: -30,
+              on: '2026-12-02',
+              expiresOn: null,
+              detail: null,
+              actor: 'user',
+              createdAt: '2026-12-02T04:00:00.000Z',
+            },
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    renderApp(`/users/${USER_ID}?tab=coins`);
+    expect(await screen.findByRole('cell', { name: 'Support adjustment' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: '+20' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: '-30' })).toBeDefined();
+    const staff = screen.getByRole('link', { name: 'Staff' });
+    expect(staff.getAttribute('href')).toContain('actor=0193a1b2-0000-7000-8000-0000000000d1');
+  });
+
+  it('shows referrals as referrer and as friend without who the other person is', async () => {
+    fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/users/:id': { status: 200, body: userDetail() },
+      'GET /admin/users/:id/referrals': {
+        status: 200,
+        body: {
+          items: [
+            {
+              id: '0193a1b2-0000-7000-8000-0000000000b1',
+              side: 'referrer',
+              status: 'pending_review',
+              flags: ['attestation_failed'],
+              createdAt: '2026-12-03T04:00:00.000Z',
+            },
+            {
+              id: '0193a1b2-0000-7000-8000-0000000000b2',
+              side: 'friend',
+              status: 'rewarded',
+              flags: [],
+              createdAt: '2026-12-01T04:00:00.000Z',
+            },
+          ],
+        },
+      },
+    });
+    renderApp(`/users/${USER_ID}?tab=referrals`);
+    expect(await screen.findByRole('cell', { name: 'Invited a friend' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: 'Was invited' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: 'Device check failed' })).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'Referrals' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
+});
