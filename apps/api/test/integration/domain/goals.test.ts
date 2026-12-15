@@ -325,4 +325,30 @@ describe('emergency fund (PRD §7.6 rules 1, 7; §4.10 rule 9)', () => {
     });
     expect(resaved.body.assessment.identity).toBe('strategist');
   });
+
+  it('a retried deposit returns its first level change again (goal_deposits.level_change)', async () => {
+    const u = await trackedUser();
+    const ef = await newGoal(u, { kind: 'emergency' });
+    const key = randomUUID();
+    const first = await deposit(u, ef.id, 50_000, { key });
+    expectContract(first, createGoalDeposit, 201);
+    expect(first.body.levelChange).toEqual({ from: 'grinder', to: 'strategist' });
+    const retry = await deposit(u, ef.id, 50_000, { key });
+    expectContract(retry, createGoalDeposit, 201);
+    expect(retry.body).toEqual(first.body);
+
+    // A deposit that changes no level replays null.
+    const quietKey = randomUUID();
+    const quiet = await deposit(u, ef.id, 1_000, { key: quietKey });
+    expect(quiet.body.levelChange).toBeNull();
+    const quietRetry = await deposit(u, ef.id, 1_000, { key: quietKey });
+    expect(quietRetry.body).toEqual(quiet.body);
+    const rows = await h.db
+      .select({ levelChange: schema.goalDeposits.levelChange })
+      .from(schema.goalDeposits)
+      .where(eq(schema.goalDeposits.goalId, ef.id));
+    expect(rows.map((r) => r.levelChange)).toEqual(
+      expect.arrayContaining([{ from: 'grinder', to: 'strategist' }, null]),
+    );
+  });
 });
