@@ -18,6 +18,7 @@ import { registerConsentRoutes } from './modules/consents/routes';
 import { registerDeviceRoutes } from './modules/devices/routes';
 import { registerEntryRoutes } from './modules/entries';
 import { registerGoalRoutes } from './modules/goals';
+import { registerInsightRoutes } from './modules/insights';
 import { registerMetricsRoutes } from './modules/metrics/routes';
 import { registerPlanRoutes } from './modules/plan';
 import { registerPrivacyRoutes } from './modules/privacy';
@@ -59,6 +60,7 @@ export function createApp(deps: AppDeps) {
   registerBillRoutes(app, deps);
   registerStatementRoutes(app, deps);
   registerReferralRoutes(app, deps);
+  registerInsightRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   return app;
