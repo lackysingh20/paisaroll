@@ -81,6 +81,8 @@ async function signUp(phone: string, platform: 'android' | 'ios') {
         { type: 'terms_privacy', documentVersion: '1.0' },
         { type: 'account_updates', documentVersion: '1.0' },
       ],
+      // Required of new users (consents.md §9).
+      ageConfirmed: true,
     }),
   });
   if (res.status !== 200) throw new Error(`sign-up failed: ${res.status} ${await res.text()}`);

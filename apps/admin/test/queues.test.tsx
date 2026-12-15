@@ -192,8 +192,9 @@ describe('A-10 audit log', () => {
       ]),
     });
     const { history } = renderApp('/audit');
-    expect(await screen.findByText('Revealed contact details')).toBeDefined();
-    expect(screen.getByText('Support request: Ticket 4821')).toBeDefined();
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('Revealed contact details')).toBeDefined();
+    expect(within(table).getByText('Support request: Ticket 4821')).toBeDefined();
 
     fireEvent.change(screen.getByLabelText('User ID'), { target: { value: 'not-a-uuid' } });
     fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
