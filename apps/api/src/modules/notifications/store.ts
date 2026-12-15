@@ -1,0 +1,210 @@
+import { schema } from '@paisaroll/db';
+import { and, asc, count, eq, gt, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import { DAY_MS, istDayStart } from '../../core/clock';
+import type { DbOrTx, Tx } from '../../core/db';
+import { currentConsents } from '../consents/consent-service';
+import { CATALOGUE, defOf, type Kind } from './catalogue';
+import { prefsOf } from './prefs';
+import { deferralsOf, deferredKey, type Recipient, type SkipReason } from './rules';
+
+const { notifications, users, devices } = schema;
+
+export type NotificationRow = typeof notifications.$inferSelect;
+
+/** Why a row didn't go, stored in `skip_reason` for skipped and failed rows. */
+export type NotSentReason =
+  | SkipReason
+  /** No longer true when due (G3 "if still relevant"; G5). */
+  | 'not_relevant'
+  /** Lost on the cap; a `#d<n>` copy carries it on (§1.2). */
+  | 'deferred'
+  | 'unknown_kind'
+  | 'no_copy'
+  | 'amount_in_text'
+  | 'device_not_registered'
+  | 'provider_error';
+
+const kindsWhere = (test: (k: Kind) => boolean) => (Object.keys(CATALOGUE) as Kind[]).filter(test);
+const CLASS_N = kindsWhere((k) => defOf(k).class === 'N');
+const SALARY_DAY = kindsWhere((k) => defOf(k).rank === 1);
+
+/**
+ * For producers: plans one message. `dedupeKey` is the kind and its target, with the period for
+ * messages that repeat (for example `N07:<bill id>:<due date>`); the same key for the same user
+ * is never planned twice, so a re-run job returns null.
+ */
+export async function scheduleNotification(
+  db: DbOrTx,
+  input: { userId: string; kind: Kind; dedupeKey: string; scheduledFor: Date; at: Date },
+): Promise<NotificationRow | null> {
+  const [row] = await db
+    .insert(notifications)
+    .values({
+      userId: input.userId,
+      kind: input.kind,
+      channel: defOf(input.kind).channel,
+      dedupeKey: input.dedupeKey,
+      scheduledFor: input.scheduledFor,
+      createdAt: input.at,
+    })
+    .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] })
+    .returning();
+  return row ?? null;
+}
+
+/**
+ * Serialises sending for one user, so two overlapping dispatcher runs can't both spend the day's
+ * slots. Its own key, apart from the WS6 write lock (`tracker/lock.ts`), so a slow push call
+ * never holds up the user's sync.
+ */
+export async function lockRecipient(tx: Tx, userId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 7))`);
+}
+
+export async function dueUserIds(db: DbOrTx, now: Date): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ userId: notifications.userId })
+    .from(notifications)
+    .where(and(eq(notifications.status, 'scheduled'), lte(notifications.scheduledFor, now)));
+  return rows.map((r) => r.userId);
+}
+
+export async function dueRows(tx: Tx, userId: string, now: Date) {
+  return tx
+    .select()
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.status, 'scheduled'),
+        lte(notifications.scheduledFor, now),
+      ),
+    )
+    .orderBy(asc(notifications.scheduledFor), asc(notifications.id));
+}
+
+export interface PushTarget {
+  deviceRowId: string;
+  token: string;
+}
+
+/** What the rules need to know about a user, and where a push would go. */
+export async function recipientOf(
+  tx: Tx,
+  userId: string,
+  now: Date,
+): Promise<{ recipient: Recipient; device: PushTarget | null }> {
+  const dayStart = istDayStart(now);
+  const dayEnd = new Date(dayStart.getTime() + DAY_MS);
+  const [user] = await tx
+    .select({ status: users.status })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const consents = await currentConsents(tx, userId);
+  const prefs = await prefsOf(tx, userId);
+  const [device] = await tx
+    .select({ id: devices.id, token: devices.expoPushToken })
+    .from(devices)
+    .where(and(eq(devices.userId, userId), eq(devices.active, true)))
+    .limit(1);
+  const [sent] = await tx
+    .select({ n: count() })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.status, 'sent'),
+        eq(notifications.channel, 'push'),
+        inArray(notifications.kind, CLASS_N),
+        gte(notifications.sentAt, dayStart),
+        lt(notifications.sentAt, dayEnd),
+      ),
+    );
+  const [salaryDay] = await tx
+    .select({ n: count() })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.status, 'scheduled'),
+        inArray(notifications.kind, SALARY_DAY),
+        gt(notifications.scheduledFor, now),
+        lt(notifications.scheduledFor, dayEnd),
+      ),
+    );
+  const pushTarget = device?.token ? { deviceRowId: device.id, token: device.token } : null;
+  return {
+    recipient: {
+      status: user?.status ?? 'deleted',
+      remindersConsent: consents.some((c) => c.type === 'reminders' && c.status === 'granted'),
+      switches: {
+        bills: prefs.bills,
+        salaryDay: prefs.salaryDay,
+        daily: prefs.daily,
+        checkin: prefs.checkin,
+        goalsLevels: prefs.goalsLevels,
+        coinsInvites: prefs.coinsInvites,
+      },
+      hasPushDevice: pushTarget !== null,
+      classNSentToday: sent?.n ?? 0,
+      salaryDayPushLaterToday: (salaryDay?.n ?? 0) > 0,
+    },
+    device: pushTarget,
+  };
+}
+
+/** Earlier sends of a kind to the user, for variant rotation (G6). */
+export async function sentBefore(tx: Tx, userId: string, kind: Kind) {
+  const [row] = await tx
+    .select({ n: count() })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.kind, kind),
+        eq(notifications.status, 'sent'),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+export async function markSent(tx: Tx, id: string, at: Date) {
+  await tx
+    .update(notifications)
+    .set({ status: 'sent', sentAt: at, skipReason: null })
+    .where(eq(notifications.id, id));
+}
+
+export async function markNotSent(
+  tx: Tx,
+  id: string,
+  status: 'skipped' | 'failed',
+  reason: NotSentReason,
+) {
+  await tx
+    .update(notifications)
+    .set({ status, skipReason: reason })
+    .where(eq(notifications.id, id));
+}
+
+/** Quiet hours: the same row goes later (G3). */
+export async function postpone(tx: Tx, id: string, until: Date) {
+  await tx.update(notifications).set({ scheduledFor: until }).where(eq(notifications.id, id));
+}
+
+/** Lost on the cap: this row is skipped and a `#d<n>` copy is planned for `until` (§1.2). */
+export async function defer(tx: Tx, row: NotificationRow, until: Date, at: Date) {
+  await markNotSent(tx, row.id, 'skipped', 'deferred');
+  await tx
+    .insert(notifications)
+    .values({
+      userId: row.userId,
+      kind: row.kind,
+      channel: row.channel,
+      dedupeKey: deferredKey(row.dedupeKey, deferralsOf(row.dedupeKey) + 1),
+      scheduledFor: until,
+      createdAt: at,
+    })
+    .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] });
+}

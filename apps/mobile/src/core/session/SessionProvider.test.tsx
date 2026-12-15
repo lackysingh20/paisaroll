@@ -6,8 +6,11 @@ import type { TokenStore } from '@/core/api';
 import { SessionProvider, useSession } from './SessionProvider';
 
 function Status() {
-  return <Text>{useSession().status}</Text>;
+  const { status, userId } = useSession();
+  return <Text>{`${status} ${userId ?? 'none'}`}</Text>;
 }
+
+const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
 
 const store = (load: TokenStore['load']): TokenStore => ({
   load,
@@ -16,15 +19,36 @@ const store = (load: TokenStore['load']): TokenStore => ({
 });
 
 describe('SessionProvider', () => {
-  it('is signed in when tokens are stored', async () => {
+  it('is signed in, with the user id, when tokens are stored', async () => {
     await render(
       <SessionProvider
-        store={store(async () => ({ accessToken: 'a', accessExpiresAt: 1, refreshToken: 'r' }))}
+        store={store(async () => ({
+          accessToken: 'a',
+          accessExpiresAt: 1,
+          refreshToken: 'r',
+          userId: USER,
+        }))}
       >
         <Status />
       </SessionProvider>,
     );
-    await waitFor(() => expect(screen.getByText('signedIn')).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByText(`signedIn ${USER}`)).toBeOnTheScreen());
+  });
+
+  it('asks for sign-in again when the stored session has no user id (saved by an older build)', async () => {
+    await render(
+      <SessionProvider
+        store={store(
+          async () =>
+            ({ accessToken: 'a', accessExpiresAt: 1, refreshToken: 'r' }) as unknown as Awaited<
+              ReturnType<TokenStore['load']>
+            >,
+        )}
+      >
+        <Status />
+      </SessionProvider>,
+    );
+    await waitFor(() => expect(screen.getByText('signedOut none')).toBeOnTheScreen());
   });
 
   it('is signed out when nothing is stored', async () => {
@@ -33,7 +57,7 @@ describe('SessionProvider', () => {
         <Status />
       </SessionProvider>,
     );
-    await waitFor(() => expect(screen.getByText('signedOut')).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByText('signedOut none')).toBeOnTheScreen());
   });
 
   it('treats an unreadable Keychain/Keystore as signed out instead of loading forever', async () => {
@@ -46,6 +70,6 @@ describe('SessionProvider', () => {
         <Status />
       </SessionProvider>,
     );
-    await waitFor(() => expect(screen.getByText('signedOut')).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByText('signedOut none')).toBeOnTheScreen());
   });
 });

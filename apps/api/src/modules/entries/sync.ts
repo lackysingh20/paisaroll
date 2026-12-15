@@ -462,8 +462,7 @@ export async function clearNoSpendMark(
   await reverseEarn(tx, deps, userId, {
     earnId: earned.id,
     on: istToday(deps.clock),
-    // The contract's reversal details have no "spend logged" yet (contract-change request).
-    detail: null,
+    detail: 'no_spend_cleared',
     awardKey: `reversal:${earned.id}`,
   });
 }

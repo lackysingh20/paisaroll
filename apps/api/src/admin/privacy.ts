@@ -1,10 +1,20 @@
 import { schema } from '@paisaroll/db';
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import type { DbOrTx } from '../core/db';
 import { errors } from '../core/errors';
+import {
+  consentVersions,
+  liveConfig,
+  type ConsentTypeName,
+} from '../modules/config/config-service';
+import { currentConsents, recordConsents } from '../modules/consents/consent-service';
+import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
+import type { StaffContext } from './http';
 import { decodeCursor, pageOf, PG_TIMESTAMP, UUID } from './paging';
+import type { StaffAction } from './users';
 
-const { privacyRequests } = schema;
+const { privacyRequests, auditLog, users } = schema;
 type Status = (typeof schema.privacyRequestStatus.enumValues)[number];
 
 /**
@@ -66,4 +76,125 @@ export async function listPrivacyRequests(
     }),
     (r) => [r.dueKey, r.id],
   );
+}
+
+async function requestOf(db: DbOrTx, id: string) {
+  const [row] = await db
+    .select({ id: privacyRequests.id, userId: privacyRequests.userId })
+    .from(privacyRequests)
+    .where(eq(privacyRequests.id, id))
+    .limit(1);
+  if (!row) throw errors.notFound();
+  return row;
+}
+
+/**
+ * A-05 notes, oldest first. PROPOSED (open question 7): a note is a `privacy_request.note` audit
+ * row, its text in `reason`; there is no notes table. Staff are told not to type personal data.
+ */
+export async function listPrivacyNotes(deps: AdminDeps, id: string) {
+  const request = await requestOf(deps.db, id);
+  const rows = await deps.db
+    .select({ id: auditLog.id, at: auditLog.at, actor: auditLog.actor, note: auditLog.reason })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.targetUserId, request.userId),
+        eq(auditLog.action, 'privacy_request.note'),
+        sql`${auditLog.details}->>'privacyRequestId' = ${id}`,
+      ),
+    )
+    .orderBy(asc(auditLog.at), asc(auditLog.id));
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      at: r.at.toISOString(),
+      actor: `staff:${r.actor}`,
+      note: r.note ?? '',
+    })),
+  };
+}
+
+/** A-05: adds a note to a privacy request. The note is its own audit row. */
+export async function addPrivacyNote(
+  deps: AdminDeps,
+  id: string,
+  note: string,
+  action: { staff: StaffContext; requestId: string },
+) {
+  return deps.db.transaction(async (tx) => {
+    const request = await requestOf(tx, id);
+    const at = deps.clock.now();
+    const auditId = await writeAudit(tx, {
+      ...action,
+      action: 'privacy_request.note',
+      at,
+      targetUserId: request.userId,
+      reason: note,
+      details: { privacyRequestId: id },
+    });
+    return { id: auditId, at: at.toISOString(), actor: `staff:${action.staff.id}`, note };
+  });
+}
+
+/** These end only with account deletion (consents §4.9; admin contract). */
+const ENDS_WITH_DELETION: readonly ConsentTypeName[] = ['terms_privacy', 'account_updates'];
+const PHASE_2: readonly ConsentTypeName[] = ['credit_bureau', 'lender_sharing'];
+
+/**
+ * A-05: records a withdrawal a verified user asked support for (consents §6, §8), through WS2's
+ * consent ledger: a `withdrawn` row with `actor = staff:<id>` and `surface = admin`, plus one
+ * audit row with the ticket reference. Staff never grant consent. Besides the contract's two
+ * required consents, the same types the app refuses are refused here: statement processing
+ * (asked on every upload) and the Phase 2 types while partner products are off.
+ */
+export async function withdrawConsent(
+  deps: AdminDeps,
+  userId: string,
+  type: ConsentTypeName,
+  ticketRef: string,
+  action: StaffAction,
+) {
+  if (ENDS_WITH_DELETION.includes(type)) {
+    throw errors.consentNotChangeable('These end only when the account is deleted.');
+  }
+  if (type === 'statement_processing') {
+    throw errors.consentNotChangeable('This is asked each time the user uploads a statement.');
+  }
+  await deps.db.transaction(async (tx) => {
+    const [user] = await tx
+      .select({ status: users.status })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (!user || user.status === 'deleted') throw errors.notFound();
+    if (PHASE_2.includes(type) && (await liveConfig(tx))?.flags.partnerProductsEnabled !== true) {
+      throw errors.consentNotChangeable("This isn't available yet.");
+    }
+    const current = (await currentConsents(tx, userId)).find((r) => r.type === type);
+    const documentVersion = current?.documentVersion ?? (await consentVersions(tx))[type];
+    if (!documentVersion) throw errors.configUnavailable();
+    const at = deps.clock.now();
+    const [row] = await recordConsents(
+      tx,
+      userId,
+      [{ type, status: 'withdrawn', documentVersion, locale: current?.locale ?? 'en' }],
+      {
+        installId: null,
+        appVersion: null,
+        ip: null,
+        at,
+        actor: `staff:${action.staff.id}`,
+        surface: 'admin',
+        requestId: action.requestId,
+      },
+    );
+    await writeAudit(tx, {
+      ...action,
+      action: 'consent.withdraw',
+      at,
+      targetUserId: userId,
+      details: { type, ticketRef, consentId: row!.id },
+    });
+  });
 }

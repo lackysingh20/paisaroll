@@ -1,0 +1,153 @@
+import * as Application from 'expo-application';
+import PostHog from 'posthog-react-native';
+import { Platform } from 'react-native';
+import { createMMKV, type MMKV } from 'react-native-mmkv';
+
+import { CLIENT_EVENTS, type ClientEvent, type EventProperty } from './events';
+
+/** PostHog Cloud EU (ADR 0011). */
+export const POSTHOG_HOST = 'https://eu.i.posthog.com';
+
+type Code = string;
+type PropertyValue = Code | Code[] | number | boolean | null;
+export type EventProperties<E extends ClientEvent> = Partial<
+  Record<EventProperty<E>, PropertyValue>
+>;
+
+/** The common properties features set (events.md §2); WS3 adds platform, version and the rest. */
+export interface CommonProperties {
+  screen_id?: string;
+  theme?: 'light' | 'dark';
+  plan_tier?: 'free' | 'plus';
+  has_quiz?: boolean;
+  identity?: 'none' | 'rookie' | 'grinder' | 'strategist' | 'money_master' | 'high_roller';
+  provisional?: boolean;
+  cycle_day?: number | null;
+  online?: boolean;
+}
+
+let client: PostHog | null = null;
+let storage: MMKV | undefined;
+let common: CommonProperties = {};
+
+const store = () => (storage ??= createMMKV({ id: 'paisaroll.analytics' }));
+
+/** Device time with the IST offset (events.md §2 `client_ts`). */
+function istTimestamp(now = Date.now()): string {
+  return new Date(now + 330 * 60_000).toISOString().replace('Z', '+05:30');
+}
+
+function baseProperties() {
+  const os = Platform.OS === 'android' ? Platform.constants.Release : String(Platform.Version);
+  return {
+    platform: Platform.OS,
+    app_version: Application.nativeApplicationVersion,
+    build_channel: __DEV__
+      ? 'development'
+      : process.env.EXPO_PUBLIC_APP_ENV === 'prod'
+        ? 'production'
+        : 'preview',
+    os_version: String(os).split('.')[0] ?? '',
+    locale: 'en-IN',
+  };
+}
+
+/** A code, band or screen id: no spaces (free text), no `@` (email), no long digit runs (phone). */
+const CODE = /^[A-Za-z0-9_.:-]{0,64}$/;
+const isCode = (value: string) => CODE.test(value) && !/\d{7,}/.test(value);
+/** Money is sent only as a band (events.md §3 rule 2). */
+const MONEY = /amount|paise|salary|balance|income|price|rent|emi|premium/;
+
+class AnalyticsGuardError extends Error {
+  constructor(event: string, problem: string) {
+    super(`analytics: ${event} ${problem} (docs/product/events.md §3)`);
+  }
+}
+
+function checked(event: string, properties: Record<string, PropertyValue>) {
+  const allowed: readonly string[] | undefined = CLIENT_EVENTS[event as ClientEvent];
+  if (!allowed) throw new AnalyticsGuardError(event, 'is not in the catalogue');
+  for (const [name, value] of Object.entries(properties)) {
+    if (!allowed.includes(name)) throw new AnalyticsGuardError(event, `has no property ${name}`);
+    const ok =
+      value === null ||
+      typeof value === 'boolean' ||
+      (typeof value === 'number' && Number.isFinite(value) && !MONEY.test(name)) ||
+      (typeof value === 'string' && isCode(value)) ||
+      (Array.isArray(value) && value.every((v) => typeof v === 'string' && isCode(v)));
+    if (!ok) throw new AnalyticsGuardError(event, `${name} is not a code, band or count`);
+  }
+  return properties;
+}
+
+/**
+ * Starts PostHog for a signed-in user who allowed analytics (events.md §3.5; owner, 2026-12-10,
+ * Q2). The user UUID is the only identity from the first event: no anonymous or install id. Off
+ * without a project key (local builds, tests).
+ */
+export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY) {
+  if (!apiKey) return false;
+  client = new PostHog(apiKey, {
+    host: POSTHOG_HOST,
+    bootstrap: { distinctId: userId, isIdentifiedId: true },
+    personProfiles: 'identified_only',
+    customStorage: {
+      getItem: (key) => store().getString(key) ?? null,
+      setItem: (key, value) => store().set(key, value),
+    },
+    // Only the events we send: no autocapture, lifecycle events, replay, surveys or error capture.
+    captureAppLifecycleEvents: false,
+    enableSessionReplay: false,
+    disableSurveys: true,
+    errorTracking: { autocapture: false },
+    // Flags come from our /config (ADR 0011); no IP-based location.
+    preloadFeatureFlags: false,
+    disableRemoteFeatureFlags: true,
+    disableRemoteConfig: true,
+    disableGeoip: true,
+    setDefaultPersonProperties: false,
+  });
+  return true;
+}
+
+/**
+ * Withdrawing analytics opts out at once and drops what is queued (consents.md §7); signing out
+ * sends what is queued first. Either way the identity is forgotten on this phone.
+ */
+export async function stopAnalytics({ withdrawn }: { withdrawn: boolean }) {
+  const current = client;
+  client = null;
+  common = {};
+  if (!current) return;
+  if (withdrawn) current.optOut();
+  else await current.flush().catch(() => undefined);
+  current.reset();
+  store().clearAll();
+}
+
+/** Sets common properties sent with every later event (events.md §2). */
+export function setCommonProperties(properties: CommonProperties) {
+  common = { ...common, ...properties };
+}
+
+/**
+ * Sends a catalogue event, if analytics is on. A property that could hold personal data or an
+ * exact amount throws in development and drops the event in release (events.md §3 rule 1).
+ */
+export function track<E extends ClientEvent>(event: E, properties: EventProperties<E> = {}) {
+  if (!client) return;
+  let safe: Record<string, PropertyValue>;
+  try {
+    safe = checked(event, properties as Record<string, PropertyValue>);
+  } catch (error) {
+    if (__DEV__) throw error;
+    return;
+  }
+  client.capture(event, {
+    ...baseProperties(),
+    ...common,
+    ...safe,
+    event_version: 1,
+    client_ts: istTimestamp(),
+  });
+}

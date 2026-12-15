@@ -1,8 +1,9 @@
 import { colors } from '@paisaroll/design-tokens';
 import { screen, userEvent } from '@testing-library/react-native';
 import { useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
-import { TextField } from '../src';
+import { TextField, ThemeProvider } from '../src';
 import { renderThemed } from './utils';
 
 function Phone({ error }: { error?: string }) {
@@ -57,5 +58,19 @@ describe('TextField', () => {
   it('uses theme colours in dark mode', async () => {
     await renderThemed(<TextField label="Name" testID="name" />, 'dark');
     expect(screen.getByTestId('name')).toHaveStyle({ color: colors.dark.ink });
+  });
+
+  it('announces a new error to VoiceOver (iOS has no live regions)', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockImplementation(() => undefined);
+    const { rerender } = await renderThemed(<Phone />);
+    await rerender(
+      <ThemeProvider scheme="light">
+        <Phone error="Enter a valid 10-digit mobile number" />
+      </ThemeProvider>,
+    );
+    expect(announce).toHaveBeenCalledWith('Enter a valid 10-digit mobile number', { queue: true });
+    announce.mockRestore();
   });
 });

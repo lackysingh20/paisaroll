@@ -12,8 +12,9 @@ export function hasRole(staff: StaffContext, needed: Role): boolean {
 
 /**
  * The lowest role each admin operation needs (auth-sessions §8 split, PRD §13.1; PROPOSED, WS10
- * owns the final mapping). Coins, config publish and content save are admin-only until the owner
- * decides (WS-10 status, open question 1; content drafts wait for CC-1 D).
+ * owns the final mapping). Coins and config publish are admin-only until the owner decides (WS-10
+ * status, open question 1). A content save is a draft since CC-1 D, which support may edit (PRD
+ * §13.1 "edit drafts"; the contract's "support or admin"); publishing and roll back stay admin.
  */
 export const MIN_ROLE: Readonly<Record<string, Role>> = {
   adminGetMe: 'viewer',
@@ -29,7 +30,7 @@ export const MIN_ROLE: Readonly<Record<string, Role>> = {
   adminGetConfig: 'viewer',
   adminPublishConfig: 'admin',
   adminListContent: 'viewer',
-  adminPutContent: 'admin',
+  adminPutContent: 'support',
   adminListAudit: 'viewer',
   adminFindUser: 'viewer',
   adminGetUserTracker: 'viewer',

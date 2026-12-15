@@ -1,12 +1,14 @@
 import { schema } from '@paisaroll/db';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
+import { isUniqueViolation } from '../core/db';
 import { errors } from '../core/errors';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
 import { adminErrors, staffOf, type AdminEnv, type StaffContext } from './http';
 import { IAP_HEADER, type IapIdentity } from './iap';
 import { hasRole } from './roles';
+import type { StaffAction } from './users';
 
 const { staffUsers } = schema;
 type StaffRow = typeof staffUsers.$inferSelect;
@@ -97,4 +99,112 @@ export function requireRole(role: StaffContext['role']): MiddlewareHandler<Admin
     if (!hasRole(staffOf(c), role)) throw adminErrors.forbidden();
     await next();
   };
+}
+
+// ---- A-11 staff and roles (PRD §13.11; auth-sessions §8) ----
+// These manage `staff_users` only. The IAP allow-list stays in WS4's Terraform: removing someone
+// there ends their access at the edge, switching them off here ends it in admin-api.
+
+const toStaffUser = (row: StaffRow) => ({
+  id: row.id,
+  email: row.email,
+  role: row.role,
+  active: row.active,
+  signedIn: row.sub !== null,
+  createdAt: row.createdAt.toISOString(),
+  createdBy: row.createdBy,
+});
+
+/** A-11: every staff member, oldest first. The Google `sub` itself is never returned. */
+export async function listStaff(deps: AdminDeps) {
+  const rows = await deps.db
+    .select()
+    .from(staffUsers)
+    .orderBy(asc(staffUsers.createdAt), asc(staffUsers.id));
+  return { items: rows.map(toStaffUser) };
+}
+
+/**
+ * A-11: adds a staff member by email; their `sub` is bound at first sign-in (`resolveStaff`).
+ * The email is unique regardless of case (409 `staff_exists`). The audit row names the new staff
+ * ID, never the email: the audit log holds no personal data.
+ */
+export async function createStaff(
+  deps: AdminDeps,
+  body: { email: string; role: StaffRow['role'] },
+  action: StaffAction,
+) {
+  try {
+    return await deps.db.transaction(async (tx) => {
+      const now = deps.clock.now();
+      const [row] = await tx
+        .insert(staffUsers)
+        .values({
+          email: body.email,
+          role: body.role,
+          active: true,
+          createdAt: now,
+          createdBy: action.staff.email,
+        })
+        .returning();
+      if (!row) throw new Error('staff insert returned nothing');
+      await writeAudit(tx, {
+        ...action,
+        action: 'staff.create',
+        at: now,
+        details: { staffId: row.id, role: row.role },
+      });
+      return toStaffUser(row);
+    });
+  } catch (err) {
+    if (isUniqueViolation(err, 'staff_users_email_key')) throw adminErrors.staffExists();
+    throw err;
+  }
+}
+
+/**
+ * A-11: changes someone's role or switches them off or on. Staff can't change their own row
+ * (403). Every active admin row is locked first, so two admins demoting each other at once can't
+ * both succeed: a change that would leave no active admin is 409 `last_admin`.
+ */
+export async function updateStaff(
+  deps: AdminDeps,
+  id: string,
+  change: { role?: StaffRow['role'] | undefined; active?: boolean | undefined },
+  action: StaffAction,
+) {
+  if (change.role === undefined && change.active === undefined) throw errors.invalidRequest();
+  if (id === action.staff.id) throw adminErrors.forbidden();
+  return deps.db.transaction(async (tx) => {
+    const admins = await tx
+      .select({ id: staffUsers.id })
+      .from(staffUsers)
+      .where(and(eq(staffUsers.role, 'admin'), eq(staffUsers.active, true)))
+      .orderBy(asc(staffUsers.id))
+      .for('update');
+    const [row] = await tx.select().from(staffUsers).where(eq(staffUsers.id, id)).for('update');
+    if (!row) throw errors.notFound();
+    const role = change.role ?? row.role;
+    const active = change.active ?? row.active;
+    const left = admins.filter((a) => a.id !== id).length + (role === 'admin' && active ? 1 : 0);
+    if (left === 0) throw adminErrors.lastAdmin();
+    const [updated] = await tx
+      .update(staffUsers)
+      .set({ role, active })
+      .where(eq(staffUsers.id, id))
+      .returning();
+    await writeAudit(tx, {
+      ...action,
+      action: 'staff.update',
+      at: deps.clock.now(),
+      details: {
+        staffId: id,
+        role,
+        active,
+        previousRole: row.role,
+        previousActive: row.active,
+      },
+    });
+    return toStaffUser(updated!);
+  });
 }

@@ -1,0 +1,110 @@
+/**
+ * The notifications the dispatcher handles, from docs/product/notifications.md: class (§1.1),
+ * channel, the P-Reminders switch (§1.3), and for class N the priority rank and what happens when
+ * it loses on the daily cap (§1.2). N01–N03 and N06 are sent by WS2 directly, and N04 waits for
+ * WS2's export hook; N11 is left out because §1.2 gives it no rank (open question).
+ */
+
+/** The `notification_prefs` switches (§1.3). */
+export type ReminderSwitch =
+  'bills' | 'salaryDay' | 'daily' | 'checkin' | 'goalsLevels' | 'coinsInvites';
+
+/**
+ * §1.2 "If it loses": dropped, or deferred to the next allowed slot at most `times` times, one IST
+ * day each. `morning` is the first slot after quiet hours (8 am); `evening` is 7 pm (N14).
+ */
+export type OnLose = { kind: 'drop' } | { kind: 'defer'; times: number; to: 'morning' | 'evening' };
+
+export interface KindDef {
+  class: 'T' | 'N';
+  channel: 'push' | 'sms';
+  /** Null: always on (§1.3). */
+  switch: ReminderSwitch | null;
+  /** Class N only (§1.2), 1 highest. */
+  rank: number | null;
+  onLose: OnLose;
+}
+
+const drop: OnLose = { kind: 'drop' };
+
+export const CATALOGUE = {
+  N05: { class: 'T', channel: 'sms', switch: null, rank: null, onLose: drop },
+  N07: { class: 'T', channel: 'push', switch: 'bills', rank: null, onLose: drop },
+  N08: { class: 'T', channel: 'push', switch: 'bills', rank: null, onLose: drop },
+  // Rank 1 never loses: on salary day it is merged with N11 (§3), and the dispatcher keeps a slot
+  // for it. If the day's 2 are somehow used already, G4 (master plan §4) wins and it is dropped.
+  N09: { class: 'N', channel: 'push', switch: 'salaryDay', rank: 1, onLose: drop },
+  N10: { class: 'N', channel: 'push', switch: 'salaryDay', rank: 1, onLose: drop },
+  N12: { class: 'N', channel: 'push', switch: 'daily', rank: 3, onLose: drop },
+  N13: { class: 'N', channel: 'push', switch: 'daily', rank: 4, onLose: drop },
+  N14: {
+    class: 'N',
+    channel: 'push',
+    switch: 'checkin',
+    rank: 2,
+    onLose: { kind: 'defer', times: 1, to: 'evening' },
+  },
+  N15: { class: 'N', channel: 'push', switch: 'goalsLevels', rank: 9, onLose: drop },
+  N16: {
+    class: 'N',
+    channel: 'push',
+    switch: 'goalsLevels',
+    rank: 5,
+    onLose: { kind: 'defer', times: 2, to: 'morning' },
+  },
+  // §1.2 also says "still ≥ 25 days before expiry": that check belongs to N17's producer.
+  N17: {
+    class: 'N',
+    channel: 'push',
+    switch: 'coinsInvites',
+    rank: 8,
+    onLose: { kind: 'defer', times: 3, to: 'morning' },
+  },
+  N18: { class: 'N', channel: 'push', switch: 'coinsInvites', rank: 7, onLose: drop },
+  N19: {
+    class: 'N',
+    channel: 'push',
+    switch: 'coinsInvites',
+    rank: 6,
+    onLose: { kind: 'defer', times: 2, to: 'morning' },
+  },
+  N20: { class: 'N', channel: 'push', switch: 'goalsLevels', rank: 9, onLose: drop },
+} as const satisfies Record<string, KindDef>;
+
+export type Kind = keyof typeof CATALOGUE;
+
+export function isKind(kind: string): kind is Kind {
+  return Object.hasOwn(CATALOGUE, kind);
+}
+
+export function defOf(kind: Kind): KindDef {
+  return CATALOGUE[kind];
+}
+
+export interface PushCopy {
+  title?: string;
+  /** In rotation order: v1, v2, … (G6). */
+  variants: readonly string[];
+  deepLink: string;
+}
+
+/**
+ * Seed copy for pushes with no placeholders (§2), word for word. A kind's producer adds its copy
+ * here when it is built; live copy edited in A-Content isn't read yet (open question).
+ */
+export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
+  N18: {
+    variants: [
+      'A friend joined PaisaRoll with your invite.',
+      'Your invite worked: a friend just joined.',
+    ],
+    deepLink: 'paisaroll://invite',
+  },
+  N19: {
+    variants: [
+      '+100 coins: a friend you invited finished setting up.',
+      'Your friend is all set up. +100 coins for you.',
+    ],
+    deepLink: 'paisaroll://rewards',
+  },
+};

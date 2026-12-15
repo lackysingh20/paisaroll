@@ -1,3 +1,4 @@
+import { toApiError } from './errors';
 import type { components } from './schema';
 
 type TokenPair = components['schemas']['TokenPair'];
@@ -8,6 +9,8 @@ export interface StoredSession {
   /** Epoch ms. */
   accessExpiresAt: number;
   refreshToken: string;
+  /** The signed-in user's id (`Me.id`): names the local database and the telemetry identity. */
+  userId: string;
 }
 
 export interface TokenStore {
@@ -20,11 +23,18 @@ export interface AuthFetchDeps {
   baseUrl: string;
   store: TokenStore;
   getDeviceId: () => string;
-  fetch: (request: Request) => Promise<Response>;
+  /** Sends one request. `signal` is the caller's, so a cancelled screen stops its request. */
+  fetch: (request: Request, signal?: AbortSignal | null) => Promise<Response>;
   now: () => number;
-  /** Called once when the server rejects the refresh token: the user must sign in again. */
-  onSignedOut: () => void;
+  /**
+   * Called once when the server rejects the refresh token: the user must sign in again. `reason`
+   * is the server's code, e.g. `session_revoked` when another phone signed in (auth-sessions §10).
+   */
+  onSignedOut: (reason: string) => void;
 }
+
+/** The refresh answers that end the session (auth-sessions.md §10). */
+const SIGNED_OUT_STATUSES = new Set([400, 401, 403]);
 
 /**
  * Routes that take no bearer token (api.md rule 5). `public-routes.test.ts` keeps this list in
@@ -45,11 +55,12 @@ export const PUBLIC_ROUTES: readonly string[] = [
 /** Refresh early when the access token has less than this left. */
 const REFRESH_MARGIN_MS = 60_000;
 
-export function sessionFromTokens(tokens: TokenPair, now: number): StoredSession {
+export function sessionFromTokens(tokens: TokenPair, userId: string, now: number): StoredSession {
   return {
     accessToken: tokens.accessToken,
     accessExpiresAt: now + tokens.accessTokenExpiresInSeconds * 1000,
     refreshToken: tokens.refreshToken,
+    userId,
   };
 }
 
@@ -86,6 +97,7 @@ export function createAuthFetch(deps: AuthFetchDeps) {
     ) {
       return current;
     }
+    // Shared by every waiting request, so no single caller's signal may cancel it.
     const response = await deps.fetch(
       new Request(`${deps.baseUrl}/auth/refresh`, {
         method: 'POST',
@@ -94,16 +106,19 @@ export function createAuthFetch(deps: AuthFetchDeps) {
       }),
     );
     if (response.ok) {
-      const next = sessionFromTokens((await response.json()) as TokenPair, deps.now());
+      const tokens = (await response.json()) as TokenPair;
+      const next = sessionFromTokens(tokens, current.userId, deps.now());
       await deps.store.save(next);
       return next;
     }
-    if (response.status === 400 || response.status === 401) {
+    const error = toApiError(response.status, await response.json().catch(() => undefined));
+    if (SIGNED_OUT_STATUSES.has(response.status)) {
       await deps.store.clear();
-      deps.onSignedOut();
+      deps.onSignedOut(error.code);
       return null;
     }
-    throw new Error(`Token refresh failed with status ${response.status}`);
+    // A server problem, not a verdict on the session: keep the tokens and report it.
+    throw error;
   }
 
   function refresh(used: StoredSession): Promise<StoredSession | null> {
@@ -113,24 +128,28 @@ export function createAuthFetch(deps: AuthFetchDeps) {
     return inFlight;
   }
 
-  return async function authFetch(request: Request): Promise<Response> {
-    if (isPublic(request)) return deps.fetch(request);
+  /** The stored session, refreshed first if the access token is about to expire. */
+  async function ensureFresh(): Promise<StoredSession | null> {
+    const session = await deps.store.load();
+    if (!session || session.accessExpiresAt - deps.now() > REFRESH_MARGIN_MS) return session;
+    return refresh(session);
+  }
 
-    let session = await deps.store.load();
-    if (!session) return deps.fetch(request);
+  async function authFetch(request: Request): Promise<Response> {
+    const signal = request.signal;
+    if (isPublic(request)) return deps.fetch(request, signal);
 
-    if (session.accessExpiresAt - deps.now() <= REFRESH_MARGIN_MS) {
-      const renewed = await refresh(session);
-      if (!renewed) return deps.fetch(request);
-      session = renewed;
-    }
+    const session = await ensureFresh();
+    if (!session) return deps.fetch(request, signal);
 
     const retry = request.clone();
-    const response = await deps.fetch(withBearer(request, session.accessToken));
+    const response = await deps.fetch(withBearer(request, session.accessToken), signal);
     if (response.status !== 401) return response;
 
     const renewed = await refresh(session);
     if (!renewed) return response;
-    return deps.fetch(withBearer(retry, renewed.accessToken));
-  };
+    return deps.fetch(withBearer(retry, renewed.accessToken), signal);
+  }
+
+  return { fetch: authFetch, ensureFresh };
 }

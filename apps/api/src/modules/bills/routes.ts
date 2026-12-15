@@ -21,8 +21,7 @@ export function registerBillRoutes(app: Router, deps: AppDeps) {
 
   app.openapi(updateBillRoute, async (c) => {
     const { id } = c.req.valid('param');
-    const sent = new Set(Object.keys((await c.req.json()) as object));
-    const bill = await updateBill(deps, authOf(c).userId, id, c.req.valid('json'), sent);
+    const bill = await updateBill(deps, authOf(c).userId, id, c.req.valid('json'));
     return c.json(bill, 200);
   });
 

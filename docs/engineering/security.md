@@ -21,7 +21,7 @@ From plan §8 and SH §18.2:
 | Abuse | Rate limits per phone, IP and device; statement upload 5 a day |
 | App | Root/jailbreak warning only; screenshots blocked on OTP screens; SQLCipher database |
 | Admin | IAP, role checks, audit log |
-| Assurance | Authorisation/IDOR tests on every endpoint; OWASP MASVS L1; Semgrep CE, gitleaks, Trivy and OSV-Scanner in CI (ADR 0403; GitHub Free has no CodeQL); external pen test before public launch |
+| Assurance | Authorisation/IDOR tests on every endpoint; OWASP MASVS L1; Semgrep CE, CodeQL, dependency review, gitleaks, Trivy and OSV-Scanner in CI (ADR 0403, amended 2026-12-14: the repo is public, so CodeQL runs); external pen test before public launch |
 
 ## 2. Assets and trust boundaries
 
@@ -216,7 +216,7 @@ Plan §8 sets "OWASP MASVS L1". MASVS v2 no longer contains levels; the OWASP MA
 | Terraform misconfiguration | Checkov and TFLint | `infra.yml` (ADR 0400) |
 | Workflow lint | actionlint with shellcheck | `check.sh actionlint` (ADR 0401) |
 | Pinning | Actions by commit SHA; tool images by digest; base images pinned | ADR 0401 |
-| Static code analysis | Semgrep CE (registry rules `p/default`) on every PR and push to `main`; GitHub Free has no CodeQL, so cross-file dataflow analysis stays a known gap (owner ruling 2026-12-06; ADR 0403, as on `ws4/infra`) | `ci.yml` |
+| Static code analysis | Semgrep CE (registry rules `p/default`) and CodeQL (TypeScript/JavaScript, Python and the workflows) on every PR and push to `main`. CodeQL runs because the repo is public, which closes the cross-file dataflow gap of the owner's 2026-12-06 ruling (ADR 0403, amended 2026-12-14; ADR 0401 revision) | `ci.yml` |
 | Dependency updates | Plan §7 lists Renovate; ADR 0401 makes pin bumps manual. **Open point** for the orchestrator | — |
 
 ## 11. Reviews, pen test and drills

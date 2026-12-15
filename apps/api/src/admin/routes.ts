@@ -1,19 +1,33 @@
 import type { RouteConfig } from '@hono/zod-openapi';
 import {
+  addPrivacyNote,
   adjustCoins,
   adminRoutes,
+  createStaff,
+  decideReferral,
+  exportAudit,
   getAdminConfig,
   getStaffMe,
   getUser,
   listAudit,
   listContent,
+  listContentVersions,
+  listPrivacyNotes,
   listPrivacyRequests,
+  listReferralReviews,
+  listStaff,
+  listUserCoins,
+  listUserReferrals,
   publishConfig,
+  publishContent,
   putContent,
   revealUser,
   revokeSessions,
+  rollbackContent,
   searchUsers,
   unlockOtp,
+  updateStaff,
+  withdrawConsent,
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
 import { honoPath } from '../core/router';
@@ -23,8 +37,11 @@ import * as contentService from './content';
 import type { AdminDeps } from './deps';
 import { createAdminRouter, staffOf, type AdminEnv } from './http';
 import * as privacy from './privacy';
+import * as referrals from './referrals';
 import { minRoleFor } from './roles';
+import * as staffService from './staff';
 import { authenticateStaff, requireRole } from './staff';
+import * as userTabs from './user-tabs';
 import * as usersService from './users';
 
 /**
@@ -54,6 +71,15 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(getUser, async (c) => {
     return c.json(await usersService.userDetail(deps, c.req.valid('param').id), 200);
+  });
+
+  app.openapi(listUserCoins, async (c) => {
+    const { id } = c.req.valid('param');
+    return c.json(await userTabs.listUserCoins(deps, id, c.req.valid('query')), 200);
+  });
+
+  app.openapi(listUserReferrals, async (c) => {
+    return c.json(await userTabs.listUserReferrals(deps, c.req.valid('param').id), 200);
   });
 
   const actionOf = (c: Context<AdminEnv>, reason: string) => ({
@@ -94,6 +120,36 @@ export function createAdminRoutes(deps: AdminDeps) {
     return c.json(await privacy.listPrivacyRequests(deps, c.req.valid('query')), 200);
   });
 
+  app.openapi(listReferralReviews, async (c) => {
+    return c.json(await referrals.listReferralReviews(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(decideReferral, async (c) => {
+    const { id } = c.req.valid('param');
+    const { decision, reason } = c.req.valid('json');
+    return c.json(await referrals.decideReferral(deps, id, decision, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(listPrivacyNotes, async (c) => {
+    return c.json(await privacy.listPrivacyNotes(deps, c.req.valid('param').id), 200);
+  });
+
+  app.openapi(addPrivacyNote, async (c) => {
+    const { id } = c.req.valid('param');
+    const note = await privacy.addPrivacyNote(deps, id, c.req.valid('json').note, {
+      staff: staffOf(c),
+      requestId: c.get('requestId'),
+    });
+    return c.json(note, 201);
+  });
+
+  app.openapi(withdrawConsent, async (c) => {
+    const { id, type } = c.req.valid('param');
+    const { reason, ticketRef } = c.req.valid('json');
+    await privacy.withdrawConsent(deps, id, type, ticketRef, actionOf(c, reason));
+    return c.body(null, 204);
+  });
+
   app.openapi(getAdminConfig, async (c) => {
     return c.json(await configService.getConfig(deps), 200);
   });
@@ -116,8 +172,52 @@ export function createAdminRoutes(deps: AdminDeps) {
     return c.json(saved, 200);
   });
 
+  app.openapi(publishContent, async (c) => {
+    const { key } = c.req.valid('param');
+    const { reason, ...input } = c.req.valid('json');
+    return c.json(await contentService.publishContent(deps, key, input, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(rollbackContent, async (c) => {
+    const { key } = c.req.valid('param');
+    const { reason, ...input } = c.req.valid('json');
+    return c.json(await contentService.rollbackContent(deps, key, input, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(listContentVersions, async (c) => {
+    const { key } = c.req.valid('param');
+    return c.json(await contentService.listContentVersions(deps, key, c.req.valid('query')), 200);
+  });
+
   app.openapi(listAudit, async (c) => {
     return c.json(await audit.listAudit(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(exportAudit, async (c) => {
+    const csv = await audit.exportAudit(deps, c.req.valid('query'), {
+      staff: staffOf(c),
+      requestId: c.get('requestId'),
+    });
+    const day = deps.clock.now().toISOString().slice(0, 10);
+    return c.body(csv, 200, {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="paisaroll-audit-${day}.csv"`,
+    });
+  });
+
+  app.openapi(listStaff, async (c) => {
+    return c.json(await staffService.listStaff(deps), 200);
+  });
+
+  app.openapi(createStaff, async (c) => {
+    const { reason, ...body } = c.req.valid('json');
+    return c.json(await staffService.createStaff(deps, body, actionOf(c, reason)), 201);
+  });
+
+  app.openapi(updateStaff, async (c) => {
+    const { id } = c.req.valid('param');
+    const { reason, ...change } = c.req.valid('json');
+    return c.json(await staffService.updateStaff(deps, id, change, actionOf(c, reason)), 200);
   });
 
   return app;

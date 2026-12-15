@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { diffConfig, isLockedKey } from '../src/screens/Config';
 import { fakeApi, me, renderApp, USER_ID } from './support';
 
@@ -108,6 +108,7 @@ describe('A-07 referral review', () => {
     friendId: '0193a1b2-0000-7000-8000-0000000000bb',
     status: 'pending_review',
     flags: ['repeat_device', 'attestation_failed'],
+    referrerMonthCount: 3,
     createdAt: iso(-HOUR),
   };
 
@@ -116,7 +117,36 @@ describe('A-07 referral review', () => {
     renderApp('/referrals/review');
     expect(await screen.findByText('Device seen before')).toBeDefined();
     expect(screen.getByText('Device check failed')).toBeDefined();
+    // The monthly count signal (PRD §13.7): the referrer's rewards so far this month.
+    expect(screen.getByRole('columnheader', { name: 'Rewarded this month' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: '3' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Review' })).toBeNull();
+  });
+
+  it('says plainly when the referral was already decided', async () => {
+    fakeApi({
+      'GET /admin/me': me('support'),
+      'GET /admin/referrals/review': page([item]),
+      'POST /admin/referrals/:id/decision': {
+        status: 409,
+        body: {
+          error: {
+            code: 'referral_not_pending',
+            message: 'This referral was already decided. Reload to see it.',
+          },
+        },
+      },
+    });
+    renderApp('/referrals/review');
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Review referral' });
+    fireEvent.change(within(dialog).getByLabelText(/Note/), {
+      target: { value: 'Checked by hand' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    expect(
+      await within(dialog).findByText('This referral was already decided. Reload to see it.'),
+    ).toBeDefined();
   });
 
   it('lets support reject with a reason', async () => {
@@ -162,8 +192,9 @@ describe('A-10 audit log', () => {
       ]),
     });
     const { history } = renderApp('/audit');
-    expect(await screen.findByText('Revealed contact details')).toBeDefined();
-    expect(screen.getByText('Support request: Ticket 4821')).toBeDefined();
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('Revealed contact details')).toBeDefined();
+    expect(within(table).getByText('Support request: Ticket 4821')).toBeDefined();
 
     fireEvent.change(screen.getByLabelText('User ID'), { target: { value: 'not-a-uuid' } });
     fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
@@ -180,6 +211,94 @@ describe('A-10 audit log', () => {
         api.calls.some((c) => new URLSearchParams(c.search).get('targetUserId') === USER_ID),
       ).toBe(true),
     );
+  });
+});
+
+describe('A-10 audit filters and export (CC-1 E)', () => {
+  it('sends action and IST days as the contract filters, both days included', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/audit': page([]),
+    });
+    const { history } = renderApp('/audit');
+    await screen.findByText('No entries.');
+
+    fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'user.reveal' } });
+    fireEvent.change(screen.getByLabelText('From (IST)'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('To (IST)'), { target: { value: '2026-12-03' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+
+    await waitFor(() => {
+      const url = new URLSearchParams(history.location.search);
+      expect([url.get('action'), url.get('from'), url.get('to')]).toEqual([
+        'user.reveal',
+        '2026-12-01',
+        '2026-12-03',
+      ]);
+    });
+    await waitFor(() => {
+      const q = new URLSearchParams(api.calls.at(-1)!.search);
+      expect(api.calls.at(-1)!.path).toBe('/admin/audit');
+      expect([q.get('action'), q.get('from'), q.get('to')]).toEqual([
+        'user.reveal',
+        '2026-11-30T18:30:00.000Z',
+        '2026-12-03T18:30:00.000Z',
+      ]);
+    });
+  });
+
+  it('refuses an end date before the start date', async () => {
+    fakeApi({ 'GET /admin/me': me('viewer'), 'GET /admin/audit': page([]) });
+    const { history } = renderApp('/audit');
+    await screen.findByText('No entries.');
+    fireEvent.change(screen.getByLabelText('From (IST)'), { target: { value: '2026-12-03' } });
+    fireEvent.change(screen.getByLabelText('To (IST)'), { target: { value: '2026-12-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    expect(screen.getByText('The end date is before the start date.')).toBeDefined();
+    expect(history.location.search).toBe('');
+  });
+
+  it('shows the export to admins only', async () => {
+    fakeApi({ 'GET /admin/me': me('support'), 'GET /admin/audit': page([]) });
+    renderApp('/audit');
+    await screen.findByText('No entries.');
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull();
+  });
+
+  it('downloads the export with the filters in the URL', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/audit': page([]),
+      'GET /admin/audit/export': { status: 200, body: 'id,at,actor_type,actor,action' },
+    });
+    const createObjectURL = vi.fn(() => 'blob:audit');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    renderApp('/audit?action=user.reveal');
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    const exported = api.calls.find((c) => c.path === '/admin/audit/export')!;
+    expect(new URLSearchParams(exported.search).get('action')).toBe('user.reveal');
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:audit');
+    click.mockRestore();
+  });
+
+  it('says so when the export fails', async () => {
+    fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/audit': page([]),
+      'GET /admin/audit/export': {
+        status: 503,
+        body: { error: { code: 'unavailable', message: 'Down.' } },
+      },
+    });
+    renderApp('/audit');
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/didn.t work/);
   });
 });
 
@@ -349,5 +468,114 @@ describe('A-09 content', () => {
     expect(within(dialog).queryByRole('textbox')).toBeNull();
     expect(within(dialog).queryByRole('button', { name: /Save/ })).toBeNull();
     expect(within(dialog).getByText(/change only after legal approval/)).toBeDefined();
+  });
+});
+
+describe('A-09 drafts, publish and roll back', () => {
+  const draft = {
+    key: 'legal.not_adviser',
+    locale: 'en',
+    kind: 'legal',
+    body: 'Not a bank, NBFC or SEBI-registered adviser.',
+    version: 3,
+    status: 'draft',
+    updatedAt: iso(-HOUR),
+    updatedBy: 'support@paisaroll.com',
+    publishedAt: null,
+    publishedBy: null,
+    legalSignoffOn: null,
+  };
+  const history = page([
+    draft,
+    { ...draft, version: 2, status: 'published', body: 'Live text.' },
+    { ...draft, version: 1, status: 'retired', body: 'Old text.' },
+  ]);
+
+  it('lets support save drafts but not publish or roll back', async () => {
+    fakeApi({
+      'GET /admin/me': me('support'),
+      'GET /admin/content': page([draft]),
+      'GET /admin/content/:key/versions': history,
+    });
+    renderApp('/content');
+    expect(await screen.findByRole('cell', { name: 'Draft' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'legal.not_adviser' }));
+    const dialog = await screen.findByRole('dialog', { name: 'legal.not_adviser' });
+    expect(within(dialog).getByLabelText('Text')).toBeDefined();
+    expect(within(dialog).getByText(/nothing goes live until an admin publishes it/)).toBeDefined();
+    expect(await within(dialog).findByRole('cell', { name: 'Retired' })).toBeDefined();
+    expect(within(dialog).queryByRole('button', { name: /Publish/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /Roll back/ })).toBeNull();
+  });
+
+  it('lets an admin publish a disclaimer draft with its legal sign-off date', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/content': page([draft]),
+      'GET /admin/content/:key/versions': history,
+      'POST /admin/content/:key/publish': {
+        status: 200,
+        body: { ...draft, status: 'published', legalSignoffOn: '2026-12-04' },
+      },
+    });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'legal.not_adviser' }));
+    const dialog = await screen.findByRole('dialog', { name: 'legal.not_adviser' });
+    const form = within(dialog).getByRole('form', { name: 'Publish version 3' });
+    const publish = within(form).getByRole('button', {
+      name: 'Publish version 3',
+    }) as HTMLButtonElement;
+    fireEvent.change(within(form).getByLabelText(/Note/), { target: { value: 'Counsel OK' } });
+    expect(publish.disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText('Legal sign-off date'), {
+      target: { value: '2026-12-04' },
+    });
+    fireEvent.click(publish);
+    expect(
+      await screen.findByText('Published legal.not_adviser version 3.', { selector: '.notice' }),
+    ).toBeDefined();
+    expect(api.writes()[0]).toMatchObject({
+      path: '/admin/content/legal.not_adviser/publish',
+      body: {
+        locale: 'en',
+        version: 3,
+        legalSignoffOn: '2026-12-04',
+        reason: 'Copy review: Counsel OK',
+      },
+    });
+  });
+
+  it('lets an admin roll back to a version that was live before', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/content': page([draft]),
+      'GET /admin/content/:key/versions': history,
+      'POST /admin/content/:key/rollback': {
+        status: 200,
+        body: { ...draft, version: 4, status: 'published', body: 'Old text.' },
+      },
+    });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'legal.not_adviser' }));
+    const dialog = await screen.findByRole('dialog', { name: 'legal.not_adviser' });
+    // Only the retired version can be rolled back to.
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Roll back to version 1' }));
+    expect(within(dialog).queryByRole('button', { name: 'Roll back to version 2' })).toBeNull();
+    const section = within(dialog).getByRole('region', { name: 'Version history' });
+    fireEvent.change(within(section).getByLabelText(/Note/), {
+      target: { value: 'Typo went live' },
+    });
+    fireEvent.click(
+      within(section).getAllByRole('button', { name: 'Roll back to version 1' }).at(-1)!,
+    );
+    expect(
+      await screen.findByText(/Rolled back legal.not_adviser: version 4 is live/, {
+        selector: '.notice',
+      }),
+    ).toBeDefined();
+    expect(api.writes()[0]).toMatchObject({
+      path: '/admin/content/legal.not_adviser/rollback',
+      body: { locale: 'en', toVersion: 1, reason: 'Fix: Typo went live' },
+    });
   });
 });

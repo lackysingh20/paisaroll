@@ -355,6 +355,7 @@ async function reassessEmergency(tx: Tx, deps: AppDeps, userId: string) {
   const after = out?.row.identity ?? null;
   return before !== null && after !== null && before !== after ? { from: before, to: after } : null;
 }
+type LevelChange = Awaited<ReturnType<typeof reassessEmergency>>;
 
 /**
  * PATCH /goals/{id}: custom goals only. Lowering the target takes back this goal's unspent reward
@@ -437,8 +438,7 @@ async function replayDeposit(tx: Tx, deps: AppDeps, userId: string, prior: Depos
     goal: await goalBody(tx, deps, userId, goal),
     milestonesCrossed: crossed,
     coinsAwarded: earned.reduce((s, r) => s + r.coins, 0),
-    // Not stored: a retry can't show the level change again (requested: an idempotency store).
-    levelChange: null,
+    levelChange: prior.levelChange as LevelChange,
   };
 }
 
@@ -554,6 +554,10 @@ export async function createDeposit(
     await grantSaverBadge(tx, deps, userId);
     const levelChange =
       goal.kind === 'emergency' ? await reassessEmergency(tx, deps, userId) : null;
+    // Kept so a retry with the same key answers the same (data-model.md, goal_deposits).
+    if (levelChange) {
+      await tx.update(goalDeposits).set({ levelChange }).where(eq(goalDeposits.id, deposit!.id));
+    }
     const [fresh] = await tx.select().from(goals).where(eq(goals.id, goalId));
     return {
       deposit: depositBody(deposit!),

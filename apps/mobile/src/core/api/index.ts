@@ -6,8 +6,8 @@ export {
   type StoredSession,
   type TokenStore,
 } from './auth-fetch';
-export { ApiError, toApiError, unwrap } from './errors';
+export { ApiError, TransportError, toApiError, unwrap } from './errors';
 export { createSecureTokenStore } from './token-store';
-export { getDeviceId } from './device';
-export { platformFetch } from './platform-fetch';
+export { getDeviceId, loadDeviceId } from './device';
+export { platformFetch, REQUEST_TIMEOUT_MS } from './platform-fetch';
 export type { components, paths } from './schema';

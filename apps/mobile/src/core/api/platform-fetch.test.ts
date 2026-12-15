@@ -29,3 +29,39 @@ describe('platformFetch', () => {
     spy.mockRestore();
   });
 });
+
+describe('platformFetch failures', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  /** A fetch that never answers until its signal aborts, like a stalled connection. */
+  function stalledFetch() {
+    return jest.spyOn(globalThis, 'fetch').mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('fetch failed: aborted')));
+        }),
+    );
+  }
+
+  it('gives up after the timeout and says so', async () => {
+    stalledFetch();
+    await expect(platformFetch(new Request('https://api.test/me'), null, 20)).rejects.toEqual(
+      expect.objectContaining({ name: 'TransportError', kind: 'timeout' }),
+    );
+  });
+
+  it("follows the caller's abort signal", async () => {
+    stalledFetch();
+    const controller = new AbortController();
+    const call = platformFetch(new Request('https://api.test/me'), controller.signal, 10_000);
+    controller.abort();
+    await expect(call).rejects.toEqual(expect.objectContaining({ kind: 'aborted' }));
+  });
+
+  it('reports a failure to reach the server as a network error', async () => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('fetch failed: offline'));
+    await expect(platformFetch(new Request('https://api.test/me'))).rejects.toEqual(
+      expect.objectContaining({ kind: 'network' }),
+    );
+  });
+});
