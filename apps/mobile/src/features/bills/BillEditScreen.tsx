@@ -12,6 +12,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry/analytics';
+import type { LoanType } from '@/features/emi/model/calculator';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { errorCode } from '@/features/spends/data/remote';
 import { amountError } from '@/features/spends/model/form';
@@ -34,8 +36,8 @@ const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
 export interface BillEditScreenProps {
   id?: string;
-  /** From P-EMI: category EMIs and the EMI as the amount (PRD §11 rule 5). */
-  prefill?: { category?: BillCategory; amountPaise?: number };
+  /** From P-EMI: category EMIs and the EMI as the amount (PRD §11 rule 5), and its loan type. */
+  prefill?: { category?: BillCategory; amountPaise?: number; emiLoanType?: LoanType };
 }
 
 export function BillEditScreen({ id, prefill }: BillEditScreenProps) {
@@ -133,6 +135,7 @@ function Form({
         );
       } else {
         await unwrap(api.POST('/bills', { body: input }));
+        if (prefill?.emiLoanType) track('emi_reminder_created', { loan_type: prefill.emiLoanType });
       }
       haptic('spendSaved');
       showToast(t('edit.saved'));

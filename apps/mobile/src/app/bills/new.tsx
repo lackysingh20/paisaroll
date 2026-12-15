@@ -3,9 +3,14 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { BillEditScreen } from '@/features/bills/BillEditScreen';
 import type { BillCategory } from '@/features/bills/model/bills';
+import { LOAN_TYPES, type LoanType } from '@/features/emi/model/calculator';
 
 export default function NewBill() {
-  const { category, amount } = useLocalSearchParams<{ category?: string; amount?: string }>();
+  const { category, amount, loan } = useLocalSearchParams<{
+    category?: string;
+    amount?: string;
+    loan?: string;
+  }>();
   const paise = Number(amount);
   return (
     <BillEditScreen
@@ -14,6 +19,9 @@ export default function NewBill() {
           ? (category as BillCategory)
           : undefined,
         amountPaise: Number.isInteger(paise) && paise > 0 ? paise : undefined,
+        emiLoanType: (LOAN_TYPES as readonly string[]).includes(loan ?? '')
+          ? (loan as LoanType)
+          : undefined,
       }}
     />
   );
