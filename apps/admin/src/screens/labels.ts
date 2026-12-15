@@ -93,4 +93,5 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'consent.withdraw': 'Recorded a consent withdrawal',
   'content.publish': 'Published content',
   'content.rollback': 'Rolled back content',
+  'audit.export': 'Exported the audit log',
 };

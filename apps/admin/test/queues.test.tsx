@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { diffConfig, isLockedKey } from '../src/screens/Config';
 import { fakeApi, me, renderApp, USER_ID } from './support';
 
@@ -210,6 +210,94 @@ describe('A-10 audit log', () => {
         api.calls.some((c) => new URLSearchParams(c.search).get('targetUserId') === USER_ID),
       ).toBe(true),
     );
+  });
+});
+
+describe('A-10 audit filters and export (CC-1 E)', () => {
+  it('sends action and IST days as the contract filters, both days included', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/audit': page([]),
+    });
+    const { history } = renderApp('/audit');
+    await screen.findByText('No entries.');
+
+    fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'user.reveal' } });
+    fireEvent.change(screen.getByLabelText('From (IST)'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('To (IST)'), { target: { value: '2026-12-03' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+
+    await waitFor(() => {
+      const url = new URLSearchParams(history.location.search);
+      expect([url.get('action'), url.get('from'), url.get('to')]).toEqual([
+        'user.reveal',
+        '2026-12-01',
+        '2026-12-03',
+      ]);
+    });
+    await waitFor(() => {
+      const q = new URLSearchParams(api.calls.at(-1)!.search);
+      expect(api.calls.at(-1)!.path).toBe('/admin/audit');
+      expect([q.get('action'), q.get('from'), q.get('to')]).toEqual([
+        'user.reveal',
+        '2026-11-30T18:30:00.000Z',
+        '2026-12-03T18:30:00.000Z',
+      ]);
+    });
+  });
+
+  it('refuses an end date before the start date', async () => {
+    fakeApi({ 'GET /admin/me': me('viewer'), 'GET /admin/audit': page([]) });
+    const { history } = renderApp('/audit');
+    await screen.findByText('No entries.');
+    fireEvent.change(screen.getByLabelText('From (IST)'), { target: { value: '2026-12-03' } });
+    fireEvent.change(screen.getByLabelText('To (IST)'), { target: { value: '2026-12-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    expect(screen.getByText('The end date is before the start date.')).toBeDefined();
+    expect(history.location.search).toBe('');
+  });
+
+  it('shows the export to admins only', async () => {
+    fakeApi({ 'GET /admin/me': me('support'), 'GET /admin/audit': page([]) });
+    renderApp('/audit');
+    await screen.findByText('No entries.');
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull();
+  });
+
+  it('downloads the export with the filters in the URL', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/audit': page([]),
+      'GET /admin/audit/export': { status: 200, body: 'id,at,actor_type,actor,action' },
+    });
+    const createObjectURL = vi.fn(() => 'blob:audit');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    renderApp('/audit?action=user.reveal');
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    const exported = api.calls.find((c) => c.path === '/admin/audit/export')!;
+    expect(new URLSearchParams(exported.search).get('action')).toBe('user.reveal');
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:audit');
+    click.mockRestore();
+  });
+
+  it('says so when the export fails', async () => {
+    fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/audit': page([]),
+      'GET /admin/audit/export': {
+        status: 503,
+        body: { error: { code: 'unavailable', message: 'Down.' } },
+      },
+    });
+    renderApp('/audit');
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/didn.t work/);
   });
 });
 

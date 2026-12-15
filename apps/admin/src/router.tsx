@@ -11,7 +11,7 @@ import {
 import { ApiError, type StaffRole } from './api/client';
 import { can, meQuery, useMe } from './auth';
 import { ErrorView } from './components/ui';
-import { AuditLog } from './screens/AuditLog';
+import { AuditLog, IST_DAY, type AuditSearch } from './screens/AuditLog';
 import { ConfigScreen } from './screens/Config';
 import { ContentScreen } from './screens/Content';
 import { PRIVACY_STATUSES, PrivacyQueue, type PrivacyStatus } from './screens/PrivacyQueue';
@@ -196,14 +196,22 @@ const contentRoute = createRoute({
 const auditRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/audit',
-  validateSearch: (s: Record<string, unknown>): { targetUserId?: string; actor?: string } => {
-    const targetUserId = str(s.targetUserId);
-    const actor = str(s.actor);
-    return { ...(targetUserId ? { targetUserId } : {}), ...(actor ? { actor } : {}) };
+  validateSearch: (s: Record<string, unknown>): AuditSearch => {
+    const day = (v: unknown) => {
+      const d = str(v);
+      return d && IST_DAY.test(d) ? d : undefined;
+    };
+    const found = {
+      targetUserId: str(s.targetUserId),
+      actor: str(s.actor),
+      action: str(s.action),
+      from: day(s.from),
+      to: day(s.to),
+    };
+    return Object.fromEntries(Object.entries(found).filter(([, v]) => v)) as AuditSearch;
   },
   component: function AuditRoute() {
-    const search = auditRoute.useSearch();
-    return <AuditLog targetUserId={search.targetUserId} actor={search.actor} />;
+    return <AuditLog search={auditRoute.useSearch()} />;
   },
 });
 
