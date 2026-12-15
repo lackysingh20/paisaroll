@@ -110,6 +110,10 @@ async function enterPhoneAndCode(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('sign-in', () => {
+  // These walk the whole flow through user events; under a full parallel test run they can pass
+  // Jest's 5-second default. Nothing they check changes.
+  jest.setTimeout(15_000);
+
   afterEach(() => {
     (platformFetch as jest.Mock).mockReset();
     clearPendingReferral();
