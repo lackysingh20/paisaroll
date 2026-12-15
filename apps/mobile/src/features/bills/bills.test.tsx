@@ -2,6 +2,7 @@ import { screen, userEvent, waitFor, within } from '@testing-library/react-nativ
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
+import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 
 import { createMemoryOutbox, resetEntriesOutboxForTests } from '../spends/data/outbox';
@@ -48,7 +49,7 @@ function serve(routes: Record<string, Handler>) {
   (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
     const handler = routes[`${req.method} ${new URL(req.url).pathname}`];
     const res = handler ? await handler(req) : new Response(null, { status: 404 });
-    if (res === 'network') throw new TypeError('Network request failed');
+    if (res === 'network') throw new TransportError('network');
     return res;
   });
 }
@@ -64,6 +65,7 @@ beforeEach(async () => {
     accessToken: 'a',
     accessExpiresAt: NOW + 3_600_000,
     refreshToken: 'r',
+    userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
   });
 });
 
@@ -116,7 +118,10 @@ describe('P-Bills (PRD §6.16)', () => {
     await user().press(screen.getByTestId('mark-paid-confirm'));
     await waitFor(() => expect(screen.getByText('Paid 10 Dec')).toBeOnTheScreen());
     expect(sent).toEqual([
-      { key: expect.stringMatching(/^[0-9a-f-]{36}$/), body: { record: 'spend', amountPaise: 160_000 } },
+      {
+        key: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        body: { record: 'spend', amountPaise: 160_000 },
+      },
     ]);
     expect(screen.getByRole('header', { name: 'Paid this cycle' })).toBeOnTheScreen();
   });
@@ -137,9 +142,7 @@ describe('P-Bills (PRD §6.16)', () => {
     serve({ 'GET /bills': () => json(200, { bills: [] }) });
     await renderRouter(APP, { initialUrl: '/bills' });
     expect(
-      await screen.findByText(
-        'Add rent, EMIs and bills, and we’ll remind you before they’re due.',
-      ),
+      await screen.findByText('Add rent, EMIs and bills, and we’ll remind you before they’re due.'),
     ).toBeOnTheScreen();
     await user().press(screen.getByRole('button', { name: 'Add a bill' }));
     await waitFor(() => expect(screen).toHavePathname('/bills/new'));

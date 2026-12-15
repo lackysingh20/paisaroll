@@ -2,6 +2,7 @@ import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
+import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 
 import { createMemoryOutbox, resetEntriesOutboxForTests, type Outbox } from './data/outbox';
@@ -42,7 +43,7 @@ function serve(routes: Record<string, Handler>) {
   (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
     const handler = routes[`${req.method} ${new URL(req.url).pathname}`];
     const res = handler ? await handler(req) : new Response(null, { status: 404 });
-    if (res === 'network') throw new TypeError('Network request failed');
+    if (res === 'network') throw new TransportError('network');
     return res;
   });
 }
@@ -58,6 +59,7 @@ beforeEach(async () => {
     accessToken: 'a',
     accessExpiresAt: NOW + 3_600_000,
     refreshToken: 'r',
+    userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
   });
 });
 

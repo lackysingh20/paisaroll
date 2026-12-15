@@ -3,6 +3,7 @@ import { screen, userEvent, waitFor, within } from '@testing-library/react-nativ
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
+import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 
 import {
@@ -50,7 +51,7 @@ type Reply = { status: number; body?: unknown } | 'network';
 function serve(routes: Record<string, Reply>) {
   (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
     const reply = routes[`${req.method} ${new URL(req.url).pathname}`];
-    if (reply === 'network') throw new TypeError('Network request failed');
+    if (reply === 'network') throw new TransportError('network');
     if (!reply) return new Response(null, { status: 404 });
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,
@@ -64,6 +65,7 @@ async function signIn() {
     accessToken: 'test-access',
     accessExpiresAt: NOW + 3_600_000,
     refreshToken: 'test-refresh',
+    userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
   });
 }
 
