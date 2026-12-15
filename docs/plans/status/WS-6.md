@@ -236,9 +236,24 @@ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
  Tasks:    4 successful, 4 total
 ```
 
+## M3 item 14: coins job (2026-12-15)
+
+Job `coins` (01:00 IST, `jobs/coins.ts`): `closeAllStreaks` in `streaks` runs `closeRecentDays` for every tracker user who isn't `deletion_scheduled`, each in its own transaction under the user lock. So streak days close, held freezes are used for missed days and the weekly streak coins are paid for users who didn't open the app (brief item 9).
+
+Not yet: the pushes these jobs feed (N13 freeze used, N16 money type ready, N17 coins expiring), and the `coin-expiry`, `bill-reminders` and `nudges` jobs. Their copy has placeholders (`{n}`, `{bill}`, `{date}`), and `PUSH_COPY` takes placeholder-free copy only. Next: fill them from the dedupe key at send time (for example `N07:<bill id>:<due date>`), so no column is added.
+
+**Tests** (`coins-job.test.ts`, 3): weekly coins at 00:00 and 01:00 but not 23:59, for a user who logged 7 days and didn't open the app; a held freeze used for a missed day, run twice; `deletion_scheduled` left out.
+
+```
+pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  64 passed (64)
+@paisaroll/api:test:       Tests  887 passed (887)
+ Tasks:    4 successful, 4 total
+```
+
 ## Next
 
-- M3: insights (summary, today, parser corrections), the other jobs (coins, coin-expiry, bill-reminders, nudges), push. Q27 decides how a salary-day change is applied at the close.
+- M3: insights (summary, today, parser corrections), the other jobs (coin-expiry, bill-reminders, nudges) and the pushes with placeholders. Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 

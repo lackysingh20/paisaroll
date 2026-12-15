@@ -9,8 +9,9 @@ import { grantBadge } from '../badges';
 import { award } from '../coins';
 import { loggedDayOf } from '../entries/store';
 import { istMidnight, istToday } from '../tracker/dates';
+import { lockUser } from '../tracker/lock';
 
-const { streaks, streakDays, streakFreezes, entries, noSpendDays } = schema;
+const { streaks, streakDays, streakFreezes, entries, noSpendDays, trackerProfiles, users } = schema;
 type StreakBody = z.infer<typeof StreakSchema>;
 type Outcome = (typeof schema.streakDayOutcome.enumValues)[number];
 
@@ -204,4 +205,26 @@ export async function streakNow(
     todayLogged,
     lastLoggedDay: todayLogged ? today : (last?.day ?? null),
   };
+}
+
+/**
+ * Job `coins` (01:00 IST; brief item 9; notifications §4): closes the last days for every tracker
+ * user, so a streak, a used freeze and the weekly coins are right for users who didn't open the app.
+ * Users waiting for deletion are left out (retention §7.2 step 5). Idempotent: closing again from
+ * the same day gives the same result.
+ */
+export async function closeAllStreaks(deps: Pick<AppDeps, 'db' | 'clock'>) {
+  const rows = await deps.db
+    .select({ userId: trackerProfiles.userId })
+    .from(trackerProfiles)
+    .innerJoin(users, eq(users.id, trackerProfiles.userId))
+    .where(eq(users.status, 'active'))
+    .orderBy(asc(trackerProfiles.userId));
+  for (const { userId } of rows) {
+    await deps.db.transaction(async (tx) => {
+      await lockUser(tx, userId);
+      await closeRecentDays(tx, deps, userId);
+    });
+  }
+  return { users: rows.length };
 }

@@ -4,6 +4,7 @@
  * `notifications-dispatch` every 5 minutes (docs/product/notifications.md §4). WS6 replaces each
  * placeholder with the real handler; WS2 owns `privacy-requests`.
  */
+import { coinsJob } from './coins';
 import { cycleCloseJob } from './cycle-close';
 import { notificationsDispatchJob } from './notifications-dispatch';
 import { privacyRequestsJob } from './privacy-requests';
@@ -41,6 +42,7 @@ export const jobs: Record<JobName, JobHandler> = {
   >),
   'salary-credit': salaryCreditJob,
   'cycle-close': cycleCloseJob,
+  coins: coinsJob,
   'notifications-dispatch': notificationsDispatchJob,
   'weekly-checkin': weeklyCheckinJob,
   'privacy-requests': privacyRequestsJob,
