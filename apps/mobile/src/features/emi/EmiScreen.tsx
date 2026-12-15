@@ -17,12 +17,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { unwrap } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
 import { track } from '@/core/telemetry/analytics';
 import { nearestIndex } from '@/features/quiz/ui/nearestIndex';
 import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
-import { memoryCache, useRemote } from '@/features/spends/data/remote';
+import { useSavedSalary } from '@/features/spends/data/salary';
 
 import {
   LOAN_TYPES,
@@ -48,24 +47,10 @@ export const EMI_SETTLE_MS = 1_000;
 const grouped = (p: number) => formatInr(paise(p)).replace('₹', '');
 const percentText = (bps: number) => String(bps / 100);
 
-const salaryCache = memoryCache<number | null>('salary');
-
-/** The saved salary, for the share line; null when it's unknown. */
-function useSalary() {
-  return useRemote(
-    'salary',
-    (api) =>
-      unwrap(api.GET('/profile/financial')).then((p) =>
-        p.answers.salary.status === 'known' ? p.answers.salary.value : null,
-      ),
-    salaryCache,
-  ).state;
-}
-
 export function EmiScreen() {
   const { t } = useTranslation(EMI);
   const outbox = useOutbox();
-  const salary = useSalary();
+  const salary = useSavedSalary();
   const [inputs, setInputs] = useState<EmiInputs>(() => initialInputs('home'));
   const [amountText, setAmountText] = useState(() => grouped(inputs.amountPaise));
   const [rateText, setRateText] = useState(() => percentText(inputs.rateBps));

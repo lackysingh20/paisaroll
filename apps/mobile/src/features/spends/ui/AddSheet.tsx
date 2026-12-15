@@ -1,7 +1,7 @@
 /**
  * P-AddSheet (PRD §6.7): what to add. Spend, many at once, income and "No spend today" work offline;
- * updating the balance needs internet. Investment, goal deposit and statement rows come with their
- * features (investment waits for sign-off, categories §8.4; goals and statements are M2).
+ * updating the balance and uploading a statement need internet. Investment and goal deposit rows
+ * come with their features (investment waits for sign-off, categories §8.4; goals are M2).
  */
 import { Button, Text, useTheme } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 
 import { SPENDS } from '../strings';
 
-export type AddChoice = 'spend' | 'many' | 'income' | 'balance' | 'noSpend';
+export type AddChoice = 'spend' | 'many' | 'income' | 'balance' | 'statement' | 'noSpend';
 
 export interface AddSheetProps {
   visible: boolean;
@@ -33,6 +33,12 @@ export function AddSheet({ visible, onClose, onChoose, canMarkNoSpend, offline }
       choice: 'balance',
       title: t('addSheet.balance'),
       hint: t('addSheet.balanceHint'),
+      online: true,
+    },
+    {
+      choice: 'statement',
+      title: t('addSheet.statement'),
+      hint: t('addSheet.statementHint'),
       online: true,
     },
     ...(canMarkNoSpend

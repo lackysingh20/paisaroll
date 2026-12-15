@@ -136,6 +136,8 @@ export const spendsEn = {
     incomeHint: 'Bonus, freelance, gift or refund',
     balance: 'Update bank balance',
     balanceHint: 'What’s in your bank today',
+    statement: 'Upload bank statement', // screens.md P-StmtUpload
+    statementHint: 'Find your salary, bills and pattern', // PROPOSED
     noSpend: 'No spend today',
     noSpendHint: 'Counts for your streak',
     needsInternet: 'Needs internet',

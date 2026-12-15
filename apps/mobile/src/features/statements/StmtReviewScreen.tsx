@@ -1,0 +1,229 @@
+/**
+ * P-StmtReview, "Check what we found" (PRD §6.15; screens.md §5): one switch per found item —
+ * salary and salary day, each bill, today's balance (or "What's your balance today?" when the
+ * statement is older than 7 days), and "Also add this cycle's spends" (off; likely duplicates
+ * unticked). Apply sends only what's on, sets the tracker up when there's none, and opens P-Spends
+ * with a toast. The plan isn't changed. Needs internet.
+ */
+import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
+import { Button, Screen, SkeletonBlock, Text, TextField, haptic } from '@paisaroll/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap } from '@/core/api';
+import { useOutbox } from '@/core/outbox';
+import { useSession } from '@/core/session/SessionProvider';
+import { SwitchRow } from '@/features/bills/ui/SwitchRow';
+import { useTrackerSummary } from '@/features/spends/data/hooks';
+import { useSavedSalary } from '@/features/spends/data/salary';
+import { istToday } from '@/features/spends/model/dates';
+import { SPENDS } from '@/features/spends/strings';
+import { showToast } from '@/features/spends/ui/Toast';
+
+import { forgetPreview, previewOf, type StatementPreview } from './data/preview';
+import {
+  applyBody,
+  balanceIsRecent,
+  initialReview,
+  type ReviewContext,
+  type ReviewState,
+} from './model/review';
+import { STATEMENTS } from './strings';
+
+type MonthKey = `m${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}`;
+
+export function StmtReviewScreen({ now = Date.now }: { now?: () => number }) {
+  const { t } = useTranslation(STATEMENTS);
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const preview = previewOf(id);
+  const outbox = useOutbox();
+  const tracker = useTrackerSummary(outbox).state;
+  const salary = useSavedSalary();
+
+  const ready =
+    (tracker.kind === 'ready' || tracker.kind === 'notSetUp') &&
+    (salary.kind === 'ready' || salary.kind === 'error' || salary.kind === 'signedOut');
+  const ctx: ReviewContext = {
+    savedSalaryPaise: salary.kind === 'ready' ? salary.data : null,
+    trackerSetUp: tracker.kind === 'ready',
+    today: istToday(now()) as LocalDate,
+  };
+
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {t('review.title')}
+        </Text>
+        <Button variant="text" label={t('back')} onPress={() => router.back()} />
+      </View>
+      {!preview ? (
+        <View style={styles.body}>
+          <Text variant="body">{t('gone')}</Text>
+          <Button label={t('upload.title')} onPress={() => router.replace('/statement/upload')} />
+        </View>
+      ) : !ready ? (
+        <SkeletonBlock height={160} />
+      ) : (
+        <Review preview={preview} ctx={ctx} />
+      )}
+    </Screen>
+  );
+}
+
+function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContext }) {
+  const { t } = useTranslation(STATEMENTS);
+  const { t: ts } = useTranslation(SPENDS);
+  const { api } = useSession();
+  const [state, setState] = useState<ReviewState>(() => initialReview(preview, ctx));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { found } = preview;
+  const inr = (p: number) => formatInr(paise(p));
+  const words = (p: number) => amountToWords(paise(p));
+  const set = (patch: Partial<ReviewState>) => setState((s) => ({ ...s, ...patch }));
+  const recent = balanceIsRecent(preview, ctx.today);
+  const date = (d: string) =>
+    ts('date.dayMonth', {
+      day: +d.slice(8, 10),
+      month: ts(`date.months.${`m${+d.slice(5, 7)}` as MonthKey}`),
+    });
+
+  async function apply() {
+    const result = applyBody(preview, state, ctx);
+    if ('problem' in result) {
+      setProblem(t('review.setupNeeds'));
+      haptic('error');
+      return;
+    }
+    setBusy(true);
+    setProblem(null);
+    try {
+      await unwrap(
+        api.POST('/statements/{id}/apply', {
+          params: { path: { id: preview.statementId } },
+          body: result.body,
+        }),
+      );
+      forgetPreview(preview.statementId);
+      haptic('spendSaved');
+      showToast(ctx.trackerSetUp ? t('review.applied') : t('review.setUp'));
+      router.replace('/spends');
+    } catch (e) {
+      haptic('error');
+      setProblem(
+        e instanceof ApiError && e.message
+          ? e.message
+          : e instanceof ApiError && (e.code === 'network' || e.code === 'timeout')
+            ? t('offline')
+            : t('error'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const salaryDiffers =
+    found.salary !== null &&
+    ctx.savedSalaryPaise !== null &&
+    ctx.savedSalaryPaise !== found.salary.amountPaise;
+
+  return (
+    <View style={styles.body}>
+      <Text variant="body" color="text.2">
+        {t('review.intro')}
+      </Text>
+      {found.salary ? (
+        <View>
+          <SwitchRow
+            label={t('review.salary', {
+              amount: inr(found.salary.amountPaise),
+              day: found.salary.dayOfMonth,
+            })}
+            value={state.salaryOn}
+            onChange={(salaryOn) => set({ salaryOn })}
+          />
+          {salaryDiffers ? (
+            <Text variant="footnote" color="text.2">
+              {t('review.savedSalary', { amount: inr(ctx.savedSalaryPaise!) })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {found.bills.map((b) => (
+        <SwitchRow
+          key={b.key}
+          label={t('review.bill', { name: b.name, amount: inr(b.amountPaise), day: b.dayOfMonth })}
+          value={state.bills[b.key] ?? false}
+          onChange={(on) => set({ bills: { ...state.bills, [b.key]: on } })}
+        />
+      ))}
+      {recent && found.closingBalance ? (
+        <SwitchRow
+          label={t('review.balance', { amount: inr(found.closingBalance.amountPaise) })}
+          value={state.balanceOn}
+          onChange={(balanceOn) => set({ balanceOn })}
+        />
+      ) : (
+        <TextField
+          label={t('review.balanceAsk')}
+          prefix="₹"
+          value={state.balanceText}
+          onChangeText={(text) => {
+            const digits = text.replace(/\D/g, '').slice(0, 10);
+            set({ balanceText: digits ? formatInr(paise(Number(digits) * 100)).slice(1) : '' });
+          }}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          accessibilityHint={
+            state.balanceText
+              ? words(Number(state.balanceText.replace(/\D/g, '')) * 100)
+              : undefined
+          }
+          testID="review-balance"
+        />
+      )}
+      {preview.thisCycleDebits.length > 0 ? (
+        <SwitchRow
+          label={t('review.spends')}
+          value={state.spendsOn}
+          onChange={(spendsOn) => set({ spendsOn })}
+        />
+      ) : null}
+      {state.spendsOn
+        ? preview.thisCycleDebits.map((d, i) => (
+            <View key={`${d.date}-${i}`}>
+              <SwitchRow
+                label={t('review.spend', {
+                  note: d.description,
+                  amount: inr(d.amountPaise),
+                  date: date(d.date),
+                })}
+                value={state.spends[i] ?? false}
+                onChange={(on) => set({ spends: state.spends.map((v, j) => (j === i ? on : v)) })}
+              />
+              {d.likelyDuplicate ? (
+                <Text variant="footnote" color="text.2">
+                  {t('review.duplicate')}
+                </Text>
+              ) : null}
+            </View>
+          ))
+        : null}
+      {problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {problem}
+        </Text>
+      ) : null}
+      <Button label={t('review.apply')} onPress={apply} disabled={busy} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  body: { gap: 16, paddingTop: 16, paddingBottom: 24 },
+  flex: { flex: 1 },
+});
