@@ -336,3 +336,26 @@ export async function unpaidBillsDue(
     0,
   );
 }
+
+/** The unpaid bills due in [from, before), soonest first, for the check-in's "Coming up". */
+export async function unpaidBillsList(
+  db: DbOrTx,
+  userId: string,
+  from: LocalDate,
+  before: LocalDate,
+): Promise<{ name: string; amountPaise: number; dueDate: LocalDate }[]> {
+  const rows = await activeBills(db, userId);
+  const settled = await settledRows(
+    db,
+    rows.map((b) => b.id),
+  );
+  return rows
+    .flatMap((b) =>
+      unpaidDueDates(termsOf(b), settled.get(b.id) ?? [], from, before).map((dueDate) => ({
+        name: b.name,
+        amountPaise: b.amountPaise,
+        dueDate,
+      })),
+    )
+    .sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0));
+}

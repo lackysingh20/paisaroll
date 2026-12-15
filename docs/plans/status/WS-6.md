@@ -217,9 +217,28 @@ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
  Tasks:    4 successful, 4 total
 ```
 
+## M3 item 13: weekly check-in (2026-12-15)
+
+Module `modules/checkins`, job `jobs/weekly-checkin.ts`. `GET /checkins/current`, `POST /checkins/{id}/complete`.
+
+- The first check-in is made on the first `GET /checkins/current` once the streak is 7 (PRD §9.6 rule 1), for the 7 days ending today. It lasts until the first Sunday 7 pm after its week (rule 1, "until the next").
+- Job `weekly-checkin` (Sunday 19:00 IST, **PROPOSED** Q3, as in Terraform): one per tracker user who has had their first, not `deletion_scheduled`, for the week ending that Sunday, available for 7 days. Unique (user, week ending): a re-run, or the first's own Sunday, adds nothing. Any other day it does nothing.
+- Cards are fixed when the check-in is made, each only with data (rule 3; **Proposed** content, rule 2): your week (days logged, streak); spending (this week; Lifestyle left this cycle, floored at 0); one win (goal deposits, else no-spend days, else a bucket within plan); try next (the first next step); coming up (up to 3 unpaid bills before salary, days to salary).
+- Done: +10 coins, award key `weekly_checkin:<week ending>` (**Proposed**); 409 `checkin_already_completed`; 404 for another user's, or outside its window.
+- `streakNow`, `closeRecentDays` and `trackerSummary` take `Pick<AppDeps, 'clock'>` so the job can use them. `bills` exports `unpaidBillsList`.
+
+**Tests** (`checkins.test.ts`, 5): none before the streak, then the first with its cards and window; a bill in "Coming up"; Done once, 409, IDOR 404; the job on Sundays only, once per week, only after the first, and run twice; `deletion_scheduled` left out.
+
+```
+pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  63 passed (63)
+@paisaroll/api:test:       Tests  884 passed (884)
+ Tasks:    4 successful, 4 total
+```
+
 ## Next
 
-- M3: insights (summary, today, parser corrections), check-ins, the other jobs (coins, coin-expiry, bill-reminders, nudges, weekly-checkin), push. Q27 decides how a salary-day change is applied at the close.
+- M3: insights (summary, today, parser corrections), the other jobs (coins, coin-expiry, bill-reminders, nudges), push. Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 

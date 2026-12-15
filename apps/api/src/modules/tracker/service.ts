@@ -292,7 +292,7 @@ function cycleBody(c: Cycle, status: 'open' | 'closed'): CycleBody {
 
 /** GET /tracker/summary: the money card (PRD §6.18 rules 1–7; engine-spec §11). */
 export async function trackerSummary(
-  deps: AppDeps,
+  deps: Pick<AppDeps, 'clock'>,
   db: DbOrTx,
   userId: string,
 ): Promise<TrackerSummaryBody> {

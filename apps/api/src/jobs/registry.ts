@@ -8,6 +8,7 @@ import { cycleCloseJob } from './cycle-close';
 import { notificationsDispatchJob } from './notifications-dispatch';
 import { privacyRequestsJob } from './privacy-requests';
 import { salaryCreditJob } from './salary-credit';
+import { weeklyCheckinJob } from './weekly-checkin';
 
 export type JobHandler = () => Promise<void>;
 
@@ -41,6 +42,7 @@ export const jobs: Record<JobName, JobHandler> = {
   'salary-credit': salaryCreditJob,
   'cycle-close': cycleCloseJob,
   'notifications-dispatch': notificationsDispatchJob,
+  'weekly-checkin': weeklyCheckinJob,
   'privacy-requests': privacyRequestsJob,
 };
 

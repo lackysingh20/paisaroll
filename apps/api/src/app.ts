@@ -12,6 +12,7 @@ import { registerBadgeRoutes } from './modules/badges';
 import { registerBillingRoutes } from './modules/billing/routes';
 import { registerBillRoutes } from './modules/bills';
 import { registerCategoryRoutes } from './modules/categories';
+import { registerCheckinRoutes } from './modules/checkins';
 import { registerCoinRoutes } from './modules/coins';
 import { registerConfigRoutes } from './modules/config/routes';
 import { registerConsentRoutes } from './modules/consents/routes';
@@ -62,6 +63,7 @@ export function createApp(deps: AppDeps) {
   registerStatementRoutes(app, deps);
   registerReferralRoutes(app, deps);
   registerInsightRoutes(app, deps);
+  registerCheckinRoutes(app, deps);
   registerNotificationRoutes(app, deps);
 
   app.notFound((c) => c.json(notFound(c.get('requestId')), 404));

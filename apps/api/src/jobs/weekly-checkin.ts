@@ -1,0 +1,31 @@
+import { createDb } from '@paisaroll/db';
+import { buildJobDeps } from '../core/deps';
+import { readDbConfig, readJobsConfig } from '../core/env';
+import { createLogger } from '../core/logger';
+import { generateCheckins } from '../modules/checkins';
+
+/**
+ * Sunday 7 pm IST (PROPOSED, Q3): this week's check-in for every tracker user who has had their
+ * first (PRD §9.6 rule 1). Idempotent: one per user and week ending.
+ */
+export async function weeklyCheckinJob() {
+  const config = readJobsConfig();
+  const logger = createLogger({
+    level: config.logLevel,
+    service: 'jobs',
+    env: config.appEnv,
+    version: config.version,
+    gcpProjectId: config.gcpProjectId,
+  });
+  const { db, pool } = createDb(readDbConfig());
+  try {
+    const deps = buildJobDeps({ config, db, logger });
+    const s = await generateCheckins(deps);
+    logger.info(
+      { code: 'weekly_checkin_run', created: s.created, skipped: s.skipped },
+      'weekly check-in run finished',
+    );
+  } finally {
+    await pool.end();
+  }
+}

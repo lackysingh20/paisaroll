@@ -93,7 +93,7 @@ async function runBefore(db: DbOrTx, userId: string, from: LocalDate) {
  * freeze covers a day only if it was bought before that day ended. Every 7th streak day earns the
  * weekly coins once (award key per run and count). The caller holds the user lock.
  */
-export async function closeRecentDays(tx: Tx, deps: AppDeps, userId: string) {
+export async function closeRecentDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, userId: string) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
   const yesterday = addDays(today, -1);
@@ -178,7 +178,11 @@ export async function closeRecentDays(tx: Tx, deps: AppDeps, userId: string) {
  * The streak as the phone shows it (D6; PRD §9.5): the closed streak, plus today once today is
  * logged (Proposed: today's tick counts before the day closes). The caller holds the user lock.
  */
-export async function streakNow(tx: Tx, deps: AppDeps, userId: string): Promise<StreakBody> {
+export async function streakNow(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+): Promise<StreakBody> {
   const { closed, best } = await closeRecentDays(tx, deps, userId);
   const today = istToday(deps.clock);
   const todayLogged = (await activity(tx, userId, today, today)).has(today);
