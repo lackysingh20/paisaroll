@@ -1,6 +1,7 @@
 /** Tracker setup, balance, cycles and the money card (PRD §6; engine-spec §11). */
 export {
   balanceNow,
+  outdatedDuring,
   changeSalary,
   changeSalaryDay,
   currentCycleStart,

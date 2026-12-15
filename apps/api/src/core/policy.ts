@@ -81,3 +81,9 @@ export const PRIVACY_POLICY = {
 
 /** PROPOSED: GET /config is public; phones and the CDN may reuse it for 5 minutes. */
 export const CONFIG_POLICY = { cacheSeconds: 300 } as const;
+
+/**
+ * Cycle close (engine-spec §12.4). PROPOSED (WS1-34): `lifestyle_within_plan` also needs this many
+ * expenses in the cycle, the money type's own minimum (SH §12.7), so a user who logs nothing isn't paid.
+ */
+export const CYCLE_CLOSE_POLICY = { lifestyleWithinPlanMinExpenses: 10 } as const;

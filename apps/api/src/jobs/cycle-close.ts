@@ -1,0 +1,37 @@
+import { createDb } from '@paisaroll/db';
+import { buildJobDeps } from '../core/deps';
+import { readDbConfig, readJobsConfig } from '../core/env';
+import { createLogger } from '../core/logger';
+import { closeCycles } from '../modules/cycle-close';
+
+/**
+ * 00:10 IST (architecture §4.4): closes the cycle that ended yesterday for each user whose salary
+ * date is today. Each user's salary step runs first in the same transaction, so a late 00:05 run
+ * can't leave a cycle closed before its salary. Idempotent: one summary per user and cycle.
+ */
+export async function cycleCloseJob() {
+  const config = readJobsConfig();
+  const logger = createLogger({
+    level: config.logLevel,
+    service: 'jobs',
+    env: config.appEnv,
+    version: config.version,
+    gcpProjectId: config.gcpProjectId,
+  });
+  const { db, pool } = createDb(readDbConfig());
+  try {
+    const deps = buildJobDeps({ config, db, logger });
+    const s = await closeCycles(deps);
+    logger.info(
+      {
+        code: 'cycle_close_run',
+        closed: s.closed,
+        already_closed: s.alreadyClosed,
+        not_tracked: s.notTracked,
+      },
+      'cycle close run finished',
+    );
+  } finally {
+    await pool.end();
+  }
+}
