@@ -176,6 +176,7 @@ M1:
 ## Added by others (with the owner's OK)
 
 - **2026-12-15, coins (WS-10 R-5):** `adjustCoins` and `adjustmentByKey` in `modules/coins/ledger.ts`, exported from the module, for admin A-06. A grant is a `support_adjustment` earn that expires 12 months later, outside the habit cap; a removal is a `support_adjustment` spend, refused when it is more than the spendable balance. Both take the user lock and store the Idempotency-Key and `actor = staff:<id>`. Tested through `test/integration/admin-coins.test.ts`.
+- **2026-12-15, referrals (WS-10 CC-1 C, under the orchestrator's rule for reads the contract defines):** `referralRowsOf(db, userId)` in `modules/referrals/service.ts`, exported from the module, for admin A-02's referrals tab. A read only: the user's referral rows as referrer and as friend, newest first, with status and flags, never the other person (`AdminUserReferral`). Tested through `test/integration/admin-user-tabs.test.ts`.
 
 ## Requests
 

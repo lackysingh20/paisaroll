@@ -14,6 +14,8 @@ import {
   listPrivacyRequests,
   listReferralReviews,
   listStaff,
+  listUserCoins,
+  listUserReferrals,
   publishConfig,
   putContent,
   revealUser,
@@ -35,6 +37,7 @@ import * as referrals from './referrals';
 import { minRoleFor } from './roles';
 import * as staffService from './staff';
 import { authenticateStaff, requireRole } from './staff';
+import * as userTabs from './user-tabs';
 import * as usersService from './users';
 
 /**
@@ -64,6 +67,15 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(getUser, async (c) => {
     return c.json(await usersService.userDetail(deps, c.req.valid('param').id), 200);
+  });
+
+  app.openapi(listUserCoins, async (c) => {
+    const { id } = c.req.valid('param');
+    return c.json(await userTabs.listUserCoins(deps, id, c.req.valid('query')), 200);
+  });
+
+  app.openapi(listUserReferrals, async (c) => {
+    return c.json(await userTabs.listUserReferrals(deps, c.req.valid('param').id), 200);
   });
 
   const actionOf = (c: Context<AdminEnv>, reason: string) => ({
