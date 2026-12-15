@@ -4,6 +4,7 @@ import {
   type AttestationVerifier,
 } from '../modules/devices/attestation';
 import { createOtpSender, type OtpSender } from '../modules/auth/otp-sender';
+import { sendDeletionNotice } from '../modules/notifications/deletion-notice';
 import { systemClock, type Clock } from './clock';
 import {
   createKeyHasher,
@@ -30,20 +31,13 @@ function exportStoreFor(bucket: string | undefined): ExportStore | null {
 
 /**
  * N05, the deletion notice (WS6 Q3 ruling): WS6's `sendDeletionNotice` from its notifications
- * module, called after a deletion starts. Until it is wired, the default logs that nothing went.
+ * module, called after a deletion starts.
  */
 export type DeletionNotice = (
   deps: AppDeps,
   userId: string,
   details: { scheduledFor: Date },
 ) => Promise<void>;
-
-const unwiredDeletionNotice: DeletionNotice = async (deps, userId) => {
-  deps.logger.warn(
-    { code: 'deletion_notice_unwired', user_id: userId },
-    'deletion notice (N05) not sent: no sender wired yet',
-  );
-};
 
 /** Everything a request handler needs, built once per process (or per test). */
 export interface AppDeps {
@@ -95,7 +89,7 @@ export function buildDeps(options: {
         ? options.exportStore
         : exportStoreFor(config.exportsBucket),
     smsSender: options.smsSender ?? createSmsSender(config.sms),
-    deletionNotice: options.deletionNotice ?? unwiredDeletionNotice,
+    deletionNotice: options.deletionNotice ?? sendDeletionNotice,
   };
 }
 
