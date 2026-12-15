@@ -149,10 +149,16 @@ export async function uploadStatement(
     ],
     { ...input.context, at: now, actor: 'user', surface: 'app', requestId: input.requestId },
   );
-  const failed = (failureCode: string) =>
-    deps.db
-      .insert(statements)
-      .values({ userId, consentId: grant!.id, status: 'failed', failureCode, uploadedAt: now });
+  // The PDF was only ever in memory; it leaves when the parse returns (retention.md §5 rule 4).
+  const failed = (failureCode: string, fileDeletedAt: Date) =>
+    deps.db.insert(statements).values({
+      userId,
+      consentId: grant!.id,
+      status: 'failed',
+      failureCode,
+      uploadedAt: now,
+      fileDeletedAt,
+    });
 
   const today = istToday(deps.clock);
   let outcome;
@@ -164,11 +170,12 @@ export async function uploadStatement(
       requestId: input.requestId,
     });
   } catch (err) {
-    if (err instanceof AppError) await failed('parser_unavailable');
+    if (err instanceof AppError) await failed('parser_unavailable', deps.clock.now());
     throw err;
   }
+  const fileDeletedAt = deps.clock.now();
   if (!outcome.ok) {
-    await failed(outcome.code);
+    await failed(outcome.code, fileDeletedAt);
     throw statementErrors.parser(outcome.code, outcome.message);
   }
 
@@ -192,6 +199,7 @@ export async function uploadStatement(
       status: 'parsed',
       pattern: kept as unknown as Record<string, unknown>,
       uploadedAt: now,
+      fileDeletedAt,
     })
     .returning({ id: statements.id });
   const tracker = await getTrackerRow(deps.db, userId);

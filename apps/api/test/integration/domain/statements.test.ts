@@ -396,6 +396,37 @@ describe('statement upload (PRD §6.13–6.14; statement-parser.md)', () => {
     ]);
   });
 
+  it('records when the file left memory, as the parse returns, parsed or failed (retention §5 rule 4)', async () => {
+    const u = await tracked();
+    // Each parse takes 1.5 s on the test clock.
+    const parse = (out: { status: number; body: unknown }) => () => {
+      h.clock.advance(1_500);
+      return out;
+    };
+    reply = parse({ status: 200, body: parsed() });
+    await parsedStatement(u);
+    reply = parse({
+      status: 401,
+      body: {
+        code: 'password_required',
+        message: 'This PDF has a password. Enter it to continue.',
+      },
+    });
+    expectContract(await u.upload(), uploadStatement, 422);
+    reply = parse({ status: 500, body: { code: 'internal_error', message: 'x' } });
+    expectContract(await u.upload(), uploadStatement, 503);
+
+    const rows = await statementRows(u.id);
+    expect(rows.map((r) => r.failureCode).sort()).toEqual([
+      null,
+      'parser_unavailable',
+      'password_required',
+    ]);
+    for (const r of rows) {
+      expect(r.fileDeletedAt, r.status).toEqual(new Date(r.uploadedAt.getTime() + 1_500));
+    }
+  });
+
   it('answers 503 when the parser is down or answers nonsense', async () => {
     const u = await tracked();
     reply = () => ({ status: 500, body: { code: 'internal_error', message: 'x' } });
