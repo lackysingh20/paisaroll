@@ -381,3 +381,112 @@ describe('A-09 content', () => {
     expect(within(dialog).getByText(/change only after legal approval/)).toBeDefined();
   });
 });
+
+describe('A-09 drafts, publish and roll back', () => {
+  const draft = {
+    key: 'legal.not_adviser',
+    locale: 'en',
+    kind: 'legal',
+    body: 'Not a bank, NBFC or SEBI-registered adviser.',
+    version: 3,
+    status: 'draft',
+    updatedAt: iso(-HOUR),
+    updatedBy: 'support@paisaroll.com',
+    publishedAt: null,
+    publishedBy: null,
+    legalSignoffOn: null,
+  };
+  const history = page([
+    draft,
+    { ...draft, version: 2, status: 'published', body: 'Live text.' },
+    { ...draft, version: 1, status: 'retired', body: 'Old text.' },
+  ]);
+
+  it('lets support save drafts but not publish or roll back', async () => {
+    fakeApi({
+      'GET /admin/me': me('support'),
+      'GET /admin/content': page([draft]),
+      'GET /admin/content/:key/versions': history,
+    });
+    renderApp('/content');
+    expect(await screen.findByRole('cell', { name: 'Draft' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'legal.not_adviser' }));
+    const dialog = await screen.findByRole('dialog', { name: 'legal.not_adviser' });
+    expect(within(dialog).getByLabelText('Text')).toBeDefined();
+    expect(within(dialog).getByText(/nothing goes live until an admin publishes it/)).toBeDefined();
+    expect(await within(dialog).findByRole('cell', { name: 'Retired' })).toBeDefined();
+    expect(within(dialog).queryByRole('button', { name: /Publish/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /Roll back/ })).toBeNull();
+  });
+
+  it('lets an admin publish a disclaimer draft with its legal sign-off date', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/content': page([draft]),
+      'GET /admin/content/:key/versions': history,
+      'POST /admin/content/:key/publish': {
+        status: 200,
+        body: { ...draft, status: 'published', legalSignoffOn: '2026-12-04' },
+      },
+    });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'legal.not_adviser' }));
+    const dialog = await screen.findByRole('dialog', { name: 'legal.not_adviser' });
+    const form = within(dialog).getByRole('form', { name: 'Publish version 3' });
+    const publish = within(form).getByRole('button', {
+      name: 'Publish version 3',
+    }) as HTMLButtonElement;
+    fireEvent.change(within(form).getByLabelText(/Note/), { target: { value: 'Counsel OK' } });
+    expect(publish.disabled).toBe(true);
+    fireEvent.change(within(form).getByLabelText('Legal sign-off date'), {
+      target: { value: '2026-12-04' },
+    });
+    fireEvent.click(publish);
+    expect(
+      await screen.findByText('Published legal.not_adviser version 3.', { selector: '.notice' }),
+    ).toBeDefined();
+    expect(api.writes()[0]).toMatchObject({
+      path: '/admin/content/legal.not_adviser/publish',
+      body: {
+        locale: 'en',
+        version: 3,
+        legalSignoffOn: '2026-12-04',
+        reason: 'Copy review: Counsel OK',
+      },
+    });
+  });
+
+  it('lets an admin roll back to a version that was live before', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('admin'),
+      'GET /admin/content': page([draft]),
+      'GET /admin/content/:key/versions': history,
+      'POST /admin/content/:key/rollback': {
+        status: 200,
+        body: { ...draft, version: 4, status: 'published', body: 'Old text.' },
+      },
+    });
+    renderApp('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'legal.not_adviser' }));
+    const dialog = await screen.findByRole('dialog', { name: 'legal.not_adviser' });
+    // Only the retired version can be rolled back to.
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Roll back to version 1' }));
+    expect(within(dialog).queryByRole('button', { name: 'Roll back to version 2' })).toBeNull();
+    const section = within(dialog).getByRole('region', { name: 'Version history' });
+    fireEvent.change(within(section).getByLabelText(/Note/), {
+      target: { value: 'Typo went live' },
+    });
+    fireEvent.click(
+      within(section).getAllByRole('button', { name: 'Roll back to version 1' }).at(-1)!,
+    );
+    expect(
+      await screen.findByText(/Rolled back legal.not_adviser: version 4 is live/, {
+        selector: '.notice',
+      }),
+    ).toBeDefined();
+    expect(api.writes()[0]).toMatchObject({
+      path: '/admin/content/legal.not_adviser/rollback',
+      body: { locale: 'en', toVersion: 1, reason: 'Fix: Typo went live' },
+    });
+  });
+});

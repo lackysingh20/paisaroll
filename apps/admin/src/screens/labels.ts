@@ -91,4 +91,6 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'staff.update': 'Changed a staff member',
   'privacy_request.note': 'Added a privacy request note',
   'consent.withdraw': 'Recorded a consent withdrawal',
+  'content.publish': 'Published content',
+  'content.rollback': 'Rolled back content',
 };
