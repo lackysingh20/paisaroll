@@ -10,6 +10,7 @@ import {
   getUser,
   listAudit,
   listContent,
+  listContentVersions,
   listPrivacyNotes,
   listPrivacyRequests,
   listReferralReviews,
@@ -17,9 +18,11 @@ import {
   listUserCoins,
   listUserReferrals,
   publishConfig,
+  publishContent,
   putContent,
   revealUser,
   revokeSessions,
+  rollbackContent,
   searchUsers,
   unlockOtp,
   updateStaff,
@@ -166,6 +169,23 @@ export function createAdminRoutes(deps: AdminDeps) {
       requestId: c.get('requestId'),
     });
     return c.json(saved, 200);
+  });
+
+  app.openapi(publishContent, async (c) => {
+    const { key } = c.req.valid('param');
+    const { reason, ...input } = c.req.valid('json');
+    return c.json(await contentService.publishContent(deps, key, input, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(rollbackContent, async (c) => {
+    const { key } = c.req.valid('param');
+    const { reason, ...input } = c.req.valid('json');
+    return c.json(await contentService.rollbackContent(deps, key, input, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(listContentVersions, async (c) => {
+    const { key } = c.req.valid('param');
+    return c.json(await contentService.listContentVersions(deps, key, c.req.valid('query')), 200);
   });
 
   app.openapi(listAudit, async (c) => {

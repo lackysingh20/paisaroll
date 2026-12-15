@@ -20,7 +20,9 @@ export type AuditAction =
   | 'staff.create'
   | 'staff.update'
   | 'privacy_request.note'
-  | 'consent.withdraw';
+  | 'consent.withdraw'
+  | 'content.publish'
+  | 'content.rollback';
 
 /**
  * One audit row, written in the caller's transaction so the change and its record commit
