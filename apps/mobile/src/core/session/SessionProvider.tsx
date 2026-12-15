@@ -20,6 +20,7 @@ import {
   sessionFromTokens,
   type ApiClient,
   type components,
+  type StoredSession,
   type TokenStore,
 } from '@/core/api';
 import { forgetPreviousInstall } from '@/core/install';
@@ -44,6 +45,11 @@ export interface Session {
   /** Signs out this device (best effort on the server) and forgets the tokens. */
   signOut: () => Promise<void>;
   device: () => DeviceInfo;
+  /**
+   * The stored tokens, refreshed first if the access token is about to expire. For the one request
+   * the typed client can't send: a statement PDF upload (ADR 0800).
+   */
+  ensureFresh: () => Promise<StoredSession | null>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -141,8 +147,8 @@ export function SessionProvider({
   );
 
   const value = useMemo(
-    () => ({ status, signedOutReason, userId, api, signIn, signOut, device }),
-    [status, signedOutReason, userId, api, signIn, signOut, device],
+    () => ({ status, signedOutReason, userId, api, signIn, signOut, device, ensureFresh }),
+    [status, signedOutReason, userId, api, signIn, signOut, device, ensureFresh],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

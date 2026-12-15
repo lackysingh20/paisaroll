@@ -1,0 +1,130 @@
+/**
+ * P-CyclePicker (PRD §6.12): salary cycles, newest first. This cycle goes back to Spends; a closed
+ * one opens its entries read-only. Needs internet.
+ */
+import { localDate } from '@paisaroll/engine';
+import { Button, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap, type components } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+
+import { istToday } from './model/dates';
+import { SPENDS } from './strings';
+import { useDateLabels } from './ui/labels';
+
+type Cycle = components['schemas']['Cycle'];
+type State =
+  | { kind: 'loading' }
+  | { kind: 'ready'; cycles: Cycle[] }
+  | { kind: 'offline' }
+  | { kind: 'error' };
+
+export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
+  const { t } = useTranslation(SPENDS);
+  const { colors } = useTheme();
+  const labels = useDateLabels();
+  const { api } = useSession();
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const today = istToday(now());
+
+  useEffect(() => {
+    let active = true;
+    unwrap(api.GET('/cycles')).then(
+      ({ cycles }) =>
+        active &&
+        setState({
+          kind: 'ready',
+          cycles: [...cycles].sort((a, b) => (a.start < b.start ? 1 : -1)),
+        }),
+      (e: unknown) =>
+        active &&
+        setState({ kind: e instanceof ApiError && e.code !== 'network' ? 'error' : 'offline' }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [api, attempt]);
+
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {t('cycles.title')}
+        </Text>
+        <Button variant="text" label={t('form.close')} onPress={() => router.back()} />
+      </View>
+      {state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}
+      {state.kind === 'offline' || state.kind === 'error' ? (
+        <View style={styles.section}>
+          <Text variant="body">
+            {t(state.kind === 'offline' ? 'cycles.offline' : 'cycles.error')}
+          </Text>
+          <Button
+            variant="secondary"
+            label={t('cycles.retry')}
+            onPress={() => {
+              setState({ kind: 'loading' });
+              setAttempt((a) => a + 1);
+            }}
+          />
+        </View>
+      ) : null}
+      {state.kind === 'ready' ? (
+        <View>
+          {state.cycles.map((c) => {
+            const open = c.status === 'open';
+            const range = labels.cycle(localDate(c.start), localDate(c.end), today);
+            const status = t(open ? 'cycles.current' : 'cycles.closed');
+            return (
+              <Pressable
+                key={c.start}
+                accessibilityRole="button"
+                accessibilityLabel={`${range}, ${status}`}
+                onPress={() => (open ? router.back() : router.push(`/entries?cycle=${c.start}`))}
+                style={({ pressed }) => [
+                  styles.row,
+                  {
+                    borderBottomColor: colors['border.subtle'],
+                    backgroundColor: pressed ? colors.tint : 'transparent',
+                  },
+                ]}
+                testID={`cycle-${c.start}`}
+              >
+                <Text variant="headline" style={styles.flex}>
+                  {range}
+                </Text>
+                <Text variant="subhead" color="text.2">
+                  {status}
+                </Text>
+              </Pressable>
+            );
+          })}
+          {state.cycles.length <= 1 ? (
+            <Text variant="body" color="text.2" style={styles.empty}>
+              {t('cycles.empty')}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  section: { gap: 8 },
+  row: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  empty: { paddingTop: 16 },
+});

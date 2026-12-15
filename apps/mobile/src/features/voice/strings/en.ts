@@ -1,0 +1,26 @@
+/** P-VoiceText (PRD §6.9), typing only for now: the mic waits for Q15. */
+export const voiceEn = {
+  title: 'Type it like a message',
+  close: 'Close',
+  field: 'Your spends',
+  helper: 'Like ‘Lunch 250, auto 80’ or ‘Aaj 240 ka lunch’',
+  understood: 'PaisaRoll understood',
+  // PRD §6.9 "Errors".
+  noAmount: 'We couldn’t find an amount in ‘{{part}}’. Try ‘Lunch 250’.',
+  nothing: 'We couldn’t find an amount. Try ‘Lunch 250’.',
+  // categories §9.3.
+  tooOld: 'That’s before your last salary cycle. Remove it or change the words.',
+  // PROPOSED limit (PRD §6.9): at most 10 items per message.
+  overLimit: 'We kept the first {{count}}. Add the rest in another message.',
+  checkCategory: 'Check category',
+  changeCategory: 'Change category for {{label}}',
+  remove: 'Remove {{label}}',
+  item: '{{label}}, {{category}}, {{amount}}, {{day}}',
+  categoryTitle: 'Category',
+  leftAfter: 'Left until salary after this',
+  save_one: 'Save {{count}} spend',
+  save_other: 'Save {{count}} spends',
+  saved_one: 'Saved {{count}} spend',
+  saved_other: 'Saved {{count}} spends',
+  fixFirst: 'Fix or remove the lines above to save.',
+} as const;

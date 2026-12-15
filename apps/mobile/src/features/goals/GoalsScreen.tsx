@@ -1,0 +1,151 @@
+/**
+ * P-Goals (PRD §7.2): the emergency fund on top (or "Start your emergency fund"), custom goals,
+ * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Online only:
+ * offline shows the saved list and disables New goal with "Needs internet" (PRD §7.7).
+ */
+import { Button, Card, EmptyState, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { istToday } from '@/features/spends/model/dates';
+import { FocusedToastHost } from '@/features/spends/ui/Toast';
+
+import { useGoals } from './data/goals';
+import { canAddCustomGoal, splitGoals, type Goal } from './model/goals';
+import { GOALS } from './strings';
+import { GoalProgress } from './ui/GoalProgress';
+import { useGoalLabels } from './ui/labels';
+
+export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
+  const { t } = useTranslation(GOALS);
+  const labels = useGoalLabels();
+  const { state, refresh } = useGoals();
+  const [showAchieved, setShowAchieved] = useState(false);
+  const today = istToday(now());
+
+  const row = (goal: Goal, withPace: boolean) => (
+    <GoalProgress
+      key={goal.id}
+      goal={goal}
+      savedOf={labels.savedOf(goal, today)}
+      pace={withPace && goal.status === 'active' ? labels.pace(goal) : null}
+      onPress={() => router.push(`/goals/${goal.id}`)}
+      testID={`goal-${goal.id}`}
+    />
+  );
+
+  return (
+    <View style={styles.fill}>
+      <Screen>
+        <Text variant="title1" accessibilityRole="header">
+          {t('title')}
+        </Text>
+        {state.kind === 'signedOut' ? (
+          <EmptyState title={t('list.emptyTitle')} body={t('list.emptyBody')} />
+        ) : null}
+        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <View style={styles.section}>
+            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : null}
+        {state.kind === 'ready' ? (
+          <Ready
+            goals={state.data}
+            offline={state.offline}
+            row={row}
+            showAchieved={showAchieved}
+            onToggleAchieved={() => setShowAchieved((v) => !v)}
+          />
+        ) : null}
+      </Screen>
+      <FocusedToastHost />
+    </View>
+  );
+}
+
+function Ready({
+  goals,
+  offline,
+  row,
+  showAchieved,
+  onToggleAchieved,
+}: {
+  goals: Goal[];
+  offline: boolean;
+  row: (goal: Goal, withPace: boolean) => ReactNode;
+  showAchieved: boolean;
+  onToggleAchieved: () => void;
+}) {
+  const { t } = useTranslation(GOALS);
+  const { emergency, active, achieved } = splitGoals(goals);
+  const canAdd = canAddCustomGoal(goals);
+  const newGoal = () => router.push('/goals/new');
+  return (
+    <View style={styles.section}>
+      {offline ? (
+        <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+          {t('offlineList')}
+        </Text>
+      ) : null}
+      {emergency ? (
+        row(emergency, true)
+      ) : (
+        <Card variant="outlined" style={styles.section}>
+          <Button
+            variant="secondary"
+            label={t('list.efStart')}
+            accessibilityLabel={offline ? `${t('list.efStart')}, ${t('needsInternet')}` : undefined}
+            disabled={offline}
+            onPress={() => router.push('/goals/new?suggested=emergency')}
+          />
+        </Card>
+      )}
+      {active.length === 0 && achieved.length === 0 && !offline ? (
+        <EmptyState
+          title={t('list.emptyTitle')}
+          body={t('list.emptyBody')}
+          action={{ label: t('list.newGoal'), onPress: newGoal }}
+        />
+      ) : (
+        <>
+          {active.map((g) => row(g, true))}
+          <Button
+            label={t('list.newGoal')}
+            disabled={offline || !canAdd}
+            onPress={newGoal}
+            testID="new-goal"
+          />
+          {offline ? (
+            <Text variant="footnote" color="text.3">
+              {t('needsInternet')}
+            </Text>
+          ) : !canAdd ? (
+            <Text variant="footnote" color="text.2">
+              {t('list.limit')}
+            </Text>
+          ) : null}
+        </>
+      )}
+      {achieved.length > 0 ? (
+        <View style={styles.section}>
+          <Button
+            variant="text"
+            label={`${t('list.achieved')} (${achieved.length})`}
+            accessibilityState={{ expanded: showAchieved }}
+            onPress={onToggleAchieved}
+          />
+          {showAchieved ? achieved.map((g) => row(g, false)) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  section: { gap: 12 },
+});

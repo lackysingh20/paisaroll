@@ -1,0 +1,111 @@
+# WS-8 status: Mobile features (Spends, Goals, Insights, Rewards, You)
+
+_Branch `ws8/mobile-features` · worktree `../paisaroll-ws8` · updated 2026-12-15_
+
+## Milestone
+
+**M1 Spends and adding entries (offline-first): built in code and tests, with concerns.** Not checked on a device yet (below). The WS3 test row is updated with the owner's approval (below).
+**M2 Goals, bills, statements, tools: built in code and tests, with concerns** (2026-12-15). Not checked on a device (below). Coins and rewards screens are M4.
+**M3–M4: not started.**
+
+Owner decisions for this session (2026-12-14):
+1. Start WS8 in this account.
+2. Shared components: build minimal local versions in WS8's folders and ask WS3 to promote them.
+3. M1 scope: spend and income entries; Investment hidden until signed off; P-VoiceText typing only, with the 10-item limit behind one constant; no mic until Q15 and a speech package are approved.
+4. Device checks: Android when on mains power; iOS after WS3's iOS build, with space free.
+
+## Done (with evidence)
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **Outbox.** Screens use WS3's encrypted outbox through `useOutbox()` from `@/core/outbox` (merged to `main`). WS8's copy of the interface is deleted. Screen tests serve an in-memory fake of the same interface in place of the root `OutboxProvider`, as WS3's interface allows; the fake never syncs | `@/core/outbox`; test fake in `testing/memory-outbox.tsx` | Used by every screen test |
+| 2 | **Money card on the phone** (PRD §6.18 rule 11). The server's `GET /tracker/summary` wins. Entries saved since its `asOf` (live and not rejected) are applied on top, so ₹ a day changes at once offline (AC2). Lifestyle left and "beyond your Roll" use the default buckets until the category map syncs. "Update your balance" shows when the balance is ₹0 or less; a positive balance with nothing left shows "₹0 a day" (PRD §6.2) | `model/summary.ts` | `summary.test.ts` (7) |
+| 3 | **IST days and labels.** Today in Asia/Kolkata whatever the phone's zone; the allowed entry dates come from the engine's `entryDateStatus` (current cycle, plus the closed one until salary day + 6, CL 63; never the future); cycle and day labels per copy-style §8; the salary day recovered from a cycle's dates | `model/dates.ts`, `ui/labels.ts` | `dates.test.ts` (8) |
+| 4 | **Entry rules.** ₹1–₹10,00,000; note ≤ 40; dictionary suggestion from "What was it?" (no match leaves the category empty, not Other); the 5 most-used categories first, then More for all 11 (CL 61) | `model/form.ts` | `form.test.ts` (6) |
+| 5 | **Typed message parse** on the engine's rules parser (D7). Dates from aaj/kal/parso, checked against the window; Other is flagged "Check category"; at most 10 items (PROPOSED) | `model/parse.ts` | `parse.test.ts` (5) |
+| 6 | **P-Spends.** Title, cycle chip → P-CyclePicker, money card (balance, outdated I07, update balance, not set up, offline with the saved copy, offline or error with Try again, skeleton), add bar (typing opens P-VoiceText), "+" → P-AddSheet, Recent (last 5, PROPOSED) with "Waiting to sync"; rejected rows say why, with Fix and Delete (offline-sync §6); empty state per copy-style §9.3 | `SpendsScreen.tsx`, `ui/MoneyCard.tsx`, `ui/AddBar.tsx`, `ui/EntryRow.tsx` | `spends.test.tsx` (5 P-Spends, 2 sync states) |
+| 7 | **P-AddSheet.** Spend, many at once, income, update balance (disabled with "Needs internet" offline), "No spend today" only while today has no entries and no mark (CL 33) | `ui/AddSheet.tsx` | `spends.test.tsx` (offline row, No spend today) |
+| 8 | **P-Entry.** Add or edit a spend or income: keypad amount, autofocused, formatted as you type and read in words; note; category chips; income source; date sheet; Save → outbox, light haptic, toast "Saved ₹250" read as "Saved two hundred fifty rupees", or "Saved. Waiting to sync" offline (accessibility §3.3); errors say what to do; Delete → ConfirmSheet | `EntryScreen.tsx`, `ui/AmountField.tsx`, `ui/CategoryPicker.tsx`, `ui/DateField.tsx`, `ui/Toast.tsx` | `spends.test.tsx` (6) |
+| 9 | **P-VoiceText (typing).** Live parse, "PaisaRoll understood" rows read in words, category change sheet, remove, "Left until salary after this", "Save N spends" with `source: text`; a part with no amount, or a date before the last cycle, blocks saving until fixed; no mic | `features/voice/` | `voice.test.tsx` (6) |
+| 10 | **P-EntryList.** This cycle from the phone, grouped by day, newest first, filters All · Spends · Income (and `category` for insights later); a closed cycle from `GET /cycles/{start}/entries`, read-only, with offline and error states | `EntryListScreen.tsx` | `lists.test.tsx` (4) |
+| 11 | **P-CyclePicker.** `GET /cycles`, newest first; this cycle returns to Spends; a closed one opens P-EntryList read-only | `CyclesScreen.tsx` | `lists.test.tsx` (1) |
+| 12 | **P-Balance.** ₹0–₹50,00,000; `PUT /tracker/balance`; the returned summary is kept for offline; offline keeps the input and says it needs internet | `BalanceScreen.tsx` | `lists.test.tsx` (3) |
+| 13 | **Routes** (thin): `(tabs)/spends.tsx` (stub replaced), `entry/new.tsx`, `entry/[id].tsx`, `voice.tsx`, `entries.tsx`, `cycles.tsx`, `balance.tsx` | `src/app/` | — |
+| 14 | **Strings**: `spends` and `voice` namespaces, English, Hindi-ready | `features/*/strings/` | `tsc` |
+| 15 | **P-Goals, P-GoalDetail, P-GoalEdit, P-Deposit** (PRD §7): emergency fund first, up to 5 custom goals, Achieved group, empty state; detail with progress and deposits; edit with tiles, target and by-when (3 / 6 / 12 months); deposits through the outbox; online-only writes say "Needs internet" (PRD §7.7) | `features/goals/` | `goals.test.tsx` (18), `goals.test.ts` (7) |
+| 16 | **P-Bills, P-BillEdit, Mark paid** (PRD §6.16–§6.17): unpaid first by due date in calm words, paid this cycle below; Mark paid (amount can change) and Skip; add or edit with name, amount, due day, repeat and reminders; the whole switch row is one switch (components §9–§10); offline shows the saved list with changes disabled | `features/bills/` | `bills.test.tsx` (10), `bills.test.ts` (3) |
+| 17 | **P-EMI** (PRD §11): loan type control, amount and interest as slider + typed box with the range under the track, tenure chips (home 5–30 years in 5s, personal and card 3–24 months: owner 2026-12-15), live result from the engine (SH §9 check value), DIS-11 under it, "This EMI is N% of your salary" once the tracker is set up (no 40% line: owner 2026-12-15), Add as an EMI reminder → P-BillEdit in EMIs; no offer buttons; `emi_calculated` after 1 s, `emi_reminder_created` on save | `features/emi/`, `app/tools/emi.tsx` | `emi.test.tsx` (6), `calculator.test.ts` (6) |
+| 18 | **P-StmtUpload, P-StmtPattern, P-StmtReview** (PRD §6.13–§6.15): system document picker (PDF only, ≤ 10 MB checked first), optional password never kept, checklist, statement tick every upload, parser messages as given, DIS-9; pattern with average, 6 bars (highest, part month), where it goes, usual spend as a pattern (Q6), what was found, mismatch warning; review with one switch per item, the 7-day balance rule, this cycle's spends off with likely duplicates unticked, Apply sets the tracker up when there's none; statement row on P-AddSheet | `features/statements/`, `app/statement/` | `statements.test.tsx` (7), `review.test.ts` (6) |
+| 19 | **Statement upload request.** The typed client sends bodies as text, so the PDF goes in its own multipart request with Expo's fetch and an expo-file-system `File`, the session's fresh token (`ensureFresh` added to `useSession`), a 60 s limit, and the cached copy deleted afterwards (ADR 0800) | `statements/data/upload.ts` | `statements.test.tsx` (upload) |
+
+### Mutation check (each planted bug failed tests, then was removed)
+
+Unsynced spends ignored by the money card (5 fail) · no "Waiting to sync" chip (1) · tomorrow allowed as a date (6) · "No spend today" always offered (1).
+
+### Commands run after the last change (2026-12-15)
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 55 passed, 55 total
+Tests:       458 passed, 458 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (77 client events)
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```
+
+## Device check: not done
+
+Not started; M2's screens (goals, bills, EMI, statements) join the list, and the two new native modules (ADR 0800) need a new development build. The cloud session that built M2 has no emulator or simulator. The Mac was on battery (25%, about 40 minutes left), had 4.7 GB free disk, and another session's Android emulator was running. Screenshots need a signed-in user with tracking set up against the local Compose stack (P-Setup is WS7's M2 and isn't built), so the check also needs that stack running. Pending: Android and iOS, light and dark, plus landscape and 200% text for P-Spends and P-Entry (CL 65), TalkBack and VoiceOver.
+
+## Owner's decisions
+
+- **2026-12-15:** EMI tenure chips (home 5, 10 … 30 years; card as personal); the salary-share line without the lenders' 40% sentence; Add as an EMI reminder in place of the hidden loan buttons; the bill form's existing "EMI calculator" link is the way in until P-You; interest in 0.1% steps, typed to two decimals; `expo-document-picker` with an ADR; build the statement rules as the PRD proposes (Q6 and the statement rows of Q19 recorded as decided).
+- **2026-12-15:** `bills.test.tsx` awaits the list's `unmount()` before the offline render (an unawaited act broke every later test in the file); screen tests serve the in-memory outbox in place of the root `OutboxProvider` (import path and one `jest.mock` line per file, no assertion changed).
+- **WS3's `app-shell.test.tsx` row `['/spends', 'Spends', 'No spends yet']`** asserts the placeholder that the WS8 brief says to replace. Signed out, the real Spends screen shows the "Track your salary and save for a goal" card, so the row fails. **Decided (owner, 2026-12-15):** allowed, as for WS7's rows. The row is now its own test that opens `/spends` and checks the real screen's signed-out card; `app-shell.test.tsx` passes 14 of 14.
+
+## Found while testing
+
+WS3's `SkeletonBlock` runs an endless `Animated.loop`. Mounted in a tab under a full-screen flow, it made 5 of WS7's quiz tests fail: typed input didn't stick. WS8 no longer shows a skeleton while signed out, so those tests pass again. Any tab that keeps a skeleton up while unfocused will hit the same thing (request to WS3 below).
+
+## PROPOSED items used (need sign-off; each sits behind one constant or string)
+
+- 10 items per typed message (`MAX_ITEMS_PER_MESSAGE`).
+- Last 5 entries in Recent (`RECENT_COUNT`).
+- Lifestyle left and "beyond your Roll" on the balance card (PRD §6.6 row 2).
+- "₹0 a day · your bills and planned savings use what's left" (PRD §6.2).
+- P-Balance helper text (PRD §6.3).
+- Toast shown for 4 s (components.md §33).
+- EMI: slider steps (100 equal amount steps), `rate_band` values (whole percents in fives), labels "Loan amount", "Interest rate", "Tenure", the out-of-range messages and "Fix the amount or rate above to see your EMI."
+- Statements: wording marked PROPOSED in `statements/strings/en.ts` (checklist title, reading message, part month, "We found" rows, review rows, "Added from your statement"); the findings live in memory only, so a restarted app asks for a new upload; day wording "day 5" rather than ordinals.
+- P-AddSheet statement hint "Find your salary, bills and pattern".
+
+## Not built in M1, and why
+
+- **Parser-improvement prompt** (consents §4.4; moment `parser_prompt`; `POST /parser/corrections`). The consent grant needs the notice version from `GET /config`, which WS3's config client (M2 step 14) serves; it isn't on `main`.
+- **Mic and on-device speech.** Waiting on Q15 and an ADR for a speech package (owner, 2026-12-14).
+- **Investment entries; the refund "Which category was this for?" question.** Both Proposed (categories §8.3–§8.4).
+- **Goal card and upcoming bills on P-Spends; goal-deposit row on P-AddSheet.** Not built yet.
+- **Insights segment.** M3.
+- **Analytics events** (`entry_added`, `text_parsed`, …). WS3's telemetry is on `main` now; only the EMI events are sent so far.
+- **Sheet presentation.** The entry, balance and cycles routes open as full screens: their presentation is set in the root `_layout.tsx` (WS3's).
+- **No preselected category.** components.md §12 proposes preselecting the most-used one; PRD §6.8 is silent, so nothing is preselected unless "What was it?" matches the dictionary.
+
+## Requests
+
+To WS3:
+1. Promote to `packages/ui` when ready: Toast (with a spoken label), AmountInput keypad variant (`ui/AmountField.tsx`), ListRow entry variant (`ui/EntryRow.tsx`), VoiceInputBar (`ui/AddBar.tsx`); WS7's BottomSheet and ConfirmSheet are reused as they are.
+2. Mount one ToastHost app-wide (Home saves from the add bar too); WS8 hosts one per screen until then.
+3. Present `entry/new`, `entry/[id]`, `balance` and `cycles` as sheets, and `voice` as a modal (screens.md §5), in the root layout.
+4. Snapshot key `tracker`: WS8 stores `TrackerSummary` there. Please confirm or name another key.
+5. `SkeletonBlock`: stop the pulse while its screen isn't focused, or let callers pause it (above).
+6. ~~When the outbox merges, WS8 swaps `useEntriesOutbox` for `useOutbox()` and deletes its copy and fake.~~ Done 2026-12-15: screens use `useOutbox()`; the fake is kept for screen tests only.
+
+## Next
+
+1. Owner OK to merge `ws8/mobile-features` into `main`.
+2. Device check (Android first, then iOS) on a new development build, light and dark.
+3. M3: insights, the weekly check-in and the monthly read, against WS6's M3 routes.

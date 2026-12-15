@@ -1,0 +1,160 @@
+/**
+ * P-Spends, Activity view (PRD §6.6): header with the cycle chip, the balance card, the add bar,
+ * and the last 5 entries with their sync state. Entries are read from the phone, so this works
+ * offline. The Insights segment, goal card and upcoming bills arrive with M3 and M2.
+ */
+import { localDate, type LocalDate } from '@paisaroll/engine';
+import { Button, EmptyState, Screen, Text, haptic } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
+
+import { isEditable } from './EntryScreen';
+import { useOutboxVersion, useTrackerSummary } from './data/hooks';
+import { useOutbox, type LocalEntry } from '@/core/outbox';
+import { istToday } from './model/dates';
+import { SPENDS } from './strings';
+import { AddBar } from './ui/AddBar';
+import { AddSheet, type AddChoice } from './ui/AddSheet';
+import { EntryRow } from './ui/EntryRow';
+import { MoneyCard } from './ui/MoneyCard';
+import { ToastHost, showToast } from './ui/Toast';
+import { useDateLabels } from './ui/labels';
+
+/** PROPOSED (PRD §6.6 row 6): the last 5 entries. */
+const RECENT_COUNT = 5;
+
+export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
+  const { t } = useTranslation(SPENDS);
+  const labels = useDateLabels();
+  const outbox = useOutbox();
+  useOutboxVersion(outbox);
+  const { state, refresh } = useTrackerSummary(outbox);
+  const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<LocalEntry | null>(null);
+
+  const nowMs = now();
+  const today = istToday(nowMs);
+  const cycle = state.kind === 'ready' ? state.summary.cycle : null;
+  const from: LocalDate = cycle ? localDate(cycle.start) : today;
+  const entries = outbox?.listEntries({ from, to: today }) ?? [];
+  const setUp = state.kind === 'ready' || state.kind === 'offline' || state.kind === 'error';
+  const offline = state.kind === 'offline' || (state.kind === 'ready' && state.offline);
+  const todayEmpty =
+    outbox !== null &&
+    outbox.listEntries({ from: today, to: today }).length === 0 &&
+    !outbox.isNoSpendMarked(today);
+
+  function choose(choice: AddChoice) {
+    setAdding(false);
+    if (choice === 'spend') router.push('/entry/new?type=expense');
+    else if (choice === 'income') router.push('/entry/new?type=income');
+    else if (choice === 'many') router.push('/voice');
+    else if (choice === 'balance') router.push('/balance');
+    else if (choice === 'statement') router.push('/statement/upload');
+    else if (choice === 'noSpend' && outbox) {
+      outbox.markNoSpend(today);
+      haptic('spendSaved');
+      showToast(t('addSheet.noSpendSaved'));
+    }
+  }
+
+  return (
+    <View style={styles.fill}>
+      <Screen>
+        <View style={styles.header}>
+          <Text variant="title1" accessibilityRole="header" style={styles.flex}>
+            {t('title')}
+          </Text>
+          {cycle ? (
+            <Button
+              variant="secondary"
+              label={labels.cycle(localDate(cycle.start), localDate(cycle.end), today)}
+              accessibilityLabel={t('cycleChip.a11y', {
+                range: labels.cycle(localDate(cycle.start), localDate(cycle.end), today),
+              })}
+              onPress={() => router.push('/cycles')}
+              testID="cycle-chip"
+            />
+          ) : null}
+        </View>
+        <MoneyCard state={state} entries={entries} today={today} now={nowMs} onRetry={refresh} />
+        {setUp ? (
+          <AddBar
+            onSubmitText={(text) => router.push({ pathname: '/voice', params: { text } })}
+            onAdd={() => setAdding(true)}
+          />
+        ) : null}
+        {setUp ? (
+          <View style={styles.section}>
+            <View style={styles.header}>
+              <Text variant="title3" accessibilityRole="header" style={styles.flex}>
+                {t('recent.title')}
+              </Text>
+              {entries.length > 0 ? (
+                <Button
+                  variant="text"
+                  label={t('recent.seeAll')}
+                  onPress={() => router.push('/entries')}
+                />
+              ) : null}
+            </View>
+            {entries.length === 0 ? (
+              <EmptyState
+                title={t('recent.emptyTitle')}
+                body={t('recent.emptyBody')}
+                action={{
+                  label: t('recent.emptyAction'),
+                  onPress: () => router.push('/entry/new?type=expense'),
+                }}
+              />
+            ) : (
+              entries
+                .slice(0, RECENT_COUNT)
+                .map((e) => (
+                  <EntryRow
+                    key={e.id}
+                    entry={e}
+                    onPress={isEditable(e) ? () => router.push(`/entry/${e.id}`) : undefined}
+                    onDelete={isEditable(e) ? () => setDeleting(e) : undefined}
+                  />
+                ))
+            )}
+          </View>
+        ) : null}
+      </Screen>
+      <AddSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        onChoose={choose}
+        canMarkNoSpend={todayEmpty}
+        offline={offline}
+      />
+      <ConfirmSheet
+        visible={deleting !== null}
+        title={t(deleting?.type === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
+        body={t('entry.deleteBody')}
+        cancelLabel={t('entry.deleteCancel')}
+        confirmLabel={t('entry.deleteConfirm')}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) outbox?.deleteEntry(deleting.id);
+          setDeleting(null);
+          showToast(t('form.deleted'));
+        }}
+        testID="delete"
+      />
+      <ToastHost />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  section: { gap: 8 },
+});
