@@ -116,25 +116,20 @@ export async function createBill(deps: AppDeps, userId: string, body: BillFields
   return billBody(row!, [], istToday(deps.clock));
 }
 
-/**
- * PATCH /bills/{id}. Only the fields the client sent change: the contract's partial body still
- * fills in BillInput's defaults (contract-change request).
- */
+/** PATCH /bills/{id}. Only the fields sent change: the contract's `BillUpdate` has no defaults. */
 export async function updateBill(
   deps: AppDeps,
   userId: string,
   id: string,
   body: Partial<BillFields>,
-  sent: ReadonlySet<string>,
 ) {
   return deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
     const bill = await ownBill(tx, userId, id);
-    const patch = Object.fromEntries(Object.entries(body).filter(([k]) => sent.has(k)));
-    if (Object.keys(patch).length === 0) return bodyOf(tx, deps, bill);
+    if (Object.keys(body).length === 0) return bodyOf(tx, deps, bill);
     const [row] = await tx
       .update(bills)
-      .set({ ...patch, updatedAt: deps.clock.now() })
+      .set({ ...body, updatedAt: deps.clock.now() })
       .where(eq(bills.id, id))
       .returning();
     return bodyOf(tx, deps, row!);
