@@ -152,7 +152,7 @@ describe('P-Bills (PRD §6.16)', () => {
     serve({ 'GET /bills': () => json(200, { bills: [WIFI] }) });
     const first = await renderRouter(APP, { initialUrl: '/bills' });
     await screen.findByTestId(`bill-row-${WIFI.id}`);
-    first.unmount();
+    await first.unmount();
     serve({ 'GET /bills': () => 'network' });
     await renderRouter(APP, { initialUrl: '/bills' });
     expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
