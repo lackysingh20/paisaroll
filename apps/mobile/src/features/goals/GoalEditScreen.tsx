@@ -1,0 +1,396 @@
+/**
+ * P-GoalEdit (PRD §7.4): new, edit and suggested. Tiles, a name for "Something else", the target
+ * (₹500–₹50,00,000), by when (3 / 6 / 12 months, 6 by default) and the "Save every month" card.
+ * Suggested mode is the emergency fund: target from the next milestone, monthly from the plan's
+ * Emergency line, by when from the engine ETA (read-only). Saving needs internet.
+ */
+import {
+  dailyTarget,
+  IDENTITIES,
+  localDate,
+  paise,
+  type IdentityKey,
+  type LocalDate,
+} from '@paisaroll/engine';
+import {
+  AmountText,
+  Button,
+  Card,
+  ChipGroup,
+  Screen,
+  SkeletonBlock,
+  Text,
+  TextField,
+  haptic,
+} from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap, type components } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { errorCode, useRemote } from '@/features/spends/data/remote';
+import { istToday } from '@/features/spends/model/dates';
+import { AmountField } from '@/features/spends/ui/AmountField';
+import { showToast } from '@/features/spends/ui/Toast';
+
+import { useGoals } from './data/goals';
+import {
+  addMonths,
+  BY_WHEN_MONTHS,
+  DEFAULT_BY_WHEN,
+  goalPlan,
+  nameError,
+  targetError,
+  type CustomTile,
+  type Goal,
+  type GoalTile,
+} from './model/goals';
+import { GOALS } from './strings';
+import { useGoalLabels } from './ui/labels';
+
+type Assessment = components['schemas']['Assessment'];
+const EF_CAPS = ['ef1', 'ef3', 'ef6'];
+/** PRD §7.4 tile order; the emergency fund is offered only while it doesn't exist. */
+const TILE_ORDER: readonly GoalTile[] = [
+  'new_phone',
+  'trip',
+  'emergency_fund',
+  'bike',
+  'wedding',
+  'education',
+  'other',
+];
+
+export interface GoalEditScreenProps {
+  /** Edit this custom goal. */
+  id?: string;
+  /** Open on the suggested emergency fund. */
+  suggested?: boolean;
+  now?: () => number;
+}
+
+export function GoalEditScreen({ id, suggested, now = Date.now }: GoalEditScreenProps) {
+  const { t } = useTranslation(GOALS);
+  const { state } = useGoals();
+  const goals = state.kind === 'ready' ? state.data : [];
+  const existing = id ? goals.find((g) => g.id === id) : undefined;
+
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {t(id ? 'edit.editTitle' : 'edit.newTitle')}
+        </Text>
+        <Button variant="text" label={t('close')} onPress={() => router.back()} />
+      </View>
+      {id && !existing ? (
+        state.kind === 'loading' ? (
+          <SkeletonBlock height={200} />
+        ) : (
+          <Text variant="body">{t('detail.notFound')}</Text>
+        )
+      ) : (
+        <Form
+          key={existing?.id ?? 'new'}
+          existing={existing}
+          hasEmergency={goals.some((g) => g.kind === 'emergency')}
+          suggested={suggested === true}
+          now={now}
+        />
+      )}
+    </Screen>
+  );
+}
+
+function Form({
+  existing,
+  hasEmergency,
+  suggested,
+  now,
+}: {
+  existing?: Goal;
+  hasEmergency: boolean;
+  suggested: boolean;
+  now: () => number;
+}) {
+  const { t } = useTranslation(GOALS);
+  const labels = useGoalLabels();
+  const { api } = useSession();
+  const today = istToday(now());
+  const [tile, setTile] = useState<GoalTile | null>(
+    existing?.tile ?? (suggested ? 'emergency_fund' : null),
+  );
+  const [name, setName] = useState(existing?.tile === 'other' ? existing.name : '');
+  const [target, setTarget] = useState<number | null>(existing?.targetPaise ?? null);
+  const [byWhen, setByWhen] = useState<string>(existing ? 'keep' : String(DEFAULT_BY_WHEN));
+  const [submitted, setSubmitted] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const emergency = tile === 'emergency_fund';
+  const by: LocalDate =
+    byWhen === 'keep' && existing?.targetDate
+      ? localDate(existing.targetDate)
+      : addMonths(today, +byWhen);
+  const errors = {
+    tile: tile === null,
+    name: tile === 'other' ? nameError(name) : null,
+    target: targetError(target),
+  };
+  const plan =
+    target !== null && errors.target === null
+      ? goalPlan({ target, saved: existing?.savedPaise ?? 0, today, by })
+      : null;
+
+  const tiles = (existing ? [existing.tile] : TILE_ORDER).filter(
+    (k) => k !== 'emergency_fund' || !hasEmergency || existing?.tile === k,
+  );
+  const byOptions = [
+    ...(existing?.targetDate
+      ? [
+          {
+            value: 'keep',
+            label: t('edit.keepDate', { date: labels.month(existing.targetDate, today) }),
+          },
+        ]
+      : []),
+    ...BY_WHEN_MONTHS.map((m) => ({ value: String(m), label: t('edit.months', { count: m }) })),
+  ];
+
+  function fail(e: unknown) {
+    const code = errorCode(e);
+    setProblem(
+      code === 'network'
+        ? t('edit.offline')
+        : e instanceof ApiError && e.message
+          ? e.message
+          : t('error'),
+    );
+    haptic('error');
+  }
+
+  async function save() {
+    setSubmitted(true);
+    if (errors.tile || errors.name || errors.target || target === null || tile === null) {
+      haptic('error');
+      return;
+    }
+    setSaving(true);
+    setProblem(null);
+    try {
+      if (existing) {
+        const patch: components['schemas']['UpdateGoalRequest'] = {};
+        const newName = tile === 'other' ? name.trim() : existing.name;
+        if (newName !== existing.name) patch.name = newName;
+        if (target !== existing.targetPaise) patch.targetPaise = target;
+        if (by !== existing.targetDate) patch.targetDate = by;
+        await unwrap(
+          api.PATCH('/goals/{id}', { params: { path: { id: existing.id } }, body: patch }),
+        );
+        haptic('spendSaved');
+        showToast(t('edit.updated'));
+        router.back();
+      } else {
+        const custom = tile as CustomTile;
+        const goal = await unwrap(
+          api.POST('/goals', {
+            body: {
+              kind: 'custom',
+              tile: custom,
+              name: custom === 'other' ? name.trim() : t(`tiles.${custom}`),
+              targetPaise: target,
+              targetDate: by,
+            },
+          }),
+        );
+        created(goal);
+      }
+    } catch (e) {
+      fail(e);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function created(goal: Goal) {
+    haptic('spendSaved');
+    showToast(t('edit.created'));
+    router.replace(`/goals/${goal.id}`);
+  }
+
+  async function startEmergency() {
+    setSaving(true);
+    setProblem(null);
+    try {
+      created(await unwrap(api.POST('/goals', { body: { kind: 'emergency' } })));
+    } catch (e) {
+      fail(e);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={styles.section}>
+      {tiles.length > 1 ? (
+        <ChipGroup<GoalTile>
+          label={t('edit.tiles')}
+          options={tiles.map((k) => ({ value: k, label: t(`tiles.${k}`) }))}
+          value={tile}
+          onChange={setTile}
+        />
+      ) : null}
+      {submitted && errors.tile ? (
+        <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
+          {t('edit.tileRequired')}
+        </Text>
+      ) : null}
+      {emergency ? (
+        <Suggested onStart={startEmergency} saving={saving} />
+      ) : (
+        <>
+          {tile === 'other' ? (
+            <TextField
+              label={t('edit.name')}
+              helper={t('edit.nameHelper')}
+              value={name}
+              onChangeText={setName}
+              maxLength={40}
+              error={
+                submitted && errors.name
+                  ? t(errors.name === 'required' ? 'edit.nameRequired' : 'edit.nameLength')
+                  : undefined
+              }
+              testID="goal-name"
+            />
+          ) : null}
+          <AmountField
+            label={t('edit.target')}
+            value={target}
+            onChange={setTarget}
+            a11yLabel={(_, words) => t('edit.targetA11y', { amount: words })}
+            error={
+              submitted && errors.target
+                ? t(
+                    errors.target === 'required'
+                      ? 'edit.targetRequired'
+                      : errors.target === 'tooSmall'
+                        ? 'edit.targetTooSmall'
+                        : 'edit.targetTooLarge',
+                  )
+                : null
+            }
+            testID="goal-target"
+          />
+          <ChipGroup<string>
+            label={t('edit.byWhen')}
+            options={byOptions}
+            value={byWhen}
+            onChange={setByWhen}
+          />
+          {plan ? <SaveEvery monthly={plan.monthly} daily={plan.daily} /> : null}
+          {problem ? (
+            <Text variant="body" color="error" accessibilityLiveRegion="polite">
+              {problem}
+            </Text>
+          ) : null}
+          <Button
+            label={t(existing ? 'edit.save' : 'edit.start')}
+            onPress={save}
+            disabled={saving}
+          />
+        </>
+      )}
+      {emergency && problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {problem}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function SaveEvery({ monthly, daily }: { monthly: number; daily: number }) {
+  const { t } = useTranslation(GOALS);
+  const labels = useGoalLabels();
+  const perDay = labels.both((f) => t('edit.perDay', { amount: f(daily) }));
+  return (
+    <Card variant="outlined" style={styles.card}>
+      <Text variant="subhead">{t('edit.saveEvery')}</Text>
+      <AmountText paise={paise(monthly)} variant="amountL" />
+      <Text variant="body" color="text.2" accessibilityLabel={perDay.a11y} style={styles.tabular}>
+        {perDay.text}
+      </Text>
+    </Card>
+  );
+}
+
+/** The suggested emergency fund (PRD §7.4 suggested mode; plan §4 stage 4). */
+function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }) {
+  const { t } = useTranslation(GOALS);
+  const labels = useGoalLabels();
+  const { state, refresh } = useRemote<Assessment>('assessment', (api) =>
+    unwrap(api.GET('/assessment')),
+  );
+  if (state.kind === 'loading') return <SkeletonBlock height={160} />;
+  if (state.kind === 'offline' || state.kind === 'error' || state.kind === 'signedOut') {
+    return (
+      <View style={styles.section}>
+        <Text variant="body">
+          {state.kind === 'error' && state.message
+            ? state.message
+            : t(state.kind === 'offline' ? 'edit.offline' : 'error')}
+        </Text>
+        <Button variant="secondary" label={t('retry')} onPress={refresh} />
+      </View>
+    );
+  }
+  const a = state.data;
+  const action = a.next.actions.find((x) => EF_CAPS.includes(x.cap) && !x.confirm);
+  const target = action?.amountPaise ?? a.plan.emergencyTargetPaise;
+  const identity = a.next.next as IdentityKey | null;
+  const eta = action?.etaMonths ?? null;
+  const reach =
+    action && identity
+      ? labels.both((f) =>
+          t('edit.reach', { amount: f(target), identity: IDENTITIES[identity].name }),
+        )
+      : null;
+  const reachA11y =
+    action && identity
+      ? t('edit.reachA11y', {
+          amount: labels.both((f) => f(target)).a11y,
+          identity: IDENTITIES[identity].name,
+        })
+      : null;
+  const monthly = a.plan.emergencyPaise;
+  return (
+    <View style={styles.section}>
+      {reach ? (
+        <Text variant="headline" accessibilityLabel={reachA11y ?? undefined} style={styles.tabular}>
+          {reach.text}
+        </Text>
+      ) : null}
+      {monthly > 0 ? <SaveEvery monthly={monthly} daily={dailyTarget(paise(monthly))} /> : null}
+      {eta !== null ? (
+        <View style={styles.gap}>
+          <Text variant="subhead">{t('edit.byWhen')}</Text>
+          <Text variant="body">{t('edit.eta', { count: eta })}</Text>
+        </View>
+      ) : null}
+      <Button label={t('edit.start')} onPress={onStart} disabled={saving} />
+      <Button variant="text" label={t('edit.later')} onPress={() => router.back()} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  section: { gap: 16 },
+  gap: { gap: 4 },
+  card: { gap: 4 },
+  tabular: { fontVariant: ['tabular-nums'] },
+});

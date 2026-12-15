@@ -1,0 +1,466 @@
+import { haptic } from '@paisaroll/ui';
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+
+import { createSecureTokenStore } from '@/core/api';
+import { platformFetch } from '@/core/api/platform-fetch';
+import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
+
+import { createMemoryOutbox, resetEntriesOutboxForTests, type Outbox } from '../spends/data/outbox';
+import type { TrackerSummary } from '../spends/model/summary';
+import { resetToastForTests } from '../spends/ui/Toast';
+import type { Goal } from './model/goals';
+
+jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@paisaroll/ui', () => ({ ...jest.requireActual('@paisaroll/ui'), haptic: jest.fn() }));
+
+const APP = './src/app';
+const NOW = Date.UTC(2026, 11, 10, 6, 0);
+
+const PHONE: Goal = {
+  id: '0193a1b2-0000-7000-8000-000000000001',
+  kind: 'custom',
+  tile: 'new_phone',
+  name: 'New phone',
+  targetPaise: 1_500_000,
+  savedPaise: 600_000,
+  openingPaise: 0,
+  targetDate: '2027-03-10',
+  etaMonths: null,
+  monthlyTargetPaise: 150_000,
+  dailyTargetPaise: 5_000,
+  milestonesReached: [25],
+  status: 'active',
+  createdAt: '2026-11-01T10:00:00+05:30',
+  achievedAt: null,
+};
+const EF: Goal = {
+  ...PHONE,
+  id: '0193a1b2-0000-7000-8000-0000000000ef',
+  kind: 'emergency',
+  tile: 'emergency_fund',
+  name: 'Emergency fund',
+  targetPaise: 5_000_000,
+  savedPaise: 2_000_000,
+  openingPaise: 1_000_000,
+  targetDate: null,
+  etaMonths: 4,
+  monthlyTargetPaise: 750_000,
+  dailyTargetPaise: 25_000,
+};
+const SUMMARY: TrackerSummary = {
+  asOf: new Date(NOW - 60_000).toISOString(),
+  cycle: {
+    start: '2026-12-01',
+    end: '2026-12-31',
+    nextSalaryDate: '2027-01-01',
+    status: 'open',
+    lateEntriesUntil: null,
+  },
+  balancePaise: 2_000_000,
+  balanceUpdatedAt: new Date(NOW).toISOString(),
+  outdated: null,
+  billsDuePaise: 0,
+  setAsidePaise: 0,
+  leftUntilSalaryPaise: 2_000_000,
+  perDayPaise: 90_909,
+  daysToSalary: 22,
+  spentPaise: 0,
+  incomePaise: 0,
+  lifestyleLeftPaise: null,
+  beyondRollPaise: 0,
+};
+
+type Handler = (req: Request) => Response | Promise<Response> | 'network';
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const apiError = (status: number, code: string, message: string) =>
+  json(status, { error: { code, message, requestId: 'r' } });
+
+function serve(routes: Record<string, Handler>) {
+  (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
+    const handler = routes[`${req.method} ${new URL(req.url).pathname}`];
+    const res = handler ? await handler(req) : new Response(null, { status: 404 });
+    if (res === 'network') throw new TypeError('Network request failed');
+    return res;
+  });
+}
+
+let outbox: Outbox;
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  outbox = createMemoryOutbox({ now: () => Date.now() });
+  resetEntriesOutboxForTests(outbox);
+  resetMemoryCacheForTests();
+  resetToastForTests();
+  (haptic as jest.Mock).mockClear();
+  await createSecureTokenStore().save({
+    accessToken: 'a',
+    accessExpiresAt: NOW + 3_600_000,
+    refreshToken: 'r',
+  });
+});
+
+afterEach(async () => {
+  jest.useRealTimers();
+  await createSecureTokenStore().clear();
+});
+
+describe('P-Goals (PRD §7.2)', () => {
+  it('shows the emergency fund on top and custom goals with saved, target, date and pace', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [PHONE, EF] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    const ef = await screen.findByTestId(`goal-${EF.id}`);
+    expect(within(ef).getByText('₹7,500 a month · about 4 months')).toBeOnTheScreen();
+    const phone = screen.getByTestId(`goal-${PHONE.id}`);
+    expect(within(phone).getByText('₹6,000 of ₹15,000 · by Mar 2027')).toBeOnTheScreen();
+    expect(within(phone).getByText('₹1,500 a month')).toBeOnTheScreen();
+    expect(phone).toHaveAccessibleName(
+      'New phone: 40 percent. six thousand rupees of fifteen thousand rupees, by Mar 2027. one thousand five hundred rupees a month',
+    );
+  });
+
+  it('without an emergency fund, offers to start one', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [PHONE] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    await user().press(await screen.findByRole('button', { name: /Start your emergency fund/ }));
+    await waitFor(() => expect(screen).toHavePathname('/goals/new'));
+    expect(screen).toHaveSearchParams({ suggested: 'emergency' });
+  });
+
+  it('empty: says what will appear, with New goal (copy-style §9.3)', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByRole('header', { name: 'Save for what matters' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'New goal' })).toBeOnTheScreen();
+  });
+
+  it('AC2: at 5 custom goals, New goal is disabled with the limit message', async () => {
+    const five = Array.from({ length: 5 }, (_, i) => ({ ...PHONE, id: `${PHONE.id}${i}` }));
+    serve({ 'GET /goals': () => json(200, { goals: [EF, ...five] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    const button = await screen.findByTestId('new-goal');
+    expect(button).toBeDisabled();
+    expect(
+      screen.getByText('You can have 5 goals at a time. Finish or delete one to add another.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('finished goals sit in a collapsed Achieved group', async () => {
+    const done = { ...PHONE, id: `${PHONE.id}d`, name: 'Goa trip', status: 'achieved' as const };
+    serve({ 'GET /goals': () => json(200, { goals: [EF, done] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    const group = await screen.findByRole('button', { name: /Achieved/ });
+    expect(screen.queryByText('Goa trip')).toBeNull();
+    await user().press(group);
+    expect(screen.getByText('Goa trip')).toBeOnTheScreen();
+  });
+
+  it('offline: shows the saved list; New goal says Needs internet', async () => {
+    outbox.saveSnapshot('goals', [EF, PHONE]);
+    serve({ 'GET /goals': () => 'network' });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(screen.getByTestId(`goal-${PHONE.id}`)).toBeOnTheScreen();
+    expect(screen.getByTestId('new-goal')).toBeDisabled();
+    expect(screen.getByText('Needs internet')).toBeOnTheScreen();
+  });
+
+  it('offline with nothing saved: says so, with Try again', async () => {
+    serve({ 'GET /goals': () => 'network' });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to see your goals.'),
+    ).toBeOnTheScreen();
+    serve({ 'GET /goals': () => json(200, { goals: [PHONE] }) });
+    await user().press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId(`goal-${PHONE.id}`)).toBeOnTheScreen();
+  });
+});
+
+describe('P-GoalEdit (PRD §7.4)', () => {
+  it('works out the monthly and daily amounts, then starts the goal', async () => {
+    const sent: unknown[] = [];
+    serve({
+      'GET /goals': () => json(200, { goals: [] }),
+      'POST /goals': async (req) => {
+        sent.push(await req.json());
+        return json(201, { ...PHONE, id: `${PHONE.id}n`, tile: 'trip', name: 'Trip' });
+      },
+      'GET /goals/0193a1b2-0000-7000-8000-000000000001n/deposits': () =>
+        json(200, { deposits: [] }),
+    });
+    await renderRouter(APP, { initialUrl: '/goals/new' });
+    await user().press(await screen.findByRole('radio', { name: 'Trip' }));
+    await user().type(screen.getByTestId('goal-target'), '15000');
+    // 6 months is the default: ₹15,000 ÷ 6.
+    expect(screen.getByText('₹2,500')).toBeOnTheScreen();
+    expect(screen.getByText('That’s about ₹83 a day')).toBeOnTheScreen();
+    await user().press(screen.getByRole('radio', { name: '3 months' }));
+    expect(screen.getByText('₹5,000')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Start my goal' }));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          kind: 'custom',
+          tile: 'trip',
+          name: 'Trip',
+          targetPaise: 1_500_000,
+          targetDate: '2027-03-10',
+        },
+      ]),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}n`));
+  });
+
+  it('Something else needs a name of 2–30 characters; the target is ₹500 or more', async () => {
+    const sent: unknown[] = [];
+    serve({
+      'GET /goals': () => json(200, { goals: [] }),
+      'POST /goals': async (req) => {
+        sent.push(await req.json());
+        return json(201, PHONE);
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/goals/new' });
+    await user().press(await screen.findByRole('radio', { name: 'Something else' }));
+    await user().type(screen.getByTestId('goal-target'), '400');
+    await user().press(screen.getByRole('button', { name: 'Start my goal' }));
+    expect(screen.getByText('Enter a name for your goal')).toBeOnTheScreen();
+    expect(screen.getByText('Enter at least ₹500')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+  });
+
+  it('offline: keeps what was typed and says it needs internet', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [] }), 'POST /goals': () => 'network' });
+    await renderRouter(APP, { initialUrl: '/goals/new' });
+    await user().press(await screen.findByRole('radio', { name: 'Bike' }));
+    await user().type(screen.getByTestId('goal-target'), '60000');
+    await user().press(screen.getByRole('button', { name: 'Start my goal' }));
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to save your goal.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('goal-target')).toHaveDisplayValue('60,000');
+  });
+
+  it('suggested: the emergency fund from the next milestone, with the plan’s monthly amount', async () => {
+    const sent: unknown[] = [];
+    serve({
+      'GET /goals': () => json(200, { goals: [] }),
+      'GET /assessment': () =>
+        json(200, {
+          plan: { emergencyPaise: 750_000 },
+          next: {
+            next: 'strategist',
+            kind: 'clear_caps',
+            actions: [
+              {
+                cap: 'ef1',
+                confirm: false,
+                amountPaise: 5_000_000,
+                monthlyPaise: 750_000,
+                etaMonths: 7,
+              },
+            ],
+            step: null,
+            keepInvestingPaise: null,
+          },
+        }),
+      'POST /goals': async (req) => {
+        sent.push(await req.json());
+        return json(201, EF);
+      },
+      [`GET /goals/${EF.id}/deposits`]: () => json(200, { deposits: [] }),
+    });
+    await renderRouter(APP, { initialUrl: '/goals/new?suggested=emergency' });
+    expect(await screen.findByText('Reach ₹50,000 → The Strategist')).toBeOnTheScreen();
+    expect(screen.getByText('₹7,500')).toBeOnTheScreen();
+    expect(screen.getByText('About 7 months')).toBeOnTheScreen();
+    expect(screen.queryByTestId('goal-target')).toBeNull();
+    await user().press(screen.getByRole('button', { name: 'Start my goal' }));
+    await waitFor(() => expect(sent).toEqual([{ kind: 'emergency' }]));
+  });
+
+  it('edit: sends only what changed', async () => {
+    const sent: unknown[] = [];
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [`PATCH /goals/${PHONE.id}`]: async (req) => {
+        sent.push(await req.json());
+        return json(200, { ...PHONE, targetPaise: 2_000_000 });
+      },
+      [`GET /goals/${PHONE.id}/deposits`]: () => json(200, { deposits: [] }),
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/edit` });
+    const target = await screen.findByTestId('goal-target');
+    expect(target).toHaveDisplayValue('15,000');
+    // copy-style §8: the year shows because it isn't this year.
+    // AC1: ₹15,000 target, ₹6,000 saved, 6 months from today → ₹1,500 a month, about ₹50 a day.
+    await user().press(screen.getByRole('radio', { name: '6 months' }));
+    expect(screen.getByText('₹1,500')).toBeOnTheScreen();
+    expect(screen.getByText('That’s about ₹50 a day')).toBeOnTheScreen();
+    await user().press(screen.getByRole('radio', { name: 'By Mar 2027' }));
+    await user().clear(target);
+    await user().type(target, '20000');
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toEqual([{ targetPaise: 2_000_000 }]));
+  });
+});
+
+describe('P-GoalDetail (PRD §7.3)', () => {
+  it('shows the pace and money in and out; Add money opens P-Deposit', async () => {
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [`GET /goals/${PHONE.id}/deposits`]: () =>
+        json(200, {
+          deposits: [
+            {
+              id: 'd2',
+              amountPaise: -50_000,
+              depositDate: '2026-12-08',
+              createdAt: '2026-12-08T10:00:00+05:30',
+            },
+            {
+              id: 'd1',
+              amountPaise: 200_000,
+              depositDate: '2026-12-02',
+              createdAt: '2026-12-02T10:00:00+05:30',
+            },
+          ],
+        }),
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}` });
+    expect(await screen.findByText('Save ₹1,500 a month (about ₹50 a day)')).toBeOnTheScreen();
+    expect(await screen.findByText('+₹2,000')).toBeOnTheScreen();
+    expect(screen.getByText('−₹500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Added two thousand rupees, Wed 2 Dec')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Add money' }));
+    await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}/deposit`));
+  });
+
+  it('delete asks first, mentions coins, and goes back to the list', async () => {
+    let deleted = false;
+    serve({
+      'GET /goals': () => json(200, { goals: deleted ? [] : [PHONE] }),
+      [`GET /goals/${PHONE.id}/deposits`]: () => json(200, { deposits: [] }),
+      [`DELETE /goals/${PHONE.id}`]: () => {
+        deleted = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}` });
+    await user().press(await screen.findByRole('button', { name: 'Delete' }));
+    expect(
+      await screen.findByText(
+        'The money you saved goes back to your spending balance. Coins from this goal that you haven’t spent will be taken back.',
+      ),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByTestId('delete-goal-confirm'));
+    await waitFor(() => expect(deleted).toBe(true));
+    await waitFor(() => expect(screen).toHavePathname('/goals'));
+  });
+
+  it('achieved: the badge, "You did it" and Start a new goal', async () => {
+    const done = { ...PHONE, savedPaise: 1_500_000, status: 'achieved' as const };
+    serve({
+      'GET /goals': () => json(200, { goals: [done] }),
+      [`GET /goals/${PHONE.id}/deposits`]: () => json(200, { deposits: [] }),
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}` });
+    expect(await screen.findByText('You did it')).toBeOnTheScreen();
+    expect(screen.getByText('Goal Achiever')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start a new goal' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add money' })).toBeNull();
+  });
+});
+
+describe('P-Deposit (PRD §7.5)', () => {
+  it('adds money with an idempotency key; a milestone shows the sheet without the success haptic', async () => {
+    const sent: { key: string | null; body: unknown }[] = [];
+    outbox.saveSnapshot('tracker', SUMMARY);
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [`POST /goals/${PHONE.id}/deposits`]: async (req) => {
+        sent.push({ key: req.headers.get('idempotency-key'), body: await req.json() });
+        return json(201, {
+          deposit: { id: 'd', amountPaise: 200_000, depositDate: '2026-12-10', createdAt: '' },
+          goal: { ...PHONE, savedPaise: 800_000, milestonesReached: [25, 50] },
+          milestonesCrossed: [50],
+          coinsAwarded: 25,
+          levelChange: null,
+        });
+      },
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=deposit` });
+    await user().type(await screen.findByTestId('deposit-amount'), '2000');
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('header', { name: '50% done' })).toBeOnTheScreen();
+    expect(screen.getByText('+25 coins')).toBeOnTheScreen();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sent[0]!.body).toEqual({
+      direction: 'deposit',
+      amountPaise: 200_000,
+      depositDate: '2026-12-10',
+    });
+    expect(haptic).not.toHaveBeenCalledWith('celebrate');
+  });
+
+  it('take money out: up to the saved amount, in neutral words', async () => {
+    const sent: unknown[] = [];
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [`POST /goals/${PHONE.id}/deposits`]: async (req) => {
+        sent.push(await req.json());
+        return json(201, {
+          deposit: { id: 'd', amountPaise: -100_000, depositDate: '2026-12-10', createdAt: '' },
+          goal: { ...PHONE, savedPaise: 500_000 },
+          milestonesCrossed: [],
+          coinsAwarded: 0,
+          levelChange: null,
+        });
+      },
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=withdrawal` });
+    expect(await screen.findByRole('header', { name: 'Take money out' })).toBeOnTheScreen();
+    await user().type(screen.getByTestId('deposit-amount'), '7000');
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Enter up to ₹6,000')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+    await user().clear(screen.getByTestId('deposit-amount'));
+    await user().type(screen.getByTestId('deposit-amount'), '1000');
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { direction: 'withdrawal', amountPaise: 100_000, depositDate: '2026-12-10' },
+      ]),
+    );
+  });
+
+  it('offline: keeps the amount, says it needs internet, and retries with the same key', async () => {
+    const keys: (string | null)[] = [];
+    let online = false;
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [`POST /goals/${PHONE.id}/deposits`]: (req) => {
+        keys.push(req.headers.get('idempotency-key'));
+        if (!online) return 'network';
+        return apiError(409, 'goal_not_active', 'This goal is finished.');
+      },
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=deposit` });
+    await user().type(await screen.findByTestId('deposit-amount'), '500');
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to add money.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('deposit-amount')).toHaveDisplayValue('500');
+    online = true;
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('This goal is finished.')).toBeOnTheScreen();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+  });
+});

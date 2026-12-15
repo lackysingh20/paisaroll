@@ -53,14 +53,20 @@ describe('app shell', () => {
     expect(await screen.findByText('Track your salary and save for a goal')).toBeOnTheScreen();
   });
 
-  it.each([
-    ['/goals', 'Goals', 'No goals yet'],
-    ['/you', 'You', 'Your profile and settings'],
-  ])('%s shows its placeholder', async (url, title, empty) => {
-    await renderRouter(APP, { initialUrl: url });
-    expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: empty })).toBeOnTheScreen();
+  it('/goals opens the real Goals screen, with its empty state when signed out', async () => {
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(screen.getByRole('header', { name: 'Goals' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Save for what matters' })).toBeOnTheScreen();
   });
+
+  it.each([['/you', 'You', 'Your profile and settings']])(
+    '%s shows its placeholder',
+    async (url, title, empty) => {
+      await renderRouter(APP, { initialUrl: url });
+      expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: empty })).toBeOnTheScreen();
+    },
+  );
 
   it('full-screen flow /quiz opens the real quiz at step 1', async () => {
     await renderRouter(APP, { initialUrl: '/quiz' });

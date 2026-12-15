@@ -4,7 +4,8 @@
  */
 import { radii } from '@paisaroll/design-tokens';
 import { Text, useTheme } from '@paisaroll/ui';
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 
 export const TOAST_MS = 4_000;
@@ -62,6 +63,22 @@ export function ToastHost() {
       </View>
     </View>
   );
+}
+
+/**
+ * A ToastHost mounted only while its screen has focus, so tabs that stay mounted don't show a
+ * second copy. A toast fired just before focus returns (e.g. Save, then back) still shows: the
+ * host reads the current toast when it mounts.
+ */
+export function FocusedToastHost() {
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  return focused ? <ToastHost /> : null;
 }
 
 const styles = StyleSheet.create({
