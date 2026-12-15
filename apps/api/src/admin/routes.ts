@@ -1,5 +1,6 @@
 import type { RouteConfig } from '@hono/zod-openapi';
 import {
+  addPrivacyNote,
   adjustCoins,
   adminRoutes,
   createStaff,
@@ -9,6 +10,7 @@ import {
   getUser,
   listAudit,
   listContent,
+  listPrivacyNotes,
   listPrivacyRequests,
   listReferralReviews,
   listStaff,
@@ -19,6 +21,7 @@ import {
   searchUsers,
   unlockOtp,
   updateStaff,
+  withdrawConsent,
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
 import { honoPath } from '../core/router';
@@ -109,6 +112,26 @@ export function createAdminRoutes(deps: AdminDeps) {
     const { id } = c.req.valid('param');
     const { decision, reason } = c.req.valid('json');
     return c.json(await referrals.decideReferral(deps, id, decision, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(listPrivacyNotes, async (c) => {
+    return c.json(await privacy.listPrivacyNotes(deps, c.req.valid('param').id), 200);
+  });
+
+  app.openapi(addPrivacyNote, async (c) => {
+    const { id } = c.req.valid('param');
+    const note = await privacy.addPrivacyNote(deps, id, c.req.valid('json').note, {
+      staff: staffOf(c),
+      requestId: c.get('requestId'),
+    });
+    return c.json(note, 201);
+  });
+
+  app.openapi(withdrawConsent, async (c) => {
+    const { id, type } = c.req.valid('param');
+    const { reason, ticketRef } = c.req.valid('json');
+    await privacy.withdrawConsent(deps, id, type, ticketRef, actionOf(c, reason));
+    return c.body(null, 204);
   });
 
   app.openapi(getAdminConfig, async (c) => {

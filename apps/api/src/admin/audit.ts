@@ -18,7 +18,9 @@ export type AuditAction =
   | 'coins.adjust'
   | 'referral.decide'
   | 'staff.create'
-  | 'staff.update';
+  | 'staff.update'
+  | 'privacy_request.note'
+  | 'consent.withdraw';
 
 /**
  * One audit row, written in the caller's transaction so the change and its record commit
