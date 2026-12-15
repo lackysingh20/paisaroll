@@ -124,6 +124,8 @@ All matched files use Prettier code style!
 4. **The statement's consent id.** §3.2 lists it in the audit row, but it is left out of the file: the consent history in the file carries no ids, so on its own it would mean nothing to the user. Confirm.
 5. `EXPORT_FORMAT_VERSION` stays 1 after adding `fileDeletedAt`, which only adds a field. WS2 owns that constant.
 
+**Question 3 fixed (2026-12-15, `552bfe1`):** every upload that reaches the parser now sets `statements.file_deleted_at` as the parse returns, whether parsed, refused or with the parser unavailable; the new test in `statements.test.ts` was red first.
+
 ## Next
 
 - M3: insights, check-ins, jobs (including the test that server jobs never edit user entries), push, privacy hooks.
