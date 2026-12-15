@@ -1,0 +1,210 @@
+/**
+ * P-Deposit (PRD §7.5): add money (₹1 upwards) or take money out (up to the saved amount, neutral
+ * words, R5), dated today by default within the current cycle. Online only: offline keeps the
+ * input and says so. A retry of the same action reuses its idempotency key. A crossed milestone
+ * shows the milestone sheet, without the success haptic (conflict-log 66).
+ */
+import {
+  addDays,
+  amountToWords,
+  formatInr,
+  localDate,
+  paise,
+  type LocalDate,
+} from '@paisaroll/engine';
+import { Button, Screen, SkeletonBlock, Text, haptic } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap, type components } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
+import { useOutbox } from '@/core/outbox';
+import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
+import { istToday } from '@/features/spends/model/dates';
+import type { TrackerSummary } from '@/features/spends/model/summary';
+import { AmountField } from '@/features/spends/ui/AmountField';
+import { DateField } from '@/features/spends/ui/DateField';
+import { showToast } from '@/features/spends/ui/Toast';
+
+import { useGoals } from './data/goals';
+import { depositError, withdrawalError, type Goal } from './model/goals';
+import { GOALS } from './strings';
+
+type Direction = components['schemas']['CreateDepositRequest']['direction'];
+type Saved = { milestone: number; coins: number; name: string };
+
+export interface DepositScreenProps {
+  id: string;
+  mode: Direction;
+  now?: () => number;
+}
+
+export function DepositScreen({ id, mode, now = Date.now }: DepositScreenProps) {
+  const { t } = useTranslation(GOALS);
+  const { state } = useGoals();
+  const goal = state.kind === 'ready' ? state.data.find((g) => g.id === id) : undefined;
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {t(mode === 'withdrawal' ? 'deposit.takeTitle' : 'deposit.addTitle')}
+        </Text>
+        <Button variant="text" label={t('close')} onPress={() => router.back()} />
+      </View>
+      {goal ? (
+        <Form goal={goal} mode={mode} now={now} />
+      ) : state.kind === 'loading' ? (
+        <SkeletonBlock height={120} />
+      ) : (
+        <Text variant="body">
+          {t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
+        </Text>
+      )}
+    </Screen>
+  );
+}
+
+/** Today back to the current cycle's start, newest first; today alone without a cycle. */
+function cycleDates(today: LocalDate, start: string | undefined): LocalDate[] {
+  const out: LocalDate[] = [today];
+  if (!start) return out;
+  for (let d = addDays(today, -1); d >= localDate(start); d = addDays(d, -1)) out.push(d);
+  return out;
+}
+
+function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => number }) {
+  const { t } = useTranslation(GOALS);
+  const { api } = useSession();
+  const outbox = useOutbox();
+  const today = istToday(now());
+  const cycleStart = outbox?.snapshot<TrackerSummary>('tracker')?.value.cycle.start;
+  const dates = cycleDates(today, cycleStart);
+  const [amount, setAmount] = useState<number | null>(null);
+  const [date, setDate] = useState<LocalDate>(today);
+  const [submitted, setSubmitted] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const attempt = useRef<{ key: string; body: string } | null>(null);
+
+  const take = mode === 'withdrawal';
+  const error = take ? withdrawalError(amount, goal.savedPaise) : depositError(amount);
+  const savedAmount = formatInr(paise(goal.savedPaise));
+
+  async function save() {
+    setSubmitted(true);
+    if (error || amount === null) {
+      haptic('error');
+      return;
+    }
+    const body = { direction: mode, amountPaise: amount, depositDate: date };
+    const json = JSON.stringify(body);
+    // Same action, same key: a retry after a lost reply can't add the money twice.
+    if (attempt.current?.body !== json) attempt.current = { key: newIdempotencyKey(), body: json };
+    setSaving(true);
+    setProblem(null);
+    try {
+      const res = await unwrap(
+        api.POST('/goals/{id}/deposits', {
+          params: { path: { id: goal.id }, header: { 'idempotency-key': attempt.current.key } },
+          body,
+        }),
+      );
+      // The deposit save is a light confirm; milestones get no success haptic (conflict-log 66).
+      haptic('spendSaved');
+      const crossed = Math.max(0, ...res.milestonesCrossed);
+      if (crossed > 0) {
+        setSaved({ milestone: crossed, coins: res.coinsAwarded, name: res.goal.name });
+        return;
+      }
+      const shown = formatInr(paise(amount));
+      const spoken = amountToWords(paise(amount));
+      if (take)
+        showToast(
+          t('deposit.takenOut', { amount: shown }),
+          t('deposit.takenOut', { amount: spoken }),
+        );
+      else
+        showToast(
+          t('deposit.added', { amount: shown, name: goal.name }),
+          t('deposit.added', { amount: spoken, name: goal.name }),
+        );
+      router.back();
+    } catch (e) {
+      const code = errorCode(e);
+      setProblem(
+        code === 'network'
+          ? t(take ? 'deposit.offlineTake' : 'deposit.offlineAdd')
+          : e instanceof ApiError && e.message
+            ? e.message
+            : t('error'),
+      );
+      haptic('error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={styles.section}>
+      <AmountField
+        label={t('deposit.amount')}
+        helper={take ? t('deposit.takeHelper', { amount: savedAmount }) : undefined}
+        value={amount}
+        onChange={setAmount}
+        a11yLabel={(_, words) => t('deposit.amountA11y', { amount: words })}
+        error={
+          submitted && error
+            ? error === 'tooLarge'
+              ? t('deposit.tooLarge', { amount: savedAmount })
+              : t(error === 'required' ? 'deposit.required' : 'deposit.tooSmall')
+            : null
+        }
+        autoFocus
+        testID="deposit-amount"
+      />
+      <DateField value={date} options={dates} today={today} onChange={setDate} />
+      {problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {problem}
+        </Text>
+      ) : null}
+      <Button label={t('deposit.save')} onPress={save} disabled={saving} />
+      <MilestoneSheet saved={saved} onClose={() => router.back()} />
+    </View>
+  );
+}
+
+/** The in-app celebration (PRD §7.6 rule 8): a sheet, no success haptic. */
+function MilestoneSheet({ saved, onClose }: { saved: Saved | null; onClose: () => void }) {
+  const { t } = useTranslation(GOALS);
+  return (
+    <BottomSheet visible={saved !== null} onClose={onClose} testID="milestone-sheet">
+      {saved ? (
+        <>
+          <Text variant="title2" accessibilityRole="header">
+            {saved.milestone >= 100
+              ? t('milestone.didIt')
+              : t('milestone.done', { percent: saved.milestone })}
+          </Text>
+          <Text variant="body">{saved.name}</Text>
+          {saved.coins > 0 ? (
+            <Text variant="headline" color="primary">
+              {t('milestone.coins', { count: saved.coins })}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+      <Button label={t('milestone.ok')} onPress={onClose} />
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  section: { gap: 16 },
+});

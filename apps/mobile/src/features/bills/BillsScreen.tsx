@@ -1,0 +1,330 @@
+/**
+ * P-Bills (PRD §6.16): unpaid bills first by due date, in calm words (no "overdue" alarm, R5);
+ * Mark paid (adds a spend in the bill's category; the amount can be changed first) and Skip this
+ * month; paid bills in "Paid this cycle". Changes need internet. The credit-card question
+ * (categories §8.5) and the quiz EMI prompt are Proposed and not built (status file).
+ */
+import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
+import { Button, EmptyState, Screen, SkeletonBlock, Text, haptic, useTheme } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
+import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
+import { istToday } from '@/features/spends/model/dates';
+import { amountError } from '@/features/spends/model/form';
+import { SPENDS } from '@/features/spends/strings';
+import { AmountField } from '@/features/spends/ui/AmountField';
+import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
+
+import { useBills } from './data/bills';
+import { dueStatus, sortBills, type Bill } from './model/bills';
+import { BILLS } from './strings';
+import { useBillLabels } from './ui/labels';
+
+export function BillsScreen({ now = Date.now }: { now?: () => number }) {
+  const { t } = useTranslation(BILLS);
+  const { api } = useSession();
+  const { state, refresh, set } = useBills();
+  const [paying, setPaying] = useState<Bill | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const today = istToday(now());
+  const bills = state.kind === 'ready' ? state.data : [];
+  const offline = state.kind === 'ready' && state.offline;
+
+  function replace(updated: Bill) {
+    set(bills.map((b) => (b.id === updated.id ? updated : b)));
+  }
+  function fail(e: unknown) {
+    setProblem(
+      errorCode(e) === 'network'
+        ? t('offlineAction')
+        : e instanceof ApiError && e.message
+          ? e.message
+          : t('error'),
+    );
+    haptic('error');
+  }
+  async function skip(bill: Bill) {
+    setProblem(null);
+    try {
+      replace(await unwrap(api.POST('/bills/{id}/skip', { params: { path: { id: bill.id } } })));
+      showToast(t('skipped'));
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  const { unpaid, settled } = sortBills(bills);
+  return (
+    <View style={styles.fill}>
+      <Screen edges={['top', 'left', 'right', 'bottom']}>
+        <View style={styles.header}>
+          <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+            {t('title')}
+          </Text>
+          <Button variant="text" label={t('close')} onPress={() => router.back()} />
+        </View>
+        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <View style={styles.section}>
+            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : null}
+        {state.kind === 'ready' && bills.length === 0 && !offline ? (
+          <EmptyState
+            title={t('emptyTitle')}
+            body={t('emptyBody')}
+            action={{ label: t('add'), onPress: () => router.push('/bills/new') }}
+          />
+        ) : null}
+        {state.kind === 'ready' && (bills.length > 0 || offline) ? (
+          <View style={styles.section}>
+            {offline ? (
+              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+                {t('offlineList')}
+              </Text>
+            ) : null}
+            {problem ? (
+              <Text variant="body" color="error" accessibilityLiveRegion="polite">
+                {problem}
+              </Text>
+            ) : null}
+            {unpaid.map((b) => (
+              <BillRow
+                key={b.id}
+                bill={b}
+                today={today}
+                offline={offline}
+                onMarkPaid={() => {
+                  setProblem(null);
+                  setPaying(b);
+                }}
+                onSkip={() => skip(b)}
+              />
+            ))}
+            <Button
+              variant="secondary"
+              label={t('add')}
+              disabled={offline}
+              onPress={() => router.push('/bills/new')}
+            />
+            {offline ? (
+              <Text variant="footnote" color="text.3">
+                {t('needsInternet')}
+              </Text>
+            ) : null}
+            {settled.length > 0 ? (
+              <>
+                <Text variant="title3" accessibilityRole="header">
+                  {t('paidGroup')}
+                </Text>
+                {settled.map((b) => (
+                  <BillRow key={b.id} bill={b} today={today} offline={offline} />
+                ))}
+              </>
+            ) : null}
+          </View>
+        ) : null}
+      </Screen>
+      <MarkPaidSheet
+        bill={paying}
+        onClose={() => setPaying(null)}
+        onPaid={(updated) => {
+          setPaying(null);
+          replace(updated);
+          showToast(t('marked'));
+        }}
+      />
+      <FocusedToastHost />
+    </View>
+  );
+}
+
+function BillRow({
+  bill,
+  today,
+  offline,
+  onMarkPaid,
+  onSkip,
+}: {
+  bill: Bill;
+  today: LocalDate;
+  offline: boolean;
+  onMarkPaid?: () => void;
+  onSkip?: () => void;
+}) {
+  const { t } = useTranslation(BILLS);
+  const { t: ts } = useTranslation(SPENDS);
+  const { colors } = useTheme();
+  const labels = useBillLabels();
+  const due = labels.due(dueStatus(bill, today), today);
+  const category = ts(`categories.${bill.category}`);
+  return (
+    <View style={[styles.rowWrap, { borderBottomColor: colors['border.subtle'] }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('rowA11y', {
+          name: bill.name,
+          amount: amountToWords(paise(bill.amountPaise)),
+          due,
+          category,
+        })}
+        onPress={() => router.push(`/bills/${bill.id}`)}
+        style={({ pressed }) => [
+          styles.row,
+          { backgroundColor: pressed ? colors.tint : 'transparent' },
+        ]}
+        testID={`bill-row-${bill.id}`}
+      >
+        <View style={styles.flex}>
+          <Text variant="headline">{bill.name}</Text>
+          <Text variant="subhead" color="text.2">
+            {due}
+          </Text>
+          <Text variant="footnote" color="text.3">
+            {category}
+          </Text>
+        </View>
+        <Text variant="headline" style={styles.tabular}>
+          {formatInr(paise(bill.amountPaise))}
+        </Text>
+      </Pressable>
+      {onMarkPaid && onSkip ? (
+        <View style={styles.actions}>
+          <Button
+            variant="secondary"
+            label={t('markPaid')}
+            disabled={offline}
+            onPress={onMarkPaid}
+          />
+          <Button variant="text" label={t('skip')} disabled={offline} onPress={onSkip} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Mark paid: the bill's amount, which can be changed, added as a spend in its category. */
+function MarkPaidSheet({
+  bill,
+  onClose,
+  onPaid,
+}: {
+  bill: Bill | null;
+  onClose: () => void;
+  onPaid: (bill: Bill) => void;
+}) {
+  return (
+    <BottomSheet visible={bill !== null} onClose={onClose} testID="mark-paid-sheet">
+      {bill ? <MarkPaidForm key={bill.id} bill={bill} onClose={onClose} onPaid={onPaid} /> : null}
+    </BottomSheet>
+  );
+}
+
+function MarkPaidForm({
+  bill,
+  onClose,
+  onPaid,
+}: {
+  bill: Bill;
+  onClose: () => void;
+  onPaid: (bill: Bill) => void;
+}) {
+  const { t } = useTranslation(BILLS);
+  const { t: ts } = useTranslation(SPENDS);
+  const { api } = useSession();
+  const [amount, setAmount] = useState<number | null>(bill.amountPaise);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const attempt = useRef<{ key: string; amount: number } | null>(null);
+  const error = amountError(amount);
+
+  async function confirm() {
+    if (error || amount === null) {
+      haptic('error');
+      return;
+    }
+    if (attempt.current?.amount !== amount) attempt.current = { key: newIdempotencyKey(), amount };
+    setSaving(true);
+    setProblem(null);
+    try {
+      const res = await unwrap(
+        api.POST('/bills/{id}/paid', {
+          params: { path: { id: bill.id }, header: { 'idempotency-key': attempt.current.key } },
+          body: { record: 'spend', amountPaise: amount },
+        }),
+      );
+      haptic('spendSaved');
+      onPaid(res.bill);
+    } catch (e) {
+      setProblem(
+        errorCode(e) === 'network'
+          ? t('offlineAction')
+          : e instanceof ApiError && e.message
+            ? e.message
+            : t('error'),
+      );
+      haptic('error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <Text variant="title2" accessibilityRole="header">
+        {t('markSheet.title', { name: bill.name })}
+      </Text>
+      <Text variant="body">
+        {t('markSheet.body', { category: ts(`categories.${bill.category}`) })}
+      </Text>
+      <AmountField
+        label={t('markSheet.amount')}
+        value={amount}
+        onChange={setAmount}
+        a11yLabel={(_, words) => t('markSheet.amountA11y', { amount: words })}
+        error={
+          error
+            ? t(
+                error === 'required'
+                  ? 'edit.amountRequired'
+                  : error === 'tooSmall'
+                    ? 'edit.amountTooSmall'
+                    : 'edit.amountTooLarge',
+              )
+            : null
+        }
+        testID="mark-paid-amount"
+      />
+      {problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {problem}
+        </Text>
+      ) : null}
+      <Button
+        label={t('markSheet.confirm')}
+        onPress={confirm}
+        disabled={saving}
+        testID="mark-paid-confirm"
+      />
+      <Button variant="text" label={t('markSheet.cancel')} onPress={onClose} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  section: { gap: 12 },
+  rowWrap: { borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 8, gap: 4 },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tabular: { fontVariant: ['tabular-nums'] },
+});

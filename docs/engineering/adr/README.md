@@ -62,6 +62,7 @@ Rules:
 | [0403](0403-ci-security-scanners.md) | CI security scanners on GitHub Free | Accepted (WS4), 2026-12-06; amended 2026-12-14 (public repo) | WS4 |
 | [0500](0500-python-multipart.md) | python-multipart for the statement parser | Accepted (WS5), 2026-12-05 | WS5 |
 | [0501](0501-reportlab-test-fixtures.md) | reportlab for synthetic statement fixtures (dev only) | Accepted (WS5), 2026-12-05 | WS5 |
+| [0800](0800-document-picker.md) | Statement upload: expo-document-picker and expo-file-system | Accepted (owner), 2026-12-15 | WS8 |
 | [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |
 | [1001](1001-admin-spa.md) | Admin console SPA | Proposed (WS10), 2026-12-11; awaiting orchestrator review | WS10 |
 

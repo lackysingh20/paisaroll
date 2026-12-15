@@ -1,0 +1,190 @@
+/**
+ * P-StmtUpload (PRD §6.13; screens.md §5; Journeys p.14): Choose PDF opens the system document
+ * picker (no photo library, product rule 8), an optional PDF password that is never saved or
+ * logged, the checklist, the statement tick on every upload, and Show my pattern once there's a
+ * file and the tick. The server's and the parser's messages are shown as given. DIS-9 is visible.
+ */
+import { Button, Card, Checkbox, Screen, Text, TextField, haptic } from '@paisaroll/ui';
+import { getDocumentAsync } from 'expo-document-picker';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { ApiError } from '@/core/api';
+import { consentVersion, useAppConfig } from '@/core/config';
+import { useSession } from '@/core/session/SessionProvider';
+import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
+
+import { keepPreview } from './data/preview';
+import { uploadStatement, type PickedPdf } from './data/upload';
+import { STATEMENTS } from './strings';
+
+/** PRD §6.13: PDF only, at most 10 MB. */
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+interface Picked extends PickedPdf {
+  size: number | null;
+}
+
+const isPdf = (name: string, mimeType?: string) =>
+  mimeType === 'application/pdf' || /\.pdf$/i.test(name);
+
+export function StmtUploadScreen() {
+  const { t } = useTranslation(STATEMENTS);
+  const { ensureFresh } = useSession();
+  const { config } = useAppConfig();
+  const [file, setFile] = useState<Picked | null>(null);
+  const [password, setPassword] = useState('');
+  const [ticked, setTicked] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function choose() {
+    const picked = await getDocumentAsync({
+      type: 'application/pdf',
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (picked.canceled || !picked.assets[0]) return;
+    const asset = picked.assets[0];
+    setProblem(null);
+    if (!isPdf(asset.name, asset.mimeType)) {
+      setFile(null);
+      setProblem(t('upload.notPdf'));
+      haptic('error');
+      return;
+    }
+    if (asset.size !== undefined && asset.size > MAX_PDF_BYTES) {
+      setFile(null);
+      setProblem(t('upload.tooLarge'));
+      haptic('error');
+      return;
+    }
+    setFile({ uri: asset.uri, name: asset.name, size: asset.size ?? null });
+  }
+
+  async function submit() {
+    if (!file || !ticked || busy) return;
+    const version = consentVersion(config, 'statement_processing');
+    if (!version) {
+      setProblem(t('error'));
+      return;
+    }
+    setBusy(true);
+    setProblem(null);
+    try {
+      const preview = await uploadStatement(ensureFresh, {
+        file,
+        password: password || undefined,
+        consentDocumentVersion: version,
+      });
+      keepPreview(preview);
+      // The file was read once and the cached copy deleted: a second upload needs a new pick.
+      setFile(null);
+      setPassword('');
+      router.replace({
+        pathname: '/statement/[id]/pattern',
+        params: { id: preview.statementId },
+      });
+    } catch (e) {
+      haptic('error');
+      setProblem(
+        e instanceof ApiError && e.message
+          ? e.message
+          : e instanceof ApiError && (e.code === 'network' || e.code === 'timeout')
+            ? t('offline')
+            : t('error'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sizeText = file?.size ? t('upload.size', { mb: (file.size / 1_048_576).toFixed(1) }) : '';
+
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {t('upload.title')}
+        </Text>
+        <Button variant="text" label={t('close')} onPress={() => router.back()} />
+      </View>
+      <View style={styles.body}>
+        <Card variant="outlined" style={styles.group}>
+          {file ? (
+            <View
+              accessible
+              accessibilityLabel={t('upload.fileA11y', { name: file.name, size: sizeText })}
+            >
+              <Text variant="headline" numberOfLines={2}>
+                {file.name}
+              </Text>
+              {sizeText ? (
+                <Text variant="subhead" color="text.2">
+                  {sizeText}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          <Button
+            variant={file ? 'text' : 'secondary'}
+            label={file ? t('upload.change') : t('upload.choose')}
+            onPress={choose}
+            disabled={busy}
+          />
+        </Card>
+        <TextField
+          label={t('upload.password')}
+          optionalText={t('upload.optional')}
+          helper={t('upload.passwordHelper')}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoComplete="off"
+          autoCorrect={false}
+          importantForAutofill="no"
+          testID="statement-password"
+        />
+        <View style={styles.group}>
+          <Text variant="headline">{t('upload.checklistTitle')}</Text>
+          {(['checklist1', 'checklist2', 'checklist3'] as const).map((k) => (
+            <Text key={k} variant="body" color="text.2">
+              {`• ${t(`upload.${k}`)}`}
+            </Text>
+          ))}
+        </View>
+        <Checkbox
+          label={t('upload.consent')}
+          checked={ticked}
+          onChange={setTicked}
+          testID="statement-consent"
+        />
+        {problem ? (
+          <Text variant="body" color="error" accessibilityLiveRegion="polite">
+            {problem}
+          </Text>
+        ) : null}
+        {busy ? (
+          <View style={styles.reading} accessibilityLiveRegion="polite">
+            <ActivityIndicator />
+            <Text variant="body" color="text.2" style={styles.flex}>
+              {t('upload.reading')}
+            </Text>
+          </View>
+        ) : null}
+        <Button label={t('upload.submit')} onPress={submit} disabled={!file || !ticked || busy} />
+        <Disclaimer text={t('upload.disclaimer')} />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  body: { gap: 20, paddingTop: 16, paddingBottom: 24 },
+  group: { gap: 8 },
+  reading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flex: { flex: 1 },
+});

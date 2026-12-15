@@ -1,0 +1,242 @@
+/**
+ * P-GoalDetail (PRD §7.3): GoalProgress with its milestone ticks, the pace, money in and out, Add
+ * money and Take money out (→ P-Deposit), Edit (custom goals) and Delete (ConfirmSheet). Achieved:
+ * the badge, "You did it" and Start a new goal. Changes need internet.
+ */
+import { localDate } from '@paisaroll/engine';
+import { Button, Card, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { unwrap } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
+import { errorCode } from '@/features/spends/data/remote';
+import { istToday } from '@/features/spends/model/dates';
+import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
+import { useDateLabels } from '@/features/spends/ui/labels';
+
+import { useGoalDeposits, useGoals } from './data/goals';
+import { coinsMayBeTakenBack, type Goal, type GoalDeposit } from './model/goals';
+import { GOALS } from './strings';
+import { GoalProgress } from './ui/GoalProgress';
+import { useGoalLabels } from './ui/labels';
+
+export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () => number }) {
+  const { t } = useTranslation(GOALS);
+  const { state } = useGoals();
+  const goal = state.kind === 'ready' ? state.data.find((g) => g.id === id) : undefined;
+
+  return (
+    <View style={styles.fill}>
+      <Screen edges={['top', 'left', 'right', 'bottom']}>
+        <View style={styles.header}>
+          <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+            {goal?.name ?? t('title')}
+          </Text>
+          <Button variant="text" label={t('close')} onPress={() => router.back()} />
+        </View>
+        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+        ) : null}
+        {state.kind === 'ready' && !goal ? (
+          <Text variant="body">{t('detail.notFound')}</Text>
+        ) : null}
+        {goal && state.kind === 'ready' ? (
+          <Detail goal={goal} offline={state.offline} now={now} />
+        ) : null}
+      </Screen>
+      <FocusedToastHost />
+    </View>
+  );
+}
+
+function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () => number }) {
+  const { t } = useTranslation(GOALS);
+  const labels = useGoalLabels();
+  const { api } = useSession();
+  const today = istToday(now());
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const achieved = goal.status === 'achieved';
+  const pace =
+    goal.kind === 'emergency'
+      ? labels.pace(goal)
+      : labels.both((f) =>
+          t('detail.pace', {
+            monthly: f(goal.monthlyTargetPaise),
+            daily: f(goal.dailyTargetPaise),
+          }),
+        );
+
+  async function remove() {
+    setConfirmDelete(false);
+    setProblem(null);
+    try {
+      await unwrap(api.DELETE('/goals/{id}', { params: { path: { id: goal.id } } }));
+      showToast(t('detail.deleted'));
+      router.dismissTo('/goals');
+    } catch (e) {
+      setProblem(errorCode(e) === 'network' ? t('detail.deleteOffline') : t('error'));
+    }
+  }
+
+  return (
+    <View style={styles.section}>
+      <GoalProgress goal={goal} savedOf={labels.savedOf(goal, today)} testID="goal-progress" />
+      {achieved ? (
+        <Card variant="outlined" style={styles.section}>
+          <Text variant="caption" color="primary">
+            {t('detail.achievedBadge')}
+          </Text>
+          <Text variant="title3" accessibilityRole="header">
+            {t('detail.didIt')}
+          </Text>
+          <Button
+            label={t('detail.startNew')}
+            disabled={offline}
+            onPress={() => router.push('/goals/new')}
+          />
+        </Card>
+      ) : (
+        <>
+          <Text variant="body" accessibilityLabel={pace.a11y} style={styles.tabular}>
+            {pace.text}
+          </Text>
+          <Button
+            label={t('detail.addMoney')}
+            disabled={offline}
+            onPress={() => router.push(`/goals/${goal.id}/deposit?mode=deposit`)}
+          />
+          <Button
+            variant="secondary"
+            label={t('detail.takeOut')}
+            disabled={offline || goal.savedPaise <= 0}
+            onPress={() => router.push(`/goals/${goal.id}/deposit?mode=withdrawal`)}
+          />
+        </>
+      )}
+      <View style={styles.actions}>
+        {goal.kind === 'custom' && !achieved ? (
+          <Button
+            variant="text"
+            label={t('detail.edit')}
+            disabled={offline}
+            onPress={() => router.push(`/goals/${goal.id}/edit`)}
+          />
+        ) : null}
+        <Button
+          variant="text"
+          label={t('detail.delete')}
+          disabled={offline}
+          onPress={() => setConfirmDelete(true)}
+        />
+      </View>
+      {offline ? (
+        <Text variant="footnote" color="text.3">
+          {t('needsInternet')}
+        </Text>
+      ) : null}
+      {problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {problem}
+        </Text>
+      ) : null}
+      <History goalId={goal.id} today={today} />
+      <ConfirmSheet
+        visible={confirmDelete}
+        title={t('detail.deleteTitle')}
+        body={
+          coinsMayBeTakenBack(goal)
+            ? `${t('detail.deleteBody')} ${t('detail.deleteCoins')}`
+            : t('detail.deleteBody')
+        }
+        cancelLabel={t('detail.deleteCancel')}
+        confirmLabel={t('detail.deleteConfirm')}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={remove}
+        testID="delete-goal"
+      />
+    </View>
+  );
+}
+
+function History({ goalId, today }: { goalId: string; today: ReturnType<typeof istToday> }) {
+  const { t } = useTranslation(GOALS);
+  const { state } = useGoalDeposits(goalId);
+  return (
+    <View style={styles.section}>
+      <Text variant="title3" accessibilityRole="header">
+        {t('detail.history')}
+      </Text>
+      {state.kind === 'loading' ? <SkeletonBlock height={56} /> : null}
+      {state.kind === 'offline' || state.kind === 'error' ? (
+        <Text variant="body" color="text.2">
+          {t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
+        </Text>
+      ) : null}
+      {state.kind === 'ready' && state.data.length === 0 ? (
+        <Text variant="body" color="text.2">
+          {t('detail.noHistory')}
+        </Text>
+      ) : null}
+      {state.kind === 'ready'
+        ? state.data.map((d) => <DepositRow key={d.id} deposit={d} today={today} />)
+        : null}
+    </View>
+  );
+}
+
+function DepositRow({
+  deposit,
+  today,
+}: {
+  deposit: GoalDeposit;
+  today: ReturnType<typeof istToday>;
+}) {
+  const { t } = useTranslation(GOALS);
+  const { colors } = useTheme();
+  const dates = useDateLabels();
+  const labels = useGoalLabels();
+  const added = deposit.amountPaise >= 0;
+  const amount = labels.both((f) => f(Math.abs(deposit.amountPaise)));
+  const date = dates.day(localDate(deposit.depositDate), today);
+  const label = t(added ? 'detail.added' : 'detail.takenOut');
+  return (
+    <View
+      accessible
+      accessibilityLabel={t('detail.rowA11y', { label, amount: amount.a11y, date })}
+      style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+    >
+      <View style={styles.flex}>
+        <Text variant="body">{label}</Text>
+        <Text variant="subhead" color="text.2">
+          {date}
+        </Text>
+      </View>
+      {/* copy-style §8: lists show "+₹1,000" and "−₹250" (U+2212). */}
+      <Text variant="headline" style={styles.tabular}>
+        {`${added ? '+' : '−'}${amount.text}`}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  section: { gap: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tabular: { fontVariant: ['tabular-nums'] },
+  row: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+});

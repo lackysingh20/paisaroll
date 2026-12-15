@@ -1,0 +1,103 @@
+/**
+ * Server reads for WS8's online-only screens (goals, bills): fetched whenever the screen gains
+ * focus, with the last copy kept for offline reads (offline-sync §1, §3). Writes stay with each
+ * screen, because they need internet and say so.
+ */
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { ApiError, type ApiClient } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+
+export type RemoteState<T> =
+  | { kind: 'loading' }
+  | { kind: 'signedOut' }
+  /** `offline`: the server couldn't be reached and this is the last copy saved on the phone. */
+  | { kind: 'ready'; data: T; offline: boolean }
+  | { kind: 'offline' }
+  /** `message` is the server's user-facing text (api.md rule 4), empty when it sent none. */
+  | { kind: 'error'; code: string; message: string };
+
+export interface RemoteCache<T> {
+  read(): T | undefined;
+  save(value: T): void;
+}
+
+const memory = new Map<string, unknown>();
+
+/**
+ * A copy kept in memory for this app session. TEMPORARY for data with no snapshot key in WS3's
+ * outbox interface (bills): see the status file's requests.
+ */
+export function memoryCache<T>(key: string): RemoteCache<T> {
+  return { read: () => memory.get(key) as T | undefined, save: (v) => void memory.set(key, v) };
+}
+
+/** For tests. */
+export function resetMemoryCacheForTests(): void {
+  memory.clear();
+}
+
+/** The server's code for a failed call; "network" when it couldn't be reached. */
+export function errorCode(e: unknown): string {
+  return e instanceof ApiError ? e.code : 'network';
+}
+
+export function useRemote<T>(
+  /** Refetches when it changes, e.g. a goal id. */
+  key: string,
+  load: (api: ApiClient) => Promise<T>,
+  cache?: RemoteCache<T>,
+): { state: RemoteState<T>; refresh: () => void; set: (data: T) => void } {
+  const { status, api } = useSession();
+  const [state, setState] = useState<RemoteState<T>>(() => {
+    const cached = cache?.read();
+    return cached === undefined
+      ? { kind: 'loading' }
+      : { kind: 'ready', data: cached, offline: false };
+  });
+  const latest = useRef(0);
+  const loadRef = useRef(load);
+  const cacheRef = useRef(cache);
+  // Runs before the focus effect below, so a fetch always uses this render's loader and cache.
+  useEffect(() => {
+    loadRef.current = load;
+    cacheRef.current = cache;
+  });
+
+  const refresh = useCallback(() => {
+    if (status !== 'signedIn') return;
+    const call = ++latest.current;
+    loadRef.current(api).then(
+      (data) => {
+        if (call !== latest.current) return;
+        cacheRef.current?.save(data);
+        setState({ kind: 'ready', data, offline: false });
+      },
+      (e: unknown) => {
+        if (call !== latest.current) return;
+        const cached = cacheRef.current?.read();
+        if (cached !== undefined) return setState({ kind: 'ready', data: cached, offline: true });
+        const code = errorCode(e);
+        if (code === 'network') return setState({ kind: 'offline' });
+        setState({ kind: 'error', code, message: e instanceof ApiError ? e.message : '' });
+      },
+    );
+    // `key` is a dependency so a new key fetches again.
+  }, [status, api, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const set = useCallback((data: T) => {
+    latest.current++;
+    cacheRef.current?.save(data);
+    setState({ kind: 'ready', data, offline: false });
+  }, []);
+
+  useFocusEffect(refresh);
+  if (status === 'signedOut') return { state: { kind: 'signedOut' }, refresh, set };
+  return { state, refresh, set };
+}
+
+/** One UUID per user action, reused on retries (contract IdempotencyHeaders). */
+export function newIdempotencyKey(): string {
+  return globalThis.crypto.randomUUID();
+}
