@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaisaRoll first look</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm team update from the product's own studio: plain, kind, exact.
+   IDEA: the app's own reveal: a dark money card on soft lavender, then the plan.
+   PICTURE: the phone sheets themselves, large, in a swipeable gallery at the top.
+   COLOUR and TYPE: PaisaRoll tokens (ink #1B1640, violet #5B45E0, lavender tint #EEEAFF); Plus Jakarta Sans.
+   LAYOUT: title, gallery, then status table, ready-now list, waiting-on table. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#FBFBFB,#141218);--band:light-dark(#EEEAFF,#1D1B22);--card:light-dark(#FFFFFF,#1D1B22);
+ --ink:light-dark(#1B1640,#E6E0E9);--t2:light-dark(#45416B,#CAC4D0);--line:light-dark(#E4E1F2,#49454F);
+ --pri:light-dark(#5B45E0,#C5BAFF);--onpri:light-dark(#FFFFFF,#381E72);--hero:light-dark(#1B1640,#2B2930);--onhero:#FBFBFB;--heromute:#C9C6E8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.15;font-weight:800;margin:0 0 6px;text-wrap:balance}
+p{margin:0}
+.lede{font-size:17px;color:var(--t2);margin-top:12px;max-width:62ch}
+.top{background:var(--band)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.tabs button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--pri);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--pri);color:var(--onpri)}
+.tabs button:focus-visible,.nav button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:24px;margin-top:20px;scrollbar-width:none;border-radius:24px}
+.gal::-webkit-scrollbar{display:none}
+.gal figure{flex:0 0 100%;scroll-snap-align:start;margin:0;background:var(--card);border-radius:24px;padding:clamp(10px,2vw,20px);display:flex;flex-direction:column;align-items:center}
+.gal img{display:block;max-width:100%;max-height:min(84vh,1150px);height:auto;width:auto;border-radius:14px}
+.gal figcaption{font-size:15px;color:var(--t2);margin-top:12px;max-width:80ch;text-align:center}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:12px}
+.nav button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.nav span{font-size:14px;color:var(--t2)}
+.hero{background:var(--hero);color:var(--onhero);border-radius:24px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px 32px}
+.hero b{display:block;font-size:clamp(24px,2.6vw,30px);line-height:1.15;font-weight:800}
+.hero p{color:var(--heromute);font-size:15px;margin-top:4px}
+section+section{border-top:1px solid var(--line)}
+.sub{color:var(--t2);max-width:70ch;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:700;font-size:14px;color:var(--t2);padding:10px 12px;border-bottom:2px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700;white-space:nowrap}
+.ready{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.ready li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.ready li b{display:block;font-size:17px}
+.ready li span{color:var(--t2);font-size:15px}
+.ready li.you{border:2px solid var(--pri)}
+.note{font-size:14px;color:var(--t2);margin-top:18px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}td:first-child{white-space:normal}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--t2);font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.gal{scroll-behavior:smooth}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<section class="band top"><div class="wrap">
+<h1>PaisaRoll: a first look at the app, and what's ready to build next</h1>
+<p class="lede">Team update, 7 December 2026 (evening). Two design-preview sheets show how the main journey will look on Android and iOS. A third shows what already runs on a phone today.</p>
+<div class="tabs" role="tablist" aria-label="Screen sheets">
+ <button role="tab" id="t0" aria-selected="true" data-i="0">Android preview</button>
+ <button role="tab" id="t1" aria-selected="false" data-i="1">iOS preview</button>
+ <button role="tab" id="t2" aria-selected="false" data-i="2">Built so far</button>
+</div>
+<div class="gal" id="gal" tabindex="0" aria-label="Screen sheets, use the left and right arrow keys">
+ <figure><img src="sheet-android.png" alt="Eight Android phone screens: quiz step 2, money level result showing The Grinder, monthly plan, Home with ₹18,200 left until salary, add a spend sheet, goals, monthly read story card, and Home in the dark theme." width="2160" height="2745">
+  <figcaption>Design preview, not the built app. Drawn from the approved design docs and the business team's Journeys layouts. Sample person: Asha, 25, Mumbai, ₹50,000 salary; the plan numbers come from the real engine. Character and bridge art are placeholders.</figcaption></figure>
+ <figure><img src="sheet-ios.png" alt="The same eight screens on iOS, with the floating iOS tab bar." width="2160" height="2640" loading="lazy">
+  <figcaption>Same journey on iOS. The tab bar follows each platform's own style; everything else is shared code.</figcaption></figure>
+ <figure><img src="sheet-built.png" alt="Real screenshots from an Android emulator and an iOS simulator: Save your plan phone-number screen, name screen, and Home with tabs in light and dark." width="1986" height="2460" loading="lazy">
+  <figcaption>Real screenshots, 6 December, from the mobile foundation branch (not merged yet). The code and consent screens block screenshots on purpose, so they are not shown.</figcaption></figure>
+</div>
+<div class="nav"><button id="prev" aria-label="Previous sheet">‹ Previous</button><span id="pos">1 of 3</span><button id="next" aria-label="Next sheet">Next ›</button></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="hero">
+ <div><b>Phase 0 docs are done</b><p>Plan, product spec, screens, engine spec, design system, compliance. All decisions to 7 Dec are recorded.</p></div>
+ <div><b>Wave 1 is merged</b><p>Engine, sign-in backend, app shell, infrastructure and the statement parser are on main, and every check passes.</p></div>
+ <div><b>Next: Wave 2</b><p>Wave 2 builds the screens in the preview. The code is now public on GitHub as lackysingh20/paisaroll.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Where each workstream stands</h2>
+<p class="sub">Each workstream runs in its own session and branch. "Built" means built and tested on that branch.</p>
+<table class="stack"><thead><tr><th>Workstream</th><th>Built and tested</th><th>Next</th></tr></thead><tbody id="ws"></tbody></table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Ready to hand to execution now</h2>
+<p class="sub">None of these waits on an outside account. Each workstream starts with the fixes its review found.</p>
+<ul class="ready" id="ready"></ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Waiting on people or accounts</h2>
+<p class="sub">Coding carries on meanwhile, with test adapters, the local stack and placeholder art.</p>
+<table class="stack"><thead><tr><th>Needed</th><th>What it unblocks</th><th>Who</th></tr></thead><tbody id="wait"></tbody></table>
+<p class="note">Estimates and status are as of 7 December 2026. Release still needs the business sign-offs listed in the master plan.</p>
+</div></section>
+
+<script>{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WS=[
+ ['WS1 Engine','The quiz maths, salary benchmarks (405 anchors), the plan, money level, bridge and next steps, and ₹ formatting. Golden and property tests. Merged.','Line the engine up with the engine spec; business sign-off on the thresholds marked "proposed".'],
+ ['WS2 Backend platform','Core and sign-in: OTP by SMS with WhatsApp fallback (plus a test adapter), the consents ledger, encryption and logging. Merged.','Privacy (data export and deletion), remote config, billing plumbing kept switched off.'],
+ ['WS3 Mobile foundation','App shell with Home · Spends · Goals · You, light and dark themes, design tokens with contrast tests, the typed API client and sign-in screens. Checked on Android and iOS. Merged.','Offline outbox, remote config and crash reporting, Storybook for your design review (G1), landscape support (decided 7 Dec).'],
+ ['WS4 Infrastructure','Terraform for staging and prod (not applied yet), Docker images, the full local stack running healthy, CI workflows. Merged.','Deploy and mobile-build workflows, then fixes so CI passes on GitHub.'],
+ ['WS5 Statement parser','PDF statements for HDFC, SBI, ICICI, Axis and Kotak (provisional), salary and bill detection. Tested on synthetic statements. Merged.','Accuracy check against real anonymised statements.']];
+document.getElementById('ws').innerHTML=WS.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
+const READY=[
+ ['','WS2: privacy, config and billing plumbing','Now unblocked: the retention rules it needed are on main.'],
+ ['','WS3: offline outbox, config and telemetry, Storybook','Ends with the G1 design review: tokens plus six hero screens, light and dark.'],
+ ['','WS1: reconcile with the engine spec','Plus tests for the decisions taken on 6–7 December.'],
+ ['','WS4: deploy and mobile-build workflows','Staging deploys switch on the day GCP billing exists.'],
+ ['','Orchestrator: contracts and schema pass 2, briefs for WS6–WS10','These open Wave 2. WS7 builds quiz → result → Home; WS8 builds Spends, Goals, insights, rewards and settings; WS6 is the backend for them; WS10 is the admin console.']];
+document.getElementById('ready').innerHTML=READY.map(([k,t,d])=>'<li'+(k?' class="you"':'')+'><b>'+esc(t)+'</b><span>'+esc(d)+'</span></li>').join('');
+const WAIT=[
+ ['GCP organisation and billing','Staging and production deploys','Accounts teammate'],
+ ['MSG91 with DLT, WhatsApp Business','Real OTP messages (a test adapter works until then)','Accounts teammate'],
+ ['D-U-N-S number, Apple org account, Play Console org','Store test builds and submission','Accounts teammate'],
+ ['3D / Rive artist','Final character, bridge and scene art','Business team'],
+ ['Anonymised statements from 5 banks','Statement parser accuracy','Operations'],
+ ['Legal review, grievance officer, finance sign-off, open questions','Launch release gates','Business and legal']];
+document.getElementById('wait').innerHTML=WAIT.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
+const gal=document.getElementById('gal'),figs=[...gal.children],tabs=[...document.querySelectorAll('.tabs button')],pos=document.getElementById('pos');
+let cur=0;
+const go=i=>{cur=Math.max(0,Math.min(figs.length-1,i));gal.scrollTo({left:figs[cur].offsetLeft-gal.offsetLeft});mark()};
+const mark=()=>{tabs.forEach((b,j)=>b.setAttribute('aria-selected',j===cur));pos.textContent=(cur+1)+' of '+figs.length};
+tabs.forEach(b=>b.addEventListener('click',()=>go(+b.dataset.i)));
+document.getElementById('prev').addEventListener('click',()=>go(cur-1));
+document.getElementById('next').addEventListener('click',()=>go(cur+1));
+gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
+let t;gal.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const i=Math.round(gal.scrollLeft/gal.clientWidth);if(i!==cur){cur=i;mark()}},80)});
+}</script>
+</body>
+</html>
