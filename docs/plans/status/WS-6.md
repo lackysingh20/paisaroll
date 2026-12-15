@@ -295,9 +295,14 @@ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
 @paisaroll/api:test:       Tests  2 failed | 902 passed (904)
 ```
 
+## M3: parser corrections route (2026-12-15, tests written, not yet run)
+
+- `POST /parser/corrections` (`modules/parser`): 403 `consent_required` unless the latest `parser_improvement` consent is granted; stores each phrase lower-case with single spaces, the category and the engine version, with no user link (consents §4.4). The contract already refuses digits and @. Mounted in `app.ts`; the authz matrix covers it automatically.
+- `test/integration/domain/parser-corrections.test.ts` (3 tests) is written and typechecks, but has **not run**: Docker stopped at its time limit before it could. Typecheck and lint are clean.
+
 ## Next
 
-- M3: insights (summary, today, parser corrections). Q27 decides how a salary-day change is applied at the close.
+- M3: insights summary and today's insight (tile score is open, engine-spec §19 G9). Run the parser-corrections tests. Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 
