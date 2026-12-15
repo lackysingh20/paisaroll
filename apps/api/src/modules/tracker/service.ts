@@ -17,7 +17,7 @@ import {
   type LocalDate,
   type Paise,
 } from '@paisaroll/engine';
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
@@ -231,6 +231,48 @@ export async function balanceNow(db: DbOrTx, deps: AppDeps, row: TrackerRow, tod
     entries: await balanceEntries(db, row.userId, { on: setOn }),
     noSpendLoggedOn: await noSpendTapDays(db, row.userId, addDays(setOn, -5)),
   });
+}
+
+/**
+ * Whether the balance was outdated on any day of a span (SH §10.6): the same engine call as
+ * `balanceNow`, made as each day stood, with the balance last entered by then and only what had
+ * been logged by then. For the "balance never outdated in the cycle" coins (PRD §9.9).
+ */
+export async function outdatedDuring(
+  db: DbOrTx,
+  row: TrackerRow,
+  span: { start: LocalDate; end: LocalDate },
+): Promise<boolean> {
+  const updates = (
+    await db
+      .select({ at: balanceUpdates.at, amount: balanceUpdates.amountPaise })
+      .from(balanceUpdates)
+      .where(eq(balanceUpdates.userId, row.userId))
+      .orderBy(asc(balanceUpdates.at))
+  ).map((u) => ({ ...u, on: istDateOf(u.at) }));
+  const first = updates.filter((u) => u.on <= span.start).at(-1) ?? updates[0];
+  if (!first) return false;
+  const salaries = (await salaryVersions(db, row.userId)).map((v) => ({
+    on: istDateOf(v.savedAt),
+    amount: (v.salary ?? 0) as Paise,
+  }));
+  const entries = await balanceEntries(db, row.userId, { on: first.on });
+  const taps = await noSpendTapDays(db, row.userId, addDays(first.on, -5));
+  for (let d = span.start; d <= span.end; d = addDays(d, 1)) {
+    const base = updates.filter((u) => u.on <= d).at(-1);
+    if (!base) continue;
+    const r = currentBalance({
+      balance: { amount: base.amount as Paise, setOn: base.on, setAt: base.at.getTime() },
+      salary: salaries[0]?.amount ?? (0 as Paise),
+      salaryChanges: salaries.filter((v, i) => i > 0 && v.amount !== salaries[i - 1]!.amount),
+      salaryDay: row.salaryDay,
+      today: d,
+      entries: entries.filter((e) => e.loggedOn <= d),
+      noSpendLoggedOn: taps.filter((t) => t <= d),
+    });
+    if (r.outdated) return true;
+  }
+  return false;
 }
 
 function cycleBody(c: Cycle, status: 'open' | 'closed'): CycleBody {

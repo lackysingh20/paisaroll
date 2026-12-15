@@ -17,6 +17,43 @@ const { monthlyPlans, assessments, financialProfiles } = schema;
 export type PlanRow = typeof monthlyPlans.$inferSelect;
 type MonthlyPlanBody = z.infer<typeof MonthlyPlanSchema>;
 
+/**
+ * Closes a cycle's plan at cycle close (engine-spec §5.3; D5): the Roll drawdown, closing and
+ * excess from the cycle's lifestyle spend. The closing becomes the next cycle's opening. Returns
+ * the attribution, or null on the skip path (no plan). Runs once: a closed plan is left as it is.
+ */
+export async function closePlan(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+  cycleStart: string,
+  actual: { spentPaise: number; lifestylePaise: number },
+) {
+  const plan = await planRowForCycle(tx, userId, cycleStart);
+  if (!plan) return null;
+  const d5 = attributeCycle({
+    essentialsPlanned: plan.essentialsPaise as Paise,
+    essentialsActual: (actual.spentPaise - actual.lifestylePaise) as Paise,
+    lifestylePlanned: plan.lifestylePaise as Paise,
+    lifestyleActual: actual.lifestylePaise as Paise,
+    rollOpening: plan.rollOpeningPaise as Paise,
+    rollContribution: plan.rollContributionPaise as Paise,
+  });
+  if (plan.status === 'open') {
+    await tx
+      .update(monthlyPlans)
+      .set({
+        status: 'closed',
+        rollSpentPaise: d5.rollDrawdown,
+        rollClosingPaise: d5.rollClosing,
+        rollExcessPaise: d5.excess,
+        closedAt: deps.clock.now(),
+      })
+      .where(eq(monthlyPlans.id, plan.id));
+  }
+  return { plan, d5 };
+}
+
 export async function planRowForCycle(db: DbOrTx, userId: string, cycleStart: string) {
   const [row] = await db
     .select()
