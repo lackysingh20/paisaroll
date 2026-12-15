@@ -13,7 +13,10 @@ export function useBillLabels() {
   const { t } = useTranslation(BILLS);
   const { t: ts } = useTranslation(SPENDS);
   const dayMonth = (d: string, today: LocalDate) => {
-    const parts = { day: +d.slice(8, 10), month: ts(`date.months.${`m${+d.slice(5, 7)}` as MonthKey}`) };
+    const parts = {
+      day: +d.slice(8, 10),
+      month: ts(`date.months.${`m${+d.slice(5, 7)}` as MonthKey}`),
+    };
     return d.slice(0, 4) === today.slice(0, 4)
       ? ts('date.dayMonth', parts)
       : ts('date.dayMonthYear', { ...parts, year: d.slice(0, 4) });

@@ -90,7 +90,11 @@ function Form({
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const errors = { name: nameError(name), amount: amountError(amount), dueDay: dueDayError(dueDay) };
+  const errors = {
+    name: nameError(name),
+    amount: amountError(amount),
+    dueDay: dueDayError(dueDay),
+  };
 
   function fail(e: unknown) {
     setProblem(
