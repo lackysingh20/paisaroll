@@ -430,9 +430,13 @@ describe('statement upload (PRD §6.13–6.14; statement-parser.md)', () => {
   it('answers 503 when the parser is down or answers nonsense', async () => {
     const u = await tracked();
     reply = () => ({ status: 500, body: { code: 'internal_error', message: 'x' } });
-    expectContract(await u.upload(), uploadStatement, 503);
+    const down = await u.upload();
+    expectContract(down, uploadStatement, 503);
+    expect(down.body.error.code).toBe('statement_parser_unavailable');
     reply = () => ({ status: 200, body: { bank: 'HDFC' } });
-    expectContract(await u.upload(), uploadStatement, 503);
+    const nonsense = await u.upload();
+    expectContract(nonsense, uploadStatement, 503);
+    expect(nonsense.body.error.code).toBe('statement_parser_unavailable');
   });
 
   it('allows 5 parse attempts a day, failures included; the next IST day starts again', async () => {
