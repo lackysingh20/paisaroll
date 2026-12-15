@@ -1,0 +1,467 @@
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
+
+import type { ApiClient, components } from '@/core/api';
+import { entries, outbox, syncMeta, type EntrySource, type LocalDb } from '@/core/db';
+import { uuidv7 } from '@/core/ids';
+
+import type { OutboxStore } from './store';
+import type { NewEntry } from './types';
+
+type Schemas = components['schemas'];
+type SyncEvent = Schemas['SyncEvent'];
+type PushResponse = Schemas['PushEntriesResponse'];
+type Change = Schemas['Entry'] | Schemas['EntryTombstone'];
+type OutboxRow = typeof outbox.$inferSelect;
+type Tx = Parameters<Parameters<LocalDb['transaction']>[0]>[0];
+
+/** Offline-sync §6, §7, §11 (values marked Proposed there). */
+export const MAX_BATCH = 100;
+export const PAGE_SIZE = 500;
+export const BACKOFF_BASE_MS = 2_000;
+export const BACKOFF_CAP_MS = 5 * 60_000;
+/** Consecutive 5xx answers to one batch before it is split to find a poison event. */
+export const POISON_AFTER = 5;
+
+const DEVICE_SOURCES: readonly EntrySource[] = ['manual', 'voice', 'text'];
+
+export type SyncOutcome =
+  | { state: 'done' }
+  /** Back off: network error, timeout, 5xx, 429 or 503. Try again at `retryAt` or on reconnect. */
+  | { state: 'waiting'; retryAt: number }
+  /** The session can't sync (401 after a refresh, 403 another device): sign in again. */
+  | { state: 'stopped'; reason: 'unauthorized' | 'device_mismatch' };
+
+export interface SyncEngineDeps {
+  db: LocalDb;
+  api: ApiClient;
+  store: OutboxStore;
+  deviceId: () => string;
+  now?: () => number;
+  /** In [0, 1), for full-jitter backoff. */
+  random?: () => number;
+  /** An event was isolated as poison; report the code only, never data (§11). */
+  onStuck?: (code: string) => void;
+}
+
+export interface SyncEngine {
+  /** Push, then pull until done. One loop at a time: a call during a run queues one more run. */
+  sync(): Promise<SyncOutcome>;
+  /**
+   * At launch: events left in flight by a killed app go back to the queue (they are resent and
+   * answered `duplicate` if the server had them), and stuck events get one more chance.
+   */
+  recover(): void;
+}
+
+/** Seconds, or an HTTP date. */
+function retryAfterMs(response: Response, now: number): number | null {
+  const value = response.headers.get('Retry-After');
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? null : Math.max(0, date - now);
+}
+
+function toEvent(row: OutboxRow): SyncEvent {
+  const base = {
+    eventId: row.eventId,
+    entityId: row.entityId,
+    occurredAt: new Date(row.occurredAt).toISOString(),
+  };
+  switch (row.op) {
+    case 'entry.create':
+      return { ...base, op: row.op, payload: row.payload as NewEntry };
+    case 'entry.update':
+      return {
+        ...base,
+        op: row.op,
+        baseVersion: row.baseVersion ?? 1,
+        payload: row.payload as Schemas['EntryPatch'],
+      };
+    case 'entry.delete':
+      return { ...base, op: row.op, baseVersion: row.baseVersion ?? 1 };
+    case 'day.no_spend':
+      return { ...base, op: row.op, payload: row.payload as { day: string } };
+  }
+}
+
+/** Events still to be acknowledged for an entry. */
+function hasOpenEvents(tx: Tx, entityId: string): boolean {
+  return (
+    tx
+      .select({ seq: outbox.seq })
+      .from(outbox)
+      .where(
+        and(eq(outbox.entityId, entityId), inArray(outbox.status, ['queued', 'inflight', 'stuck'])),
+      )
+      .get() !== undefined
+  );
+}
+
+/**
+ * The sync loop (offline-sync.md §6–§7, §11, §13): pushes queued events oldest first in batches,
+ * then pulls changes after the saved cursor. Every event is idempotent, so any unknown outcome is
+ * retried with the same event id.
+ */
+export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
+  const { db, api, store } = deps;
+  const now = deps.now ?? Date.now;
+  const random = deps.random ?? Math.random;
+
+  let batchSize = MAX_BATCH;
+  /** Consecutive failed requests, for backoff. */
+  let failures = 0;
+  /** Consecutive 5xx answers to the current batch. */
+  let serverErrors = 0;
+  let retryAt = 0;
+  let running: Promise<SyncOutcome> | null = null;
+  let again = false;
+
+  function backoff(after?: number | null): SyncOutcome {
+    failures += 1;
+    const delay =
+      after ?? Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** failures));
+    retryAt = now() + delay;
+    return { state: 'waiting', retryAt };
+  }
+
+  function succeeded() {
+    failures = 0;
+    retryAt = 0;
+  }
+
+  const meta = () => db.select().from(syncMeta).get()!;
+
+  function nextBatch(): OutboxRow[] {
+    const stuck = db
+      .select({ entityId: outbox.entityId })
+      .from(outbox)
+      .where(eq(outbox.status, 'stuck'));
+    return db
+      .select()
+      .from(outbox)
+      .where(and(eq(outbox.status, 'queued'), notInArray(outbox.entityId, stuck)))
+      .orderBy(outbox.seq)
+      .limit(batchSize)
+      .all();
+  }
+
+  function setStatus(batch: OutboxRow[], status: 'queued' | 'inflight') {
+    const seqs = batch.map((e) => e.seq);
+    db.update(outbox)
+      .set(
+        status === 'inflight'
+          ? { status, attempts: sql`${outbox.attempts} + 1` }
+          : { status: 'queued' },
+      )
+      .where(inArray(outbox.seq, seqs))
+      .run();
+  }
+
+  /** Splits the batch; a single event that still fails is set aside as stuck (§11). */
+  function isolate(batch: OutboxRow[], code: string) {
+    serverErrors = 0;
+    if (batch.length > 1) {
+      batchSize = Math.ceil(batch.length / 2);
+      return;
+    }
+    const [event] = batch;
+    db.update(outbox)
+      .set({ status: 'stuck', lastError: code })
+      .where(eq(outbox.seq, event!.seq))
+      .run();
+    batchSize = MAX_BATCH;
+    deps.onStuck?.(code);
+    store.notify();
+  }
+
+  function applyResults(batch: OutboxRow[], response: PushResponse) {
+    const results = new Map(response.results.map((r) => [r.eventId, r]));
+    const at = now();
+    db.transaction((tx) => {
+      for (const event of batch) {
+        const result = results.get(event.eventId);
+        const isEntry = event.op !== 'day.no_spend';
+        if (!result) {
+          tx.update(outbox).set({ status: 'queued' }).where(eq(outbox.seq, event.seq)).run();
+          continue;
+        }
+        if (result.status === 'rejected') {
+          tx.update(outbox)
+            .set({ status: 'rejected', lastError: result.code })
+            .where(eq(outbox.seq, event.seq))
+            .run();
+          if (isEntry) {
+            tx.update(entries)
+              .set({ syncState: 'rejected', rejectCode: result.code })
+              .where(eq(entries.id, event.entityId))
+              .run();
+          }
+          continue;
+        }
+        tx.update(outbox)
+          .set({ status: 'acked', ackedAt: at, lastError: null })
+          .where(eq(outbox.seq, event.seq))
+          .run();
+        if (!isEntry) continue;
+        if (result.status === 'gone') {
+          tx.update(entries).set({ deleted: true }).where(eq(entries.id, event.entityId)).run();
+        } else {
+          // A replayed (duplicate) create reports its first version: never move backwards.
+          tx.update(entries)
+            .set({
+              serverVersion: sql`max(coalesce(${entries.serverVersion}, 0), ${result.entity.version})`,
+              changeSeq: sql`max(coalesce(${entries.changeSeq}, 0), ${result.entity.changeSeq})`,
+            })
+            .where(eq(entries.id, event.entityId))
+            .run();
+        }
+        if (!hasOpenEvents(tx, event.entityId)) {
+          tx.update(entries)
+            .set({ syncState: 'synced', rejectCode: null })
+            .where(and(eq(entries.id, event.entityId), sql`${entries.syncState} != 'rejected'`))
+            .run();
+        }
+      }
+      tx.update(syncMeta).set({ lastPushOkAt: at }).run();
+    });
+    store.saveSnapshot('streak', response.authoritative.streak);
+    store.saveSnapshot('coins', response.authoritative.coins);
+    store.notify();
+  }
+
+  async function push(): Promise<SyncOutcome> {
+    for (;;) {
+      const batch = nextBatch();
+      if (batch.length === 0) {
+        batchSize = MAX_BATCH;
+        return { state: 'done' };
+      }
+      setStatus(batch, 'inflight');
+      const oldest = Math.min(...batch.map((e) => e.occurredAt));
+      let reply;
+      try {
+        reply = await api.POST('/entries', {
+          body: {
+            deviceId: deps.deviceId(),
+            clientTime: new Date(now()).toISOString(),
+            outboxOldestAgeSec: Math.max(0, Math.floor((now() - oldest) / 1000)),
+            events: batch.map(toEvent),
+          },
+        });
+      } catch {
+        setStatus(batch, 'queued');
+        return backoff(); // network error or timeout: unknown outcome, resend the same events
+      }
+      const { data, response } = reply;
+      if (data) {
+        applyResults(batch, data);
+        succeeded();
+        serverErrors = 0;
+        continue;
+      }
+      setStatus(batch, 'queued');
+      switch (response.status) {
+        case 401:
+          return { state: 'stopped', reason: 'unauthorized' };
+        case 403:
+          return { state: 'stopped', reason: 'device_mismatch' };
+        case 410: {
+          const resynced = await resync();
+          if (resynced.state !== 'done') return resynced;
+          continue;
+        }
+        case 413:
+          if (batch.length === 1) isolate(batch, 'batch_too_large');
+          else batchSize = Math.ceil(batch.length / 2);
+          continue;
+        case 400:
+          isolate(batch, 'invalid_batch');
+          continue;
+        case 429:
+        case 503:
+          return backoff(retryAfterMs(response, now()) ?? undefined);
+        default:
+          serverErrors += 1;
+          if (serverErrors >= POISON_AFTER) isolate(batch, `http_${response.status}`);
+          return backoff();
+      }
+    }
+  }
+
+  /** Applies one page of changes. Local rows with unsent changes keep them (§8). */
+  function applyPage(changes: Change[], seen?: Map<string, Change>) {
+    db.transaction((tx) => {
+      for (const change of changes) {
+        seen?.set(change.id, change);
+        const local = tx.select().from(entries).where(eq(entries.id, change.id)).get();
+        if (change.deleted) {
+          if (!local) continue;
+          tx.update(entries)
+            .set({
+              deleted: true,
+              serverVersion: change.version,
+              changeSeq: change.changeSeq,
+              ...(hasOpenEvents(tx, change.id) ? {} : { syncState: 'synced' as const }),
+            })
+            .where(eq(entries.id, change.id))
+            .run();
+          continue;
+        }
+        // Pending edits win until pushed; a local delete is never undone by a pull.
+        if (local && (local.deleted || hasOpenEvents(tx, change.id))) continue;
+        const row = {
+          type: change.type,
+          amountPaise: change.amountPaise,
+          category: change.category,
+          incomeKind: change.incomeKind,
+          note: change.note,
+          entryDate: change.entryDate,
+          source: change.source,
+          occurredAt: Date.parse(change.occurredAt),
+          serverVersion: change.version,
+          changeSeq: change.changeSeq,
+          deleted: false,
+          syncState: 'synced' as const,
+          rejectCode: null,
+        };
+        tx.insert(entries)
+          .values({ id: change.id, ...row })
+          .onConflictDoUpdate({ target: entries.id, set: row })
+          .run();
+      }
+    });
+  }
+
+  async function pull(seen?: Map<string, Change>): Promise<SyncOutcome> {
+    for (;;) {
+      const cursor = meta().pullCursor ?? undefined;
+      let reply;
+      try {
+        reply = await api.GET('/entries', { params: { query: { cursor, limit: PAGE_SIZE } } });
+      } catch {
+        return backoff();
+      }
+      const { data, response } = reply;
+      if (!data) {
+        if (response.status === 401) return { state: 'stopped', reason: 'unauthorized' };
+        if (response.status === 403) return { state: 'stopped', reason: 'device_mismatch' };
+        if (response.status === 410 && !seen) return resync();
+        return backoff(retryAfterMs(response, now()));
+      }
+      applyPage(data.changes, seen);
+      db.update(syncMeta)
+        .set({ pullCursor: data.nextCursor, syncEpoch: data.syncEpoch, lastPullOkAt: now() })
+        .run();
+      succeeded();
+      store.notify();
+      if (!data.hasMore) return { state: 'done' };
+    }
+  }
+
+  /**
+   * 410 (cursor expired or sync epoch changed): pull everything again, then reconcile (§13). Entries
+   * this phone synced that the server no longer has are pushed again as creates; local deletes the
+   * server shows as live are pushed again. Only inside the window the server sent: older entries
+   * are left alone, because the server may still have them.
+   */
+  async function resync(): Promise<SyncOutcome> {
+    db.update(syncMeta).set({ pullCursor: null }).run();
+    const seen = new Map<string, Change>();
+    const pulled = await pull(seen);
+    if (pulled.state !== 'done') return pulled;
+
+    const live = [...seen.values()].filter((c): c is Schemas['Entry'] => !c.deleted);
+    const windowStart = live.map((c) => c.entryDate).sort()[0];
+    const at = now();
+    db.transaction((tx) => {
+      for (const row of tx.select().from(entries).all()) {
+        const server = seen.get(row.id);
+        if (row.deleted && server && !server.deleted && row.serverVersion !== null) {
+          tx.update(entries).set({ syncState: 'pending' }).where(eq(entries.id, row.id)).run();
+          tx.insert(outbox)
+            .values({
+              eventId: uuidv7(at),
+              entityId: row.id,
+              op: 'entry.delete',
+              baseVersion: server.version,
+              occurredAt: at,
+            })
+            .run();
+          continue;
+        }
+        const lost =
+          !server &&
+          !row.deleted &&
+          row.syncState === 'synced' &&
+          windowStart !== undefined &&
+          row.entryDate >= windowStart &&
+          DEVICE_SOURCES.includes(row.source);
+        if (!lost) continue;
+        // The server lost this entry in the restore, so a new event id is as safe as the old one.
+        const payload: Record<string, unknown> = {
+          type: row.type,
+          amountPaise: row.amountPaise,
+          entryDate: row.entryDate,
+          source: row.source,
+        };
+        if (row.category) payload.category = row.category;
+        if (row.type === 'income') payload.incomeKind = row.incomeKind;
+        if (row.note) payload.note = row.note;
+        tx.update(entries)
+          .set({ serverVersion: null, changeSeq: null, syncState: 'pending' })
+          .where(eq(entries.id, row.id))
+          .run();
+        tx.insert(outbox)
+          .values({
+            eventId: uuidv7(at),
+            entityId: row.id,
+            op: 'entry.create',
+            payload,
+            occurredAt: at,
+          })
+          .run();
+      }
+    });
+    store.notify();
+    return { state: 'done' };
+  }
+
+  async function run(): Promise<SyncOutcome> {
+    if (now() < retryAt) return { state: 'waiting', retryAt };
+    const pushed = await push();
+    if (pushed.state !== 'done') return pushed;
+    const pulled = await pull();
+    if (pulled.state !== 'done') return pulled;
+    // A resync during the pull may have queued events: push them now.
+    return nextBatch().length > 0 ? push() : pulled;
+  }
+
+  return {
+    sync() {
+      if (running) {
+        again = true;
+        return running;
+      }
+      running = (async () => {
+        let outcome: SyncOutcome;
+        do {
+          again = false;
+          outcome = await run();
+        } while (again && outcome.state === 'done');
+        return outcome;
+      })().finally(() => {
+        running = null;
+      });
+      return running;
+    },
+
+    recover() {
+      db.update(outbox)
+        .set({ status: 'queued' })
+        .where(inArray(outbox.status, ['inflight', 'stuck']))
+        .run();
+    },
+  };
+}

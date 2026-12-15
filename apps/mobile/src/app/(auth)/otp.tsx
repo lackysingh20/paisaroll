@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
+import { cleanCodeInput } from '@/core/auth/phone';
 import { AUTH } from '@/core/auth/strings';
 import { listenForOtp } from '../../../modules/sms-retriever';
 
@@ -96,14 +97,13 @@ export default function OtpScreen() {
         error={error}
         value={code}
         onChangeText={(next) => {
-          const digits = next.replace(/\D/g, '').slice(0, 6);
+          const digits = cleanCodeInput(next);
           setCode(digits);
           if (digits.length === 6) void submit(digits);
         }}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
-        maxLength={6}
         autoFocus
         testID="otp-input"
       />
