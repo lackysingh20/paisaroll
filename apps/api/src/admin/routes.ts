@@ -5,6 +5,7 @@ import {
   adminRoutes,
   createStaff,
   decideReferral,
+  exportAudit,
   getAdminConfig,
   getStaffMe,
   getUser,
@@ -190,6 +191,18 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(listAudit, async (c) => {
     return c.json(await audit.listAudit(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(exportAudit, async (c) => {
+    const csv = await audit.exportAudit(deps, c.req.valid('query'), {
+      staff: staffOf(c),
+      requestId: c.get('requestId'),
+    });
+    const day = deps.clock.now().toISOString().slice(0, 10);
+    return c.body(csv, 200, {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="paisaroll-audit-${day}.csv"`,
+    });
   });
 
   app.openapi(listStaff, async (c) => {
