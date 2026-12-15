@@ -10,3 +10,11 @@ targetRules = ["hashicorp-tf-password"]
 paths = ['''(^|/)infra/terraform/envs/(staging|prod)/main\.tf$''']  # relative in git mode, absolute in dir mode
 regexTarget = "secret"
 regexes = ['''^"db-password"$''']  # the captured value includes the quotes
+
+[[allowlists]]
+description = "Mobile SecureStore entry name under which the generated database key is kept; 'paisaroll.dbkey.v1' is the entry's name, never the key"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)apps/mobile/src/core/db/key\.ts$''']  # relative in git mode, absolute in dir mode
+regexTarget = "secret"
+regexes = ['''^paisaroll\.dbkey\.v1$''']  # the captured value excludes the quotes
