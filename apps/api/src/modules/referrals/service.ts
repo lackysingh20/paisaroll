@@ -7,7 +7,7 @@ import {
   type LocalDate,
   type ReferralFailure,
 } from '@paisaroll/engine';
-import { and, count, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, ne, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
@@ -344,4 +344,29 @@ export async function decideReferral(
     .returning(reviewColumns);
   if (input.decision === 'approve') await grantSquadBuilder(tx, deps, row.referrerId);
   return toReviewItem(updated as ReviewRow);
+}
+
+/**
+ * For WS10's A-02 referrals tab (admin contract `AdminUserReferral`): the user's referrals as
+ * referrer and as friend, newest first. Status and flags only, never who the other person is.
+ */
+export async function referralRowsOf(db: DbOrTx, userId: string) {
+  const rows = await db
+    .select({
+      id: referrals.id,
+      referrerId: referrals.referrerId,
+      status: referrals.status,
+      flags: referrals.flags,
+      createdAt: referrals.createdAt,
+    })
+    .from(referrals)
+    .where(or(eq(referrals.referrerId, userId), eq(referrals.friendId, userId)))
+    .orderBy(desc(referrals.createdAt), desc(referrals.id));
+  return rows.map((r) => ({
+    id: r.id,
+    side: r.referrerId === userId ? ('referrer' as const) : ('friend' as const),
+    status: r.status,
+    flags: r.flags as ReferralFlag[],
+    createdAt: r.createdAt.toISOString(),
+  }));
 }

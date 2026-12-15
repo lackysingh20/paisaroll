@@ -54,7 +54,7 @@ async function coinBalance(deps: AdminDeps, userId: string, db: DbOrTx = deps.db
   return coinBalanceBody(rows, istToday(deps.clock), []).balance;
 }
 
-async function findUser(db: DbOrTx, userId: string): Promise<UserRow> {
+export async function findUser(db: DbOrTx, userId: string): Promise<UserRow> {
   const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!row) throw errors.notFound();
   return row;

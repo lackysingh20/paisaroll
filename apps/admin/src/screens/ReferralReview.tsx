@@ -14,7 +14,7 @@ import {
   reasonText,
   type ReasonValue,
 } from '../components/ui';
-import { formatDateTime } from '../format';
+import { formatCount, formatDateTime } from '../format';
 import { REFERRAL_FLAG_LABEL, REFERRAL_STATUS_LABEL } from './labels';
 
 type Item = Schemas['AdminReferralReviewItem'];
@@ -60,6 +60,7 @@ export function ReferralReview() {
                 <th scope="col">Referrer</th>
                 <th scope="col">Friend</th>
                 <th scope="col">Signals</th>
+                <th scope="col">Rewarded this month</th>
                 <th scope="col">Status</th>
                 <th scope="col">Joined</th>
                 {canDecide ? <th scope="col">Decision</th> : null}
@@ -91,6 +92,7 @@ export function ReferralReview() {
                       </ul>
                     )}
                   </td>
+                  <td>{formatCount(r.referrerMonthCount)}</td>
                   <td>{REFERRAL_STATUS_LABEL[r.status]}</td>
                   <td>{formatDateTime(r.createdAt)}</td>
                   {canDecide ? (
