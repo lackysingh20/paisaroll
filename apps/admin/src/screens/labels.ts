@@ -60,4 +60,6 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'referral.decide': 'Decided a referral',
   'staff.create': 'Added a staff member',
   'staff.update': 'Changed a staff member',
+  'privacy_request.note': 'Added a privacy request note',
+  'consent.withdraw': 'Recorded a consent withdrawal',
 };

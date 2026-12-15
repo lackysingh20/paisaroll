@@ -6,7 +6,12 @@ import { can, IfRole, useMe } from '../auth';
 import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatCount, formatDate, formatDateTime } from '../format';
 import { CONSENT_LABEL, PRIVACY_KIND_LABEL, PRIVACY_STATUS_LABEL, STATUS_LABEL } from './labels';
-import { CoinAdjustDialog, ReasonActionDialog, RevealDialog } from './user-dialogs';
+import {
+  CoinAdjustDialog,
+  ReasonActionDialog,
+  RevealDialog,
+  WithdrawConsentDialog,
+} from './user-dialogs';
 
 type User = Schemas['AdminUserDetail'];
 type Contact = Schemas['AdminRevealedContact'];
@@ -91,7 +96,13 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
             onUnlock={() => setDialog('unlock')}
           />
         ) : tab === 'consents' ? (
-          <Consents user={u} />
+          <Consents
+            user={u}
+            onWithdrawn={(label) => {
+              setNotice(`Withdrawal recorded: ${label}.`);
+              void refresh();
+            }}
+          />
         ) : tab === 'coins' ? (
           <Coins user={u} onAdjust={() => setDialog('coins')} />
         ) : (
@@ -302,10 +313,23 @@ function Devices({
   );
 }
 
-function Consents({ user }: { user: User }) {
+/** Ended only by deleting the account (consents §4.9), or asked on every upload; the api refuses them. */
+const NOT_WITHDRAWABLE: readonly Schemas['ConsentType'][] = [
+  'terms_privacy',
+  'account_updates',
+  'statement_processing',
+];
+
+function Consents({ user, onWithdrawn }: { user: User; onWithdrawn: (label: string) => void }) {
+  const me = useMe();
+  const [withdrawing, setWithdrawing] = useState<Schemas['ConsentType'] | null>(null);
+  const canWithdraw = can(me.role, 'support');
   return (
     <>
-      <p className="muted">Read-only. Staff can see consent but never give it for a user.</p>
+      <p className="muted">
+        Staff can see consent but never give it for a user. Support can record a withdrawal the user
+        asked for.
+      </p>
       {user.consents.length === 0 ? (
         <Empty>No consent answers yet.</Empty>
       ) : (
@@ -316,6 +340,7 @@ function Consents({ user }: { user: User }) {
               <th scope="col">Purpose</th>
               <th scope="col">State</th>
               <th scope="col">Since</th>
+              {canWithdraw ? <th scope="col">Withdraw</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -324,11 +349,31 @@ function Consents({ user }: { user: User }) {
                 <td>{CONSENT_LABEL[c.type]}</td>
                 <td>{c.status === 'granted' ? 'Given' : 'Withdrawn'}</td>
                 <td>{formatDateTime(c.updatedAt)}</td>
+                {canWithdraw ? (
+                  <td>
+                    {c.status === 'granted' && !NOT_WITHDRAWABLE.includes(c.type) ? (
+                      <button
+                        type="button"
+                        aria-label={`Record withdrawal: ${CONSENT_LABEL[c.type]}`}
+                        onClick={() => setWithdrawing(c.type)}
+                      >
+                        Record withdrawal
+                      </button>
+                    ) : null}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>
         </table>
       )}
+      <WithdrawConsentDialog
+        userId={user.id}
+        type={withdrawing}
+        label={withdrawing ? CONSENT_LABEL[withdrawing] : ''}
+        onClose={() => setWithdrawing(null)}
+        onDone={() => onWithdrawn(withdrawing ? CONSENT_LABEL[withdrawing] : '')}
+      />
     </>
   );
 }
