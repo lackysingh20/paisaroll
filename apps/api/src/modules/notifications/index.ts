@@ -7,3 +7,11 @@ export { checkReceipts } from './receipts';
 export { createPushSender, type PushSender } from './push';
 export { scheduleNotification } from './store';
 export type { Kind } from './catalogue';
+export {
+  scheduleCheckinPushes,
+  scheduleCoinExpiryPushes,
+  scheduleDailyNudges,
+  scheduleFreezePushes,
+  scheduleMoneyTypePushes,
+  scheduleSalaryDayPushes,
+} from './producers';

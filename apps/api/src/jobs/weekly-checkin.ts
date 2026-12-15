@@ -3,6 +3,7 @@ import { buildJobDeps } from '../core/deps';
 import { readDbConfig, readJobsConfig } from '../core/env';
 import { createLogger } from '../core/logger';
 import { generateCheckins } from '../modules/checkins';
+import { scheduleCheckinPushes } from '../modules/notifications';
 
 /**
  * Sunday 7 pm IST (PROPOSED, Q3): this week's check-in for every tracker user who has had their
@@ -21,8 +22,14 @@ export async function weeklyCheckinJob() {
   try {
     const deps = buildJobDeps({ config, db, logger });
     const s = await generateCheckins(deps);
+    const p = await scheduleCheckinPushes(deps);
     logger.info(
-      { code: 'weekly_checkin_run', created: s.created, skipped: s.skipped },
+      {
+        code: 'weekly_checkin_run',
+        created: s.created,
+        skipped: s.skipped,
+        pushes: p.scheduled,
+      },
       'weekly check-in run finished',
     );
   } finally {

@@ -3,6 +3,7 @@ import { buildJobDeps } from '../core/deps';
 import { readDbConfig, readJobsConfig } from '../core/env';
 import { createLogger } from '../core/logger';
 import { closeCycles } from '../modules/cycle-close';
+import { scheduleSalaryDayPushes } from '../modules/notifications';
 
 /**
  * 00:10 IST (architecture §4.4): closes the cycle that ended yesterday for each user whose salary
@@ -22,12 +23,14 @@ export async function cycleCloseJob() {
   try {
     const deps = buildJobDeps({ config, db, logger });
     const s = await closeCycles(deps);
+    const p = await scheduleSalaryDayPushes(deps);
     logger.info(
       {
         code: 'cycle_close_run',
         closed: s.closed,
         already_closed: s.alreadyClosed,
         not_tracked: s.notTracked,
+        pushes: p.scheduled,
       },
       'cycle close run finished',
     );

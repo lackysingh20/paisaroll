@@ -1,0 +1,28 @@
+import { createDb } from '@paisaroll/db';
+import { buildJobDeps } from '../core/deps';
+import { readDbConfig, readJobsConfig } from '../core/env';
+import { createLogger } from '../core/logger';
+import { scheduleDailyNudges } from '../modules/notifications';
+
+/**
+ * Every 15 minutes (notifications §2.3): plans N12 for users whose reminder time is this slot and
+ * who haven't logged today; the 5-minute dispatcher sends it. Idempotent: one per user and day.
+ */
+export async function nudgesJob() {
+  const config = readJobsConfig();
+  const logger = createLogger({
+    level: config.logLevel,
+    service: 'jobs',
+    env: config.appEnv,
+    version: config.version,
+    gcpProjectId: config.gcpProjectId,
+  });
+  const { db, pool } = createDb(readDbConfig());
+  try {
+    const deps = buildJobDeps({ config, db, logger });
+    const s = await scheduleDailyNudges(deps);
+    logger.info({ code: 'nudges_run', slot: s.slot, scheduled: s.scheduled }, 'nudges planned');
+  } finally {
+    await pool.end();
+  }
+}

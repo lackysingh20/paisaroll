@@ -6,6 +6,7 @@ import {
   COIN_RULES,
   coinLots,
   earn,
+  expireDue,
   reverse,
   spend,
   type CoinEarnReason,
@@ -13,14 +14,15 @@ import {
   type CoinSpendReason,
   type LocalDate,
 } from '@paisaroll/engine';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, lte } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
+import { istToday } from '../tracker/dates';
 import { lockUser } from '../tracker/lock';
 
-const { coinLedger } = schema;
+const { coinLedger, users } = schema;
 export type LedgerRow = typeof coinLedger.$inferSelect;
 type CoinBalanceBody = z.infer<typeof CoinBalanceSchema>;
 
@@ -277,4 +279,64 @@ export function coinBalanceBody(
           },
     tasks,
   };
+}
+
+/**
+ * Job `coin-expiry` (02:00 IST; SH §13.1): an `expire` row for what is left of each lot whose expiry
+ * date has come (engine `expireDue`), for users not waiting for deletion. Idempotent: the award key
+ * is the lot, and a lot already expired has nothing left.
+ */
+export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock'>) {
+  const today = istToday(deps.clock);
+  const owners = await deps.db
+    .selectDistinct({ userId: coinLedger.userId })
+    .from(coinLedger)
+    .innerJoin(users, eq(users.id, coinLedger.userId))
+    .where(
+      and(
+        eq(coinLedger.type, 'earn'),
+        lte(coinLedger.expiresOn, today),
+        eq(users.status, 'active'),
+      ),
+    )
+    .orderBy(asc(coinLedger.userId));
+  let expired = 0;
+  for (const { userId } of owners) {
+    expired += await deps.db.transaction(async (tx) => {
+      await lockUser(tx, userId);
+      const rows = await ledgerRows(tx, userId);
+      const due = expireDue(toEngineLedger(rows), today, () => randomUUID());
+      let stamp = nextStamp(rows, deps.clock.now());
+      let n = 0;
+      for (const e of due) {
+        if (e.type !== 'expire') continue;
+        const inserted = await tx
+          .insert(coinLedger)
+          .values({
+            id: e.id,
+            userId,
+            type: 'expire',
+            reason: 'expiry',
+            coins: e.amount,
+            on: today,
+            ref: e.ref,
+            awardKey: `expiry:${e.ref}`,
+            createdAt: stamp,
+          })
+          .onConflictDoNothing()
+          .returning({ id: coinLedger.id });
+        n += inserted.length;
+        stamp = new Date(stamp.getTime() + 1);
+      }
+      return n;
+    });
+  }
+  return { users: owners.length, expired };
+}
+
+/** Coins left in lots that expire on `day` (for N17). */
+export function coinsExpiringOn(rows: readonly LedgerRow[], day: LocalDate) {
+  return coinLots(toEngineLedger(rows))
+    .filter((l) => l.expiresOn === day)
+    .reduce((s, l) => s + l.remaining, 0);
 }

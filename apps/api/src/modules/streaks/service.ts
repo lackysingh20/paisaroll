@@ -56,6 +56,11 @@ async function activity(db: DbOrTx, userId: string, from: LocalDate, to: LocalDa
   return days;
 }
 
+/** Whether a day is logged for the streak (engine-spec §12.2 rules 1–2), for N12's check (G5). */
+export async function loggedOn(db: DbOrTx, userId: string, day: LocalDate) {
+  return (await activity(db, userId, day, day)).has(day);
+}
+
 /**
  * The closed streak at the end of the day before `from`, and the day its run began: counted days
  * back to a missed day or a gap. A frozen day keeps the run alive without counting (rules 3, 5).

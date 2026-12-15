@@ -40,7 +40,7 @@ export function salaryDaysOn(today: LocalDate): SalaryDay[] {
 }
 
 /** Tracker users whose salary date is today, leaving out users waiting for deletion (retention §7.2). */
-async function dueUsers(db: Db, today: LocalDate): Promise<string[]> {
+export async function salaryDayUsers(db: Db, today: LocalDate): Promise<string[]> {
   const rows = await db
     .select({ userId: trackerProfiles.userId, salaryDay: trackerProfiles.salaryDay })
     .from(trackerProfiles)
@@ -112,7 +112,7 @@ export async function creditSalary(tx: Tx, deps: Deps, row: TrackerRow, today: L
 export async function creditSalaries(deps: Deps) {
   const today = istToday(deps.clock);
   const out = { credited: 0, skipped: 0, notDue: 0 };
-  for (const userId of await dueUsers(deps.db, today)) {
+  for (const userId of await salaryDayUsers(deps.db, today)) {
     const r = await deps.db.transaction(async (tx) => {
       await lockUser(tx, userId);
       const row = await getTrackerRow(tx, userId);
@@ -234,7 +234,7 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
 export async function closeCycles(deps: Deps) {
   const today = istToday(deps.clock);
   const out = { closed: 0, alreadyClosed: 0, notTracked: 0 };
-  for (const userId of await dueUsers(deps.db, today)) {
+  for (const userId of await salaryDayUsers(deps.db, today)) {
     const r = await deps.db.transaction(async (tx) => {
       await lockUser(tx, userId);
       const row = await getTrackerRow(tx, userId);

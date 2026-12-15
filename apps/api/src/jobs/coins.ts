@@ -2,11 +2,13 @@ import { createDb } from '@paisaroll/db';
 import { buildJobDeps } from '../core/deps';
 import { readDbConfig, readJobsConfig } from '../core/env';
 import { createLogger } from '../core/logger';
+import { scheduleFreezePushes, scheduleMoneyTypePushes } from '../modules/notifications';
 import { closeAllStreaks } from '../modules/streaks';
 
 /**
  * 01:00 IST (notifications §4; brief item 9): closes yesterday, and the 3 days before it again, for
- * every tracker user: streaks, freezes used automatically, and the weekly streak coins.
+ * every tracker user: streaks, freezes used automatically, and the weekly streak coins. Then plans
+ * N13 (a freeze was used for yesterday) and N16 (the money type is ready for the first time).
  */
 export async function coinsJob() {
   const config = readJobsConfig();
@@ -21,7 +23,17 @@ export async function coinsJob() {
   try {
     const deps = buildJobDeps({ config, db, logger });
     const s = await closeAllStreaks(deps);
-    logger.info({ code: 'coins_run', users: s.users }, 'coins run finished');
+    const freeze = await scheduleFreezePushes(deps);
+    const moneyType = await scheduleMoneyTypePushes(deps);
+    logger.info(
+      {
+        code: 'coins_run',
+        users: s.users,
+        freeze_pushes: freeze.scheduled,
+        money_type_pushes: moneyType.scheduled,
+      },
+      'coins run finished',
+    );
   } finally {
     await pool.end();
   }

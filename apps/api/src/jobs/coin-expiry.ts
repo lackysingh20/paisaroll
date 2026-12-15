@@ -1,0 +1,33 @@
+import { createDb } from '@paisaroll/db';
+import { buildJobDeps } from '../core/deps';
+import { readDbConfig, readJobsConfig } from '../core/env';
+import { createLogger } from '../core/logger';
+import { expireCoins } from '../modules/coins';
+import { scheduleCoinExpiryPushes } from '../modules/notifications';
+
+/**
+ * 02:00 IST (SH §13.1, §13.7): expires what is left of lots whose date has come, then plans N17
+ * for coins expiring in 30 days. Idempotent: one expiry row per lot, one push per expiry date.
+ */
+export async function coinExpiryJob() {
+  const config = readJobsConfig();
+  const logger = createLogger({
+    level: config.logLevel,
+    service: 'jobs',
+    env: config.appEnv,
+    version: config.version,
+    gcpProjectId: config.gcpProjectId,
+  });
+  const { db, pool } = createDb(readDbConfig());
+  try {
+    const deps = buildJobDeps({ config, db, logger });
+    const e = await expireCoins(deps);
+    const p = await scheduleCoinExpiryPushes(deps);
+    logger.info(
+      { code: 'coin_expiry_run', users: e.users, expired: e.expired, pushes: p.scheduled },
+      'coin expiry run finished',
+    );
+  } finally {
+    await pool.end();
+  }
+}

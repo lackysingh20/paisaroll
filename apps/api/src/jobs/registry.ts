@@ -5,9 +5,11 @@
  * placeholder with the real handler; WS2 owns `privacy-requests`.
  */
 import { billRemindersJob } from './bill-reminders';
+import { coinExpiryJob } from './coin-expiry';
 import { coinsJob } from './coins';
 import { cycleCloseJob } from './cycle-close';
 import { notificationsDispatchJob } from './notifications-dispatch';
+import { nudgesJob } from './nudges';
 import { privacyRequestsJob } from './privacy-requests';
 import { salaryCreditJob } from './salary-credit';
 import { weeklyCheckinJob } from './weekly-checkin';
@@ -44,7 +46,9 @@ export const jobs: Record<JobName, JobHandler> = {
   'salary-credit': salaryCreditJob,
   'cycle-close': cycleCloseJob,
   coins: coinsJob,
+  'coin-expiry': coinExpiryJob,
   'bill-reminders': billRemindersJob,
+  nudges: nudgesJob,
   'notifications-dispatch': notificationsDispatchJob,
   'weekly-checkin': weeklyCheckinJob,
   'privacy-requests': privacyRequestsJob,

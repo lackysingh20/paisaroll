@@ -133,7 +133,7 @@ async function dispatchUser(
         logProviderError(deps.logger, 'sms', delivery.error);
       }
     } else {
-      const params = await paramsFor(tx, row, istDate(now) as LocalDate);
+      const params = await paramsFor(tx, row, now, istDate(now) as LocalDate);
       if (params === null) {
         await markNotSent(tx, row.id, 'skipped', 'not_relevant');
         summary.skipped += 1;
@@ -171,9 +171,17 @@ function buildPush(
   sent: number,
   params: Record<string, string>,
 ) {
-  const copy = PUSH_COPY[row.kind]!;
-  const index = variantFor(sent, copy.variants.length);
-  const body = fill(copy.variants[index]!, params);
+  const base = PUSH_COPY[row.kind]!;
+  const alternate = params.copy === undefined ? undefined : base.alternates?.[params.copy];
+  const copy = alternate ?? base;
+  const start = variantFor(sent, copy.variants.length);
+  // The variant in turn, or the next one whose placeholders can all be filled.
+  let index = start;
+  let body: string | null = null;
+  for (let i = 0; i < copy.variants.length && body === null; i += 1) {
+    index = (start + i) % copy.variants.length;
+    body = fill(copy.variants[index]!, params);
+  }
   const title = copy.title === undefined ? undefined : fill(copy.title, params);
   const url = fill(copy.deepLink, params);
   if (body === null || title === null || url === null) return 'missing_param' as const;
@@ -181,7 +189,7 @@ function buildPush(
   if (hasRupeeAmount(body) || (title !== undefined && hasRupeeAmount(title))) {
     return null;
   }
-  const variant = `v${index + 1}`;
+  const variant = alternate ? `${params.copy}_v${index + 1}` : `v${index + 1}`;
   return {
     row,
     variant,

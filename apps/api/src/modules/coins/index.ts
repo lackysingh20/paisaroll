@@ -5,6 +5,8 @@ export {
   availableCoins,
   award,
   coinBalanceBody,
+  coinsExpiringOn,
+  expireCoins,
   ledgerRows,
   reverseEarn,
   spendByKey,

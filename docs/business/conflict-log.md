@@ -121,6 +121,7 @@ Places where the business documents disagree, and how each disagreement is resol
 | 77 | Crash reports before sign-up | `consents.md` rests crash diagnostics on `terms_privacy`, which only exists after sign-up; the intro and quiz run before it | Sentry runs from app launch, scrubbed, with no user ID before sign-in and IP not stored. Legal confirms the basis for pre-sign-up crash reports before release (a release gate) | Owner (2026-12-10) | Decided |
 | 78 | Analytics distinct ID | `events.md` §2 uses the user UUID after opt-in; `observability.md` §6 proposed a random per-install ID (`consents.md` §12 C8) | The pseudonymous user UUID, set only after the user allows analytics. No install ID and no PostHog identity before sign-up | Owner (2026-12-10) | Decided |
 | 79 | Invite code format | `prd-v1.md` §5.5 and PQ-14 propose 6 letters or digits; the API generates 8 characters (WS2 ADR 0200) | 8 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0/O/1/I), case-insensitive. An unknown code is ignored and never blocks sign-up | Owner (2026-12-10) | Decided |
+| 80 | "₹ a day" in the N09 copy | `notifications.md` §2 N09 copy says "See today's ₹ a day" and "Your ₹ a day is ready"; §5 criterion 6 says no push text includes "₹ a day or any rupee amount" | Read as: never the ₹-a-day *amount*. The feature's name stays in the N09 copy as written; the G2 check refuses any digits after ₹. It is sent only on a first salary day with no month to read, since §3's merged copy replaces it otherwise | WS6 (2026-12-15) | Proposed |
 
 ## Adding a conflict
 

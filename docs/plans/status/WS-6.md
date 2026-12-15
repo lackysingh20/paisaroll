@@ -267,9 +267,37 @@ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
  Tasks:    4 successful, 4 total
 ```
 
+## M3 item 15: the remaining pushes and jobs `nudges`, `coin-expiry` (2026-12-15)
+
+Producers are in `notifications/producers.ts`; each job plans rows and the 5-minute dispatcher sends them. Every producer leaves out `deletion_scheduled` users and is idempotent through its dedupe key.
+
+| Push | Planned by | Key | When | Checked again at send (G5) |
+|---|---|---|---|---|
+| N12 daily log reminder | new job `nudges` (every 15 min): users whose `daily_time` (default 21:00) is this slot, `daily` on, nothing logged today | `N12:<day>` | the slot | still that day and still not logged; `{n}` = the closed streak, v3 only when it is 2 or more, else the next variant |
+| N13 streak freeze used | job `coins` (01:00), after the streak close: yesterday's outcome is `frozen` | `N13:<day>` | 9:00 | the day is still frozen (a late entry may have logged it); `{n}` = the streak |
+| N14 check-in ready | job `weekly-checkin` (Sun 19:00): each new weekly check-in. The first one is made in the app, so no push | `N14:<week ending>` | at once | not done, still open; `{id}` for the link |
+| N16 money type ready | job `coins`: the first night the type is ready as yesterday stood | `N16:first` | 19:00 | — |
+| N17 coins expiring | new job `coin-expiry` (02:00): lots expiring in 25–30 days (30 days, with a 5-day catch-up within §1.2's 25-day floor) | `N17:<expiry date>` | 10:00 | still ≥ 25 days before expiry, coins left; `{n}`, `{date}` |
+| N09 / N10 salary day | job `cycle-close` (00:10), after the close: N10 when the balance is outdated, else N09 | `salary_day:<day>` (one key for both) | 9:00 | merged with the monthly read when the closed cycle has one (§3): `{month}` is the month the cycle's middle day falls in (Proposed), the link `paisaroll://monthly-read/<cycle start>`; the level-up wording when the identity rose |
+
+- Copy is notifications §2 and §3 word for word. `PushCopy.alternates` holds the §3 merged texts; the params pick one with `copy`. The dispatcher now passes over a variant whose placeholders can't be filled (N12 v3).
+- Job `coin-expiry` also writes the `expire` rows (`coins.expireCoins`, engine `expireDue`): what is left of each lot whose date has come, award key `expiry:<lot id>`, so it happens once.
+- `streaks` exports `loggedOn`; `cycle-close` exports `salaryDayUsers`; `coins` exports `expireCoins` and `coinsExpiringOn`.
+- All nine jobs now have handlers.
+
+**Tests** (`pushes.test.ts`, 13): N12 at the default slot once, the user's own time and switch, `deletion_scheduled` left out, dropped after a log, v3 with a streak and v4 without; N13 at 9 am once; N16 on the first ready night only; N14 for a weekly check-in with its link, none for the first, dropped once done; N17 at 30 days with count and date; expiry rows once, balance and history; salary day merged (N09), outdated (N10), and first salary day with no read.
+
+**Two existing tests fail and are not changed (waiting for the owner):** `notifications-dispatch.test.ts` "fails a kind it has no copy for" and "gives the last free slot to the higher rank; a kind with no copy takes none" use N12 and N16 as kinds with no copy. Both have copy now. The only kinds left without copy are N15 and N20 (rank 9).
+
+```
+pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  1 failed | 65 passed (66)
+@paisaroll/api:test:       Tests  2 failed | 902 passed (904)
+```
+
 ## Next
 
-- M3: insights (summary, today, parser corrections), the other jobs (coin-expiry, nudges) and their pushes (N12, N13, N14, N16, N17, and N09–N11 on salary day), using the placeholder step built for N07/N08. Q27 decides how a salary-day change is applied at the close.
+- M3: insights (summary, today, parser corrections). Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 

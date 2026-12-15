@@ -83,9 +83,17 @@ export function defOf(kind: Kind): KindDef {
 
 export interface PushCopy {
   title?: string;
-  /** In rotation order: v1, v2, … (G6). */
+  /**
+   * In rotation order: v1, v2, … (G6). A variant whose placeholders can't all be filled is passed
+   * over for the next one (N12 v3 needs a streak of 2 or more).
+   */
   variants: readonly string[];
   deepLink: string;
+  /**
+   * Copy used instead when the send-time params name it in `copy`: the salary-day push merged with
+   * the monthly read and the level-up (§3).
+   */
+  alternates?: Record<string, Omit<PushCopy, 'alternates'>>;
 }
 
 /**
@@ -105,6 +113,73 @@ export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
   N08: {
     variants: ['{bill} is due today.', "Today's the day for {bill}. Tap to mark it paid."],
     deepLink: 'paisaroll://bills/{id}',
+  },
+  N09: {
+    variants: [
+      "Salary aayi! Your new month is set up. See today's ₹ a day.",
+      'New month, fresh plan. Your ₹ a day is ready.',
+    ],
+    deepLink: 'paisaroll://home',
+    alternates: {
+      read: {
+        variants: ['Salary aayi! Your {month} read is ready and your new month is set up.'],
+        deepLink: 'paisaroll://monthly-read/{cycle}',
+      },
+      level_up: {
+        variants: ['Salary day, and good news about your money level. Your {month} read is ready.'],
+        deepLink: 'paisaroll://monthly-read/{cycle}',
+      },
+    },
+  },
+  N10: {
+    variants: [
+      'Update your balance to start the new month.',
+      "Salary day! Add today's balance and your plan is ready.",
+    ],
+    deepLink: 'paisaroll://balance',
+    alternates: {
+      read: {
+        variants: ['Salary day! Update your balance, then read how {month} went.'],
+        deepLink: 'paisaroll://monthly-read/{cycle}',
+      },
+    },
+  },
+  N12: {
+    variants: [
+      "Log today's spends to keep your streak going.",
+      'Aaj ka hisaab? It takes 10 seconds.',
+      'Keep your {n}-day streak going. One spend is enough.',
+      'Spent nothing today? Tap to mark a no-spend day.',
+    ],
+    deepLink: 'paisaroll://add',
+  },
+  N13: {
+    variants: [
+      'We used a streak freeze for yesterday. Your {n}-day streak is safe.',
+      'Missed yesterday? Your freeze kept your {n}-day streak going.',
+    ],
+    deepLink: 'paisaroll://rewards/streak',
+  },
+  N14: {
+    variants: [
+      'Your weekly check-in is ready. 2 minutes, one small win.',
+      'How did your week go? Your check-in is ready.',
+    ],
+    deepLink: 'paisaroll://check-in/{id}',
+  },
+  N16: {
+    variants: [
+      'Your money type is ready. Want to see it?',
+      "We've spotted your spending style. Tap to meet your money type.",
+    ],
+    deepLink: 'paisaroll://insights/money-type/reveal',
+  },
+  N17: {
+    variants: [
+      '{n} coins expire on {date}. You can use them on streak freezes or themes.',
+      'Reminder: {n} of your coins expire on {date}.',
+    ],
+    deepLink: 'paisaroll://rewards',
   },
   N18: {
     variants: [
