@@ -20,7 +20,7 @@ Every step outside the repo is **business-run**: WS9 prepares the material and t
 
 ## 2. Business release gates
 
-From master plan §8 and §12 (BRD §08) and the docs that set a "before beta" date. "Before" is the stage that must not start until the gate is done. Q24 asks the owner to confirm that the closed beta is not the public launch.
+From master plan §8 and §12 (BRD §08) and the docs that set a "before beta" date. "Before" is the stage that must not start until the gate is done. Q25 asks the owner to confirm that the closed beta is not the public launch.
 
 | # | Gate | Source | Before | Owner | State |
 |---|---|---|---|---|---|
@@ -68,36 +68,36 @@ From master plan §8 and §12 (BRD §08) and the docs that set a "before beta" d
 ## 5. Stage B: Play closed testing (early-access list, D16)
 
 Pre-conditions:
-- [ ] Gates G-1 to G-7 done (Q24 confirms which apply).
+- [ ] Gates G-1 to G-7 done (Q25 confirms which apply).
 - [ ] Drills before beta: rollback ([deploy-and-rollback](../engineering/runbooks/deploy-and-rollback.md)), database restore ([database-restore](../engineering/runbooks/database-restore.md)), incident tabletop (dpdp §10). Run by: WS4, incident lead; WS9 records.
 - [ ] k6 report at 500 rps with p95 under 300 ms, or the gap accepted in writing (testing §2.5, §5). Run by: WS9; staging resize by WS4.
 - [ ] G3 accessibility audit run and signed off ([audit plan](accessibility-audit-plan.md); testing §5). Run by: WS9; Owner signs.
 - [ ] No-score sweep and the dark-patterns checklist §3 over every surface (WS-9 brief items 12–13). Run by: WS9.
-- [ ] Data safety form filled in from the [Play draft](store-listing/play-data-safety-draft.md), after Q23. Run by: Owner (business-run).
+- [ ] Data safety form filled in from the [Play draft](store-listing/play-data-safety-draft.md), after Q24. Run by: Owner (business-run).
 - [ ] Financial features declaration: "no loans, no lending partners, no credit, no money movement, no investment or insurance products"; coins answered per Q16 (store-policies §9). Run by: Owner, counsel.
 - [ ] Target audience 18+; content rating questionnaire (store-policies §12). Run by: Owner.
 - [ ] Store listing: name, short description, description with the positioning statement and disclaimer, screenshots from real builds in both themes, privacy policy URL; no named funds, insurers or banks (store-policies §3, §13). WS9 drafts in `store-listing/`; Owner submits.
-- [ ] Distribution set per Q25 (Proposed: India only). Run by: Owner.
-- [ ] App access: the demo account works on the release build (Q20; store-policies §4). WS2 builds; Owner fills in the review notes.
+- [ ] Distribution set per Q26 (Proposed: India only). Run by: Owner.
+- [ ] App access: the demo account works on the release build (Q21; store-policies §4). WS2 builds; Owner fills in the review notes.
 - [ ] Support ready: WhatsApp number, phone line 9am–9pm, FAQ content (D12; plan §12). Run by: business team.
 
 Steps:
-1. [ ] Create the closed testing track and the tester list from the early-access sign-ups who accept the invite (Q21). Run by: Owner (business-run).
+1. [ ] Create the closed testing track and the tester list from the early-access sign-ups who accept the invite (Q22). Run by: Owner (business-run).
 2. [ ] Send the counsel-approved invite (G-4). Run by: business team.
 3. [ ] Promote the internal build that passed Stage A. Run by: Owner.
-4. [ ] During the beta: WS9 watches crash-free sessions (target ≥ 99.5%, plan §3), the funnel counters and support tickets; files defects with failing tests. Exit criteria per Q21 (Proposed: at least 2 weeks, crash-free ≥ 99.5%, no open Blocker).
+4. [ ] During the beta: WS9 watches crash-free sessions (target ≥ 99.5%, plan §3), the funnel counters and support tickets; files defects with failing tests. Exit criteria per Q22 (Proposed: at least 2 weeks, crash-free ≥ 99.5%, no open Blocker).
 
 ## 6. Stage C: Play production
 
 Pre-conditions:
 - [ ] Every gate in §2 done (G-8 to G-12 included).
-- [ ] Closed-beta exit criteria met (Q21).
+- [ ] Closed-beta exit criteria met (Q22).
 - [ ] Data safety form re-checked against the production build; W-01 live and linked (store-policies §5).
 - [ ] Organisation account verified (store-policies §2). Organisation accounts don't need the 12-tester, 14-day closed test (store-policies §2); D16's beta runs anyway.
 
 Steps:
-1. [ ] Promote the beta build to production as a staged rollout (Q25, Proposed: start small). Run by: Owner (business-run).
-2. [ ] Watch crash-free sessions, api error rate and p95 (observability), and support for 48 hours before widening. Run by: WS9, on-call.
+1. [ ] Promote the beta build to production as a staged rollout (Q26, Proposed: start small). Run by: Owner (business-run).
+2. [ ] Watch crash-free sessions, api error rate and p95 (observability), and support for 48 hours before widening (Q26, Proposed). Run by: WS9, on-call.
 3. [ ] Halt the rollout if crash-free sessions drop below 99.5% or a Blocker appears (§9). Run by: Owner.
 
 ## 7. Stage D: App Store
@@ -105,7 +105,7 @@ Steps:
 Pre-conditions:
 - [ ] Apple organisation account approved (D-U-N-S, legal entity; store-policies §2). Run by: Teammate, Owner.
 - [ ] App Privacy filled in from the [Apple draft](store-listing/app-store-privacy-labels-draft.md); privacy manifest matches. Run by: Owner.
-- [ ] Age rating answered (Q25; counsel on S3). Run by: Owner, counsel.
+- [ ] Age rating answered (Q26; counsel on S3). Run by: Owner, counsel.
 - [ ] Review notes from the store-policies §4 template, with the demo account and the synthetic sample statement. Run by: WS9 drafts; Owner submits.
 - [ ] Positioning for ASRG 3.2.1(viii): the same positioning statement in the notes, the description and the website (store-policies §3).
 - [ ] No in-app purchases configured while Plus is off (store-policies §6).
@@ -113,7 +113,7 @@ Pre-conditions:
 Steps:
 1. [ ] Submit the TestFlight build that passed Stage A for App Review. Run by: Owner (business-run).
 2. [ ] If rejected under 3.2.1(viii), reply with the positioning statement and the organisation's details (store-policies §3). Run by: Owner.
-3. [ ] Release with phased release on (Q25, Proposed). Run by: Owner.
+3. [ ] Release with phased release on (Q26, Proposed). Run by: Owner.
 
 ## 8. Every later release
 
@@ -135,4 +135,4 @@ Steps:
 
 ## 10. Open questions this checklist waits on
 
-Q5 (legal and SEBI/IRDAI), Q7 (DNS host), Q11 (infra values), Q12 (admin sign-in, audit-log location), Q14 (EAS keys), Q15 (on-device speech), Q16 (coins in the financial features declaration), and the new WS9 questions Q20–Q25 in [open-questions.md](../business/open-questions.md): demo account, beta testers and exit criteria, G2 and G3 logistics, privacy-form rows, whether the closed beta is public launch, and store set-up choices. store-policies §15 (S1–S6) also stays open.
+Q5 (legal and SEBI/IRDAI), Q7 (DNS host), Q11 (infra values), Q12 (admin sign-in, audit-log location), Q14 (EAS keys), Q15 (on-device speech), Q16 (coins in the financial features declaration), and the new WS9 questions Q21–Q26 in [open-questions.md](../business/open-questions.md): demo account, beta testers and exit criteria, G2 and G3 logistics, privacy-form rows, whether the closed beta is public launch, and store set-up choices. store-policies §15 (S1–S6) also stays open.

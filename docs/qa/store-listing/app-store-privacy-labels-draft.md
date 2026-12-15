@@ -9,7 +9,7 @@
 - [ ] The [data map](../privacy-data-map.md) has been re-checked against the release-candidate build; rows still marked **Spec** are built or removed from these answers.
 - [ ] The privacy policy is live at `https://paisaroll.com/privacy` (store-policies §13).
 - [ ] The app's privacy manifest (`PrivacyInfo.xcprivacy`, set through `ios.privacyManifests`) agrees with these answers, and each SDK's own manifest is included (store-policies §10; WS3).
-- [ ] Counsel has answered open question Q23 (the rows marked **Proposed** below) and Q5.
+- [ ] Counsel has answered open question Q24 (the rows marked **Proposed** below) and Q5.
 
 ## 2. Overview
 
@@ -58,7 +58,7 @@ Notes:
 
 ## 5. Differences from store-policies §7
 
-The same additions as the Play draft (data map §5, A1–A7), labelled **Proposed** above and listed in open question Q23. Store-policies §7 and both drafts are updated together once counsel answers.
+The same additions as the Play draft (data map §5, A1–A7), labelled **Proposed** above and listed in open question Q24. Store-policies §7 and both drafts are updated together once counsel answers.
 
 ## 6. When to update
 

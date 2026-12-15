@@ -11,15 +11,15 @@
 - [ ] The portrait lock is gone: `app.json` still sets `"orientation": "portrait"`; landscape support was decided in conflict log 65 (WS3).
 - [ ] The consent screen rework is in (release checklist E-4), so P-Consent is audited in its final form.
 - [ ] Every screen in §5 is built, or the owner has agreed in writing to audit it later.
-- [ ] Test numbers and synthetic data only. Recordings show no real phone number, name or amount (the repo is public). Where recordings are stored is open question Q22.
-- [ ] Device models chosen and in hand (§2; Q22).
+- [ ] Test numbers and synthetic data only. Recordings show no real phone number, name or amount (the repo is public). Where recordings are stored is open question Q23.
+- [ ] Device models chosen and in hand (§2; Q23).
 - [ ] Maestro flows for the §6 flows run green, so the screen-reader passes start from a known state.
 
 Observation for the Maestro flows: routes on `main` differ from screens.md (`/(auth)/consents` for `/(auth)/consent`, `/(auth)/profile` for `/(auth)/name`, one `/quiz` route for `/quiz/1`–`/quiz/5`). Flows should find elements by accessibility label (accessibility §14.2), not by route.
 
 ## 2. Devices
 
-From accessibility §14.1. WS9 proposes the models (accessibility §14.1, **Proposed**: the low-end device is the one in the performance budget); the owner supplies the devices (Q22).
+From accessibility §14.1. WS9 proposes the models (accessibility §14.1, **Proposed**: the low-end device is the one in the performance budget); the owner supplies the devices (Q23).
 
 | Slot | Device | Used for | Model |
 |---|---|---|---|
@@ -220,7 +220,7 @@ Also from motion-haptics §12: reveal checklist within 2000 ms on device, level-
 
 - Each defect records the fields in accessibility §14.4 (criterion, screen ID, component, device and OS, assistive technology and settings, theme, steps, expected and actual, recording), with the severity there (Blocker, Major, Minor; **Proposed**).
 - A Blocker or Major gets a GitHub issue for the owning workstream, and a failing test where the check can be automated.
-- Results, defect list and links to recordings go in `accessibility-audit.md`; the recordings' storage place waits on Q22.
+- Results, defect list and links to recordings go in `accessibility-audit.md`; the recordings' storage place waits on Q23.
 
 ## 8. Sign-off
 
@@ -234,4 +234,4 @@ G3 passes when every item in accessibility §15 is ticked with evidence, no Bloc
 | Toast timing (§16 item 3, Proposed) | C9 timing check | Owner |
 | Story cards never auto-advance (§16 item 4, Proposed) | P-Intro, P-MoneyTypeReveal, P-MonthlyRead, P-CheckIn | Owner |
 | Portrait lock removal (conflict log 65) | Ls column on every screen | WS3 |
-| Devices and recording storage (Q22) | §1, §2, §7 | Owner |
+| Devices and recording storage (Q23) | §1, §2, §7 | Owner |

@@ -9,7 +9,7 @@
 - [ ] The [data map](../privacy-data-map.md) has been re-checked against the release-candidate build. Rows still marked **Spec** there are either built or removed from these answers.
 - [ ] The web deletion page `https://paisaroll.com/delete-account` (W-01) is live ([website-setup.md](../../infra/website-setup.md) §5).
 - [ ] The privacy policy is live at `https://paisaroll.com/privacy` (store-policies §13).
-- [ ] Counsel has answered open question Q23 (the rows marked **Proposed** below) and Q5.
+- [ ] Counsel has answered open question Q24 (the rows marked **Proposed** below) and Q5.
 - [ ] Plus is off and declared as no in-app purchases (store-policies §6).
 
 ## 2. Overview questions
@@ -66,7 +66,7 @@ Notes on three of them:
 
 ## 5. Differences from store-policies §7
 
-store-policies §7 is the orchestrator's mapping. This draft adds the rows the data map found (data map §5): marketing purposes (A1), anonymous counters (A2), IP (A3), device details (A4), parser corrections (A5), rewards and referrals (A6), the statement password (A7). Each is labelled **Proposed** above and listed in open question Q23. When counsel answers, store-policies §7 and this draft are updated together.
+store-policies §7 is the orchestrator's mapping. This draft adds the rows the data map found (data map §5): marketing purposes (A1), anonymous counters (A2), IP (A3), device details (A4), parser corrections (A5), rewards and referrals (A6), the statement password (A7). Each is labelled **Proposed** above and listed in open question Q24. When counsel answers, store-policies §7 and this draft are updated together.
 
 ## 6. When to update
 

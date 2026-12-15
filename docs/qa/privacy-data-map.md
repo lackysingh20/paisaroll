@@ -108,7 +108,7 @@ From dpdp.md §7; the same list is in the export file (`apps/api/src/modules/pri
 
 ## 5. What this map adds to store-policies §7
 
-These rows are in the docs or the code but not in the store-policies §7 mapping. Each needs an answer before the forms are submitted (open question Q23):
+These rows are in the docs or the code but not in the store-policies §7 mapping. Each needs an answer before the forms are submitted (open question Q24):
 
 | # | Item | Proposed handling |
 |---|---|---|
