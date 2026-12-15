@@ -133,7 +133,7 @@ export interface AssessOverrides {
  */
 export async function storeAssessment(
   tx: Tx,
-  deps: AppDeps,
+  deps: Pick<AppDeps, 'clock'>,
   input: { userId: string; profile: ProfileRow; trigger: AssessmentTrigger } & AssessOverrides,
 ) {
   const previous = await latestAssessmentRow(tx, input.userId);
@@ -280,7 +280,7 @@ export async function saveSalary(
 /** Re-runs the latest answers for a trigger that changes no answer (cycle close, emergency goal). */
 export async function reassess(
   tx: Tx,
-  deps: AppDeps,
+  deps: Pick<AppDeps, 'clock'>,
   userId: string,
   trigger: AssessmentTrigger,
   overrides: AssessOverrides,
