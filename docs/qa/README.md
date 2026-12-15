@@ -8,15 +8,19 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 
 ## What lives here
 
-| File (planned) | Contents |
-|---|---|
-| `device-matrix.md` | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
-| `accessibility-audit.md` | WCAG 2.2 AA audit in light and dark themes: TalkBack, VoiceOver, 200% text, Reduce Motion |
-| `masvs-checklist.md` | OWASP MASVS L1 results |
-| `load-test-reports/` | k6 runs. Target: 500 rps with p95 under 300 ms |
-| `release-checklist.md` | Play closed beta → production and TestFlight → App Store steps, including the business release gates |
-| `store-listing/` | Listing copy, screenshots, data-safety and privacy answers |
-| `test-plans/` | Feature test plans, including the G2 usability test with 5 target users |
+| File | State | Contents |
+|---|---|---|
+| [masvs-l1-checklist.md](masvs-l1-checklist.md) | Draft | OWASP MASVS L1 controls with status, evidence and the gaps to close before the closed beta |
+| [privacy-data-map.md](privacy-data-map.md) | Draft | Every personal data item: purpose, consent, where stored, retention, processors |
+| [store-listing/play-data-safety-draft.md](store-listing/play-data-safety-draft.md) | Draft, for business and legal review | Google Play Data safety answers, from the data map |
+| [store-listing/app-store-privacy-labels-draft.md](store-listing/app-store-privacy-labels-draft.md) | Draft, for business and legal review | App Store privacy label answers, from the data map |
+| [release-checklist.md](release-checklist.md) | Draft | Play internal → closed testing → production and TestFlight → App Store, with the business release gates and owners |
+| [accessibility-audit-plan.md](accessibility-audit-plan.md) | Plan | G3 per-screen and per-flow checklist to run on devices |
+| `accessibility-audit.md` | Planned | G3 results in light and dark themes: TalkBack, VoiceOver, 200% text, Reduce Motion, haptics off, landscape |
+| `device-matrix.md` | Planned | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
+| `load-test-reports/` | Planned | k6 runs. Target: 500 rps with p95 under 300 ms |
+| `store-listing/` (listing copy, screenshots) | Planned | Store listing copy and screenshots from real builds |
+| `test-plans/` | Planned | Feature test plans, including the G2 usability test with 5 target users |
 
 ## Rules
 
