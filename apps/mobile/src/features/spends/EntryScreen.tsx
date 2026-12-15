@@ -19,7 +19,8 @@ import { StyleSheet, View } from 'react-native';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { useTrackerSummary } from './data/hooks';
-import { useEntriesOutbox, type IncomeKind, type LocalEntry } from './data/outbox';
+import { useOutbox, type LocalEntry } from '@/core/outbox';
+import type { IncomeKind } from '@/core/db/schema';
 import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
 import { amountError, NOTE_MAX, noteError, suggestCategory, topCategories } from './model/form';
 import { SPENDS } from './strings';
@@ -43,7 +44,7 @@ export interface EntryScreenProps {
 
 export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScreenProps) {
   const { t } = useTranslation(SPENDS);
-  const outbox = useEntriesOutbox();
+  const outbox = useOutbox();
   const { state } = useTrackerSummary(outbox);
   const today = istToday(now());
   const existing = id ? outbox?.getEntry(id) : undefined;

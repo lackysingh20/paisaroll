@@ -21,7 +21,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { useTrackerSummary } from '@/features/spends/data/hooks';
-import { useEntriesOutbox } from '@/features/spends/data/outbox';
+import { useOutbox } from '@/core/outbox';
 import { istToday, salaryDayOf } from '@/features/spends/model/dates';
 import { NOTE_MAX } from '@/features/spends/model/form';
 import { parseMessage, MAX_ITEMS_PER_MESSAGE, type DraftItem } from '@/features/spends/model/parse';
@@ -46,7 +46,7 @@ export function VoiceTextScreen({
   const { t: ts } = useTranslation(SPENDS);
   const { colors } = useTheme();
   const labels = useDateLabels();
-  const outbox = useEntriesOutbox();
+  const outbox = useOutbox();
   const { state } = useTrackerSummary(outbox);
   const today = istToday(now());
   const [text, setText] = useState(initialText);

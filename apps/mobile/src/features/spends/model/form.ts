@@ -1,7 +1,7 @@
 /** P-Entry rules (PRD §6.8; SH §10.5). */
 import { categorize, CATEGORIES_V1, CATEGORY_IDS, type CategoryId } from '@paisaroll/engine';
 
-import type { LocalEntry } from '../data/outbox';
+import type { LocalEntry } from '@/core/outbox';
 
 /** ₹1–₹10,00,000 in paise (SH §10.5; offline-sync §5). */
 export const MIN_ENTRY_PAISE = 100;

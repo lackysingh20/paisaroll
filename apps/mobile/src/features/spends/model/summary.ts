@@ -8,7 +8,7 @@ import { bucketOf, daysBetween, localDate, type LocalDate } from '@paisaroll/eng
 
 import type { components } from '@/core/api';
 
-import type { LocalEntry } from '../data/outbox';
+import type { LocalEntry } from '@/core/outbox';
 
 export type TrackerSummary = components['schemas']['TrackerSummary'];
 

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { SummaryState } from '../data/hooks';
-import type { LocalEntry } from '../data/outbox';
+import type { LocalEntry } from '@/core/outbox';
 import { localSummary } from '../model/summary';
 import { SPENDS } from '../strings';
 import { useDateLabels } from './labels';

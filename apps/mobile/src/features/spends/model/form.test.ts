@@ -1,6 +1,6 @@
 import { CATEGORY_IDS } from '@paisaroll/engine';
 
-import type { LocalEntry } from '../data/outbox';
+import type { LocalEntry } from '@/core/outbox';
 import { amountError, digitsToPaise, noteError, suggestCategory, topCategories } from './form';
 
 describe('digitsToPaise', () => {

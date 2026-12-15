@@ -5,12 +5,22 @@ import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 
-import { createMemoryOutbox, resetEntriesOutboxForTests } from '../spends/data/outbox';
+import {
+  createMemoryOutbox,
+  resetEntriesOutboxForTests,
+} from '@/features/spends/testing/memory-outbox';
 import { resetMemoryCacheForTests } from '../spends/data/remote';
 import { resetToastForTests } from '../spends/ui/Toast';
 import type { Bill } from './model/bills';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@/core/outbox/OutboxProvider', () =>
+  jest
+    .requireActual<typeof import('@/features/spends/testing/memory-outbox')>(
+      '@/features/spends/testing/memory-outbox',
+    )
+    .mockOutboxProvider(),
+);
 
 const APP = './src/app';
 const NOW = Date.UTC(2026, 11, 10, 6, 0);

@@ -11,11 +11,18 @@ import {
   resetEntriesOutboxForTests,
   type LocalEntry,
   type Outbox,
-} from './data/outbox';
+} from '@/features/spends/testing/memory-outbox';
 import type { TrackerSummary } from './model/summary';
 import { resetToastForTests } from './ui/Toast';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@/core/outbox/OutboxProvider', () =>
+  jest
+    .requireActual<typeof import('@/features/spends/testing/memory-outbox')>(
+      '@/features/spends/testing/memory-outbox',
+    )
+    .mockOutboxProvider(),
+);
 jest.mock('@paisaroll/ui', () => ({ ...jest.requireActual('@paisaroll/ui'), haptic: jest.fn() }));
 
 const APP = './src/app';

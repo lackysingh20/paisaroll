@@ -14,7 +14,7 @@ import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
 import { useOutboxVersion, useTrackerSummary } from './data/hooks';
-import { useEntriesOutbox, type LocalEntry } from './data/outbox';
+import { useOutbox, type LocalEntry } from '@/core/outbox';
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
 import { AddBar } from './ui/AddBar';
@@ -30,7 +30,7 @@ const RECENT_COUNT = 5;
 export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(SPENDS);
   const labels = useDateLabels();
-  const outbox = useEntriesOutbox();
+  const outbox = useOutbox();
   useOutboxVersion(outbox);
   const { state, refresh } = useTrackerSummary(outbox);
   const [adding, setAdding] = useState(false);

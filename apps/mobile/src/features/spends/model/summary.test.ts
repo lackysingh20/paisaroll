@@ -1,6 +1,6 @@
 import { localDate } from '@paisaroll/engine';
 
-import type { LocalEntry } from '../data/outbox';
+import type { LocalEntry } from '@/core/outbox';
 import { localSummary, type TrackerSummary } from './summary';
 
 const asOf = Date.UTC(2026, 11, 10, 6, 0);

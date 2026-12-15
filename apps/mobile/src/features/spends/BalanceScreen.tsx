@@ -12,7 +12,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 
-import { useEntriesOutbox } from './data/outbox';
+import { useOutbox } from '@/core/outbox';
 import { SPENDS } from './strings';
 import { AmountField } from './ui/AmountField';
 import { showToast } from './ui/Toast';
@@ -23,7 +23,7 @@ export const MAX_BALANCE_PAISE = 500_000_000;
 export function BalanceScreen() {
   const { t } = useTranslation(SPENDS);
   const { api } = useSession();
-  const outbox = useEntriesOutbox();
+  const outbox = useOutbox();
   const [amount, setAmount] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);

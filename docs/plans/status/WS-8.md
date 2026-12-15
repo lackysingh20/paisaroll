@@ -1,6 +1,6 @@
 # WS-8 status: Mobile features (Spends, Goals, Insights, Rewards, You)
 
-_Branch `ws8/mobile-features` · worktree `../paisaroll-ws8` · updated 2026-12-14_
+_Branch `ws8/mobile-features` · worktree `../paisaroll-ws8` · updated 2026-12-15_
 
 ## Milestone
 
@@ -17,7 +17,7 @@ Owner decisions for this session (2026-12-14):
 
 | # | Deliverable | Where | Evidence |
 |---|---|---|---|
-| 1 | **Outbox seam.** A copy of WS3's `Outbox` interface (`src/core/outbox/types.ts` on `ws3/mobile-m2`) and an in-memory fake behind it. Screens use only `useEntriesOutbox()`. The fake never syncs, so entries stay "Waiting to sync" | `features/spends/data/outbox.ts` | Used by every screen test |
+| 1 | **Outbox.** Screens use WS3's encrypted outbox through `useOutbox()` from `@/core/outbox` (merged to `main`). WS8's copy of the interface is deleted. Screen tests serve an in-memory fake of the same interface in place of the root `OutboxProvider`, as WS3's interface allows; the fake never syncs | `@/core/outbox`; test fake in `testing/memory-outbox.tsx` | Used by every screen test |
 | 2 | **Money card on the phone** (PRD §6.18 rule 11). The server's `GET /tracker/summary` wins. Entries saved since its `asOf` (live and not rejected) are applied on top, so ₹ a day changes at once offline (AC2). Lifestyle left and "beyond your Roll" use the default buckets until the category map syncs. "Update your balance" shows when the balance is ₹0 or less; a positive balance with nothing left shows "₹0 a day" (PRD §6.2) | `model/summary.ts` | `summary.test.ts` (7) |
 | 3 | **IST days and labels.** Today in Asia/Kolkata whatever the phone's zone; the allowed entry dates come from the engine's `entryDateStatus` (current cycle, plus the closed one until salary day + 6, CL 63; never the future); cycle and day labels per copy-style §8; the salary day recovered from a cycle's dates | `model/dates.ts`, `ui/labels.ts` | `dates.test.ts` (8) |
 | 4 | **Entry rules.** ₹1–₹10,00,000; note ≤ 40; dictionary suggestion from "What was it?" (no match leaves the category empty, not Other); the 5 most-used categories first, then More for all 11 (CL 61) | `model/form.ts` | `form.test.ts` (6) |
@@ -90,7 +90,7 @@ To WS3:
 3. Present `entry/new`, `entry/[id]`, `balance` and `cycles` as sheets, and `voice` as a modal (screens.md §5), in the root layout.
 4. Snapshot key `tracker`: WS8 stores `TrackerSummary` there. Please confirm or name another key.
 5. `SkeletonBlock`: stop the pulse while its screen isn't focused, or let callers pause it (above).
-6. When the outbox merges, WS8 swaps `useEntriesOutbox` for `useOutbox()` and deletes its copy and fake (one file).
+6. ~~When the outbox merges, WS8 swaps `useEntriesOutbox` for `useOutbox()` and deletes its copy and fake.~~ Done 2026-12-15: screens use `useOutbox()`; the fake is kept for screen tests only.
 
 ## Next
 

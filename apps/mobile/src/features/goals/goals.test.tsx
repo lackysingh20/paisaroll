@@ -7,12 +7,23 @@ import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 
-import { createMemoryOutbox, resetEntriesOutboxForTests, type Outbox } from '../spends/data/outbox';
+import {
+  createMemoryOutbox,
+  resetEntriesOutboxForTests,
+  type Outbox,
+} from '@/features/spends/testing/memory-outbox';
 import type { TrackerSummary } from '../spends/model/summary';
 import { resetToastForTests } from '../spends/ui/Toast';
 import type { Goal } from './model/goals';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@/core/outbox/OutboxProvider', () =>
+  jest
+    .requireActual<typeof import('@/features/spends/testing/memory-outbox')>(
+      '@/features/spends/testing/memory-outbox',
+    )
+    .mockOutboxProvider(),
+);
 jest.mock('@paisaroll/ui', () => ({ ...jest.requireActual('@paisaroll/ui'), haptic: jest.fn() }));
 
 const APP = './src/app';

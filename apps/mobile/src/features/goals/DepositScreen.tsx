@@ -21,7 +21,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
-import { useEntriesOutbox } from '@/features/spends/data/outbox';
+import { useOutbox } from '@/core/outbox';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import type { TrackerSummary } from '@/features/spends/model/summary';
@@ -78,7 +78,7 @@ function cycleDates(today: LocalDate, start: string | undefined): LocalDate[] {
 function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => number }) {
   const { t } = useTranslation(GOALS);
   const { api } = useSession();
-  const outbox = useEntriesOutbox();
+  const outbox = useOutbox();
   const today = istToday(now());
   const cycleStart = outbox?.snapshot<TrackerSummary>('tracker')?.value.cycle.start;
   const dates = cycleDates(today, cycleStart);

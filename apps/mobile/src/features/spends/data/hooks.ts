@@ -5,7 +5,7 @@ import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 
 import type { TrackerSummary } from '../model/summary';
-import type { Outbox } from './outbox';
+import type { Outbox } from '@/core/outbox';
 
 /** Re-renders when the outbox changes (a local write or a sync). */
 export function useOutboxVersion(outbox: Outbox | null): number {

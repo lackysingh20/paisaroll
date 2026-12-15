@@ -2,13 +2,13 @@
 import { useMemo } from 'react';
 
 import { unwrap } from '@/core/api';
-import { useEntriesOutbox } from '@/features/spends/data/outbox';
+import { useOutbox } from '@/core/outbox';
 import { useRemote, type RemoteCache } from '@/features/spends/data/remote';
 
 import type { Goal, GoalDeposit } from '../model/goals';
 
 export function useGoals() {
-  const outbox = useEntriesOutbox();
+  const outbox = useOutbox();
   const cache = useMemo<RemoteCache<Goal[]> | undefined>(
     () =>
       outbox
