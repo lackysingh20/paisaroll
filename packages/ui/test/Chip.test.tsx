@@ -28,6 +28,23 @@ function Insurance({ onChange }: { onChange?: (v: Answer) => void }) {
   );
 }
 
+describe('ChipGroup test IDs', () => {
+  it('gives each chip "<testID>-<value>" when the group has a testID', async () => {
+    await renderThemed(
+      <ChipGroup label="Cover" options={options} value={null} onChange={() => {}} testID="cover" />,
+    );
+    expect(screen.getByTestId('cover-yes')).toBeTruthy();
+    expect(screen.getByTestId('cover-unsure')).toBeTruthy();
+  });
+
+  it('gives chips no test ID when the group has none', async () => {
+    await renderThemed(
+      <ChipGroup label="Cover" options={options} value={null} onChange={() => {}} />,
+    );
+    expect(screen.queryByTestId('undefined-yes')).toBeNull();
+  });
+});
+
 describe('ChipGroup (single-select)', () => {
   afterEach(() => {
     jest.clearAllMocks();

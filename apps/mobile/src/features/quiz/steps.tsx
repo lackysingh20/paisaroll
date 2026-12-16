@@ -90,12 +90,14 @@ function ChoiceQuestion<T extends string>({
   options,
   value,
   onChange,
+  testID,
 }: {
   label: string;
   helper?: string;
   options: readonly { value: T; label: string }[];
   value: T | undefined;
   onChange: (v: T) => void;
+  testID?: string;
 }) {
   return (
     <View style={styles.question}>
@@ -107,7 +109,13 @@ function ChoiceQuestion<T extends string>({
           </Text>
         ) : null}
       </View>
-      <ChipGroup label={label} options={options} value={value ?? null} onChange={onChange} />
+      <ChipGroup
+        label={label}
+        options={options}
+        value={value ?? null}
+        onChange={onChange}
+        testID={testID}
+      />
     </View>
   );
 }
@@ -144,6 +152,7 @@ export function Step1({ answers, setAnswer }: StepProps) {
         />
       </View>
       <ChoiceQuestion<City | 'other'>
+        testID="quiz-city"
         label={t('step1.city.label')}
         options={[
           ...CITIES.map((c) => ({ value: c, label: c })),
@@ -240,6 +249,7 @@ export function Step3({ answers, setAnswer }: StepProps) {
   return (
     <>
       <ChoiceQuestion<OwnCover>
+        testID="quiz-selfHealth"
         label={t('step3.selfHealth.label')}
         helper={t('step3.selfHealth.helper')}
         options={yesNo}
@@ -247,12 +257,14 @@ export function Step3({ answers, setAnswer }: StepProps) {
         onChange={(v) => setAnswer('selfHealth', v)}
       />
       <ChoiceQuestion<OtherCover>
+        testID="quiz-familyHealth"
         label={t('step3.familyHealth.label')}
         options={[...yesNo, { value: 'na', label: t('step3.familyHealth.na') }]}
         value={answers.familyHealth}
         onChange={(v) => setAnswer('familyHealth', v)}
       />
       <ChoiceQuestion<OtherCover>
+        testID="quiz-term"
         label={t('step3.term.label')}
         helper={t('step3.term.helper')}
         options={[...yesNo, { value: 'na', label: t('step3.term.na') }]}

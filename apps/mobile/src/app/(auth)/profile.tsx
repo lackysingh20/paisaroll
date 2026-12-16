@@ -100,7 +100,12 @@ export default function ProfileScreen() {
           {error}
         </Text>
       ) : null}
-      <Button label={t('profile.submit')} onPress={submit} disabled={busy} />
+      <Button
+        testID="profile-submit"
+        label={t('profile.submit')}
+        onPress={submit}
+        disabled={busy}
+      />
     </Screen>
   );
 }

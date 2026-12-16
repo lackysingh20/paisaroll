@@ -178,6 +178,7 @@ export function AmountInput({
         label={fullLabel}
         options={chipOptions}
         value={chipValue}
+        testID={testID ? `${testID}-chips` : undefined}
         onChange={(v) => onChange(v === 'unknown' ? { kind: 'unknown' } : { kind: 'none' })}
       />
       {shownError ? (

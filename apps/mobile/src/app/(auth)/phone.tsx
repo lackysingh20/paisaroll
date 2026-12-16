@@ -73,7 +73,7 @@ export default function PhoneScreen() {
         autoComplete="tel"
         testID="phone-input"
       />
-      <Button label={t('phone.submit')} onPress={submit} disabled={busy} />
+      <Button testID="phone-submit" label={t('phone.submit')} onPress={submit} disabled={busy} />
     </Screen>
   );
 }

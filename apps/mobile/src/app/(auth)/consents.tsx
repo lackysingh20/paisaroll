@@ -165,10 +165,30 @@ export default function ConsentsScreen() {
         />
       </View>
 
-      <Checkbox label={t('consents.age')} checked={adult} onChange={setAdult} />
-      <Checkbox label={t('consents.terms')} checked={terms} onChange={setTerms} />
-      <Checkbox label={t('consents.updates')} checked={updates} onChange={setUpdates} />
-      <Checkbox label={t('consents.marketing')} checked={marketing} onChange={setMarketing} />
+      <Checkbox
+        testID="consents-age"
+        label={t('consents.age')}
+        checked={adult}
+        onChange={setAdult}
+      />
+      <Checkbox
+        testID="consents-terms"
+        label={t('consents.terms')}
+        checked={terms}
+        onChange={setTerms}
+      />
+      <Checkbox
+        testID="consents-updates"
+        label={t('consents.updates')}
+        checked={updates}
+        onChange={setUpdates}
+      />
+      <Checkbox
+        testID="consents-marketing"
+        label={t('consents.marketing')}
+        checked={marketing}
+        onChange={setMarketing}
+      />
 
       {inviteOpen ? (
         <TextField
@@ -205,7 +225,12 @@ export default function ConsentsScreen() {
           {error}
         </Text>
       ) : null}
-      <Button label={t('consents.submit')} onPress={submit} disabled={busy || !ready} />
+      <Button
+        testID="consents-submit"
+        label={t('consents.submit')}
+        onPress={submit}
+        disabled={busy || !ready}
+      />
       {ready ? null : (
         <Text variant="footnote" color="text.2">
           {t('consents.hint')}

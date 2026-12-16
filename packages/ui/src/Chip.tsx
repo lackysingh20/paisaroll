@@ -19,6 +19,8 @@ export interface ChipGroupProps<T extends string> {
   value: T | null;
   onChange: (value: T) => void;
   disabled?: boolean;
+  /** Each chip gets `<testID>-<value>`, for end-to-end tests. */
+  testID?: string;
 }
 
 /** Single-select chips (radio semantics), e.g. Yes / No / Not sure. */
@@ -28,6 +30,7 @@ export function ChipGroup<T extends string>({
   value,
   onChange,
   disabled,
+  testID,
 }: ChipGroupProps<T>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.group}>
@@ -37,6 +40,7 @@ export function ChipGroup<T extends string>({
           label={option.label}
           selected={option.value === value}
           disabled={disabled}
+          testID={testID ? `${testID}-${option.value}` : undefined}
           onPress={() => {
             if (option.value === value) return;
             haptic('selection');
@@ -56,15 +60,17 @@ interface ChipProps {
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  testID?: string | undefined;
 }
 
-function Chip({ label, selected, onPress, disabled }: ChipProps) {
+function Chip({ label, selected, onPress, disabled, testID }: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDisabled = disabled === true;
   const restFill = scheme === 'dark' ? colors['surface.cool'] : colors.bg;
   return (
     <Pressable
       accessibilityRole="radio"
+      testID={testID}
       accessibilityState={{ checked: selected, disabled: isDisabled }}
       disabled={isDisabled}
       hitSlop={{ top: HIT_SLOP, bottom: HIT_SLOP }}

@@ -1,6 +1,6 @@
 # WS-3 status: Mobile foundation + design system
 
-_Branch `ws3/mobile-m2` · worktree `../paisaroll-ws3-m2` · updated 2026-12-14_
+_Branch `ws3/e2e-test-ids` · worktree `../paisaroll-ws3-m2` · updated 2026-12-16_
 
 ## Milestone
 
@@ -188,6 +188,13 @@ One native build covers the review follow-ups and steps 13–14 (`expo-web-brows
 - **Found (design):** in landscape the auth screens use the full width, so lines in the consent notice run to about 105 characters. Proposed: cap the content width on wide screens. This is for the design owner; nothing is changed.
 
 Still to do: a retake of the dark portrait phone step (it caught Home again before the sheet was drawn; the flow now waits for the animation, and the landscape pass shows that screen in dark), then iOS in light and dark, portrait and landscape. Screenshots are committed with the full set.
+
+## Test IDs for Maestro (2026-12-16, WS9 request)
+
+ADR 0900: flows select by `testID` only. Added, with no change in behaviour:
+- `ChipGroup` takes `testID`; each chip gets `<testID>-<value>` (2 tests in `Chip.test.tsx`).
+- Auth: `phone-submit`, `consents-age`, `consents-terms`, `consents-updates`, `consents-marketing`, `consents-submit`, `profile-submit`.
+- Quiz (WS7): `quiz-city-*`, `quiz-selfHealth-*`, `quiz-familyHealth-*`, `quiz-term-*`, and `quiz-<field>-chips-*` for each amount's Not sure / None chips.
 
 ## Next
 
