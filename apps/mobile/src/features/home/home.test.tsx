@@ -9,6 +9,7 @@ import { assess } from '@paisaroll/engine';
 import { toEngineAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-store';
 import { PARITY } from '@/features/quiz/model/fixtures';
+import { markPromptDue, promptDue } from '@/features/home/model/prompts';
 import { clearVisitForTests, loadVisit, saveVisit } from '@/features/home/model/what-changed';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import type { TrackerSummary } from '@/features/spends/model/summary';
@@ -449,5 +450,87 @@ describe('P-Home what changed (I06)', () => {
       streak: 2,
       pendingIds: [],
     });
+  });
+});
+
+describe('P-AnalyticsCard (PRD §5.6)', () => {
+  const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+  const CONFIG = {
+    status: 200,
+    body: {
+      configVersion: 1,
+      flags: { plusEnabled: false, partnerProductsEnabled: false },
+      minSupportedAppVersion: { android: '0.0.0', ios: '0.0.0' },
+      values: { 'consent.analytics.version': '1.0' },
+    },
+  };
+  const GRANTED = {
+    status: 200,
+    body: {
+      type: 'analytics',
+      status: 'granted',
+      documentVersion: '1.0',
+      updatedAt: new Date(NOW).toISOString(),
+    },
+  };
+
+  it('setup makes it due; Allow records the consent once and it never comes back', async () => {
+    serve({
+      'GET /config': CONFIG,
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /tracker/profile': { status: 404, body: NOT_SET_UP },
+      'GET /profile/financial': { status: 404, body: NO_QUIZ },
+      'PUT /tracker/profile': { status: 200, body: {} },
+      'PUT /consents/analytics': GRANTED,
+    });
+    await renderRouter(APP, { initialUrl: '/setup' });
+    expect(screen.queryByTestId('home-analytics-sheet')).toBeNull();
+    await user().type(await screen.findByTestId('setup-salary'), '50000');
+    await user().type(screen.getByTestId('setup-balance'), '20000');
+    await user().press(screen.getByRole('button', { name: 'Next: set a goal' }));
+
+    expect(await screen.findByText('Help us improve PaisaRoll?')).toBeOnTheScreen();
+    expect(sent.filter((s) => s.path.startsWith('PUT /consents'))).toEqual([]);
+    await user().press(screen.getByTestId('home-analytics-allow'));
+    await waitFor(() => expect(screen.queryByTestId('home-analytics-sheet')).toBeNull());
+    expect(sent.filter((s) => s.path.startsWith('PUT /consents'))).toEqual([
+      {
+        method: 'PUT',
+        path: 'PUT /consents/analytics',
+        body: { status: 'granted', documentVersion: '1.0' },
+      },
+    ]);
+    expect(promptDue(USER, 'analyticsCard')).toBe(false);
+  });
+
+  it('Not now records nothing and the card never returns', async () => {
+    markPromptDue(USER, 'analyticsCard');
+    serve({ 'GET /config': CONFIG, 'GET /tracker/summary': { status: 200, body: SUMMARY } });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-analytics-not-now'));
+    await waitFor(() => expect(screen.queryByTestId('home-analytics-sheet')).toBeNull());
+    expect(sent.filter((s) => s.path.startsWith('PUT /consents'))).toEqual([]);
+    expect(promptDue(USER, 'analyticsCard')).toBe(false);
+    markPromptDue(USER, 'analyticsCard');
+    expect(promptDue(USER, 'analyticsCard')).toBe(false);
+  });
+
+  it('offline on Allow: says so, and the card stays due for the next open', async () => {
+    markPromptDue(USER, 'analyticsCard');
+    serve({
+      'GET /config': CONFIG,
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'PUT /consents/analytics': 'network',
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-analytics-allow'));
+    // findAll: WS8's Spends tab also mounts a toast host while it's hidden (raised with WS8).
+    expect(
+      (
+        await screen.findAllByText("You're offline. We'll ask again next time you open the app.")
+      )[0],
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-analytics-sheet')).toBeNull();
+    expect(promptDue(USER, 'analyticsCard')).toBe(true);
   });
 });

@@ -99,12 +99,15 @@ Found and fixed on the device: the HowCalc scrim was light in dark mode (it now 
 | 8a | **P-Home, part 1:** greeting by IST time with the first name (PRD §5.7 rule 6); coins; streak ("Start a streak" at 0); WS8's MoneyCard, or "Track your salary and save for a goal" + **Set up**; WS8's add bar and add sheet; the skip path's **Find your money level** card; today's insight (`GET /insights/today`) | `features/home/HomeScreen.tsx`, `model/insight.ts`, `app/(tabs)/index.tsx` | `home.test.tsx` (2), `home-model.test.ts` (2) |
 | 8b | **Home bridge card** (PRD §6.2 row 7): `<BridgeScene>` placeholder (flat token planks until the Rive art; built planks per stage from components.md §20, next plank outlined), "You are {identity}", the obstacle line and "Next: …" from the reveal's copy, from `GET /assessment`. The skip path (`quiz_not_taken`) shows the no-quiz bridge with "Spends money without a clear monthly plan." No card while the assessment can't load. One image element with a words-only label; no plank count, score or "of 20" in any text or label | `features/bridge/BridgeScene.tsx`, `features/home/model/bridge.ts`, `HomeScreen.tsx` | `home.test.tsx` (3) |
 | 8c | **What changed (I06)**: one line under the chips on a return visit, e.g. "Since yesterday: 6-day streak · +20 coins"; spends that were syncing at the last visit and are now synced count as "N spends synced". Nothing changed or first visit → no line. Only good news is named: spent coins and a reset streak are left out. The visit is saved when Home leaves the screen or the app goes to the background | `features/home/model/what-changed.ts`, `HomeScreen.tsx` | `what-changed.test.ts` (6), `home.test.tsx` (3) |
+| 9 | **P-AnalyticsCard** (PRD §5.6; consents.md §4.3 text word for word): a setup save makes it due; it opens on the next Home visit (after the goal on the quiz path, matching J1 step 18). **Allow** → `PUT /consents/analytics` (granted, notice version from `/config`) through WS3's `setAnalyticsAllowed`, which starts PostHog; **Not now** records nothing and it never returns; offline on Allow → "You're offline. We'll ask again next time you open the app." and it stays due. Never shown on top of the replace-plan sheet. Already allowed → skipped | `features/home/ui/AnalyticsSheet.tsx`, `model/prompts.ts`, `HomeScreen.tsx`, `SetupScreen.tsx` | `home.test.tsx` (3) |
 
-Mutation checks: the draft not cleared after a save (2 fail); a status-0 error not read as offline (3 fail); the bridge label leaking "8 of 20" (1 fails); the visit not saved on leaving Home (1 fails); a streak drop named as a change (1 fails).
+Mutation checks: the draft not cleared after a save (2 fail); a status-0 error not read as offline (3 fail); the bridge label leaking "8 of 20" (1 fails); the visit not saved on leaving Home (1 fails); a streak drop named as a change (1 fails); setup not making the analytics card due (1 fails).
 
-**Not built yet (M2 part 2):** the tap from the bridge card to P-Level (M3), the contextual card slot, the CoinPill's "+N pending", P-FirstSpend, P-NotifPrime, P-AnalyticsCard, edit mode of P-Setup. Device checks (Android emulator and iOS simulator, light and dark) can't run in this cloud session: owner item.
+**Not built yet (M2 part 2):** the tap from the bridge card to P-Level (M3), the contextual card slot, the CoinPill's "+N pending" (needs the coin ledger and earn predicates on the phone; not loaded on Home today), P-FirstSpend, P-NotifPrime, edit mode of P-Setup. Device checks (Android emulator and iOS simulator, light and dark) can't run in this cloud session: owner item.
 
 **PROPOSED (what changed):** the phone keeps the last visit in a plain device store (account id, IST day, coin balance, streak, ids of entries still syncing; no amounts or names); the lead-ins "Since yesterday" / "Since your last visit" and "+N coins".
+
+**PROPOSED (analytics card):** a bottom sheet on Home rather than the `/analytics-consent` route in screens.md, the same as the replace-plan sheet; the offline line.
 
 **PROPOSED (bridge):** in dark theme, built planks use `primary` because `surface.lavender` and `tint` are too close there; the Rive art replaces this.
 
@@ -158,6 +161,8 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 
 ## Open questions and concerns
 
+- **For WS8:** `SpendsScreen.tsx` and `EntryListScreen.tsx` mount a plain `ToastHost`, and the Spends tab stays mounted, so a toast fired from Home appears twice in the tree (the hidden copy may be read out). `FocusedToastHost` fixes it. My test uses `findAllByText` for that reason.
+
 - "Emergency fund" (the site, PRD §4.4) or "emergency savings" (copy-style)? I used "emergency fund" throughout.
 - `intro_viewed` is counted once per card (3 per intro), not once per intro. Please confirm against events.md §4.
 - The High Roller reason is a general line. The site lists the user's own answers there, which the result doesn't carry (D-12).
@@ -167,4 +172,4 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 
 ## Next
 
-- M2 part 2: the contextual card slot, P-FirstSpend, P-NotifPrime, P-AnalyticsCard, P-Setup edit mode.
+- M2 part 2: the contextual card slot, P-FirstSpend, P-NotifPrime, P-Setup edit mode.

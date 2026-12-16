@@ -15,6 +15,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { useRemote } from '@/features/spends/data/remote';
 import { AmountField } from '@/features/spends/ui/AmountField';
 
+import { markPromptDue } from './model/prompts';
 import { isOffline } from './model/save-plan';
 import { DEFAULT_SALARY_DAY, ordinal, setupErrors } from './model/setup';
 import { HOME } from './strings';
@@ -37,7 +38,7 @@ function useSavedAnswers() {
 
 export function SetupScreen() {
   const { t } = useTranslation(HOME);
-  const { api } = useSession();
+  const { api, userId } = useSession();
   const { state, refresh } = useSavedAnswers();
   const [salary, setSalary] = useState<number | null>(null);
   const [day, setDay] = useState(DEFAULT_SALARY_DAY);
@@ -86,6 +87,10 @@ export function SetupScreen() {
         }),
       );
       haptic('spendSaved');
+      if (userId) {
+        markPromptDue(userId, 'analyticsCard');
+        markPromptDue(userId, 'firstSpend');
+      }
       router.replace(quizTaken ? '/goals/new?suggested=emergency' : '/');
     } catch (e) {
       setProblem(isOffline(e) ? 'offline' : 'error');

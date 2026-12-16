@@ -15,6 +15,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { ApiError, unwrap } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
+import { useTelemetry } from '@/core/telemetry';
 import { BridgeScene } from '@/features/bridge/BridgeScene';
 import { REVEAL } from '@/features/reveal/strings';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
@@ -29,11 +30,13 @@ import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { bridgeCard } from './model/bridge';
+import { markPromptDone, promptDue } from './model/prompts';
 import { loadVisit, saveVisit, whatChanged, type Visit } from './model/what-changed';
 import { insightText } from './model/insight';
 import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
 import { firstName, greetingPart } from './model/setup';
 import { HOME } from './strings';
+import { AnalyticsSheet } from './ui/AnalyticsSheet';
 
 const IST_OFFSET_MS = 5.5 * 3_600_000;
 
@@ -197,6 +200,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
       })
     : null;
 
+  const analytics = useAnalyticsCard(userId);
+
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
 
   function choose(choice: AddChoice) {
@@ -318,6 +323,12 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         canMarkNoSpend={todayEmpty}
         offline={offline}
       />
+      <AnalyticsSheet
+        visible={analytics.open && plan.state.kind !== 'confirm'}
+        busy={analytics.busy}
+        onAllow={() => void analytics.allow(() => showToast(t('analytics.offline')))}
+        onNotNow={analytics.notNow}
+      />
       <ConfirmSheet
         visible={plan.state.kind === 'confirm'}
         title={t('savePlan.confirmTitle')}
@@ -367,4 +378,39 @@ function useLastVisit(current: Visit | null): Visit | null {
     }, [save]),
   );
   return prev;
+}
+
+/**
+ * P-AnalyticsCard (PRD §5.6): once, on the Home visit after setup. Allow needs the server to record
+ * the consent; when it can't (offline), the card stays due and comes back on the next open.
+ */
+function useAnalyticsCard(userId: string | null) {
+  const { analyticsAllowed, setAnalyticsAllowed } = useTelemetry();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId || !promptDue(userId, 'analyticsCard')) return;
+      if (analyticsAllowed) markPromptDone(userId, 'analyticsCard');
+      else setOpen(true);
+    }, [userId, analyticsAllowed]),
+  );
+  const allow = async (onFailed: () => void) => {
+    if (!userId) return;
+    setBusy(true);
+    try {
+      await setAnalyticsAllowed(true);
+      markPromptDone(userId, 'analyticsCard');
+    } catch {
+      onFailed();
+    } finally {
+      setBusy(false);
+      setOpen(false);
+    }
+  };
+  const notNow = () => {
+    if (userId) markPromptDone(userId, 'analyticsCard');
+    setOpen(false);
+  };
+  return { open, busy, allow, notNow };
 }

@@ -56,6 +56,16 @@ export const homeEn = {
     findLevel: 'Find my money level',
     insightTitle: 'Today',
   },
+  // P-AnalyticsCard: consents.md §4.3 word for word (Proposed — legal sign-off there).
+  analytics: {
+    title: 'Help us improve PaisaRoll?',
+    body: 'If you allow it, the app sends us usage events, like "quiz finished" or "spend added". Amounts go in ranges (for example "₹500–₹1,000"), never exact. Your name, number and email are never sent. We use this to see which features help people save and to fix confusing screens. Our analytics provider, PostHog, stores it in the EU.',
+    later:
+      "You can switch this off any time in You → Privacy & consents. We'll then stop and delete the events linked to your account.",
+    allow: 'Allow',
+    notNow: 'Not now',
+    offline: "You're offline. We'll ask again next time you open the app.", // PROPOSED
+  },
   // I06 (notifications.md; journeys.md §2 step 1). The two lead-ins and the coin wording are PROPOSED.
   whatChanged: {
     yesterday: 'Since yesterday: {{items}}',
