@@ -81,7 +81,7 @@ export function EntryRow({ entry, onPress, onDelete }: EntryRowProps) {
             {entry.note ? `${what} · ${time}` : time}
           </Text>
           {pending ? (
-            <View style={styles.chip}>
+            <View style={styles.chip} testID="waiting-to-sync">
               <SymbolView
                 name={{ ios: 'clock', android: 'schedule' }}
                 size={14}
