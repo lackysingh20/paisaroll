@@ -1,0 +1,176 @@
+/**
+ * P-Setup, create mode (PRD §6.3; journeys J1 step 16): salary only when the quiz has none, the
+ * salary date (default the 1st), and today's balance. Saving needs internet and earns the setup
+ * coins on the server; then the suggested goal (J1 step 17), or Home on the skip path, which has no
+ * emergency-fund goal to suggest yet.
+ */
+import { Button, Card, ChipGroup, Screen, SkeletonBlock, Text, haptic } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { useRemote } from '@/features/spends/data/remote';
+import { AmountField } from '@/features/spends/ui/AmountField';
+
+import { isOffline } from './model/save-plan';
+import { DEFAULT_SALARY_DAY, ordinal, setupErrors } from './model/setup';
+import { HOME } from './strings';
+
+const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
+/** Whether the quiz was taken, and whether it has a known salary. */
+function useSavedAnswers() {
+  return useRemote('setup:profile', async (api) => {
+    try {
+      const p = await unwrap(api.GET('/profile/financial'));
+      return { quizTaken: true, salaryKnown: p.answers.salary.status === 'known' };
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'quiz_not_taken')
+        return { quizTaken: false, salaryKnown: false };
+      throw e;
+    }
+  });
+}
+
+export function SetupScreen() {
+  const { t } = useTranslation(HOME);
+  const { api } = useSession();
+  const { state, refresh } = useSavedAnswers();
+  const [salary, setSalary] = useState<number | null>(null);
+  const [day, setDay] = useState(DEFAULT_SALARY_DAY);
+  const [picking, setPicking] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  if (state.kind === 'loading' || state.kind === 'signedOut')
+    return (
+      <Screen>
+        <SkeletonBlock height={240} />
+      </Screen>
+    );
+  if (state.kind !== 'ready')
+    return (
+      <Screen>
+        <Text variant="body" accessibilityLiveRegion="polite">
+          {t('setup.loadError')}
+        </Text>
+        <Button variant="secondary" label={t('setup.retry')} onPress={refresh} />
+      </Screen>
+    );
+
+  const { quizTaken, salaryKnown } = state.data;
+  const askSalary = !salaryKnown;
+  const errors = setupErrors({ askSalary, salary, balance });
+
+  async function save() {
+    setSubmitted(true);
+    if (errors.salary || errors.balance) {
+      haptic('error');
+      return;
+    }
+    setSaving(true);
+    setProblem(null);
+    try {
+      await unwrap(
+        api.PUT('/tracker/profile', {
+          body: {
+            salaryDay: day,
+            balancePaise: balance!,
+            ...(askSalary ? { salaryPaise: salary! } : {}),
+          },
+        }),
+      );
+      haptic('spendSaved');
+      router.replace(quizTaken ? '/goals/new?suggested=emergency' : '/');
+    } catch (e) {
+      setProblem(isOffline(e) ? 'offline' : 'error');
+      haptic('error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const dayText = day === 31 ? t('setup.dayLast') : t('setup.dayValue', { day: ordinal(day) });
+
+  return (
+    <Screen scroll edges={['top', 'left', 'right', 'bottom']}>
+      <Text variant="title2" accessibilityRole="header">
+        {t('setup.title')}
+      </Text>
+      {askSalary ? (
+        <AmountField
+          label={t('setup.salaryLabel')}
+          value={salary}
+          onChange={setSalary}
+          a11yLabel={(label, words) => `${label}, ${words}`}
+          error={submitted && errors.salary ? t(`setup.${errors.salary}`) : null}
+          testID="setup-salary"
+        />
+      ) : null}
+
+      <View style={styles.row}>
+        <View style={styles.flex}>
+          <Text variant="subhead" color="text.2">
+            {t('setup.dayLabel')}
+          </Text>
+          <Text variant="body" testID="setup-day">
+            {day === DEFAULT_SALARY_DAY ? `${dayText} · ${t('setup.dayDefault')}` : dayText}
+          </Text>
+        </View>
+        <Button
+          variant="text"
+          label={t('setup.dayChange')}
+          onPress={() => setPicking((p) => !p)}
+          testID="setup-day-change"
+        />
+      </View>
+      {picking ? (
+        <ChipGroup
+          label={t('setup.dayPicker')}
+          options={DAYS.map((d) => ({ value: d, label: d }))}
+          value={String(day)}
+          onChange={(d) => {
+            setDay(Number(d));
+            setPicking(false);
+          }}
+        />
+      ) : null}
+
+      <AmountField
+        label={t('setup.balanceLabel')}
+        helper={t('setup.balanceHelper')}
+        value={balance}
+        onChange={setBalance}
+        a11yLabel={(label, words) => `${label}, ${words}`}
+        error={submitted && errors.balance ? t(`setup.${errors.balance}`) : null}
+        testID="setup-balance"
+      />
+
+      <Card>
+        <Text variant="body">{t('setup.info')}</Text>
+      </Card>
+      <Button
+        variant="text"
+        label={t('setup.statement')}
+        onPress={() => router.push('/statement/upload')}
+      />
+
+      {problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {t(problem === 'offline' ? 'setup.offline' : 'setup.error')}
+        </Text>
+      ) : null}
+      <Button label={t('setup.next')} onPress={save} disabled={saving} testID="setup-save" />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+});

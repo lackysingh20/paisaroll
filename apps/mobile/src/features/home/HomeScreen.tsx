@@ -1,0 +1,261 @@
+/**
+ * P-Home (PRD §6.2), first part: greeting, coins, streak, the money card (WS8's MoneyCard, with the
+ * "not set up" variant and its Set up button here), the add bar, the skip path's "Find your money
+ * level" card, and today's micro-insight. On arrival after sign-in it saves the quiz plan left on the
+ * phone (journeys J1 step 15), then opens P-Setup when the tracker isn't set up.
+ * Still to come (WS-7 status): what changed, the bridge card, the contextual card slot, P-FirstSpend.
+ */
+import { formatInr, localDate, paise, type LocalDate } from '@paisaroll/engine';
+import { Button, Card, Screen, Text, haptic } from '@paisaroll/ui';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { ApiError, unwrap } from '@/core/api';
+import { useOutbox } from '@/core/outbox';
+import { useSession } from '@/core/session/SessionProvider';
+import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
+import { useOutboxVersion, useTrackerSummary } from '@/features/spends/data/hooks';
+import { useRemote } from '@/features/spends/data/remote';
+import { istToday } from '@/features/spends/model/dates';
+import { SPENDS } from '@/features/spends/strings';
+import { AddBar } from '@/features/spends/ui/AddBar';
+import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
+import { MoneyCard } from '@/features/spends/ui/MoneyCard';
+import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
+import { useDateLabels } from '@/features/spends/ui/labels';
+
+import { insightText } from './model/insight';
+import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
+import { firstName, greetingPart } from './model/setup';
+import { HOME } from './strings';
+
+const IST_OFFSET_MS = 5.5 * 3_600_000;
+
+type PlanSave =
+  | { kind: 'idle' }
+  | { kind: 'confirm'; baseVersion: number }
+  | { kind: 'failed'; offline: boolean };
+
+const IDLE: PlanSave = { kind: 'idle' };
+
+/** Saves the finished quiz draft once per visit; opens P-Setup after a save if setup isn't done. */
+function usePendingPlan(onSaved: () => void) {
+  const { status, api } = useSession();
+  const [state, setState] = useState<PlanSave>(IDLE);
+  const running = useRef(false);
+  const saved = useRef(onSaved);
+  useEffect(() => {
+    saved.current = onSaved;
+  });
+
+  const run = useCallback(
+    async (replace?: { baseVersion: number }) => {
+      if (status !== 'signedIn' || running.current) return;
+      running.current = true;
+      try {
+        const outcome = await savePendingPlan(api, replace);
+        if (outcome.kind === 'confirm') setState(outcome);
+        else {
+          setState(IDLE);
+          if (outcome.kind === 'saved') saved.current();
+        }
+      } catch (e) {
+        setState({ kind: 'failed', offline: isOffline(e) });
+      } finally {
+        running.current = false;
+      }
+    },
+    [status, api],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      void run();
+    }, [run]),
+  );
+
+  const keep = useCallback(async () => {
+    await keepSavedPlan();
+    setState(IDLE);
+  }, []);
+  return { state, retry: () => run(), replace: run, keep };
+}
+
+export function HomeScreen({ now = Date.now }: { now?: () => number }) {
+  const { t } = useTranslation(HOME);
+  const { t: ts } = useTranslation(SPENDS);
+  const labels = useDateLabels();
+  const { api } = useSession();
+  const outbox = useOutbox();
+  useOutboxVersion(outbox);
+  const { state: summary, refresh } = useTrackerSummary(outbox);
+  const [adding, setAdding] = useState(false);
+  // The tabs stay mounted: the money card and add bar render only while Home is on screen, so
+  // P-Spends' copy of the card is the only one there.
+  const focused = useIsFocused();
+
+  const me = useRemote('home:me', (c) => unwrap(c.GET('/me'))).state;
+  const coins = useRemote('home:coins', (c) => unwrap(c.GET('/coins'))).state;
+  const streak = useRemote('home:streak', (c) => unwrap(c.GET('/streak'))).state;
+  const insight = useRemote('home:insight', (c) => unwrap(c.GET('/insights/today'))).state;
+  const quiz = useRemote('home:quiz', async (c) => {
+    try {
+      await unwrap(c.GET('/profile/financial'));
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'quiz_not_taken') return false;
+      throw e;
+    }
+  });
+
+  const afterSave = useCallback(async () => {
+    quiz.refresh();
+    try {
+      await unwrap(api.GET('/tracker/profile'));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'tracker_not_set_up') router.push('/setup');
+    }
+  }, [api, quiz]);
+  const plan = usePendingPlan(afterSave);
+
+  const nowMs = now();
+  const today = istToday(nowMs);
+  const cycle = summary.kind === 'ready' ? summary.summary.cycle : null;
+  const from: LocalDate = cycle ? localDate(cycle.start) : today;
+  const entries = outbox?.listEntries({ from, to: today }) ?? [];
+  const setUp = summary.kind === 'ready' || summary.kind === 'offline' || summary.kind === 'error';
+  const offline = summary.kind === 'offline' || (summary.kind === 'ready' && summary.offline);
+  const todayEmpty =
+    outbox !== null &&
+    outbox.listEntries({ from: today, to: today }).length === 0 &&
+    !outbox.isNoSpendMarked(today);
+
+  const part = greetingPart(new Date(nowMs + IST_OFFSET_MS).getUTCHours());
+  const name = me.kind === 'ready' ? firstName(me.data.name) : null;
+  const greeting = name ? t(`home.${part}`, { name }) : t(`home.${part}NoName`);
+
+  const line =
+    insight.kind === 'ready' && insight.data.insight
+      ? insightText(insight.data.insight, {
+          t: (k, v) => String(t(k as never, v as never)),
+          category: (id) => String(ts(`categories.${id}` as never)),
+          day: (iso) => labels.day(localDate(iso), today),
+          inr: (p) => formatInr(paise(p)),
+        })
+      : null;
+
+  function choose(choice: AddChoice) {
+    setAdding(false);
+    if (choice === 'spend') router.push('/entry/new?type=expense');
+    else if (choice === 'income') router.push('/entry/new?type=income');
+    else if (choice === 'many') router.push('/voice');
+    else if (choice === 'balance') router.push('/balance');
+    else if (choice === 'statement') router.push('/statement/upload');
+    else if (choice === 'noSpend' && outbox) {
+      outbox.markNoSpend(today);
+      haptic('spendSaved');
+      showToast(ts('addSheet.noSpendSaved'));
+    }
+  }
+
+  return (
+    <View style={styles.fill}>
+      <Screen>
+        <Text variant="title1" accessibilityRole="header" testID="home-greeting">
+          {greeting}
+        </Text>
+        <View style={styles.chips}>
+          {coins.kind === 'ready' ? (
+            <Text variant="subhead" testID="home-coins">
+              {t('home.coins', { count: coins.data.balance })}
+            </Text>
+          ) : null}
+          {streak.kind === 'ready' ? (
+            <Text variant="subhead" testID="home-streak">
+              {streak.data.current > 0
+                ? t('home.streak', { count: streak.data.current })
+                : t('home.streakStart')}
+            </Text>
+          ) : null}
+        </View>
+
+        {plan.state.kind === 'failed' ? (
+          <Card testID="home-plan-failed">
+            <Text variant="body" accessibilityLiveRegion="polite">
+              {t(plan.state.offline ? 'savePlan.offline' : 'savePlan.error')}
+            </Text>
+            <Button variant="secondary" label={t('savePlan.retry')} onPress={plan.retry} />
+          </Card>
+        ) : null}
+
+        {summary.kind === 'notSetUp' ? (
+          <Card testID="home-not-set-up">
+            <Text variant="title3">{t('home.notSetUpTitle')}</Text>
+            <Button label={t('home.setUp')} onPress={() => router.push('/setup')} />
+          </Card>
+        ) : focused ? (
+          <MoneyCard
+            state={summary}
+            entries={entries}
+            today={today}
+            now={nowMs}
+            onRetry={refresh}
+          />
+        ) : null}
+        {setUp && focused ? (
+          <AddBar
+            onSubmitText={(text) => router.push({ pathname: '/voice', params: { text } })}
+            onAdd={() => setAdding(true)}
+          />
+        ) : null}
+
+        {quiz.state.kind === 'ready' && !quiz.state.data ? (
+          <Card testID="home-find-level">
+            <Text variant="title3">{t('home.findLevelTitle')}</Text>
+            <Text variant="body" color="text.2">
+              {t('home.findLevelBody')}
+            </Text>
+            <Button label={t('home.findLevel')} onPress={() => router.push('/quiz')} />
+          </Card>
+        ) : null}
+
+        {line ? (
+          <Card testID="home-insight">
+            <Text variant="subhead" color="text.2">
+              {t('home.insightTitle')}
+            </Text>
+            <Text variant="body">{line}</Text>
+          </Card>
+        ) : null}
+      </Screen>
+      <AddSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        onChoose={choose}
+        canMarkNoSpend={todayEmpty}
+        offline={offline}
+      />
+      <ConfirmSheet
+        visible={plan.state.kind === 'confirm'}
+        title={t('savePlan.confirmTitle')}
+        body={t('savePlan.confirmBody')}
+        cancelLabel={t('savePlan.confirmKeep')}
+        confirmLabel={t('savePlan.confirmUse')}
+        onCancel={plan.keep}
+        onConfirm={() => {
+          if (plan.state.kind === 'confirm')
+            void plan.replace({ baseVersion: plan.state.baseVersion });
+        }}
+        testID="home-replace-plan"
+      />
+      <FocusedToastHost />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  chips: { flexDirection: 'row', gap: 16 },
+});

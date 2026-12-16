@@ -1,0 +1,78 @@
+/** WS7 Home and setup strings. Lines marked PROPOSED wait for the copy and Hinglish review. */
+export const homeEn = {
+  savePlan: {
+    // J1 branch "Returning number" (Proposed).
+    confirmTitle: 'Use these new answers for your plan?',
+    confirmBody: 'Your account already has a saved plan. Your new answers would replace it.', // PROPOSED
+    confirmUse: 'Use new answers',
+    confirmKeep: 'Keep my saved plan', // PROPOSED
+    offline:
+      "You're offline. Your plan is still on this phone; we'll save it when you're back online.", // PROPOSED
+    error: "We couldn't save your plan. Your answers are still on this phone.", // PROPOSED
+    retry: 'Try again',
+  },
+  setup: {
+    title: 'Set up your tracker',
+    salaryLabel: 'Monthly salary (in hand)',
+    salaryRequired: 'Enter your monthly salary.', // PROPOSED
+    salaryRange: 'Enter an amount from ₹1,000 to ₹10,00,000.', // PROPOSED
+    dayLabel: 'Salary date',
+    dayValue: '{{day}} of every month',
+    dayLast: 'Last day of every month', // PROPOSED: 31 is the last day (PRD §6.3)
+    dayDefault: 'Default',
+    dayChange: 'Change',
+    dayPicker: 'Pick your salary date',
+    balanceLabel: 'Money in your bank today',
+    balanceHelper:
+      "The money you spend from: your salary account and cash. Leave out savings you've set aside.",
+    balanceRequired: 'Enter the money in your bank today.', // PROPOSED
+    balanceTooLarge: 'Enter an amount up to ₹50,00,000.', // PROPOSED
+    info: "On your salary date we add your salary to your balance, if you've logged a spend in the last 5 days. Otherwise we'll ask you to update your balance.",
+    statement: 'Set up from a bank statement',
+    next: 'Next: set a goal',
+    offline: "You're offline. Setting up needs the internet; your numbers are kept here.", // PROPOSED
+    error: "We couldn't save that. Please try again.", // PROPOSED
+    loadError: "We couldn't load your details. Please try again.", // PROPOSED
+    retry: 'Try again',
+  },
+
+  home: {
+    // PRD §5.7 rule 6.
+    morning: 'Good morning, {{name}}',
+    afternoon: 'Good afternoon, {{name}}',
+    evening: 'Good evening, {{name}}',
+    morningNoName: 'Good morning',
+    afternoonNoName: 'Good afternoon',
+    eveningNoName: 'Good evening',
+    coins_one: '{{count}} coin',
+    coins_other: '{{count}} coins',
+    streak_one: '{{count}}-day streak',
+    streak_other: '{{count}}-day streak',
+    streakStart: 'Start a streak',
+    notSetUpTitle: 'Track your salary and save for a goal',
+    setUp: 'Set up',
+    findLevelTitle: 'Find your money level', // D2: the skip path's persistent card
+    findLevelBody: 'Five short questions turn your salary into a plan.', // PROPOSED
+    findLevel: 'Find my money level',
+    insightTitle: 'Today',
+  },
+  // Home micro-insights (PRD §8.11). All PROPOSED: the content table has no insight copy yet.
+  insight: {
+    days_to_salary_one: '{{count}} day to your salary.',
+    days_to_salary_other: '{{count}} days to your salary.',
+    streak_progress_one: "Day 1 of your streak. Log today's spends to keep it going.",
+    streak_progress_other: "{{count}} days in a row. Log today's spends to keep it going.",
+    roll_left: '{{amount}} left in your Monthly Roll this month.',
+    next_bill: '{{name}} is due {{date}}: {{amount}}.',
+    goal_progress: '{{name}}: {{pct}}% saved so far.',
+    emergency_progress: 'Emergency fund: {{pct}}% saved so far.',
+    days_of_work: '{{category}} so far: about {{days}} days of your salary.',
+    goal_share: '{{category}} so far is {{pct}}% of your {{goal}} goal.',
+    vs_usual_less: "You've spent {{pct}}% less than usual so far.",
+    vs_usual_more: "You've spent {{pct}}% more than usual so far.",
+    biggest_day: 'Your biggest spend day was {{date}}: {{amount}}.',
+    category_jump: '{{category}} is {{pct}}% above your usual so far.',
+    no_spend_days_one: '{{count}} no-spend day this month.',
+    no_spend_days_other: '{{count}} no-spend days this month.',
+  },
+};

@@ -1,0 +1,302 @@
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+
+import { createSecureTokenStore } from '@/core/api';
+import { TransportError } from '@/core/api/errors';
+import { platformFetch } from '@/core/api/platform-fetch';
+import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-store';
+import { PARITY } from '@/features/quiz/model/fixtures';
+import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
+import type { TrackerSummary } from '@/features/spends/model/summary';
+import {
+  createMemoryOutbox,
+  resetEntriesOutboxForTests,
+} from '@/features/spends/testing/memory-outbox';
+
+jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@/core/outbox/OutboxProvider', () =>
+  jest
+    .requireActual<typeof import('@/features/spends/testing/memory-outbox')>(
+      '@/features/spends/testing/memory-outbox',
+    )
+    .mockOutboxProvider(),
+);
+
+const APP = './src/app';
+/** 10 Dec 2026, 11:30 am IST. */
+const NOW = Date.UTC(2026, 11, 10, 6, 0);
+
+const SUMMARY: TrackerSummary = {
+  asOf: new Date(NOW - 60_000).toISOString(),
+  cycle: {
+    start: '2026-12-01',
+    end: '2026-12-31',
+    nextSalaryDate: '2027-01-01',
+    status: 'open',
+    lateEntriesUntil: null,
+  },
+  balancePaise: 2_000_000,
+  balanceUpdatedAt: new Date(NOW - 2 * 3_600_000).toISOString(),
+  outdated: null,
+  billsDuePaise: 500_000,
+  setAsidePaise: 600_000,
+  leftUntilSalaryPaise: 900_000,
+  perDayPaise: 40_909,
+  daysToSalary: 22,
+  spentPaise: 0,
+  incomePaise: 0,
+  lifestyleLeftPaise: 300_000,
+  beyondRollPaise: 0,
+};
+
+const PROFILE = {
+  version: 1,
+  answers: { salary: { status: 'known', value: 5_000_000 } },
+  updatedAt: new Date(NOW).toISOString(),
+};
+const NO_QUIZ = { error: { code: 'quiz_not_taken', message: 'Find your money level first.' } };
+const NOT_SET_UP = { error: { code: 'tracker_not_set_up', message: 'Set up your tracker first.' } };
+
+type Reply =
+  | { status: number; body?: unknown }
+  | 'network'
+  | ((req: Request) => Promise<{ status: number; body?: unknown }>);
+
+let sent: { method: string; path: string; body: unknown }[];
+let requested: string[];
+
+function serve(routes: Record<string, Reply>) {
+  (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
+    const key = `${req.method} ${new URL(req.url).pathname}`;
+    requested.push(key);
+    if (req.method !== 'GET')
+      sent.push({ method: req.method, path: key, body: await req.clone().json() });
+    let reply = routes[key];
+    if (reply === 'network') throw new TransportError('network');
+    if (typeof reply === 'function') reply = await reply(req);
+    if (!reply) return new Response(null, { status: 404 });
+    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
+      status: reply.status,
+      headers: { 'content-type': 'application/json' },
+    });
+  });
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  sent = [];
+  requested = [];
+  resetEntriesOutboxForTests(createMemoryOutbox({ now: () => Date.now() }));
+  resetMemoryCacheForTests();
+  await clearDraft();
+  await createSecureTokenStore().save({
+    accessToken: 'test-access',
+    accessExpiresAt: NOW + 3_600_000,
+    refreshToken: 'test-refresh',
+    userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
+  });
+});
+
+afterEach(async () => {
+  jest.useRealTimers();
+  await createSecureTokenStore().clear();
+});
+
+describe('P-Home (PRD §6.2)', () => {
+  it('greets by name, shows coins, streak, the money card and today’s insight', async () => {
+    serve({
+      'GET /me': { status: 200, body: { name: 'Asha Rao' } },
+      'GET /coins': { status: 200, body: { balance: 120, nextExpiry: null, tasks: [] } },
+      'GET /streak': {
+        status: 200,
+        body: { current: 0, best: 0, freezesHeld: 0, todayLogged: false, lastLoggedDay: null },
+      },
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 200, body: PROFILE },
+      'GET /insights/today': {
+        status: 200,
+        body: {
+          day: '2026-12-10',
+          insight: { key: 'days_to_salary', values: { n: 22 }, filter: null },
+        },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('Good morning, Asha')).toBeOnTheScreen();
+    expect(await screen.findByText('120 coins')).toBeOnTheScreen();
+    expect(screen.getByText('Start a streak')).toBeOnTheScreen();
+    expect(await screen.findByTestId('card-balance')).toBeOnTheScreen();
+    expect(await screen.findByText('22 days to your salary.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-find-level')).toBeNull();
+    expect(screen.queryByTestId('home-not-set-up')).toBeNull();
+  });
+
+  it('skip path, not set up: Set up and Find your money level cards, no insight', async () => {
+    serve({
+      'GET /tracker/summary': { status: 404, body: NOT_SET_UP },
+      'GET /profile/financial': { status: 404, body: NO_QUIZ },
+      'GET /insights/today': { status: 200, body: { day: '2026-12-10', insight: null } },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('Good morning')).toBeOnTheScreen();
+    expect(await screen.findByText('Track your salary and save for a goal')).toBeOnTheScreen();
+    expect(await screen.findByTestId('home-find-level')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-insight')).toBeNull();
+
+    await user().press(screen.getByRole('button', { name: 'Set up' }));
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
+  });
+
+  it('after sign-in: saves the finished quiz once, clears it, then opens setup', async () => {
+    let saved = false;
+    serve({
+      'GET /tracker/summary': { status: 404, body: NOT_SET_UP },
+      'GET /tracker/profile': { status: 404, body: NOT_SET_UP },
+      'GET /profile/financial': async () =>
+        saved ? { status: 200, body: PROFILE } : { status: 404, body: NO_QUIZ },
+      'PUT /profile/financial': async () => {
+        saved = true;
+        return { status: 200, body: {} };
+      },
+    });
+    await saveDraft({ answers: PARITY, step: 5, finished: true });
+    await renderRouter(APP, { initialUrl: '/' });
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
+    expect(sent.filter((s) => s.path === 'PUT /profile/financial')).toEqual([
+      expect.objectContaining({
+        body: expect.objectContaining({ source: 'quiz', baseVersion: null }),
+      }),
+    ]);
+    expect(await loadDraft()).toBeNull();
+  });
+
+  it('a returning number: asks before replacing the saved plan; Keep sends nothing', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 200, body: { ...PROFILE, version: 4 } },
+    });
+    await saveDraft({ answers: PARITY, step: 5, finished: true });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('Use these new answers for your plan?')).toBeOnTheScreen();
+    await user().press(screen.getByTestId('home-replace-plan-cancel'));
+    await waitFor(() =>
+      expect(screen.queryByText('Use these new answers for your plan?')).toBeNull(),
+    );
+    expect(await loadDraft()).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it('a returning number: Use new answers replaces the saved version', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /tracker/profile': { status: 200, body: {} },
+      'GET /profile/financial': { status: 200, body: { ...PROFILE, version: 4 } },
+      'PUT /profile/financial': { status: 200, body: {} },
+    });
+    await saveDraft({ answers: PARITY, step: 5, finished: true });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-replace-plan-confirm'));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        expect.objectContaining({
+          path: 'PUT /profile/financial',
+          body: expect.objectContaining({ baseVersion: 4 }),
+        }),
+      ]),
+    );
+    // Then it checks setup (done), so Home stays.
+    await waitFor(() => expect(requested).toContain('GET /tracker/profile'));
+    expect(screen).toHavePathname('/');
+  });
+
+  it('offline after sign-in: says the plan is kept on the phone, and keeps the draft', async () => {
+    serve({
+      'GET /tracker/summary': 'network',
+      'GET /profile/financial': { status: 404, body: NO_QUIZ },
+      'PUT /profile/financial': 'network',
+    });
+    await saveDraft({ answers: PARITY, step: 5, finished: true });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(
+      await screen.findByText(
+        "You're offline. Your plan is still on this phone; we'll save it when you're back online.",
+      ),
+    ).toBeOnTheScreen();
+    expect(await loadDraft()).not.toBeNull();
+  });
+});
+
+describe('P-Setup (PRD §6.3)', () => {
+  it('quiz salary known: no salary field; salary date 1st by default; then the suggested goal', async () => {
+    serve({
+      'GET /profile/financial': { status: 200, body: PROFILE },
+      'PUT /tracker/profile': { status: 200, body: {} },
+    });
+    await renderRouter(APP, { initialUrl: '/setup' });
+    expect(await screen.findByText('1st of every month · Default')).toBeOnTheScreen();
+    expect(screen.queryByTestId('setup-salary')).toBeNull();
+
+    await user().press(screen.getByTestId('setup-save'));
+    expect(await screen.findByText('Enter the money in your bank today.')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+
+    await user().type(screen.getByTestId('setup-balance'), '20000');
+    await user().press(screen.getByTestId('setup-save'));
+    await waitFor(() => expect(screen).toHavePathname('/goals/new'));
+    expect(sent).toEqual([
+      {
+        method: 'PUT',
+        path: 'PUT /tracker/profile',
+        body: { salaryDay: 1, balancePaise: 2_000_000 },
+      },
+    ]);
+  });
+
+  it('skip path: asks the salary (₹1,000–₹10,00,000), a changed date, then Home', async () => {
+    serve({
+      'GET /profile/financial': { status: 404, body: NO_QUIZ },
+      'PUT /tracker/profile': { status: 200, body: {} },
+    });
+    await renderRouter(APP, { initialUrl: '/setup' });
+    await user().type(await screen.findByTestId('setup-salary'), '500');
+    await user().type(screen.getByTestId('setup-balance'), '0');
+    await user().press(screen.getByTestId('setup-save'));
+    expect(await screen.findByText('Enter an amount from ₹1,000 to ₹10,00,000.')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+
+    await user().clear(screen.getByTestId('setup-salary'));
+    await user().type(screen.getByTestId('setup-salary'), '45000');
+    await user().press(screen.getByTestId('setup-day-change'));
+    await user().press(screen.getByRole('radio', { name: '31' }));
+    expect(screen.getByText('Last day of every month')).toBeOnTheScreen();
+    await user().press(screen.getByTestId('setup-save'));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          method: 'PUT',
+          path: 'PUT /tracker/profile',
+          body: { salaryDay: 31, balancePaise: 0, salaryPaise: 4_500_000 },
+        },
+      ]),
+    );
+    await waitFor(() => expect(screen).toHavePathname('/'));
+  });
+
+  it('offline: keeps the numbers and says setting up needs the internet', async () => {
+    serve({
+      'GET /profile/financial': { status: 200, body: PROFILE },
+      'PUT /tracker/profile': 'network',
+    });
+    await renderRouter(APP, { initialUrl: '/setup' });
+    await user().type(await screen.findByTestId('setup-balance'), '20000');
+    await user().press(screen.getByTestId('setup-save'));
+    expect(
+      await screen.findByText(
+        "You're offline. Setting up needs the internet; your numbers are kept here.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('setup-balance')).toHaveDisplayValue('20,000');
+  });
+});
