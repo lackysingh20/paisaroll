@@ -194,7 +194,7 @@ Still to do: a retake of the dark portrait phone step (it caught Home again befo
 ADR 0900: flows select by `testID` only. Added, with no change in behaviour:
 - `ChipGroup` takes `testID`; each chip gets `<testID>-<value>` (2 tests in `Chip.test.tsx`).
 - Auth: `phone-submit`, `consents-age`, `consents-terms`, `consents-updates`, `consents-marketing`, `consents-submit`, `profile-submit`.
-- Quiz (WS7): `quiz-city-*`, `quiz-selfHealth-*`, `quiz-familyHealth-*`, `quiz-term-*`, and `quiz-<field>-chips-*` for each amount's Not sure / None chips.
+- Quiz (WS7): `quiz-city-*`, `quiz-selfHealth-*`, `quiz-familyHealth-*`, `quiz-term-*`, and `quiz-<field>-chips-zero` / `-chips-unknown` for each amount's None (or Nothing yet) and Not sure chips.
 - Suggested goal (WS8): `goal-suggested-start`, `goal-suggested-later`.
 
 ## Next
