@@ -1,6 +1,6 @@
 # WS-2 status: Backend platform
 
-_Branch `ws2/load-seed` · worktree `../paisaroll-ws2-m2` · updated 2026-12-16_
+_Branch `ws2/retention-purge` · updated 2026-12-16_
 
 ## Milestone
 
@@ -14,6 +14,15 @@ _Branch `ws2/load-seed` · worktree `../paisaroll-ws2-m2` · updated 2026-12-16_
 **Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. Merged into `main` as `1aed21c` (owner's OK).
 **R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below). Merged into `main` as `77ed668` (owner's OK).
 **Data export and N05 (2026-12-14): DONE_WITH_CONCERNS.** `main` merged (fast-forward to `f622ab5`), then `2cae49d` (export) and `c2f6048` (N05). Not merged; waiting for the owner's verification and OK. The concerns: the bucket (W3) and the N05 template (W5) aren't in Terraform yet, WS6's notice functions don't exist yet, and the PROPOSED values below need sign-off.
+
+## Retention purge (2026-12-16, found by WS9)
+
+- **Gap:** nothing deleted expired `otp_requests`, `sessions`, `otp_lockouts` or `rate_limits` rows, though retention.md §3.1 sets periods for each and §12 lists the purge test. `rate_limits` gains a row per key per window (the sync push limit alone adds one per active user per minute), so the table grows without bound, and its keys are pseudonymous personal data.
+- **Built:** `modules/privacy/purge.ts`, run last in the hourly `privacy-requests` job: OTP requests after 30 days; sessions 30 days after expiry or revocation; lockouts and rate-limit windows a day after they ended. Periods in `core/policy.ts` `RETENTION_POLICY` (**PROPOSED**, as in retention.md). The job logs the four counts.
+- **Guard:** the purge deletes `rate_limits` by window start, so `enforceLimit` now refuses a window longer than a day (the longest in use, the IST day).
+- **Why not a new job:** `app.test.ts` pins `JOB_NAMES` at 9, and a new job also needs WS4's Terraform schedule. Moving it to its own job is a test edit for the owner to approve.
+- **Not covered yet:** retention.md's other periods (inactive `devices` after 90 days, `webhook_events` after 90 days, `privacy_requests` after 1 and 3 years, `audit_log` after 3 years, consents 3 years after deletion).
+- Evidence: unit `rate-limit-window.test.ts` 2/2; integration `retention-purge.test.ts` 5/5, red first (module missing), and two mutations caught (rate-limit cutoff without the window length; sessions deleted at expiry).
 
 ## Load-test seed (2026-12-16, WS9 request)
 
