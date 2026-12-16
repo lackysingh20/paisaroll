@@ -132,6 +132,7 @@ The SPA uses Vitest with Testing Library for components and route guards. admin-
 | Smoke test of each deploy | Every deploy | [infra/cicd §5](../infra/cicd.md#5-deploy-servicesyml) |
 | Rollback drill | Before beta | plan §11; [deploy-and-rollback](runbooks/deploy-and-rollback.md) |
 | Database restore drill | Before beta, then quarterly (**Proposed**) | plan §11; [database-restore](runbooks/database-restore.md) |
+| Signed-in users (**Proposed**) | The api's `load-seed` entry creates or reuses synthetic users (`+915…` numbers, which no Indian mobile has) and issues sessions directly, because staging refuses the OTP test adapter. Refused in prod. See `load/README.md` |
 
 ## 3. Cross-cutting rules
 

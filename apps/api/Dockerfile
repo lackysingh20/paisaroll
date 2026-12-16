@@ -1,6 +1,7 @@
 # One image for api, admin-api, worker, migrate and every scheduled job. ENTRYPOINT is node;
 # Cloud Run (Terraform) and Compose pick the entry file through args:
 #   dist/server.js | dist/admin.js | dist/worker.js | dist/migrate.js | dist/jobs.js <job>
+#   | dist/load-seed.js <count> <target> (load tests; never prod)
 # Build from the repo root (owner: WS4; conventions in infra/README.md):
 #   docker build -f apps/api/Dockerfile -t paisaroll/api .
 # Base images are pinned by digest and pulled through Google's Docker Hub mirror (ADR 0402).
