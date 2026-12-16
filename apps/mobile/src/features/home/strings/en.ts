@@ -56,6 +56,16 @@ export const homeEn = {
     findLevel: 'Find my money level',
     insightTitle: 'Today',
   },
+  // I06 (notifications.md; journeys.md §2 step 1). The two lead-ins and the coin wording are PROPOSED.
+  whatChanged: {
+    yesterday: 'Since yesterday: {{items}}',
+    lastVisit: 'Since your last visit: {{items}}',
+    synced_one: '{{count}} spend synced',
+    synced_other: '{{count}} spends synced',
+    coins_one: '+{{count}} coin',
+    coins_other: '+{{count}} coins',
+    separator: ' · ',
+  },
   // Home micro-insights (PRD §8.11). All PROPOSED: the content table has no insight copy yet.
   insight: {
     days_to_salary_one: '{{count}} day to your salary.',

@@ -9,6 +9,7 @@ import { assess } from '@paisaroll/engine';
 import { toEngineAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-store';
 import { PARITY } from '@/features/quiz/model/fixtures';
+import { clearVisitForTests, loadVisit, saveVisit } from '@/features/home/model/what-changed';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import type { TrackerSummary } from '@/features/spends/model/summary';
 import {
@@ -93,6 +94,7 @@ beforeEach(async () => {
   requested = [];
   resetEntriesOutboxForTests(createMemoryOutbox({ now: () => Date.now() }));
   resetMemoryCacheForTests();
+  clearVisitForTests();
   await clearDraft();
   await createSecureTokenStore().save({
     accessToken: 'test-access',
@@ -390,5 +392,62 @@ describe('P-Home bridge card (PRD §6.2 row 7)', () => {
     await renderRouter(APP, { initialUrl: '/' });
     expect(await screen.findByTestId('card-balance')).toBeOnTheScreen();
     expect(screen.queryByTestId('home-bridge')).toBeNull();
+  });
+});
+
+describe('P-Home what changed (I06)', () => {
+  const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+  const STREAK = (current: number) => ({
+    status: 200,
+    body: { current, best: current, freezesHeld: 0, todayLogged: true, lastLoggedDay: null },
+  });
+
+  it('a return visit leads with what changed since yesterday', async () => {
+    saveVisit({ userId: USER, day: '2026-12-09', coins: 100, streak: 5, pendingIds: [] });
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /coins': { status: 200, body: { balance: 120, nextExpiry: null, tasks: [] } },
+      'GET /streak': STREAK(6),
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('home-what-changed')).toHaveTextContent(
+      'Since yesterday: 6-day streak · +20 coins',
+    );
+  });
+
+  it('nothing changed: no line', async () => {
+    saveVisit({ userId: USER, day: '2026-12-09', coins: 120, streak: 6, pendingIds: [] });
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /coins': { status: 200, body: { balance: 120, nextExpiry: null, tasks: [] } },
+      'GET /streak': STREAK(6),
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('120 coins')).toBeOnTheScreen();
+    expect(await screen.findByText('6-day streak')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-what-changed')).toBeNull();
+  });
+
+  it('first visit shows no line, and leaving Home saves the visit for next time', async () => {
+    serve({
+      'GET /tracker/summary': { status: 404, body: NOT_SET_UP },
+      'GET /coins': { status: 200, body: { balance: 50, nextExpiry: null, tasks: [] } },
+      'GET /streak': STREAK(2),
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('50 coins')).toBeOnTheScreen();
+    expect(await screen.findByText('2-day streak')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-what-changed')).toBeNull();
+    expect(loadVisit()).toBeNull();
+
+    await user().press(await screen.findByRole('button', { name: 'Set up' }));
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
+    expect(loadVisit()).toEqual({
+      userId: USER,
+      day: '2026-12-10',
+      coins: 50,
+      streak: 2,
+      pendingIds: [],
+    });
   });
 });

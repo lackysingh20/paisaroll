@@ -10,7 +10,7 @@ import { Button, Card, Screen, Text, haptic } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
@@ -29,6 +29,7 @@ import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { bridgeCard } from './model/bridge';
+import { loadVisit, saveVisit, whatChanged, type Visit } from './model/what-changed';
 import { insightText } from './model/insight';
 import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
 import { firstName, greetingPart } from './model/setup';
@@ -91,7 +92,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const { t: ts } = useTranslation(SPENDS);
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
-  const { api } = useSession();
+  const { api, userId } = useSession();
   const outbox = useOutbox();
   useOutboxVersion(outbox);
   const { state: summary, refresh } = useTrackerSummary(outbox);
@@ -160,6 +161,42 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         })
       : null;
 
+  const coinsNow = coins.kind === 'ready' ? coins.data.balance : null;
+  const streakNow = streak.kind === 'ready' ? streak.data.current : null;
+  const prevVisit = useLastVisit(
+    userId && outbox
+      ? {
+          userId,
+          day: today,
+          coins: coinsNow,
+          streak: streakNow,
+          pendingIds: entries
+            .filter((e) => e.type === 'expense' && e.syncState === 'pending')
+            .map((e) => e.id),
+        }
+      : null,
+  );
+  const changes =
+    userId && prevVisit
+      ? whatChanged(
+          prevVisit,
+          { userId, coins: coinsNow, streak: streakNow },
+          today,
+          (id) => outbox?.getEntry(id)?.syncState === 'synced',
+        )
+      : null;
+  const changedLine = changes
+    ? t(`whatChanged.${changes.since}`, {
+        items: [
+          changes.synced > 0 ? t('whatChanged.synced', { count: changes.synced }) : null,
+          changes.streak !== null ? t('home.streak', { count: changes.streak }) : null,
+          changes.coins !== null ? t('whatChanged.coins', { count: changes.coins }) : null,
+        ]
+          .filter((x) => x !== null)
+          .join(t('whatChanged.separator')),
+      })
+    : null;
+
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
 
   function choose(choice: AddChoice) {
@@ -196,6 +233,12 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             </Text>
           ) : null}
         </View>
+
+        {changedLine ? (
+          <Text variant="subhead" color="text.2" testID="home-what-changed">
+            {changedLine}
+          </Text>
+        ) : null}
 
         {plan.state.kind === 'failed' ? (
           <Card testID="home-plan-failed">
@@ -297,3 +340,31 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   chips: { flexDirection: 'row', gap: 16 },
 });
+
+/**
+ * I06: the visit before this one, read when Home comes into view; this visit is saved when Home
+ * leaves the screen or the app goes to the background, so the next visit compares against it.
+ */
+function useLastVisit(current: Visit | null): Visit | null {
+  const [prev, setPrev] = useState<Visit | null>(null);
+  const latest = useRef(current);
+  useEffect(() => {
+    latest.current = current;
+  });
+  const save = useCallback(() => {
+    if (latest.current) saveVisit(latest.current);
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      setPrev(loadVisit());
+      const sub = AppState.addEventListener('change', (s) => {
+        if (s === 'background') save();
+      });
+      return () => {
+        sub.remove();
+        save();
+      };
+    }, [save]),
+  );
+  return prev;
+}
