@@ -200,6 +200,7 @@ function Form({
           options={DAYS.map((d) => ({ value: d, label: d }))}
           value={dueDay === null ? null : String(dueDay)}
           onChange={(d) => setDueDay(+d)}
+          testID="bill-due-day"
         />
         <Text
           variant="footnote"
@@ -217,6 +218,7 @@ function Form({
           options={billCategories().map((c) => ({ value: c, label: ts(`categories.${c}`) }))}
           value={category}
           onChange={setCategory}
+          testID="bill-category"
         />
       </View>
       {category === 'emis' ? (
@@ -232,7 +234,7 @@ function Form({
           {problem}
         </Text>
       ) : null}
-      <Button label={t('edit.save')} onPress={save} disabled={saving} />
+      <Button label={t('edit.save')} onPress={save} disabled={saving} testID="bill-save" />
       {existing ? (
         <Button variant="text" label={t('edit.delete')} onPress={() => setConfirmDelete(true)} />
       ) : null}

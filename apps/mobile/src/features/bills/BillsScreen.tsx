@@ -202,6 +202,7 @@ function BillRow({
             label={t('markPaid')}
             disabled={offline}
             onPress={onMarkPaid}
+            testID="bill-mark-paid"
           />
           <Button variant="text" label={t('skip')} disabled={offline} onPress={onSkip} />
         </View>

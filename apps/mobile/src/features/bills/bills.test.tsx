@@ -272,3 +272,19 @@ describe('P-BillEdit (PRD §6.17)', () => {
     expect(screen.getByTestId('bill-name')).toHaveDisplayValue('Wifi');
   });
 });
+
+describe('test IDs for end-to-end flows (testing.md §2.4)', () => {
+  it('P-BillEdit names its due day, category and save; P-Bills names Mark paid', async () => {
+    serve({ 'GET /bills': () => json(200, { bills: [WIFI] }) });
+    await renderRouter(APP, { initialUrl: '/bills/new' });
+    expect(await screen.findByTestId('bill-due-day-5')).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-category-rent')).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-save')).toBeOnTheScreen();
+  });
+
+  it('each unpaid row has a Mark paid button with the same ID', async () => {
+    serve({ 'GET /bills': () => json(200, { bills: [WIFI, RENT] }) });
+    await renderRouter(APP, { initialUrl: '/bills' });
+    expect(await screen.findAllByTestId('bill-mark-paid')).toHaveLength(2);
+  });
+});
