@@ -12,20 +12,20 @@ import {
   formatInr,
   localDate,
   paise,
-  type AssessmentResult,
   type LocalDate,
 } from '@paisaroll/engine';
 import { Button, Card, Screen, Text, haptic } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { track, useTelemetry } from '@/core/telemetry';
+import { fromApi, loadAssessment } from '@/features/bridge/assessment';
 import { BridgeScene } from '@/features/bridge/BridgeScene';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
@@ -134,14 +134,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const streak = useRemote('home:streak', (c) => unwrap(c.GET('/streak'))).state;
   const insight = useRemote('home:insight', (c) => unwrap(c.GET('/insights/today'))).state;
   // The bridge card (PRD §6.2 row 7): the latest assessment, or the no-quiz bridge on the skip path.
-  const assessment = useRemote('home:assessment', async (c) => {
-    try {
-      return await unwrap(c.GET('/assessment'));
-    } catch (e) {
-      if (e instanceof ApiError && e.code === 'quiz_not_taken') return null;
-      throw e;
-    }
-  });
+  const assessment = useRemote('home:assessment', loadAssessment);
   const quiz = useRemote('home:quiz', async (c) => {
     try {
       await unwrap(c.GET('/profile/financial'));
@@ -355,25 +348,35 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         ) : null}
 
         {bridge ? (
-          <Card testID="home-bridge">
-            <BridgeScene
-              stage={bridge.stage}
-              highlightNext={bridge.next !== null}
-              a11yLabel={bridge.a11yLabel}
-              testID="home-bridge-scene"
-            />
-            {bridge.identity ? (
-              <Text variant="title3">{tr('identity.heading', { identity: bridge.identity })}</Text>
-            ) : null}
-            <Text variant="body" color="text.2">
-              {bridge.obstacle}
-            </Text>
-            {bridge.next ? (
-              <Text variant="body" accessibilityLabel={bridge.next.label}>
-                {bridge.next.text}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={bridge.a11yLabel}
+            accessibilityHint={t('level.openHint')}
+            onPress={() => router.push('/level')}
+            testID="home-bridge-open"
+          >
+            <Card testID="home-bridge">
+              <BridgeScene
+                stage={bridge.stage}
+                highlightNext={bridge.next !== null}
+                a11yLabel={bridge.a11yLabel}
+                testID="home-bridge-scene"
+              />
+              {bridge.identity ? (
+                <Text variant="title3">
+                  {tr('identity.heading', { identity: bridge.identity })}
+                </Text>
+              ) : null}
+              <Text variant="body" color="text.2">
+                {bridge.obstacle}
               </Text>
-            ) : null}
-          </Card>
+              {bridge.next ? (
+                <Text variant="body" accessibilityLabel={bridge.next.label}>
+                  {bridge.next.text}
+                </Text>
+              ) : null}
+            </Card>
+          </Pressable>
         ) : null}
 
         {quiz.state.kind === 'ready' && !quiz.state.data ? (
@@ -411,9 +414,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                 <Text variant="title3">
                   {t('context.levelDown', { identity: IDENTITIES[latest.identity].name })}
                 </Text>
-                <Text variant="body">
-                  {reasonLine(tr, latest as unknown as AssessmentResult).text}
-                </Text>
+                <Text variant="body">{reasonLine(tr, fromApi(latest)).text}</Text>
                 <Text variant="body" color="text.2">
                   {t('context.wayBack')}
                 </Text>

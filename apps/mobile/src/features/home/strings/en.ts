@@ -98,6 +98,17 @@ export const homeEn = {
     freezeIntro:
       'Protect your streak: a streak freeze costs {{count}} coins and covers one missed day.',
   },
+  // P-Level (PRD §4.8). "What's stopping you" is the PRD's; the button labels are PROPOSED except
+  // "Change my numbers" (screens.md) and "Find my money level" (D2).
+  level: {
+    title: 'Your level',
+    openHint: 'Opens your level', // PROPOSED
+    stopping: "What's stopping you",
+    seePlan: 'See your plan',
+    changeNumbers: 'Change my numbers',
+    startFund: 'Start your emergency fund',
+    loadError: "We couldn't load your level. Please try again.",
+  },
   // P-AnalyticsCard: consents.md §4.3 word for word (Proposed — legal sign-off there).
   analytics: {
     title: 'Help us improve PaisaRoll?',

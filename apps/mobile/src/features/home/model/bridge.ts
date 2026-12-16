@@ -3,14 +3,14 @@
  * and "Next: …", from the latest assessment, with the reveal's copy. The skip path (no quiz) gets
  * the no-quiz stage and the "unplanned" obstacle (D2). Words only: no plank count, no score.
  */
-import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
+import { IDENTITIES } from '@paisaroll/engine';
 import type { TFunction } from 'i18next';
 
-import type { components } from '@/core/api';
+import { fromApi, type ApiAssessment } from '@/features/bridge/assessment';
 import type { BridgeStage } from '@/features/bridge/BridgeScene';
 import { milestoneLines, missingLine } from '@/features/reveal/model/copy';
 
-export type ApiAssessment = components['schemas']['Assessment'];
+export type { ApiAssessment };
 
 export interface BridgeCard {
   stage: BridgeStage;
@@ -26,8 +26,7 @@ export function bridgeCard(t: TFunction<'reveal'>, a: ApiAssessment | null): Bri
     const obstacle = t('missing.unplanned');
     return { stage: 'no_quiz', identity: null, obstacle, next: null, a11yLabel: obstacle };
   }
-  // The contract's Assessment carries every field of the engine's public result (same engine).
-  const result = a as unknown as AssessmentResult;
+  const result = fromApi(a);
   const identity = IDENTITIES[a.identity].name;
   const next = milestoneLines(t, result).line;
   return {

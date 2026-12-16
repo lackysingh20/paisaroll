@@ -132,6 +132,15 @@ Mutation checks: the draft not cleared after a save (2 fail); a status-0 error n
 - `core/shell/app-shell.test.tsx` (WS3), 5 rows: they looked for the placeholder's "Home" header and "Your day shows up here". They now look for Home's greeting (PRD §6.2 row 1); the row "opens on the Home tab with its empty state" is now "…with its greeting". Other checks unchanged.
 - `features/spends/lists.test.tsx` (WS8), "saves the balance and keeps the new summary for offline": after saving, the app returns to Home, which refreshes the summary (PRD §6.2 row 2). The fake `GET /tracker/summary` now returns the new summary after the PUT, as the server does. The assertion is unchanged.
 
+## M3 (in progress, 2026-12-16)
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| fix | **Assessment shape (bug, found while building P-Level, was on main since 637d9c8):** the API sends the contract's field names (`amountPaise`, `emergencyPaise`, …; apps/api `assessment/mapping.ts`), but Home cast it straight to the engine's result for the reveal's copy helpers, so a real reply would have failed when formatting the milestone. Home's tests passed because their fake reply used the engine's shape. Now `fromApi()` is the exact inverse of the API's mapping, and every test builds its reply with `toApiAssessment()`, which mirrors the API's mapping field for field. With the corrected code, the old fixtures fail (5 tests, `paise must be a safe integer, got undefined`) | `features/bridge/assessment.ts`, `testing/api-assessment.ts` | `assessment.test.ts` (6: round trip for 5 answer sets, and a hand-written contract body) |
+| 12a | **P-Level** (`/level`; PRD §4.8): the bridge for the stage with the next plank highlighted and a words-only label, "You are {identity}" + tagline, provisional chip, the ladder, "What's stopping you", the milestone (amounts read as words), the next steps, **Start your emergency fund** when that's a step, **See your plan**, **Change my numbers**, disclaimers. Skip path: no-quiz bridge, "Spends money without a clear monthly plan.", **Find my money level**. Load error with Try again. Home's bridge card now opens it (a button with the same words-only label) | `features/bridge/LevelScreen.tsx`, `app/level.tsx`, `HomeScreen.tsx` | `level.test.tsx` (4, incl. no score/plank count/"of 20" in any text or label), `home.test.tsx` (1) |
+
+**For the contracts owner:** the generated app types read nullable references as non-null (`previousIdentity: Identity & (string | null)`, same for `next.next`), though the API sends null. App code handles null; the test fixture needs one cast for it.
+
 ## Deviation from the 2026-12-10 decisions
 
 - **The slider uses React Native's responder props, not gesture-handler + Reanimated** (decision 4). There's no `GestureHandlerRootView` in the app (`app/_layout.tsx` is WS3's), and a gesture-handler slider needs one. The responder version gives tap-to-pick on release, drag, vertical scroll passing through to the page, and screen-reader steps; it's tested and checked on both devices. If WS3 adds the root, switching is local to `Slider.tsx`.

@@ -7,9 +7,8 @@ import { StyleSheet } from 'react-native';
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
-import { assess } from '@paisaroll/engine';
 
-import { toEngineAnswers } from '@/features/quiz/model/answers';
+import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
 import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-store';
 import { PARITY } from '@/features/quiz/model/fixtures';
 import {
@@ -330,18 +329,8 @@ describe('P-Setup (PRD §6.3)', () => {
 });
 
 describe('P-Home bridge card (PRD §6.2 row 7)', () => {
-  /** The API's Assessment for the parity quiz: the engine's result plus the record fields. */
-  const ASSESSMENT = {
-    // PARITY is a finished quiz, so it always converts.
-    ...assess(toEngineAnswers(PARITY)!).result,
-    id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e90',
-    previousIdentity: null,
-    flags: [],
-    trigger: 'quiz',
-    engineVersion: 'test',
-    benchmarkVersion: 'test',
-    assessedAt: new Date(NOW).toISOString(),
-  };
+  /** What the API sends for the parity quiz. */
+  const ASSESSMENT = apiAssessmentFor(PARITY);
 
   /** Every text and label inside the card: no plank count, no score, no "of 20". */
   function cardWords() {
@@ -369,6 +358,7 @@ describe('P-Home bridge card (PRD §6.2 row 7)', () => {
     await renderRouter(APP, { initialUrl: '/' });
     expect(await screen.findByTestId('home-bridge')).toBeOnTheScreen();
     expect(screen.getByText('You are The Grinder')).toBeOnTheScreen();
+    expect(screen.getByTestId('home-bridge-open')).toHaveProp('accessibilityRole', 'button');
     expect(screen.getAllByTestId('plank-built')).toHaveLength(8);
     expect(screen.getAllByTestId('plank-next')).toHaveLength(1);
     const scene = screen.getByTestId('home-bridge-scene');
@@ -799,16 +789,11 @@ describe('P-Home contextual card (journeys §4)', () => {
   });
 
   it('level changed down: names the new level and the reason, no celebration, once', async () => {
-    const down = {
-      ...assess(toEngineAnswers(PARITY)!).result,
+    const down = apiAssessmentFor(PARITY, {
       id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e91',
       previousIdentity: 'strategist',
-      flags: [],
-      trigger: 'plan_inputs',
-      engineVersion: 'test',
-      benchmarkVersion: 'test',
-      assessedAt: new Date(NOW).toISOString(),
-    };
+      trigger: 'plan_inputs_saved',
+    });
     serve({ ...BASE, 'GET /assessment': { status: 200, body: down } });
     await renderRouter(APP, { initialUrl: '/' });
     expect(await screen.findByText('Your level changed to The Grinder')).toBeOnTheScreen();
@@ -948,5 +933,17 @@ describe('consent prompts: equal prominence (consents.md §1 rule 4)', () => {
     await renderRouter(APP, { initialUrl: '/' });
     await screen.findByTestId(yes);
     expect(look(yes)).toEqual(look(no));
+  });
+});
+
+describe('P-Home bridge card → P-Level', () => {
+  it('tapping the card opens P-Level', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /assessment': { status: 404, body: NO_QUIZ },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-bridge-open'));
+    await waitFor(() => expect(screen).toHavePathname('/level'));
   });
 });
