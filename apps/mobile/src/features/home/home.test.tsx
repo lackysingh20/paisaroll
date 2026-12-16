@@ -1,5 +1,6 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { requestPermissionsAsync } from 'expo-notifications';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -845,5 +846,90 @@ describe('P-Home contextual card (journeys §4)', () => {
       await screen.findByText('New day, fresh start. Log one spend to begin a new streak.'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/broke|lost|missed/i)).toBeNull();
+  });
+});
+
+describe('P-Setup edit mode (PRD §6.3)', () => {
+  const TRACKER = {
+    salaryDay: 1,
+    nextSalaryDay: null,
+    balance: { amountPaise: 2_000_000, updatedAt: new Date(NOW).toISOString() },
+    trackingSince: '2026-12-01',
+    setUpAt: new Date(NOW).toISOString(),
+  };
+  const SAVED = { status: 200, body: TRACKER };
+
+  async function open(routes: Record<string, Reply>) {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /tracker/profile': SAVED,
+      'GET /profile/financial': { status: 200, body: PROFILE },
+      ...routes,
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    await screen.findByTestId('home-greeting');
+    await act(async () => router.push('/you/salary'));
+    return screen.findByTestId('salary-edit-salary');
+  }
+
+  it('salary and salary date only (no balance); a new date applies from the next cycle', async () => {
+    await open({ 'PUT /tracker/profile': SAVED });
+    expect(screen.getByTestId('salary-edit-salary')).toHaveDisplayValue('50,000');
+    expect(screen.queryByText('Money in your bank today')).toBeNull();
+    await user().press(screen.getByTestId('salary-edit-day-change'));
+    await user().press(screen.getByRole('radio', { name: '15' }));
+    expect(screen.getByTestId('salary-edit-day')).toHaveTextContent('15th of every month');
+    expect(screen.getByTestId('salary-edit-from-next')).toHaveTextContent(
+      'Your new salary date starts from your next salary day.',
+    );
+    await user().press(screen.getByTestId('salary-edit-save'));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(sent.filter((x) => x.path === 'PUT /tracker/profile')).toEqual([
+      { method: 'PUT', path: 'PUT /tracker/profile', body: { salaryDay: 15 } },
+    ]);
+  });
+
+  it('a salary change asks first; Keep sends nothing, Change saves it', async () => {
+    await open({ 'PUT /tracker/profile': SAVED });
+    await user().clear(screen.getByTestId('salary-edit-salary'));
+    await user().type(screen.getByTestId('salary-edit-salary'), '60000');
+    await user().press(screen.getByTestId('salary-edit-save'));
+    expect(
+      await screen.findByText(
+        'Your level updates now. Your plan changes from your next salary day.',
+      ),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByTestId('salary-edit-confirm-cancel'));
+    expect(sent).toEqual([]);
+
+    await user().press(screen.getByTestId('salary-edit-save'));
+    await user().press(await screen.findByTestId('salary-edit-confirm-confirm'));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(sent.filter((x) => x.path === 'PUT /tracker/profile')).toEqual([
+      {
+        method: 'PUT',
+        path: 'PUT /tracker/profile',
+        body: { salaryDay: 1, salaryPaise: 6_000_000 },
+      },
+    ]);
+  });
+
+  it('a known salary can’t be cleared; offline keeps the screen and says so', async () => {
+    await open({ 'PUT /tracker/profile': 'network' });
+    await user().clear(screen.getByTestId('salary-edit-salary'));
+    await user().press(screen.getByTestId('salary-edit-save'));
+    expect(await screen.findByText('Enter your monthly salary.')).toBeOnTheScreen();
+    expect(sent).toEqual([]);
+
+    await user().press(screen.getByTestId('salary-edit-day-change'));
+    await user().press(screen.getByRole('radio', { name: '5' }));
+    await user().type(screen.getByTestId('salary-edit-salary'), '50000');
+    await user().press(screen.getByTestId('salary-edit-save'));
+    expect(
+      await screen.findByText(
+        "You're offline. Changes need the internet; your numbers are kept here.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen).toHavePathname('/you/salary');
   });
 });

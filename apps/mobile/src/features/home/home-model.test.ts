@@ -4,7 +4,7 @@ import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-st
 
 import { insightText, type Insight } from './model/insight';
 import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
-import { firstName, greetingPart, ordinal, setupErrors } from './model/setup';
+import { firstName, greetingPart, ordinal, salaryEdit, setupErrors } from './model/setup';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -172,5 +172,17 @@ describe('today’s insight as words (PRD §8.11)', () => {
     expect(line('days_to_salary', {})).toBeNull();
     expect(line('next_bill', { name: 'Rent' })).toBeNull();
     expect(line('vs_usual', { changeBps: 0 })).toBeNull();
+  });
+});
+
+describe('salaryEdit (PRD §6.3 edit mode)', () => {
+  it('a known salary can be changed but not cleared; an unknown one may stay empty', () => {
+    expect(salaryEdit(5_000_000, 6_000_000)).toEqual({ error: null, changed: true });
+    expect(salaryEdit(5_000_000, 5_000_000)).toEqual({ error: null, changed: false });
+    expect(salaryEdit(5_000_000, null)).toEqual({ error: 'salaryRequired', changed: false });
+    expect(salaryEdit(null, null)).toEqual({ error: null, changed: false });
+    expect(salaryEdit(null, 99_999)).toEqual({ error: 'salaryRange', changed: false });
+    expect(salaryEdit(null, 100_000_001)).toEqual({ error: 'salaryRange', changed: false });
+    expect(salaryEdit(null, 100_000)).toEqual({ error: null, changed: true });
   });
 });

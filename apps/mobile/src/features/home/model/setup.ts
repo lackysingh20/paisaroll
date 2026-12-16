@@ -48,3 +48,17 @@ export function firstName(name: string | null | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0];
   return first ? first : null;
 }
+
+/**
+ * Edit mode (PRD §6.3): the salary may stay empty only if it was never known; a value must be in
+ * range. Returns the change to send, if any.
+ */
+export function salaryEdit(
+  initial: number | null,
+  salary: number | null,
+): { error: SetupError | null; changed: boolean } {
+  if (salary === null) return { error: initial === null ? null : 'salaryRequired', changed: false };
+  if (salary < SALARY_MIN_PAISE || salary > SALARY_MAX_PAISE)
+    return { error: 'salaryRange', changed: false };
+  return { error: null, changed: salary !== initial };
+}

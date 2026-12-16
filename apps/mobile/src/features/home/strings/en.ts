@@ -11,6 +11,17 @@ export const homeEn = {
     error: "We couldn't save your plan. Your answers are still on this phone.", // PROPOSED
     retry: 'Try again',
   },
+  // P-Setup edit mode (PRD §6.3 last row). The confirm sheet's body is the PRD's; the rest PROPOSED.
+  salaryEdit: {
+    title: 'Salary and salary date',
+    save: 'Save',
+    dayFromNext: 'Your new salary date starts from your next salary day.',
+    confirmTitle: 'Change your salary?',
+    confirmBody: 'Your level updates now. Your plan changes from your next salary day.',
+    keep: 'Keep my salary',
+    change: 'Change salary',
+    offline: "You're offline. Changes need the internet; your numbers are kept here.",
+  },
   setup: {
     title: 'Set up your tracker',
     salaryLabel: 'Monthly salary (in hand)',
