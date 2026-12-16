@@ -170,6 +170,7 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 | Token contrast; OpenAPI breaking-change diff | `ci.yml` | Every PR |
 | Parser tests (`uv run pytest`) | `ci.yml` | PRs touching the parser |
 | Docker builds of changed images; Trivy; gitleaks | `ci.yml` | Every PR |
+| Sweeps: no score shown, banned copy words, every Maestro flow `id:` exists in the app (`e2e/sweeps/`) | `ci.yml` | Every PR and push to `main` |
 | Semgrep CE (chosen while the repo was private; CodeQL is free for public repos, to revisit with ADR 0401) | `ci.yml` | Every PR and push to `main` (ADR 0403) |
 | Lockfile vulnerabilities (OSV-Scanner) | `security.yml` | PRs changing a lockfile; weekly |
 | Terraform and workflow static checks; plans | `infra.yml` | PRs touching `infra/**` or workflows |

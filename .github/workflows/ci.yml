@@ -49,6 +49,17 @@ jobs:
       - name: prettier --check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
+      # WS9: product-rule sweeps over user-facing text, and every testID a Maestro flow selects
+      # exists in the app (ADR 0900). Runs all four, then fails if any did.
+      - name: sweeps (no score, copy words, flow test IDs)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          rc=0
+          node --test 'e2e/sweeps/*.test.mjs' || rc=1
+          for sweep in no-score copy-words flow-ids; do
+            node "e2e/sweeps/$sweep.mjs" || rc=1
+          done
+          exit "$rc"
       - name: turbo run lint typecheck test build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:

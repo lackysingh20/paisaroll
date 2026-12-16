@@ -28,6 +28,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 | 15 | Maestro flows J1, J2, J15, J20 with shared quiz and sign-in subflows; `maestro check-syntax` (2.14.0) passes on all 6 files; `flow-ids.mjs` checks every selected ID exists in the app (0 unknown; self-tests 4/4) | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
 | 16 | Maestro flows J3 (provisional reveal), J4 (add a spend), J11 case C (new install, returning user), J16 (goal to 25% milestone), J19 (typed entry with a correction). `quiz.yaml` takes the family-cover and emergency-fund answers; `phone-otp.yaml` split out of `sign-in.yaml`. `flow-ids.mjs` now expands `${VAR}` ids with every value flows pass and fails an unset one, and accepts snake_case chip values (self-tests 7/7). check-syntax: 12 files, 0 errors. Test IDs from `ws8/e2e-test-ids` | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
 | 17 | Maestro flow J17 (add a bill, Mark paid); bill IDs added on `ws8/bills-test-ids` (2 new tests, mobile 546/546) | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
+| 18 | `ci.yml` runs the sweep self-tests, no-score, copy-words and flow-ids on every PR and push to `main`, reporting all four before failing. actionlint 1.7.12 exit 0; dry run: clean tree exit 0, a planted bad flow ID exit 1 | `.github/workflows/ci.yml` | M1 |
 
 ## Left
 
@@ -39,7 +40,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 ## Asks of other workstreams
 
 - **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and a test-clock route for the cycle and streak journeys (journey-coverage.md).
-- **WS4:** run the sweeps and `flow-ids.mjs` in `ci.yml`, and `maestro check-syntax`; the nightly Maestro workflow; the staging resize and the load generator's allow rule.
+- **WS4:** the sweeps and `flow-ids.mjs` now run in `ci.yml` (done by the orchestrator, 2026-12-16). Still open: `maestro check-syntax` in CI (Maestro publishes no checksum for its CLI zip, so pinning it needs WS4's call); the nightly Maestro workflow; the staging resize and the load generator's allow rule.
 - **WS8:** the parser-improvement prompt (J19 step 3, consents.md §4.4) isn't built. Findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
 
 ## Open questions
