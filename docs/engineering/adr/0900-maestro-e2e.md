@@ -1,6 +1,6 @@
 # 0900: Maestro for end-to-end flows, nightly on GitHub-hosted runners
 
-- **Status:** Proposed (WS9). Needs the owner's acceptance, then WS4's nightly workflow.
+- **Status:** Accepted by the owner, 2026-12-16. WS4 adds the nightly workflow.
 - **Date:** 2026-12-16
 
 **Context.** WS9 brief M1 and testing.md §2.4 call for the plan §11 flow and one flow per drivable journey (J1–J20) on an Android emulator and an iOS simulator. Master plan §6 names Maestro. testing.md §7 asks for an ADR before it's added. §2.4 leaves the runner choice open: GitHub-hosted runners (free, because the repo is public: C9, conflict log 68) or Maestro on EAS Workflows (alpha, $0.05 a test).

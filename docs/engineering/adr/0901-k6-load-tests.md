@@ -1,6 +1,6 @@
 # 0901: k6 for load tests, run as a standalone tool
 
-- **Status:** Proposed (WS9). Needs the owner's acceptance; the AGPL point below goes to counsel with Q5.
+- **Status:** Accepted by the owner, 2026-12-16. The AGPL point below still goes to counsel with Q5.
 - **Date:** 2026-12-16
 
 **Context.** WS9 brief M2 and testing.md §2.5 call for 500 requests a second for 15 minutes with p95 under 300 ms and under 0.1% failures, the salary-day and 21:00 spikes, and an OTP-flood scenario. Master plan §6 names k6. testing.md §7 asks for an ADR before it's added.

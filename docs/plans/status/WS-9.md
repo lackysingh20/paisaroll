@@ -5,7 +5,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 ## State
 
 **Documentation part: DONE.** On `main`.
-**Testing part, started 2026-12-16: in progress.** Sweeps, dark-patterns pass, ADRs 0900/0901 (Proposed), journey coverage and k6 scenarios are committed on `ws9/qa-release`. Maestro flows wait on ADR 0900 being accepted and on a fixed OTP code for test numbers. The device runs in M3 and the listings in M4 are not started.
+**Testing part, started 2026-12-16: in progress.** Sweeps, dark-patterns pass, ADRs 0900/0901 (accepted 2026-12-16), journey coverage and k6 scenarios are committed on `ws9/qa-release`. Maestro flows are in progress; signed-in flows wait on a fixed OTP code for test numbers. The device runs in M3 and the listings in M4 are not started.
 
 ## Done
 
@@ -22,14 +22,14 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 | 9 | No-score sweep: every user-facing literal (mobile strings, reveal copy, screens, engine assessment copy, push catalogue, OTP SMS) checked for score, rank, points, numeric level, "of 20", plank, and rupee amounts in push. Run 1: 0 findings in 5,150 literals from 135 files. `node e2e/sweeps/no-score.mjs`; self-tests in `e2e/sweeps/*.test.mjs` | [no-score-sweep.md](../../qa/no-score-sweep.md) | M3 |
 | 10 | Banned-words sweep (copy-style §6): 0 bans, 2 review lines, both benign | `e2e/sweeps/copy-words.mjs` | M3 |
 | 11 | Dark-patterns pass, checklist §3 per surface. Findings F1–F4 (below) | [dark-patterns-pass.md](../../qa/dark-patterns-pass.md) | M3 |
-| 12 | ADR 0900 Maestro 2.14.0 (Apache-2.0), ADR 0901 k6 2.4.0 (AGPL-3.0, standalone binary). Both **Proposed** | [0900](../../engineering/adr/0900-maestro-e2e.md), [0901](../../engineering/adr/0901-k6-load-tests.md) | M1, M2 |
+| 12 | ADR 0900 Maestro 2.14.0 (Apache-2.0), ADR 0901 k6 2.4.0 (AGPL-3.0, standalone binary). Both **Accepted** 2026-12-16 | [0900](../../engineering/adr/0900-maestro-e2e.md), [0901](../../engineering/adr/0901-k6-load-tests.md) | M1, M2 |
 | 13 | Journey coverage: 10 journeys drivable end to end now, 6 partly, 4 not; what each needs | [journey-coverage.md](../../qa/test-plans/journey-coverage.md) | M1 |
 | 14 | k6 scenarios: smoke, steady (500 rps), spikes (3×), local-only OTP flood; a guard that stops any run aimed at production. Local results: smoke 600 requests, 0 failed, p95 under 7 ms; flood 60 accepted, 60 limited, 0 failed; prod guard exit 108 with 0 requests | [load/README.md](../../../load/README.md) | M2 |
 
 ## Left
 
-- **M1:** ADR 0900 accepted; Maestro flows J1, J2, J15, J20 first; the nightly job (WS4).
-- **M2:** ADR 0901 accepted; the seed script and `TOKENS` once WS2 adds the fixed OTP code; staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
+- **M1:** Maestro flows J1, J2, J15, J20 first; the nightly job (WS4).
+- **M2:** the seed script and `TOKENS` once WS2 adds the fixed OTP code; staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
 - **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
 

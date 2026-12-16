@@ -1,6 +1,6 @@
 # Load tests (k6)
 
-Scenarios for testing.md §2.5. The tool choice is in ADR 0901 (Proposed). k6 is a standalone binary, not an npm dependency.
+Scenarios for testing.md §2.5. The tool choice is in ADR 0901 (accepted). k6 is a standalone binary, not an npm dependency.
 
 | Scenario | What it does | Target | Needs |
 |---|---|---|---|
