@@ -29,11 +29,12 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 | 16 | Maestro flows J3 (provisional reveal), J4 (add a spend), J11 case C (new install, returning user), J16 (goal to 25% milestone), J19 (typed entry with a correction). `quiz.yaml` takes the family-cover and emergency-fund answers; `phone-otp.yaml` split out of `sign-in.yaml`. `flow-ids.mjs` now expands `${VAR}` ids with every value flows pass and fails an unset one, and accepts snake_case chip values (self-tests 7/7). check-syntax: 12 files, 0 errors. Test IDs from `ws8/e2e-test-ids` | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
 | 17 | Maestro flow J17 (add a bill, Mark paid); bill IDs added on `ws8/bills-test-ids` (2 new tests, mobile 546/546) | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
 | 18 | `ci.yml` runs the sweep self-tests, no-score, copy-words and flow-ids on every PR and push to `main`, reporting all four before failing. actionlint 1.7.12 exit 0; dry run: clean tree exit 0, a planted bad flow ID exit 1 | `.github/workflows/ci.yml` | M1 |
+| 19 | Found while planning the 10,000-user seed: nothing purged `rate_limits`, `otp_requests`, `sessions` or `otp_lockouts` (retention.md §3.1), so the load test would grow `rate_limits` without bound. Built for WS2 on `ws2/retention-purge`. Also found: Docker Hub refused GitHub's runners on 2026-12-16 (main CI red); fixed for WS4 on `ws4/docker-mirror` | [WS-2.md](WS-2.md), [WS-4.md](WS-4.md) | M2 |
 
 ## Left
 
 - **M1:** a first device run of the ten written flows (needs an emulator; WS4's nightly job); then J8 and the partly drivable ones.
-- **M2:** the seed script and `TOKENS` once WS2 adds the fixed OTP code; staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
+- **M2:** a few months of synthetic entries per seeded user and 10,000 users (the seed makes up to 5,000 set-up users with no entries; history through the real sync service needs salary-day jobs replayed too, a design for WS2); staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
 - **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
 
