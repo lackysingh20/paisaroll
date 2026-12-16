@@ -13,9 +13,9 @@ import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
-import { useOutbox } from '@/core/outbox';
+import { useOutbox, type Outbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
-import { useTelemetry } from '@/core/telemetry';
+import { track, useTelemetry } from '@/core/telemetry';
 import { BridgeScene } from '@/features/bridge/BridgeScene';
 import { REVEAL } from '@/features/reveal/strings';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
@@ -30,7 +30,7 @@ import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { bridgeCard } from './model/bridge';
-import { markPromptDone, promptDue } from './model/prompts';
+import { markPromptDone, markPromptDue, promptDue } from './model/prompts';
 import { loadVisit, saveVisit, whatChanged, type Visit } from './model/what-changed';
 import { insightText } from './model/insight';
 import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
@@ -201,6 +201,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     : null;
 
   const analytics = useAnalyticsCard(userId);
+  const firstSpend = useFirstSpend(userId, outbox, { from, to: today }, t('firstSpend.saved'));
+  const coach = firstSpend.due && setUp && focused && !analytics.open;
 
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
 
@@ -267,6 +269,28 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             now={nowMs}
             onRetry={refresh}
           />
+        ) : null}
+        {coach ? (
+          <Card testID="home-first-spend">
+            <Text variant="subhead" color="text.2">
+              {t('firstSpend.title')}
+            </Text>
+            <Button
+              variant="secondary"
+              label={t('firstSpend.example')}
+              accessibilityLabel={t('firstSpend.exampleA11y')}
+              onPress={() =>
+                router.push({ pathname: '/voice', params: { text: t('firstSpend.example') } })
+              }
+              testID="home-first-spend-try"
+            />
+            <Button
+              variant="text"
+              label={t('firstSpend.skip')}
+              onPress={firstSpend.skip}
+              testID="home-first-spend-skip"
+            />
+          </Card>
         ) : null}
         {setUp && focused ? (
           <AddBar
@@ -413,4 +437,48 @@ function useAnalyticsCard(userId: string | null) {
     setOpen(false);
   };
   return { open, busy, allow, notNow };
+}
+
+/**
+ * P-FirstSpend (PRD §6.4): due after setup until the first spend is saved or Skip is tapped. A spend
+ * added while it's due (from the example, the add bar or the add sheet) celebrates the habit, not
+ * the spend, then makes the reminders pre-prompt due (P-NotifPrime, plan §4 stage 5). Works offline:
+ * it watches the entries on this phone, not the server. Spends already there when it came up (e.g.
+ * applied from a statement) don't count.
+ */
+function useFirstSpend(
+  userId: string | null,
+  outbox: Outbox | null,
+  range: { from: string; to: string },
+  message: string,
+) {
+  const [due, setDue] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setDue(!!userId && promptDue(userId, 'firstSpend'));
+    }, [userId]),
+  );
+  const { from, to } = range;
+  useEffect(() => {
+    if (!due || !userId || !outbox) return;
+    const spends = () => outbox.listEntries({ from, to }).filter((e) => e.type === 'expense');
+    const before = new Set(spends().map((e) => e.id));
+    return outbox.subscribe(() => {
+      const fresh = spends().find((e) => !before.has(e.id));
+      if (!fresh) return;
+      markPromptDone(userId, 'firstSpend');
+      markPromptDue(userId, 'notifPrime');
+      track('first_spend_guided', {
+        method: fresh.source === 'voice' || fresh.source === 'text' ? fresh.source : 'manual',
+      });
+      setDue(false);
+      // After the saving screen's own "Saved" toast (same tick), so this one is what shows.
+      queueMicrotask(() => showToast(message));
+    });
+  }, [due, userId, outbox, from, to, message]);
+  const skip = () => {
+    if (userId) markPromptDone(userId, 'firstSpend');
+    setDue(false);
+  };
+  return { due, skip };
 }

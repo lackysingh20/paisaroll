@@ -1,4 +1,4 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -12,6 +12,7 @@ import { PARITY } from '@/features/quiz/model/fixtures';
 import { markPromptDue, promptDue } from '@/features/home/model/prompts';
 import { clearVisitForTests, loadVisit, saveVisit } from '@/features/home/model/what-changed';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
+import { resetToastForTests } from '@/features/spends/ui/Toast';
 import type { TrackerSummary } from '@/features/spends/model/summary';
 import {
   createMemoryOutbox,
@@ -68,6 +69,7 @@ type Reply =
   | ((req: Request) => Promise<{ status: number; body?: unknown }>);
 
 let sent: { method: string; path: string; body: unknown }[];
+let outbox: ReturnType<typeof createMemoryOutbox>;
 let requested: string[];
 
 function serve(routes: Record<string, Reply>) {
@@ -93,8 +95,10 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: NOW, advanceTimers: true });
   sent = [];
   requested = [];
-  resetEntriesOutboxForTests(createMemoryOutbox({ now: () => Date.now() }));
+  outbox = createMemoryOutbox({ now: () => Date.now() });
+  resetEntriesOutboxForTests(outbox);
   resetMemoryCacheForTests();
+  resetToastForTests();
   clearVisitForTests();
   await clearDraft();
   await createSecureTokenStore().save({
@@ -532,5 +536,72 @@ describe('P-AnalyticsCard (PRD §5.6)', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('home-analytics-sheet')).toBeNull();
     expect(promptDue(USER, 'analyticsCard')).toBe(true);
+  });
+});
+
+describe('P-FirstSpend (PRD §6.4)', () => {
+  const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+  const READY = { 'GET /tracker/summary': { status: 200, body: SUMMARY } } as const;
+
+  it('the example opens ready to edit; saving it says "Day 1 of your streak" and asks about reminders next', async () => {
+    markPromptDue(USER, 'firstSpend');
+    serve({ ...READY });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('Try it')).toBeOnTheScreen();
+    await user().press(screen.getByTestId('home-first-spend-try'));
+    await waitFor(() => expect(screen).toHavePathname('/voice'));
+    expect(await screen.findByTestId('voice-text')).toHaveDisplayValue('Aaj 240 ka lunch');
+
+    await user().press(screen.getByTestId('voice-save'));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect((await screen.findAllByText('Day 1 of your streak'))[0]).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-first-spend')).toBeNull();
+    expect(promptDue(USER, 'firstSpend')).toBe(false);
+    expect(promptDue(USER, 'notifPrime')).toBe(true);
+  });
+
+  it('Skip dismisses it for good, without the reminders prompt', async () => {
+    markPromptDue(USER, 'firstSpend');
+    serve({ ...READY });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-first-spend-skip'));
+    expect(screen.queryByTestId('home-first-spend')).toBeNull();
+    expect(promptDue(USER, 'firstSpend')).toBe(false);
+    expect(promptDue(USER, 'notifPrime')).toBe(false);
+  });
+
+  it('a spend already on the phone (e.g. from a statement) is not the first spend', async () => {
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 25_000,
+      category: 'food',
+      note: 'Lunch',
+      entryDate: '2026-12-10',
+      source: 'manual',
+    });
+    markPromptDue(USER, 'firstSpend');
+    serve({ ...READY });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('home-first-spend')).toBeOnTheScreen();
+    // Something else changes on the phone: an income, which isn't a spend either.
+    await act(async () => {
+      outbox.createEntry({
+        type: 'income',
+        amountPaise: 100_000,
+        incomeKind: 'other',
+        entryDate: '2026-12-10',
+        source: 'manual',
+      });
+    });
+    expect(screen.getByTestId('home-first-spend')).toBeOnTheScreen();
+    expect(screen.queryByText('Day 1 of your streak')).toBeNull();
+    expect(promptDue(USER, 'firstSpend')).toBe(true);
+  });
+
+  it('not shown when setup has not made it due', async () => {
+    serve({ ...READY });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('card-balance')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-first-spend')).toBeNull();
   });
 });

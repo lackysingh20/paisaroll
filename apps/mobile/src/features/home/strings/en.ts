@@ -56,6 +56,14 @@ export const homeEn = {
     findLevel: 'Find my money level',
     insightTitle: 'Today',
   },
+  // P-FirstSpend (PRD §6.4; journeys J1 step 19): the example and "Day 1" are the PRD's words.
+  firstSpend: {
+    title: 'Try it',
+    example: 'Aaj 240 ka lunch',
+    exampleA11y: 'Try it: Aaj 240 ka lunch. Opens it so you can change it before saving', // PROPOSED
+    skip: 'Skip',
+    saved: 'Day 1 of your streak',
+  },
   // P-AnalyticsCard: consents.md §4.3 word for word (Proposed — legal sign-off there).
   analytics: {
     title: 'Help us improve PaisaRoll?',
