@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
 > **Status:** draft 3, 2026-12-16 · Owner: WS9 (brief M1 item 5)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J11, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J11, J12, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
 
 **Drivable** means every screen in the journey is built on `main`:
 - **Yes:** a flow can be written now.
@@ -21,7 +21,7 @@
 | J9 | Referral | Partly | The invite link and the consent screen's code field are built; P-Referral isn't (WS8) | `j09-referral/`, friend side only |
 | J10 | Statement upload → apply | Partly | The upload, pattern and review screens are built. The statement-suggestion card isn't (WS7, threshold question). Maestro needs a test PDF on the device | `j10-statement/`, from the screen, not the card |
 | J11 | Returning user, session expiry, new phone | Yes | — | `j11-returning/` (written; case C, new install. A, B, D, E need a second device or the test clock) |
-| J12 | Offline use and sync | Partly | Needs the debug network switch (ADR 0900; WS3) for iOS; Android can use airplane mode | `j12-offline/` |
+| J12 | Offline use and sync | Partly | Needs the debug network switch (ADR 0900; WS3) for iOS; Android can use airplane mode | `j12-offline/` (written, Android only; steps 1, 4 and 6 without the toast. Not built: the offline banner (no layout in docs/design) and the I10 toast, WS-8.md) |
 | J13 | Account deletion (app and web) | No | P-Privacy and P-Delete not built (WS8). The API and W-01 exist | — |
 | J14 | Data export | No | P-Export not built (WS8). The API exists | — |
 | J15 | Plan inputs or salary change; level change | Yes | — | `j15-plan-inputs/` (written) |
@@ -37,7 +37,7 @@
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Order on one device:** J1 first (it creates the test user), then J15, J4, J16, J17, J19 and J11, which reuse that user. J3, J20 and J2 start from a clear install and can run anywhere in the order; J2 has its own number.
+**Order on one device:** J1 first (it creates the test user), then J15, J4, J12, J16, J17, J19 and J11, which reuse that user. J3, J20 and J2 start from a clear install and can run anywhere in the order; J2 has its own number.
 
 **journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flow corrects Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 
