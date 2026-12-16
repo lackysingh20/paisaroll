@@ -5,7 +5,7 @@ _Branch `ws7/mobile-onboarding` · worktree `../paisaroll-ws7` · updated 2026-1
 ## Milestone
 
 **M1 Intro, quiz and reveal (offline): DONE, with concerns.** Code, tests, and device checks on an Android emulator and an iOS simulator, in light and dark. Not pushed; no PR yet (needs the owner's approval).
-**M2 Save, setup and Home: not started.** It waits on WS3's M2 steps 13–15 (outbox, config client, telemetry) reaching `main`.
+**M2 Save, setup and Home: in progress** (branch `ws7/save-setup-home`, 2026-12-16). Steps 6 (save the plan), 7 (P-Setup) and the first part of 8 (P-Home) are built and tested; see below. WS3's steps 13–14 are on `main`.
 
 Not covered in M1, and planned for M3 step 13: landscape, 200% text, Reduce Motion, and TalkBack/VoiceOver passes on a device. RNTL tests already check the accessibility labels and the amounts read in words.
 
@@ -90,6 +90,24 @@ The iOS run went through the whole parity flow by hand: the intro, all 5 steps, 
 
 Found and fixed on the device: the HowCalc scrim was light in dark mode (it now uses `bg` in dark and `ink` in light).
 
+## M2 part 1: save the plan, P-Setup, P-Home (2026-12-16)
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 6 | **Save my plan:** on the first Home visit after sign-in, the finished quiz draft goes to `PUT /profile/financial` (`source: quiz`) once and the draft is cleared. A number that already has answers gets the ConfirmSheet "Use these new answers for your plan?" (J1 branch, Proposed); **Keep my saved plan** drops the draft. Offline: the draft stays and Home says so. After a save, P-Setup opens if the tracker isn't set up | `features/home/model/save-plan.ts`, `HomeScreen.tsx` | `home-model.test.ts` (5), `home.test.tsx` (4) |
+| 7 | **P-Setup** (create mode): salary only when the quiz has none (₹1,000–₹10,00,000); salary date "1st of every month · Default", Change opens 1–31 (31 = "Last day of every month"); "Money in your bank today" (₹0–₹50,00,000) with the helper; the info card; the statement link; **Next: set a goal** → `PUT /tracker/profile` → the suggested emergency-fund goal, or Home on the skip path. Offline keeps the numbers | `features/home/SetupScreen.tsx`, `app/setup.tsx` | `home.test.tsx` (3), `home-model.test.ts` (2) |
+| 8a | **P-Home, part 1:** greeting by IST time with the first name (PRD §5.7 rule 6); coins; streak ("Start a streak" at 0); WS8's MoneyCard, or "Track your salary and save for a goal" + **Set up**; WS8's add bar and add sheet; the skip path's **Find your money level** card; today's insight (`GET /insights/today`) | `features/home/HomeScreen.tsx`, `model/insight.ts`, `app/(tabs)/index.tsx` | `home.test.tsx` (2), `home-model.test.ts` (2) |
+
+Mutation checks: the draft not cleared after a save (2 fail); a status-0 error not read as offline (3 fail).
+
+**Not built yet (M2 part 2):** what changed (I06), the bridge card and `<BridgeScene>`, the contextual card slot, the CoinPill's "+N pending", P-FirstSpend, P-NotifPrime, P-AnalyticsCard, edit mode of P-Setup. Device checks (Android emulator and iOS simulator, light and dark) can't run in this cloud session: owner item.
+
+**PROPOSED copy** (`home/strings/en.ts`): the save-plan sheet body and Keep label, the offline and error lines, setup validation lines, "Last day of every month", the Find-your-money-level body, and every Home insight line (the content table has no insight copy yet).
+
+**Owner approval needed: tests in other sessions' files fail because Home is now real**
+- `core/shell/app-shell.test.tsx` (WS3), 5 rows: they look for the placeholder's "Home" header and "Your day shows up here". Home's heading is now the greeting (PRD §6.2 row 1). Proposed edit: look for the greeting instead; same checks otherwise.
+- `features/spends/lists.test.tsx` (WS8), "saves the balance and keeps the new summary for offline": after saving, the app returns to Home, which refreshes the summary (PRD §6.2 row 2, "refreshed on every open"), and the test's fake server still returns the old one. Proposed edit: the fake `GET /tracker/summary` returns the updated summary after the PUT.
+
 ## Deviation from the 2026-12-10 decisions
 
 - **The slider uses React Native's responder props, not gesture-handler + Reanimated** (decision 4). There's no `GestureHandlerRootView` in the app (`app/_layout.tsx` is WS3's), and a gesture-handler slider needs one. The responder version gives tap-to-pick on release, drag, vertical scroll passing through to the page, and screen-reader steps; it's tested and checked on both devices. If WS3 adds the root, switching is local to `Slider.tsx`.
@@ -143,5 +161,4 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 
 ## Next
 
-- M2 starts when the orchestrator confirms WS3's steps 13–15 are on `main`.
-- Before then, with approval: push the branch and open the M1 PR with the dark-patterns checklist.
+- M2 part 2: what changed, the bridge card, the contextual card slot, P-FirstSpend, P-NotifPrime, P-AnalyticsCard, P-Setup edit mode.
