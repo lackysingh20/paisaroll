@@ -1,7 +1,7 @@
 /* global __ENV, open */
 /**
  * Steady load (testing.md §2.5): 500 requests a second for 15 minutes, p95 < 300 ms, < 0.1% failed.
- * Needs `TOKENS`: a JSON file of synthetic users' access tokens from the seed (load/README.md).
+ * Needs `TOKENS`: the seed's JSON file, `[{ accessToken, refreshToken, installId }]` (load/README.md).
  * Staging only after WS4's temporary resize and the generator's allow rule.
  */
 import { SharedArray } from 'k6/data';
@@ -37,5 +37,5 @@ export function setup() {
 }
 
 export default function ({ base }) {
-  signedInCall(base, tokens[exec.scenario.iterationInTest % tokens.length]);
+  signedInCall(base, tokens[exec.scenario.iterationInTest % tokens.length].accessToken);
 }

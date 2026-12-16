@@ -22,11 +22,18 @@ k6 run -e BASE_URL=https://api.staging.<domain> -e TOKENS=./tokens.json load/sce
 
 ## Tokens for the signed-in mix
 
-`steady.js` and `spikes.js` read `TOKENS`, a JSON array of access tokens for synthetic users. That file can't be made yet:
+`steady.js` and `spikes.js` read `TOKENS`: the JSON file the api's seed writes, `[{ accessToken, refreshToken, installId }]`.
 
-- Signing in needs an OTP. `ws2/otp-test-numbers` adds a fixed code for listed test numbers (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`), allowed only with test adapters, so the seed can sign in locally. On staging the API uses live providers, so the staging seed needs another route (a WS2 question).
-- The seed script that creates the synthetic users and writes the file comes next.
-- `refresh` and `entries.post` in `lib/mix.js` are left out until the seed gives each user a refresh token and an entry body. Their weights stay in the table.
+```bash
+node apps/api/dist/load-seed.js <count> <file | gs://bucket/name>   # with the api's env
+```
+
+- **What it does:** creates or reuses `<count>` synthetic users with a set-up tracker (₹50,000 salary), the two sign-up consents recorded as granted by `system`, and one new session each.
+- **Numbers:** they start `+915`. Indian mobiles start 6–9, so no person has them and the API won't accept them for sign-in.
+- **No route is added.** It runs with the api's own config. It is refused when `APP_ENV` is `prod`. Tokens go to the file (mode 600) or the bucket object, never to a log.
+- **Timing:** access tokens last 30 minutes, so seed just before a run. The steady run is 15 minutes and the spike run about 15 minutes.
+- **On staging** it runs as a one-off Cloud Run job with the api's secrets, writing to a private bucket (WS4 request). Delete the object after the run.
+- `refresh` and `entries.post` in `lib/mix.js` stay left out. When `refresh` is added, `AUTH_LIMITS.refreshPerIp` (600 per 10 minutes) will limit a single load generator: 5% of 500 a second is 15,000 per 10 minutes.
 
 Never commit a tokens file.
 
@@ -47,5 +54,6 @@ Local, on 2026-12-16, k6 2.4.0, API built from `main` on a local Postgres 16:
 - **smoke:** 600 requests, 0% failed; p95 6.32 ms, then 4.88 ms on a re-run.
 - **otp-flood:** 60 accepted, 60 limited (429), 0 failed, all thresholds passed. A second run within the hour had all 120 limited, because the first run's sends still count. Start from an empty `rate_limits` table for a clean count. The window is fixed to the clock hour, so a run that crosses the hour can see more than 60 accepted.
 - **production guard:** stopped with exit 108, "Refusing a production host", and 0 requests sent.
+- **steady, signed in** (50 seeded users): at 50 a second for 30 s, 1,501 requests, 0 failed, p95 10.0 ms; at 500 a second for 20 s, 10,001 requests, 0 failed, p95 22.2 ms. Every route in the mix answered 2xx.
 
 These say nothing about staging capacity.

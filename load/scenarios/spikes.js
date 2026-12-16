@@ -44,5 +44,5 @@ export function setup() {
 }
 
 export default function ({ base }) {
-  signedInCall(base, tokens[exec.scenario.iterationInTest % tokens.length]);
+  signedInCall(base, tokens[exec.scenario.iterationInTest % tokens.length].accessToken);
 }

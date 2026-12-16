@@ -1,6 +1,6 @@
 # WS-2 status: Backend platform
 
-_Branch `ws2/otp-test-numbers` · worktree `../paisaroll-ws2-m2` · updated 2026-12-16_
+_Branch `ws2/load-seed` · worktree `../paisaroll-ws2-m2` · updated 2026-12-16_
 
 ## Milestone
 
@@ -14,6 +14,15 @@ _Branch `ws2/otp-test-numbers` · worktree `../paisaroll-ws2-m2` · updated 2026
 **Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. Merged into `main` as `1aed21c` (owner's OK).
 **R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below). Merged into `main` as `77ed668` (owner's OK).
 **Data export and N05 (2026-12-14): DONE_WITH_CONCERNS.** `main` merged (fast-forward to `f622ab5`), then `2cae49d` (export) and `c2f6048` (N05). Not merged; waiting for the owner's verification and OK. The concerns: the bucket (W3) and the N05 template (W5) aren't in Terraform yet, WS6's notice functions don't exist yet, and the PROPOSED values below need sign-off.
+
+## Load-test seed (2026-12-16, WS9 request)
+
+Staging refuses the OTP test adapter, so the k6 signed-in mix gets its users another way (owner's choice, 2026-12-16).
+- `src/modules/loadtest/seed.ts` and a sixth entry, `dist/load-seed.js <count> <file | gs://bucket/name>`. It creates or reuses synthetic users, sets up their trackers, records the sign-up consents as `system`, and issues one session each. No route.
+- Numbers start `+915`: no Indian mobile has them, and the contracts' `Phone` refuses them. Refused when `APP_ENV` is prod. Tokens never reach a log. **PROPOSED:** the 5,000 cap and the ₹50,000 salary.
+- Tests: 4 unit, 3 integration. Mutation checks (prod guard removed, a real `+919` prefix, no tracker setup) each failed a test. Full integration suite on a local Postgres 16: 764 of 764.
+- Local run: the built entry seeded 50 users, the api served k6's signed-in mix at 500 a second for 20 s with 0 failed. With `APP_ENV=prod` it exits 1 and writes nothing.
+- **WS4 request:** a staging-only Cloud Run job for `load-seed` with the api's secrets, and a private bucket for its output with a 1-day lifecycle.
 
 ## OTP test numbers (2026-12-16, WS9 request)
 
