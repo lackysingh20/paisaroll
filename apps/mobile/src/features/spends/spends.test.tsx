@@ -328,3 +328,17 @@ describe('No spend today (CL 33)', () => {
     expect(screen.queryByTestId('add-noSpend')).toBeNull();
   });
 });
+
+describe('test IDs for end-to-end flows (testing.md §2.4)', () => {
+  it('a row waiting to sync shows waiting-to-sync', async () => {
+    serve({ 'GET /tracker/summary': 'network' });
+    outbox.saveSnapshot('tracker', SUMMARY);
+    await openSpends();
+    await user().press(screen.getByTestId('add-button'));
+    await user().press(await screen.findByTestId('add-spend'));
+    await user().type(await screen.findByTestId('entry-amount'), '250');
+    await user().press(screen.getByRole('radio', { name: 'Travel' }));
+    await user().press(screen.getByTestId('entry-save'));
+    expect(await screen.findByTestId('waiting-to-sync')).toBeOnTheScreen();
+  });
+});
