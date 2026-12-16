@@ -250,7 +250,7 @@ Product updates the banner (C7).
 | Export excludes every score-like field (same walker as the API contract test) and includes the consent history | Contract test | WS2 |
 | Export file is unreachable after 7 days; the bucket lifecycle rule exists | Integration; Terraform check | WS2 / WS4 |
 | statement-parser leaves no temporary file; logs contain no file name, amount or password | Existing parser tests | WS5 |
-| Purge jobs remove `otp_requests` older than 30 days and expired `sessions`, `otp_lockouts` and `rate_limits` rows | Integration | WS2 |
+| Purge jobs remove `otp_requests` older than 30 days and expired `sessions`, `otp_lockouts` and `rate_limits` rows. **Built** in the hourly `privacy-requests` job (`modules/privacy/purge.ts`; `retention-purge.test.ts`) | Integration | WS2 |
 | Restore drill replays `privacy_deletion_completed` entries | Drill | WS4 |
 | The log bucket has 400-day retention in `asia-south1` | Terraform check | WS4 |
 

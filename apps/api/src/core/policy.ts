@@ -97,3 +97,16 @@ export const INSIGHT_POLICY = {
   /** PROPOSED (engine-spec §13.2, §20 D-14): "usual" needs 3 full earlier cycles. */
   usualCycles: 3,
 } as const;
+
+/**
+ * PROPOSED (retention.md §3.1): how long expired security rows are kept before the hourly purge
+ * deletes them. `longestRateWindowMs` is the longest rate-limit window in use (the IST day);
+ * `enforceLimit` refuses a longer one, so the purge can never delete a live window.
+ */
+export const RETENTION_POLICY = {
+  otpRequestsMs: 30 * DAY_MS,
+  sessionsAfterEndMs: 30 * DAY_MS,
+  otpLockoutsAfterEndMs: DAY_MS,
+  rateLimitsAfterEndMs: DAY_MS,
+  longestRateWindowMs: DAY_MS,
+} as const;
