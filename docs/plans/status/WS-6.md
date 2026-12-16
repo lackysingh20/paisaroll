@@ -301,9 +301,26 @@ pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
 - `test/integration/domain/parser-corrections.test.ts` (3 tests): 403 until allowed and after withdrawing, 202 stored lower-case with no user link, 400 for digits or @. Passing in the 67-file run above.
 - Concern for WS2: `currentConsents` picks the latest row by `createdAt` only, so a grant and a withdrawal stored in the same millisecond can come back in either order.
 
+## M3: insights summary and today's insight (2026-12-16)
+
+`GET /insights/summary` and `GET /insights/today` are mounted (`insights/summary.ts`, `today.ts`, `pool.ts`). Every contract route is now mounted. Shown insights are recorded in the existing `insight_impressions` table, so the data shape does not change.
+
+| Rule | Built as | Label |
+|---|---|---|
+| Header change | Spend so far against the cycle before over the same number of days; null in the first cycle or when last cycle had no spend | PROPOSED |
+| Tile strength (engine-spec §19 G9) | Observed ÷ its line: category jump ÷ 15%, vs usual ÷ 15%, biggest day ÷ average spend day, no-spend days ÷ last cycle's (or the count), days of work ÷ 1 day. Saving news first (PRD §8.11 rule 4), then strength | PROPOSED |
+| "Usual" | The same number of days into each of 3 earlier full cycles (D-14); none until there are 3 | PROPOSED |
+| Tiles, no repeat | A key shown as a tile in the cycle before is left out. Only reads of the current cycle are recorded | SH §12.6 |
+| Home | One a day, the same all day, never yesterday's; 7-day cooldown (`INSIGHT_POLICY.cooldownDays`); when everything is resting, the strongest that wasn't yesterday's | PRD §8.11 rule 3; fallback PROPOSED |
+| Early pool (under 10 spends) | Days to salary, streak, Roll left, next bill, goal progress (oldest active custom goal), emergency progress, in that order; each only when true | PRD §8.11 rule 2 (Proposed) |
+| Goal share and goal tip | Against the oldest active custom goal; goal share is the top Lifestyle category's spend as a whole percent of the target, Home only; goal tip only for the open cycle | PROPOSED |
+| Not built | Merchant group and subscriptions: entries hold no merchant name yet. `goal_tip` stays a summary field, not a Home insight | Open |
+
+Tests: `insights-summary.test.ts` (8): 404/400 reads; the skip path; plan buckets, Roll and saving; tiles in strength order, goal tip, no repeat next cycle, closed cycle unrecorded, IDOR; today before tracking; early pool same-day, never yesterday, cooldown fallback; rotation to the goal and per-user picks (IDOR); main pool rotation and goal share values. API 915/915.
+
 ## Next
 
-- M3: insights summary and today's insight (tile score is open, engine-spec §19 G9). Q27 decides how a salary-day change is applied at the close.
+- Merchant group and subscriptions insights need a merchant on entries (a data-shape question for the owner). Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 
