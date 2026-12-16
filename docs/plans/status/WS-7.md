@@ -99,14 +99,19 @@ Found and fixed on the device: the HowCalc scrim was light in dark mode (it now 
 | 8a | **P-Home, part 1:** greeting by IST time with the first name (PRD §5.7 rule 6); coins; streak ("Start a streak" at 0); WS8's MoneyCard, or "Track your salary and save for a goal" + **Set up**; WS8's add bar and add sheet; the skip path's **Find your money level** card; today's insight (`GET /insights/today`) | `features/home/HomeScreen.tsx`, `model/insight.ts`, `app/(tabs)/index.tsx` | `home.test.tsx` (2), `home-model.test.ts` (2) |
 | 8b | **Home bridge card** (PRD §6.2 row 7): `<BridgeScene>` placeholder (flat token planks until the Rive art; built planks per stage from components.md §20, next plank outlined), "You are {identity}", the obstacle line and "Next: …" from the reveal's copy, from `GET /assessment`. The skip path (`quiz_not_taken`) shows the no-quiz bridge with "Spends money without a clear monthly plan." No card while the assessment can't load. One image element with a words-only label; no plank count, score or "of 20" in any text or label | `features/bridge/BridgeScene.tsx`, `features/home/model/bridge.ts`, `HomeScreen.tsx` | `home.test.tsx` (3) |
 | 10 | **P-FirstSpend** (PRD §6.4): after setup, a card above the add bar, "Try it" with **Aaj 240 ka lunch**, which opens P-VoiceText filled in and ready to edit; **Skip** dismisses it for good. The first spend saved while it's due (from the example, the add bar or the add sheet; offline too, as it watches the phone's entries) shows the toast "Day 1 of your streak" in place of "Saved 1 spend", counts `first_spend_guided`, and makes P-NotifPrime due. Spends already on the phone when it came up (e.g. from a statement) don't count | `HomeScreen.tsx` (`useFirstSpend`), `strings/en.ts` | `home.test.tsx` (4) |
+| 11 | **P-NotifPrime** (PRD §6.5; consents.md §4.2 text word for word): due after the first spend, shown on Home's next visit. **Turn on reminders** → `PUT /consents/reminders` (granted, notice version from `/config`) → Android channel → OS dialog; events `notification_permission_prompted` (`first_spend`) and `_result`. The OS dialog never appears before the consent is saved or at launch. Offline or not saved → a toast, no OS dialog, and it stays due. **Not now** → no consent, no OS dialog; `offerRemindersAgain()` offers it once more (for the first weekly check-in), then never | `model/reminders.ts`, `model/prompts.ts`, `ui/RemindersSheet.tsx`, `HomeScreen.tsx` | `home.test.tsx` (3) |
 | 8c | **What changed (I06)**: one line under the chips on a return visit, e.g. "Since yesterday: 6-day streak · +20 coins"; spends that were syncing at the last visit and are now synced count as "N spends synced". Nothing changed or first visit → no line. Only good news is named: spent coins and a reset streak are left out. The visit is saved when Home leaves the screen or the app goes to the background | `features/home/model/what-changed.ts`, `HomeScreen.tsx` | `what-changed.test.ts` (6), `home.test.tsx` (3) |
 | 9 | **P-AnalyticsCard** (PRD §5.6; consents.md §4.3 text word for word): a setup save makes it due; it opens on the next Home visit (after the goal on the quiz path, matching J1 step 18). **Allow** → `PUT /consents/analytics` (granted, notice version from `/config`) through WS3's `setAnalyticsAllowed`, which starts PostHog; **Not now** records nothing and it never returns; offline on Allow → "You're offline. We'll ask again next time you open the app." and it stays due. Never shown on top of the replace-plan sheet. Already allowed → skipped | `features/home/ui/AnalyticsSheet.tsx`, `model/prompts.ts`, `HomeScreen.tsx`, `SetupScreen.tsx` | `home.test.tsx` (3) |
 
-Mutation checks: the draft not cleared after a save (2 fail); a status-0 error not read as offline (3 fail); the bridge label leaking "8 of 20" (1 fails); the visit not saved on leaving Home (1 fails); a streak drop named as a change (1 fails); setup not making the analytics card due (1 fails); spends already on the phone counted as the first (1 fails).
+Mutation checks: the draft not cleared after a save (2 fail); a status-0 error not read as offline (3 fail); the bridge label leaking "8 of 20" (1 fails); the visit not saved on leaving Home (1 fails); a streak drop named as a change (1 fails); setup not making the analytics card due (1 fails); spends already on the phone counted as the first (1 fails); the OS dialog without the consent (2 fail).
 
-**Not built yet (M2 part 2):** the tap from the bridge card to P-Level (M3), the contextual card slot, the CoinPill's "+N pending" (needs the coin ledger and earn predicates on the phone; not loaded on Home today), P-NotifPrime, edit mode of P-Setup. Device checks (Android emulator and iOS simulator, light and dark) can't run in this cloud session: owner item.
+**Not built yet (M2 part 2):** the tap from the bridge card to P-Level (M3), the contextual card slot, the CoinPill's "+N pending" (needs the coin ledger and earn predicates on the phone; not loaded on Home today), edit mode of P-Setup. Device checks (Android emulator and iOS simulator, light and dark) can't run in this cloud session: owner item.
 
 **PROPOSED (what changed):** the phone keeps the last visit in a plain device store (account id, IST day, coin balance, streak, ids of entries still syncing; no amounts or names); the lead-ins "Since yesterday" / "Since your last visit" and "+N coins".
+
+**Dependency:** `expo-notifications` ~58.1.11, the SDK 58 version from `expo/bundledNativeModules.json` (installed with `EXPO_OFFLINE=1 npx expo install`, because api.expo.dev is blocked here). It is named in master plan §6 (Push), so no ADR. No config-plugin entry added to `app.json` (WS3's file); the push token isn't fetched yet (`core/push/push-token.ts` stays a stub: it needs the EAS project id).
+
+**PROPOSED (reminders):** a bottom sheet on Home rather than the `/notifications-prime` route; the Android channel "reminders" named "Reminders"; the offline and error lines.
 
 **PROPOSED (first spend):** components.md has no coach-mark component, so the coach mark is a plain Card above the add bar, not a dimmed overlay; the example button's spoken label.
 
@@ -164,6 +169,9 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 
 ## Open questions and concerns
 
+- **For the check-in owner:** call `offerRemindersAgain(userId)` (`features/home/model/prompts.ts`) when the first weekly check-in finishes, so a "Not now" gets its one re-offer (journeys §2 step 7).
+- **Reminders can't arrive yet:** the Expo push token needs the EAS project id in `app.json` and the token registration wired (WS3 stub). Owner/WS3 item.
+- **Device check needed:** whether Android 13+ shows the OS dialog with the channel created just before the request.
 - **For WS8:** `SpendsScreen.tsx` and `EntryListScreen.tsx` mount a plain `ToastHost`, and the Spends tab stays mounted, so a toast fired from Home appears twice in the tree (the hidden copy may be read out). `FocusedToastHost` fixes it. My test uses `findAllByText` for that reason.
 
 - "Emergency fund" (the site, PRD §4.4) or "emergency savings" (copy-style)? I used "emergency fund" throughout.
@@ -175,4 +183,4 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 
 ## Next
 
-- M2 part 2: the contextual card slot, P-NotifPrime, P-Setup edit mode.
+- M2 part 2: the contextual card slot, P-Setup edit mode.

@@ -14,6 +14,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
+import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { track, useTelemetry } from '@/core/telemetry';
 import { BridgeScene } from '@/features/bridge/BridgeScene';
@@ -30,13 +31,15 @@ import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { bridgeCard } from './model/bridge';
-import { markPromptDone, markPromptDue, promptDue } from './model/prompts';
+import { declineReminders, markPromptDone, markPromptDue, promptDue } from './model/prompts';
+import { turnOnReminders } from './model/reminders';
 import { loadVisit, saveVisit, whatChanged, type Visit } from './model/what-changed';
 import { insightText } from './model/insight';
 import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
 import { firstName, greetingPart } from './model/setup';
 import { HOME } from './strings';
 import { AnalyticsSheet } from './ui/AnalyticsSheet';
+import { RemindersSheet } from './ui/RemindersSheet';
 
 const IST_OFFSET_MS = 5.5 * 3_600_000;
 
@@ -202,6 +205,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
 
   const analytics = useAnalyticsCard(userId);
   const firstSpend = useFirstSpend(userId, outbox, { from, to: today }, t('firstSpend.saved'));
+  const reminders = useRemindersPrime(userId);
   const coach = firstSpend.due && setUp && focused && !analytics.open;
 
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
@@ -353,6 +357,16 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         onAllow={() => void analytics.allow(() => showToast(t('analytics.offline')))}
         onNotNow={analytics.notNow}
       />
+      <RemindersSheet
+        visible={reminders.open && !analytics.open && plan.state.kind !== 'confirm'}
+        busy={reminders.busy}
+        onTurnOn={() =>
+          void reminders.turnOn((offline) =>
+            showToast(t(offline ? 'reminders.offline' : 'reminders.error')),
+          )
+        }
+        onNotNow={reminders.notNow}
+      />
       <ConfirmSheet
         visible={plan.state.kind === 'confirm'}
         title={t('savePlan.confirmTitle')}
@@ -481,4 +495,48 @@ function useFirstSpend(
     setDue(false);
   };
   return { due, skip };
+}
+
+/**
+ * P-NotifPrime (PRD §6.5): due after the first spend. Turn on records the consent, then asks the
+ * OS; whatever the OS answer, it's done (P-Reminders handles "off in phone settings"). When the
+ * consent can't be saved it stays due. Not now: offered once more after the first weekly check-in.
+ */
+function useRemindersPrime(userId: string | null) {
+  const { t } = useTranslation(HOME);
+  const { api } = useSession();
+  const { config } = useAppConfig();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (userId && promptDue(userId, 'notifPrime')) setOpen(true);
+    }, [userId]),
+  );
+  const turnOn = async (onFailed: (offline: boolean) => void) => {
+    if (!userId) return;
+    // No notice version yet means /config hasn't loaded this launch: treated as offline.
+    const version = consentVersion(config, 'reminders');
+    if (!version) {
+      onFailed(true);
+      setOpen(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      await turnOnReminders(api, version, t('reminders.channel'), 'first_spend');
+      markPromptDone(userId, 'notifPrime');
+    } catch (e) {
+      if (e instanceof ApiError) onFailed(isOffline(e));
+      else markPromptDone(userId, 'notifPrime'); // the consent is saved; the OS step failed
+    } finally {
+      setBusy(false);
+      setOpen(false);
+    }
+  };
+  const notNow = () => {
+    if (userId) declineReminders(userId);
+    setOpen(false);
+  };
+  return { open, busy, turnOn, notNow };
 }

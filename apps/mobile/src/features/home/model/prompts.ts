@@ -29,3 +29,20 @@ export function markPromptDone(userId: string, prompt: HomePrompt): void {
 function set(userId: string, prompt: HomePrompt, state: State) {
   store().set(key(userId, prompt), state);
 }
+
+/**
+ * P-NotifPrime "Not now" (PRD §6.5; journeys AR8): it may be offered once more after the first
+ * weekly check-in (PROPOSED there), then never. Call this when that check-in finishes.
+ */
+export function offerRemindersAgain(userId: string): void {
+  const again = `prompt.notifPrimeAgain.${userId}`;
+  if (store().getString(again) !== 'due') return;
+  store().set(again, 'done');
+  set(userId, 'notifPrime', 'due');
+}
+
+export function declineReminders(userId: string): void {
+  const again = `prompt.notifPrimeAgain.${userId}`;
+  if (store().getString(again) === undefined) store().set(again, 'due');
+  set(userId, 'notifPrime', 'done');
+}

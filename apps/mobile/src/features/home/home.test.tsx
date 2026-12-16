@@ -1,4 +1,5 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { requestPermissionsAsync } from 'expo-notifications';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -9,7 +10,12 @@ import { assess } from '@paisaroll/engine';
 import { toEngineAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-store';
 import { PARITY } from '@/features/quiz/model/fixtures';
-import { markPromptDue, promptDue } from '@/features/home/model/prompts';
+import {
+  markPromptDone,
+  markPromptDue,
+  offerRemindersAgain,
+  promptDue,
+} from '@/features/home/model/prompts';
 import { clearVisitForTests, loadVisit, saveVisit } from '@/features/home/model/what-changed';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import { resetToastForTests } from '@/features/spends/ui/Toast';
@@ -20,6 +26,11 @@ import {
 } from '@/features/spends/testing/memory-outbox';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 5 },
+  setNotificationChannelAsync: jest.fn(async () => null),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+}));
 jest.mock('@/core/outbox/OutboxProvider', () =>
   jest
     .requireActual<typeof import('@/features/spends/testing/memory-outbox')>(
@@ -603,5 +614,99 @@ describe('P-FirstSpend (PRD §6.4)', () => {
     await renderRouter(APP, { initialUrl: '/' });
     expect(await screen.findByTestId('card-balance')).toBeOnTheScreen();
     expect(screen.queryByTestId('home-first-spend')).toBeNull();
+  });
+});
+
+describe('P-NotifPrime (PRD §6.5)', () => {
+  const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+  const CONFIG = {
+    status: 200,
+    body: {
+      configVersion: 1,
+      flags: { plusEnabled: false, partnerProductsEnabled: false },
+      minSupportedAppVersion: { android: '0.0.0', ios: '0.0.0' },
+      values: { 'consent.reminders.version': '1.0' },
+    },
+  };
+  const askOs = requestPermissionsAsync as jest.Mock;
+
+  beforeEach(() => askOs.mockClear());
+
+  it('after the first spend: Turn on records the consent, then shows the OS dialog', async () => {
+    markPromptDue(USER, 'firstSpend');
+    let consentSent = false;
+    askOs.mockImplementation(async () => {
+      expect(consentSent).toBe(true); // never the OS dialog before the consent
+      return { granted: true };
+    });
+    serve({
+      'GET /config': CONFIG,
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'PUT /consents/reminders': async () => {
+        consentSent = true;
+        return {
+          status: 200,
+          body: {
+            type: 'reminders',
+            status: 'granted',
+            documentVersion: '1.0',
+            updatedAt: new Date(NOW).toISOString(),
+          },
+        };
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(screen.queryByTestId('home-reminders-sheet')).toBeNull();
+    await user().press(await screen.findByTestId('home-first-spend-try'));
+    await user().press(await screen.findByTestId('voice-save'));
+
+    expect(await screen.findByText('Want a 9pm nudge?')).toBeOnTheScreen();
+    expect(askOs).not.toHaveBeenCalled();
+    await user().press(screen.getByTestId('home-reminders-on'));
+    await waitFor(() => expect(screen.queryByTestId('home-reminders-sheet')).toBeNull());
+    expect(sent.filter((x) => x.path.startsWith('PUT /consents'))).toEqual([
+      {
+        method: 'PUT',
+        path: 'PUT /consents/reminders',
+        body: { status: 'granted', documentVersion: '1.0' },
+      },
+    ]);
+    expect(askOs).toHaveBeenCalledTimes(1);
+    expect(promptDue(USER, 'notifPrime')).toBe(false);
+  });
+
+  it('Not now: no consent, no OS dialog; offered once more after the check-in, then never', async () => {
+    markPromptDue(USER, 'notifPrime');
+    serve({ 'GET /config': CONFIG, 'GET /tracker/summary': { status: 200, body: SUMMARY } });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-reminders-not-now'));
+    await waitFor(() => expect(screen.queryByTestId('home-reminders-sheet')).toBeNull());
+    expect(sent).toEqual([]);
+    expect(askOs).not.toHaveBeenCalled();
+    expect(promptDue(USER, 'notifPrime')).toBe(false);
+
+    offerRemindersAgain(USER);
+    expect(promptDue(USER, 'notifPrime')).toBe(true);
+    markPromptDone(USER, 'notifPrime');
+    offerRemindersAgain(USER);
+    expect(promptDue(USER, 'notifPrime')).toBe(false);
+  });
+
+  it('offline on Turn on: says so, keeps it due, and doesn’t show the OS dialog', async () => {
+    markPromptDue(USER, 'notifPrime');
+    serve({
+      'GET /config': CONFIG,
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'PUT /consents/reminders': 'network',
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-reminders-on'));
+    expect(
+      (
+        await screen.findAllByText("You're offline. We'll ask again next time you open the app.")
+      )[0],
+    ).toBeOnTheScreen();
+    expect(askOs).not.toHaveBeenCalled();
+    expect(promptDue(USER, 'notifPrime')).toBe(true);
   });
 });

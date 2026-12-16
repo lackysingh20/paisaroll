@@ -64,6 +64,16 @@ export const homeEn = {
     skip: 'Skip',
     saved: 'Day 1 of your streak',
   },
+  // P-NotifPrime: consents.md §4.2 word for word.
+  reminders: {
+    title: 'Want a 9pm nudge?',
+    body: "If you haven't logged anything by 9pm, we'll remind you. At most 2 reminders a day, never between 10pm and 8am. Notifications never show your balance or salary.",
+    turnOn: 'Turn on reminders',
+    notNow: 'Not now',
+    offline: "You're offline. We'll ask again next time you open the app.", // PROPOSED
+    error: "We couldn't turn on reminders. We'll ask again next time.", // PROPOSED
+    channel: 'Reminders', // PROPOSED: the Android notification channel's name
+  },
   // P-AnalyticsCard: consents.md §4.3 word for word (Proposed — legal sign-off there).
   analytics: {
     title: 'Help us improve PaisaRoll?',
