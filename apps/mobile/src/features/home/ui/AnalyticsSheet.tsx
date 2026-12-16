@@ -1,7 +1,7 @@
 /**
  * P-AnalyticsCard (PRD §5.6; consents.md §4.3, Proposed — legal sign-off): "Help us improve
  * PaisaRoll?", shown once after setup. Allow records the `analytics` consent and starts PostHog; Not
- * now records nothing. Neither choice is pre-selected.
+ * now records nothing. Neither choice is pre-selected, and both look the same (consents.md §1 rule 4).
  */
 import { Button, Text } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +29,7 @@ export function AnalyticsSheet({ visible, busy, onAllow, onNotNow }: AnalyticsSh
         {t('analytics.later')}
       </Text>
       <Button
+        variant="secondary"
         label={t('analytics.allow')}
         onPress={onAllow}
         disabled={busy}

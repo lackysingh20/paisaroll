@@ -2,6 +2,7 @@ import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { requestPermissionsAsync } from 'expo-notifications';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
@@ -931,5 +932,21 @@ describe('P-Setup edit mode (PRD §6.3)', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen).toHavePathname('/you/salary');
+  });
+});
+
+describe('consent prompts: equal prominence (consents.md §1 rule 4)', () => {
+  const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+  const look = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+  it.each([
+    ['analyticsCard', 'home-analytics-allow', 'home-analytics-not-now'],
+    ['notifPrime', 'home-reminders-on', 'home-reminders-not-now'],
+  ] as const)('%s: both choices have the same style', async (prompt, yes, no) => {
+    markPromptDue(USER, prompt);
+    serve({ 'GET /tracker/summary': { status: 200, body: SUMMARY } });
+    await renderRouter(APP, { initialUrl: '/' });
+    await screen.findByTestId(yes);
+    expect(look(yes)).toEqual(look(no));
   });
 });
