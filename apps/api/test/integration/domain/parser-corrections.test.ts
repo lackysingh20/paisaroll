@@ -18,6 +18,7 @@ describe('POST /parser/corrections (consents.md §4.4)', () => {
     expect(before.body.error.code).toBe('consent_required');
 
     expect((await consent(u, 'granted')).status).toBe(200);
+    h.clock.advance(1000);
     expect((await consent(u, 'withdrawn')).status).toBe(200);
     const after = await u.as('POST', '/parser/corrections', { corrections: [correction] });
     expect(after.status).toBe(403);
