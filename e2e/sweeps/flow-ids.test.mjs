@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appIds, check, flowIds, known } from './flow-ids.mjs';
+import { appIds, check, fitsTemplate, flowIds, known } from './flow-ids.mjs';
 
 const ids = appIds([
   '<Card testID="home-first-spend">',
@@ -23,6 +23,15 @@ test('unknown IDs fail', () => {
   assert.equal(known('home-frist-spend', ids), false);
   assert.equal(known('reveal-save', ids), false);
   assert.equal(known('quiz-salary-box-extra', ids), false);
+});
+
+test('templates match one word per gap, with no hyphens', () => {
+  assert.equal(fitsTemplate(['quiz-', ''], 'quiz-salary'), true);
+  assert.equal(fitsTemplate(['quiz-', ''], 'quiz-'), false);
+  assert.equal(fitsTemplate(['quiz-', ''], 'quiz-salary-box'), false);
+  assert.equal(fitsTemplate(['plan-', '-', ''], 'plan-step-3'), true);
+  assert.equal(fitsTemplate(['level-step-', ''], 'level-step-12'), true);
+  assert.equal(fitsTemplate(['level-step-', ''], 'level-stop-1'), false);
 });
 
 test('reads id lines from a flow', () => {

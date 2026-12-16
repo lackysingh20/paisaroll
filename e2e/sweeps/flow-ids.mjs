@@ -33,23 +33,36 @@ function walk(dir, match) {
   return out;
 }
 
-/** The app's test IDs: exact strings and template patterns. */
+/** The app's test IDs: exact strings, and templates as their static parts. */
 export function appIds(files) {
   const exact = new Set();
-  const patterns = [];
+  const templates = [];
   for (const src of files) {
     for (const m of src.matchAll(/testID=(?:"([^"]+)"|\{`([^`]+)`\})/g)) {
       if (m[1]) exact.add(m[1]);
-      else {
-        const body = m[2]
-          .split(/\$\{[^}]+\}/)
-          .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-          .join('[A-Za-z0-9]+');
-        patterns.push(new RegExp(`^${body}$`));
-      }
+      else templates.push(m[2].split(/\$\{[^}]+\}/));
     }
   }
-  return { exact, patterns };
+  return { exact, templates };
+}
+
+const isWordChar = (c) => /[A-Za-z0-9]/.test(c);
+
+/**
+ * Whether `id` is the template's static parts with one or more word characters (no hyphens) in
+ * each gap. Plain string matching: no RegExp is built from source text.
+ */
+export function fitsTemplate(parts, id) {
+  const from = (k, pos) => {
+    if (!id.startsWith(parts[k], pos)) return false;
+    const at = pos + parts[k].length;
+    if (k === parts.length - 1) return at === id.length;
+    for (let end = at + 1; end <= id.length && isWordChar(id[end - 1]); end++) {
+      if (from(k + 1, end)) return true;
+    }
+    return false;
+  };
+  return from(0, 0);
 }
 
 /** The `id:` values a flow selects, with line numbers. */
@@ -62,8 +75,8 @@ export function flowIds(yaml) {
   return out;
 }
 
-export function known(id, { exact, patterns }) {
-  const direct = (x) => exact.has(x) || patterns.some((p) => p.test(x));
+export function known(id, { exact, templates }) {
+  const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t, x));
   if (direct(id)) return true;
   const amount = AMOUNT_SUFFIX.exec(id)?.[1];
   if (amount !== undefined && direct(amount)) return true;
