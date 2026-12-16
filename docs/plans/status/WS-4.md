@@ -1,8 +1,14 @@
 # WS-4 status: Infrastructure and CI/CD
 
-_Branch `ws4/deploy` · worktree `../paisaroll-ws4-deploy` · updated 2026-12-14_
+_Branch `ws4/docker-mirror` · updated 2026-12-16_
 
 The old `ws4/infra` branch and `../paisaroll-ws4` worktree hold pre-rewrite history: never merge or push them. Work continues on `ws4/deploy`, cut from `main` at `f622ab5`.
+
+## Docker Hub off the CI path (2026-12-16, done by the orchestrator)
+
+- **What broke:** on 2026-12-16 Docker Hub refused GitHub's runners ("too many failed login attempts", "incorrect username or password"; our workflows never log in). Two pulls still went to Docker Hub: buildx's BuildKit image (all three image jobs failed at `setup-buildx-action`) and the integration tests' `postgres:17-alpine` (Testcontainers). A rerun failed the same way.
+- **Change:** `setup-buildx-action` in `ci.yml` and `deploy-services.yml` now takes BuildKit from `mirror.gcr.io/moby/buildkit:buildx-stable-1`, pinned to the digest docker.io serves for that tag (`sha256:806a47f6…`, checked 2026-12-16). The integration tests and `admin-dev.ts` pull `mirror.gcr.io/library/postgres:17-alpine`. Same rule as ADR 0402 for the Dockerfiles.
+- Evidence: the mirror answers 200 for both manifests; actionlint 1.7.12 exit 0; YAML parses; prettier clean; api lint and typecheck pass. Not run here: Testcontainers and buildx need a Docker daemon, which this session lacks, so CI on GitHub is the first real run.
 
 ## Milestone
 
