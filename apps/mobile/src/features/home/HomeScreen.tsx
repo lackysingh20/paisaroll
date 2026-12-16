@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 
-import { ApiError, unwrap } from '@/core/api';
+import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
@@ -31,7 +31,14 @@ import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { bridgeCard } from './model/bridge';
-import { declineReminders, markPromptDone, markPromptDue, promptDue } from './model/prompts';
+import {
+  declineReminders,
+  markPromptDone,
+  markPromptDue,
+  promptDue,
+  remindersMoment,
+  type Moment,
+} from './model/prompts';
 import { turnOnReminders } from './model/reminders';
 import { loadVisit, saveVisit, whatChanged, type Visit } from './model/what-changed';
 import { insightText } from './model/insight';
@@ -203,9 +210,12 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
       })
     : null;
 
-  const analytics = useAnalyticsCard(userId);
+  // One-time moments are per account, so a new phone doesn't repeat them (PRD §14.1 rule 5).
+  const moments = useRemote('home:moments', (c) => unwrap(c.GET('/me/moments'))).state;
+  const seen = moments.kind === 'ready' ? moments.data.seen : null;
+  const analytics = useAnalyticsCard(userId, seen);
   const firstSpend = useFirstSpend(userId, outbox, { from, to: today }, t('firstSpend.saved'));
-  const reminders = useRemindersPrime(userId);
+  const reminders = useRemindersPrime(userId, seen);
   const coach = firstSpend.due && setUp && focused && !analytics.open;
 
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
@@ -422,8 +432,13 @@ function useLastVisit(current: Visit | null): Visit | null {
  * P-AnalyticsCard (PRD §5.6): once, on the Home visit after setup. Allow needs the server to record
  * the consent; when it can't (offline), the card stays due and comes back on the next open.
  */
-function useAnalyticsCard(userId: string | null) {
+function useAnalyticsCard(userId: string | null, seen: readonly string[] | null) {
+  const { api } = useSession();
   const { analyticsAllowed, setAnalyticsAllowed } = useTelemetry();
+  const seenElsewhere = !!seen?.includes('analytics_card');
+  useEffect(() => {
+    if (userId && seenElsewhere) markPromptDone(userId, 'analyticsCard');
+  }, [userId, seenElsewhere]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   useFocusEffect(
@@ -439,6 +454,7 @@ function useAnalyticsCard(userId: string | null) {
     try {
       await setAnalyticsAllowed(true);
       markPromptDone(userId, 'analyticsCard');
+      recordMoment(api, 'analytics_card');
     } catch {
       onFailed();
     } finally {
@@ -448,9 +464,10 @@ function useAnalyticsCard(userId: string | null) {
   };
   const notNow = () => {
     if (userId) markPromptDone(userId, 'analyticsCard');
+    recordMoment(api, 'analytics_card');
     setOpen(false);
   };
-  return { open, busy, allow, notNow };
+  return { open: open && !seenElsewhere, busy, allow, notNow };
 }
 
 /**
@@ -502,9 +519,14 @@ function useFirstSpend(
  * OS; whatever the OS answer, it's done (P-Reminders handles "off in phone settings"). When the
  * consent can't be saved it stays due. Not now: offered once more after the first weekly check-in.
  */
-function useRemindersPrime(userId: string | null) {
+function useRemindersPrime(userId: string | null, seen: readonly string[] | null) {
   const { t } = useTranslation(HOME);
   const { api } = useSession();
+  const moment = userId ? remindersMoment(userId) : 'reminders_prompt';
+  const seenElsewhere = !!seen?.includes(moment);
+  useEffect(() => {
+    if (userId && seenElsewhere) markPromptDone(userId, 'notifPrime');
+  }, [userId, seenElsewhere]);
   const { config } = useAppConfig();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -524,11 +546,20 @@ function useRemindersPrime(userId: string | null) {
     }
     setBusy(true);
     try {
-      await turnOnReminders(api, version, t('reminders.channel'), 'first_spend');
+      await turnOnReminders(
+        api,
+        version,
+        t('reminders.channel'),
+        moment === 'reminders_prompt' ? 'first_spend' : 'day7',
+      );
       markPromptDone(userId, 'notifPrime');
+      recordMoment(api, moment);
     } catch (e) {
       if (e instanceof ApiError) onFailed(isOffline(e));
-      else markPromptDone(userId, 'notifPrime'); // the consent is saved; the OS step failed
+      else {
+        markPromptDone(userId, 'notifPrime'); // the consent is saved; the OS step failed
+        recordMoment(api, moment);
+      }
     } finally {
       setBusy(false);
       setOpen(false);
@@ -536,7 +567,13 @@ function useRemindersPrime(userId: string | null) {
   };
   const notNow = () => {
     if (userId) declineReminders(userId);
+    recordMoment(api, moment);
     setOpen(false);
   };
-  return { open, busy, turnOn, notNow };
+  return { open: open && !seenElsewhere, busy, turnOn, notNow };
+}
+
+/** Records a one-time moment for the account; best effort (the phone's own flag already holds it). */
+function recordMoment(api: ApiClient, moment: Moment) {
+  void api.PUT('/me/moments/{moment}', { params: { path: { moment } } }).catch(() => undefined);
 }

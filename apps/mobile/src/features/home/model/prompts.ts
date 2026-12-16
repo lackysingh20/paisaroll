@@ -46,3 +46,12 @@ export function declineReminders(userId: string): void {
   if (store().getString(again) === undefined) store().set(again, 'due');
   set(userId, 'notifPrime', 'done');
 }
+
+export type Moment = 'analytics_card' | 'reminders_prompt' | 'reminders_prompt_retry';
+
+/** The server's one-time moment for the pre-prompt now due: the re-offer has its own. */
+export function remindersMoment(userId: string): Moment {
+  return store().getString(`prompt.notifPrimeAgain.${userId}`) === 'done'
+    ? 'reminders_prompt_retry'
+    : 'reminders_prompt';
+}

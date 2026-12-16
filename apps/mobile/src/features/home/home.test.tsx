@@ -15,6 +15,7 @@ import {
   markPromptDue,
   offerRemindersAgain,
   promptDue,
+  remindersMoment,
 } from '@/features/home/model/prompts';
 import { clearVisitForTests, loadVisit, saveVisit } from '@/features/home/model/what-changed';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
@@ -87,8 +88,10 @@ function serve(routes: Record<string, Reply>) {
   (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
     const key = `${req.method} ${new URL(req.url).pathname}`;
     requested.push(key);
-    if (req.method !== 'GET')
-      sent.push({ method: req.method, path: key, body: await req.clone().json() });
+    if (req.method !== 'GET') {
+      const text = await req.clone().text();
+      sent.push({ method: req.method, path: key, body: text ? JSON.parse(text) : null });
+    }
     let reply = routes[key];
     if (reply === 'network') throw new TransportError('network');
     if (typeof reply === 'function') reply = await reply(req);
@@ -516,6 +519,20 @@ describe('P-AnalyticsCard (PRD §5.6)', () => {
       },
     ]);
     expect(promptDue(USER, 'analyticsCard')).toBe(false);
+    await waitFor(() => expect(requested).toContain('PUT /me/moments/analytics_card'));
+  });
+
+  it('already seen on another phone: not shown, and done here too', async () => {
+    markPromptDue(USER, 'analyticsCard');
+    serve({
+      'GET /config': CONFIG,
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /me/moments': { status: 200, body: { seen: ['analytics_card'] } },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('card-balance')).toBeOnTheScreen();
+    await waitFor(() => expect(promptDue(USER, 'analyticsCard')).toBe(false));
+    expect(screen.queryByTestId('home-analytics-sheet')).toBeNull();
   });
 
   it('Not now records nothing and the card never returns', async () => {
@@ -526,6 +543,7 @@ describe('P-AnalyticsCard (PRD §5.6)', () => {
     await waitFor(() => expect(screen.queryByTestId('home-analytics-sheet')).toBeNull());
     expect(sent.filter((s) => s.path.startsWith('PUT /consents'))).toEqual([]);
     expect(promptDue(USER, 'analyticsCard')).toBe(false);
+    expect(requested).toContain('PUT /me/moments/analytics_card');
     markPromptDue(USER, 'analyticsCard');
     expect(promptDue(USER, 'analyticsCard')).toBe(false);
   });
@@ -673,6 +691,7 @@ describe('P-NotifPrime (PRD §6.5)', () => {
     ]);
     expect(askOs).toHaveBeenCalledTimes(1);
     expect(promptDue(USER, 'notifPrime')).toBe(false);
+    await waitFor(() => expect(requested).toContain('PUT /me/moments/reminders_prompt'));
   });
 
   it('Not now: no consent, no OS dialog; offered once more after the check-in, then never', async () => {
@@ -681,12 +700,14 @@ describe('P-NotifPrime (PRD §6.5)', () => {
     await renderRouter(APP, { initialUrl: '/' });
     await user().press(await screen.findByTestId('home-reminders-not-now'));
     await waitFor(() => expect(screen.queryByTestId('home-reminders-sheet')).toBeNull());
-    expect(sent).toEqual([]);
+    // Only the one-time moment: no consent.
+    expect(sent).toEqual([{ method: 'PUT', path: 'PUT /me/moments/reminders_prompt', body: null }]);
     expect(askOs).not.toHaveBeenCalled();
     expect(promptDue(USER, 'notifPrime')).toBe(false);
 
     offerRemindersAgain(USER);
     expect(promptDue(USER, 'notifPrime')).toBe(true);
+    expect(remindersMoment(USER)).toBe('reminders_prompt_retry');
     markPromptDone(USER, 'notifPrime');
     offerRemindersAgain(USER);
     expect(promptDue(USER, 'notifPrime')).toBe(false);
