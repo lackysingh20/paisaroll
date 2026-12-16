@@ -20,6 +20,8 @@ const useColorScheme = jest.requireMock('react-native/Libraries/Utilities/useCol
   .default as jest.Mock;
 
 const APP = './src/app';
+/** P-Home's heading is the greeting by time of day (PRD §6.2 row 1, §5.7 rule 6). */
+const GREETING = /^Good (morning|afternoon|evening)/;
 
 /** Home is for signed-in users; signed out, it sends people to the intro or Welcome (PRD §4.2). */
 async function signIn() {
@@ -40,12 +42,11 @@ describe('app shell', () => {
   });
   afterEach(() => createSecureTokenStore().clear());
 
-  it('opens on the Home tab with its empty state', async () => {
+  it('opens on the Home tab with its greeting', async () => {
     await signIn();
     await renderRouter(APP, { initialUrl: '/' });
-    expect(await screen.findByRole('header', { name: 'Home' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: GREETING })).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
-    expect(screen.getByRole('header', { name: 'Your day shows up here' })).toBeOnTheScreen();
   });
 
   it('/spends opens the real Spends screen, which asks for tracker setup when signed out', async () => {
@@ -90,7 +91,7 @@ describe('app shell', () => {
     await renderRouter(APP, { initialUrl: url });
     expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole('button', { name: 'Close' }));
-    expect(await screen.findByRole('header', { name: 'Home' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: GREETING })).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
   });
 
@@ -99,7 +100,7 @@ describe('app shell', () => {
     await renderRouter(APP, { initialUrl: '/quiz' });
     expect(screen).toHavePathname('/quiz');
     await waitFor(() =>
-      expect(screen.getByRole('header', { name: 'Home', hidden: true })).toBeTruthy(),
+      expect(screen.getByRole('header', { name: GREETING, hidden: true })).toBeTruthy(),
     );
   });
 
@@ -107,7 +108,7 @@ describe('app shell', () => {
     useColorScheme.mockReturnValue('dark');
     await signIn();
     await renderRouter(APP, { initialUrl: '/' });
-    expect(await screen.findByText('Home')).toHaveStyle({ color: colors.dark.ink });
+    expect(await screen.findByText(GREETING)).toHaveStyle({ color: colors.dark.ink });
   });
 });
 

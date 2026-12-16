@@ -199,10 +199,13 @@ describe('P-CyclePicker (PRD §6.12)', () => {
 describe('P-Balance (PRD §6.10)', () => {
   it('saves the balance and keeps the new summary for offline', async () => {
     const updated = { ...SUMMARY, outdated: null, balancePaise: 1_500_000 };
+    // Like the server: once the balance is saved, the summary reads the new one (Home refetches it).
+    let current = SUMMARY;
     serve({
-      'GET /tracker/summary': () => json(200, SUMMARY),
+      'GET /tracker/summary': () => json(200, current),
       'PUT /tracker/balance': async (req) => {
         expect(await req.json()).toEqual({ amountPaise: 1_500_000 });
+        current = updated;
         return json(200, updated);
       },
     });
