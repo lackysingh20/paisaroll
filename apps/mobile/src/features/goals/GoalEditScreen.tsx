@@ -240,6 +240,7 @@ function Form({
           options={tiles.map((k) => ({ value: k, label: t(`tiles.${k}`) }))}
           value={tile}
           onChange={setTile}
+          testID="goal-tile"
         />
       ) : null}
       {submitted && errors.tile ? (
@@ -289,6 +290,7 @@ function Form({
             options={byOptions}
             value={byWhen}
             onChange={setByWhen}
+            testID="goal-by"
           />
           {plan ? <SaveEvery monthly={plan.monthly} daily={plan.daily} /> : null}
           {problem ? (
@@ -297,6 +299,7 @@ function Form({
             </Text>
           ) : null}
           <Button
+            testID="goal-save"
             label={t(existing ? 'edit.save' : 'edit.start')}
             onPress={save}
             disabled={saving}

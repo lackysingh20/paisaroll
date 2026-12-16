@@ -107,12 +107,14 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
             {pace.text}
           </Text>
           <Button
+            testID="goal-add-money"
             label={t('detail.addMoney')}
             disabled={offline}
             onPress={() => router.push(`/goals/${goal.id}/deposit?mode=deposit`)}
           />
           <Button
             variant="secondary"
+            testID="goal-take-out"
             label={t('detail.takeOut')}
             disabled={offline || goal.savedPaise <= 0}
             onPress={() => router.push(`/goals/${goal.id}/deposit?mode=withdrawal`)}

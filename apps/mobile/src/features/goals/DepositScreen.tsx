@@ -172,7 +172,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
           {problem}
         </Text>
       ) : null}
-      <Button label={t('deposit.save')} onPress={save} disabled={saving} />
+      <Button testID="deposit-save" label={t('deposit.save')} onPress={save} disabled={saving} />
       <MilestoneSheet saved={saved} onClose={() => router.back()} />
     </View>
   );
@@ -198,7 +198,7 @@ function MilestoneSheet({ saved, onClose }: { saved: Saved | null; onClose: () =
           ) : null}
         </>
       ) : null}
-      <Button label={t('milestone.ok')} onPress={onClose} />
+      <Button testID="milestone-ok" label={t('milestone.ok')} onPress={onClose} />
     </BottomSheet>
   );
 }

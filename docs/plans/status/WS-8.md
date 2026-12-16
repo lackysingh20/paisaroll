@@ -1,6 +1,6 @@
 # WS-8 status: Mobile features (Spends, Goals, Insights, Rewards, You)
 
-_Branch `ws8/mobile-features` · worktree `../paisaroll-ws8` · updated 2026-12-15_
+_Branch `ws8/e2e-test-ids` · worktree `../paisaroll-ws8` · updated 2026-12-16_
 
 ## Milestone
 
@@ -56,6 +56,12 @@ Database migrations match drizzle/
 Analytics events match docs/product/events.md (77 client events)
 $ pnpm format:check (repo root)         → All matched files use Prettier code style!
 ```
+
+## Test IDs for Maestro (2026-12-16, WS9 request)
+
+ADR 0900 selects by `testID` only. Added, with no change in behaviour: `goal-tile-*`, `goal-by-*`, `goal-save`, `goal-add-money`, `goal-take-out`, `deposit-save`, `milestone-ok`, `category-*` (entry and voice category chips), `item-<key>-category`. Mobile tests 544/544.
+
+**Found while writing J19:** the parser-improvement prompt after the first category correction (consents.md §4.4; journeys J19 step 3) isn't built.
 
 ## Device check: not done
 

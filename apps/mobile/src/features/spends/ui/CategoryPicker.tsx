@@ -28,6 +28,7 @@ export function CategoryPicker({ top, more, value, onChange, error }: CategoryPi
         options={shown.map((c) => ({ value: c, label: t(`categories.${c}`) }))}
         value={value}
         onChange={onChange}
+        testID="category"
       />
       <Button
         variant="text"
