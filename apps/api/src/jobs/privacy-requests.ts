@@ -4,11 +4,13 @@ import { readDbConfig, readJobsConfig } from '../core/env';
 import { createLogger } from '../core/logger';
 import { eraseDueAccounts } from '../modules/privacy/erasure';
 import { runExports } from '../modules/privacy/export-service';
+import { purgeExpired } from '../modules/privacy/purge';
 
 /**
  * Hourly (WS4, PROPOSED): erases accounts whose 30-day deletion wait has ended, then builds queued
  * data exports and deletes expired ones (retention.md §7.3, §8). Erasure runs first, so an erased
- * account's export file goes in the same run.
+ * account's export file goes in the same run. Last, it purges expired OTP requests, sessions,
+ * lockouts and rate-limit windows (retention.md §3.1), so no new scheduled job is needed.
  */
 export async function privacyRequestsJob() {
   const config = readJobsConfig();
@@ -24,6 +26,7 @@ export async function privacyRequestsJob() {
     const deps = buildJobDeps({ config, db, logger });
     const erasure = await eraseDueAccounts(deps);
     const exports = await runExports(deps);
+    const purged = await purgeExpired(deps);
     logger.info(
       {
         code: 'privacy_requests_run',
@@ -31,6 +34,10 @@ export async function privacyRequestsJob() {
         exports_built: exports.built,
         exports_expired: exports.expired,
         exports_failed: exports.failed,
+        purged_otp_requests: purged.otpRequests,
+        purged_sessions: purged.sessions,
+        purged_otp_lockouts: purged.otpLockouts,
+        purged_rate_limits: purged.rateLimits,
       },
       'privacy requests run finished',
     );

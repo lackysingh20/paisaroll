@@ -40,7 +40,7 @@ const migrationsFolder = fileURLToPath(
 );
 
 process.stdout.write('Starting Postgres 17…\n');
-const container = await new PostgreSqlContainer('postgres:17-alpine').start();
+const container = await new PostgreSqlContainer('mirror.gcr.io/library/postgres:17-alpine').start();
 const { db, pool } = createDb({ connectionString: container.getConnectionUri() });
 await migrate(db, { migrationsFolder });
 
