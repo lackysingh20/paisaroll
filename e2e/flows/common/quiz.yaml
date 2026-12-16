@@ -1,0 +1,86 @@
+# Answers the five quiz steps from P-Quiz1 to P-Reveal. Synthetic answers (testing.md §6):
+# salary ₹50,000, spends ₹28,500, no cover, no emergency fund, no investments.
+appId: com.paisaroll.app
+---
+- assertVisible:
+    id: quiz-step-1
+- tapOn:
+    id: quiz-age
+- inputText: '30'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: quiz-city-Pune
+- tapOn:
+    id: quiz-city-Pune
+- scrollUntilVisible:
+    element:
+      id: quiz-salary-box
+- tapOn:
+    id: quiz-salary-box
+# Cleared first: on the skip path (J2) setup has already filled it in.
+- eraseText
+- inputText: '50000'
+- hideKeyboard
+- tapOn:
+    id: quiz-next
+
+- assertVisible:
+    id: quiz-step-2
+- tapOn:
+    id: quiz-homeBills-box
+- inputText: '15000'
+- hideKeyboard
+- tapOn:
+    id: quiz-dailyNeeds-box
+- inputText: '8500'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: quiz-family-chips-zero
+- tapOn:
+    id: quiz-family-chips-zero
+- scrollUntilVisible:
+    element:
+      id: quiz-emis-chips-zero
+- tapOn:
+    id: quiz-emis-chips-zero
+- scrollUntilVisible:
+    element:
+      id: quiz-lifestyle-box
+- tapOn:
+    id: quiz-lifestyle-box
+- inputText: '5000'
+- hideKeyboard
+- assertVisible:
+    id: quiz-spend-summary
+- tapOn:
+    id: quiz-next
+
+- assertVisible:
+    id: quiz-step-3
+- tapOn:
+    id: quiz-selfHealth-no
+- tapOn:
+    id: quiz-familyHealth-na
+- scrollUntilVisible:
+    element:
+      id: quiz-term-na
+- tapOn:
+    id: quiz-term-na
+- tapOn:
+    id: quiz-next
+
+- assertVisible:
+    id: quiz-step-4
+- tapOn:
+    id: quiz-emergencyFund-chips-zero
+- tapOn:
+    id: quiz-next
+
+- assertVisible:
+    id: quiz-step-5
+- tapOn:
+    id: quiz-monthlyInvestments-chips-zero
+- tapOn:
+    id: quiz-next

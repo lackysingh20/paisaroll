@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 1, 2026-12-16, read from `apps/mobile/src/app` on `main` at `2bb52b1` · Owner: WS9 (brief M1 item 5)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/`. No flow has run yet: they need the emulator jobs in ADR 0900.
+> **Status:** draft 2, 2026-12-16 · Owner: WS9 (brief M1 item 5)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J15 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
 
 **Drivable** means every screen in the journey is built on `main`:
 - **Yes:** a flow can be written now.
@@ -10,8 +10,8 @@
 
 | # | Journey | Drivable | Blocked by (owner) | Flow |
 |---|---|---|---|---|
-| J1 | First open → quiz → reveal → save → setup → first spend | Yes | — | `e2e/flows/j01-first-open/` (planned first) |
-| J2 | Skip path and taking the quiz later | Yes | — | `j02-skip-path/` |
+| J1 | First open → quiz → reveal → save → setup → first spend | Yes | — | `e2e/flows/j01-first-open/` (written) |
+| J2 | Skip path and taking the quiz later | Yes | — | `j02-skip-path/` (written) |
 | J3 | Provisional result ("Not sure") | Yes | — | `j03-provisional/` |
 | J4 | Days 1–6: the daily habit | Yes | — | `j04-daily-habit/` |
 | J5 | Day 7: check-in, badge, freeze | No | P-CheckIn is a placeholder (WS8/WS6); P-BadgeSheet and P-FreezeSheet not built | — |
@@ -24,20 +24,20 @@
 | J12 | Offline use and sync | Partly | Needs the debug network switch (ADR 0900; WS3) for iOS; Android can use airplane mode | `j12-offline/` |
 | J13 | Account deletion (app and web) | No | P-Privacy and P-Delete not built (WS8). The API and W-01 exist | — |
 | J14 | Data export | No | P-Export not built (WS8). The API exists | — |
-| J15 | Plan inputs or salary change; level change | Yes | — | `j15-plan-inputs/` |
+| J15 | Plan inputs or salary change; level change | Yes | — | `j15-plan-inputs/` (written) |
 | J16 | Goal deposits, milestones, achieved, reversal | Yes | — | `j16-goals/` |
 | J17 | Bill reminder → mark paid | Partly | The bills screens are built. A flow can't tap a real push; it opens the deep link instead | `j17-bills/` |
 | J18 | Missed day: freeze or fresh start | Partly | The fresh-start card is built (WS7). P-StreakSheet isn't (WS8). The test clock needs a day to pass (backend test hook, WS2) | `j18-missed-day/`, fresh start only |
 | J19 | Voice or text entry with a correction | Yes | — | `j19-voice-text/` (text only: simulators have no microphone input) |
-| J20 | Under-18 block | Yes | — | `j20-under-18/` |
+| J20 | Under-18 block | Yes | — | `j20-under-18/` (written; step 1 only) |
 
 **Totals:** 10 drivable now, 6 partly, 4 not yet. The 4 that aren't drivable all wait on WS8 screens.
 
 ## Test IDs
 
-testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. J1, J2, J15 and J20 use screens that already have IDs: `quiz-*`, `quiz-next`, `quiz-later`, `plan-*`, `level-up*`, `home-*`.
+testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`.
 
 ## What the backend needs (WS2)
 
-- **The OTP test adapter** with a fixed code for listed test numbers (testing.md §6). It exists for local and test (`otp-sender.ts`).
+- **Fixed OTP code for listed test numbers** (testing.md §6): built on `ws2/otp-test-numbers` (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; refused outside test adapters). The local Compose stack lists three numbers.
 - **A way to move the server's clock** for J7, J8 and J18 (salary day, a missed day). **PROPOSED:** a test-only route behind the same guard as the OTP test adapter, refused outside local and test.

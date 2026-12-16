@@ -5,7 +5,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 ## State
 
 **Documentation part: DONE.** On `main`.
-**Testing part, started 2026-12-16: in progress.** Sweeps, dark-patterns pass, ADRs 0900/0901 (accepted 2026-12-16), journey coverage and k6 scenarios are committed on `ws9/qa-release`. Maestro flows are in progress; signed-in flows wait on a fixed OTP code for test numbers. The device runs in M3 and the listings in M4 are not started.
+**Testing part, started 2026-12-16: in progress.** Sweeps, dark-patterns pass, ADRs 0900/0901 (accepted 2026-12-16), journey coverage and k6 scenarios are committed on `ws9/qa-release`. Maestro flows for J1, J2, J15 and J20 are written and pass the syntax and test-ID checks; none has run on a device yet. The device runs in M3 and the listings in M4 are not started.
 
 ## Done
 
@@ -25,18 +25,19 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 | 12 | ADR 0900 Maestro 2.14.0 (Apache-2.0), ADR 0901 k6 2.4.0 (AGPL-3.0, standalone binary). Both **Accepted** 2026-12-16 | [0900](../../engineering/adr/0900-maestro-e2e.md), [0901](../../engineering/adr/0901-k6-load-tests.md) | M1, M2 |
 | 13 | Journey coverage: 10 journeys drivable end to end now, 6 partly, 4 not; what each needs | [journey-coverage.md](../../qa/test-plans/journey-coverage.md) | M1 |
 | 14 | k6 scenarios: smoke, steady (500 rps), spikes (3×), local-only OTP flood; a guard that stops any run aimed at production. Local results: smoke 600 requests, 0 failed, p95 under 7 ms; flood 60 accepted, 60 limited, 0 failed; prod guard exit 108 with 0 requests | [load/README.md](../../../load/README.md) | M2 |
+| 15 | Maestro flows J1, J2, J15, J20 with shared quiz and sign-in subflows; `maestro check-syntax` (2.14.0) passes on all 6 files; `flow-ids.mjs` checks every selected ID exists in the app (0 unknown; self-tests 4/4) | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
 
 ## Left
 
-- **M1:** Maestro flows J1, J2, J15, J20 first; the nightly job (WS4).
+- **M1:** a first device run of J1, J2, J15, J20 (needs an emulator; WS4's nightly job); then J3, J4, J8, J11, J16, J19 and the partly drivable ones.
 - **M2:** the seed script and `TOKENS` once WS2 adds the fixed OTP code; staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
 - **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
 
 ## Asks of other workstreams
 
-- **WS2:** a fixed OTP code for listed test numbers in the test adapter (testing.md §6). It blocks Maestro sign-in and the k6 signed-in mix. Also a test-clock route for the cycle and streak journeys (journey-coverage.md).
-- **WS4:** run the sweeps in `ci.yml`; the nightly Maestro workflow; the staging resize and the load generator's allow rule.
+- **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and a test-clock route for the cycle and streak journeys (journey-coverage.md).
+- **WS4:** run the sweeps and `flow-ids.mjs` in `ci.yml`, and `maestro check-syntax`; the nightly Maestro workflow; the staging resize and the load generator's allow rule.
 - **WS8:** findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
 
 ## Open questions

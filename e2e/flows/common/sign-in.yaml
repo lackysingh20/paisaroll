@@ -1,0 +1,38 @@
+# P-Phone → P-OTP → P-Consent → P-Name with a listed test number and the fixed code
+# (testing.md §6; the api's OTP_TEST_NUMBERS and OTP_TEST_CODE, local Compose stack only).
+appId: com.paisaroll.app
+---
+- assertVisible:
+    id: phone-input
+- tapOn:
+    id: phone-input
+- inputText: ${TEST_PHONE}
+- hideKeyboard
+- tapOn:
+    id: phone-submit
+- tapOn:
+    id: otp-input
+# Six digits submit the code on their own.
+- inputText: ${OTP_CODE}
+- extendedWaitUntil:
+    visible:
+      id: consents-submit
+    timeout: 10000
+- tapOn:
+    id: consents-age
+- tapOn:
+    id: consents-terms
+- tapOn:
+    id: consents-updates
+- tapOn:
+    id: consents-submit
+- extendedWaitUntil:
+    visible:
+      id: name-input
+    timeout: 10000
+- tapOn:
+    id: name-input
+- inputText: 'Test User'
+- hideKeyboard
+- tapOn:
+    id: profile-submit

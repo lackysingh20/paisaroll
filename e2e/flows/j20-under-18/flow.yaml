@@ -1,0 +1,36 @@
+# J20: under-18 block in the quiz (journeys.md J20 step 1). No backend needed.
+appId: com.paisaroll.app
+name: J20 under 18
+tags:
+  - nightly
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- assertVisible:
+    id: quiz-step-1
+- tapOn:
+    id: quiz-age
+- inputText: '16'
+- hideKeyboard
+- tapOn:
+    id: quiz-city-Pune
+- scrollUntilVisible:
+    element:
+      id: quiz-salary-box
+- tapOn:
+    id: quiz-salary-box
+- inputText: '20000'
+- hideKeyboard
+- tapOn:
+    id: quiz-next
+- assertVisible:
+    id: quiz-under-age
+# The draft is cleared: a fresh launch doesn't resume the quiz.
+- stopApp
+- launchApp
+- assertNotVisible:
+    id: quiz-step-1

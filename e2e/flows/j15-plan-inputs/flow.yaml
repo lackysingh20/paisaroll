@@ -1,0 +1,41 @@
+# J15: change a plan input and see what changed (journeys.md J15).
+# Starts from J1's state: a signed-in user with a saved plan on this device.
+appId: com.paisaroll.app
+name: J15 plan inputs
+tags:
+  - nightly
+---
+- launchApp
+- openLink: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 10000
+- assertVisible:
+    id: plan-roll-card
+- scrollUntilVisible:
+    element:
+      id: plan-inputs
+- tapOn:
+    id: plan-inputs
+- tapOn:
+    id: plan-inputs-step-4
+- tapOn:
+    id: quiz-emergencyFund-box
+- eraseText
+- inputText: '50000'
+- hideKeyboard
+- tapOn:
+    id: plan-step-done
+- assertVisible:
+    id: plan-inputs-line-emergencyFund
+- tapOn:
+    id: plan-inputs-save
+- extendedWaitUntil:
+    visible:
+      id: plan-inputs-changed
+    timeout: 10000
+- assertVisible:
+    id: plan-inputs-identity
+- tapOn:
+    id: plan-inputs-done

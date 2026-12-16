@@ -1,0 +1,53 @@
+# J2: skip the quiz, set up with a salary, then take the quiz from Home (journeys.md J2).
+appId: com.paisaroll.app
+name: J2 skip path
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000002'
+  OTP_CODE: '246810'
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-later
+- runFlow: ../common/sign-in.yaml
+
+# P-Setup asks the salary only because the quiz was skipped.
+- extendedWaitUntil:
+    visible:
+      id: setup-salary
+    timeout: 10000
+- tapOn:
+    id: setup-salary
+- inputText: '50000'
+- hideKeyboard
+- tapOn:
+    id: setup-balance
+- inputText: '20000'
+- hideKeyboard
+- tapOn:
+    id: setup-save
+- tapOn:
+    id: goal-suggested-later
+    optional: true
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+
+# P-Home: the no-quiz bridge and the persistent Find your money level card.
+- extendedWaitUntil:
+    visible:
+      id: home-find-level
+    timeout: 10000
+- assertVisible:
+    id: home-bridge
+- tapOn:
+    id: home-find-level
+- runFlow: ../common/quiz.yaml
+- extendedWaitUntil:
+    visible:
+      id: reveal-identity
+    timeout: 10000

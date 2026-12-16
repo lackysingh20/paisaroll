@@ -1,0 +1,85 @@
+# J1: first open → quiz → reveal → save → setup → first spend (journeys.md J1).
+# Needs the local Compose stack with OTP test numbers (testing.md §6).
+appId: com.paisaroll.app
+name: J1 first open
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000001'
+  OTP_CODE: '246810'
+---
+- launchApp:
+    clearState: true
+# P-Intro: skip to the last card, then Find my money level.
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- runFlow: ../common/quiz.yaml
+
+# P-Reveal: skip the staged checks, then Save my plan.
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+- assertVisible:
+    id: reveal-identity
+- scrollUntilVisible:
+    element:
+      id: reveal-save
+- tapOn:
+    id: reveal-save
+- runFlow: ../common/sign-in.yaml
+
+# P-Setup: salary isn't asked (the quiz has it); salary day stays the 1st.
+- extendedWaitUntil:
+    visible:
+      id: setup-balance
+    timeout: 10000
+- assertNotVisible:
+    id: setup-salary
+- tapOn:
+    id: setup-balance
+- inputText: '20000'
+- hideKeyboard
+- tapOn:
+    id: setup-save
+
+# P-GoalEdit (suggested): start the emergency-fund goal.
+- extendedWaitUntil:
+    visible:
+      id: goal-suggested-start
+    timeout: 10000
+- tapOn:
+    id: goal-suggested-start
+
+# P-Home: the analytics card once, then the first-spend coach mark.
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-first-spend-try
+    timeout: 10000
+- tapOn:
+    id: home-first-spend-try
+- assertVisible:
+    id: voice-text
+- tapOn:
+    id: voice-save
+
+# P-NotifPrime after the first spend: Not now (the OS dialog can't be scripted the same on both).
+- extendedWaitUntil:
+    visible:
+      id: home-reminders-sheet
+    timeout: 10000
+- tapOn:
+    id: home-reminders-not-now
+- assertVisible:
+    id: home-bridge
+- assertVisible:
+    id: home-streak

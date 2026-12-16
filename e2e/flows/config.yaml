@@ -1,0 +1,3 @@
+# Maestro workspace (ADR 0900). One folder per journey; `common/` holds subflows only.
+flows:
+  - 'j*/*'

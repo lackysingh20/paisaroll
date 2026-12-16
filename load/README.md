@@ -24,8 +24,8 @@ k6 run -e BASE_URL=https://api.staging.<domain> -e TOKENS=./tokens.json load/sce
 
 `steady.js` and `spikes.js` read `TOKENS`, a JSON array of access tokens for synthetic users. That file can't be made yet:
 
-- Signing in needs an OTP. The test adapter (`otp-sender.ts`) keeps codes in memory only. There is no fixed code for listed test numbers yet (testing.md §6), so nothing outside the API process can sign in. This has been asked of WS2.
-- The seed script that creates the synthetic users and writes the file comes after that.
+- Signing in needs an OTP. `ws2/otp-test-numbers` adds a fixed code for listed test numbers (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`), allowed only with test adapters, so the seed can sign in locally. On staging the API uses live providers, so the staging seed needs another route (a WS2 question).
+- The seed script that creates the synthetic users and writes the file comes next.
 - `refresh` and `entries.post` in `lib/mix.js` are left out until the seed gives each user a refresh token and an entry body. Their weights stay in the table.
 
 Never commit a tokens file.
