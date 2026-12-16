@@ -1,11 +1,11 @@
 # WS-9 status: QA, store and release
 
-_Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-15_
+_Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 
 ## State
 
-**Documentation part: DONE, with concerns.** Documents only: no app code, builds, emulators, network actions or store submissions. Not pushed; no PR yet (needs the owner's approval).
-**M1 (Maestro), M2 (k6 and app performance), the device runs in M3 and the listings in M4: not started.** They wait on built screens, `eas.json`, testIDs, a deployed staging api, and the ADRs for Maestro and k6.
+**Documentation part: DONE.** On `main`.
+**Testing part, started 2026-12-16: in progress.** Sweeps, dark-patterns pass, ADRs 0900/0901 (Proposed), journey coverage and k6 scenarios are committed on `ws9/qa-release`. Maestro flows wait on ADR 0900 being accepted and on a fixed OTP code for test numbers. The device runs in M3 and the listings in M4 are not started.
 
 ## Done
 
@@ -19,13 +19,25 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-15_
 | 6 | G3 accessibility audit plan: all 71 screens and 18 flows against passes A–F, both themes and landscape. A plan, not results | [accessibility-audit-plan.md](../../qa/accessibility-audit-plan.md) | M3 item 10 (plan) |
 | 7 | QA file list updated | [docs/qa/README.md](../../qa/README.md) | — |
 | 8 | Open questions Q21–Q26 added, each with a labelled proposal | [open-questions.md](../../business/open-questions.md) | "Ask, don't guess" |
+| 9 | No-score sweep: every user-facing literal (mobile strings, reveal copy, screens, engine assessment copy, push catalogue, OTP SMS) checked for score, rank, points, numeric level, "of 20", plank, and rupee amounts in push. Run 1: 0 findings in 5,150 literals from 135 files. `node e2e/sweeps/no-score.mjs`; self-tests in `e2e/sweeps/*.test.mjs` | [no-score-sweep.md](../../qa/no-score-sweep.md) | M3 |
+| 10 | Banned-words sweep (copy-style §6): 0 bans, 2 review lines, both benign | `e2e/sweeps/copy-words.mjs` | M3 |
+| 11 | Dark-patterns pass, checklist §3 per surface. Findings F1–F4 (below) | [dark-patterns-pass.md](../../qa/dark-patterns-pass.md) | M3 |
+| 12 | ADR 0900 Maestro 2.14.0 (Apache-2.0), ADR 0901 k6 2.4.0 (AGPL-3.0, standalone binary). Both **Proposed** | [0900](../../engineering/adr/0900-maestro-e2e.md), [0901](../../engineering/adr/0901-k6-load-tests.md) | M1, M2 |
+| 13 | Journey coverage: 10 journeys drivable end to end now, 6 partly, 4 not; what each needs | [journey-coverage.md](../../qa/test-plans/journey-coverage.md) | M1 |
+| 14 | k6 scenarios: smoke, steady (500 rps), spikes (3×), local-only OTP flood; a guard that stops any run aimed at production. Local results: smoke 600 requests, 0 failed, p95 under 7 ms; flood 60 accepted, 60 limited, 0 failed; prod guard exit 108 with 0 requests | [load/README.md](../../../load/README.md) | M2 |
 
 ## Left
 
-- **M1:** Maestro ADR (runner choice), testIDs from screen owners, the flows and nightly job (WS4).
-- **M2:** k6 ADR, seed script, staging resize (WS4), the 500 rps run; cold start, screen times and the 30 MB check; `device-matrix.md`.
-- **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; no-score sweep; dark-patterns checklist §3; rollback and restore drills with WS4.
+- **M1:** ADR 0900 accepted; Maestro flows J1, J2, J15, J20 first; the nightly job (WS4).
+- **M2:** ADR 0901 accepted; the seed script and `TOKENS` once WS2 adds the fixed OTP code; staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
+- **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
+
+## Asks of other workstreams
+
+- **WS2:** a fixed OTP code for listed test numbers in the test adapter (testing.md §6). It blocks Maestro sign-in and the k6 signed-in mix. Also a test-clock route for the cycle and streak journeys (journey-coverage.md).
+- **WS4:** run the sweeps in `ci.yml`; the nightly Maestro workflow; the staging resize and the load generator's allow rule.
+- **WS8:** findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
 
 ## Open questions
 
@@ -33,8 +45,9 @@ New: Q21 (store-review demo account), Q22 (beta testers and exit criteria), Q23 
 
 ## Concerns
 
-- **Sign-up on `main` would be refused:** the app sends consent version `2026-12-01`, the api's live version is `1.0`, and there is no 18+ tick. WS3's consent rework covers it (release checklist E-4).
+- **OTP flood on staging:** testing.md says to run it on staging with the OTP test adapter, but the API refuses test adapters on staging, so it would send real SMS. The flood runs locally only; Cloud Armor's per-IP rule is checked on staging separately. testing.md needs the owner's call.
+- **k6 licence:** AGPL-3.0. Used as a standalone tool, not linked or shipped; ADR 0901 asks counsel to confirm.
+- **Flood count and the clock hour:** the per-IP window is fixed to the clock hour, so a flood that crosses the hour can see more than 60 accepted and fail its threshold. Start from an empty `rate_limits` table.
 - **Doc drift** found while gathering evidence (MASVS checklist §5): security.md §5 says the database certificate isn't verified, but the code defaults to `verify-full` (M1); security.md says there is no CodeQL, but `ci.yml` runs it (M2); the iOS screenshot-blocking notes disagree (M3).
-- **Naming:** the brief and the old README say `masvs-checklist.md`; the file is `masvs-l1-checklist.md`. The store drafts sit in `store-listing/`, as the brief says. The audit plan is a separate file from the planned results file.
-- **Prettier doesn't cover these docs:** `.prettierignore` excludes `*.md`, so `pnpm exec prettier --check docs` passes without checking them.
-- **Question numbers:** `main` already has a Q20 that this branch doesn't, so these start at Q21. Merging will conflict in the table rows after Q19 (both sides add rows); keep both.
+- **Prettier doesn't cover these docs:** `.prettierignore` excludes `*.md`.
+- **Resolved:** the consent-version mismatch (the app now reads versions from `/config`), and the Q20/Q21 numbering (merged).
