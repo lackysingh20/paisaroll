@@ -1,6 +1,6 @@
 # WS-8 status: Mobile features (Spends, Goals, Insights, Rewards, You)
 
-_Branch `ws8/bills-test-ids` · worktree `../paisaroll-ws8` · updated 2026-12-16_
+_Branch `ws8/sync-test-ids` · worktree `../paisaroll-ws8` · updated 2026-12-16_
 
 ## Milestone
 
@@ -62,6 +62,10 @@ $ pnpm format:check (repo root)         → All matched files use Prettier code 
 ADR 0900 selects by `testID` only. Added, with no change in behaviour: `goal-tile-*`, `goal-by-*`, `goal-save`, `goal-add-money`, `goal-take-out`, `deposit-save`, `milestone-ok`, `category-*` (entry and voice category chips), `item-<n>-category` (1-based position in the parsed list). Mobile tests 544/544.
 
 Bills, for J17 (branch `ws8/bills-test-ids`): `bill-due-day-<day>`, `bill-category-<id>`, `bill-save`, and `bill-mark-paid` on every unpaid row (one shared ID; a flow taps the first). Two new tests check them. Mobile tests 546/546. The empty state's Add has no ID (`EmptyState`'s action takes none, WS3); the flow opens `/bills/new` directly.
+
+Sync, for J12 (branch `ws8/sync-test-ids`): `waiting-to-sync` on a row's "Waiting to sync" chip (not `entry-…`, which an existing test uses to find rows). One new test; mobile 547/547. The row is an accessible `Pressable`, so iOS may hide the chip from Maestro; J12 runs on Android only (airplane mode).
+
+**Found while writing J12 (journeys J12 steps 3 and 6):** no offline banner on the tab screens, and no I10 "All caught up. {n} spends synced." toast; `offline_banner_shown` and `sync_completed` are declared in `core/telemetry/events.ts` but never sent. The banner has no layout in `docs/design` (owner's call before it's built); I10's copy is in notifications.md and it would use the existing toast.
 
 **Found while writing J19:** the parser-improvement prompt after the first category correction (consents.md §4.4; journeys J19 step 3) isn't built.
 
