@@ -117,6 +117,20 @@ export async function reportCardFor(deps: AppDeps, userId: string, start: string
   return reportCardBody((await cycleFacts(deps.db, userId, tracker, span, today)).reportCard);
 }
 
+/** As `reportCardFor`, from facts already read: the locked card for a closed cycle, if stored. */
+export async function lockedReportCard(
+  deps: AppDeps,
+  userId: string,
+  f: CycleFacts,
+  today: LocalDate,
+): Promise<ReportCardBody> {
+  if (today > f.span.end) {
+    const locked = (await summaryFor(deps.db, userId, f.span.start))?.reportCard;
+    if (locked) return ReportCardSchema.parse(locked);
+  }
+  return reportCardBody(f.reportCard);
+}
+
 /** GET /insights/daymap: a cell per day of the cycle, banded by the engine (SH §12.5; CL 74). */
 export async function dayMapFor(
   deps: AppDeps,

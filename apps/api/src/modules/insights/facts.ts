@@ -153,6 +153,10 @@ export interface CycleFacts {
   totals: CycleTotals;
   expenses: CycleExpense[];
   plan: PlanRow | null;
+  /** The plan by bucket; null without a plan. A bucket answered "Not sure" is null. */
+  buckets: ReturnType<typeof bucketPlan> | null;
+  /** Earlier full cycles, oldest first (up to 3). */
+  previous: PastCycle[];
   /** R10: (Daily needs + Lifestyle plan) ÷ days in the cycle; null without a plan or with "Not sure". */
   dailyPlan: Paise | null;
   health: BucketHealthResult | null;
@@ -224,6 +228,8 @@ export async function cycleFacts(
     totals,
     expenses,
     plan,
+    buckets,
+    previous,
     dailyPlan: buckets ? dailyPlanOf(buckets, span) : null,
     health,
     deposits,

@@ -87,3 +87,13 @@ export const CONFIG_POLICY = { cacheSeconds: 300 } as const;
  * expenses in the cycle, the money type's own minimum (SH §12.7), so a user who logs nothing isn't paid.
  */
 export const CYCLE_CLOSE_POLICY = { lifestyleWithinPlanMinExpenses: 10 } as const;
+
+/** Insight selection (prd-v1.md §8.11; engine-spec §13.3, §19 G9). */
+export const INSIGHT_POLICY = {
+  /** PROPOSED (PRD §8.11 rule 3, config `insights.cooldown_days`): an insight rests 7 days on Home. */
+  cooldownDays: 7,
+  /** SH §12.6: a category "jumps" at 15% or more over its usual. */
+  categoryJumpBps: 1500,
+  /** PROPOSED (engine-spec §13.2, §20 D-14): "usual" needs 3 full earlier cycles. */
+  usualCycles: 3,
+} as const;
