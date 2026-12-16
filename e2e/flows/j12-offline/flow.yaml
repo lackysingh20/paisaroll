@@ -1,0 +1,42 @@
+# J12 steps 1, 4 and 6 on Android: add a spend in airplane mode, see it wait, then see it sync
+# when the network is back (journeys.md J12). Maestro can't switch the network on iOS; that needs
+# the debug network switch (ADR 0900; WS3). Steps 3 and 6's banner and I10 toast aren't built
+# (WS-8.md). Starts from J1's state: a signed-in, set-up user on this device.
+appId: com.paisaroll.app
+name: J12 offline add and sync
+tags:
+  - nightly
+  - android-only
+---
+- launchApp
+- openLink: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- setAirplaneMode: enabled
+- tapOn:
+    id: add-button
+- tapOn:
+    id: add-spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- inputText: '120'
+- hideKeyboard
+- tapOn:
+    id: category-food
+- tapOn:
+    id: entry-save
+# Saved on the phone at once, waiting for the network.
+- extendedWaitUntil:
+    visible:
+      id: waiting-to-sync
+    timeout: 5000
+- setAirplaneMode: disabled
+# offline-sync §11: sync runs when the connection comes back.
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 30000
