@@ -2,7 +2,7 @@
 
 > **Status:** run 1, 2026-12-16, on `main` at `2bb52b1` · Owner: WS9 (brief M3 item 12)
 > **Rule:** users never see a numeric score, rank, level number or plank count, in any visible text, label, push or share card (plan §3 rule 1; CLAUDE.md §6 rule 1). Push text carries no rupee amount (CLAUDE.md, apps/mobile rules; notifications.md G2).
-> **Result: 0 findings** in 1,289 strings from 135 files.
+> **Result: 0 findings** in 5,150 string literals (including JSX text) from 135 files.
 
 ## 1. How it runs
 

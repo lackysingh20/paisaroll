@@ -9,7 +9,7 @@
 - [ ] **Preview build.** An Android EAS preview build of `main` is installed on a mid-range phone. Not built yet: there's no `apps/mobile/eas.json` and no EAS project ID. The owner sets up the EAS project, then WS3 adds the build profiles (Expo docs: "Create your first build").
 - [ ] **Server.** The build points at the staging API, with OTP working for each participant's phone number, or a test-number allowlist (WS2).
 - [ ] **Clean start.** The app is uninstalled and reinstalled before each session, so the intro shows again.
-- [ ] **Accounts.** Each participant gets a fresh account. After the session WS2 removes it; how is an open item for WS2 (no deletion route in the contracts yet).
+- [ ] **Accounts.** Each participant gets a fresh account. Delete it after the session. The in-app screen isn't built yet, so use the web deletion page (W-01, `/web/privacy/delete/*`), which needs the participant's OTP, or ask WS2 to remove it.
 - [ ] **Consent.** Each participant signs a recording consent. **PROPOSED:** screen and voice only, no face. Recordings are kept in the business's private storage, never in this repo. They're deleted after 90 days.
 - [ ] **Their numbers.** Tell participants they may use rough or made-up numbers. Moderators never write a participant's real salary or other amounts into the notes; record "entered an amount", not the amount.
 

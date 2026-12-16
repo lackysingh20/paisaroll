@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { check, literals, stripComments } from './no-score.mjs';
+import { check } from './no-score.mjs';
+import { literals, stripComments } from './user-text.mjs';
 
 test('catches every forbidden form', () => {
   for (const [text, rule] of [
