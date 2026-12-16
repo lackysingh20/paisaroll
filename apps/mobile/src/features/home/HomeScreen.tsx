@@ -5,7 +5,16 @@
  * phone (journeys J1 step 15), then opens P-Setup when the tracker isn't set up.
  * Still to come (WS-7 status): what changed, the bridge card, the contextual card slot, P-FirstSpend.
  */
-import { formatInr, localDate, paise, type LocalDate } from '@paisaroll/engine';
+import {
+  FREEZE,
+  IDENTITIES,
+  IDENTITY_KEYS,
+  formatInr,
+  localDate,
+  paise,
+  type AssessmentResult,
+  type LocalDate,
+} from '@paisaroll/engine';
 import { Button, Card, Screen, Text, haptic } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -18,6 +27,7 @@ import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { track, useTelemetry } from '@/core/telemetry';
 import { BridgeScene } from '@/features/bridge/BridgeScene';
+import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { useOutboxVersion, useTrackerSummary } from '@/features/spends/data/hooks';
@@ -31,11 +41,16 @@ import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { bridgeCard } from './model/bridge';
+import { pickContextCard } from './model/context-card';
 import {
   declineReminders,
   markPromptDone,
   markPromptDue,
+  levelDownSeen,
+  markLevelDownSeen,
+  markReadOpened,
   promptDue,
+  readOpened,
   remindersMoment,
   type Moment,
 } from './model/prompts';
@@ -218,6 +233,32 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const reminders = useRemindersPrime(userId, seen);
   const coach = firstSpend.due && setUp && focused && !analytics.open;
 
+  const reads = useRemote('home:reads', (c) => unwrap(c.GET('/insights/monthly-reads'))).state;
+  const checkin = useRemote('home:checkin', (c) => unwrap(c.GET('/checkins/current'))).state;
+  const latest = assessment.state.kind === 'ready' ? assessment.state.data : null;
+  const latestRead = reads.kind === 'ready' ? (reads.data.reads[0] ?? null) : null;
+  const shownLevelDown = useFocusSnapshot(() => (userId ? levelDownSeen(userId) : undefined));
+  const context = pickContextCard({
+    nowMs,
+    latestRead: latestRead && {
+      cycleStart: latestRead.cycle.start,
+      createdAt: latestRead.createdAt,
+    },
+    readOpened: !!userId && !!latestRead && readOpened(userId, latestRead.cycle.start),
+    checkin: checkin.kind === 'ready' ? checkin.data.checkin : null,
+    streak: streak.kind === 'ready' ? streak.data : null,
+    levelDown:
+      !!latest?.previousIdentity &&
+      IDENTITY_KEYS.indexOf(latest.previousIdentity) > IDENTITY_KEYS.indexOf(latest.identity) &&
+      shownLevelDown !== latest.id,
+    freezeIntroSeen: seen ? seen.includes('freeze_intro') : null,
+  });
+  // Seen once: recorded while shown; this visit keeps showing it.
+  useEffect(() => {
+    if (context?.kind === 'levelDown' && userId && latest) markLevelDownSeen(userId, latest.id);
+    if (context?.kind === 'freezeIntro') recordMoment(api, 'freeze_intro');
+  }, [context?.kind, userId, latest, api]);
+
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
 
   function choose(choice: AddChoice) {
@@ -345,7 +386,43 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           </Card>
         ) : null}
 
-        {line ? (
+        {context ? (
+          <Card testID={`home-context-${context.kind}`}>
+            {context.kind === 'monthlyRead' ? (
+              <>
+                <Text variant="body">{t('context.monthlyRead')}</Text>
+                <Button
+                  label={t('context.open')}
+                  onPress={() => {
+                    if (userId) markReadOpened(userId, context.cycleStart);
+                    router.push('/monthly-read');
+                  }}
+                />
+              </>
+            ) : context.kind === 'checkin' ? (
+              <>
+                <Text variant="body">{t('context.checkin')}</Text>
+                <Button label={t('context.start')} onPress={() => router.push('/check-in')} />
+              </>
+            ) : context.kind === 'freshStart' ? (
+              <Text variant="body">{t('context.freshStart')}</Text>
+            ) : context.kind === 'levelDown' && latest ? (
+              <>
+                <Text variant="title3">
+                  {t('context.levelDown', { identity: IDENTITIES[latest.identity].name })}
+                </Text>
+                <Text variant="body">
+                  {reasonLine(tr, latest as unknown as AssessmentResult).text}
+                </Text>
+                <Text variant="body" color="text.2">
+                  {t('context.wayBack')}
+                </Text>
+              </>
+            ) : (
+              <Text variant="body">{t('context.freezeIntro', { count: FREEZE.costCoins })}</Text>
+            )}
+          </Card>
+        ) : line ? (
           <Card testID="home-insight">
             <Text variant="subhead" color="text.2">
               {t('home.insightTitle')}
@@ -576,4 +653,19 @@ function useRemindersPrime(userId: string | null, seen: readonly string[] | null
 /** Records a one-time moment for the account; best effort (the phone's own flag already holds it). */
 function recordMoment(api: ApiClient, moment: Moment) {
   void api.PUT('/me/moments/{moment}', { params: { path: { moment } } }).catch(() => undefined);
+}
+
+/** A value read when Home comes into view and kept for the visit. */
+function useFocusSnapshot<T>(read: () => T): T | undefined {
+  const [value, setValue] = useState<T>();
+  const reader = useRef(read);
+  useEffect(() => {
+    reader.current = read;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      setValue(reader.current());
+    }, []),
+  );
+  return value;
 }

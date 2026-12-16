@@ -13,8 +13,10 @@ import { PARITY } from '@/features/quiz/model/fixtures';
 import {
   markPromptDone,
   markPromptDue,
+  levelDownSeen,
   offerRemindersAgain,
   promptDue,
+  readOpened,
   remindersMoment,
 } from '@/features/home/model/prompts';
 import { clearVisitForTests, loadVisit, saveVisit } from '@/features/home/model/what-changed';
@@ -729,5 +731,119 @@ describe('P-NotifPrime (PRD §6.5)', () => {
     ).toBeOnTheScreen();
     expect(askOs).not.toHaveBeenCalled();
     expect(promptDue(USER, 'notifPrime')).toBe(true);
+  });
+});
+
+describe('P-Home contextual card (journeys §4)', () => {
+  const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
+  const INSIGHT = {
+    status: 200,
+    body: {
+      day: '2026-12-10',
+      insight: { key: 'days_to_salary', values: { n: 22 }, filter: null },
+    },
+  };
+  const BASE = {
+    'GET /tracker/summary': { status: 200, body: SUMMARY },
+    'GET /insights/today': INSIGHT,
+  } as const;
+
+  it('check-in ready: its card takes the slot instead of the insight; Start opens it', async () => {
+    serve({
+      ...BASE,
+      'GET /checkins/current': {
+        status: 200,
+        body: {
+          checkin: {
+            id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e01',
+            weekEnding: '2026-12-13',
+            availableUntil: new Date(NOW + 3 * 86_400_000).toISOString(),
+            first: false,
+            completedAt: null,
+            cards: [],
+          },
+        },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(
+      await screen.findByText('Your weekly check-in is ready. 2 minutes, one small win.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-insight')).toBeNull();
+    await user().press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(screen).toHavePathname('/check-in'));
+  });
+
+  it('monthly read ready: shown until opened', async () => {
+    serve({
+      ...BASE,
+      'GET /insights/monthly-reads': {
+        status: 200,
+        body: {
+          reads: [
+            {
+              cycle: { start: '2026-11-01', end: '2026-11-30' },
+              createdAt: new Date(NOW - 86_400_000).toISOString(),
+            },
+          ],
+        },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('home-context-monthlyRead')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Open' }));
+    await waitFor(() => expect(screen).toHavePathname('/monthly-read'));
+    expect(readOpened(USER, '2026-11-01')).toBe(true);
+  });
+
+  it('level changed down: names the new level and the reason, no celebration, once', async () => {
+    const down = {
+      ...assess(toEngineAnswers(PARITY)!).result,
+      id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e91',
+      previousIdentity: 'strategist',
+      flags: [],
+      trigger: 'plan_inputs',
+      engineVersion: 'test',
+      benchmarkVersion: 'test',
+      assessedAt: new Date(NOW).toISOString(),
+    };
+    serve({ ...BASE, 'GET /assessment': { status: 200, body: down } });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('Your level changed to The Grinder')).toBeOnTheScreen();
+    expect(screen.getByText("Here's the way back.")).toBeOnTheScreen();
+    expect(levelDownSeen(USER)).toBe(down.id);
+  });
+
+  it('freeze intro at a 7-day streak: shown once for the account', async () => {
+    serve({
+      ...BASE,
+      'GET /streak': {
+        status: 200,
+        body: { current: 7, best: 7, freezesHeld: 0, todayLogged: true, lastLoggedDay: null },
+      },
+      'GET /me/moments': { status: 200, body: { seen: [] } },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(
+      await screen.findByText(
+        'Protect your streak: a streak freeze costs 50 coins and covers one missed day.',
+      ),
+    ).toBeOnTheScreen();
+    await waitFor(() => expect(requested).toContain('PUT /me/moments/freeze_intro'));
+  });
+
+  it('a streak that reset: fresh start, never a broken-streak message', async () => {
+    serve({
+      ...BASE,
+      'GET /streak': {
+        status: 200,
+        body: { current: 0, best: 12, freezesHeld: 0, todayLogged: false, lastLoggedDay: null },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(
+      await screen.findByText('New day, fresh start. Log one spend to begin a new streak.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/broke|lost|missed/i)).toBeNull();
   });
 });

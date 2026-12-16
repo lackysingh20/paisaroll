@@ -6,6 +6,8 @@
  */
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
+import type { components } from '@/core/api';
+
 export type HomePrompt = 'analyticsCard' | 'firstSpend' | 'notifPrime';
 type State = 'due' | 'done';
 
@@ -47,11 +49,28 @@ export function declineReminders(userId: string): void {
   set(userId, 'notifPrime', 'done');
 }
 
-export type Moment = 'analytics_card' | 'reminders_prompt' | 'reminders_prompt_retry';
+/** The account's one-time moments (contract `Moment`). */
+export type Moment = components['schemas']['Moment'];
 
 /** The server's one-time moment for the pre-prompt now due: the re-offer has its own. */
-export function remindersMoment(userId: string): Moment {
+export function remindersMoment(userId: string): 'reminders_prompt' | 'reminders_prompt_retry' {
   return store().getString(`prompt.notifPrimeAgain.${userId}`) === 'done'
     ? 'reminders_prompt_retry'
     : 'reminders_prompt';
+}
+
+/** Journeys §4 "until opened": the monthly read's Home card, per cycle. */
+export function readOpened(userId: string, cycleStart: string): boolean {
+  return store().getString(`seen.monthlyRead.${userId}`) === cycleStart;
+}
+export function markReadOpened(userId: string, cycleStart: string): void {
+  store().set(`seen.monthlyRead.${userId}`, cycleStart);
+}
+
+/** I08 "once": the assessment whose level-down card was shown. */
+export function levelDownSeen(userId: string): string | undefined {
+  return store().getString(`seen.levelDown.${userId}`);
+}
+export function markLevelDownSeen(userId: string, assessmentId: string): void {
+  store().set(`seen.levelDown.${userId}`, assessmentId);
 }

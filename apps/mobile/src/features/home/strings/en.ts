@@ -74,6 +74,19 @@ export const homeEn = {
     error: "We couldn't turn on reminders. We'll ask again next time.", // PROPOSED
     channel: 'Reminders', // PROPOSED: the Android notification channel's name
   },
+  // The contextual card slot (journeys §4). Lines from notifications.md N11 v1 (without the month),
+  // N14 v1, the streak-reset row, I08 (split in two: the reason is a sentence) and I04.
+  context: {
+    monthlyRead: 'Your monthly read is ready. 5 quick cards.',
+    open: 'Open', // PROPOSED
+    checkin: 'Your weekly check-in is ready. 2 minutes, one small win.',
+    start: 'Start', // PROPOSED
+    freshStart: 'New day, fresh start. Log one spend to begin a new streak.',
+    levelDown: 'Your level changed to {{identity}}',
+    wayBack: "Here's the way back.",
+    freezeIntro:
+      'Protect your streak: a streak freeze costs {{count}} coins and covers one missed day.',
+  },
   // P-AnalyticsCard: consents.md §4.3 word for word (Proposed — legal sign-off there).
   analytics: {
     title: 'Help us improve PaisaRoll?',
