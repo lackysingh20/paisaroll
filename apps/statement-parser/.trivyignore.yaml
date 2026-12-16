@@ -1,0 +1,13 @@
+# Trivy findings accepted for the statement-parser image only (ci.yml mounts this file for it).
+# Each entry expires: after expired_at, Trivy reports it again and CI fails.
+vulnerabilities:
+  # shadow-utils local privilege escalation (login.defs, passwd). Fixed in 1:4.17.5-0+deb13u1, a
+  # Debian point-release upload that the security repo doesn't carry yet, so apt-get upgrade in
+  # the Dockerfile can't pick it up. Low risk here: the container runs as uid 10001 with no login,
+  # no setuid use and no AccountsService. Accepted by the owner 2026-12-16 for 30 days.
+  - id: CVE-2026-150246
+    purls:
+      - pkg:deb/debian/login.defs
+      - pkg:deb/debian/passwd
+    statement: Fix not yet in Debian security; runs as non-root with no login or AccountsService.
+    expired_at: 2027-01-15

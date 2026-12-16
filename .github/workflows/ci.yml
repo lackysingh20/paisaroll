@@ -125,13 +125,22 @@ jobs:
           path: ${{ runner.temp }}/trivy-cache
           key: trivy-db-${{ steps.day.outputs.day }}
           restore-keys: trivy-db-
+      # An image's own .trivyignore.yaml (next to its Dockerfile) lists accepted findings, each
+      # with an expiry date, after which it fails again.
       - name: Trivy (fails on HIGH or CRITICAL with a fix available)
+        env:
+          DOCKERFILE: ${{ matrix.image.file }}
         run: |
           source infra/scripts/images.sh
           mkdir -p "$RUNNER_TEMP/trivy-cache"
+          ignore="$(dirname "$DOCKERFILE")/.trivyignore.yaml"
+          mount=() args=()
+          if [ -f "$ignore" ]; then
+            mount=(-v "$PWD/$ignore:/ignore.yaml:ro") args=(--ignorefile /ignore.yaml)
+          fi
           docker run --rm -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" -v "$RUNNER_TEMP/image:/scan:ro" \
-            "$TRIVY_IMAGE" image --input /scan/image.tar --scanners vuln \
-            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
+            "${mount[@]}" "$TRIVY_IMAGE" image --input /scan/image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "${args[@]}"
 
   secrets:
     name: gitleaks (full history)

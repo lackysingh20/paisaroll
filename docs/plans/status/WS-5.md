@@ -49,6 +49,12 @@ M3: bank templates, hardening, container, contract doc (done, 2026-12-05). WS5 W
     - Semgrep (CI's image and flags, 2026-12-14): `main`'s `pyproject.toml` gives 1 blocking finding; this one gives 0.
     - Image rebuilt with the new lock (`uv sync --locked`): Trivy 0, exit 0. The container (`--read-only`) turns `healthy`. HDFC parse 200 (156 rows, salary, 4 bills); locked SBI 401/401/200.
 
+- **2026-12-16: accepted image finding, expires 2027-01-15** (done by the orchestrator; owner approved 2026-12-16)
+  - CI's Trivy found CVE-2026-150246 (HIGH, shadow-utils local privilege escalation) in `login.defs` and `passwd` from the base image. The fix, 1:4.17.5-0+deb13u1, is a Debian point-release upload that the security repo doesn't carry yet, so the Dockerfile's `apt-get upgrade` can't apply it, and Docker Hub's `python:3.13-slim` digest hasn't changed.
+  - `apps/statement-parser/.trivyignore.yaml` accepts that one CVE for those two packages until 2027-01-15. `ci.yml` mounts an image's `.trivyignore.yaml` (next to its Dockerfile) when there is one; no other image has one.
+  - **To do by 2027-01-15:** rebuild once Debian 13.9 ships, delete the entry when Trivy no longer reports it, or ask the owner again.
+  - Evidence (Trivy 0.77.0, CI's flags, a rootfs with the two packages at 1:4.17.4-2+deb13u1): no ignore file → exit 1, 2 HIGH; with the file → exit 0; the file with a past `expired_at` → exit 1; a different CVE id → exit 1; `passwd` left out of `purls` → exit 1, 1 HIGH. CI step dry-run with a stub `docker`: the file is mounted for statement-parser only. `actionlint` 1.7.12: exit 0.
+
 ## Next
 
 - Review by the orchestrator; WS4 reviews the Dockerfile.
