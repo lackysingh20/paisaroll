@@ -88,6 +88,12 @@ const ApiEnv = CommonEnv.extend({
   OTP_HMAC_KEY: Key,
   /** test | live. Default: test in local/test, live in staging/prod. "test" is refused in staging/prod. */
   EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
+  /**
+   * Test numbers (testing.md §6, PROPOSED): comma-separated E.164 numbers that get OTP_TEST_CODE
+   * instead of a random code, so end-to-end and load tests can sign in. Test adapters only.
+   */
+  OTP_TEST_NUMBERS: Optional,
+  OTP_TEST_CODE: Optional,
   MSG91_AUTH_KEY: ThirdPartySecret,
   MSG91_TEMPLATE_ID: Optional,
   /** DLT template for N05, the deletion notice (notifications.md §2.1). */
@@ -135,15 +141,43 @@ function providersFor(appEnv: AppEnv, requested: 'test' | 'live' | undefined) {
   return providers;
 }
 
+const INDIAN_NUMBER = /^\+91\d{10}$/;
+
+/** The test numbers and their fixed code, or null. Refused unless the providers are test. */
+function otpTestFor(
+  providers: 'test' | 'live',
+  numbers: string | undefined,
+  code: string | undefined,
+) {
+  if (numbers === undefined && code === undefined) return null;
+  const fail = (problem: string) => {
+    throw new EnvError(`Invalid environment. ${problem}`);
+  };
+  if (providers !== 'test') {
+    fail('OTP_TEST_NUMBERS and OTP_TEST_CODE: allowed only with test adapters');
+  }
+  if (numbers === undefined) fail('OTP_TEST_NUMBERS: required with OTP_TEST_CODE');
+  if (code === undefined || !/^\d{6}$/.test(code)) {
+    fail('OTP_TEST_CODE: required with OTP_TEST_NUMBERS, 6 digits');
+  }
+  const list = numbers!.split(',').map((n) => n.trim());
+  if (!list.every((n) => INDIAN_NUMBER.test(n))) {
+    fail('OTP_TEST_NUMBERS: each number must be +91 and 10 digits');
+  }
+  return { numbers: new Set(list), code: code! };
+}
+
 export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(ApiEnv, env);
   const providers = providersFor(e.APP_ENV, e.EXTERNAL_PROVIDERS);
+  const otpTest = otpTestFor(providers, e.OTP_TEST_NUMBERS, e.OTP_TEST_CODE);
   return {
     appEnv: e.APP_ENV,
     logLevel: e.LOG_LEVEL,
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
     providers,
+    otpTest,
     keys: {
       jwt: e.JWT_SIGNING_KEY,
       jwtPrevious: e.JWT_SIGNING_KEY_PREVIOUS,

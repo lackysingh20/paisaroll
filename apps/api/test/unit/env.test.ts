@@ -57,6 +57,46 @@ describe('api config', () => {
   });
 });
 
+describe('OTP test numbers (testing.md §6)', () => {
+  const LISTED = { OTP_TEST_NUMBERS: '+919000000001, +919000000002', OTP_TEST_CODE: '246810' };
+
+  it('has none unless both settings are given', () => {
+    expect(readApiConfig({ ...TEST_ENV }).otpTest).toBeNull();
+  });
+
+  it('reads the list and the fixed code with test adapters', () => {
+    const config = readApiConfig({ ...TEST_ENV, ...LISTED });
+    expect(config.otpTest?.code).toBe('246810');
+    expect([...(config.otpTest?.numbers ?? [])]).toEqual(['+919000000001', '+919000000002']);
+  });
+
+  it('is refused with live providers, so never in staging or prod', () => {
+    expect(() => readApiConfig({ ...TEST_ENV, ...LISTED, EXTERNAL_PROVIDERS: 'live' })).toThrow(
+      /OTP_TEST_NUMBERS/,
+    );
+    for (const appEnv of ['staging', 'prod']) {
+      expect(() => readApiConfig({ ...TEST_ENV, ...LISTED, APP_ENV: appEnv })).toThrow(
+        /OTP_TEST_NUMBERS/,
+      );
+    }
+  });
+
+  it('needs both settings, a 6-digit code and +91 numbers', () => {
+    expect(() => readApiConfig({ ...TEST_ENV, OTP_TEST_NUMBERS: LISTED.OTP_TEST_NUMBERS })).toThrow(
+      /OTP_TEST_CODE/,
+    );
+    expect(() => readApiConfig({ ...TEST_ENV, OTP_TEST_CODE: '246810' })).toThrow(
+      /OTP_TEST_NUMBERS/,
+    );
+    expect(() => readApiConfig({ ...TEST_ENV, ...LISTED, OTP_TEST_CODE: '12345' })).toThrow(
+      /OTP_TEST_CODE/,
+    );
+    expect(() =>
+      readApiConfig({ ...TEST_ENV, ...LISTED, OTP_TEST_NUMBERS: '+919000000001,9000000002' }),
+    ).toThrow(/OTP_TEST_NUMBERS/);
+  });
+});
+
 describe('test adapters', () => {
   it('cannot be built for production config', () => {
     expect(() => new TestOtpSender('prod')).toThrow(/refused/);
