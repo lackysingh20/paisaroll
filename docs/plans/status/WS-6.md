@@ -287,22 +287,23 @@ Producers are in `notifications/producers.ts`; each job plans rows and the 5-min
 
 **Tests** (`pushes.test.ts`, 13): N12 at the default slot once, the user's own time and switch, `deletion_scheduled` left out, dropped after a log, v3 with a streak and v4 without; N13 at 9 am once; N16 on the first ready night only; N14 for a weekly check-in with its link, none for the first, dropped once done; N17 at 30 days with count and date; expiry rows once, balance and history; salary day merged (N09), outdated (N10), and first salary day with no read.
 
-**Two existing tests fail and are not changed (waiting for the owner):** `notifications-dispatch.test.ts` "fails a kind it has no copy for" and "gives the last free slot to the higher rank; a kind with no copy takes none" use N12 and N16 as kinds with no copy. Both have copy now. The only kinds left without copy are N15 and N20 (rank 9).
+**Two existing tests changed with the owner's OK (2026-12-16):** `notifications-dispatch.test.ts` "fails a kind it has no copy for" and "gives the last free slot to the higher rank; a kind with no copy takes none" used N12 and N16 as kinds with no copy; both have copy now, so they use N15. N15 ranks 9, so the second test no longer shows a high-rank kind with no copy being passed over.
 
 ```
 pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
-@paisaroll/api:test:  Test Files  1 failed | 65 passed (66)
-@paisaroll/api:test:       Tests  2 failed | 902 passed (904)
+@paisaroll/api:test:  Test Files  67 passed (67)
+ Tasks:    4 successful, 4 total
 ```
 
-## M3: parser corrections route (2026-12-15, tests written, not yet run)
+## M3: parser corrections route (2026-12-16)
 
 - `POST /parser/corrections` (`modules/parser`): 403 `consent_required` unless the latest `parser_improvement` consent is granted; stores each phrase lower-case with single spaces, the category and the engine version, with no user link (consents §4.4). The contract already refuses digits and @. Mounted in `app.ts`; the authz matrix covers it automatically.
-- `test/integration/domain/parser-corrections.test.ts` (3 tests) is written and typechecks, but has **not run**: Docker stopped at its time limit before it could. Typecheck and lint are clean.
+- `test/integration/domain/parser-corrections.test.ts` (3 tests): 403 until allowed and after withdrawing, 202 stored lower-case with no user link, 400 for digits or @. Passing in the 67-file run above.
+- Concern for WS2: `currentConsents` picks the latest row by `createdAt` only, so a grant and a withdrawal stored in the same millisecond can come back in either order.
 
 ## Next
 
-- M3: insights summary and today's insight (tile score is open, engine-spec §19 G9). Run the parser-corrections tests. Q27 decides how a salary-day change is applied at the close.
+- M3: insights summary and today's insight (tile score is open, engine-spec §19 G9). Q27 decides how a salary-day change is applied at the close.
   - Monthly read (engine-spec §13.7 rule 5, T-16, updated on `main` 2026-12-12; brief item 12): the api builds and stores the read and sets `lateEntries: true` after late entries, keeping the locked report card and money type. The engine returns only the recomputed facts.
 - The brief's other WS1 follow-ups get their `it.fails` tests in the milestone that uses them: `goal_milestone`, `weekly_checkin`. The first grade on the 4th salary day and the day map are in the engine, so they are normal tests in `insights.test.ts`.
 
