@@ -118,7 +118,10 @@ export async function issueOtp(
   }
 
   const id = randomUUID();
-  const code = generateOtp();
+  // Listed test numbers get a fixed code (testing.md §6); config refuses them outside test adapters.
+  const code = deps.config.otpTest?.numbers.has(input.phone)
+    ? deps.config.otpTest.code
+    : generateOtp();
   await deps.db.transaction(async (tx) => {
     await lockNumber(tx, phoneHmac);
     const locked = await lockRemaining(tx, phoneHmac, now);

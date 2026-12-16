@@ -1,6 +1,6 @@
 # WS-2 status: Backend platform
 
-_Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-14_
+_Branch `ws2/otp-test-numbers` · worktree `../paisaroll-ws2-m2` · updated 2026-12-16_
 
 ## Milestone
 
@@ -14,6 +14,14 @@ _Branch `ws2/platform-m2` · worktree `../paisaroll-ws2-m2` · updated 2026-12-1
 **Restart pass (2026-12-12): DONE.** `main` merged (`1d16084`, `22d417a`). The STATUS.md log-leak item: the `errorFields` fix was already on this branch, and the jobs entry had a second path, now closed (below). R-2 and the under-18 hook are unchanged. Merged into `main` as `1aed21c` (owner's OK).
 **R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below). Merged into `main` as `77ed668` (owner's OK).
 **Data export and N05 (2026-12-14): DONE_WITH_CONCERNS.** `main` merged (fast-forward to `f622ab5`), then `2cae49d` (export) and `c2f6048` (N05). Not merged; waiting for the owner's verification and OK. The concerns: the bucket (W3) and the N05 template (W5) aren't in Terraform yet, WS6's notice functions don't exist yet, and the PROPOSED values below need sign-off.
+
+## OTP test numbers (2026-12-16, WS9 request)
+
+testing.md §6: listed test numbers get a fixed code, so Maestro flows and the k6 seed can sign in.
+- `OTP_TEST_NUMBERS` (comma-separated, `+91` and 10 digits) and `OTP_TEST_CODE` (6 digits) in `core/env.ts`. Both or neither. Refused unless the providers are `test`, so never in staging or prod.
+- `issueOtp` uses the fixed code for a listed number. Every limit, lockout and the send itself are unchanged.
+- The local Compose stack lists `+919000000001` to `+919000000003` with code `246810`. Its test adapter sends no SMS.
+- Tests: 4 in `test/unit/env.test.ts`, 3 in `test/integration/otp-test-numbers.test.ts`. **PROPOSED:** the numbers and the code.
 
 ## Data export and N05 (2026-12-14)
 
