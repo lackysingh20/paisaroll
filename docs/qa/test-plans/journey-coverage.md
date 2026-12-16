@@ -1,0 +1,43 @@
+# Journey coverage for end-to-end flows
+
+> **Status:** draft 1, 2026-12-16, read from `apps/mobile/src/app` on `main` at `2bb52b1` · Owner: WS9 (brief M1 item 5)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/`. No flow has run yet: they need the emulator jobs in ADR 0900.
+
+**Drivable** means every screen in the journey is built on `main`:
+- **Yes:** a flow can be written now.
+- **Partly:** a flow covers the built part and stops at a placeholder.
+- **No:** a key screen isn't built.
+
+| # | Journey | Drivable | Blocked by (owner) | Flow |
+|---|---|---|---|---|
+| J1 | First open → quiz → reveal → save → setup → first spend | Yes | — | `e2e/flows/j01-first-open/` (planned first) |
+| J2 | Skip path and taking the quiz later | Yes | — | `j02-skip-path/` |
+| J3 | Provisional result ("Not sure") | Yes | — | `j03-provisional/` |
+| J4 | Days 1–6: the daily habit | Yes | — | `j04-daily-habit/` |
+| J5 | Day 7: check-in, badge, freeze | No | P-CheckIn is a placeholder (WS8/WS6); P-BadgeSheet and P-FreezeSheet not built | — |
+| J6 | Money type unlocks | No | P-MoneyTypeReveal and P-Insights not built (WS8) | — |
+| J7 | Salary day: monthly read and level-up | Partly | P-MonthlyRead is a placeholder (WS8). P-LevelUp is built (WS7) | `j07-salary-day/`, level-up part only |
+| J8 | Salary day: balance outdated | Yes | — | `j08-balance-outdated/` |
+| J9 | Referral | Partly | The invite link and the consent screen's code field are built; P-Referral isn't (WS8) | `j09-referral/`, friend side only |
+| J10 | Statement upload → apply | Partly | The upload, pattern and review screens are built. The statement-suggestion card isn't (WS7, threshold question). Maestro needs a test PDF on the device | `j10-statement/`, from the screen, not the card |
+| J11 | Returning user, session expiry, new phone | Yes | — | `j11-returning/` |
+| J12 | Offline use and sync | Partly | Needs the debug network switch (ADR 0900; WS3) for iOS; Android can use airplane mode | `j12-offline/` |
+| J13 | Account deletion (app and web) | No | P-Privacy and P-Delete not built (WS8). The API and W-01 exist | — |
+| J14 | Data export | No | P-Export not built (WS8). The API exists | — |
+| J15 | Plan inputs or salary change; level change | Yes | — | `j15-plan-inputs/` |
+| J16 | Goal deposits, milestones, achieved, reversal | Yes | — | `j16-goals/` |
+| J17 | Bill reminder → mark paid | Partly | The bills screens are built. A flow can't tap a real push; it opens the deep link instead | `j17-bills/` |
+| J18 | Missed day: freeze or fresh start | Partly | The fresh-start card is built (WS7). P-StreakSheet isn't (WS8). The test clock needs a day to pass (backend test hook, WS2) | `j18-missed-day/`, fresh start only |
+| J19 | Voice or text entry with a correction | Yes | — | `j19-voice-text/` (text only: simulators have no microphone input) |
+| J20 | Under-18 block | Yes | — | `j20-under-18/` |
+
+**Totals:** 10 drivable now, 6 partly, 4 not yet. The 4 that aren't drivable all wait on WS8 screens.
+
+## Test IDs
+
+testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. J1, J2, J15 and J20 use screens that already have IDs: `quiz-*`, `quiz-next`, `quiz-later`, `plan-*`, `level-up*`, `home-*`.
+
+## What the backend needs (WS2)
+
+- **The OTP test adapter** with a fixed code for listed test numbers (testing.md §6). It exists for local and test (`otp-sender.ts`).
+- **A way to move the server's clock** for J7, J8 and J18 (salary day, a missed day). **PROPOSED:** a test-only route behind the same guard as the OTP test adapter, refused outside local and test.
