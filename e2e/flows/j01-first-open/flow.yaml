@@ -15,7 +15,11 @@ env:
     id: intro-skip
 - tapOn:
     id: intro-find
-- runFlow: ../common/quiz.yaml
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: na
+      EMERGENCY_FUND: zero
 
 # P-Reveal: skip the staged checks, then Save my plan.
 - extendedWaitUntil:

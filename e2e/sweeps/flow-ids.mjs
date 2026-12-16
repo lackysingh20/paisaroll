@@ -5,8 +5,10 @@
  * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app. A template
  * part such as `${field}` matches one word without hyphens. Components add suffixes to the ID they
  * are given (`ChipGroup`: `-<value>`; the quiz's `AmountInput`: `-box`, `-slider`, `-chips-<value>`),
- * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only). Static only: it can't tell
- * whether a screen shows the ID at that point in the flow.
+ * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only).
+ * A subflow's `${NAME}` in an ID is checked with every value any flow passes for NAME (`env:`),
+ * and fails when no flow sets it. Static only: it can't tell whether a screen shows the ID at
+ * that point in the flow.
  *
  * Run: node e2e/sweeps/flow-ids.mjs
  */
@@ -20,7 +22,7 @@ const FLOWS = 'e2e/flows';
 /** `AmountInput`'s suffixes, on an exact or a template ID. */
 const AMOUNT_SUFFIX = /^(.*)-(?:box|slider|chips-[A-Za-z]+)$/;
 /** `ChipGroup`'s `-<value>`, on an exact ID only (a template could match too much). */
-const CHIP_SUFFIX = /^(.*)-[A-Za-z0-9]+$/;
+const CHIP_SUFFIX = /^(.*)-[A-Za-z0-9_]+$/;
 
 function walk(dir, match) {
   const out = [];
@@ -75,6 +77,30 @@ export function flowIds(yaml) {
   return out;
 }
 
+/** Every value a flow assigns to an upper-case env name (`  NAME: value` lines). */
+export function envValues(yamls) {
+  const vars = new Map();
+  for (const yaml of yamls) {
+    for (const m of yaml.matchAll(/^\s+([A-Z][A-Z0-9_]*):\s*['"]?([^'"\s#]+)/gm)) {
+      if (!vars.has(m[1])) vars.set(m[1], new Set());
+      vars.get(m[1]).add(m[2]);
+    }
+  }
+  return vars;
+}
+
+/** `id` with each `${NAME}` replaced by every value passed for NAME; names never set are `unset`. */
+export function expandId(id, vars) {
+  const names = [...id.matchAll(/\$\{([A-Za-z0-9_]+)\}/g)].map((m) => m[1]);
+  const unset = names.filter((n) => !vars.has(n));
+  if (unset.length > 0) return { ids: [], unset };
+  let ids = [id];
+  for (const n of new Set(names)) {
+    ids = ids.flatMap((x) => [...vars.get(n)].map((v) => x.split(`\${${n}}`).join(v)));
+  }
+  return { ids, unset };
+}
+
 export function known(id, { exact, templates }) {
   const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t, x));
   if (direct(id)) return true;
@@ -91,11 +117,15 @@ export function check() {
   const ids = appIds(sources);
   const findings = [];
   const flows = walk(join(ROOT, FLOWS), /\.ya?ml$/);
-  for (const file of flows) {
-    for (const { id, line } of flowIds(readFileSync(file, 'utf8'))) {
-      if (!known(id, ids)) findings.push({ file: relative(ROOT, file), line, id });
+  const yamls = flows.map((f) => readFileSync(f, 'utf8'));
+  const vars = envValues(yamls);
+  flows.forEach((file, i) => {
+    for (const { id, line } of flowIds(yamls[i])) {
+      const { ids: expanded, unset } = expandId(id, vars);
+      const bad = unset.length > 0 ? [id] : expanded.filter((x) => !known(x, ids));
+      for (const b of bad) findings.push({ file: relative(ROOT, file), line, id: b });
     }
-  }
+  });
   return { flows: flows.length, findings };
 }
 

@@ -1,0 +1,17 @@
+# P-Phone → P-OTP with a listed test number and the fixed code (testing.md §6; the api's
+# OTP_TEST_NUMBERS and OTP_TEST_CODE, local Compose stack only). Used on its own by J11,
+# where the account already exists and no consent or name is asked.
+appId: com.paisaroll.app
+---
+- assertVisible:
+    id: phone-input
+- tapOn:
+    id: phone-input
+- inputText: ${TEST_PHONE}
+- hideKeyboard
+- tapOn:
+    id: phone-submit
+- tapOn:
+    id: otp-input
+# Six digits submit the code on their own.
+- inputText: ${OTP_CODE}

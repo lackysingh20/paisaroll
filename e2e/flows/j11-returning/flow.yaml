@@ -1,0 +1,27 @@
+# J11 case C: reinstall → "I already have an account" → P-Phone → P-OTP → P-Home, with no quiz,
+# consent or name (journeys.md J11). Uses J1's account (the same test number), so run it after J1.
+appId: com.paisaroll.app
+name: J11 returning user, new install
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000001'
+  OTP_CODE: '246810'
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- runFlow: ../common/phone-otp.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- assertNotVisible:
+    id: consents-submit
+- assertNotVisible:
+    id: name-input
+- assertVisible:
+    id: home-streak

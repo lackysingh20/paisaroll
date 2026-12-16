@@ -6,22 +6,27 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 |---|---|---|
 | `j01-first-open/` | J1: intro → quiz → reveal → sign in → setup → suggested goal → first spend → reminders prompt | local Compose stack |
 | `j02-skip-path/` | J2: skip the quiz → sign in → setup with salary → Find your money level → quiz | local Compose stack |
+| `j03-provisional/` | J3: "Not sure" for family cover and the emergency fund → provisional reveal that names what's missing | none |
+| `j04-daily-habit/` | J4: + → Add a spend → amount, Food → save → toast. Runs after J1 | local Compose stack |
+| `j11-returning/` | J11 case C: new install → I already have an account → phone and code → Home, with no consent or name. Runs after J1 (same number) | local Compose stack |
 | `j15-plan-inputs/` | J15: change the emergency fund in plan inputs and see what changed. Runs after J1 on the same device | local Compose stack |
+| `j16-goals/` | J16: new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
+| `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
 
-`common/` holds subflows: `quiz.yaml` (synthetic answers) and `sign-in.yaml`.
+`common/` holds subflows: `quiz.yaml` (synthetic answers; callers pass `FAMILY_HEALTH` and `EMERGENCY_FUND`), `phone-otp.yaml`, and `sign-in.yaml` (phone and code, then consent and name for a new account).
 
 ## Rules
 
 - Select by `testID` only, never visible text (testing.md §2.4). A missing ID is a request to the screen's owner.
 - Sign in with the local Compose stack's test numbers and fixed code (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; testing.md §6). The flows pass `TEST_PHONE` and `OTP_CODE` as env values. They are synthetic, and the stack's test adapter sends no SMS.
-- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J15, which needs J1's signed-in state.
+- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J11, J15, J16 and J19, which need J1's account: run J1 first.
 
 ## Checks that run without a device
 
 ```bash
 maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml   # Maestro 2.14.0
-node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app
+node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes
 ```
 
 `flow-ids.mjs` fails when a flow selects an ID the app no longer has. It can't tell whether the screen shows that ID at that moment; only a device run can.

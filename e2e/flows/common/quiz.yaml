@@ -1,5 +1,7 @@
 # Answers the five quiz steps from P-Quiz1 to P-Reveal. Synthetic answers (testing.md §6):
 # salary ₹50,000, spends ₹28,500, no cover, no emergency fund, no investments.
+# Callers pass FAMILY_HEALTH (a quiz-familyHealth chip: yes, no, unknown, na) and
+# EMERGENCY_FUND (a quiz-emergencyFund chip: zero or unknown). J3 passes the "Not sure" ones.
 appId: com.paisaroll.app
 ---
 - assertVisible:
@@ -62,7 +64,7 @@ appId: com.paisaroll.app
 - tapOn:
     id: quiz-selfHealth-no
 - tapOn:
-    id: quiz-familyHealth-na
+    id: quiz-familyHealth-${FAMILY_HEALTH}
 - scrollUntilVisible:
     element:
       id: quiz-term-na
@@ -74,7 +76,7 @@ appId: com.paisaroll.app
 - assertVisible:
     id: quiz-step-4
 - tapOn:
-    id: quiz-emergencyFund-chips-zero
+    id: quiz-emergencyFund-chips-${EMERGENCY_FUND}
 - tapOn:
     id: quiz-next
 

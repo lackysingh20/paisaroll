@@ -1,0 +1,37 @@
+# J19 steps 1, 2 and 4, typed (simulators have no microphone): two spends from the add bar, one
+# category changed, both saved (journeys.md J19). "auto" already reads as travel in the category
+# dictionary, so the correction is Lunch: food → eating out. Step 3 (the parser-improvement
+# prompt) isn't built yet (WS-8.md). Starts from J1's state: a signed-in user on this device.
+appId: com.paisaroll.app
+name: J19 voice or text entry
+tags:
+  - nightly
+---
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: add-bar-input
+    timeout: 10000
+- tapOn:
+    id: add-bar-input
+- inputText: 'Lunch 250, auto 80'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: voice-text
+    timeout: 10000
+- tapOn:
+    id: item-1-category
+- assertVisible:
+    id: category-sheet
+- tapOn:
+    id: category-eating_out
+- tapOn:
+    id: voice-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000

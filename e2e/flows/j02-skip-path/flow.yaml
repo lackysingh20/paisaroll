@@ -46,7 +46,11 @@ env:
     id: home-bridge
 - tapOn:
     id: home-find-level
-- runFlow: ../common/quiz.yaml
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: na
+      EMERGENCY_FUND: zero
 - extendedWaitUntil:
     visible:
       id: reveal-identity

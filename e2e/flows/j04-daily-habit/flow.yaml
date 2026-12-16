@@ -1,0 +1,38 @@
+# J4 step 3: add a spend from + → P-AddSheet → P-Entry (keypad, category, save) → toast
+# (journeys.md J4). Starts from J1's state: a signed-in, set-up user on this device.
+appId: com.paisaroll.app
+name: J4 daily habit
+tags:
+  - nightly
+---
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- tapOn:
+    id: add-button
+- assertVisible:
+    id: add-sheet
+- tapOn:
+    id: add-spend
+# P-Entry focuses the amount on open.
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- inputText: '250'
+- hideKeyboard
+- tapOn:
+    id: category-food
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- assertVisible:
+    id: home-streak

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appIds, check, fitsTemplate, flowIds, known } from './flow-ids.mjs';
+import { appIds, check, envValues, expandId, fitsTemplate, flowIds, known } from './flow-ids.mjs';
 
 const ids = appIds([
   '<Card testID="home-first-spend">',
@@ -15,6 +15,8 @@ test('exact IDs and component suffixes pass', () => {
   assert.equal(known('quiz-city-Pune', ids), true);
   assert.equal(known('quiz-salary-box', ids), true);
   assert.equal(known('quiz-emis-chips-zero', ids), true);
+  // Chip values can be snake_case ids (category eating_out, goal tile new_phone).
+  assert.equal(known('quiz-city-eating_out', ids), true);
 });
 
 test('unknown IDs fail', () => {
@@ -39,6 +41,26 @@ test('reads id lines from a flow', () => {
     { id: 'reveal-save', line: 2 },
     { id: 'plan', line: 4 },
   ]);
+});
+
+test('collects env values that flows pass', () => {
+  const vars = envValues([
+    "env:\n  TEST_PHONE: '9000000001'\n",
+    '- runFlow:\n    file: q.yaml\n    env:\n      FAMILY_HEALTH: na\n',
+    '    env:\n      FAMILY_HEALTH: unknown # J3\n',
+  ]);
+  assert.deepEqual([...vars.get('FAMILY_HEALTH')], ['na', 'unknown']);
+  assert.deepEqual([...vars.get('TEST_PHONE')], ['9000000001']);
+});
+
+test('an id with ${NAME} expands to every value passed for NAME', () => {
+  const vars = new Map([['F', new Set(['na', 'unknown'])]]);
+  assert.deepEqual(expandId('quiz-familyHealth-${F}', vars), {
+    ids: ['quiz-familyHealth-na', 'quiz-familyHealth-unknown'],
+    unset: [],
+  });
+  assert.deepEqual(expandId('plain', vars), { ids: ['plain'], unset: [] });
+  assert.deepEqual(expandId('x-${NOPE}', vars), { ids: [], unset: ['NOPE'] });
 });
 
 test('every flow in the repo uses known IDs', () => {

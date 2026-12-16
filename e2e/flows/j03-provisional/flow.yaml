@@ -1,0 +1,33 @@
+# J3 steps 1–3: "Not sure" for family health cover and the emergency fund gives a provisional
+# reveal that names what is missing (journeys.md J3). Steps 4–5 (plan bars, P-PlanInputs) need a
+# signed-in user: J15 covers P-PlanInputs.
+appId: com.paisaroll.app
+name: J3 provisional result
+tags:
+  - nightly
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: unknown
+      EMERGENCY_FUND: unknown
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+- assertVisible:
+    id: reveal-identity
+- assertVisible:
+    id: reveal-provisional
+- scrollUntilVisible:
+    element:
+      id: reveal-missing
