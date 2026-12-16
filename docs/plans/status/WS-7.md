@@ -170,7 +170,7 @@ Checks after 12b–12d: Test Suites 63/63, Tests 543/543, lint + typecheck clean
 - **Preview build.** There's no `eas.json` or EAS project ID. The owner needs to create the EAS project, then WS3 adds the build profiles.
 - **Device and theme checks (item 13).** These need an emulator and simulator. They can't run in this cloud session, so they're an owner item.
 - **CoinPill "+N pending" (item 8).** It needs a prediction from the outbox's unsynced entries, run through the engine's earn rules against the server ledger. `lifestyle_within_plan`'s rule still awaits sign-off (engine `coins.ts`), and the streak prediction belongs to WS8 and WS6. Not built, so the coins pill shows the server balance only.
-- **G2 test accounts.** There's no account-deletion route in the contracts yet; WS2 needs to say how test accounts are removed.
+- **G2 test accounts.** The in-app deletion screen isn't built (WS8), so the G2 script uses the W-01 web deletion page (`/web/privacy/delete/*`). Correction: an earlier line here said the contracts had no deletion route; they do (`POST /privacy/delete`).
 
 **For the contracts owner:** the generated app types read nullable references as non-null (`previousIdentity: Identity & (string | null)`, same for `next.next`), though the API sends null. App code handles null; the test fixture needs one cast for it.
 
