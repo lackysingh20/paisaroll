@@ -1,0 +1,55 @@
+# J17 steps 1 and 3: add a monthly bill, then mark it paid from P-Bills (journeys.md J17).
+# Opens P-BillEdit by its link: the empty list's Add has no testID (EmptyState). A flow can't tap
+# a real push, so step 2 (reminders) isn't covered. Starts from J1's state: a signed-in user.
+appId: com.paisaroll.app
+name: J17 bills
+tags:
+  - nightly
+---
+- launchApp
+- openLink: paisaroll://bills/new
+- extendedWaitUntil:
+    visible:
+      id: bill-name
+    timeout: 10000
+- tapOn:
+    id: bill-name
+- inputText: 'Rent'
+- hideKeyboard
+- tapOn:
+    id: bill-amount
+- inputText: '12000'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: bill-due-day-5
+- tapOn:
+    id: bill-due-day-5
+- scrollUntilVisible:
+    element:
+      id: bill-category-rent
+- tapOn:
+    id: bill-category-rent
+- scrollUntilVisible:
+    element:
+      id: bill-save
+- tapOn:
+    id: bill-save
+# Saving goes back to wherever the link opened from, so P-Bills is opened by its link too.
+- openLink: paisaroll://bills
+- extendedWaitUntil:
+    visible:
+      id: bill-mark-paid
+    timeout: 10000
+- tapOn:
+    id: bill-mark-paid
+- assertVisible:
+    id: mark-paid-sheet
+- assertVisible:
+    id: mark-paid-amount
+- tapOn:
+    id: mark-paid-confirm
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000

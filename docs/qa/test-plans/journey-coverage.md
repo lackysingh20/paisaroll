@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
 > **Status:** draft 3, 2026-12-16 · Owner: WS9 (brief M1 item 5)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J11, J15, J16, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J11, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
 
 **Drivable** means every screen in the journey is built on `main`:
 - **Yes:** a flow can be written now.
@@ -17,7 +17,7 @@
 | J5 | Day 7: check-in, badge, freeze | No | P-CheckIn is a placeholder (WS8/WS6); P-BadgeSheet and P-FreezeSheet not built | — |
 | J6 | Money type unlocks | No | P-MoneyTypeReveal and P-Insights not built (WS8) | — |
 | J7 | Salary day: monthly read and level-up | Partly | P-MonthlyRead is a placeholder (WS8). P-LevelUp is built (WS7) | `j07-salary-day/`, level-up part only |
-| J8 | Salary day: balance outdated | Yes | — | `j08-balance-outdated/` |
+| J8 | Salary day: balance outdated | No | Salary day has to pass with no spends for 5 days: the test clock (WS2). Corrected from "Yes" in draft 3 | — |
 | J9 | Referral | Partly | The invite link and the consent screen's code field are built; P-Referral isn't (WS8) | `j09-referral/`, friend side only |
 | J10 | Statement upload → apply | Partly | The upload, pattern and review screens are built. The statement-suggestion card isn't (WS7, threshold question). Maestro needs a test PDF on the device | `j10-statement/`, from the screen, not the card |
 | J11 | Returning user, session expiry, new phone | Yes | — | `j11-returning/` (written; case C, new install. A, B, D, E need a second device or the test clock) |
@@ -26,18 +26,18 @@
 | J14 | Data export | No | P-Export not built (WS8). The API exists | — |
 | J15 | Plan inputs or salary change; level change | Yes | — | `j15-plan-inputs/` (written) |
 | J16 | Goal deposits, milestones, achieved, reversal | Yes | — | `j16-goals/` (written; steps 1–3 to the 25% milestone. Achieved and reversal need 30 days: test clock) |
-| J17 | Bill reminder → mark paid | Partly | The bills screens are built. A flow can't tap a real push; it opens the deep link instead | `j17-bills/` |
+| J17 | Bill reminder → mark paid | Partly | The bills screens are built. A flow can't tap a real push; it opens the deep link instead | `j17-bills/` (written; steps 1 and 3, from the link to P-BillEdit. IDs on `ws8/bills-test-ids`) |
 | J18 | Missed day: freeze or fresh start | Partly | The fresh-start card is built (WS7). P-StreakSheet isn't (WS8). The test clock needs a day to pass (backend test hook, WS2) | `j18-missed-day/`, fresh start only |
 | J19 | Voice or text entry with a correction | Yes | — | `j19-voice-text/` (written; text only, simulators have no microphone. Step 3, the parser-improvement prompt, isn't built: WS8) |
 | J20 | Under-18 block | Yes | — | `j20-under-18/` (written; step 1 only) |
 
-**Totals:** 10 drivable now, 6 partly, 4 not yet. The 4 that aren't drivable all wait on WS8 screens.
+**Totals:** 9 drivable now, 6 partly, 5 not yet. J8 waits on the test clock (WS2); the other 4 wait on WS8 screens.
 
 ## Test IDs
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Order on one device:** J1 first (it creates the test user), then J15, J4, J16, J19 and J11, which reuse that user. J3, J20 and J2 start from a clear install and can run anywhere in the order; J2 has its own number.
+**Order on one device:** J1 first (it creates the test user), then J15, J4, J16, J17, J19 and J11, which reuse that user. J3, J20 and J2 start from a clear install and can run anywhere in the order; J2 has its own number.
 
 **journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flow corrects Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 

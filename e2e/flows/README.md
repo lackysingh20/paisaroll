@@ -11,6 +11,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j11-returning/` | J11 case C: new install → I already have an account → phone and code → Home, with no consent or name. Runs after J1 (same number) | local Compose stack |
 | `j15-plan-inputs/` | J15: change the emergency fund in plan inputs and see what changed. Runs after J1 on the same device | local Compose stack |
 | `j16-goals/` | J16: new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
+| `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
 
@@ -20,7 +21,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 
 - Select by `testID` only, never visible text (testing.md §2.4). A missing ID is a request to the screen's owner.
 - Sign in with the local Compose stack's test numbers and fixed code (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; testing.md §6). The flows pass `TEST_PHONE` and `OTP_CODE` as env values. They are synthetic, and the stack's test adapter sends no SMS.
-- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J11, J15, J16 and J19, which need J1's account: run J1 first.
+- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J11, J15, J16, J17 and J19, which need J1's account: run J1 first.
 
 ## Checks that run without a device
 
