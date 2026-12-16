@@ -10,6 +10,7 @@ import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 
 import { resetPlanEditForTests } from './plan-edit';
 import { apiAssessmentFor } from './testing/api-assessment';
+import { allWords, FORBIDDEN } from './testing/words';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
 
@@ -108,6 +109,7 @@ describe('P-PlanInputs (PRD §4.7)', () => {
     );
     expect(screen.queryByText('Add')).toBeNull();
     expect(screen.getByTestId('plan-inputs-save')).toBeDisabled();
+    for (const w of allWords('plan-inputs')) expect(w).not.toMatch(FORBIDDEN);
   });
 
   it('a step with a Not sure answer shows the Add chip', async () => {
@@ -153,6 +155,7 @@ describe('P-PlanInputs (PRD §4.7)', () => {
     expect(within(sheet).getByTestId('plan-inputs-identity')).toHaveTextContent(
       'You are now The Strategist',
     );
+    for (const w of allWords('plan-inputs-changed')) expect(w).not.toMatch(FORBIDDEN);
     await user().press(within(sheet).getByTestId('plan-inputs-done'));
 
     await waitFor(() => expect(screen).toHavePathname('/level-up'));
@@ -165,6 +168,7 @@ describe('P-PlanInputs (PRD §4.7)', () => {
       'accessibilityLabel',
       "You're now The Strategist",
     );
+    for (const w of allWords('level-up')) expect(w).not.toMatch(FORBIDDEN);
     await user().press(screen.getByText("See what's next"));
     await waitFor(() => expect(screen).toHavePathname('/level'));
   });
@@ -206,6 +210,19 @@ describe('P-PlanInputs (PRD §4.7)', () => {
 });
 
 describe('P-LevelUp (PRD §4.9)', () => {
+  it('plays once per change: a second visit for the same assessment goes home', async () => {
+    serve({ assessment: () => ROSE });
+    await renderRouter(APP, { initialUrl: '/level-up' });
+    expect(await screen.findByTestId('level-up-title')).toHaveTextContent(
+      "You're now The Strategist",
+    );
+    screen.unmount();
+    resetMemoryCacheForTests();
+    await renderRouter(APP, { initialUrl: '/level-up' });
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(screen.queryByTestId('level-up')).toBeNull();
+  });
+
   it('never shows for a level-down', async () => {
     const down = apiAssessmentFor(PARITY, { previousIdentity: 'strategist' });
     serve({ assessment: () => down });

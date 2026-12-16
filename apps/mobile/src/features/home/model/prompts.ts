@@ -74,3 +74,11 @@ export function levelDownSeen(userId: string): string | undefined {
 export function markLevelDownSeen(userId: string, assessmentId: string): void {
   store().set(`seen.levelDown.${userId}`, assessmentId);
 }
+
+/** WS7 M3 item 12 "once per change": the assessment whose level-up moment was shown. */
+export function levelUpSeen(userId: string): string | undefined {
+  return store().getString(`seen.levelUp.${userId}`);
+}
+export function markLevelUpSeen(userId: string, assessmentId: string): void {
+  store().set(`seen.levelUp.${userId}`, assessmentId);
+}

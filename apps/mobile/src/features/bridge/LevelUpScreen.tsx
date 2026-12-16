@@ -1,15 +1,18 @@
 /**
  * P-LevelUp (PRD §4.9; screens.md `/level-up`, full-screen): the planks build from the old stage to
  * the new one, "You're now {identity}" and the tagline, one success haptic. See what's next → P-Level;
- * Done → back. Never for a level-down (I08 instead): a non-rise closes straight away.
+ * Done → back. Never for a level-down (I08 instead): a non-rise closes straight away. Once per change:
+ * the assessment it was shown for is remembered on this phone, and a second visit goes home.
  */
 import { IDENTITIES, IDENTITY_KEYS } from '@paisaroll/engine';
 import { Button, haptic, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useSession } from '@/core/session/SessionProvider';
+import { levelUpSeen, markLevelUpSeen } from '@/features/home/model/prompts';
 import { HOME } from '@/features/home/strings';
 import { useRemote } from '@/features/spends/data/remote';
 
@@ -42,17 +45,32 @@ export function LevelUpScreen() {
       </Screen>
     );
   if (!a || !from || !rose) return <Redirect href="/" />;
-  return <LevelUp from={from} to={a.identity} />;
+  return <LevelUp from={from} to={a.identity} assessmentId={a.id} />;
 }
 
-function LevelUp({ from, to }: { from: Identity; to: Identity }) {
+function LevelUp({
+  from,
+  to,
+  assessmentId,
+}: {
+  from: Identity;
+  to: Identity;
+  assessmentId: string;
+}) {
   const { t } = useTranslation(HOME);
+  const { userId } = useSession();
+  // Read once when the moment opens, so marking it seen below doesn't close it mid-view.
+  const [already] = useState(() => !!userId && levelUpSeen(userId) === assessmentId);
   const identity = IDENTITIES[to];
 
-  // Exactly one success haptic for the moment (plan §5.5).
+  // Exactly one success haptic for the moment (plan §5.5), and remember it was shown.
   useEffect(() => {
+    if (already) return;
+    if (userId) markLevelUpSeen(userId, assessmentId);
     haptic('celebrate');
-  }, []);
+  }, [already, userId, assessmentId]);
+
+  if (already) return <Redirect href="/" />;
 
   const title = t('levelUp.title', { identity: identity.name });
   return (

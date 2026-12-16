@@ -8,6 +8,7 @@ import { PARITY } from '@/features/quiz/model/fixtures';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 
 import { apiAssessmentFor } from './testing/api-assessment';
+import { allWords, FORBIDDEN } from './testing/words';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
 
@@ -119,6 +120,7 @@ describe('P-Plan (PRD §4.6)', () => {
     expect(screen.queryByTestId('plan-provisional')).toBeNull();
     expect(screen.getByTestId('plan-dis-1')).toBeOnTheScreen();
     expect(screen.getByTestId('plan-dis-2')).toBeOnTheScreen();
+    for (const w of allWords('plan')) expect(w).not.toMatch(FORBIDDEN);
 
     await user().press(screen.getByText('Update your plan'));
     await waitFor(() => expect(screen).toHavePathname('/plan/inputs'));

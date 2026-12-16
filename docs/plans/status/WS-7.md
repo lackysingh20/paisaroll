@@ -158,10 +158,19 @@ Mutation checks: the draft not cleared after a save (2 fail); a status-0 error n
 - **Essentials breakdown has a fifth row.** The PRD says "the four essential buckets", but the engine counts insurance premiums in Essentials (PR-BRD §03 "M"), so the sheet adds an "Insurance premiums" row to add up.
 - **No saved draft for plan edits.** The edit is held in memory and dropped if the list closes; there's no draft that survives an app kill.
 - **"Left now" on an open cycle.** The contract sets the closing Roll only at cycle close.
-- **No once-per-change guard for P-LevelUp.** It isn't remembered per assessment yet: today only P-PlanInputs opens it, right after a rise. The monthly-read and deposit owners must open it only on a rise.
+- **P-LevelUp shows once per change, per phone.** The assessment it was shown for is stored on the device (`seen.levelUp.<user>`), so a reinstall or a second phone could show it again.
 - **Plan-inputs copy.** The summary-line wording and all the "Here's what changed" lines except the title.
 
 Checks after 12b–12d: Test Suites 63/63, Tests 543/543, lint + typecheck clean, format clean.
+
+| 12e | **Once per change, and no numbers:** P-LevelUp remembers the assessment it was shown for and goes home on a second visit. P-Plan, P-PlanInputs, its "Here's what changed" sheet and P-LevelUp each have a test that no text, label or hint contains a score, rank, "level N", "of 20" or "plank" (accessibility §15). The checks are shared in `testing/words.ts` | `LevelUpScreen.tsx`, `home/model/prompts.ts`, `bridge/testing/words.ts` | `plan-inputs.test.tsx` (+1). Mutation checks: not marking it seen fails 2 tests; planting "level 3", "12 of 20 planks" and "(score)" in the strings fails 4 |
+| 14 | **G2 script** (master plan §5.8): blocking prerequisites; a **PROPOSED** participant mix; the moderator script; tasks T1–T7 and the skip path; the follow-up questions, including the D11 "The High Roller" check; what to record (no real amounts in notes); a results table for the business team | `docs/qa/test-plans/g2-onboarding-usability.md` (new; WS9's folder, file assigned to WS7 by the brief) | — |
+
+**Blocked or left in M2–M3:**
+- **Preview build.** There's no `eas.json` or EAS project ID. The owner needs to create the EAS project, then WS3 adds the build profiles.
+- **Device and theme checks (item 13).** These need an emulator and simulator. They can't run in this cloud session, so they're an owner item.
+- **CoinPill "+N pending" (item 8).** It needs a prediction from the outbox's unsynced entries, run through the engine's earn rules against the server ledger. `lifestyle_within_plan`'s rule still awaits sign-off (engine `coins.ts`), and the streak prediction belongs to WS8 and WS6. Not built, so the coins pill shows the server balance only.
+- **G2 test accounts.** There's no account-deletion route in the contracts yet; WS2 needs to say how test accounts are removed.
 
 **For the contracts owner:** the generated app types read nullable references as non-null (`previousIdentity: Identity & (string | null)`, same for `next.next`), though the API sends null. App code handles null; the test fixture needs one cast for it.
 
