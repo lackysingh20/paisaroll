@@ -134,7 +134,7 @@ export function VoiceTextScreen({
           <Text variant="title3" accessibilityRole="header">
             {t('understood')}
           </Text>
-          {items.map((item) => {
+          {items.map((item, index) => {
             const label = item.label || ts(`categories.${item.category}`);
             const category = ts(`categories.${item.category}`);
             return (
@@ -167,7 +167,7 @@ export function VoiceTextScreen({
                   label={item.checkCategory ? `${category} · ${t('checkCategory')}` : category}
                   accessibilityLabel={t('changeCategory', { label })}
                   onPress={() => setPicking(item.key)}
-                  testID={`item-${item.key}-category`}
+                  testID={`item-${index + 1}-category`}
                 />
                 <Pressable
                   accessibilityRole="button"

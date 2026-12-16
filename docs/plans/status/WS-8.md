@@ -59,7 +59,7 @@ $ pnpm format:check (repo root)         → All matched files use Prettier code 
 
 ## Test IDs for Maestro (2026-12-16, WS9 request)
 
-ADR 0900 selects by `testID` only. Added, with no change in behaviour: `goal-tile-*`, `goal-by-*`, `goal-save`, `goal-add-money`, `goal-take-out`, `deposit-save`, `milestone-ok`, `category-*` (entry and voice category chips), `item-<key>-category`. Mobile tests 544/544.
+ADR 0900 selects by `testID` only. Added, with no change in behaviour: `goal-tile-*`, `goal-by-*`, `goal-save`, `goal-add-money`, `goal-take-out`, `deposit-save`, `milestone-ok`, `category-*` (entry and voice category chips), `item-<n>-category` (1-based position in the parsed list). Mobile tests 544/544.
 
 **Found while writing J19:** the parser-improvement prompt after the first category correction (consents.md §4.4; journeys J19 step 3) isn't built.
 
