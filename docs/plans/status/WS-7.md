@@ -139,6 +139,30 @@ Mutation checks: the draft not cleared after a save (2 fail); a status-0 error n
 | fix | **Assessment shape (bug, found while building P-Level, was on main since 637d9c8):** the API sends the contract's field names (`amountPaise`, `emergencyPaise`, …; apps/api `assessment/mapping.ts`), but Home cast it straight to the engine's result for the reveal's copy helpers, so a real reply would have failed when formatting the milestone. Home's tests passed because their fake reply used the engine's shape. Now `fromApi()` is the exact inverse of the API's mapping, and every test builds its reply with `toApiAssessment()`, which mirrors the API's mapping field for field. With the corrected code, the old fixtures fail (5 tests, `paise must be a safe integer, got undefined`) | `features/bridge/assessment.ts`, `testing/api-assessment.ts` | `assessment.test.ts` (6: round trip for 5 answer sets, and a hand-written contract body) |
 | 12a | **P-Level** (`/level`; PRD §4.8): the bridge for the stage with the next plank highlighted and a words-only label, "You are {identity}" + tagline, provisional chip, the ladder, "What's stopping you", the milestone (amounts read as words), the next steps, **Start your emergency fund** when that's a step, **See your plan**, **Change my numbers**, disclaimers. Skip path: no-quiz bridge, "Spends money without a clear monthly plan.", **Find my money level**. Load error with Try again. Home's bridge card now opens it (a button with the same words-only label) | `features/bridge/LevelScreen.tsx`, `app/level.tsx`, `HomeScreen.tsx` | `level.test.tsx` (4, incl. no score/plank count/"of 20" in any text or label), `home.test.tsx` (1) |
 
+| 12b | **P-Plan** (`/plan`; PRD §4.6): "Your monthly plan", the cycle ("This cycle: 1–31 Dec"), provisional chip, the five bars as on the reveal (from `/plan/current`'s planned lines). **Essentials** opens the quiz's buckets; **Investing** opens DIS-3. The Monthly Roll card: at the start, added, used, and either "Left now" (open cycle, from the engine's `closeRoll`) or "Carried forward" (closed cycle). It also shows the PRD's Roll line, plus the full-Roll line when opening + added reaches the cap. Also: the deficit banner, **Update your plan**, and DIS-1/DIS-2. Before tracker setup the bars come from the assessment and a setup prompt replaces the Roll card. Skip path: "Find your money level to see your plan". `PlanBars` takes optional row actions (the reveal is unchanged) | `features/bridge/PlanScreen.tsx`, `plan-data.ts`, `app/plan/index.tsx`, `reveal/ui/PlanBars.tsx` | `plan.test.tsx` (6) |
+| 12c | **P-PlanInputs** (`/plan/inputs`, `/plan/inputs/[step]`; PRD §4.7): the five steps with a one-line summary each (amounts read as words); an **Add** chip on any step with a "Not sure" answer. A row opens that quiz step pre-filled. **Done** keeps the change; **Back** drops it. **Save** (enabled once something changed) sends `source: plan_inputs` with the profile version. Then "Here's what changed" shows the identity, the plan lines that moved, the milestone, and the next-salary-day note for a salary change, and leads to P-Plan or, if the level rose, P-LevelUp. Errors: offline ("Saving needs internet"), 409 stale, 422 under-18. `fromEngineAnswers` is the exact inverse of `toEngineAnswers` | `features/bridge/PlanInputsScreen.tsx`, `PlanStepScreen.tsx`, `plan-edit.ts`, `quiz/model/answers.ts`, `app/plan/inputs/*` | `plan-inputs.test.tsx` (6), `answers.test.ts` (+2 round trips) |
+| 12d | **P-LevelUp** (`/level-up`, full screen in `(flows)`; PRD §4.9): the planks between the old and new stage build one after another over `xlong` (all together with Reduce Motion), "You're now {identity}" + tagline, one `celebrate` haptic, **See what's next** → P-Level, **Done** → back. A non-rise (or level-down) redirects home without showing it | `features/bridge/LevelUpScreen.tsx`, `BridgeScene.tsx` (`from` prop) | `plan-inputs.test.tsx` (rise → level-up → P-Level; level-down never shows) |
+
+**M3 mutation checks** (each broke a test, then restored):
+- level-up on an equal level;
+- Save sending `source: quiz`;
+- no Add chip;
+- Back clearing the edit;
+- level-up shown for a level-down;
+- full Roll from the opening only;
+- Left now ignoring added and used;
+- the deficit banner condition flipped;
+- `fromEngineAnswers` reading ₹0 as Not sure.
+
+**M3 PROPOSED:**
+- **Essentials breakdown has a fifth row.** The PRD says "the four essential buckets", but the engine counts insurance premiums in Essentials (PR-BRD §03 "M"), so the sheet adds an "Insurance premiums" row to add up.
+- **No saved draft for plan edits.** The edit is held in memory and dropped if the list closes; there's no draft that survives an app kill.
+- **"Left now" on an open cycle.** The contract sets the closing Roll only at cycle close.
+- **No once-per-change guard for P-LevelUp.** It isn't remembered per assessment yet: today only P-PlanInputs opens it, right after a rise. The monthly-read and deposit owners must open it only on a rise.
+- **Plan-inputs copy.** The summary-line wording and all the "Here's what changed" lines except the title.
+
+Checks after 12b–12d: Test Suites 63/63, Tests 543/543, lint + typecheck clean, format clean.
+
 **For the contracts owner:** the generated app types read nullable references as non-null (`previousIdentity: Identity & (string | null)`, same for `next.next`), though the API sends null. App code handles null; the test fixture needs one cast for it.
 
 ## Deviation from the 2026-12-10 decisions

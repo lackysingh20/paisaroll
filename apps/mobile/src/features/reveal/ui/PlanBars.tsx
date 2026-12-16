@@ -6,13 +6,27 @@
 import { durations, easings, radii } from '@paisaroll/design-tokens';
 import { AmountText, Text, useTheme } from '@paisaroll/ui';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import type { PlanRow } from '../model/copy';
+import type { PlanKey, PlanRow } from '../model/copy';
 
 const WIPE_DELAY = 300;
 
-export function PlanBars({ rows, wipe }: { rows: PlanRow[]; wipe: boolean }) {
+/** P-Plan makes some rows tappable (Essentials → breakdown, Investing → DIS-3); the reveal doesn't. */
+export interface PlanBarAction {
+  onPress: () => void;
+  hint: string;
+}
+
+export function PlanBars({
+  rows,
+  wipe,
+  actions,
+}: {
+  rows: PlanRow[];
+  wipe: boolean;
+  actions?: Partial<Record<PlanKey, PlanBarAction>>;
+}) {
   const { colors } = useTheme();
   const [progress] = useState(() => new Animated.Value(wipe ? 0 : 1));
   const total = rows.reduce((sum, r) => sum + r.paise, 0);
@@ -30,34 +44,54 @@ export function PlanBars({ rows, wipe }: { rows: PlanRow[]; wipe: boolean }) {
 
   return (
     <View style={styles.rows}>
-      {rows.map((row) => (
-        <View
-          key={row.key}
-          accessible
-          accessibilityLabel={row.a11y}
-          style={styles.row}
-          testID={`plan-${row.key}`}
-        >
-          <View style={styles.top}>
-            <Text variant="headline" style={styles.label}>
-              {row.label}
-            </Text>
-            <AmountText paise={row.paise} variant="amountM" />
+      {rows.map((row) => {
+        const action = actions?.[row.key];
+        const content = (
+          <>
+            <View style={styles.top}>
+              <Text variant="headline" style={styles.label}>
+                {row.label}
+              </Text>
+              <AmountText paise={row.paise} variant="amountM" />
+            </View>
+            <View style={[styles.track, { backgroundColor: colors.tint }]}>
+              <Animated.View
+                style={[
+                  styles.fill,
+                  {
+                    width: `${total ? (row.paise / total) * 100 : 0}%`,
+                    backgroundColor: colors.primary,
+                    transform: [{ scaleX: progress }],
+                  },
+                ]}
+              />
+            </View>
+          </>
+        );
+        return action ? (
+          <Pressable
+            key={row.key}
+            accessibilityRole="button"
+            accessibilityLabel={row.a11y}
+            accessibilityHint={action.hint}
+            onPress={action.onPress}
+            style={[styles.row, styles.target]}
+            testID={`plan-${row.key}`}
+          >
+            {content}
+          </Pressable>
+        ) : (
+          <View
+            key={row.key}
+            accessible
+            accessibilityLabel={row.a11y}
+            style={styles.row}
+            testID={`plan-${row.key}`}
+          >
+            {content}
           </View>
-          <View style={[styles.track, { backgroundColor: colors.tint }]}>
-            <Animated.View
-              style={[
-                styles.fill,
-                {
-                  width: `${total ? (row.paise / total) * 100 : 0}%`,
-                  backgroundColor: colors.primary,
-                  transform: [{ scaleX: progress }],
-                },
-              ]}
-            />
-          </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -65,6 +99,7 @@ export function PlanBars({ rows, wipe }: { rows: PlanRow[]; wipe: boolean }) {
 const styles = StyleSheet.create({
   rows: { gap: 16 },
   row: { gap: 8 },
+  target: { minHeight: 48, justifyContent: 'center' },
   top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
   label: { flexShrink: 1 },
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },

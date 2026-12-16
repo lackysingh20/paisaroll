@@ -214,3 +214,40 @@ export function toEngineAnswers(d: QuizDraftAnswers): QuizAnswers | null {
     monthlyInvestments: amountAnswer(d.monthlyInvestments, false),
   };
 }
+
+function fromAmount(a: Answer<Paise>, optional: boolean): AmountAnswer | undefined {
+  if (a.status === 'unknown') return { kind: 'unknown' };
+  // An optional question left blank was saved as not_applicable; it stays blank when edited.
+  if (a.status === 'not_applicable') return optional ? undefined : { kind: 'none' };
+  return a.value === 0 ? { kind: 'none' } : { kind: 'amount', paise: a.value };
+}
+
+function fromCover(a: Answer<boolean>): OtherCover {
+  if (a.status === 'known') return a.value ? 'yes' : 'no';
+  return a.status === 'unknown' ? 'unknown' : 'na';
+}
+
+/**
+ * Saved answers back into the quiz's screen shape, so P-PlanInputs opens each step pre-filled
+ * (PRD §4.7). The inverse of `toEngineAnswers`: a round trip gives the same saved answers.
+ */
+export function fromEngineAnswers(a: QuizAnswers): QuizDraftAnswers {
+  const city = a.city.status === 'known' ? a.city.value : 'other';
+  return {
+    age: a.age.status === 'known' ? { kind: 'years', years: a.age.value } : { kind: 'unknown' },
+    city: city === 'other' ? { kind: 'other' } : { kind: 'city', name: city as City },
+    salary: fromAmount(a.salary, false),
+    extraIncome: fromAmount(a.extraIncome, true),
+    homeBills: fromAmount(a.expenses.homeBills, false),
+    dailyNeeds: fromAmount(a.expenses.dailyNeeds, false),
+    family: fromAmount(a.expenses.family, false),
+    emis: fromAmount(a.expenses.emis, false),
+    lifestyle: fromAmount(a.expenses.lifestyle, false),
+    selfHealth: fromCover(a.insurance.selfHealth) as OwnCover,
+    familyHealth: fromCover(a.insurance.familyHealth),
+    term: fromCover(a.insurance.term),
+    premium: fromAmount(a.insurance.premium, true),
+    emergencyFund: fromAmount(a.emergencyFund, false),
+    monthlyInvestments: fromAmount(a.monthlyInvestments, false),
+  };
+}

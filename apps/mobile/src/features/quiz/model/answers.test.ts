@@ -5,6 +5,7 @@ import {
   amountError,
   emergencyTarget,
   firstIncompleteStep,
+  fromEngineAnswers,
   isStepComplete,
   isUnderAge,
   spendSummary,
@@ -139,5 +140,33 @@ describe('mapping to the engine', () => {
 
   it('every city chip is a workbook city the engine recognises', () => {
     for (const c of CITIES) expect(resolveCity(c)).toBe(c);
+  });
+});
+
+describe('fromEngineAnswers (P-PlanInputs pre-fill, PRD §4.7)', () => {
+  it('round-trips the parity answers', () => {
+    const saved = toEngineAnswers(PARITY)!;
+    expect(toEngineAnswers(fromEngineAnswers(saved))).toEqual(saved);
+  });
+
+  it('keeps Not sure, None, Other city and blank optional questions as they were', () => {
+    const d: QuizDraftAnswers = {
+      ...PARITY,
+      age: NOT_SURE,
+      city: { kind: 'other' },
+      salary: NOT_SURE,
+      extraIncome: undefined,
+      family: NOT_SURE,
+      selfHealth: 'unknown',
+      familyHealth: 'no',
+      term: 'yes',
+      premium: amount(1_200),
+      emergencyFund: NONE,
+    };
+    const back = fromEngineAnswers(toEngineAnswers(d)!);
+    expect(back).toEqual({ ...d, extraIncome: undefined });
+    expect(back.family).toEqual(NOT_SURE);
+    expect(back.emergencyFund).toEqual(NONE);
+    expect(back.extraIncome).toBeUndefined();
   });
 });

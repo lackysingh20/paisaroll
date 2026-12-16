@@ -23,25 +23,29 @@ const p = (n: number | null | undefined): Paise | null => (n == null ? null : pa
 const opt = <K extends string, V>(key: K, v: V | undefined | null) =>
   (v == null ? {} : { [key]: v }) as Partial<Record<K, V>>;
 
+/** The contract's PlanLines → the engine's plan lines (also used by P-Plan for `/plan/current`). */
+export function planFromApi(plan: components['schemas']['PlanLines']): AssessmentResult['plan'] {
+  return {
+    essentials: paise(plan.essentialsPaise),
+    emergency: paise(plan.emergencyPaise),
+    lifestyle: paise(plan.lifestylePaise),
+    roll: paise(plan.rollPaise),
+    investment: paise(plan.investmentPaise),
+    deficit: paise(plan.deficitPaise),
+    emergencyTarget: paise(plan.emergencyTargetPaise),
+    rollCap: paise(plan.rollCapPaise),
+    emergencyComplete: plan.emergencyComplete,
+    extraIncome: paise(plan.extraIncomePaise),
+  };
+}
+
 /** The contract's Assessment → the engine's public result, for the shared copy helpers. */
 export function fromApi(a: ApiAssessment): AssessmentResult {
-  const plan = a.plan;
   return {
     identity: a.identity,
     provisional: a.provisional,
     reasons: a.reasons.map(({ cap, confirm }) => ({ cap, confirm })),
-    plan: {
-      essentials: paise(plan.essentialsPaise),
-      emergency: paise(plan.emergencyPaise),
-      lifestyle: paise(plan.lifestylePaise),
-      roll: paise(plan.rollPaise),
-      investment: paise(plan.investmentPaise),
-      deficit: paise(plan.deficitPaise),
-      emergencyTarget: paise(plan.emergencyTargetPaise),
-      rollCap: paise(plan.rollCapPaise),
-      emergencyComplete: plan.emergencyComplete,
-      extraIncome: paise(plan.extraIncomePaise),
-    },
+    plan: planFromApi(a.plan),
     next: {
       next: a.next.next,
       kind: a.next.kind,

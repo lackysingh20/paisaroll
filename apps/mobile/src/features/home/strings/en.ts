@@ -109,6 +109,71 @@ export const homeEn = {
     startFund: 'Start your emergency fund',
     loadError: "We couldn't load your level. Please try again.",
   },
+  // P-Plan (PRD §4.6). Unmarked lines are the PRD's words.
+  plan: {
+    cycle: 'This cycle: {{range}}', // PROPOSED
+    rollTitle: 'Monthly Roll',
+    rollBody: 'Roll is for unplanned lifestyle spends this month. Unused Roll carries forward.',
+    rollFull: "Your Roll is full, so this month's share goes to investing.",
+    opening: 'At the start', // PROPOSED
+    added: 'Added this month', // PROPOSED
+    used: 'Used', // PROPOSED
+    closing: 'Carried forward', // PROPOSED
+    leftNow: 'Left now', // PROPOSED: open cycle; closing is set at cycle close
+    rowA11y: '{{label}}, {{amount}}', // PROPOSED
+    deficit: 'Your fixed costs are more than your salary. Update your plan if something changed.',
+    update: 'Update your plan',
+    empty: 'Find your money level to see your plan',
+    noTracker: 'Set up your tracker to see your Monthly Roll.', // PROPOSED
+    setUp: 'Set up your tracker',
+    essentialsHint: "Shows what's in Essentials", // PROPOSED
+    investingHint: 'Explains this amount', // PROPOSED
+    essentialsTitle: "What's in Essentials", // PROPOSED
+    // PROPOSED: the engine counts premiums in Essentials (PR-BRD §03 "M"), so the PRD's four buckets get a fifth row to add up.
+    premium: 'Insurance premiums',
+    investingTitle: 'Investing', // PROPOSED
+    close: 'Close', // PROPOSED
+    loadError: "We couldn't load your plan. Please try again.", // PROPOSED
+  },
+  // P-PlanInputs (PRD §4.7). Unmarked lines are the PRD's words.
+  inputs: {
+    title: 'Update your plan', // PROPOSED: the PRD's entry label as the title
+    intro: 'Tap a step to change your answers.', // PROPOSED
+    openHint: 'Opens this step', // PROPOSED
+    add: 'Add',
+    addA11y: 'Has answers marked Not sure', // PROPOSED
+    save: 'Save',
+    done: 'Done', // PROPOSED
+    back: 'Back', // PROPOSED
+    sep: ' · ',
+    age: 'Age {{years}}', // PROPOSED
+    amount: '{{label}}: {{amount}}', // PROPOSED
+    spends: 'Spends: {{amount}} a month', // PROPOSED
+    cover: '{{label}}: {{value}}', // PROPOSED
+    health: 'Health', // PROPOSED
+    family: 'Family', // PROPOSED
+    term: 'Term', // PROPOSED
+    salary: 'Salary', // PROPOSED
+    offline: "Saving needs internet. Try again when you're online.", // PROPOSED (sync §1)
+    stale: 'Your answers changed on another device. Close this page and open it again to see them.', // PROPOSED
+    saveError: "We couldn't save your answers. Please try again.", // PROPOSED
+    loadError: "We couldn't load your answers. Please try again.", // PROPOSED
+    // "Here's what changed" summary sheet (PRD §4.7).
+    changedTitle: "Here's what changed",
+    identityUp: 'You are now {{identity}}', // PROPOSED
+    identitySame: 'You are still {{identity}}', // PROPOSED
+    identityDown: 'Your level is now {{identity}}', // PROPOSED: neutral wording, no shame (rule 5)
+    lineChange: '{{label}}: {{from}} → {{to}}', // PROPOSED
+    lineChangeA11y: '{{label}}, from {{from}} to {{to}} a month', // PROPOSED
+    noLineChange: 'Your plan lines stay the same.', // PROPOSED
+    nextSalaryDay: 'A salary change shows in your tracker from your next salary day.', // PROPOSED (§4.10 rule 8)
+  },
+  // P-LevelUp (PRD §4.9).
+  levelUp: {
+    title: "You're now {{identity}}",
+    seeNext: "See what's next",
+    done: 'Done',
+  },
   // P-AnalyticsCard: consents.md §4.3 word for word (Proposed — legal sign-off there).
   analytics: {
     title: 'Help us improve PaisaRoll?',
