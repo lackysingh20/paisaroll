@@ -15,6 +15,8 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
+import { BridgeScene } from '@/features/bridge/BridgeScene';
+import { REVEAL } from '@/features/reveal/strings';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { useOutboxVersion, useTrackerSummary } from '@/features/spends/data/hooks';
 import { useRemote } from '@/features/spends/data/remote';
@@ -26,6 +28,7 @@ import { MoneyCard } from '@/features/spends/ui/MoneyCard';
 import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
+import { bridgeCard } from './model/bridge';
 import { insightText } from './model/insight';
 import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
 import { firstName, greetingPart } from './model/setup';
@@ -86,6 +89,7 @@ function usePendingPlan(onSaved: () => void) {
 export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(HOME);
   const { t: ts } = useTranslation(SPENDS);
+  const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
   const { api } = useSession();
   const outbox = useOutbox();
@@ -100,6 +104,15 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const coins = useRemote('home:coins', (c) => unwrap(c.GET('/coins'))).state;
   const streak = useRemote('home:streak', (c) => unwrap(c.GET('/streak'))).state;
   const insight = useRemote('home:insight', (c) => unwrap(c.GET('/insights/today'))).state;
+  // The bridge card (PRD §6.2 row 7): the latest assessment, or the no-quiz bridge on the skip path.
+  const assessment = useRemote('home:assessment', async (c) => {
+    try {
+      return await unwrap(c.GET('/assessment'));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'quiz_not_taken') return null;
+      throw e;
+    }
+  });
   const quiz = useRemote('home:quiz', async (c) => {
     try {
       await unwrap(c.GET('/profile/financial'));
@@ -112,12 +125,13 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
 
   const afterSave = useCallback(async () => {
     quiz.refresh();
+    assessment.refresh();
     try {
       await unwrap(api.GET('/tracker/profile'));
     } catch (e) {
       if (e instanceof ApiError && e.code === 'tracker_not_set_up') router.push('/setup');
     }
-  }, [api, quiz]);
+  }, [api, quiz, assessment]);
   const plan = usePendingPlan(afterSave);
 
   const nowMs = now();
@@ -145,6 +159,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           inr: (p) => formatInr(paise(p)),
         })
       : null;
+
+  const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
 
   function choose(choice: AddChoice) {
     setAdding(false);
@@ -209,6 +225,28 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             onSubmitText={(text) => router.push({ pathname: '/voice', params: { text } })}
             onAdd={() => setAdding(true)}
           />
+        ) : null}
+
+        {bridge ? (
+          <Card testID="home-bridge">
+            <BridgeScene
+              stage={bridge.stage}
+              highlightNext={bridge.next !== null}
+              a11yLabel={bridge.a11yLabel}
+              testID="home-bridge-scene"
+            />
+            {bridge.identity ? (
+              <Text variant="title3">{tr('identity.heading', { identity: bridge.identity })}</Text>
+            ) : null}
+            <Text variant="body" color="text.2">
+              {bridge.obstacle}
+            </Text>
+            {bridge.next ? (
+              <Text variant="body" accessibilityLabel={bridge.next.label}>
+                {bridge.next.text}
+              </Text>
+            ) : null}
+          </Card>
         ) : null}
 
         {quiz.state.kind === 'ready' && !quiz.state.data ? (

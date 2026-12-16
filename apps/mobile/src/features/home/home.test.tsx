@@ -4,6 +4,9 @@ import { renderRouter } from 'expo-router/testing-library';
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import { assess } from '@paisaroll/engine';
+
+import { toEngineAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-store';
 import { PARITY } from '@/features/quiz/model/fixtures';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
@@ -298,5 +301,94 @@ describe('P-Setup (PRD §6.3)', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('setup-balance')).toHaveDisplayValue('20,000');
+  });
+});
+
+describe('P-Home bridge card (PRD §6.2 row 7)', () => {
+  /** The API's Assessment for the parity quiz: the engine's result plus the record fields. */
+  const ASSESSMENT = {
+    // PARITY is a finished quiz, so it always converts.
+    ...assess(toEngineAnswers(PARITY)!).result,
+    id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e90',
+    previousIdentity: null,
+    flags: [],
+    trigger: 'quiz',
+    engineVersion: 'test',
+    benchmarkVersion: 'test',
+    assessedAt: new Date(NOW).toISOString(),
+  };
+
+  /** Every text and label inside the card: no plank count, no score, no "of 20". */
+  function cardWords() {
+    const card = screen.getByTestId('home-bridge');
+    const words: string[] = [];
+    const walk = (node: typeof card) => {
+      const { accessibilityLabel, children } = node.props as {
+        accessibilityLabel?: string;
+        children?: unknown;
+      };
+      if (accessibilityLabel) words.push(accessibilityLabel);
+      if (typeof children === 'string') words.push(children);
+      for (const c of node.children) if (typeof c !== 'string') walk(c);
+    };
+    walk(card);
+    return words;
+  }
+
+  it('quiz taken: identity, the obstacle and Next, with a words-only bridge label', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 200, body: PROFILE },
+      'GET /assessment': { status: 200, body: ASSESSMENT },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('home-bridge')).toBeOnTheScreen();
+    expect(screen.getByText('You are The Grinder')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('plank-built')).toHaveLength(8);
+    expect(screen.getAllByTestId('plank-next')).toHaveLength(1);
+    const scene = screen.getByTestId('home-bridge-scene');
+    expect(scene).toHaveProp('accessibilityRole', 'image');
+    expect(screen.getByText('Unexpected expenses could undo your progress.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Next: emergency fund ₹50,000 → The Strategist · about 7 months'),
+    ).toHaveProp(
+      'accessibilityLabel',
+      'Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months',
+    );
+    expect(scene).toHaveProp(
+      'accessibilityLabel',
+      'You are The Grinder. Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months',
+    );
+    for (const w of cardWords()) expect(w).not.toMatch(/\b(8|12|20)\b|\/|plank|score/i);
+  });
+
+  it('skip path: the no-quiz bridge with the "no clear monthly plan" obstacle, no identity', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 404, body: NO_QUIZ },
+      'GET /assessment': { status: 404, body: NO_QUIZ },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('home-bridge')).toBeOnTheScreen();
+    expect(screen.getByText('Spends money without a clear monthly plan.')).toBeOnTheScreen();
+    expect(screen.queryByText(/^You are /)).toBeNull();
+    expect(screen.getAllByTestId('plank-built')).toHaveLength(8);
+    expect(screen.queryByTestId('plank-next')).toBeNull();
+    expect(screen.getByTestId('home-bridge-scene')).toHaveProp(
+      'accessibilityLabel',
+      'Spends money without a clear monthly plan.',
+    );
+    expect(await screen.findByTestId('home-find-level')).toBeOnTheScreen();
+  });
+
+  it('no bridge card while the assessment can’t load', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 200, body: PROFILE },
+      'GET /assessment': 'network',
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('card-balance')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-bridge')).toBeNull();
   });
 });
