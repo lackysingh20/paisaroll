@@ -380,8 +380,18 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
           <Text variant="body">{t('edit.eta', { count: eta })}</Text>
         </View>
       ) : null}
-      <Button label={t('edit.start')} onPress={onStart} disabled={saving} />
-      <Button variant="text" label={t('edit.later')} onPress={() => router.back()} />
+      <Button
+        testID="goal-suggested-start"
+        label={t('edit.start')}
+        onPress={onStart}
+        disabled={saving}
+      />
+      <Button
+        testID="goal-suggested-later"
+        variant="text"
+        label={t('edit.later')}
+        onPress={() => router.back()}
+      />
     </View>
   );
 }
