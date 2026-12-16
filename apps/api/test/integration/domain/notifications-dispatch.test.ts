@@ -152,7 +152,7 @@ describe('notifications-dispatch: sending (notifications §4)', () => {
 
   it('fails a kind it has no copy for, or does not know', async () => {
     const u = await reachable();
-    const noCopy = await plan(u, 'N12');
+    const noCopy = await plan(u, 'N15');
     const [unknown] = await h.db
       .insert(schema.notifications)
       .values({
@@ -215,7 +215,7 @@ describe('notifications-dispatch: the daily cap and priority (G4, §1.2)', () =>
     await plan(u, 'N18');
     await run();
     at('2026-12-06', '12:00');
-    const noCopy = await plan(u, 'N16'); // rank 5, but nothing to send yet
+    const noCopy = await plan(u, 'N15'); // rank 9, nothing to send yet
     const friend = await plan(u, 'N18'); // rank 7
     await plan(u, 'N19'); // rank 6
     await run();
