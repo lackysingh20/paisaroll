@@ -104,9 +104,9 @@ Mutation checks: the draft not cleared after a save (2 fail); a status-0 error n
 
 **PROPOSED copy** (`home/strings/en.ts`): the save-plan sheet body and Keep label, the offline and error lines, setup validation lines, "Last day of every month", the Find-your-money-level body, and every Home insight line (the content table has no insight copy yet).
 
-**Owner approval needed: tests in other sessions' files fail because Home is now real**
-- `core/shell/app-shell.test.tsx` (WS3), 5 rows: they look for the placeholder's "Home" header and "Your day shows up here". Home's heading is now the greeting (PRD §6.2 row 1). Proposed edit: look for the greeting instead; same checks otherwise.
-- `features/spends/lists.test.tsx` (WS8), "saves the balance and keeps the new summary for offline": after saving, the app returns to Home, which refreshes the summary (PRD §6.2 row 2, "refreshed on every open"), and the test's fake server still returns the old one. Proposed edit: the fake `GET /tracker/summary` returns the updated summary after the PUT.
+**Test edits in other sessions' files (owner-approved 2026-12-16)**
+- `core/shell/app-shell.test.tsx` (WS3), 5 rows: they looked for the placeholder's "Home" header and "Your day shows up here". They now look for Home's greeting (PRD §6.2 row 1); the row "opens on the Home tab with its empty state" is now "…with its greeting". Other checks unchanged.
+- `features/spends/lists.test.tsx` (WS8), "saves the balance and keeps the new summary for offline": after saving, the app returns to Home, which refreshes the summary (PRD §6.2 row 2). The fake `GET /tracker/summary` now returns the new summary after the PUT, as the server does. The assertion is unchanged.
 
 ## Deviation from the 2026-12-10 decisions
 
