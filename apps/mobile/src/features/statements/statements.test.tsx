@@ -347,3 +347,25 @@ describe('P-StmtReview (PRD §6.15)', () => {
     });
   });
 });
+
+describe('Statement test IDs (ADR 0900, J10 flow)', () => {
+  it('names the choose, submit, use and apply buttons for Maestro', async () => {
+    await renderRouter(APP, { initialUrl: '/statement/upload' });
+    expect(await screen.findByTestId('statement-choose')).toBeOnTheScreen();
+    expect(screen.getByTestId('statement-submit')).toBeOnTheScreen();
+    screen.unmount();
+
+    keepPreview(PREVIEW);
+    await renderRouter(APP, { initialUrl: `/statement/${ID}/pattern` });
+    expect(await screen.findByTestId('pattern-use')).toBeOnTheScreen();
+    screen.unmount();
+
+    serve({
+      'GET /tracker/summary': () => problem(404, 'tracker_not_set_up', ''),
+      'GET /profile/financial': () => problem(404, 'quiz_not_taken', ''),
+    });
+    keepPreview(PREVIEW);
+    await renderRouter(APP, { initialUrl: `/statement/${ID}/review` });
+    expect(await screen.findByTestId('review-apply')).toBeOnTheScreen();
+  });
+});
