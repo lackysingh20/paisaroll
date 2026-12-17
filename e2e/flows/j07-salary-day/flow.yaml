@@ -1,0 +1,47 @@
+# J7 step 8 only: P-LevelUp, reached by raising the level through P-PlanInputs, since the salary
+# day itself (steps 1–7) needs the test clock (WS2) and P-MonthlyRead is a placeholder (WS8).
+# With J1's quiz answers the engine places the user at Rookie with an emergency fund of ₹0 or
+# ₹50,000 (J15) and at Grinder with ₹1,50,000, so this flow rises a level after J1, with or
+# without J15 first. Starts from J1's state: a signed-in user with a saved plan on this device.
+appId: com.paisaroll.app
+name: J7 level-up
+tags:
+  - nightly
+---
+- launchApp
+- openLink: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: plan-inputs
+- tapOn:
+    id: plan-inputs
+- tapOn:
+    id: plan-inputs-step-4
+- tapOn:
+    id: quiz-emergencyFund-box
+- eraseText
+- inputText: '150000'
+- hideKeyboard
+- tapOn:
+    id: plan-step-done
+- tapOn:
+    id: plan-inputs-save
+- extendedWaitUntil:
+    visible:
+      id: plan-inputs-changed
+    timeout: 10000
+- tapOn:
+    id: plan-inputs-done
+# P-LevelUp: the planks build to the new stage (Reduce Motion: a fade), with the new identity.
+- extendedWaitUntil:
+    visible:
+      id: level-up
+    timeout: 10000
+- assertVisible:
+    id: level-up-scene
+- assertVisible:
+    id: level-up-title
