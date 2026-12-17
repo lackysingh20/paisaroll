@@ -149,7 +149,7 @@ jobs:
               jq -r '.. | objects | select(has("attributes")) | .attributes
                 | select((.["resource-id"] // "") != "" or (.text // "") != ""
                   or (.accessibilityText // "") != "")
-                | "\(.["resource-id"] // "") | \(.text // "") | \(.accessibilityText // "") | \(.bounds // "") | enabled=\(.enabled | tostring)"' "$f" | head -80
+                | "\(.["resource-id"] // "") | \(.text // "") | \(.accessibilityText // "") | \(.bounds // "") | enabled=\(.enabled | tostring)"' "$f" | head -80 || true
               tail -25 "$(dirname "$(dirname "$f")")/logs/maestro.log" | cut -c1-300
               echo "::endgroup::"
             done
