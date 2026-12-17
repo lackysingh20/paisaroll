@@ -62,6 +62,7 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "build": "expo export --platform android --platform ios --output-dir dist && node ../../e2e/sweeps/bundle-size.mjs dist",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check",

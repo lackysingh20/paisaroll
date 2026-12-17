@@ -74,7 +74,7 @@ External services are replaced by **test adapters** (OTP, push, attestation, bil
 | Device checks | Each UI PR shows screenshots from an Android emulator and an iOS simulator, light and dark | CLAUDE.md §7 |
 | Accessibility audit | TalkBack and VoiceOver; 200% text | plan §11 |
 | Performance | Cold start under 2 s on a mid-range Android; screens under 1 s | SH §18.3; plan §11 |
-| Size budget | App under 30 MB, checked in CI | SH §18.3; plan §8 risks |
+| Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). The store build's full size: WS4's nightly job | SH §18.3; plan §8 risks |
 
 **Proposed:** no large snapshot tests; assert on what the user sees and can do.
 
@@ -171,6 +171,7 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 | Parser tests (`uv run pytest`) | `ci.yml` | PRs touching the parser |
 | Docker builds of changed images; Trivy; gitleaks | `ci.yml` | Every PR |
 | Sweeps: no score shown, banned copy words, every Maestro flow `id:` exists in the app (`e2e/sweeps/`) | `ci.yml` | Every PR and push to `main` |
+| App bundle: both platforms export, and each stays under its size budget | `apps/mobile` `build` through turbo in `ci.yml` | PRs that touch the app; every push to `main` |
 | Semgrep CE (chosen while the repo was private; CodeQL is free for public repos, to revisit with ADR 0401) | `ci.yml` | Every PR and push to `main` (ADR 0403) |
 | Lockfile vulnerabilities (OSV-Scanner) | `security.yml` | PRs changing a lockfile; weekly |
 | Terraform and workflow static checks; plans | `infra.yml` | PRs touching `infra/**` or workflows |
