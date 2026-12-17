@@ -13,6 +13,11 @@ env:
 ---
 - launchApp:
     clearState: true
+# Open the link once the app is up: a link sent while it is still starting is lost.
+- extendedWaitUntil:
+    visible:
+      id: intro-skip
+    timeout: 15000
 - openLink: paisaroll://r/${INVITE_CODE}
 - extendedWaitUntil:
     visible:

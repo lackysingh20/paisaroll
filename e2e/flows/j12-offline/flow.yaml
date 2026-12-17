@@ -7,8 +7,16 @@ name: J12 offline add and sync
 tags:
   - nightly
   - android-only
+# Runs even when a step fails, so later flows never start in airplane mode.
+onFlowComplete:
+  - setAirplaneMode: disabled
 ---
 - launchApp
+# Open the link once the app is up: a link sent while it is still starting is lost.
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
 - openLink: paisaroll://spends
 - extendedWaitUntil:
     visible:
