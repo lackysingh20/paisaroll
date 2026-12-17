@@ -5,6 +5,11 @@ export interface Clock {
 
 export const systemClock: Clock = { now: () => new Date() };
 
+/** The real clock moved ahead by whole days: the test clock (TEST_CLOCK_OFFSET_DAYS, env.ts). */
+export function offsetClock(days: number): Clock {
+  return { now: () => new Date(Date.now() + days * DAY_MS) };
+}
+
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
