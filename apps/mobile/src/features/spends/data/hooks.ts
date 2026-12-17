@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
@@ -7,12 +7,26 @@ import { useSession } from '@/core/session/SessionProvider';
 import type { TrackerSummary } from '../model/summary';
 import type { Outbox } from '@/core/outbox';
 
-/** Re-renders when the outbox changes (a local write or a sync). */
-export function useOutboxVersion(outbox: Outbox | null): number {
-  const [version, setVersion] = useState(0);
-  useEffect(() => outbox?.subscribe(() => setVersion((v) => v + 1)), [outbox]);
-  return version;
+/**
+ * The outbox for reading in render: a new object after every change (a local write or a sync).
+ * The React Compiler caches a call on an unchanged object, so reading through the stable outbox
+ * would show old rows (journeys J12: "Waiting to sync" after the spend had synced). Hand the
+ * stable `outbox` to anything that subscribes or fetches.
+ */
+export function useLiveOutbox(outbox: Outbox | null): Outbox | null {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!outbox) return () => {};
+      return outbox.subscribe(() => {
+        views.set(outbox, { ...outbox });
+        onChange();
+      });
+    },
+    [outbox],
+  );
+  return useSyncExternalStore(subscribe, () => (outbox ? (views.get(outbox) ?? outbox) : null));
 }
+const views = new WeakMap<Outbox, Outbox>();
 
 export type SummaryState =
   | { kind: 'loading' }

@@ -8,9 +8,22 @@ const expoModulesCore = path.dirname(
   }),
 );
 
+// Compile with the React Compiler, as the app does (app.json `experiments.reactCompiler`): jest-expo's
+// caller doesn't ask for it, so tests otherwise run code the phone never runs.
+const { transform } = require('jest-expo/jest-preset');
+const babel = Object.keys(transform).find((k) => k === '\\.[jt]sx?$');
+const [babelJest, babelOptions] = transform[babel];
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  transform: {
+    ...transform,
+    [babel]: [
+      babelJest,
+      { ...babelOptions, caller: { ...babelOptions.caller, supportsReactCompiler: true } },
+    ],
+  },
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: ['<rootDir>/src/**/*.test.ts?(x)', '<rootDir>/modules/**/*.test.ts'],
   moduleNameMapper: {

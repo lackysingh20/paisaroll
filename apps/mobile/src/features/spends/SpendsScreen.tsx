@@ -13,7 +13,7 @@ import { StyleSheet, View } from 'react-native';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
-import { useOutboxVersion, useTrackerSummary } from './data/hooks';
+import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
@@ -30,9 +30,9 @@ const RECENT_COUNT = 5;
 export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(SPENDS);
   const labels = useDateLabels();
-  const outbox = useOutbox();
-  useOutboxVersion(outbox);
-  const { state, refresh } = useTrackerSummary(outbox);
+  const stableOutbox = useOutbox();
+  const outbox = useLiveOutbox(stableOutbox);
+  const { state, refresh } = useTrackerSummary(stableOutbox);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<LocalEntry | null>(null);
 
