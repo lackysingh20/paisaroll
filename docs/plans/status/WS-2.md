@@ -15,6 +15,14 @@ _Branch `ws2/retention-purge` · updated 2026-12-16_
 **R-2 live wiring (2026-12-14): DONE.** With WS10 on `main` (`56b111f`), admin-api serves the admin routes (below). Merged into `main` as `77ed668` (owner's OK).
 **Data export and N05 (2026-12-14): DONE_WITH_CONCERNS.** `main` merged (fast-forward to `f622ab5`), then `2cae49d` (export) and `c2f6048` (N05). Not merged; waiting for the owner's verification and OK. The concerns: the bucket (W3) and the N05 template (W5) aren't in Terraform yet, WS6's notice functions don't exist yet, and the PROPOSED values below need sign-off.
 
+## Test clock (2026-12-17, WS9 request, done by the orchestrator)
+
+- **What:** `TEST_CLOCK_OFFSET_DAYS`, read by the api and the jobs (`core/env.ts`), adds whole days (0–366, PROPOSED) to `deps.clock` (`offsetClock`, `core/clock.ts`). Admin-api and the worker keep the real clock.
+- **Guard:** refused unless test adapters, the same rule as the OTP test numbers, so staging and prod fail at start. Empty means unset, like every optional setting.
+- **No route:** moving time is a restart with a new value. The local Compose stack passes it through (`infra/docker/compose.yml`); a job runs with `docker compose run --rm api dist/jobs.js <name>`.
+- **Tests:** `test/unit/test-clock.test.ts` (6). Two mutations caught: dropping the guard, ignoring the offset. Integration callers build config without it, so their clocks are unchanged.
+- **Unblocks:** J7, J8, J18 and the later steps of J4 and J16 (journey-coverage.md), once WS4's nightly job can run a step between two flows.
+
 ## Retention purge (2026-12-16, found by WS9)
 
 - **Gap:** nothing deleted expired `otp_requests`, `sessions`, `otp_lockouts` or `rate_limits` rows, though retention.md §3.1 sets periods for each and §12 lists the purge test. `rate_limits` gains a row per key per window (the sync push limit alone adds one per active user per minute), so the table grows without bound, and its keys are pseudonymous personal data.

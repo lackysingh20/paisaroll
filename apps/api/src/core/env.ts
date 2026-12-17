@@ -94,6 +94,7 @@ const ApiEnv = CommonEnv.extend({
    */
   OTP_TEST_NUMBERS: Optional,
   OTP_TEST_CODE: Optional,
+  TEST_CLOCK_OFFSET_DAYS: Optional,
   MSG91_AUTH_KEY: ThirdPartySecret,
   MSG91_TEMPLATE_ID: Optional,
   /** DLT template for N05, the deletion notice (notifications.md §2.1). */
@@ -167,12 +168,33 @@ function otpTestFor(
   return { numbers: new Set(list), code: code! };
 }
 
+/** PROPOSED (WS9 for WS2): a year and a day is the furthest any journey needs to look ahead. */
+const TEST_CLOCK_MAX_DAYS = 366;
+
+/**
+ * The test clock (journey-coverage.md, "What the backend needs"): whole days added to every time
+ * the api or a job reads, so an end-to-end run can reach salary day or a missed day. Moving time
+ * means restarting with a new value. Refused unless the providers are test, like the OTP numbers.
+ */
+function testClockFor(providers: 'test' | 'live', days: string | undefined): number | null {
+  if (days === undefined) return null;
+  const fail = (problem: string) => {
+    throw new EnvError(`Invalid environment. TEST_CLOCK_OFFSET_DAYS: ${problem}`);
+  };
+  if (providers !== 'test') fail('allowed only with test adapters');
+  if (!/^\d+$/.test(days) || Number(days) > TEST_CLOCK_MAX_DAYS) {
+    fail(`whole days from 0 to ${TEST_CLOCK_MAX_DAYS}`);
+  }
+  return Number(days);
+}
+
 export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(ApiEnv, env);
   const providers = providersFor(e.APP_ENV, e.EXTERNAL_PROVIDERS);
   const otpTest = otpTestFor(providers, e.OTP_TEST_NUMBERS, e.OTP_TEST_CODE);
   return {
     appEnv: e.APP_ENV,
+    testClockOffsetDays: testClockFor(providers, e.TEST_CLOCK_OFFSET_DAYS),
     logLevel: e.LOG_LEVEL,
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
@@ -220,14 +242,17 @@ const JobsEnv = CommonEnv.extend({
   PHONE_ENCRYPTION_KEY: Key,
   EXPORTS_BUCKET: Optional,
   EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
+  TEST_CLOCK_OFFSET_DAYS: Optional,
   MSG91_AUTH_KEY: ThirdPartySecret,
   MSG91_TEMPLATE_N05: Optional,
 });
 
 export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(JobsEnv, env);
+  const providers = providersFor(e.APP_ENV, e.EXTERNAL_PROVIDERS);
   return {
     appEnv: e.APP_ENV,
+    testClockOffsetDays: testClockFor(providers, e.TEST_CLOCK_OFFSET_DAYS),
     logLevel: e.LOG_LEVEL,
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
@@ -235,7 +260,7 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     exportsBucket: e.EXPORTS_BUCKET,
     sms: {
       appEnv: e.APP_ENV,
-      providers: providersFor(e.APP_ENV, e.EXTERNAL_PROVIDERS),
+      providers,
       msg91: { authKey: e.MSG91_AUTH_KEY, templates: { deletion_notice: e.MSG91_TEMPLATE_N05 } },
     },
   };

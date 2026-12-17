@@ -26,6 +26,10 @@ x-api-env: &api-env
   # Test numbers sign in with this fixed code (testing.md §6). Local test adapters send no SMS.
   OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003'
   OTP_TEST_CODE: '246810'
+  # The test clock: whole days added to the api's and the jobs' time (env.ts; test adapters only).
+  # Unset or empty = real time. To move time: TEST_CLOCK_OFFSET_DAYS=30 docker compose up -d api,
+  # then e.g. docker compose run --rm api dist/jobs.js salary-credit with the same value.
+  TEST_CLOCK_OFFSET_DAYS: ${TEST_CLOCK_OFFSET_DAYS:-}
 
 x-api: &api
   image: paisaroll/api:local

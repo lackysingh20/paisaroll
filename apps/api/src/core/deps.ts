@@ -5,7 +5,7 @@ import {
 } from '../modules/devices/attestation';
 import { createOtpSender, type OtpSender } from '../modules/auth/otp-sender';
 import { sendDeletionNotice } from '../modules/notifications/deletion-notice';
-import { systemClock, type Clock } from './clock';
+import { offsetClock, systemClock, type Clock } from './clock';
 import {
   createKeyHasher,
   createMarkerHasher,
@@ -58,6 +58,9 @@ export interface AppDeps {
   deletionNotice: DeletionNotice;
 }
 
+/** The real clock, or the test clock when TEST_CLOCK_OFFSET_DAYS is set (test adapters only). */
+const clockFor = (days: number | null): Clock => (days === null ? systemClock : offsetClock(days));
+
 export function buildDeps(options: {
   config: ApiConfig;
   db: Db;
@@ -70,7 +73,7 @@ export function buildDeps(options: {
   deletionNotice?: DeletionNotice;
 }): AppDeps {
   const { config } = options;
-  const clock = options.clock ?? systemClock;
+  const clock = options.clock ?? clockFor(config.testClockOffsetDays);
   return {
     config,
     db: options.db,
@@ -124,7 +127,7 @@ export function buildJobDeps(options: {
   return {
     config,
     db: options.db,
-    clock: options.clock ?? systemClock,
+    clock: options.clock ?? clockFor(config.testClockOffsetDays),
     logger: options.logger,
     phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
