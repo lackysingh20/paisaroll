@@ -87,7 +87,12 @@ jobs:
           image="system-images;android-$API_LEVEL;google_apis;x86_64"
           # `yes` ends on a broken pipe once sdkmanager stops reading; that is not a failure.
           (yes || true) | "$sdk/sdkmanager" --install "$image" emulator platform-tools > /dev/null
+          # One place for the AVD: the runner's older avdmanager and the newer emulator otherwise
+          # look in different default folders.
+          export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n e2e -k "$image" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx e2e
           nohup "$ANDROID_HOME/emulator/emulator" -avd e2e -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb="$ANDROID_HOME/platform-tools/adb"
