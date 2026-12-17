@@ -69,6 +69,12 @@ Sync, for J12 (branch `ws8/sync-test-ids`): `waiting-to-sync` on a row's "Waitin
 
 **Found while writing J19:** the parser-improvement prompt after the first category correction (consents.md §4.4; journeys J19 step 3) isn't built.
 
+## Idempotency keys on a phone (2026-12-17, fixed by the orchestrator)
+
+- **Bug:** marking a bill paid and adding money to a goal did nothing on a phone: the nightly emulator run tapped Save and no request left the app. `newIdempotencyKey()` called Web Crypto's `crypto.randomUUID`, which Hermes doesn't have; Jest runs on Node, which does, so the screen tests passed.
+- **Fix:** the key comes from `expo-crypto`'s `randomUUID` (already a dependency, used by the quiz draft). New test `spends/data/remote.test.ts` (red before, green after). Mobile lint, typecheck, tests 557/557. The next emulator run passed J16 (goal deposit) and J17 (bill mark-paid).
+- **Still open (WS8):** J12: a spend saved offline uploads about 4 seconds after the network is back (POST /entries 200, then the pull), but its row still says "Waiting to sync" 30 seconds later, in two runs out of two. The sync engine's tests cover this path and pass in Jest; next step is device logging or a Hermes-side check (WS-4.md, nightly workflow).
+
 ## Device check: not done
 
 Not started; M2's screens (goals, bills, EMI, statements) join the list, and the two new native modules (ADR 0800) need a new development build. The cloud session that built M2 has no emulator or simulator. The Mac was on battery (25%, about 40 minutes left), had 4.7 GB free disk, and another session's Android emulator was running. Screenshots need a signed-in user with tracking set up against the local Compose stack (P-Setup is WS7's M2 and isn't built), so the check also needs that stack running. Pending: Android and iOS, light and dark, plus landscape and 200% text for P-Spends and P-Entry (CL 65), TalkBack and VoiceOver.
