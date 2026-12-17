@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
 > **Status:** draft 3, 2026-12-16 · Owner: WS9 (brief M1 item 5)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J9, J10, J11, J12, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J7, J9, J10, J11, J12, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
 
 **Drivable** means every screen in the journey is built on `main`:
 - **Yes:** a flow can be written now.
@@ -16,7 +16,7 @@
 | J4 | Days 1–6: the daily habit | Yes | — | `j04-daily-habit/` (written; step 3 by + → P-Entry. The no-spend marker and the 9 pm push need a second day: test clock) |
 | J5 | Day 7: check-in, badge, freeze | No | P-CheckIn is a placeholder (WS8/WS6); P-BadgeSheet and P-FreezeSheet not built | — |
 | J6 | Money type unlocks | No | P-MoneyTypeReveal and P-Insights not built (WS8) | — |
-| J7 | Salary day: monthly read and level-up | Partly | P-MonthlyRead is a placeholder (WS8). P-LevelUp is built (WS7) | `j07-salary-day/`, level-up part only |
+| J7 | Salary day: monthly read and level-up | Partly | P-MonthlyRead is a placeholder (WS8). P-LevelUp is built (WS7) | `j07-salary-day/` (written; step 8 only, reached through P-PlanInputs: with J1's answers an emergency fund of ₹1,50,000 moves Rookie to Grinder, checked against the engine. Steps 1–7 need the test clock) |
 | J8 | Salary day: balance outdated | No | Salary day has to pass with no spends for 5 days: the test clock (WS2). Corrected from "Yes" in draft 3 | — |
 | J9 | Referral | Partly | The invite link and the consent screen's code field are built; P-Referral isn't (WS8) | `j09-referral/` (written; friend side, steps 4–5 from the custom-scheme link. The store page and the Play Install Referrer aren't covered) |
 | J10 | Statement upload → apply | Partly | The upload, pattern and review screens are built. The statement-suggestion card isn't (WS7, threshold question). The system document picker has no testIDs, so a flow can't pick the PDF: steps 4–7 need a debug-only fixture file (WS3) | `j10-statement/` (written; step 3's gate, from the link. IDs on `ws3/statement-test-ids`) |
