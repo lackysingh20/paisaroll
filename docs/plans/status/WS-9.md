@@ -43,7 +43,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 
 - **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and a test-clock route for the cycle and streak journeys (journey-coverage.md).
 - **WS4:** the sweeps and `flow-ids.mjs` now run in `ci.yml` (done by the orchestrator, 2026-12-16). Still open: `maestro check-syntax` in CI (Maestro publishes no checksum for its CLI zip, so pinning it needs WS4's call); the nightly Maestro workflow; the staging resize and the load generator's allow rule.
-- **WS8 / WS3:** the I10 "All caught up" toast after offline entries sync (notifications.md); the offline banner once the owner gives it a layout. **WS8:** the parser-improvement prompt (J19 step 3, consents.md §4.4) isn't built. Findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
+- **WS8 / WS3:** the offline banner once the owner gives it a layout (I10 toast built on `ws3/sync-caught-up`, PROPOSED rules in WS-3.md). **WS8:** the parser-improvement prompt (J19 step 3, consents.md §4.4) isn't built. Findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
 
 ## Open questions
 

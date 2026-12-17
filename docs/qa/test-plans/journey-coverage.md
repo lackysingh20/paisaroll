@@ -21,7 +21,7 @@
 | J9 | Referral | Partly | The invite link and the consent screen's code field are built; P-Referral isn't (WS8) | `j09-referral/`, friend side only |
 | J10 | Statement upload → apply | Partly | The upload, pattern and review screens are built. The statement-suggestion card isn't (WS7, threshold question). Maestro needs a test PDF on the device | `j10-statement/`, from the screen, not the card |
 | J11 | Returning user, session expiry, new phone | Yes | — | `j11-returning/` (written; case C, new install. A, B, D, E need a second device or the test clock) |
-| J12 | Offline use and sync | Partly | Needs the debug network switch (ADR 0900; WS3) for iOS; Android can use airplane mode | `j12-offline/` (written, Android only; steps 1, 4 and 6 without the toast. Not built: the offline banner (no layout in docs/design) and the I10 toast, WS-8.md) |
+| J12 | Offline use and sync | Partly | Needs the debug network switch (ADR 0900; WS3) for iOS; Android can use airplane mode | `j12-offline/` (written, Android only; steps 1, 4 and 6 with the I10 toast (`ws3/sync-caught-up`). Not built: the offline banner (no layout in docs/design)) |
 | J13 | Account deletion (app and web) | No | P-Privacy and P-Delete not built (WS8). The API and W-01 exist | — |
 | J14 | Data export | No | P-Export not built (WS8). The API exists | — |
 | J15 | Plan inputs or salary change; level change | Yes | — | `j15-plan-inputs/` (written) |
