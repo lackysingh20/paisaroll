@@ -52,6 +52,8 @@ tags:
     id: mark-paid-sheet
 - assertVisible:
     id: mark-paid-amount
+# The sheet slides up; a tap while it moves misses the button.
+- waitForAnimationToEnd
 - tapOn:
     id: mark-paid-confirm
 - extendedWaitUntil:

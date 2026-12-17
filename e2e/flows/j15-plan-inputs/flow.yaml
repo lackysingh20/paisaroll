@@ -20,9 +20,9 @@ tags:
     id: plan-roll-card
 - scrollUntilVisible:
     element:
-      id: plan-inputs
+      id: plan-update
 - tapOn:
-    id: plan-inputs
+    id: plan-update
 - tapOn:
     id: plan-inputs-step-4
 - tapOn:

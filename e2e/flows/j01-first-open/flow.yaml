@@ -10,6 +10,11 @@ env:
 ---
 - launchApp:
     clearState: true
+# A clean first launch can be slow on the emulator.
+- extendedWaitUntil:
+    visible:
+      id: intro-skip
+    timeout: 30000
 # P-Intro: skip to the last card, then Find my money level.
 - tapOn:
     id: intro-skip

@@ -31,6 +31,10 @@ onFlowComplete:
     visible:
       id: entry-amount
     timeout: 10000
+# Tap the field first: the keyboard must be up before hideKeyboard, which presses Back on
+# Android and would otherwise close the screen.
+- tapOn:
+    id: entry-amount
 - inputText: '120'
 - hideKeyboard
 - tapOn:
