@@ -160,6 +160,7 @@ export function StmtPatternScreen() {
         </Section>
         <Button
           label={t('pattern.use')}
+          testID="pattern-use"
           onPress={() =>
             router.push({ pathname: '/statement/[id]/review', params: { id: preview.statementId } })
           }

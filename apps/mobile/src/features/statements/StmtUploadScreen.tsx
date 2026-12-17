@@ -133,6 +133,7 @@ export function StmtUploadScreen() {
             label={file ? t('upload.change') : t('upload.choose')}
             onPress={choose}
             disabled={busy}
+            testID="statement-choose"
           />
         </Card>
         <TextField
@@ -174,7 +175,12 @@ export function StmtUploadScreen() {
             </Text>
           </View>
         ) : null}
-        <Button label={t('upload.submit')} onPress={submit} disabled={!file || !ticked || busy} />
+        <Button
+          label={t('upload.submit')}
+          onPress={submit}
+          disabled={!file || !ticked || busy}
+          testID="statement-submit"
+        />
         <Disclaimer text={t('upload.disclaimer')} />
       </View>
     </Screen>
