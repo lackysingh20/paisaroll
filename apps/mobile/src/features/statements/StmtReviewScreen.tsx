@@ -217,7 +217,7 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
           {problem}
         </Text>
       ) : null}
-      <Button label={t('review.apply')} onPress={apply} disabled={busy} />
+      <Button label={t('review.apply')} onPress={apply} disabled={busy} testID="review-apply" />
     </View>
   );
 }
