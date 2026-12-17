@@ -23,12 +23,14 @@ tags:
       id: plan-update
 - tapOn:
     id: plan-update
+# An expense change recalculates the plan (PR-BRD §04): home bills ₹15,000 → ₹18,000 moves the
+# Essentials line and keeps J1's level, so J7 can still rise after this flow.
 - tapOn:
-    id: plan-inputs-step-4
+    id: plan-inputs-step-2
 - tapOn:
-    id: quiz-emergencyFund-box
+    id: quiz-homeBills-box
 - eraseText
-- inputText: '50000'
+- inputText: '18000'
 - hideKeyboard
 - scrollUntilVisible:
     element:
@@ -46,7 +48,7 @@ tags:
     timeout: 10000
 # The sheet lists what changed.
 - assertVisible:
-    id: plan-inputs-line-emergencyFund
+    id: plan-inputs-line-essentials
 - assertVisible:
     id: plan-inputs-identity
 - tapOn:
