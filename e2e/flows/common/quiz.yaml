@@ -57,8 +57,10 @@ appId: com.paisaroll.app
     id: quiz-lifestyle-box
 - inputText: '5000'
 - hideKeyboard
-- assertVisible:
-    id: quiz-spend-summary
+# Below the Lifestyle box: on screen or not depending on where the scroll stopped.
+- scrollUntilVisible:
+    element:
+      id: quiz-spend-summary
 - scrollUntilVisible:
     element:
       id: quiz-next
