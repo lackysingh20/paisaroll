@@ -16,7 +16,11 @@ RUN python -m compileall -q app
 # (Trivy gate in ci.yml). pip is removed: the app runs from .venv, and pip's vendored packages
 # (pip/_vendor/bom.cdx.json) carry their own CVEs.
 FROM mirror.gcr.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-RUN apt-get update \
+# The layer cache would keep this upgrade for good: CI passes the UTC date so it reruns daily.
+# Compose builds use the default.
+ARG OS_PATCH_DAY=unset
+RUN echo "OS patches as of ${OS_PATCH_DAY}" \
+    && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/* \
     && python -m pip uninstall --yes --root-user-action=ignore pip \

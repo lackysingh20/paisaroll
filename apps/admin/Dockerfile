@@ -28,7 +28,10 @@ RUN pnpm --filter @paisaroll/admin build
 # are applied at build time because the published base lags them (Trivy gate in ci.yml).
 FROM mirror.gcr.io/nginxinc/nginx-unprivileged:mainline-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
 USER root
-RUN apk upgrade --no-cache
+# The layer cache would keep this upgrade for good: CI passes the UTC date so it reruns daily.
+# Compose builds use the default.
+ARG OS_PATCH_DAY=unset
+RUN echo "OS patches as of ${OS_PATCH_DAY}" && apk upgrade --no-cache
 COPY infra/docker/admin-web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/apps/admin/dist /usr/share/nginx/html
 ENV NGINX_ENTRYPOINT_QUIET_LOGS=1

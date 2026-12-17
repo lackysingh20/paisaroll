@@ -10,7 +10,12 @@ The old `ws4/infra` branch and `../paisaroll-ws4` worktree hold pre-rewrite hist
 - **Change:** `setup-buildx-action` in `ci.yml` and `deploy-services.yml` now takes BuildKit from `mirror.gcr.io/moby/buildkit:buildx-stable-1`, pinned to the digest docker.io serves for that tag (`sha256:806a47f6…`, checked 2026-12-16). The integration tests and `admin-dev.ts` pull `mirror.gcr.io/library/postgres:17-alpine`. Same rule as ADR 0402 for the Dockerfiles.
 - Evidence: the mirror answers 200 for both manifests; actionlint 1.7.12 exit 0; YAML parses; prettier clean; api lint and typecheck pass. Not run here: Testcontainers and buildx need a Docker daemon, which this session lacks, so CI on GitHub is the first real run.
 
-## Milestone
+## OS patches stuck in the layer cache (2026-12-17, done by the orchestrator)
+
+- **What broke:** main CI on 1c76c82 failed Trivy on `admin-web`: busybox 1.37.0-r32, CVE-2026-38754 (HIGH, fixed in r33). The build log showed `RUN apk upgrade --no-cache` as `CACHED`, so the GitHub Actions layer cache had kept the upgrade from an earlier build and Alpine's fix never landed. `statement-parser`'s `apt-get upgrade` has the same weakness.
+- **Fix:** both Dockerfiles declare `ARG OS_PATCH_DAY=unset` before the upgrade, and `ci.yml` and `deploy-services.yml` pass the UTC date. The upgrade layer reruns once a day; the other layers stay cached. Compose builds use the default.
+- **Check:** proved only by main CI after the merge (CI doesn't run on branch pushes). actionlint is clean.
+
 
 **M1 Terraform: DONE** and on `main`. Nothing is applied (D14).
 **M2 Containers and local stack: DONE** and on `main`. The Compose stack needs the local keys added in this pass to start again (below).
