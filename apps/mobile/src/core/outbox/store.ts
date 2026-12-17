@@ -32,6 +32,8 @@ type Payload = Record<string, unknown>;
 export type OutboxStore = Omit<Outbox, 'syncNow' | 'prepareSignOut' | 'wasReset'> & {
   /** Tells subscribers that something changed (the sync engine calls it after applying). */
   notify: () => void;
+  /** Spends waiting to sync, for the I10 "All caught up" toast (`caught-up.ts`). */
+  pendingSpendIds: () => string[];
 };
 
 export interface OutboxStoreDeps {
@@ -244,6 +246,21 @@ export function createOutboxStore(db: LocalDb, deps: OutboxStoreDeps): OutboxSto
     getEntry(id) {
       const row = findLive(db, id);
       return row ? toLocal(row) : undefined;
+    },
+
+    pendingSpendIds() {
+      return db
+        .select({ id: entries.id })
+        .from(entries)
+        .where(
+          and(
+            eq(entries.syncState, 'pending'),
+            eq(entries.type, 'expense'),
+            eq(entries.deleted, false),
+          ),
+        )
+        .all()
+        .map((r) => r.id);
     },
 
     listEntries({ from, to }) {

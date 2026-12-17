@@ -254,3 +254,14 @@ function omit<T extends object, K extends keyof T>(value: T, key: K): Omit<T, K>
   const { [key]: _drop, ...rest } = value;
   return rest;
 }
+
+describe('pendingSpendIds (I10)', () => {
+  it('lists spends waiting to sync: not income, not deleted ones', () => {
+    const store = setup();
+    const a = store.createEntry(lunch);
+    store.createEntry({ ...lunch, type: 'income', category: undefined, incomeKind: 'bonus' });
+    const c = store.createEntry({ ...lunch, note: 'tea' });
+    store.deleteEntry(c.id);
+    expect(store.pendingSpendIds()).toEqual([a.id]);
+  });
+});

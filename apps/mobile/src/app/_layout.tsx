@@ -13,11 +13,12 @@ import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
 import { navigationTheme } from '@/core/theme/navigationTheme';
+import { showCaughtUp } from '@/features/spends/caught-up';
 
 // Crash reports from launch, before the first render (owner, 2026-12-10).
 startCrashReporting();
 
-const OUTBOX_OPTIONS: OutboxOptions = { onStuck: reportSyncStuck };
+const OUTBOX_OPTIONS: OutboxOptions = { onStuck: reportSyncStuck, onCaughtUp: showCaughtUp };
 
 // A flow opened from a link still has the tabs underneath, so it presents as a modal and Close
 // returns to Home.

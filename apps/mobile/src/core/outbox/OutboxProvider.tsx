@@ -6,6 +6,7 @@ import { getDeviceId, type ApiClient } from '@/core/api';
 import { deleteUserDatabase, openUserDatabase, type OpenedDatabase } from '@/core/db';
 import { useSession } from '@/core/session/SessionProvider';
 
+import { createCaughtUpTracker } from './caught-up';
 import { startScheduler } from './scheduler';
 import { createOutboxStore } from './store';
 import { createSyncEngine } from './sync';
@@ -21,6 +22,8 @@ export function useOutbox(): Outbox | null {
 export interface OutboxOptions {
   /** A poison event was set aside (offline-sync §11): report the code, never data. */
   onStuck?: (code: string) => void;
+  /** Spends that waited for the network have synced (I10, `caught-up.ts`). */
+  onCaughtUp?: (spends: number) => void;
 }
 
 /** Wires the store, the sync engine and the scheduler to one open database. */
@@ -34,8 +37,17 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
     onStuck: options.onStuck,
   });
   engine.recover();
+  const caughtUp = createCaughtUpTracker({
+    pendingSpendIds: store.pendingSpendIds,
+    isSynced: (id) => store.getEntry(id)?.syncState === 'synced',
+    onCaughtUp: (spends) => options.onCaughtUp?.(spends),
+  });
   const scheduler = startScheduler({
-    sync: engine.sync,
+    sync: async () => {
+      const outcome = await engine.sync();
+      caughtUp.after(outcome);
+      return outcome;
+    },
     now: Date.now,
     subscribeAppState: (callback) => {
       const subscription = AppState.addEventListener('change', (state) =>
