@@ -129,11 +129,13 @@ jobs:
       - name: Diagnostics (the api's log and the app's JS log; synthetic data only)
         if: always()
         run: |
-          docker compose -f infra/docker/compose.yml logs api --no-color --tail 80 || true
+          # One line per api request or outcome: time, method, route, status, outcome code.
+          docker compose -f infra/docker/compose.yml logs api --no-color --no-log-prefix \
+            | jq -Rr 'fromjson? | select(.route != "/health")
+                | [.time[11:19], .method, .route, .status, .code] | map(. // "") | join(" ")' \
+            || true
           "$ANDROID_HOME/platform-tools/adb" logcat -d -s ReactNativeJS:V AndroidRuntime:E \
             | tail -100 || true
-          docker compose -f infra/docker/compose.yml logs api --no-color \
-            | grep -v '"status":2' | grep -v '"route":"/health"' | tail -150 || true
 
       # TEMPORARY (development only, removed before merge): artifacts can't be fetched from where
       # this is being built, so print what each failed flow saw: the ids and text on screen at the
@@ -147,7 +149,7 @@ jobs:
               jq -r '.. | objects | select(has("attributes")) | .attributes
                 | select((.["resource-id"] // "") != "" or (.text // "") != ""
                   or (.accessibilityText // "") != "")
-                | "\(.["resource-id"] // "") | \(.text // "") | \(.accessibilityText // "") | \(.bounds // "")"' "$f" | head -80
+                | "\(.["resource-id"] // "") | \(.text // "") | \(.accessibilityText // "") | \(.bounds // "") | enabled=\(.enabled | tostring)"' "$f" | head -80
               tail -25 "$(dirname "$(dirname "$f")")/logs/maestro.log" | cut -c1-300
               echo "::endgroup::"
             done
