@@ -1,6 +1,14 @@
 # WS-3 status: Mobile foundation + design system
 
-_Branch `ws3/e2e-test-ids` · worktree `../paisaroll-ws3-m2` · updated 2026-12-16_
+_Branch `ws3/sync-caught-up` · updated 2026-12-17_
+
+## I10 "All caught up" toast (2026-12-17, done by the orchestrator; found by WS9 writing J12)
+
+- notifications.md I10 "All caught up. {n} spends synced." wasn't built. Now: `core/outbox/caught-up.ts` remembers the spends waiting when a sync couldn't reach the server (`waiting`); at the next `done` it counts those now synced and calls `OutboxOptions.onCaughtUp`, which the root layout wires to the spends toast (`features/spends/caught-up.ts`, strings in the spends table, singular "1 spend").
+- **PROPOSED (owner's standing rule, record and build):** it is said only after a sync that failed to reach the server, so an ordinary online save stays quiet; it counts spends only (not income, edits or no-spend marks); a stop (signed out) forgets the list.
+- The store gained `pendingSpendIds()` (internal `OutboxStore`, not the public `Outbox`, so screen fakes are unchanged).
+- Not done: the `sync_completed` analytics event (its properties `duration_band` and `was_offline_hours` need definitions); the offline banner (no layout in `docs/design`, owner's call).
+- Evidence: tracker tests 6/6 and the store and wording tests, red first; two mutations caught (toast with 0 spends; list not cleared, so it repeats). Mobile 555/555, lint and typecheck pass. The provider wiring has no test of its own (a successful push needs the sync tests' fake server); a device run checks it.
 
 ## Milestone
 

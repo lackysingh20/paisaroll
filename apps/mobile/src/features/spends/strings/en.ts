@@ -170,6 +170,9 @@ export const spendsEn = {
     // accessibility §3.3: "Saved ₹250", read "Saved two hundred fifty rupees".
     saved: 'Saved {{amount}}',
     savedOffline: 'Saved. Waiting to sync',
+    // notifications.md I10, after offline spends reach the server.
+    caughtUp_one: 'All caught up. {{count}} spend synced.',
+    caughtUp_other: 'All caught up. {{count}} spends synced.',
     updated: 'Changes saved',
     deleted: 'Deleted',
   },
