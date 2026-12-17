@@ -55,6 +55,14 @@ jobs:
           docker compose -f infra/docker/compose.yml up -d --build --wait api
           curl -sSf http://127.0.0.1:8080/health
 
+      - name: Gradle's downloads (the native build itself isn't cached)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.json') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Build the app (release, x86_64, local API)
         working-directory: apps/mobile
         env:
@@ -76,7 +84,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-$API_LEVEL;google_apis;x86_64"
-          yes | "$sdk/sdkmanager" --install "$image" emulator platform-tools > /dev/null
+          # `yes` ends on a broken pipe once sdkmanager stops reading; that is not a failure.
+          (yes || true) | "$sdk/sdkmanager" --install "$image" emulator platform-tools > /dev/null
           echo no | "$sdk/avdmanager" create avd -n e2e -k "$image" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd e2e -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
