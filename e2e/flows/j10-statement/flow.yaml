@@ -1,0 +1,24 @@
+# J10 step 3, the part a flow can reach: P-StmtUpload needs both a PDF and the statement tick
+# before Show my pattern works (consents.md §4.5). Choosing the PDF opens the system document
+# picker, which has no testIDs (ADR 0900), so picking, parsing, the pattern and review screens
+# (steps 4–7) wait for a debug-only fixture file (a WS3 ask in WS-9.md). Opens the screen by its
+# link: the suggestion card (step 1) isn't built. Starts from J1's state: a signed-in user.
+appId: com.paisaroll.app
+name: J10 statement upload gate
+tags:
+  - nightly
+---
+- launchApp
+- openLink: paisaroll://statement/upload
+- extendedWaitUntil:
+    visible:
+      id: statement-choose
+    timeout: 10000
+- assertVisible:
+    id: statement-submit
+    enabled: false
+- tapOn:
+    id: statement-consent
+- assertVisible:
+    id: statement-submit
+    enabled: false

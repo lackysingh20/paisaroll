@@ -9,6 +9,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j03-provisional/` | J3: "Not sure" for family cover and the emergency fund → provisional reveal that names what's missing | none |
 | `j04-daily-habit/` | J4: + → Add a spend → amount, Food → save → toast. Runs after J1 | local Compose stack |
 | `j11-returning/` | J11 case C: new install → I already have an account → phone and code → Home, with no consent or name. Runs after J1 (same number) | local Compose stack |
+| `j10-statement/` | J10 step 3 only: P-StmtUpload keeps Show my pattern off until there's a PDF and the tick. Picking the PDF needs the system picker (no testIDs). Runs after J1 | local Compose stack |
 | `j12-offline/` | J12 (Android only): airplane mode → add a spend → Waiting to sync → network back → synced. Runs after J1 | local Compose stack |
 | `j15-plan-inputs/` | J15: change the emergency fund in plan inputs and see what changed. Runs after J1 on the same device | local Compose stack |
 | `j16-goals/` | J16: new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
@@ -22,7 +23,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 
 - Select by `testID` only, never visible text (testing.md §2.4). A missing ID is a request to the screen's owner.
 - Sign in with the local Compose stack's test numbers and fixed code (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; testing.md §6). The flows pass `TEST_PHONE` and `OTP_CODE` as env values. They are synthetic, and the stack's test adapter sends no SMS.
-- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J11, J12, J15, J16, J17 and J19, which need J1's account: run J1 first.
+- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J10, J11, J12, J15, J16, J17 and J19, which need J1's account: run J1 first.
 
 ## Checks that run without a device
 
