@@ -1,8 +1,10 @@
 # J7 step 8 only: P-LevelUp, reached by raising the level through P-PlanInputs, since the salary
 # day itself (steps 1–7) needs the test clock (WS2) and P-MonthlyRead is a placeholder (WS8).
-# With J1's quiz answers the engine places the user at Rookie with an emergency fund of ₹0 or
-# ₹50,000 (J15) and at Grinder with ₹1,50,000, so this flow rises a level after J1, with or
-# without J15 first. Starts from J1's state: a signed-in user with a saved plan on this device.
+# With J1's quiz answers the engine places the user at Rookie, capped by having no health cover
+# (the bridge says "protect your health"); answering Yes to health cover places them at Grinder.
+# The emergency-fund answer can't do it: once J1's setup has made the emergency-fund goal, the
+# server uses the goal's saved amount (PRD §4.10 rule 9). Starts from J1's state: a signed-in user
+# with a saved plan on this device; J15 before it doesn't change the level.
 appId: com.paisaroll.app
 name: J7 level-up
 tags:
@@ -25,12 +27,13 @@ tags:
 - tapOn:
     id: plan-update
 - tapOn:
-    id: plan-inputs-step-4
+    id: plan-inputs-step-3
+- extendedWaitUntil:
+    visible:
+      id: quiz-selfHealth-yes
+    timeout: 10000
 - tapOn:
-    id: quiz-emergencyFund-box
-- eraseText
-- inputText: '150000'
-- hideKeyboard
+    id: quiz-selfHealth-yes
 - scrollUntilVisible:
     element:
       id: plan-step-done
