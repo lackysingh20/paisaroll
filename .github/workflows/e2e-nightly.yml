@@ -13,8 +13,6 @@ on:
   schedule:
     - cron: '40 21 * * *' # 03:10 IST, after the day's merges
   workflow_dispatch:
-  push:
-    branches: [ws4/e2e-nightly] # development of this workflow only; removed before merge
 
 permissions: {}
 
@@ -137,10 +135,9 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" logcat -d -s ReactNativeJS:V AndroidRuntime:E \
             | tail -100 || true
 
-      # TEMPORARY (development only, removed before merge): artifacts can't be fetched from where
-      # this is being built, so print what each failed flow saw: the ids and text on screen at the
-      # failing step, and the end of Maestro's own log.
-      - name: Failed flow detail (temporary)
+      # What each failed flow saw, readable in the job log: the ids, text and enabled state on
+      # screen at the failing step, and the end of Maestro's own log. Synthetic data only.
+      - name: Failed flow detail
         if: failure()
         run: |
           find "$RUNNER_TEMP/maestro-out" -path '*screen-hierarchy*' -name '*.json' -print0 |
