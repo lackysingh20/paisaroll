@@ -37,7 +37,7 @@
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Order on one device:** J1 first (it creates the test user), then J15, J4, J12, J16, J17, J19 and J11, which reuse that user. J3, J20 and J2 start from a clear install and can run anywhere in the order; J2 has its own number.
+**Order on one device:** J1 first (it creates the test user), then J15, J7 (after J15: it raises the level J15 leaves), J4, J10, J12, J16, J17, J19 and J11, which reuse that user. J3, J20, J2 and J9 start from a clear install and can run anywhere in the order; J2 and J9 have their own numbers.
 
 **journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flow corrects Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 
