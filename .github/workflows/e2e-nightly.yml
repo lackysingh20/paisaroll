@@ -132,6 +132,18 @@ jobs:
           docker compose -f infra/docker/compose.yml logs api --no-color --tail 80 || true
           "$ANDROID_HOME/platform-tools/adb" logcat -d -s ReactNativeJS:V AndroidRuntime:E \
             | tail -100 || true
+          docker compose -f infra/docker/compose.yml logs api --no-color \
+            | grep -v '"status":2' | grep -v '"route":"/health"' | tail -150 || true
+
+      # TEMPORARY (development only, removed before merge): artifacts can't be fetched from where
+      # this is being built, so print the output file list and each failure screenshot.
+      - name: Failure screenshots (temporary)
+        if: failure()
+        run: |
+          find "$RUNNER_TEMP/maestro-out" -type f | sed "s|$RUNNER_TEMP/||" | head -80
+          find "$RUNNER_TEMP/maestro-out" -name '*.png' -print0 | while IFS= read -r -d '' f; do
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w0 "$f"; echo; echo "SHOT-END"
+          done
 
       - name: Keep the report, screenshots and logs
         if: always()
