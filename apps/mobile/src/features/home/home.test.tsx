@@ -281,7 +281,7 @@ describe('P-Setup (PRD §6.3)', () => {
     ]);
   });
 
-  it('skip path: asks the salary (₹1,000–₹10,00,000), a changed date, then Home', async () => {
+  it('skip path: asks the salary (₹1,000–₹10,00,000), a changed date, then the suggested goal', async () => {
     serve({
       'GET /profile/financial': { status: 404, body: NO_QUIZ },
       'PUT /tracker/profile': { status: 200, body: {} },
@@ -308,7 +308,9 @@ describe('P-Setup (PRD §6.3)', () => {
         },
       ]),
     );
-    await waitFor(() => expect(screen).toHavePathname('/'));
+    // journeys J2 step 4: the emergency fund is suggested on the skip path too.
+    await waitFor(() => expect(screen).toHavePathname('/goals/new'));
+    expect(screen).toHaveSearchParams({ suggested: 'emergency' });
   });
 
   it('offline: keeps the numbers and says setting up needs the internet', async () => {
@@ -493,6 +495,7 @@ describe('P-AnalyticsCard (PRD §5.6)', () => {
       'GET /tracker/profile': { status: 404, body: NOT_SET_UP },
       'GET /profile/financial': { status: 404, body: NO_QUIZ },
       'PUT /tracker/profile': { status: 200, body: {} },
+      'GET /assessment': { status: 404, body: NO_QUIZ },
       'PUT /consents/analytics': GRANTED,
     });
     await renderRouter(APP, { initialUrl: '/setup' });
@@ -500,6 +503,8 @@ describe('P-AnalyticsCard (PRD §5.6)', () => {
     await user().type(await screen.findByTestId('setup-salary'), '50000');
     await user().type(screen.getByTestId('setup-balance'), '20000');
     await user().press(screen.getByRole('button', { name: 'Next: set a goal' }));
+    // The suggested goal comes first (journeys J2 step 4); Later opens Home.
+    await user().press(await screen.findByTestId('goal-suggested-later'));
 
     expect(await screen.findByText('Help us improve PaisaRoll?')).toBeOnTheScreen();
     expect(sent.filter((s) => s.path.startsWith('PUT /consents'))).toEqual([]);

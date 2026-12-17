@@ -38,9 +38,9 @@ env:
       id: setup-save
 - tapOn:
     id: setup-save
+# P-GoalEdit (suggested): one month's salary, no milestone line (J2 step 4).
 - tapOn:
     id: goal-suggested-later
-    optional: true
 - tapOn:
     id: home-analytics-not-now
     optional: true

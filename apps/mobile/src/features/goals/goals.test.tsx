@@ -303,6 +303,27 @@ describe('P-GoalEdit (PRD §7.4)', () => {
     await waitFor(() => expect(sent).toEqual([{ kind: 'emergency' }]));
   });
 
+  it('suggested on the skip path: one month’s salary, no milestone line (journeys J2 step 4)', async () => {
+    const sent: unknown[] = [];
+    serve({
+      'GET /goals': () => json(200, { goals: [] }),
+      'GET /assessment': () =>
+        json(404, { error: { code: 'quiz_not_taken', message: 'Take the quiz first.' } }),
+      'POST /goals': async (req) => {
+        sent.push(await req.json());
+        return json(201, { ...EF, openingPaise: 0, savedPaise: 0, etaMonths: null });
+      },
+      [`GET /goals/${EF.id}/deposits`]: () => json(200, { deposits: [] }),
+    });
+    await renderRouter(APP, { initialUrl: '/goals/new?suggested=emergency' });
+    expect(await screen.findByText('Target: one month’s salary')).toBeOnTheScreen();
+    expect(screen.queryByText(/Reach/)).toBeNull();
+    expect(screen.queryByText('Take the quiz first.')).toBeNull();
+    expect(screen.getByTestId('goal-suggested-later')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Start my goal' }));
+    await waitFor(() => expect(sent).toEqual([{ kind: 'emergency' }]));
+  });
+
   it('edit: sends only what changed', async () => {
     const sent: unknown[] = [];
     serve({

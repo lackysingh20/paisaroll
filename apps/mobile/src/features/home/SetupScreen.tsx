@@ -1,8 +1,8 @@
 /**
  * P-Setup, create mode (PRD §6.3; journeys J1 step 16): salary only when the quiz has none, the
  * salary date (default the 1st), and today's balance. Saving needs internet and earns the setup
- * coins on the server; then the suggested goal (J1 step 17), or Home on the skip path, which has no
- * emergency-fund goal to suggest yet.
+ * coins on the server; then the suggested emergency-fund goal (J1 step 17; on the skip path, J2
+ * step 4).
  */
 import { Button, Card, ChipGroup, Screen, SkeletonBlock, Text, haptic } from '@paisaroll/ui';
 import { router } from 'expo-router';
@@ -22,15 +22,14 @@ import { HOME } from './strings';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
-/** Whether the quiz was taken, and whether it has a known salary. */
+/** Whether the quiz has a known salary (none on the skip path). */
 function useSavedAnswers() {
   return useRemote('setup:profile', async (api) => {
     try {
       const p = await unwrap(api.GET('/profile/financial'));
-      return { quizTaken: true, salaryKnown: p.answers.salary.status === 'known' };
+      return { salaryKnown: p.answers.salary.status === 'known' };
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'quiz_not_taken')
-        return { quizTaken: false, salaryKnown: false };
+      if (e instanceof ApiError && e.code === 'quiz_not_taken') return { salaryKnown: false };
       throw e;
     }
   });
@@ -64,7 +63,7 @@ export function SetupScreen() {
       </Screen>
     );
 
-  const { quizTaken, salaryKnown } = state.data;
+  const { salaryKnown } = state.data;
   const askSalary = !salaryKnown;
   const errors = setupErrors({ askSalary, salary, balance });
 
@@ -91,7 +90,7 @@ export function SetupScreen() {
         markPromptDue(userId, 'analyticsCard');
         markPromptDue(userId, 'firstSpend');
       }
-      router.replace(quizTaken ? '/goals/new?suggested=emergency' : '/');
+      router.replace('/goals/new?suggested=emergency');
     } catch (e) {
       setProblem(isOffline(e) ? 'offline' : 'error');
       haptic('error');
