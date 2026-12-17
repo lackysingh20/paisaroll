@@ -35,6 +35,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 | 22 | Maestro flow J9, friend side (invite link → P-Consent shows the invite field open → P-Name); no new IDs needed. Found: journeys.md J9 step 1 still says a 6-character code, but conflict-log 79 settled 8 | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
 | 23 | Maestro flow J7, step 8 (P-LevelUp) through P-PlanInputs. Checked with the engine: J1's answers give Rookie at an emergency fund of ₹0 or ₹50,000 and Grinder at ₹1,50,000, so J15 alone never shows P-LevelUp and this flow does | [e2e/flows/README.md](../../../e2e/flows/README.md) | M1 |
 | 24 | Size budget in CI (testing.md §2.3): `apps/mobile` gets a `build` (`expo export` for Android and iOS, about 60 s), so turbo now also catches a bundling error on PRs; `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (PROPOSED). Today 7.8 MB Android, 6.7 MB iOS. Self-tests 4/4; a 7 MB mutant fails | [device-matrix.md](../../qa/device-matrix.md) | M2 |
+| 25 | Test clock for the cycle and streak journeys, built for WS2 on `ws2/test-clock`: `TEST_CLOCK_OFFSET_DAYS` moves the api's and the jobs' clock by whole days; refused unless test adapters; no route. Unit tests 6 (2 mutations caught), unit suite 173/173. Found: the refresh token's 30 days means steps under 30 days | [WS-2.md](WS-2.md), [journey-coverage.md](../../qa/test-plans/journey-coverage.md) | M1 |
 
 ## Left
 
@@ -45,7 +46,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 
 ## Asks of other workstreams
 
-- **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and a test-clock route for the cycle and streak journeys (journey-coverage.md).
+- **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and the test clock: built for WS2 on `ws2/test-clock` (`TEST_CLOCK_OFFSET_DAYS`, no route). **WS4:** a nightly step between two flows that restarts the api with an offset and runs the day's jobs.
 - **WS4:** the sweeps and `flow-ids.mjs` now run in `ci.yml` (done by the orchestrator, 2026-12-16). Still open: `maestro check-syntax` in CI (Maestro publishes no checksum for its CLI zip, so pinning it needs WS4's call); the nightly Maestro workflow; the staging resize and the load generator's allow rule.
 - **WS3:** a debug-only way to hand P-StmtUpload a fixture PDF without the system picker (like the debug network switch), so J10 steps 4–7 can run. PROPOSED: a dev-build-only deep-link parameter naming a bundled synthetic PDF.
 - **WS8 / WS3:** the offline banner once the owner gives it a layout (I10 toast built on `ws3/sync-caught-up`, PROPOSED rules in WS-3.md). **WS8:** the parser-improvement prompt (J19 step 3, consents.md §4.4) isn't built. Findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
