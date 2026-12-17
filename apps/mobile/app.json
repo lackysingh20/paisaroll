@@ -39,6 +39,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-e2e-cleartext",
       "expo-localization",
       [
         "expo-splash-screen",
