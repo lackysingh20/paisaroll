@@ -3,6 +3,7 @@
  * focus, with the last copy kept for offline reads (offline-sync §1, §3). Writes stay with each
  * screen, because they need internet and say so.
  */
+import { randomUUID } from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -97,7 +98,10 @@ export function useRemote<T>(
   return { state, refresh, set };
 }
 
-/** One UUID per user action, reused on retries (contract IdempotencyHeaders). */
+/**
+ * One UUID per user action, reused on retries (contract IdempotencyHeaders). From expo-crypto:
+ * Hermes has no Web Crypto `crypto.randomUUID`.
+ */
 export function newIdempotencyKey(): string {
-  return globalThis.crypto.randomUUID();
+  return randomUUID();
 }
