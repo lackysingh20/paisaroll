@@ -299,6 +299,22 @@ describe('emergency fund (PRD §7.6 rules 1, 7; §4.10 rule 9)', () => {
     expect(again.body.error.code).toBe('emergency_goal_exists');
   });
 
+  it('skip path: a salary from setup is enough; starts at zero (journeys J2 step 4)', async () => {
+    const u = await newUser(h);
+    await setUpTracker(u, { salaryPaise: rs(50_000) });
+    const ef = await newGoal(u, { kind: 'emergency' });
+    expect(ef).toMatchObject({
+      kind: 'emergency',
+      openingPaise: 0,
+      savedPaise: 0,
+      targetPaise: rs(50_000), // 1× salary (PROPOSED)
+    });
+    const res = await depositOk(u, ef.id, 10_000);
+    expect(res.levelChange).toBeNull();
+    expect(res.goal.savedPaise).toBe(rs(10_000));
+    expectContract(await u.as('GET', '/assessment'), getAssessment, 404);
+  });
+
   it('re-runs the assessment on a deposit and steps the target up when reached (AC 7)', async () => {
     const u = await trackedUser();
     const before = await u.as('GET', '/assessment');
