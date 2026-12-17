@@ -62,7 +62,9 @@ export default function ProfileScreen() {
       );
       // An unreadable draft has no plan to save either: set up as on the skip path.
       const draft = await loadDraft().catch(() => null);
-      router.replace(draft?.finished ? '/' : '/setup');
+      // Home first, so the intro and sign-in close and P-Setup sits on Home, as on J1.
+      router.replace('/');
+      if (!draft?.finished) router.push('/setup');
     } catch (e) {
       setError(errorMessage(e, t));
       haptic('error');
