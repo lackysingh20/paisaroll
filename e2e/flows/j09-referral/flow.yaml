@@ -1,0 +1,44 @@
+# J9 steps 4–5, the friend's side: an invite link opens the app, and P-Consent shows the invite
+# field open with the code (journeys.md J9; ADR 0200 #3: 8 characters, conflict-log 79). The field
+# opens by itself only when the link's code was kept, so its being visible is the check. The store
+# page, the Play Install Referrer and the inviter's side (P-Referral, not built) aren't covered.
+appId: com.paisaroll.app
+name: J9 referral (friend)
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000003'
+  OTP_CODE: '246810'
+  INVITE_CODE: 'ASHA2345'
+---
+- launchApp:
+    clearState: true
+- openLink: paisaroll://r/${INVITE_CODE}
+- extendedWaitUntil:
+    visible:
+      id: intro-skip
+    timeout: 10000
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-later
+- runFlow: ../common/phone-otp.yaml
+- extendedWaitUntil:
+    visible:
+      id: consents-submit
+    timeout: 10000
+- assertVisible:
+    id: invite-input
+- tapOn:
+    id: consents-age
+- tapOn:
+    id: consents-terms
+- tapOn:
+    id: consents-updates
+- tapOn:
+    id: consents-submit
+# An unknown code never blocks sign-up (ADR 0200 #3), so P-Name follows either way.
+- extendedWaitUntil:
+    visible:
+      id: name-input
+    timeout: 10000

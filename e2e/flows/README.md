@@ -9,6 +9,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j03-provisional/` | J3: "Not sure" for family cover and the emergency fund → provisional reveal that names what's missing | none |
 | `j04-daily-habit/` | J4: + → Add a spend → amount, Food → save → toast. Runs after J1 | local Compose stack |
 | `j11-returning/` | J11 case C: new install → I already have an account → phone and code → Home, with no consent or name. Runs after J1 (same number) | local Compose stack |
+| `j09-referral/` | J9 friend side: an invite link (`paisaroll://r/ASHA2345`) → intro → sign in → P-Consent shows the invite field open → P-Name. Uses test number 3 | local Compose stack |
 | `j10-statement/` | J10 step 3 only: P-StmtUpload keeps Show my pattern off until there's a PDF and the tick. Picking the PDF needs the system picker (no testIDs). Runs after J1 | local Compose stack |
 | `j12-offline/` | J12 (Android only): airplane mode → add a spend → Waiting to sync → network back → synced. Runs after J1 | local Compose stack |
 | `j15-plan-inputs/` | J15: change the emergency fund in plan inputs and see what changed. Runs after J1 on the same device | local Compose stack |
