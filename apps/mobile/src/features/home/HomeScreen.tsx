@@ -385,7 +385,11 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             <Text variant="body" color="text.2">
               {t('home.findLevelBody')}
             </Text>
-            <Button label={t('home.findLevel')} onPress={() => router.push('/quiz')} />
+            <Button
+              testID="home-find-level-start"
+              label={t('home.findLevel')}
+              onPress={() => router.push('/quiz')}
+            />
           </Card>
         ) : null}
 

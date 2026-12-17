@@ -55,9 +55,9 @@ env:
       id: home-bridge
 - scrollUntilVisible:
     element:
-      id: home-find-level
+      id: home-find-level-start
 - tapOn:
-    id: home-find-level
+    id: home-find-level-start
 - runFlow:
     file: ../common/quiz.yaml
     env:

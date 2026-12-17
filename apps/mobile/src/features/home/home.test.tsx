@@ -396,6 +396,9 @@ describe('P-Home bridge card (PRD §6.2 row 7)', () => {
       'Spends money without a clear monthly plan.',
     );
     expect(await screen.findByTestId('home-find-level')).toBeOnTheScreen();
+    // The button has its own ID for end-to-end flows (journeys J2 step 5).
+    await user().press(screen.getByTestId('home-find-level-start'));
+    await waitFor(() => expect(screen).toHavePathname('/quiz'));
   });
 
   it('no bridge card while the assessment can’t load', async () => {
