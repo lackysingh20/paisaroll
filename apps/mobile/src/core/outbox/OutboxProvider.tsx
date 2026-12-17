@@ -45,6 +45,10 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
   const scheduler = startScheduler({
     sync: async () => {
       const outcome = await engine.sync();
+      // Diagnostics for journeys J12 (WS-8.md): counts and states only, never entry data.
+      // Remove once J12's "Waiting to sync" is explained.
+      const { pending, stuck } = store.status();
+      console.info('sync_done', outcome.state, pending, stuck, store.pendingSpendIds().length);
       caughtUp.after(outcome);
       return outcome;
     },
