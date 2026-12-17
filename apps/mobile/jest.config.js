@@ -25,6 +25,9 @@ module.exports = {
     ],
   },
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+  // A file's first render compiles every route with the React Compiler; on CI's cold cache that
+  // took longer than Jest's 5 s default (P-Home's first test). Same value as sign-in.test.tsx.
+  testTimeout: 15_000,
   testMatch: ['<rootDir>/src/**/*.test.ts?(x)', '<rootDir>/modules/**/*.test.ts'],
   moduleNameMapper: {
     '^expo-modules-core$': expoModulesCore,
