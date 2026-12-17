@@ -23,18 +23,28 @@ env:
 - tapOn:
     id: intro-later
 - runFlow: ../common/phone-otp.yaml
-- extendedWaitUntil:
-    visible:
+# The ticks sit below the privacy notice, so scroll to each one (Maestro taps only on-screen
+# elements). The first scroll also waits for the screen to open.
+- scrollUntilVisible:
+    element:
       id: consents-age
-    timeout: 10000
-- assertVisible:
-    id: invite-input
+    timeout: 20000
 - tapOn:
     id: consents-age
+- scrollUntilVisible:
+    element:
+      id: consents-terms
 - tapOn:
     id: consents-terms
+- scrollUntilVisible:
+    element:
+      id: consents-updates
 - tapOn:
     id: consents-updates
+# The invite field is filled from the link.
+- scrollUntilVisible:
+    element:
+      id: invite-input
 - scrollUntilVisible:
     element:
       id: consents-submit
