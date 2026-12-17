@@ -9,11 +9,11 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j03-provisional/` | J3: "Not sure" for family cover and the emergency fund → provisional reveal that names what's missing | none |
 | `j04-daily-habit/` | J4: + → Add a spend → amount, Food → save → toast. Runs after J1 | local Compose stack |
 | `j11-returning/` | J11 case C: new install → I already have an account → phone and code → Home, with no consent or name. Runs after J1 (same number) | local Compose stack |
-| `j07-salary-day/` | J7 step 8 only: P-PlanInputs → emergency fund ₹1,50,000 → Rookie rises to Grinder → P-LevelUp. Run after J1 and J15 (J15 leaves the user at Rookie) | local Compose stack |
+| `j07-salary-day/` | J7 step 8 only: P-PlanInputs → health cover Yes → Rookie rises to Grinder → P-LevelUp. Run after J1 and J15 (J15 leaves the user at Rookie) | local Compose stack |
 | `j09-referral/` | J9 friend side: an invite link (`paisaroll://r/ASHA2345`) → intro → sign in → P-Consent shows the invite field open → P-Name. Uses test number 3 | local Compose stack |
 | `j10-statement/` | J10 step 3 only: P-StmtUpload keeps Show my pattern off until there's a PDF and the tick. Picking the PDF needs the system picker (no testIDs). Runs after J1 | local Compose stack |
 | `j12-offline/` | J12 (Android only): airplane mode → add a spend → Waiting to sync → network back → synced. Runs after J1 | local Compose stack |
-| `j15-plan-inputs/` | J15: change the emergency fund in plan inputs and see what changed. Runs after J1 on the same device | local Compose stack |
+| `j15-plan-inputs/` | J15: change home bills in plan inputs and see what changed (the Essentials line). Runs after J1 on the same device | local Compose stack |
 | `j16-goals/` | J16: new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
@@ -43,6 +43,10 @@ docker compose -f infra/docker/compose.yml up -d     # api with the test numbers
 maestro test e2e/flows                               # config.yaml picks the j*/ folders
 ```
 
-The app must point at the local api (a development build). The nightly workflow is WS4's (ADR 0900).
+The app must point at the local api. `.github/workflows/e2e-nightly.yml` does all of this every night on an Android emulator: the Compose stack, a release build for x86_64 with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` and `E2E_CLEARTEXT=1` (plain HTTP to that host, in this build only), Maestro 2.14.0, then `maestro test e2e/flows --include-tags nightly`. `config.yaml` sets the order. The job log ends with the api's log and the app's JS log; the report and screenshots are an artifact.
 
-**Not yet run on a device.** These flows have only passed the two checks above. The first emulator run will shake out timing (waits, keyboard, scrolling).
+**Writing a flow** (learned on the emulator):
+
+- Maestro taps only what's on screen and doesn't scroll by itself. Before an element below the fold (a Next, Save or Continue button, the consent ticks under the privacy notice), add `scrollUntilVisible` for it; it returns at once when the element is already visible.
+- Open a link (`openLink`) only once the app shows its first screen. A link sent while the app is still starting is lost, and the app stays on Home.
+- A flow that turns airplane mode on turns it off again in `onFlowComplete`, which runs even when a step fails, so the next flow isn't offline.
