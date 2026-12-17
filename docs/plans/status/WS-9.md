@@ -31,10 +31,11 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 | 18 | `ci.yml` runs the sweep self-tests, no-score, copy-words and flow-ids on every PR and push to `main`, reporting all four before failing. actionlint 1.7.12 exit 0; dry run: clean tree exit 0, a planted bad flow ID exit 1 | `.github/workflows/ci.yml` | M1 |
 | 19 | Found while planning the 10,000-user seed: nothing purged `rate_limits`, `otp_requests`, `sessions` or `otp_lockouts` (retention.md §3.1), so the load test would grow `rate_limits` without bound. Built for WS2 on `ws2/retention-purge`. Also found: Docker Hub refused GitHub's runners on 2026-12-16 (main CI red); fixed for WS4 on `ws4/docker-mirror` | [WS-2.md](WS-2.md), [WS-4.md](WS-4.md) | M2 |
 | 20 | Maestro flow J12 on Android (airplane mode, Waiting to sync, synced); `waiting-to-sync` ID on `ws8/sync-test-ids`. Found: no offline banner (no layout in docs/design) and no I10 "All caught up" toast; their events are declared but never sent | [e2e/flows/README.md](../../../e2e/flows/README.md), [WS-8.md](WS-8.md) | M1 |
+| 21 | Maestro flow J10, step 3's gate (Show my pattern off until a PDF and the tick); statement IDs on `ws3/statement-test-ids` (1 new test, mobile 556/556). Found: the system document picker can't be driven by testID, so steps 4–7 need a debug-only fixture file. Also found: main CI on 1c76c82 red on admin-web Trivy because the layer cache kept an old `apk upgrade` (busybox CVE-2026-38754); fixed for WS4 on `ws4/os-patch-daily`. The same run's `packages/ui` Skeleton timeout passed on rerun | [e2e/flows/README.md](../../../e2e/flows/README.md), [WS-4.md](WS-4.md) | M1 |
 
 ## Left
 
-- **M1:** a first device run of the eleven written flows (needs an emulator; WS4's nightly job); then J8 and the partly drivable ones.
+- **M1:** a first device run of the twelve written flows (needs an emulator; WS4's nightly job); then J8 and the partly drivable ones.
 - **M2:** a few months of synthetic entries per seeded user and 10,000 users (the seed makes up to 5,000 set-up users with no entries; history through the real sync service needs salary-day jobs replayed too, a design for WS2); staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
 - **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
@@ -43,6 +44,7 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 
 - **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and a test-clock route for the cycle and streak journeys (journey-coverage.md).
 - **WS4:** the sweeps and `flow-ids.mjs` now run in `ci.yml` (done by the orchestrator, 2026-12-16). Still open: `maestro check-syntax` in CI (Maestro publishes no checksum for its CLI zip, so pinning it needs WS4's call); the nightly Maestro workflow; the staging resize and the load generator's allow rule.
+- **WS3:** a debug-only way to hand P-StmtUpload a fixture PDF without the system picker (like the debug network switch), so J10 steps 4–7 can run. PROPOSED: a dev-build-only deep-link parameter naming a bundled synthetic PDF.
 - **WS8 / WS3:** the offline banner once the owner gives it a layout (I10 toast built on `ws3/sync-caught-up`, PROPOSED rules in WS-3.md). **WS8:** the parser-improvement prompt (J19 step 3, consents.md §4.4) isn't built. Findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
 
 ## Open questions
