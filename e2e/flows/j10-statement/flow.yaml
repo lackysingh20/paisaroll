@@ -14,11 +14,17 @@ tags:
     visible:
       id: statement-choose
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: statement-submit
 - assertVisible:
     id: statement-submit
     enabled: false
 - tapOn:
     id: statement-consent
+- scrollUntilVisible:
+    element:
+      id: statement-submit
 - assertVisible:
     id: statement-submit
     enabled: false

@@ -26,8 +26,14 @@ tags:
 - eraseText
 - inputText: '150000'
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: plan-step-done
 - tapOn:
     id: plan-step-done
+- scrollUntilVisible:
+    element:
+      id: plan-inputs-save
 - tapOn:
     id: plan-inputs-save
 - extendedWaitUntil:

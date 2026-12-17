@@ -49,6 +49,9 @@ env:
     id: setup-balance
 - inputText: '20000'
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: setup-save
 - tapOn:
     id: setup-save
 
@@ -73,6 +76,9 @@ env:
     id: home-first-spend-try
 - assertVisible:
     id: voice-text
+- scrollUntilVisible:
+    element:
+      id: voice-save
 - tapOn:
     id: voice-save
 

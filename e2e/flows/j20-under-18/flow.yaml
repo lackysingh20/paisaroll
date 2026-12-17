@@ -25,6 +25,9 @@ tags:
     id: quiz-salary-box
 - inputText: '20000'
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: quiz-next
 - tapOn:
     id: quiz-next
 - assertVisible:

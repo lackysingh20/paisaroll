@@ -126,6 +126,13 @@ jobs:
           maestro test e2e/flows --include-tags nightly --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
+      - name: Diagnostics (the api's log and the app's JS log; synthetic data only)
+        if: always()
+        run: |
+          docker compose -f infra/docker/compose.yml logs api --no-color --tail 80 || true
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -s ReactNativeJS:V AndroidRuntime:E \
+            | tail -100 || true
+
       - name: Keep the report, screenshots and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

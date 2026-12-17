@@ -25,7 +25,7 @@ env:
 - runFlow: ../common/phone-otp.yaml
 - extendedWaitUntil:
     visible:
-      id: consents-submit
+      id: consents-age
     timeout: 10000
 - assertVisible:
     id: invite-input
@@ -35,6 +35,9 @@ env:
     id: consents-terms
 - tapOn:
     id: consents-updates
+- scrollUntilVisible:
+    element:
+      id: consents-submit
 - tapOn:
     id: consents-submit
 # An unknown code never blocks sign-up (ADR 0200 #3), so P-Name follows either way.

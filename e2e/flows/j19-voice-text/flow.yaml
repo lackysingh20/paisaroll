@@ -29,6 +29,9 @@ tags:
     id: category-sheet
 - tapOn:
     id: category-eating_out
+- scrollUntilVisible:
+    element:
+      id: voice-save
 - tapOn:
     id: voice-save
 - extendedWaitUntil:

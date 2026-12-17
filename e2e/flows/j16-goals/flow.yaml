@@ -21,6 +21,9 @@ tags:
 - hideKeyboard
 - tapOn:
     id: goal-by-6
+- scrollUntilVisible:
+    element:
+      id: goal-save
 - tapOn:
     id: goal-save
 # Saving opens P-GoalDetail.
@@ -34,6 +37,9 @@ tags:
     id: deposit-amount
 - inputText: '1500'
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: deposit-save
 - tapOn:
     id: deposit-save
 - extendedWaitUntil:

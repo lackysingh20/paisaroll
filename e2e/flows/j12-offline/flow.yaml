@@ -27,6 +27,9 @@ tags:
 - hideKeyboard
 - tapOn:
     id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
 - tapOn:
     id: entry-save
 # Saved on the phone at once, waiting for the network.

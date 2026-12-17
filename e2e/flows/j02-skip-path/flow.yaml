@@ -28,6 +28,9 @@ env:
     id: setup-balance
 - inputText: '20000'
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: setup-save
 - tapOn:
     id: setup-save
 - tapOn:

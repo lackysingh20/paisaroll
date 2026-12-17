@@ -4,7 +4,7 @@ appId: com.paisaroll.app
 - runFlow: phone-otp.yaml
 - extendedWaitUntil:
     visible:
-      id: consents-submit
+      id: consents-age
     timeout: 10000
 - tapOn:
     id: consents-age
@@ -12,6 +12,9 @@ appId: com.paisaroll.app
     id: consents-terms
 - tapOn:
     id: consents-updates
+- scrollUntilVisible:
+    element:
+      id: consents-submit
 - tapOn:
     id: consents-submit
 - extendedWaitUntil:
@@ -22,5 +25,8 @@ appId: com.paisaroll.app
     id: name-input
 - inputText: 'Test User'
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: profile-submit
 - tapOn:
     id: profile-submit
