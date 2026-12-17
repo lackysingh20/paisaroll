@@ -150,6 +150,13 @@ describe('P-Goals (PRD §7.2)', () => {
     expect(screen.getByRole('button', { name: 'New goal' })).toBeOnTheScreen();
   });
 
+  it('only the emergency fund: New goal in the empty state has its test ID (J16, ADR 0900)', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [EF] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByRole('header', { name: 'Save for what matters' })).toBeOnTheScreen();
+    expect(screen.getByTestId('new-goal')).toBeOnTheScreen();
+  });
+
   it('AC2: at 5 custom goals, New goal is disabled with the limit message', async () => {
     const five = Array.from({ length: 5 }, (_, i) => ({ ...PHONE, id: `${PHONE.id}${i}` }));
     serve({ 'GET /goals': () => json(200, { goals: [EF, ...five] }) });

@@ -108,7 +108,7 @@ function Ready({
         <EmptyState
           title={t('list.emptyTitle')}
           body={t('list.emptyBody')}
-          action={{ label: t('list.newGoal'), onPress: newGoal }}
+          action={{ label: t('list.newGoal'), onPress: newGoal, testID: 'new-goal' }}
         />
       ) : (
         <>

@@ -24,4 +24,15 @@ describe('EmptyState', () => {
     await renderThemed(<EmptyState title="Nothing here" body="Soon." />);
     expect(screen.queryByRole('button')).not.toBeOnTheScreen();
   });
+
+  it('gives the action a test ID when asked', async () => {
+    await renderThemed(
+      <EmptyState
+        title="Nothing here"
+        body="Soon."
+        action={{ label: 'New goal', onPress: jest.fn(), testID: 'new-goal' }}
+      />,
+    );
+    expect(screen.getByTestId('new-goal')).toBeOnTheScreen();
+  });
 });

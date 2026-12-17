@@ -197,4 +197,11 @@ describe('P-Plan (PRD §4.6)', () => {
     await user().press(screen.getByText('Find my money level'));
     await waitFor(() => expect(screen).toHavePathname('/quiz'));
   });
+
+  it('Update your plan has a test ID for the J15 and J7 flows (ADR 0900)', async () => {
+    serve({});
+    await renderRouter(APP, { initialUrl: '/plan' });
+    await user().press(await screen.findByTestId('plan-update'));
+    await waitFor(() => expect(screen).toHavePathname('/plan/inputs'));
+  });
 });

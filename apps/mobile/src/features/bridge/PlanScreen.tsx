@@ -130,7 +130,11 @@ export function PlanScreen({ now = Date.now }: { now?: () => number }) {
         </Card>
       )}
 
-      <Button label={t('plan.update')} onPress={() => router.push('/plan/inputs')} />
+      <Button
+        testID="plan-update"
+        label={t('plan.update')}
+        onPress={() => router.push('/plan/inputs')}
+      />
       {provisional ? <Disclaimer text={tr('disclaimers.provisional')} /> : null}
       <Disclaimer text={tr('disclaimers.estimates')} testID="plan-dis-2" />
       <Disclaimer text={tr('disclaimers.general')} testID="plan-dis-1" />

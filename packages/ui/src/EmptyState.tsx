@@ -9,7 +9,7 @@ export interface EmptyStateProps {
   /** One line on how to get there. */
   body: string;
   /** At most one action (NN/g empty states). */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => void; testID?: string };
 }
 
 export function EmptyState({ title, body, action }: EmptyStateProps) {
@@ -21,7 +21,14 @@ export function EmptyState({ title, body, action }: EmptyStateProps) {
       <Text variant="body" color="text.2" style={styles.center}>
         {body}
       </Text>
-      {action && <Button label={action.label} onPress={action.onPress} style={styles.action} />}
+      {action && (
+        <Button
+          label={action.label}
+          onPress={action.onPress}
+          testID={action.testID}
+          style={styles.action}
+        />
+      )}
     </View>
   );
 }
