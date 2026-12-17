@@ -48,10 +48,14 @@ env:
 # P-Home: the no-quiz bridge and the persistent Find your money level card.
 - extendedWaitUntil:
     visible:
-      id: home-find-level
+      id: home-greeting
     timeout: 10000
-- assertVisible:
-    id: home-bridge
+- scrollUntilVisible:
+    element:
+      id: home-bridge
+- scrollUntilVisible:
+    element:
+      id: home-find-level
 - tapOn:
     id: home-find-level
 - runFlow:
