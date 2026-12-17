@@ -1,7 +1,7 @@
 # J12 steps 1, 4 and 6 on Android: add a spend in airplane mode, see it wait, then see it sync
-# when the network is back (journeys.md J12). Maestro can't switch the network on iOS; that needs
-# the debug network switch (ADR 0900; WS3). Steps 3 and 6's banner and I10 toast aren't built
-# (WS-8.md). Starts from J1's state: a signed-in, set-up user on this device.
+# and the I10 "All caught up" toast when the network is back (journeys.md J12). Maestro can't
+# switch the network on iOS; that needs the debug network switch (ADR 0900; WS3). Step 3's
+# offline banner isn't built (no layout in docs/design). Starts from J1's state: a signed-in user.
 appId: com.paisaroll.app
 name: J12 offline add and sync
 tags:
@@ -40,3 +40,6 @@ tags:
     notVisible:
       id: waiting-to-sync
     timeout: 30000
+# I10: "All caught up. 1 spend synced."
+- assertVisible:
+    id: toast
