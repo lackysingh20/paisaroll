@@ -121,6 +121,11 @@ jobs:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
         run: |
+          # The app's JS log for the whole run, with times: a dump at the end loses the early flows
+          # once the ring buffer turns over. Only the JS and crash tags.
+          "$ANDROID_HOME/platform-tools/adb" logcat -c
+          nohup "$ANDROID_HOME/platform-tools/adb" logcat -v time -s ReactNativeJS:V AndroidRuntime:E \
+            > "$RUNNER_TEMP/app-js.log" 2>&1 &
           maestro test e2e/flows --include-tags nightly --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
@@ -132,8 +137,7 @@ jobs:
             | jq -Rr 'fromjson? | select(.route != "/health")
                 | [.time[11:19], .method, .route, .status, .code] | map(. // "") | join(" ")' \
             || true
-          "$ANDROID_HOME/platform-tools/adb" logcat -d -s ReactNativeJS:V AndroidRuntime:E \
-            | tail -100 || true
+          tail -200 "$RUNNER_TEMP/app-js.log" || true
 
       # What each failed flow saw, readable in the job log: the ids, text and enabled state on
       # screen at the failing step, and the end of Maestro's own log. Synthetic data only.
@@ -159,6 +163,7 @@ jobs:
           path: |
             ${{ runner.temp }}/maestro/report.xml
             ${{ runner.temp }}/maestro-out
+            ${{ runner.temp }}/app-js.log
             ${{ runner.temp }}/emulator.log
           retention-days: 14
           if-no-files-found: warn

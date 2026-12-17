@@ -40,8 +40,10 @@ export function startScheduler(deps: SchedulerDeps): Scheduler {
     let outcome: SyncOutcome;
     try {
       outcome = await deps.sync();
-    } catch {
-      // E.g. the database closed during sign-out; the next trigger tries again.
+    } catch (e) {
+      // E.g. the database closed during sign-out; the next trigger tries again. The name only:
+      // a query error's message can carry entry values (apps/api rule: outcome codes, no data).
+      console.warn('sync_failed', e instanceof Error ? e.name : typeof e);
       return { state: 'done' };
     }
     if (stopped) return outcome;

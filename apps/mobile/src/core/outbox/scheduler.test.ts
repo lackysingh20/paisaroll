@@ -105,6 +105,20 @@ describe('sync scheduler (offline-sync §11)', () => {
     await expect(scheduler.flush()).resolves.toEqual(DONE);
   });
 
+  it('a sync that throws leaves a trace with the error name only, never its message', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { scheduler, sync } = setup();
+      await settle();
+      sync.mockRejectedValueOnce(new TypeError('amount 120 note lunch'));
+      await scheduler.flush();
+      expect(warn).toHaveBeenCalledWith('sync_failed', 'TypeError');
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('lunch');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('stop() unsubscribes and cancels every timer', async () => {
     const { scheduler, sync, subscribed, setActive } = setup();
     await settle();
