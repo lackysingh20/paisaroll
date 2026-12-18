@@ -162,6 +162,8 @@ jobs:
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+          # The XCTest driver's first start on a fresh simulator outlasts Maestro's default wait.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
           maestro --udid "$SIM_UDID" test e2e/flows --include-tags nightly \
             --exclude-tags android-only --format junit \
