@@ -40,7 +40,7 @@ _Branch `ws9/j18-fresh-start` · updated 2026-12-18_
 
 ## Left
 
-- **M1:** J8 on the test clock: passed (nightly 50224017598). J18's fresh start: written, waiting for its first nightly run. Next, more test-clock flows: J4's second day, J16's achieved goal and reversal, J18's freeze once P-FreezeSheet is built, J7 steps 1–7 once P-MonthlyRead is built. Then iOS.
+- **M1:** J8 on the test clock: passed (nightly 50224017598). J18's fresh start: written; its first run (50230340432) found an app bug: after a right code P-OTP stayed mounted under Home with its field focused, so the number keyboard covered Home and swallowed scrolls. Fixed on this branch (P-OTP closes the keyboard; sign-in test red first). Waiting for the rerun. Next, more test-clock flows: J4's second day, J16's achieved goal and reversal, J18's freeze once P-FreezeSheet is built, J7 steps 1–7 once P-MonthlyRead is built. Then iOS.
 - **M2:** a few months of synthetic entries per seeded user and 10,000 users (the seed makes up to 5,000 set-up users with no entries; history through the real sync service needs salary-day jobs replayed too, a design for WS2); staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
 - **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
