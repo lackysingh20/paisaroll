@@ -15,7 +15,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
-import { useOutboxVersion, useTrackerSummary } from './data/hooks';
+import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
@@ -94,9 +94,9 @@ export interface EntryListScreenProps {
 
 export function EntryListScreen({ cycleStart, category, now = Date.now }: EntryListScreenProps) {
   const { t } = useTranslation(SPENDS);
-  const outbox = useOutbox();
-  useOutboxVersion(outbox);
-  const { state: summary } = useTrackerSummary(outbox);
+  const stableOutbox = useOutbox();
+  const outbox = useLiveOutbox(stableOutbox);
+  const { state: summary } = useTrackerSummary(stableOutbox);
   const past = usePastCycle(cycleStart);
   const [filter, setFilter] = useState<Filter>('all');
   const [deleting, setDeleting] = useState<LocalEntry | null>(null);

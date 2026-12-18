@@ -30,7 +30,7 @@ import { BridgeScene } from '@/features/bridge/BridgeScene';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
-import { useOutboxVersion, useTrackerSummary } from '@/features/spends/data/hooks';
+import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
 import { useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
@@ -121,9 +121,9 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
   const { api, userId } = useSession();
-  const outbox = useOutbox();
-  useOutboxVersion(outbox);
-  const { state: summary, refresh } = useTrackerSummary(outbox);
+  const stableOutbox = useOutbox();
+  const outbox = useLiveOutbox(stableOutbox);
+  const { state: summary, refresh } = useTrackerSummary(stableOutbox);
   const [adding, setAdding] = useState(false);
   // The tabs stay mounted: the money card and add bar render only while Home is on screen, so
   // P-Spends' copy of the card is the only one there.
@@ -222,7 +222,12 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const moments = useRemote('home:moments', (c) => unwrap(c.GET('/me/moments'))).state;
   const seen = moments.kind === 'ready' ? moments.data.seen : null;
   const analytics = useAnalyticsCard(userId, seen);
-  const firstSpend = useFirstSpend(userId, outbox, { from, to: today }, t('firstSpend.saved'));
+  const firstSpend = useFirstSpend(
+    userId,
+    stableOutbox,
+    { from, to: today },
+    t('firstSpend.saved'),
+  );
   const reminders = useRemindersPrime(userId, seen);
   const coach = firstSpend.due && setUp && focused && !analytics.open;
 
