@@ -43,7 +43,7 @@ docker compose -f infra/docker/compose.yml up -d     # api with the test numbers
 maestro test e2e/flows                               # config.yaml picks the j*/ folders
 ```
 
-The app must point at the local api. `.github/workflows/e2e-nightly.yml` does all of this every night on an Android emulator: the Compose stack, a release build for x86_64 with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` and `E2E_CLEARTEXT=1` (plain HTTP to that host, in this build only), Maestro 2.14.0, then `maestro test e2e/flows --include-tags nightly`. `config.yaml` sets the order. The job log ends with the api's log and the app's JS log; the report and screenshots are an artifact.
+The app must point at the local api. `.github/workflows/e2e-nightly.yml` does all of this every night on an Android emulator: the Compose stack, a release build for x86_64 with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` and `E2E_CLEARTEXT=1` (plain HTTP to that host, in this build only), Maestro 2.14.0, then `maestro test e2e/flows --include-tags nightly`. `config.yaml` sets the order. A second phase then moves the api to J1's next salary day with the test clock (`TEST_CLOCK_OFFSET_DAYS`), runs the `salary-credit` job and runs the flows tagged `clock` (J8); the phone keeps its real date. The job log ends with the api's log and the app's JS log; the report and screenshots are an artifact.
 
 **Writing a flow** (learned on the emulator):
 
