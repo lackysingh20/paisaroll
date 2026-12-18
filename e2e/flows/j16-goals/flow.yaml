@@ -11,7 +11,10 @@ tags:
     visible:
       id: home-greeting
     timeout: 15000
-- openLink: paisaroll://goals
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
 - extendedWaitUntil:
     visible:
       id: new-goal
@@ -23,7 +26,7 @@ tags:
 - tapOn:
     id: goal-target
 - inputText: '6000'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: goal-by-6
 - scrollUntilVisible:
@@ -41,7 +44,7 @@ tags:
 - tapOn:
     id: deposit-amount
 - inputText: '1500'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: deposit-save

@@ -15,10 +15,12 @@ on:
   schedule:
     - cron: '10 22 * * *' # 03:40 IST, after the Android run starts
   workflow_dispatch:
-  # A change to this file runs it on its PR: a new workflow can't be dispatched before it is on main.
+  # A change to this file or to a flow runs it on its PR (not a required check). A new workflow
+  # can't be dispatched before it is on main.
   pull_request:
     paths:
       - .github/workflows/e2e-nightly-ios.yml
+      - e2e/flows/**
 
 permissions: {}
 

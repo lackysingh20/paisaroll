@@ -53,7 +53,7 @@ env:
 - tapOn:
     id: setup-balance
 - inputText: '20000'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: setup-save

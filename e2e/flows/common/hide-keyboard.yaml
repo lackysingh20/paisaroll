@@ -1,0 +1,17 @@
+# Closes the keyboard on either platform. Android: hideKeyboard (it presses Back, so the keyboard
+# must be up). iOS: hideKeyboard can't close a number pad (no dismiss key), so this taps the
+# screen's left padding instead, above the keyboard: Screen's ScrollView closes the keyboard on a
+# tap that no control handles (keyboardShouldPersistTaps="handled", packages/ui Screen.tsx).
+appId: com.paisaroll.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: '2%,40%'

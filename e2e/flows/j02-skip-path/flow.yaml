@@ -28,11 +28,11 @@ env:
 - tapOn:
     id: setup-salary
 - inputText: '50000'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: setup-balance
 - inputText: '20000'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: setup-save

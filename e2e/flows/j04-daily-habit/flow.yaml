@@ -29,7 +29,7 @@ tags:
 - tapOn:
     id: entry-amount
 - inputText: '250'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: category-food
 - scrollUntilVisible:

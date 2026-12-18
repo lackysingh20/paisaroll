@@ -8,7 +8,7 @@ appId: com.paisaroll.app
 - tapOn:
     id: phone-input
 - inputText: ${TEST_PHONE}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn:
     id: phone-submit
 - tapOn:
