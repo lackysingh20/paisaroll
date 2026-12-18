@@ -150,7 +150,7 @@ jobs:
           compose="docker compose -f infra/docker/compose.yml"
           $compose up -d --wait api
           $compose run --rm --no-deps api dist/jobs.js salary-credit
-          maestro test e2e/flows/j08-balance-outdated --format junit \
+          maestro test e2e/flows/j08-balance-outdated e2e/flows/j18-missed-day --format junit \
             --output "$RUNNER_TEMP/maestro/report-clock.xml" \
             --test-output-dir "$RUNNER_TEMP/maestro-out/clock"
 

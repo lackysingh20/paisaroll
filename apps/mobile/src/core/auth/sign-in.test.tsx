@@ -2,7 +2,7 @@ import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/rea
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { openBrowserAsync } from 'expo-web-browser';
-import { BackHandler } from 'react-native';
+import { BackHandler, Keyboard } from 'react-native';
 
 import { platformFetch } from '@/core/api/platform-fetch';
 import { markIntroSeen } from '@/features/intro/model/introSeen';
@@ -369,6 +369,21 @@ describe('sign-in', () => {
       screen.queryByRole('header', { name: 'Before we save your plan' }),
     ).not.toBeOnTheScreen();
     expect(calls.filter((c) => c.path === '/auth/otp/verify')).toHaveLength(1);
+  });
+
+  it('a right code closes the keyboard, so it never covers Home (seen in the J18 nightly)', async () => {
+    fakeApi({ isNewUser: false });
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await user.type(screen.getByTestId('phone-input'), '98765 43210');
+    await user.press(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByRole('header', { name: 'Enter the code' })).toBeOnTheScreen();
+    dismiss.mockClear();
+    await user.type(screen.getByTestId('otp-input'), '482913');
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 
   it('the first step can always be closed (no forced sign-in)', async () => {

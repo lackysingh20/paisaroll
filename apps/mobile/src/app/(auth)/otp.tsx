@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Keyboard } from 'react-native';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
 import { cleanCodeInput } from '@/core/auth/phone';
@@ -51,6 +51,9 @@ export default function OtpScreen() {
       setError(undefined);
       try {
         const result = await flow.verify(entered);
+        // P-OTP can stay mounted under the next screen with its field focused: close the keyboard
+        // so it doesn't cover Home.
+        Keyboard.dismiss();
         if (result.kind === 'consentsRequired') router.push('/consents');
         else router.replace(result.isNewUser ? '/profile' : '/');
       } catch (e) {
