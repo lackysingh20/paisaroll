@@ -73,6 +73,8 @@ export const goalsEn = {
     // PRD §7.4 suggested mode: "Reach ₹50,000 → The Strategist".
     reach: 'Reach {{amount}} → {{identity}}',
     reachA11y: 'Reach {{amount}} to become {{identity}}', // PROPOSED spoken form
+    // journeys J2 step 4 (skip path, no identity yet): the server sets one month's salary.
+    oneMonth: 'Target: one month’s salary', // PROPOSED
     eta_one: 'About {{count}} month',
     eta_other: 'About {{count}} months',
     // copy-style §9.2.

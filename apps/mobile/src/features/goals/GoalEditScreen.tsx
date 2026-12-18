@@ -2,7 +2,9 @@
  * P-GoalEdit (PRD §7.4): new, edit and suggested. Tiles, a name for "Something else", the target
  * (₹500–₹50,00,000), by when (3 / 6 / 12 months, 6 by default) and the "Save every month" card.
  * Suggested mode is the emergency fund: target from the next milestone, monthly from the plan's
- * Emergency line, by when from the engine ETA (read-only). Saving needs internet.
+ * Emergency line, by when from the engine ETA (read-only). On the skip path there is no assessment:
+ * the server sets one month's salary and there is no milestone line (journeys J2 step 4). Saving
+ * needs internet.
  */
 import {
   dailyTarget,
@@ -334,9 +336,15 @@ function SaveEvery({ monthly, daily }: { monthly: number; daily: number }) {
 function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }) {
   const { t } = useTranslation(GOALS);
   const labels = useGoalLabels();
-  const { state, refresh } = useRemote<Assessment>('assessment', (api) =>
-    unwrap(api.GET('/assessment')),
-  );
+  // The skip path has no assessment yet (404 quiz_not_taken): null, not an error.
+  const { state, refresh } = useRemote<Assessment | null>('assessment:suggested', async (api) => {
+    try {
+      return await unwrap(api.GET('/assessment'));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'quiz_not_taken') return null;
+      throw e;
+    }
+  });
   if (state.kind === 'loading') return <SkeletonBlock height={160} />;
   if (state.kind === 'offline' || state.kind === 'error' || state.kind === 'signedOut') {
     return (
@@ -351,6 +359,14 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
     );
   }
   const a = state.data;
+  if (!a) {
+    return (
+      <View style={styles.section}>
+        <Text variant="headline">{t('edit.oneMonth')}</Text>
+        <SuggestedButtons onStart={onStart} saving={saving} />
+      </View>
+    );
+  }
   const action = a.next.actions.find((x) => EF_CAPS.includes(x.cap) && !x.confirm);
   const target = action?.amountPaise ?? a.plan.emergencyTargetPaise;
   const identity = a.next.next as IdentityKey | null;
@@ -383,6 +399,15 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
           <Text variant="body">{t('edit.eta', { count: eta })}</Text>
         </View>
       ) : null}
+      <SuggestedButtons onStart={onStart} saving={saving} />
+    </View>
+  );
+}
+
+function SuggestedButtons({ onStart, saving }: { onStart: () => void; saving: boolean }) {
+  const { t } = useTranslation(GOALS);
+  return (
+    <>
       <Button
         testID="goal-suggested-start"
         label={t('edit.start')}
@@ -393,9 +418,10 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
         testID="goal-suggested-later"
         variant="text"
         label={t('edit.later')}
-        onPress={() => router.back()}
+        // After sign-up there is nothing to go back to: Home.
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
-    </View>
+    </>
   );
 }
 

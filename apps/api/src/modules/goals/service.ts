@@ -23,7 +23,6 @@ import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
 import {
   assessmentErrors,
-  isQuizTaken,
   knownSalary,
   latestAssessmentRow,
   latestProfile,
@@ -269,9 +268,9 @@ export async function createGoal(
     const now = await nextStamp(tx, goals, userId, deps.clock.now());
     let values: typeof goals.$inferInsert;
     if (body.kind === 'emergency') {
-      if (!(await isQuizTaken(tx, userId))) throw assessmentErrors.quizNotTaken();
       if ((await emergencySaved(tx, userId)) !== null) throw goalErrors.emergencyExists();
-      // PROPOSED: the target needs a salary; a quiz answered "Not sure" can't size it.
+      // PROPOSED: the target needs a salary, from the quiz or from setup on the skip path
+      // (journeys J2 step 4); a quiz answered "Not sure" can't size it.
       const salary = await knownSalary(tx, userId);
       if (salary === null) throw assessmentErrors.quizNotTaken();
       const answer = ((await latestProfile(tx, userId))?.answers as FinancialAnswers | undefined)

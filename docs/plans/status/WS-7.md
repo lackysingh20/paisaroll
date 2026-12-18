@@ -174,6 +174,17 @@ Checks after 12b–12d: Test Suites 63/63, Tests 543/543, lint + typecheck clean
 
 **For the contracts owner:** the generated app types read nullable references as non-null (`previousIdentity: Identity & (string | null)`, same for `next.next`), though the API sends null. App code handles null; the test fixture needs one cast for it.
 
+## Skip path: P-Setup and the suggested goal (2026-12-17, branch `ws7/skip-path-setup`)
+
+Owner-approved recommendations from the nightly J2 failure (run 50087623932).
+
+| Step | What | Files | Tests |
+|---|---|---|---|
+| J2 step 3 | A new user without a finished quiz goes from the name step to P-Setup, not Home. An unreadable draft counts as no quiz | `app/(auth)/profile.tsx` | `sign-in.test.tsx`: owner-approved edit of the existing row ('/' → '/setup'), plus 2 new rows (finished quiz → Home; part-way quiz → P-Setup). Both were red first |
+| J2 step 4 | P-Setup always opens the suggested emergency-fund goal. With no assessment (404 `quiz_not_taken`) it shows "Target: one month's salary" (**PROPOSED**) and no milestone line. **Later** opens Home when there's nothing to go back to | `SetupScreen.tsx`, `GoalEditScreen.tsx`, `goals/strings/en.ts` | `goals.test.tsx` +1; `home.test.tsx`: the skip-path setup row now expects the suggested goal (part of the approved change), and the analytics-card row taps **Later** before checking Home. Both new expectations were red first |
+| J2 nightly fix | Nightly run 50122891424 on this branch: **Later** went back to the intro. A signed-out launch redirects `/` to the intro, which stayed under sign-in, P-Setup and the goal. The name step now replaces into Home and pushes P-Setup on top, as on J1, so Later, Close, and back from a started goal all land on Home | `app/(auth)/profile.tsx` | `sign-in.test.tsx` +1: starts at the intro, signs in, then back from P-Setup must be Home. Red first (it landed on `/intro`) |
+| Server | `POST /goals {kind:'emergency'}` needs a known salary, not the quiz (open-questions WS6-24) | `apps/api/src/modules/goals/service.ts`, contract description, `openapi.json`, app `schema.d.ts` | Integration +1 in `goals.test.ts` (runs in CI only: no Docker here) |
+
 ## Deviation from the 2026-12-10 decisions
 
 - **The slider uses React Native's responder props, not gesture-handler + Reanimated** (decision 4). There's no `GestureHandlerRootView` in the app (`app/_layout.tsx` is WS3's), and a gesture-handler slider needs one. The responder version gives tap-to-pick on release, drag, vertical scroll passing through to the page, and screen-reader steps; it's tested and checked on both devices. If WS3 adds the root, switching is local to `Slider.tsx`.

@@ -1,10 +1,12 @@
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { openBrowserAsync } from 'expo-web-browser';
 import { BackHandler } from 'react-native';
 
 import { platformFetch } from '@/core/api/platform-fetch';
 import { markIntroSeen } from '@/features/intro/model/introSeen';
+import { clearDraft, saveDraft } from '@/features/quiz/model/draft-store';
 
 import { clearPendingReferral, savePendingReferral } from './referral';
 
@@ -167,10 +169,55 @@ describe('sign-in', () => {
 
     await user.type(screen.getByTestId('name-input'), 'Asha Rao');
     await user.press(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen).toHavePathname('/'));
+    // No finished quiz on the phone (the skip path): P-Setup next (journeys J2 step 3).
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
     expect(calls.find((c) => c.method === 'PATCH' && c.path === '/me')?.body).toEqual({
       name: 'Asha Rao',
     });
+  });
+
+  it('new user with a finished quiz on the phone: Home after the name, which saves the plan (J1)', async () => {
+    await saveDraft({ answers: {} as never, step: 5, finished: true });
+    fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await tickRequired(user);
+    await user.press(await screen.findByRole('button', { name: 'Continue' }));
+    await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    await clearDraft();
+  });
+
+  it('skip path from the intro: sign-in leaves nothing under P-Setup but Home (J2 steps 3–4)', async () => {
+    fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/intro' });
+    await act(async () => router.push('/phone'));
+    await enterPhoneAndCode(user);
+    await tickRequired(user);
+    await user.press(await screen.findByRole('button', { name: 'Continue' }));
+    await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
+    // Later or Close on the suggested goal, or back from P-Setup, lands on Home, not the intro.
+    await act(async () => router.back());
+    await waitFor(() => expect(screen).toHavePathname('/'));
+  });
+
+  it('new user who left the quiz part-way: P-Setup after the name (J2 step 3)', async () => {
+    await saveDraft({ answers: {} as never, step: 2, finished: false });
+    fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await tickRequired(user);
+    await user.press(await screen.findByRole('button', { name: 'Continue' }));
+    await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
+    await clearDraft();
   });
 
   it('Continue stays off without the "I\'m 18 or older" tick', async () => {

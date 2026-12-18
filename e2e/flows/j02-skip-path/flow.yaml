@@ -38,9 +38,9 @@ env:
       id: setup-save
 - tapOn:
     id: setup-save
+# P-GoalEdit (suggested): one month's salary, no milestone line (J2 step 4).
 - tapOn:
     id: goal-suggested-later
-    optional: true
 - tapOn:
     id: home-analytics-not-now
     optional: true
@@ -48,12 +48,16 @@ env:
 # P-Home: the no-quiz bridge and the persistent Find your money level card.
 - extendedWaitUntil:
     visible:
-      id: home-find-level
+      id: home-greeting
     timeout: 10000
-- assertVisible:
-    id: home-bridge
+- scrollUntilVisible:
+    element:
+      id: home-bridge
+- scrollUntilVisible:
+    element:
+      id: home-find-level-start
 - tapOn:
-    id: home-find-level
+    id: home-find-level-start
 - runFlow:
     file: ../common/quiz.yaml
     env:

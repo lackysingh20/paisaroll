@@ -8,11 +8,15 @@ import { unwrap } from '@/core/api';
 import { errorMessage } from '@/core/auth/AuthFlow';
 import { AUTH } from '@/core/auth/strings';
 import { useSession } from '@/core/session/SessionProvider';
+import { loadDraft } from '@/features/quiz/model/draft-store';
 
 const NAME = /^[A-Za-z ]{2,50}$/; // SH-BRD §4.3, as in the contract
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** New users: name, plus an optional email. */
+/**
+ * New users: name, plus an optional email. Then Home, which saves a finished quiz's plan and opens
+ * P-Setup (journeys J1 step 15), or P-Setup straight away on the skip path (J2 step 3).
+ */
 export default function ProfileScreen() {
   const { t } = useTranslation(AUTH);
   const { api } = useSession();
@@ -56,7 +60,11 @@ export default function ProfileScreen() {
           body: { name: name.trim(), ...(email.trim() ? { email: email.trim() } : {}) },
         }),
       );
+      // An unreadable draft has no plan to save either: set up as on the skip path.
+      const draft = await loadDraft().catch(() => null);
+      // Home first, so the intro and sign-in close and P-Setup sits on Home, as on J1.
       router.replace('/');
+      if (!draft?.finished) router.push('/setup');
     } catch (e) {
       setError(errorMessage(e, t));
       haptic('error');

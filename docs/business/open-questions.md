@@ -148,6 +148,7 @@ From `docs/plans/status/WS-6.md` (open questions), moved 2026-12-14. Code locati
 | WS6-21 | When a day counts for the streak | As soon as today is logged; an entry deleted later still counts for that day; only phone-made expense and income entries count; `freezesHeld` stays at most 2 even when a returned freeze would make 3 |
 | WS6-22 | Sync edge cases | An update or delete for an entry the user doesn't own gets `invalid_entry`, not `gone`; edits and deletes need both the old and the new entry date inside the window; a no-spend marker uses one `change_seq` value |
 | WS6-23 | "No spend today" | Follows the engine: no expense that day. The contract's text says "no entry" |
+| WS6-24 | Emergency-fund goal on the skip path (journeys J2 step 4) | A salary from setup is enough; no quiz needed. It starts at zero with a target of one month's salary (the first step of WS6-14). With no identity yet, the suggested goal shows "Target: one month's salary" and no milestone line. A deposit doesn't re-run the assessment until the quiz is taken |
 
 ## Adding a question
 

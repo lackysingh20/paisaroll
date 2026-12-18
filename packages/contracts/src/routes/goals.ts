@@ -97,7 +97,7 @@ export const createGoal = createRoute({
   summary: 'Start a goal',
   description:
     'Emergency fund plus up to 5 custom goals (SH §11.3): 409 goal_limit_reached or emergency_goal_exists. ' +
-    'The emergency fund needs a quiz (404 quiz_not_taken). The first goal earns one-time coins.',
+    'The emergency fund needs a known salary, from the quiz or from setup (404 quiz_not_taken); without the quiz it starts at zero. The first goal earns one-time coins.',
   security: bearerAuth,
   request: { body: { content: json(CreateGoalRequest), required: true } },
   responses: {
