@@ -1,0 +1,189 @@
+# Nightly end-to-end flows on iOS (ADR 0900): the same Maestro flows as e2e-nightly.yml, on an iOS
+# simulator, against a local api with the OTP test numbers (testing.md §6). Not on PRs.
+#   stack:    macOS runners have no Docker, so the api, its migrations and the statement parser run
+#             natively, with the Compose file's local values (throwaway keys, no secrets), against
+#             Homebrew's Postgres 17.
+#   app:      a Release simulator build with the JS bundled in (no Metro), pointed at
+#             http://localhost:8080. Expo's Info.plist allows plain HTTP to local addresses only
+#             (NSAllowsLocalNetworking; NSAllowsArbitraryLoads stays false), so no build flag.
+#   flows:    tag `nightly`, without `android-only` (J12 needs airplane mode, Android only). The
+#             test-clock phase is Android only for now.
+#   output:   Maestro's report, screenshots and logs as an artifact. Synthetic data only.
+name: e2e-nightly-ios
+
+on:
+  schedule:
+    - cron: '10 22 * * *' # 03:40 IST, after the Android run starts
+  workflow_dispatch:
+  # A change to this file runs it on its PR: a new workflow can't be dispatched before it is on main.
+  pull_request:
+    paths:
+      - .github/workflows/e2e-nightly-ios.yml
+
+permissions: {}
+
+concurrency:
+  group: e2e-nightly-ios
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ios:
+    name: Maestro flows (iOS simulator)
+    runs-on: macos-15
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    env:
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+      PGPORT: '54320'
+      # The Compose file's x-api-env, for a native api. Fake local keys, not secrets.
+      APP_ENV: local
+      LOG_LEVEL: debug
+      NODE_ENV: production
+      PORT: '8080'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '54320'
+      DB_NAME: paisaroll
+      DB_USER: paisaroll
+      DB_PASSWORD: local-only
+      DB_SSL: disable
+      DB_POOL_MAX: '5'
+      STATEMENT_PARSER_URL: http://127.0.0.1:8083
+      JWT_SIGNING_KEY: local-only-not-a-secret-jwt-signing-00000000000000000000000000000
+      PHONE_HMAC_KEY: local-only-not-a-secret-phone-hmac-000000000000000000000000000000
+      PHONE_ENCRYPTION_KEY: local-only-not-a-secret-phone-encryption-0000000000000000000000000
+      OTP_HMAC_KEY: local-only-not-a-secret-otp-hmac-00000000000000000000000000000000
+      OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003'
+      OTP_TEST_CODE: '246810'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1, reads packageManager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Postgres 17 (Homebrew)
+        run: |
+          brew install postgresql@17
+          pg="$(brew --prefix postgresql@17)/bin"
+          "$pg/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust > /dev/null
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
+            -o "-p $PGPORT -k $RUNNER_TEMP" start
+          "$pg/psql" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE paisaroll LOGIN PASSWORD 'local-only'" \
+            -c "CREATE DATABASE paisaroll OWNER paisaroll"
+
+      - name: Statement parser
+        working-directory: apps/statement-parser
+        env:
+          CATEGORIES_PATH: ${{ github.workspace }}/data/categories/v1/categories.json
+        run: |
+          brew install uv
+          uv sync --locked --no-dev
+          nohup uv run --no-dev uvicorn app.main:app --host 127.0.0.1 --port 8083 \
+            --no-access-log --log-config logging.json > "$RUNNER_TEMP/parser.log" 2>&1 &
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8083/health && break; sleep 2; done
+          curl -sSf http://127.0.0.1:8083/health
+
+      - name: Api (built as in its Dockerfile, run natively)
+        working-directory: apps/api
+        run: |
+          pnpm --filter @paisaroll/api build
+          node dist/migrate.js
+          nohup node dist/server.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
+          curl -sSf http://127.0.0.1:8080/health
+
+      - name: Build the app (Release, simulator, local API)
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:8080
+          EXPO_PUBLIC_APP_ENV: local
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npx expo prebuild --platform ios
+          workspace=$(ls -d ios/*.xcworkspace)
+          scheme=$(basename "$workspace" .xcworkspace)
+          set -o pipefail
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || { tail -80 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+          ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app
+
+      - name: Simulator
+        run: |
+          # The newest iPhone the runner's Xcode offers.
+          udid=$(xcrun simctl list devices available -j |
+            jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[]
+              | select(.name | test("^iPhone"))] | last | .udid')
+          echo "Simulator: $(xcrun simctl list devices | grep "$udid")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Maestro
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Flows (order in e2e/flows/config.yaml)
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+        run: |
+          maestro --udid "$SIM_UDID" test e2e/flows --include-tags nightly \
+            --exclude-tags android-only --format junit \
+            --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
+
+      - name: Diagnostics (the api's log; synthetic data only)
+        if: always()
+        run: |
+          # One line per api request or outcome: time, method, route, status, outcome code.
+          jq -Rr 'fromjson? | select(.route != "/health")
+              | [.time[11:19], .method, .route, .status, .code] | map(. // "") | join(" ")' \
+            "$RUNNER_TEMP/api.log" || true
+          tail -30 "$RUNNER_TEMP/parser.log" || true
+
+      # What each failed flow saw: the ids, text and enabled state on screen at the failing step,
+      # and the end of Maestro's own log. Synthetic data only.
+      - name: Failed flow detail
+        if: failure()
+        run: |
+          find "$RUNNER_TEMP/maestro-out" -path '*screen-hierarchy*' -name '*.json' -print0 |
+            while IFS= read -r -d '' f; do
+              echo "::group::$(basename "$(dirname "$(dirname "$f")")") / $(basename "$f")"
+              jq -r '.. | objects | select(has("attributes")) | .attributes
+                | select((.["resource-id"] // "") != "" or (.text // "") != ""
+                  or (.accessibilityText // "") != "")
+                | "\(.["resource-id"] // "") | \(.text // "") | \(.accessibilityText // "") | \(.bounds // "") | enabled=\(.enabled | tostring)"' "$f" | head -80 || true
+              tail -25 "$(dirname "$(dirname "$f")")/logs/maestro.log" | cut -c1-300
+              echo "::endgroup::"
+            done
+
+      - name: Keep the report, screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-ios
+          path: |
+            ${{ runner.temp }}/maestro/report.xml
+            ${{ runner.temp }}/maestro-out
+            ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/parser.log
+            ${{ runner.temp }}/xcodebuild.log
+          retention-days: 14
+          if-no-files-found: warn
