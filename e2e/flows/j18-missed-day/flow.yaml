@@ -1,0 +1,46 @@
+# J18 step 3: a fresh start after missed days, with no freeze held. Runs in the nightly's
+# test-clock phase only (tag `clock`, not `nightly`): the api is at least 6 days past the spends
+# J1's user logged today (J4), and that user holds no streak freeze, so the streak has reset.
+# The server closes the missed days when the streak is read. On the next open Home shows I03 and
+# the streak chip invites a new streak; no repair and no purchase offer (D6; plan §5.7 rule 12).
+# Signs J1's user in from a clear install, as J8, so it doesn't depend on J8's result.
+# Not covered: the freeze (step 2, P-FreezeSheet isn't built), a late entry (step 4), backdating
+# (step 5, the api's integration tests cover both).
+appId: com.paisaroll.app
+name: J18 missed day, fresh start
+tags:
+  - clock
+env:
+  TEST_PHONE: '9000000001'
+  OTP_CODE: '246810'
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: intro-skip
+    timeout: 30000
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- runFlow: ../common/phone-otp.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: home-streak
+      text: 'Start a streak'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: home-context-freshStart
+- assertVisible:
+    text: 'New day, fresh start. Log one spend to begin a new streak.'
+# No repair and no purchase offer on the card.
+- assertNotVisible:
+    text: '.*(freeze|coins|[Rr]epair|[Bb]uy).*'
+    childOf:
+      id: home-context-freshStart
