@@ -1,6 +1,6 @@
 # WS-9 status: QA, store and release
 
-_Branch `ws9/j18-fresh-start` · updated 2026-12-18_
+_Branch `ws9/ios-nightly` · updated 2026-12-18_
 
 ## State
 
@@ -40,7 +40,7 @@ _Branch `ws9/j18-fresh-start` · updated 2026-12-18_
 
 ## Left
 
-- **M1:** J8 on the test clock: passed (nightly 50224017598). J18's fresh start: written; its first run (50230340432) found an app bug: after a right code P-OTP stayed mounted under Home with its field focused, so the number keyboard covered Home and swallowed scrolls. Fixed on this branch (P-OTP closes the keyboard; sign-in test red first). The rerun (50234724506) passed all 16 flows, J8 and J18 included. Next, more test-clock flows: J4's second day, J16's achieved goal and reversal, J18's freeze once P-FreezeSheet is built, J7 steps 1–7 once P-MonthlyRead is built. Then iOS.
+- **M1:** J8 on the test clock: passed (nightly 50224017598). J18's fresh start: written; its first run (50230340432) found an app bug: after a right code P-OTP stayed mounted under Home with its field focused, so the number keyboard covered Home and swallowed scrolls. Fixed on this branch (P-OTP closes the keyboard; sign-in test red first). The rerun (50234724506) passed all 16 flows, J8 and J18 included. Next, more test-clock flows: J18's freeze once P-FreezeSheet is built, J7 steps 1–7 once P-MonthlyRead is built (J4's second day and J16's coins: see concerns). **iOS nightly** (`e2e-nightly-ios.yml`, branch `ws9/ios-nightly`, PR #8): builds and runs on a macOS runner. Found on the way: Expo SDK 58 needs Xcode 26.4 or later (26.3 fails on expo-modules-jsi), so `macos-26`; an unsigned simulator build has no keychain (signed ad hoc now); iOS number pads have no dismiss key and custom-scheme links ask "Open in" (shared subflows `hide-keyboard` and `open-link`; Android unchanged, 16/16). Best run so far: 8 of 13 flows pass on iOS. Still failing, not yet understood: J4's toast, J19's add bar, J9's consent step, and flows that stop without a screen capture (J11, J2, J17 in one run, passing in the one before).
 - **M2:** a few months of synthetic entries per seeded user and 10,000 users (the seed makes up to 5,000 set-up users with no entries; history through the real sync service needs salary-day jobs replayed too, a design for WS2); staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
 - **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
@@ -59,6 +59,7 @@ New: Q21 (store-review demo account), Q22 (beta testers and exit criteria), Q23 
 ## Concerns
 
 - **Test-clock jumps of a month or more:** from the 27th to the end of a month (and from the 24th in February) J8's next usable salary day is the 1st after next, 29–36 days ahead. The jobs for the 1st in between don't run, and a jump of 30 days or more would sign out a phone that was already signed in. J8 and J18 sign in after the jump, so they shouldn't be affected; flows added to that phase later must also sign in afresh.
+- **macOS runner capacity:** 2 of 6 `macos-26` jobs were never picked up ("not acquired… capacity constraints"), so some nights will have no iOS run. Paid larger runners or a self-hosted Mac would fix it; owner's call.
 - **The phone's date doesn't move:** the test clock moves only the api and the jobs. Anything keyed to the phone's own day can't be driven that way: J4's "No spend today" (the sheet offers it only when the phone's today has no spend, and marks the phone's today), and so J4 steps 4–5 on a second day. Doing it needs the emulator's date moved too (`adb root`, then `adb shell date`), which also moves token expiry on the phone. Not built; J16's achieved-goal coins (4 deposit days on a goal 30+ days old) would need four clock phases, so they stay with the api's integration tests.
 - **OTP flood on staging:** testing.md says to run it on staging with the OTP test adapter, but the API refuses test adapters on staging, so it would send real SMS. The flood runs locally only; Cloud Armor's per-IP rule is checked on staging separately. testing.md needs the owner's call.
 - **k6 licence:** AGPL-3.0. Used as a standalone tool, not linked or shipped; ADR 0901 asks counsel to confirm.

@@ -198,6 +198,13 @@ jobs:
               tail -25 "$(dirname "$(dirname "$f")")/logs/maestro.log" | cut -c1-300
               echo "::endgroup::"
             done
+          # A flow that left no screen capture (the driver dropped, the app quit): Maestro's errors.
+          find "$RUNNER_TEMP/maestro-out" -name maestro.log -print0 |
+            while IFS= read -r -d '' f; do
+              echo "::group::errors in $(basename "$(dirname "$(dirname "$f")")")"
+              grep -E 'ERROR|Exception|crash' "$f" | tail -15 | cut -c1-300 || true
+              echo "::endgroup::"
+            done
 
       - name: Keep the report, screenshots and logs
         if: always()
