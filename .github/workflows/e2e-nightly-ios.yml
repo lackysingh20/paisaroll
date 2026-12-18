@@ -33,8 +33,7 @@ defaults:
 jobs:
   ios:
     name: Maestro flows (iOS simulator)
-    # Xcode 26 or later: expo-modules-jsi's Package.swift needs Swift tools 6.2.
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 150
     permissions:
       contents: read
@@ -71,6 +70,18 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+
+      # Xcode 26 or later: expo-modules-jsi's Package.swift needs Swift tools 6.2. The image's
+      # default Xcode is older, so take the newest one installed (macos-26 runners are short).
+      - name: Xcode 26 or later
+        run: |
+          ls -d /Applications/Xcode_*.app
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' |
+            sort -V | tail -1)
+          major=$(basename "$xcode" .app | sed -E 's/Xcode_([0-9]+).*/\1/')
+          if [ "$major" -lt 26 ]; then echo "::error::No Xcode 26 or later on this image"; exit 1; fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
 
       - name: Postgres 17 (Homebrew)
         run: |
