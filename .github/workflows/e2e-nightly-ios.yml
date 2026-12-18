@@ -33,7 +33,8 @@ defaults:
 jobs:
   ios:
     name: Maestro flows (iOS simulator)
-    runs-on: macos-15
+    # Xcode 26.3, the newest on macos-15, can't compile expo-modules-jsi (Swift data-race error).
+    runs-on: macos-26
     timeout-minutes: 150
     permissions:
       contents: read
@@ -71,8 +72,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # Xcode 26 or later: expo-modules-jsi's Package.swift needs Swift tools 6.2. The image's
-      # default Xcode is older, so take the newest one installed (macos-26 runners are short).
+      # Xcode 26 or later: expo-modules-jsi's Package.swift needs Swift tools 6.2. Take the newest
+      # Xcode on the image, whatever its default.
       - name: Xcode 26 or later
         run: |
           ls -d /Applications/Xcode_*.app
