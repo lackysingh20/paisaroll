@@ -64,7 +64,7 @@ export function MoneyCard({ state, entries, today, now, onRetry }: MoneyCardProp
               : 'card.outdatedStale',
           )}
         </Text>
-        <Button label={t('card.updateAction')} onPress={toBalance} />
+        <Button label={t('card.updateAction')} onPress={toBalance} testID="card-outdated-update" />
       </Card>
     );
 
