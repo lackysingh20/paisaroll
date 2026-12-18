@@ -163,15 +163,15 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Flows (order in e2e/flows/config.yaml)
+      - name: Flows (order in e2e/flows/config-ios.yaml)
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
           # The XCTest driver's first start on a fresh simulator outlasts Maestro's default wait.
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
-          maestro --udid "$SIM_UDID" test e2e/flows --include-tags nightly \
-            --exclude-tags android-only --format junit \
+          maestro --udid "$SIM_UDID" test e2e/flows --config e2e/flows/config-ios.yaml \
+            --include-tags nightly --exclude-tags android-only --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       - name: Diagnostics (the api's log; synthetic data only)
