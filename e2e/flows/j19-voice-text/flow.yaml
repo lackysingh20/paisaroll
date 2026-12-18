@@ -15,6 +15,11 @@ tags:
     visible:
       id: add-bar-input
     timeout: 10000
+# Centred, so it isn't under iOS's translucent tab bar, where a tap lands on a tab.
+- scrollUntilVisible:
+    element:
+      id: add-bar-input
+    centerElement: true
 - tapOn:
     id: add-bar-input
 - inputText: 'Lunch 250, auto 80'

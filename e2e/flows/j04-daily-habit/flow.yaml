@@ -13,6 +13,11 @@ tags:
     visible:
       id: add-button
     timeout: 10000
+# Centred, so it isn't under iOS's translucent tab bar, where a tap lands on a tab.
+- scrollUntilVisible:
+    element:
+      id: add-button
+    centerElement: true
 - tapOn:
     id: add-button
 - assertVisible:
