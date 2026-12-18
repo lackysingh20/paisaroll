@@ -45,7 +45,11 @@ maestro test e2e/flows                               # config.yaml picks the j*/
 
 The app must point at the local api. `.github/workflows/e2e-nightly.yml` does all of this every night on an Android emulator: the Compose stack, a release build for x86_64 with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` and `E2E_CLEARTEXT=1` (plain HTTP to that host, in this build only), Maestro 2.14.0, then `maestro test e2e/flows --include-tags nightly`. `config.yaml` sets the order. A second phase then moves the api to J1's next salary day with the test clock (`TEST_CLOCK_OFFSET_DAYS`), runs the `salary-credit` job and runs the flows tagged `clock` (J8, J18); the phone keeps its real date. The job log ends with the api's log and the app's JS log; the report and screenshots are an artifact.
 
+`.github/workflows/e2e-nightly-ios.yml` runs the same flows on an iOS simulator (macOS runner, Xcode 26.4 or later), without the ones tagged `android-only` (J12's airplane mode) and without the test-clock phase. macOS runners have no Docker, so the api, its migrations and the statement parser run natively with the Compose file's local values, against Homebrew's Postgres 17. The app is a Release simulator build pointed at `http://localhost:8080`, which Expo's Info.plist already allows (local addresses only). It also runs on a PR that changes a flow or the workflow.
+
 **Writing a flow** (learned on the emulator):
+
+- Close the keyboard with `runFlow: ../common/hide-keyboard.yaml`, never `hideKeyboard`: iOS number pads have no dismiss key, so on iOS the subflow taps the screen's padding instead. Open a link with `runFlow: ../common/open-link.yaml` and `env: LINK`: it answers iOS's "Open in" prompt, which otherwise covers every later launch.
 
 - Maestro taps only what's on screen and doesn't scroll by itself. Before an element below the fold (a Next, Save or Continue button, the consent ticks under the privacy notice), add `scrollUntilVisible` for it; it returns at once when the element is already visible.
 - Open a link (`openLink`) only once the app shows its first screen. A link sent while the app is still starting is lost, and the app stays on Home.

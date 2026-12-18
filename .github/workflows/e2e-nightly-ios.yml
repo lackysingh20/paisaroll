@@ -130,9 +130,12 @@ jobs:
           workspace=$(ls -d ios/*.xcworkspace)
           scheme=$(basename "$workspace" .xcworkspace)
           set -o pipefail
+          # Signed ad hoc ("Sign to Run Locally", no team or certificate): an unsigned app gets no
+          # keychain on the simulator, so expo-secure-store fails (the device id, the draft's key).
           xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
             grep -E -A3 '(^|[^a-z])error:' "$RUNNER_TEMP/xcodebuild.log" | head -120
             tail -40 "$RUNNER_TEMP/xcodebuild.log"

@@ -1,6 +1,6 @@
 # Nightly end-to-end flows (ADR 0900): the Maestro flows in e2e/flows on an Android emulator,
 # against the local Compose stack with the OTP test numbers (testing.md §6). Not on PRs: a broken
-# flow shows up the next morning. iOS (macOS runner, simulator build) is a later step.
+# flow shows up the next morning. iOS runs in e2e-nightly-ios.yml (macOS runner, simulator build).
 #   app:      a release build for x86_64 with the JS bundled in (no Metro), pointed at the host's
 #             API on 10.0.2.2. E2E_CLEARTEXT allows that plain-HTTP host in this build only
 #             (apps/mobile/plugins/with-e2e-cleartext.js); store builds never set it.
