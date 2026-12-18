@@ -1,11 +1,11 @@
 # WS-9 status: QA, store and release
 
-_Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
+_Branch `ws9/test-clock-phase` · updated 2026-12-18_
 
 ## State
 
 **Documentation part: DONE.** On `main`.
-**Testing part, started 2026-12-16: in progress.** Sweeps, dark-patterns pass, ADRs 0900/0901 (accepted 2026-12-16), journey coverage and k6 scenarios are committed on `ws9/qa-release`. Maestro flows for J1, J2, J3, J4, J11, J12, J15, J16, J17, J19 and J20 are written and pass the syntax and test-ID checks; none has run on a device yet. The device runs in M3 and the listings in M4 are not started.
+**Testing part, started 2026-12-16: in progress.** Sweeps, dark-patterns pass, ADRs 0900/0901 (accepted 2026-12-16), journey coverage and k6 scenarios are committed on `ws9/qa-release`. The 14 nightly flows (J1, J2, J3, J4, J7, J9, J10, J11, J12, J15, J16, J17, J19, J20) run every night on an Android emulator (WS4's `e2e-nightly.yml`). On 2026-12-18 they all passed together for the first time, after the J2 skip-path fix (WS7) and the J12 stale-row fix (WS8) reached main. J8 is written for a new test-clock phase of the nightly (branch `ws9/test-clock-phase`). The device runs in M3 and the listings in M4 are not started.
 
 ## Done
 
@@ -40,15 +40,15 @@ _Branch `ws9/qa-release` · worktree `../paisaroll-ws9` · updated 2026-12-16_
 
 ## Left
 
-- **M1:** a first device run of the fourteen written flows (needs an emulator; WS4's nightly job); then J8 and the partly drivable ones.
+- **M1:** J8 on the test clock: written, waiting for its first nightly run. Next, more test-clock flows: J4's second day, J16's achieved goal and reversal, J18's missed day, J7 steps 1–7 once P-MonthlyRead is built. Then iOS.
 - **M2:** a few months of synthetic entries per seeded user and 10,000 users (the seed makes up to 5,000 set-up users with no entries; history through the real sync service needs salary-day jobs replayed too, a design for WS2); staging resize and allow rule (WS4); the 500 rps and spike runs; cold start, screen times and the 30 MB check; `device-matrix.md`.
 - **M3:** G3 run on devices per the audit plan, then `accessibility-audit.md` and the owner's sign-off; re-run the MASVS checklist on a release build; rollback and restore drills with WS4.
 - **M4:** financial-features declaration, review notes and listing copy and screenshots in `store-listing/`; the demo account (Q21) built by WS2; the forms filled in by the owner after counsel answers Q24.
 
 ## Asks of other workstreams
 
-- **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and the test clock: built for WS2 on `ws2/test-clock` (`TEST_CLOCK_OFFSET_DAYS`, no route). **WS4:** a nightly step between two flows that restarts the api with an offset and runs the day's jobs.
-- **WS4:** the sweeps and `flow-ids.mjs` now run in `ci.yml` (done by the orchestrator, 2026-12-16). Still open: `maestro check-syntax` in CI (Maestro publishes no checksum for its CLI zip, so pinning it needs WS4's call); the nightly Maestro workflow; the staging resize and the load generator's allow rule.
+- **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and the test clock: built for WS2 on `ws2/test-clock` (`TEST_CLOCK_OFFSET_DAYS`, no route). The nightly step that restarts the api with an offset and runs the day's jobs is built (test-clock phase, `ws9/test-clock-phase`).
+- **WS4:** the sweeps and `flow-ids.mjs` now run in `ci.yml` (done by the orchestrator, 2026-12-16). The nightly Maestro workflow is built (`e2e-nightly.yml`). Still open: `maestro check-syntax` in CI (Maestro publishes no checksum for its CLI zip, so pinning it needs WS4's call); the staging resize and the load generator's allow rule.
 - **WS3:** a debug-only way to hand P-StmtUpload a fixture PDF without the system picker (like the debug network switch), so J10 steps 4–7 can run. PROPOSED: a dev-build-only deep-link parameter naming a bundled synthetic PDF.
 - **WS8 / WS3:** the offline banner once the owner gives it a layout (I10 toast built on `ws3/sync-caught-up`, PROPOSED rules in WS-3.md). **WS8:** the parser-improvement prompt (J19 step 3, consents.md §4.4) isn't built. Findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
 
@@ -58,6 +58,7 @@ New: Q21 (store-review demo account), Q22 (beta testers and exit criteria), Q23 
 
 ## Concerns
 
+- **Test-clock jumps of a month or more:** from the 27th to the end of a month (and from the 24th in February) J8's next usable salary day is the 1st after next, 29–36 days ahead. The jobs for the 1st in between don't run, and a jump of 30 days or more would sign out a phone that was already signed in. J8 signs in after the jump, so it shouldn't be affected; flows added to that phase later must also sign in afresh.
 - **OTP flood on staging:** testing.md says to run it on staging with the OTP test adapter, but the API refuses test adapters on staging, so it would send real SMS. The flood runs locally only; Cloud Armor's per-IP rule is checked on staging separately. testing.md needs the owner's call.
 - **k6 licence:** AGPL-3.0. Used as a standalone tool, not linked or shipped; ADR 0901 asks counsel to confirm.
 - **Flood count and the clock hour:** the per-IP window is fixed to the clock hour, so a flood that crosses the hour can see more than 60 accepted and fail its threshold. Start from an empty `rate_limits` table.

@@ -137,6 +137,9 @@ describe('P-Spends', () => {
     const card = await screen.findByTestId('card-outdated');
     expect(within(card).getByText(/didn’t add your salary/)).toBeOnTheScreen();
     expect(within(card).queryByText(/a day/)).toBeNull();
+    // Its button has an ID for end-to-end flows (journeys J8 step 4).
+    await user().press(within(card).getByTestId('card-outdated-update'));
+    await waitFor(() => expect(screen).toHavePathname('/balance'));
   });
 
   it('offline with a saved copy: shows it with the offline note; online-only rows say Needs internet', async () => {

@@ -1,0 +1,54 @@
+# J8 steps 1, 3 and 4: salary day after a gap in logging. Runs in the nightly's test-clock phase
+# only (tag `clock`, not `nightly`): the api restarts with TEST_CLOCK_OFFSET_DAYS on J1's salary
+# day (the 1st), at least 6 days after the spends logged today, and the salary-credit job runs
+# there. With nothing logged in the 5 days before, it marks the balance outdated instead of
+# adding the salary (engine-spec §11.3). The phone keeps its real date; only the server moves.
+# The flows before this one leave another user signed in, so it signs J1's user back in, as J11.
+# Not covered: the 9 am notice (step 2), the coins (step 5), the monthly read (step 6).
+appId: com.paisaroll.app
+name: J8 balance outdated
+tags:
+  - clock
+env:
+  TEST_PHONE: '9000000001'
+  OTP_CODE: '246810'
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: intro-skip
+    timeout: 30000
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- runFlow: ../common/phone-otp.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+# Step 3: the outdated card replaces the money card, with no ₹ a day.
+- scrollUntilVisible:
+    element:
+      id: card-outdated
+- assertNotVisible:
+    id: card-balance
+# Step 4: today's balance clears it.
+- tapOn:
+    id: card-outdated-update
+- extendedWaitUntil:
+    visible:
+      id: balance-amount
+    timeout: 10000
+- tapOn:
+    id: balance-amount
+- inputText: '25000'
+- tapOn:
+    id: balance-save
+- extendedWaitUntil:
+    visible:
+      id: card-balance
+    timeout: 10000
+- assertNotVisible:
+    id: card-outdated
