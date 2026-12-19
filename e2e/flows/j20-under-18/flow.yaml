@@ -30,9 +30,11 @@ tags:
     id: quiz-salary-box
 - inputText: '20000'
 - runFlow: ../common/hide-keyboard.yaml
+# Centred: see common/quiz.yaml.
 - scrollUntilVisible:
     element:
       id: quiz-next
+    centerElement: true
 - tapOn:
     id: quiz-next
 - assertVisible:
