@@ -54,10 +54,12 @@ export function useTrackerSummary(outbox: Outbox | null): {
 
   const refresh = useCallback(() => {
     if (status === 'loading') return;
-    if (status === 'signedOut' || !outbox) {
+    if (status === 'signedOut') {
       setState({ kind: 'notSetUp' });
       return;
     }
+    // Signed in with the local store still opening: wait for it rather than show Set up.
+    if (!outbox) return;
     const call = ++latest.current;
     unwrap(api.GET('/tracker/summary')).then(
       (summary) => {

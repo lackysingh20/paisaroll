@@ -32,7 +32,7 @@ appId: com.paisaroll.app
 - tapOn:
     id: name-input
 - inputText: 'Test User'
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: profile-submit

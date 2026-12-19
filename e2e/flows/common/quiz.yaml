@@ -9,7 +9,7 @@ appId: com.paisaroll.app
 - tapOn:
     id: quiz-age
 - inputText: '30'
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: quiz-city-Pune
@@ -23,7 +23,7 @@ appId: com.paisaroll.app
 # Cleared first: on the skip path (J2) setup has already filled it in.
 - eraseText
 - inputText: '50000'
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: quiz-next
@@ -35,11 +35,11 @@ appId: com.paisaroll.app
 - tapOn:
     id: quiz-homeBills-box
 - inputText: '15000'
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn:
     id: quiz-dailyNeeds-box
 - inputText: '8500'
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: quiz-family-chips-zero
@@ -56,7 +56,7 @@ appId: com.paisaroll.app
 - tapOn:
     id: quiz-lifestyle-box
 - inputText: '5000'
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 # Below the Lifestyle box: on screen or not depending on where the scroll stopped.
 - scrollUntilVisible:
     element:

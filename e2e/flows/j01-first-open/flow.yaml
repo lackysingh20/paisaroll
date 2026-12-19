@@ -53,7 +53,7 @@ env:
 - tapOn:
     id: setup-balance
 - inputText: '20000'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: setup-save
@@ -70,9 +70,13 @@ env:
 
 # P-Home: the analytics card once, then the first-spend coach mark.
 - launchApp
+# Wait for the card: on iOS it slides in after launch, and the coach mark waits until it closes.
+- extendedWaitUntil:
+    visible:
+      id: home-analytics-not-now
+    timeout: 10000
 - tapOn:
     id: home-analytics-not-now
-    optional: true
 - extendedWaitUntil:
     visible:
       id: home-first-spend-try

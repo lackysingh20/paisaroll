@@ -17,7 +17,10 @@ onFlowComplete:
     visible:
       id: home-greeting
     timeout: 15000
-- openLink: paisaroll://spends
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
 - extendedWaitUntil:
     visible:
       id: add-button
@@ -36,7 +39,7 @@ onFlowComplete:
 - tapOn:
     id: entry-amount
 - inputText: '120'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: category-food
 - scrollUntilVisible:
@@ -49,6 +52,17 @@ onFlowComplete:
     visible:
       id: waiting-to-sync
     timeout: 5000
+# Stay offline past the first sync attempt (2 s after the save, offline-sync §11): I10 is said
+# only after a sync that couldn't reach the server. Run 50456752012 turned the network back on
+# within 0.1 s, the first attempt went through, and rightly no toast came. This wait is meant
+# to time out; the spend must still be waiting afterwards.
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 5000
+    optional: true
+- assertVisible:
+    id: waiting-to-sync
 - setAirplaneMode: disabled
 # offline-sync §11: sync runs when the connection comes back.
 - extendedWaitUntil:

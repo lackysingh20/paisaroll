@@ -12,7 +12,10 @@ tags:
     visible:
       id: home-greeting
     timeout: 15000
-- openLink: paisaroll://bills/new
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills/new
 - extendedWaitUntil:
     visible:
       id: bill-name
@@ -20,11 +23,11 @@ tags:
 - tapOn:
     id: bill-name
 - inputText: 'Rent'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: bill-amount
 - inputText: '12000'
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: bill-due-day-5
@@ -41,7 +44,10 @@ tags:
 - tapOn:
     id: bill-save
 # Saving goes back to wherever the link opened from, so P-Bills is opened by its link too.
-- openLink: paisaroll://bills
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills
 - extendedWaitUntil:
     visible:
       id: bill-mark-paid
