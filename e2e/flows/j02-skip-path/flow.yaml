@@ -7,8 +7,10 @@ env:
   TEST_PHONE: '9000000002'
   OTP_CODE: '246810'
 ---
+# clearState already stops the app; its extra stop could kill the new launch (README).
 - launchApp:
     clearState: true
+    stopApp: false
 # A clean first launch can be slow on the emulator.
 - extendedWaitUntil:
     visible:

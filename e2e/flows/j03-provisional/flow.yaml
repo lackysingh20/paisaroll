@@ -6,8 +6,10 @@ name: J3 provisional result
 tags:
   - nightly
 ---
+# clearState already stops the app; its extra stop could kill the new launch (README).
 - launchApp:
     clearState: true
+    stopApp: false
 # A clean first launch can be slow on the emulator.
 - extendedWaitUntil:
     visible:
