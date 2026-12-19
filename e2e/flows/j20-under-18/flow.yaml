@@ -25,13 +25,7 @@ tags:
     id: quiz-salary-box
 - inputText: '20000'
 - runFlow: ../common/hide-keyboard.yaml
-# Centred: see common/quiz.yaml.
-- scrollUntilVisible:
-    element:
-      id: quiz-next
-    centerElement: true
-- tapOn:
-    id: quiz-next
+- runFlow: ../common/quiz-next.yaml
 - assertVisible:
     id: quiz-under-age
 # The draft is cleared: a fresh launch doesn't resume the quiz.

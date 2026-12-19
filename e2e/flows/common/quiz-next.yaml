@@ -1,0 +1,25 @@
+# Scrolls to the quiz step's Next and taps it.
+# iOS: Next is centred. Stopping as soon as it was on screen left it half under the
+# home-indicator inset, and the tap landed outside the scroll view (iOS run 50513414882, J2).
+# Android: a plain scroll. When a step fits the screen, Next can't be centred, and Maestro's extra
+# swipes (about 3 s each on the emulator) ran out its 20 s timeout with Next fully on screen
+# (Android run 50543193282, J1 step 1).
+appId: com.paisaroll.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: quiz-next
+          centerElement: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: quiz-next
+- tapOn:
+    id: quiz-next
