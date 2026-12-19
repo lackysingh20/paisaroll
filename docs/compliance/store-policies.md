@@ -171,7 +171,7 @@ The sample statement must be synthetic (WS5 fixtures), never a real customer's (
 
 ## 8. Permissions
 
-Product rule 8: no SMS, contacts or photo-library access. CI fails if the merged Android manifest or the iOS Info.plist holds any permission outside the allowed list (`dpdp.md` D5). Android: built, `e2e/sweeps/android-manifest.mjs` on the release build in the Android nightly; libraries' extras are removed with `android.blockedPermissions` in `app.json`. iOS: not built yet.
+Product rule 8: no SMS, contacts or photo-library access. CI fails if the merged Android manifest or the iOS Info.plist holds any permission outside the allowed list (`dpdp.md` D5). Android: built, `e2e/sweeps/android-manifest.mjs` on the release build in the Android nightly; libraries' extras are removed with `android.blockedPermissions` in `app.json`. iOS: built, `e2e/sweeps/ios-info-plist.mjs` on the built app's Info.plist in the iOS nightly (usage strings outside the list, and ATS turned off or excepted).
 
 | Permission | Platform | Why | When asked | Notes |
 |---|---|---|---|---|
