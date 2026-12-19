@@ -15,6 +15,11 @@
     "android": {
       "package": "com.paisaroll.app",
       "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#1B1640",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
