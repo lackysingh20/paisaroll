@@ -16,14 +16,39 @@ const manifest = ({ permissions = [], application = '', components = '', sdk = '
   </application>
 </manifest>`;
 
-test('a clean release manifest passes', () => {
+test('every permission on the allowed list passes (store-policies §8)', () => {
   const xml = manifest({
-    permissions: ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS'],
+    permissions: [
+      'android.permission.INTERNET',
+      'android.permission.ACCESS_NETWORK_STATE',
+      'android.permission.VIBRATE',
+      'android.permission.POST_NOTIFICATIONS',
+      'android.permission.RECORD_AUDIO',
+      'android.permission.WAKE_LOCK',
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+      'com.google.android.c2dm.permission.RECEIVE',
+      'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+      'com.paisaroll.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
+    ],
   });
   assert.deepEqual(check(read(xml)), []);
 });
 
-test('catches SMS, contacts, photo-library, overlay and other forbidden permissions', () => {
+test('anything not on the allowed list fails, as libraries merge in (release run 50498683962)', () => {
+  for (const name of [
+    'android.permission.DETECT_SCREEN_CAPTURE',
+    'android.permission.ACCESS_WIFI_STATE',
+    'android.permission.USE_BIOMETRIC',
+    'android.permission.READ_APP_BADGE',
+    'com.sec.android.provider.badge.permission.WRITE',
+    'com.google.android.gms.permission.AD_ID',
+    'android.permission.SCHEDULE_EXACT_ALARM',
+    'com.other.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
+  ])
+    assert.deepEqual(check(read(manifest({ permissions: [name] }))), [`permission ${name}`], name);
+});
+
+test('catches SMS, contacts, photo-library, overlay and other blocked permissions', () => {
   for (const name of [
     'android.permission.READ_SMS',
     'android.permission.RECEIVE_SMS',
@@ -32,7 +57,6 @@ test('catches SMS, contacts, photo-library, overlay and other forbidden permissi
     'android.permission.WRITE_EXTERNAL_STORAGE',
     'android.permission.READ_MEDIA_IMAGES',
     'android.permission.SYSTEM_ALERT_WINDOW',
-    'android.permission.RECORD_AUDIO',
     'android.permission.CAMERA',
     'android.permission.ACCESS_FINE_LOCATION',
   ])

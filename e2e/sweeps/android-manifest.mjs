@@ -4,8 +4,8 @@
  *
  * Reads an AndroidManifest.xml (the release build's merged manifest, which is what the APK
  * carries, libraries' permissions included) and fails on:
- *   - a forbidden permission: SMS, contacts and the photo library (CLAUDE.md product rule 8), and
- *     others V1 has no use for (overlay, camera, mic until Q15, location, phone);
+ *   - any permission not on the allowed list in store-policies.md §8, which keeps out SMS,
+ *     contacts and the photo library (CLAUDE.md product rule 8) and whatever a library adds;
  *   - backup not off (MASVS-STORAGE-2), a debuggable build, or plain HTTP (MASVS-NETWORK-1),
  *     which only an end-to-end build may allow (`--e2e`; plugins/with-e2e-cleartext.js).
  * It also prints every permission, the SDK levels and the exported components, for the record.
@@ -14,33 +14,22 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const P = 'android.permission.';
-export const FORBIDDEN = [
-  'READ_SMS',
-  'RECEIVE_SMS',
-  'SEND_SMS',
-  'RECEIVE_MMS',
-  'READ_CONTACTS',
-  'WRITE_CONTACTS',
-  'GET_ACCOUNTS',
-  'READ_EXTERNAL_STORAGE',
-  'WRITE_EXTERNAL_STORAGE',
-  'MANAGE_EXTERNAL_STORAGE',
-  'READ_MEDIA_IMAGES',
-  'READ_MEDIA_VIDEO',
-  'READ_MEDIA_VISUAL_USER_SELECTED',
-  'ACCESS_MEDIA_LOCATION',
-  'SYSTEM_ALERT_WINDOW',
-  'CAMERA',
-  'RECORD_AUDIO',
-  'ACCESS_FINE_LOCATION',
-  'ACCESS_COARSE_LOCATION',
-  'ACCESS_BACKGROUND_LOCATION',
-  'READ_PHONE_STATE',
-  'READ_PHONE_NUMBERS',
-  'READ_CALL_LOG',
-  'QUERY_ALL_PACKAGES',
-].map((name) => P + name);
+/** store-policies.md §8: the allowed list. Anything else fails, whoever merged it in. */
+export const ALLOWED = [
+  'android.permission.INTERNET',
+  'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.VIBRATE',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.RECORD_AUDIO', // voice entry, asked at the first mic tap (§8; Q15)
+  // Push delivery, merged by Firebase Messaging and expo-notifications.
+  'android.permission.WAKE_LOCK',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'com.google.android.c2dm.permission.RECEIVE',
+  // Play Install Referrer: pre-fills an invite code (journeys J9).
+  'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+  // androidx core's signature permission for the app's own unexported receivers (PROPOSED in §8).
+  'com.paisaroll.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
+];
 
 const COMPONENTS = ['activity', 'activity-alias', 'service', 'receiver', 'provider'];
 
@@ -82,7 +71,7 @@ export function read(xml) {
 /** Problems, as short ids; empty when the manifest passes. */
 export function check(facts, { e2e = false } = {}) {
   const problems = facts.permissions
-    .filter((p) => FORBIDDEN.includes(p))
+    .filter((p) => !ALLOWED.includes(p))
     .map((p) => `permission ${p}`);
   const app = facts.application;
   if (app['android:allowBackup'] !== 'false') problems.push('allowBackup is not false');
