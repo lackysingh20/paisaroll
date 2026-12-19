@@ -38,12 +38,13 @@ const COMPONENTS = ['activity', 'activity-alias', 'service', 'receiver', 'provid
 
 /** Attributes of every `<tag …>` in the text, in order. */
 function tags(xml, tag) {
-  const re = new RegExp(`<${tag}\\b([^>]*?)/?>`, 'g');
-  return [...xml.matchAll(re)].map(([, attrs]) =>
-    Object.fromEntries(
-      [...attrs.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)].map(([, k, v]) => [k, v]),
-    ),
-  );
+  return [...xml.matchAll(/<([\w:-]+)\b([^>]*?)\/?>/g)]
+    .filter(([, name]) => name === tag)
+    .map(([, , attrs]) =>
+      Object.fromEntries(
+        [...attrs.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)].map(([, k, v]) => [k, v]),
+      ),
+    );
 }
 
 /** The facts the check and the report need. */
