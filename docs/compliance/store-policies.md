@@ -171,7 +171,7 @@ The sample statement must be synthetic (WS5 fixtures), never a real customer's (
 
 ## 8. Permissions
 
-Product rule 8: no SMS, contacts or photo-library access. CI fails if the merged Android manifest or the iOS Info.plist holds any permission outside the allowed list (`dpdp.md` D5; WS3 builds the check).
+Product rule 8: no SMS, contacts or photo-library access. CI fails if the merged Android manifest or the iOS Info.plist holds any permission outside the allowed list (`dpdp.md` D5). Android: built, `e2e/sweeps/android-manifest.mjs` on the release build in the Android nightly; libraries' extras are removed with `android.blockedPermissions` in `app.json`. iOS: not built yet.
 
 | Permission | Platform | Why | When asked | Notes |
 |---|---|---|---|---|
@@ -183,7 +183,9 @@ Product rule 8: no SMS, contacts or photo-library access. CI fails if the merged
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Android | API calls; offline detection | Install-time | Normal permissions |
 | `VIBRATE` | Android | Haptics | Install-time | Normal permission |
 | Install referrer bind permission | Android | Pre-filling an invite code from Play (journeys J9) | Added by the Play Install Referrer library | Library needs its own ADR (`prd-v1.md` §5) |
-| Library-added: `WAKE_LOCK`, FCM `RECEIVE`, `RECEIVE_BOOT_COMPLETED` | Android | Push delivery | Merged by Firebase Messaging / expo-notifications | *Not verified:* the exact merged list. WS3 records it in the CI allowed list after the first build |
+| Library-added: `WAKE_LOCK`, FCM `RECEIVE`, `RECEIVE_BOOT_COMPLETED` | Android | Push delivery | Merged by Firebase Messaging / expo-notifications | Verified in the release build's merged manifest (nightly 50504261294) |
+| `DETECT_SCREEN_CAPTURE` | Android 14+ | expo-screen-capture, which blocks capture on the OTP and consent screens | Install-time | **Proposed.** The module registers its capture callback at start-up and the app can't start without it (nightly 50501446316). It only reports that a capture happened; no image access |
+| `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Android | androidx core keeps the app's own receivers private | Install-time, signature | **Proposed.** The app's own permission; no other app can hold it |
 
 **On-device voice rule.**
 - Our promise is that audio never leaves the phone (`consents.md` §2; data forms above). That holds only where the platform runs recognition on the device. iOS can send audio to Apple, and Android to Google, when on-device recognition isn't available for the language.
