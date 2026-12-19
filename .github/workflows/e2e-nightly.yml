@@ -188,6 +188,25 @@ jobs:
           echo "Largest entries (bytes in the APK):"
           unzip -v "$apk" | awk 'NR > 3 && $8 != "" {print $3, $8}' | sort -rn | head -20 || true
 
+      # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the merged
+      # manifest is what the APK carries, libraries' permissions included. `--e2e` allows only the
+      # plain HTTP that this build turns on for the local api (plugins/with-e2e-cleartext.js).
+      - name: Release manifest check (permissions, backup, debuggable, cleartext)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          manifest=$(find apps/mobile/android/app/build/intermediates -path '*merged_manifest*/release/*' \
+            -name AndroidManifest.xml | head -1)
+          if [ -z "$manifest" ]; then
+            echo "::error title=No merged manifest::Not under app/build/intermediates; the build may have failed."
+            exit 1
+          fi
+          echo "Checking $manifest"
+          { echo '### Release manifest'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          node e2e/sweeps/android-manifest.mjs "$manifest" --e2e 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
       - name: Diagnostics (the api's log and the app's JS log; synthetic data only)
         if: always()
         run: |
