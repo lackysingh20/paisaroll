@@ -160,6 +160,18 @@ describe('P-Home (PRD §6.2)', () => {
     expect(screen.queryByTestId('home-not-set-up')).toBeNull();
   });
 
+  it('signed in while the local store is still opening: no Set up card (seen in the iOS nightly)', async () => {
+    resetEntriesOutboxForTests(null);
+    serve({
+      'GET /me': { status: 200, body: { name: 'Asha Rao' } },
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 200, body: PROFILE },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('Good morning, Asha')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-not-set-up')).toBeNull();
+  });
+
   it('skip path, not set up: Set up and Find your money level cards, no insight', async () => {
     serve({
       'GET /tracker/summary': { status: 404, body: NOT_SET_UP },

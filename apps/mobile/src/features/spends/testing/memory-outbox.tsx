@@ -121,8 +121,8 @@ export function createMemoryOutbox(
 
 let current: Outbox | null = null;
 
-/** Serve this outbox to the app (a new empty fake when none is given). */
-export function resetEntriesOutboxForTests(outbox: Outbox = createMemoryOutbox()): void {
+/** Serve this outbox to the app (a new empty fake when none is given; null: still opening). */
+export function resetEntriesOutboxForTests(outbox: Outbox | null = createMemoryOutbox()): void {
   current = outbox;
 }
 
