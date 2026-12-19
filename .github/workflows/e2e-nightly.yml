@@ -132,6 +132,8 @@ jobs:
           # Every 5 s: the app's process and the focused window, to tell a launch that never came
           # from one stuck before its first frame (J18, J20; run 50522403530).
           export ADB="$ANDROID_HOME/platform-tools/adb"
+          # Single quotes on purpose: the inner bash expands $ADB and the commands.
+          # shellcheck disable=SC2016
           nohup bash -c 'while true; do
               echo "$(date -u +%T) pid=$("$ADB" shell pidof com.paisaroll.app | tr -d "\r")" \
                 "$("$ADB" shell dumpsys window | grep -m1 mCurrentFocus | tr -d "\r")"
