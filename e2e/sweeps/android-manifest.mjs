@@ -21,6 +21,9 @@ export const ALLOWED = [
   'android.permission.VIBRATE',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.RECORD_AUDIO', // voice entry, asked at the first mic tap (§8; Q15)
+  // expo-screen-capture registers its Android 14 capture callback at start-up and can't run
+  // without it (run 50501446316). Install-time; it says a capture happened, no image access.
+  'android.permission.DETECT_SCREEN_CAPTURE',
   // Push delivery, merged by Firebase Messaging and expo-notifications.
   'android.permission.WAKE_LOCK',
   'android.permission.RECEIVE_BOOT_COMPLETED',

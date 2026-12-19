@@ -24,6 +24,8 @@ test('every permission on the allowed list passes (store-policies §8)', () => {
       'android.permission.VIBRATE',
       'android.permission.POST_NOTIFICATIONS',
       'android.permission.RECORD_AUDIO',
+      // expo-screen-capture can't start without it on Android 14+ (run 50501446316).
+      'android.permission.DETECT_SCREEN_CAPTURE',
       'android.permission.WAKE_LOCK',
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'com.google.android.c2dm.permission.RECEIVE',
@@ -36,7 +38,6 @@ test('every permission on the allowed list passes (store-policies §8)', () => {
 
 test('anything not on the allowed list fails, as libraries merge in (release run 50498683962)', () => {
   for (const name of [
-    'android.permission.DETECT_SCREEN_CAPTURE',
     'android.permission.ACCESS_WIFI_STATE',
     'android.permission.USE_BIOMETRIC',
     'android.permission.READ_APP_BADGE',
