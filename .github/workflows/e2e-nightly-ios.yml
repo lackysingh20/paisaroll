@@ -168,6 +168,23 @@ jobs:
             --include-tags nightly --exclude-tags android-only --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
+      # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the built app's
+      # Info.plist against store-policies §8 (usage strings) and ATS. iOS has no manifest merging,
+      # but the build can still add keys, so the built file is checked, not the prebuild.
+      - name: Release Info.plist check (usage strings, ATS)
+        if: ${{ !cancelled() }}
+        run: |
+          app=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
+          if [ -z "$app" ]; then
+            echo "::error title=No app::The build may have failed."
+            exit 1
+          fi
+          plutil -convert xml1 -o "$RUNNER_TEMP/Info.xml" "$app/Info.plist"
+          { echo '### Release Info.plist'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          node e2e/sweeps/ios-info-plist.mjs "$RUNNER_TEMP/Info.xml" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
       - name: Diagnostics (the api's log; synthetic data only)
         if: always()
         run: |

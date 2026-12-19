@@ -100,3 +100,14 @@ test('reads SDK levels and exported components for the report', () => {
   assert.deepEqual(facts.sdk, { min: 24, target: 36 });
   assert.deepEqual(facts.exported, ['activity .MainActivity', 'receiver b.Open']);
 });
+
+test('reads the permission that guards each exported component (MASVS-PLATFORM-1)', () => {
+  const xml = manifest({
+    components: `<receiver android:name="c.Guarded" android:exported="true"
+        android:permission="com.google.android.c2dm.permission.SEND"/>`,
+  });
+  assert.deepEqual(read(xml).guards, {
+    'activity .MainActivity': null,
+    'receiver c.Guarded': 'com.google.android.c2dm.permission.SEND',
+  });
+});

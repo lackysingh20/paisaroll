@@ -26,6 +26,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 - Select by `testID` only, never visible text (testing.md §2.4). A missing ID is a request to the screen's owner.
 - Sign in with the local Compose stack's test numbers and fixed code (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; testing.md §6). The flows pass `TEST_PHONE` and `OTP_CODE` as env values. They are synthetic, and the stack's test adapter sends no SMS.
 - Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J7, J10, J11, J12, J15, J16, J17 and J19, which need J1's account: run J1 first.
+- A clean launch is `runFlow: ../common/clean-launch.yaml`: `launchApp` with `clearState: true` and `stopApp: false`, then a wait for the intro. Clearing state already stops the app, and Maestro's extra stop could land just after the new process started and kill it ("remove task", then "failed to attach"; Android run 50525612146, J9 and J11). Without that stop the system still killed one new process just after the clear ("remove task", then "start not valid"; run 50534927424, J9), so when the intro hasn't shown after 30 s the subflow starts the app once more. The flow still fails if the intro doesn't show after that.
 
 ## Checks that run without a device
 

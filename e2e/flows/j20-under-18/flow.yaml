@@ -4,13 +4,8 @@ name: J20 under 18
 tags:
   - nightly
 ---
-- launchApp:
-    clearState: true
 # A clean first launch can be slow on the emulator.
-- extendedWaitUntil:
-    visible:
-      id: intro-skip
-    timeout: 30000
+- runFlow: ../common/clean-launch.yaml
 - tapOn:
     id: intro-skip
 - tapOn:
@@ -30,9 +25,11 @@ tags:
     id: quiz-salary-box
 - inputText: '20000'
 - runFlow: ../common/hide-keyboard.yaml
+# Centred: see common/quiz.yaml.
 - scrollUntilVisible:
     element:
       id: quiz-next
+    centerElement: true
 - tapOn:
     id: quiz-next
 - assertVisible:
