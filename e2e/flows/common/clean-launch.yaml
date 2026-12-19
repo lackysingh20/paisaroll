@@ -1,0 +1,27 @@
+# A clean first launch: clear the app's data, start it and wait for the intro.
+# On Android the system can still kill the new process just after the clear ("remove task",
+# then "start not valid"): the intro never shows and no window has focus (run 50534927424, J9).
+# So when the intro hasn't shown after 30 s, this starts the app once more and waits again.
+# The flow still fails if the intro doesn't show after that.
+# clearState already stops the app; Maestro's extra stop could kill the new launch (README).
+appId: com.paisaroll.app
+---
+- launchApp:
+    clearState: true
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: intro-skip
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: intro-skip
+    commands:
+      - launchApp:
+          stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: intro-skip
+    timeout: 30000

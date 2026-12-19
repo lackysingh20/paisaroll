@@ -14,14 +14,7 @@ env:
   TEST_PHONE: '9000000001'
   OTP_CODE: '246810'
 ---
-# clearState already stops the app; its extra stop could kill the new launch (README).
-- launchApp:
-    clearState: true
-    stopApp: false
-- extendedWaitUntil:
-    visible:
-      id: intro-skip
-    timeout: 30000
+- runFlow: ../common/clean-launch.yaml
 - tapOn:
     id: intro-skip
 - tapOn:

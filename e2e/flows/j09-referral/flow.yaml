@@ -11,15 +11,8 @@ env:
   OTP_CODE: '246810'
   INVITE_CODE: 'ASHA2345'
 ---
-# clearState already stops the app; its extra stop could kill the new launch (README).
-- launchApp:
-    clearState: true
-    stopApp: false
 # Open the link once the app is up: a link sent while it is still starting is lost.
-- extendedWaitUntil:
-    visible:
-      id: intro-skip
-    timeout: 30000
+- runFlow: ../common/clean-launch.yaml
 - runFlow:
     file: ../common/open-link.yaml
     env:
