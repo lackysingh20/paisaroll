@@ -129,6 +129,14 @@ jobs:
           nohup "$ANDROID_HOME/platform-tools/adb" logcat -v time -s ReactNativeJS:V AndroidRuntime:E \
             ActivityManager:I ActivityTaskManager:W DEBUG:F libc:F \
             > "$RUNNER_TEMP/app-js.log" 2>&1 &
+          # Every 5 s: the app's process and the focused window, to tell a launch that never came
+          # from one stuck before its first frame (J18, J20; run 50522403530).
+          export ADB="$ANDROID_HOME/platform-tools/adb"
+          nohup bash -c 'while true; do
+              echo "$(date -u +%T) pid=$("$ADB" shell pidof com.paisaroll.app | tr -d "\r")" \
+                "$("$ADB" shell dumpsys window | grep -m1 mCurrentFocus | tr -d "\r")"
+              sleep 5
+            done' > "$RUNNER_TEMP/focus.log" 2>&1 &
           maestro test e2e/flows --include-tags nightly --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
@@ -222,6 +230,8 @@ jobs:
           echo "--- the app's process (start, death, ANR) and native crashes"
           grep -E 'com\.paisaroll\.app|DEBUG|libc' "$RUNNER_TEMP/app-js.log" \
             | grep -E '/(ActivityManager|ActivityTaskManager|DEBUG|libc) *\(' | tail -150 || true
+          echo "--- the app's process and the focused window, every 5 s"
+          cat "$RUNNER_TEMP/focus.log" || true
 
       # What each failed flow saw, readable in the job log: the ids, text and enabled state on
       # screen at the failing step, and the end of Maestro's own log. Synthetic data only.
