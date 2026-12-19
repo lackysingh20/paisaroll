@@ -154,6 +154,37 @@ jobs:
             --output "$RUNNER_TEMP/maestro/report-clock.xml" \
             --test-output-dir "$RUNNER_TEMP/maestro-out/clock"
 
+      # Cold start and size, for device-matrix.md (testing.md §2.3). Report only: an x86_64 emulator
+      # on a shared runner isn't the mid-range phone the 2 s budget is for, and this APK is one ABI
+      # and unsigned for the store, so neither number is the store figure. TotalTime is the
+      # activity's first frame (`am start -W`, process killed first), before the JS draws Home.
+      - name: Performance figures (emulator, report only)
+        if: ${{ !cancelled() }}
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          times=()
+          for i in 1 2 3 4 5 6; do
+            t=$("$adb" shell am start -W -S -n com.paisaroll.app/.MainActivity \
+              | tr -d '\r' | awk -F': ' '/^TotalTime/ {print $2}')
+            # The first launch after the flows warms the disk cache, so it isn't counted.
+            if [ "$i" -gt 1 ] && [ -n "$t" ]; then times+=("$t"); fi
+            sleep 3
+          done
+          "$adb" shell am force-stop com.paisaroll.app
+          if [ "${#times[@]}" -eq 0 ]; then
+            echo "::warning::No cold start time: am start -W gave no TotalTime"
+            exit 0
+          fi
+          sorted=$(printf '%s\n' "${times[@]}" | sort -n)
+          median=$(sed -n "$(( (${#times[@]} + 1) / 2 ))p" <<< "$sorted")
+          size=$(stat -c %s "$apk")
+          {
+            echo "### Performance figures (emulator, report only)"
+            echo "- Cold start to first frame: median ${median} ms of ${#times[@]} (${times[*]} ms)"
+            echo "- Release APK, x86_64 only: $(( size / 1024 / 1024 )) MB ($size bytes)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Diagnostics (the api's log and the app's JS log; synthetic data only)
         if: always()
         run: |
