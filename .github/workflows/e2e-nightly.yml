@@ -184,6 +184,9 @@ jobs:
             echo "- Cold start to first frame: median ${median} ms of ${#times[@]} (${times[*]} ms)"
             echo "- Release APK, x86_64 only: $(( size / 1024 / 1024 )) MB ($size bytes)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Where the size is: the largest entries, compressed size in the APK, then the name.
+          echo "Largest entries (bytes in the APK):"
+          unzip -v "$apk" | awk 'NR > 3 && $8 != "" {print $3, $8}' | sort -rn | head -20 || true
 
       - name: Diagnostics (the api's log and the app's JS log; synthetic data only)
         if: always()
