@@ -122,9 +122,12 @@ jobs:
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
         run: |
           # The app's JS log for the whole run, with times: a dump at the end loses the early flows
-          # once the ring buffer turns over. Only the JS and crash tags.
+          # once the ring buffer turns over. Only the JS and crash tags, plus the system's view of
+          # the app's process (start, death, ANR) and native crashes: J20 twice got no app window
+          # and no JS after a clean launch, with nothing in the JS or Java crash log (run 50519078487).
           "$ANDROID_HOME/platform-tools/adb" logcat -c
           nohup "$ANDROID_HOME/platform-tools/adb" logcat -v time -s ReactNativeJS:V AndroidRuntime:E \
+            ActivityManager:I ActivityTaskManager:W DEBUG:F libc:F \
             > "$RUNNER_TEMP/app-js.log" 2>&1 &
           maestro test e2e/flows --include-tags nightly --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
@@ -215,7 +218,10 @@ jobs:
             | jq -Rr 'fromjson? | select(.route != "/health")
                 | [.time[11:19], .method, .route, .status, .code] | map(. // "") | join(" ")' \
             || true
-          tail -200 "$RUNNER_TEMP/app-js.log" || true
+          grep -v -E '/(ActivityManager|ActivityTaskManager) *\(' "$RUNNER_TEMP/app-js.log" | tail -200 || true
+          echo "--- the app's process (start, death, ANR) and native crashes"
+          grep -E 'com\.paisaroll\.app|DEBUG|libc' "$RUNNER_TEMP/app-js.log" \
+            | grep -E '/(ActivityManager|ActivityTaskManager|DEBUG|libc) *\(' | tail -150 || true
 
       # What each failed flow saw, readable in the job log: the ids, text and enabled state on
       # screen at the failing step, and the end of Maestro's own log. Synthetic data only.
