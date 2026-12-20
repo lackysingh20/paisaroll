@@ -1,9 +1,10 @@
-import { screen, waitFor } from '@testing-library/react-native';
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { resetLaunchForTests } from '@/features/home/launch';
 import { clearIntroSeenForTests, markIntroSeen } from '@/features/intro/model/introSeen';
-import { resetDraftStoreForTests } from '@/features/quiz/model/draft-store';
+import { resetDraftStoreForTests, saveDraft } from '@/features/quiz/model/draft-store';
+import { PARITY } from '@/features/quiz/model/fixtures';
 
 const APP = './src/app';
 const FIRST_SCREEN_WARNING = /is the first screen in its native stack/;
@@ -51,5 +52,41 @@ describe('a signed-out launch lands on a flow without the first-screen modal war
     await renderRouter(APP, { initialUrl: '/quiz' });
     await waitFor(() => expect(screen).toHavePathname('/quiz'));
     expect(presentations(screen.toJSON())).toContain('fullScreenModal');
+  });
+});
+
+// Lane C item 2: a launch that resumes the saved draft opens the flow over P-Welcome (a card), so
+// `(flows)` is never the first screen of the root stack, and closing the flow lands on P-Welcome.
+describe('a launch that resumes the draft opens the flow over P-Welcome', () => {
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    resetLaunchForTests();
+    resetDraftStoreForTests();
+    clearIntroSeenForTests();
+    markIntroSeen();
+    warn = jest.spyOn(console, 'warn');
+  });
+  afterEach(() => warn.mockRestore());
+
+  it.each([
+    ['unfinished quiz', '/quiz', false],
+    ['finished reveal', '/reveal', true],
+  ])('%s: %s over a card, no warning', async (_, path, finished) => {
+    await saveDraft({ answers: PARITY, step: finished ? 5 : 3, finished });
+    await renderRouter(APP, { initialUrl: '/' });
+    await waitFor(() => expect(screen).toHavePathname(path));
+    const messages = warn.mock.calls.map((c) => String(c[0]));
+    expect(messages.filter((m) => FIRST_SCREEN_WARNING.test(m))).toEqual([]);
+    const stack = presentations(screen.toJSON());
+    expect(stack[0]).toBe('push');
+    expect(stack).toContain('fullScreenModal');
+  });
+
+  it('closing the resumed quiz lands on P-Welcome', async () => {
+    await saveDraft({ answers: PARITY, step: 1, finished: false });
+    await renderRouter(APP, { initialUrl: '/' });
+    await waitFor(() => expect(screen).toHavePathname('/quiz'));
+    await userEvent.setup().press(await screen.findByTestId('quiz-back'));
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
   });
 });
