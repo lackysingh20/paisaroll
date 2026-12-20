@@ -1,0 +1,106 @@
+/**
+ * P-FreezeSheet (PRD §9.5 rule 7; components.md §13 ConfirmSheet, standard variant): "Use 50 coins
+ * for a streak freeze?" Coins only, never money; at most 2 held. A block known from the last read
+ * (2 held, too few coins, offline) shows before any call; the server's 409s show the same words.
+ * One idempotency key per sheet, reused on retries. No haptic (components.md §13).
+ */
+import { FREEZE } from '@paisaroll/engine';
+import { Button, Text } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { unwrap } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
+import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
+import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
+import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
+import { showToast } from '@/features/spends/ui/Toast';
+
+import { useRewards } from './data/rewards';
+import { freezeBlock } from './model/rewards';
+import { REWARDS } from './strings';
+
+export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
+  const { t } = useTranslation(REWARDS);
+  const { api } = useSession();
+  const { state, set } = useRewards();
+  const key = useRef(newIdempotencyKey());
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    track('freeze_offer_viewed', { from });
+  }, [from]);
+
+  const data = state.kind === 'ready' ? state.data : null;
+  const offline = state.kind === 'offline' || (state.kind === 'ready' && state.offline);
+  const block = data ? freezeBlock(data.streak.freezesHeld, data.coins.balance) : null;
+  const need = (balance: number) => t('freeze.need', { cost: FREEZE.costCoins, balance });
+  const known =
+    block?.kind === 'maxHeld'
+      ? t('freeze.maxHeld', { count: block.max })
+      : block?.kind === 'needMore' && data
+        ? need(data.coins.balance)
+        : offline
+          ? t('needsInternet')
+          : null;
+  const message = problem ?? known;
+
+  async function buy() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const res = await unwrap(
+        api.POST('/streak/freezes', {
+          params: { header: { 'idempotency-key': key.current } },
+        }),
+      );
+      if (data) set({ ...data, streak: res.streak, coins: res.coins });
+      showToast(t('freeze.bought', { count: res.streak.freezesHeld }));
+      router.back();
+    } catch (e) {
+      const code = errorCode(e);
+      track('freeze_purchase_failed', { reason: code });
+      setProblem(
+        code === 'network'
+          ? t('needsInternet')
+          : code === 'max_freezes_held'
+            ? t('freeze.maxHeld', { count: FREEZE.maxHeld })
+            : code === 'insufficient_coins'
+              ? need(data?.coins.balance ?? 0)
+              : t('error'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <BottomSheet visible onClose={() => router.back()} testID="rewards-freeze-sheet">
+      <Text variant="title2" accessibilityRole="header">
+        {t('freeze.title', { count: FREEZE.costCoins })}
+      </Text>
+      <Text variant="body">{t('freeze.body')}</Text>
+      {message ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      ) : null}
+      <Button
+        label={t('freeze.confirm', { count: FREEZE.costCoins })}
+        disabled={busy || known !== null || data === null}
+        onPress={() => void buy()}
+        testID="rewards-freeze-confirm"
+      />
+      <Button
+        variant="text"
+        label={t('freeze.cancel')}
+        onPress={() => router.back()}
+        testID="rewards-freeze-cancel"
+      />
+      <Disclaimer text={t('disclaimer')} />
+    </BottomSheet>
+  );
+}

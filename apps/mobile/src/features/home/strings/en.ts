@@ -57,6 +57,9 @@ export const homeEn = {
     eveningNoName: 'Good evening',
     coins_one: '{{count}} coin',
     coins_other: '{{count}} coins',
+    // components.md §25 accessibility.
+    coinsA11y_one: '{{count}} coin. Opens rewards.',
+    coinsA11y_other: '{{count}} coins. Opens rewards.',
     streak_one: '{{count}}-day streak',
     streak_other: '{{count}}-day streak',
     streakStart: 'Start a streak',
@@ -95,6 +98,7 @@ export const homeEn = {
     freshStart: 'New day, fresh start. Log one spend to begin a new streak.',
     levelDown: 'Your level changed to {{identity}}',
     wayBack: "Here's the way back.",
+    getFreeze: 'Get a freeze', // PRD §9.2
     freezeIntro:
       'Protect your streak: a streak freeze costs {{count}} coins and covers one missed day.',
   },

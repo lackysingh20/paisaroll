@@ -19,6 +19,8 @@ import { showCaughtUp } from '@/features/spends/caught-up';
 // Crash reports from launch, before the first render (owner, 2026-12-10).
 startCrashReporting();
 
+const SHEET = { presentation: 'transparentModal', animation: 'none' } as const;
+
 const OUTBOX_OPTIONS: OutboxOptions = { onStuck: reportSyncStuck, onCaughtUp: showCaughtUp };
 
 // A flow opened from a link still has the tabs underneath, so it presents as a modal and Close
@@ -36,6 +38,10 @@ function AppNavigator() {
         {/* Full-screen flows sit above the tabs, so the tab bar is hidden (Plan §4). */}
         <Stack.Screen name="(flows)" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="(auth)" options={{ presentation: 'fullScreenModal' }} />
+        {/* Rewards sheets (screens.md §8) open over the screen that called them; BottomSheet animates. */}
+        <Stack.Screen name="rewards/freeze" options={SHEET} />
+        <Stack.Screen name="rewards/streak" options={SHEET} />
+        <Stack.Screen name="rewards/badge/[code]" options={SHEET} />
       </Stack>
     </NavigationThemeProvider>
   );

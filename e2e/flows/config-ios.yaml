@@ -7,6 +7,7 @@ flows:
   # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
   # isn't ends the ordering, and the rest then run in any order (run 50576280358: J16 ran signed out).
   - 'insights/*'
+  - 'rewards/*'
 executionOrder:
   continueOnFailure: true
   flowsOrder:
@@ -15,6 +16,7 @@ executionOrder:
     - J7 level-up
     - J4 daily habit
     - Insights
+    - Rewards
     - J10 statement upload
     - J16 goals
     - J17 bills

@@ -281,16 +281,31 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         </Text>
         <View style={styles.chips}>
           {coins.kind === 'ready' ? (
-            <Text variant="subhead" testID="home-coins">
-              {t('home.coins', { count: coins.data.balance })}
-            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.coinsA11y', { count: coins.data.balance })}
+              onPress={() => router.push('/rewards')}
+              style={styles.chip}
+              testID="home-coins-open"
+            >
+              <Text variant="subhead" testID="home-coins">
+                {t('home.coins', { count: coins.data.balance })}
+              </Text>
+            </Pressable>
           ) : null}
           {streak.kind === 'ready' ? (
-            <Text variant="subhead" testID="home-streak">
-              {streak.data.current > 0
-                ? t('home.streak', { count: streak.data.current })
-                : t('home.streakStart')}
-            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/rewards/streak')}
+              style={styles.chip}
+              testID="home-streak-open"
+            >
+              <Text variant="subhead" testID="home-streak">
+                {streak.data.current > 0
+                  ? t('home.streak', { count: streak.data.current })
+                  : t('home.streakStart')}
+              </Text>
+            </Pressable>
           ) : null}
         </View>
 
@@ -429,7 +444,15 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                 </Text>
               </>
             ) : (
-              <Text variant="body">{t('context.freezeIntro', { count: FREEZE.costCoins })}</Text>
+              <>
+                <Text variant="body">{t('context.freezeIntro', { count: FREEZE.costCoins })}</Text>
+                <Button
+                  variant="secondary"
+                  label={t('context.getFreeze')}
+                  onPress={() => router.push('/rewards/freeze?from=home')}
+                  testID="home-freeze-get"
+                />
+              </>
             )}
           </Card>
         ) : line ? (
@@ -492,6 +515,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   chips: { flexDirection: 'row', gap: 16 },
+  chip: { minHeight: 48, justifyContent: 'center' },
 });
 
 /**

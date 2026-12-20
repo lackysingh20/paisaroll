@@ -1,0 +1,55 @@
+# Rewards (screens.md §8): Home's coin pill → P-Rewards → How streaks work (a sheet over the
+# screen) → close → coin history → close. Checks the sheet routes open over the screen that called
+# them and close back to it. Starts from J1's state: a signed-in, set-up user on this device.
+appId: com.paisaroll.app
+name: Rewards
+tags:
+  - nightly
+---
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-coins-open
+    timeout: 10000
+- tapOn:
+    id: home-coins-open
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: rewards-how-streaks
+    centerElement: true
+- tapOn:
+    id: rewards-how-streaks
+- extendedWaitUntil:
+    visible:
+      id: rewards-streak-sheet
+    timeout: 5000
+- tapOn:
+    id: rewards-streak-close
+- assertNotVisible:
+    id: rewards-streak-sheet
+- assertVisible:
+    id: rewards-how-streaks
+- scrollUntilVisible:
+    element:
+      id: rewards-open-history
+    centerElement: true
+- tapOn:
+    id: rewards-open-history
+- extendedWaitUntil:
+    visible:
+      id: rewards-history-close
+    timeout: 10000
+- tapOn:
+    id: rewards-history-close
+# Back on P-Rewards, still scrolled to where history was opened (the balance is above the fold).
+- extendedWaitUntil:
+    visible:
+      id: rewards-open-history
+    timeout: 5000
