@@ -527,3 +527,62 @@ Not done (out of scope or open):
 - A salary credit skipped at 00:05 is not rechecked when a late expense lands in the 5-day look-back (§11.7 rule 5, last bullet). Next.
 - `DELETE /statements/{id}/data` tombstones statement spends but does not re-run `applyLateEntries` for a closed cycle. Proposed: run it only while the late-entry window is open. Needs a ruling: after the window, should a deletion move a closed cycle at all?
 - The stored `daysLogged` and `noSpendDays` on the summary are not recomputed; the read works them out live. Proposed: leave as is.
+
+## Lane `ws6/n04-late-salary` (2026-12-20): N04 and the late salary re-check
+
+_Branch `ws6/n04-late-salary` from `origin/main` (`25bfd6e`). No contract or schema change._
+
+**N04 "Your data is ready"** (notifications §2.1; WS-2's request):
+
+- `CATALOGUE.N04`: class T, push, always on (§1.3), no rank. `PUSH_COPY.N04` is word for word: title `Your data is ready`, body `Your PaisaRoll data export is ready to download for 7 days.`, link `paisaroll://you/privacy/export`.
+- `sendExportReadyNotice(deps, userId, { exportId })` (`notifications/export-ready-notice.ts`, exported from the module) plans one row due now, dedupe key `N04:<exportId>`, so there is one push per export. The dispatcher sends it at the next allowed slot: class T means no daily cap and no reminders consent, but quiet hours apply (it waits for 8 am).
+- At send time `paramsFor` checks that the caller's own export is still `ready` and inside `downloadExpiresAt`. If not, the row is skipped as `not_relevant` (G5).
+- `core/deps.ts`: `buildJobDeps` now wires it as the default `exportReadyNotice`. An injected hook still wins, as `privacy-export.test.ts` uses.
+
+**Late salary re-check** (engine-spec §11.7 rule 5, last bullet; PROPOSED (engine) G27):
+
+- `applyLateEntries` (`cycle-close/late.ts`) runs on every accepted `late_closed` entry. When the stored `outdatedReason` is `salary_not_credited`, it now re-runs `creditSalary` for the current cycle's salary day using what has been logged by now.
+- When the credit is now due:
+  - the `salary` entry is written with the 00:05 job's id, so it is never written twice;
+  - `outdatedReason` is cleared, unless another salary day since the balance is still skipped.
+- The live balance and `outdated` already followed the engine. What was missing was the stored `salary` entry (the phone's pull stream) and the stored mark.
+- `creditSalary` now takes `Pick<AppDeps, 'clock'>` (it never used `db`), so a transaction can call it.
+
+**Tests** (each new case red before the code, green after):
+
+- `export-ready-notice.test.ts` (7): one row per export however often it's called; sent with its copy without consent and with every switch off; held over quiet hours until 8 am; a second export gets a second push; skipped once the file has expired; skipped for another user's export id; the export job plans it through the default `buildJobDeps`.
+- `late-salary.test.ts` (4):
+  - Red before the fix: an expense saved on 30 Jan, which reaches the server 37 h later on salary day, credits ₹50,000 and clears the mark.
+  - Passed before the fix too, as guards: two late expenses plus a 00:05 re-run still give one salary row; an expense that arrives more than 48 h after it was saved (so its logged day is the day it arrived) leaves the credit skipped; a user whose credit was never skipped is left as is.
+- Mutation checks, each run once and then restored: never clearing the mark, and dropping the owner check on the N04 export lookup. Each turned one test red.
+
+```
+$ pnpm exec prettier --check apps/api        # All matched files use Prettier code style!
+$ pnpm --filter @paisaroll/api run lint      # eslint . (clean)
+$ pnpm --filter @paisaroll/api run typecheck # tsc -p tsconfig.json (clean)
+$ pnpm --filter @paisaroll/api run build     # built dist/{server,admin,worker,migrate,jobs,load-seed}.js
+$ pnpm --filter @paisaroll/api run test
+ Test Files  78 passed (78)
+      Tests  968 passed (968)
+```
+
+(`pnpm turbo run …` couldn't spawn tasks in this container: `Exec format error (os error 8)`. The same scripts were run directly instead, on Node 22.23.5; CI uses 24.)
+
+**PROPOSED (docs silent):**
+
+- N04 is skipped if the export is no longer `ready` (expired, or deleted with the account) when it is due.
+- The re-check runs for any accepted late entry, not only expenses. It is idempotent, and only a log in the 5-day window can change the outcome. A late "No spend today" tap doesn't call `applyLateEntries`, so it doesn't trigger a re-check. Spec rule 5 names expenses only.
+
+**Needs a ruling (not built): statement deletion after the late-entry window.**
+
+- `DELETE /statements/{id}/data` tombstones the statement's applied spends.
+- While the 7-day window is open, re-running `applyLateEntries` for a closed cycle is the natural reading of CL 63.
+- After the window (salary day + 6), the question is whether a deletion should still move a closed cycle at all: its stored read actuals, D5 Roll and the next cycle's Roll opening. Three options:
+  - (a) Never. The closed cycle is final once the window shuts, and only the live balance moves. **Proposed.**
+  - (b) Always. The actuals stay true to what is stored, at the cost of a Roll opening that moves mid-cycle.
+  - (c) Only the stored read's actuals, flagged "updated", with no Roll change.
+- Who decides: the owner. It touches PR-Cat §7 rule 6 ("final at cycle close") and consents §4.9.
+
+**Concern (not built, my module but outside this brief):** `scheduleSalaryDayPushes` chooses N09 or N10 when it plans the 9 am push. If a late expense re-credits the salary before 9 am, the user still gets N10 "Update your balance". A fix would re-check at send time in `paramsFor`. Waiting for the orchestrator's OK.
+
+**Requests:** none. Outside `modules/` and `core/deps.ts`, the only files added are the two test files above.

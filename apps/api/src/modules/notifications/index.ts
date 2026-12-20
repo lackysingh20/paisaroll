@@ -2,6 +2,7 @@
 export { registerNotificationRoutes } from './routes';
 export { scheduleBillReminders } from './bill-reminders';
 export { sendDeletionNotice } from './deletion-notice';
+export { sendExportReadyNotice } from './export-ready-notice';
 export { dispatchDue, type DispatchDeps, type DispatchSummary } from './dispatcher';
 export { checkReceipts } from './receipts';
 export { createPushSender, type PushSender } from './push';

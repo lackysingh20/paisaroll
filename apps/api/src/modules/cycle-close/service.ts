@@ -76,7 +76,12 @@ export type SalaryOutcome = 'credited' | 'skipped' | 'not_due';
  * through the engine, so this records it as a read-only `salary` entry for the phone's pull stream,
  * or marks the balance outdated when nothing was logged in the 5 days before. Idempotent.
  */
-export async function creditSalary(tx: Tx, deps: Deps, row: TrackerRow, today: LocalDate) {
+export async function creditSalary(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  row: TrackerRow,
+  today: LocalDate,
+) {
   const balance = await balanceNow(tx, deps, row, today);
   if (balance.credited.includes(today)) {
     const now = deps.clock.now();

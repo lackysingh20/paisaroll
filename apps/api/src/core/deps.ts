@@ -5,6 +5,7 @@ import {
 } from '../modules/devices/attestation';
 import { createOtpSender, type OtpSender } from '../modules/auth/otp-sender';
 import { sendDeletionNotice } from '../modules/notifications/deletion-notice';
+import { sendExportReadyNotice } from '../modules/notifications/export-ready-notice';
 import { offsetClock, systemClock, type Clock } from './clock';
 import {
   createKeyHasher,
@@ -110,7 +111,7 @@ export interface JobDeps {
   markerHash: MarkerHasher;
   exportStore: ExportStore | null;
   smsSender: SmsSender;
-  /** N04 "Your data is ready" (notifications.md). A no-op until WS6's notifications module sends N04. */
+  /** N04 "Your data is ready" (notifications.md): WS6's `sendExportReadyNotice` by default. */
   exportReadyNotice: (userId: string, exportId: string) => Promise<void>;
 }
 
@@ -123,11 +124,12 @@ export function buildJobDeps(options: {
   exportReadyNotice?: JobDeps['exportReadyNotice'];
   smsSender?: SmsSender;
 }): JobDeps {
-  const { config } = options;
+  const { config, db } = options;
+  const clock = options.clock ?? clockFor(config.testClockOffsetDays);
   return {
     config,
-    db: options.db,
-    clock: options.clock ?? clockFor(config.testClockOffsetDays),
+    db,
+    clock,
     logger: options.logger,
     phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
@@ -137,7 +139,9 @@ export function buildJobDeps(options: {
         ? options.exportStore
         : exportStoreFor(config.exportsBucket),
     smsSender: options.smsSender ?? createSmsSender(config.sms),
-    exportReadyNotice: options.exportReadyNotice ?? (async () => {}),
+    exportReadyNotice:
+      options.exportReadyNotice ??
+      ((userId, exportId) => sendExportReadyNotice({ db, clock }, userId, { exportId })),
   };
 }
 
