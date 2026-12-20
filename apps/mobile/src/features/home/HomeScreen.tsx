@@ -433,12 +433,19 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             )}
           </Card>
         ) : line ? (
-          <Card testID="home-insight">
-            <Text variant="subhead" color="text.2">
-              {t('home.insightTitle')}
-            </Text>
-            <Text variant="body">{line}</Text>
-          </Card>
+          // screens.md P-Insights: entered from the Home insight card.
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/spends?view=insights')}
+            testID="home-insight"
+          >
+            <Card>
+              <Text variant="subhead" color="text.2">
+                {t('home.insightTitle')}
+              </Text>
+              <Text variant="body">{line}</Text>
+            </Card>
+          </Pressable>
         ) : null}
       </Screen>
       <AddSheet
