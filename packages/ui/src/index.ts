@@ -18,3 +18,18 @@ export { showToast, resetToastForTests, ToastHost, TOAST_MS, type ToastHostProps
 export { AmountInput, type AmountInputProps } from './AmountInput';
 export { EntryRow, type EntryRowProps } from './EntryRow';
 export { VoiceInputBar, type VoiceInputBarProps } from './VoiceInputBar';
+export { Slider, type SliderProps } from './Slider';
+export { nearestIndex } from './nearestIndex';
+export {
+  QuizAmountInput,
+  type QuizAmountInputProps,
+  type QuizAmountInputStrings,
+  type QuizAmountValue,
+} from './QuizAmountInput';
+export { EmiAmountInput, type EmiAmountInputProps } from './EmiAmountInput';
+export { StepProgress, type StepProgressProps } from './StepProgress';
+export { Disclaimer } from './Disclaimer';
+export { Heading, type HeadingProps, type HeadingRef } from './Heading';
+export { BottomSheet, SCRIM_OPACITY, type BottomSheetProps } from './BottomSheet';
+export { ConfirmSheet, type ConfirmSheetProps } from './ConfirmSheet';
+export { ProvisionalChip } from './ProvisionalChip';
