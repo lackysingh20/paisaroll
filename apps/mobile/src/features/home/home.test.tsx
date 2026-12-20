@@ -967,3 +967,45 @@ describe('P-Home bridge card → P-Level', () => {
     await waitFor(() => expect(screen).toHavePathname('/level'));
   });
 });
+
+describe('P-Home → Rewards (screens.md P-Home exits)', () => {
+  const routes = (streak: number) => ({
+    'GET /tracker/summary': { status: 200, body: SUMMARY },
+    'GET /coins': { status: 200, body: { balance: 120, nextExpiry: null, tasks: [] } },
+    'GET /streak': {
+      status: 200,
+      body: {
+        current: streak,
+        best: streak,
+        freezesHeld: 0,
+        todayLogged: true,
+        lastLoggedDay: null,
+      },
+    },
+    'GET /badges': { status: 200, body: { badges: [] } },
+    'GET /me/moments': { status: 200, body: { seen: [] } },
+  });
+
+  it('the coin pill opens Rewards', async () => {
+    serve(routes(6));
+    await renderRouter(APP, { initialUrl: '/' });
+    const pill = await screen.findByTestId('home-coins-open');
+    expect(pill).toHaveAccessibleName('120 coins. Opens rewards.');
+    await user().press(pill);
+    await waitFor(() => expect(screen).toHavePathname('/rewards'));
+  });
+
+  it('the streak chip opens how streaks work', async () => {
+    serve(routes(6));
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-streak-open'));
+    await waitFor(() => expect(screen).toHavePathname('/rewards/streak'));
+  });
+
+  it('the freeze intro card (I04) offers Get a freeze', async () => {
+    serve(routes(7));
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-freeze-get'));
+    await waitFor(() => expect(screen).toHavePathname('/rewards/freeze'));
+  });
+});
