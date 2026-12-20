@@ -4,6 +4,9 @@
 # reveal). Keep the two lists the same apart from J12.
 flows:
   - 'j*/*'
+  # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
+  # isn't ends the ordering, and the rest then run in any order (run 50576280358: J16 ran signed out).
+  - 'insights/*'
 executionOrder:
   continueOnFailure: true
   flowsOrder:
