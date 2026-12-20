@@ -214,6 +214,32 @@ describe('P-You (PRD §10.2)', () => {
     await waitFor(() => expect(router).toHavePathname(path));
   });
 
+  // WS7 request: the row lands on P-Setup's edit mode with the saved salary and date.
+  it('Salary and salary date opens the salary edit screen with what was saved', async () => {
+    serve({
+      'GET /tracker/profile': () =>
+        json(200, {
+          salaryDay: 1,
+          nextSalaryDay: null,
+          balance: { amountPaise: 2_000_000, updatedAt: new Date().toISOString() },
+          trackingSince: '2026-12-01',
+          setUpAt: new Date().toISOString(),
+        }),
+      'GET /profile/financial': () =>
+        json(200, {
+          version: 1,
+          answers: { salary: { status: 'known', value: 5_000_000 } },
+          updatedAt: new Date().toISOString(),
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/you' });
+    const row = await screen.findByTestId('you-row-salary');
+    expect(row).toHaveAccessibleName(/Salary and salary date/);
+    await user().press(row);
+    expect(await screen.findByTestId('salary-edit-salary')).toBeOnTheScreen();
+    expect(screen.getByTestId('salary-edit-day')).toBeOnTheScreen();
+  });
+
   it('the haptics switch is saved on the phone and tracked', async () => {
     serve({});
     await renderRouter(APP, { initialUrl: '/you' });
