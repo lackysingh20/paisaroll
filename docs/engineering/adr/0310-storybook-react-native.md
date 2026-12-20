@@ -1,0 +1,6 @@
+# ADR 0310: Storybook for React Native for the on-device component catalogue (gate G1)
+
+- **Status:** Accepted — 2026-12-20
+- **Owner:** WS3
+
+**Decision.** Add `@storybook/react-native` `11.0.1`, `@storybook/react-native-ui-lite` `11.0.1` and `storybook` `~11.0.5` (all MIT) as dev dependencies of `apps/mobile`, to show every `packages/ui` component and six hero-screen compositions on the phone in both themes (M2 step 15, gate G1). Master plan §6 names Storybook for G1 but no version; 11.0.1 is the current major, published 2026-12-01. It runs in **lite mode** (`@storybook/react-native-ui-lite`), which needs no native module, so the existing dev build runs it without a rebuild. It is reached at `/storybook` only when the bundle is built with `EXPO_PUBLIC_STORYBOOK_ENABLED=true`; otherwise `withStorybook({ enabled: false })` in `metro.config.js` replaces every Storybook import and the `.rnstorybook` folder with empty modules, so the production bundle has none of it. **Why not something else:** the full UI (`@storybook/react-native-ui`) also needs `react-native-svg` and `@gorhom/bottom-sheet`, two more dependencies and a native rebuild; a hand-built catalogue screen would ship in the app and repeat what Storybook already does.
