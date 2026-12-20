@@ -30,6 +30,7 @@ export const adminRoutes = [
   admin.publishConfig,
   admin.listConfigVersions,
   admin.getConfigSchema,
+  admin.listConfigKeyHistory,
   admin.listContent,
   admin.putContent,
   admin.publishContent,

@@ -215,6 +215,29 @@
           "status"
         ]
       },
+      "AdminFindUserRequest": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "A full Indian mobile number in any common form (\"98765 43210\", \"+91 98765-43210\", \"098765 43210\"). The server normalises it to E.164 (+91…); anything else is 400."
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f"
+          },
+          "inviteCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "The member's own invite code, any case."
+          }
+        },
+        "description": "Exactly one of `phone`, `userId` or `inviteCode`. Searches are not audited (WS-10 open question 5)."
+      },
       "AdminUserDetail": {
         "allOf": [
           {
@@ -413,7 +436,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "ISO 8601 timestamp.",
+            "description": "When the phone last sent an entry change (sync events are kept 90 days).",
             "example": "2026-12-05T18:30:00+05:30"
           },
           "entryCounts": {
@@ -421,25 +444,79 @@
             "properties": {
               "total": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "description": "Entries not deleted."
               },
               "last30Days": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "description": "Entries not deleted, dated in the last 30 IST days."
               }
             },
             "required": [
               "total",
               "last30Days"
             ]
+          },
+          "balanceUpdatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the member last entered their balance. Null before tracker setup.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "balanceOutdated": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "salary_not_credited",
+              "stale",
+              null
+            ],
+            "description": "Why the balance shows as outdated in the app today, or null when it is fresh."
+          },
+          "streak": {
+            "type": "object",
+            "properties": {
+              "current": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "best": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "current",
+              "best"
+            ]
+          },
+          "lastEntryOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The latest entry date, not deleted.",
+            "example": "2026-12-05"
           }
         },
         "required": [
           "cycleStart",
           "cycleEnd",
           "lastSyncAt",
-          "entryCounts"
-        ]
+          "entryCounts",
+          "balanceUpdatedAt",
+          "balanceOutdated",
+          "streak",
+          "lastEntryOn"
+        ],
+        "description": "No amounts, notes or categories."
       },
       "AdminUserCoinEntry": {
         "allOf": [
@@ -653,6 +730,12 @@
             "description": "ISO 8601 timestamp.",
             "example": "2026-12-05T18:30:00+05:30"
           },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was planned to go.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
           "sentAt": {
             "type": [
               "string",
@@ -661,6 +744,13 @@
             "format": "date-time",
             "description": "ISO 8601 timestamp.",
             "example": "2026-12-05T18:30:00+05:30"
+          },
+          "skipReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why a skipped or failed one did not go: a code such as `quiet_hours`, never text."
           }
         },
         "required": [
@@ -669,7 +759,9 @@
           "channel",
           "status",
           "createdAt",
-          "sentAt"
+          "scheduledFor",
+          "sentAt",
+          "skipReason"
         ]
       },
       "AdminRevealedContact": {
@@ -1136,6 +1228,24 @@
             "type": "boolean",
             "description": "Shown but not editable in A-08: it follows legal approval or forces every phone to resync."
           },
+          "unit": {
+            "type": "string",
+            "description": "What a number counts, such as `days`."
+          },
+          "editRole": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffRole"
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The lowest role that may change it; null for a locked key."
+              }
+            ]
+          },
           "description": {
             "type": "string"
           }
@@ -1146,8 +1256,69 @@
           "type",
           "default",
           "locked",
+          "editRole",
           "description"
         ]
+      },
+      "AdminConfigKeyChange": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The config version the change made."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "by": {
+            "type": "string",
+            "description": "The publishing staff member's email."
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "at",
+          "by",
+          "from",
+          "to",
+          "reason"
+        ],
+        "description": "One change to one key, from its `config.key.change` audit row."
       },
       "AdminContentItem": {
         "type": "object",
@@ -1488,7 +1659,7 @@
         "tags": [
           "admin"
         ],
-        "summary": "Find a user by full phone number (results masked)",
+        "summary": "Find a user by full phone number, user ID or invite code (results masked)",
         "description": "The number travels in the body, so it never reaches request logs (WS-10 CC-1 F). Exact match only (PRD §13.2).",
         "security": [
           {
@@ -1500,16 +1671,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "phone": {
-                    "type": "string",
-                    "pattern": "^\\+91[6-9]\\d{9}$"
-                  }
-                },
-                "required": [
-                  "phone"
-                ]
+                "$ref": "#/components/schemas/AdminFindUserRequest"
               }
             }
           }
@@ -3370,6 +3532,122 @@
           },
           "403": {
             "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/config/keys/{key}/history": {
+      "get": {
+        "operationId": "adminListConfigKeyHistory",
+        "tags": [
+          "admin"
+        ],
+        "summary": "One config key's change history, newest first",
+        "description": "From the audit log: who, when, old → new. 404 for a key not in `CONFIG_KEY_SPECS`.",
+        "security": [
+          {
+            "iap": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9_.]+$"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminConfigKeyChange"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
             "content": {
               "application/json": {
                 "schema": {
