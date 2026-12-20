@@ -1,8 +1,8 @@
 /**
  * The notifications the dispatcher handles, from docs/product/notifications.md: class (§1.1),
  * channel, the P-Reminders switch (§1.3), and for class N the priority rank and what happens when
- * it loses on the daily cap (§1.2). N01–N03 and N06 are sent by WS2 directly, and N04 waits for
- * WS2's export hook; N11 is left out because §1.2 gives it no rank (open question).
+ * it loses on the daily cap (§1.2). N01–N03 and N06 are sent by WS2 directly; N11 is left out
+ * because §1.2 gives it no rank (open question).
  */
 
 /** The `notification_prefs` switches (§1.3). */
@@ -28,6 +28,7 @@ export interface KindDef {
 const drop: OnLose = { kind: 'drop' };
 
 export const CATALOGUE = {
+  N04: { class: 'T', channel: 'push', switch: null, rank: null, onLose: drop },
   N05: { class: 'T', channel: 'sms', switch: null, rank: null, onLose: drop },
   N07: { class: 'T', channel: 'push', switch: 'bills', rank: null, onLose: drop },
   N08: { class: 'T', channel: 'push', switch: 'bills', rank: null, onLose: drop },
@@ -102,6 +103,11 @@ export interface PushCopy {
  * when the push is sent (`params.ts`), in the text and the deep link.
  */
 export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
+  N04: {
+    title: 'Your data is ready',
+    variants: ['Your PaisaRoll data export is ready to download for 7 days.'],
+    deepLink: 'paisaroll://you/privacy/export',
+  },
   N07: {
     variants: [
       "{bill} is due on {date}. Mark it paid once it's done.",

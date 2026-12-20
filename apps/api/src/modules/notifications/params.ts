@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { addDays, daysBetween, IDENTITY_KEYS, type LocalDate } from '@paisaroll/engine';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import type { Tx } from '../../core/db';
 import { unpaidBillName } from '../bills';
 import { coinsExpiringOn, ledgerRows } from '../coins';
@@ -9,7 +9,7 @@ import type { Kind } from './catalogue';
 import { shortDate } from './rules';
 import type { NotificationRow } from './store';
 
-const { monthlySummaries, streakDays, streaks, weeklyCheckins } = schema;
+const { monthlySummaries, privacyRequests, streakDays, streaks, weeklyCheckins } = schema;
 
 /** §1.2: N17 is still sent after a deferral only while the coins are 25 or more days from expiry. */
 export const N17_MIN_DAYS_LEFT = 25;
@@ -61,6 +61,25 @@ export async function paramsFor(
 ): Promise<Record<string, string> | null> {
   const parts = keyParts(row.dedupeKey);
   switch (row.kind) {
+    case 'N04': {
+      // Only while the user's file is still there to download.
+      const exportId = parts[0];
+      if (!exportId) return null;
+      const [ready] = await tx
+        .select({ id: privacyRequests.id })
+        .from(privacyRequests)
+        .where(
+          and(
+            eq(privacyRequests.id, exportId),
+            eq(privacyRequests.userId, row.userId),
+            eq(privacyRequests.kind, 'export'),
+            eq(privacyRequests.status, 'ready'),
+            gt(privacyRequests.downloadExpiresAt, now),
+          ),
+        )
+        .limit(1);
+      return ready ? {} : null;
+    }
     case 'N07':
     case 'N08': {
       const [billId, due] = parts;
