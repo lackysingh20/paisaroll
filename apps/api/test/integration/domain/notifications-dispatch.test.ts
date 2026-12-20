@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { and, eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { buildJobDeps } from '../../../src/core/deps';
 import type { TestSmsSender } from '../../../src/core/sms';
 import {
@@ -9,11 +9,21 @@ import {
   scheduleNotification,
   type Kind,
 } from '../../../src/modules/notifications';
+import { PUSH_COPY } from '../../../src/modules/notifications/catalogue';
 import { TestPushSender, type PushSender } from '../../../src/modules/notifications/push';
 import { cancelDeletion, requestDeletion } from '../../../src/modules/privacy';
 import { testJobsConfig } from '../../support/config';
 import { DOC_VERSION, useHarness } from '../../support/harness';
 import { newUser, type User } from './helpers';
+
+/** Every push kind has copy now (N15 since ws6/server-followups), so N15 is made copy-less here. */
+function withoutN15Copy() {
+  const saved = PUSH_COPY.N15;
+  delete PUSH_COPY.N15;
+  onTestFinished(() => {
+    PUSH_COPY.N15 = saved;
+  });
+}
 
 const h = useHarness();
 const sms = h.deps.smsSender as TestSmsSender;
@@ -151,6 +161,7 @@ describe('notifications-dispatch: sending (notifications §4)', () => {
   });
 
   it('fails a kind it has no copy for, or does not know', async () => {
+    withoutN15Copy();
     const u = await reachable();
     const noCopy = await plan(u, 'N15');
     const [unknown] = await h.db
@@ -211,6 +222,7 @@ describe('notifications-dispatch: the daily cap and priority (G4, §1.2)', () =>
   });
 
   it('gives the last free slot to the higher rank; a kind with no copy takes none', async () => {
+    withoutN15Copy();
     const u = await reachable();
     await plan(u, 'N18');
     await run();
