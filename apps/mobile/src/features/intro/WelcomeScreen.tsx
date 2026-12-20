@@ -1,12 +1,13 @@
 /**
  * P-Welcome (PRD §4.2): launch with no session after the intro was seen. Brand, one-line promise and
  * the three ways in. The logo art isn't delivered yet (the splash icon is a placeholder circle), so the
- * brand shows as a live-text wordmark. The banner variants (logged out on another phone, account
- * deleted, session expired) wait for the session to report why it ended (Request to WS3).
+ * brand shows as a live-text wordmark. After the account is deleted, a banner says when it will be
+ * erased and how to keep it. The other banner variants (logged out on another phone, session
+ * expired) are not built yet.
  */
-import { Button, Screen, Text } from '@paisaroll/ui';
+import { Button, Card, Screen, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from 'react-native';
 
@@ -14,7 +15,31 @@ import { useSession } from '@/core/session/SessionProvider';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
 import { Heading, type HeadingRef } from '@/features/quiz/ui/Heading';
 
+import { deletionDateParts } from './model/deletionDate';
 import { INTRO } from './strings';
+
+type MonthKey = `m${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}`;
+
+/** "Your account will be deleted on 30 Jan…", only after this phone deleted the account. */
+function DeletedBanner() {
+  const { t } = useTranslation(INTRO);
+  const { signedOutReason, deletionScheduledFor } = useSession();
+  // Only to tell whether the date is this year.
+  const [now] = useState(() => Date.now());
+  if (signedOutReason !== 'account_deleted' || !deletionScheduledFor) return null;
+  const parts = deletionDateParts(deletionScheduledFor, now);
+  if (!parts) return null;
+  const month = t(`welcome.months.${`m${parts.month}` as MonthKey}`);
+  const date =
+    parts.year === null
+      ? t('welcome.dayMonth', { day: parts.day, month })
+      : t('welcome.dayMonthYear', { day: parts.day, month, year: parts.year });
+  return (
+    <Card variant="outlined" testID="welcome-deleted-banner">
+      <Text variant="callout">{t('welcome.deleted', { date })}</Text>
+    </Card>
+  );
+}
 
 export function WelcomeScreen() {
   const { t } = useTranslation(INTRO);
@@ -28,6 +53,7 @@ export function WelcomeScreen() {
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']} testID="welcome">
+      <DeletedBanner />
       <View style={styles.hero}>
         <Text variant="title1" color="primary">
           {t('welcome.brand')}
