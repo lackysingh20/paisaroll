@@ -98,6 +98,21 @@ describe('error_shown', () => {
     );
   });
 
+  it('P-Goals: a 503 with an unexpected code is worth trying again', async () => {
+    serve({
+      'GET /goals': {
+        status: 503,
+        body: { error: { code: 'goals_paused', message: 'Something went wrong.' } },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    await waitFor(() =>
+      expect(shown()).toEqual([
+        { screen_id: 'P-Goals', error_code: 'goals_paused', retryable: true },
+      ]),
+    );
+  });
+
   it('P-GoalDetail: the history cannot load', async () => {
     serve({ 'GET /goals': GOALS, [`GET /goals/${PHONE.id}/deposits`]: 'network' });
     await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}` });

@@ -32,7 +32,7 @@ const isPdf = (name: string, mimeType?: string) =>
   mimeType === 'application/pdf' || /\.pdf$/i.test(name);
 
 /** Where P-StmtUpload was opened from (events.md §4.4 `statement_upload_started.from`). */
-const SOURCES = ['add_sheet', 'suggestion', 'setup'] as const;
+const SOURCES = ['add_sheet', 'suggestion', 'setup', 'you'] as const;
 
 export function StmtUploadScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();

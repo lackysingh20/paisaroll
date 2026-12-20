@@ -1,7 +1,8 @@
 /**
  * P-CoinHistory (PRD §9.3): the ledger newest first: earned, used, expired and taken back, each
  * with the reason in words, the coins (+/−) and the date. "Show more" reads the next page.
- * Not built: "pending" labels (the API's ledger only holds confirmed entries).
+ * Referral coins held for review (`GET /coins/pending`) come first, labelled pending with the
+ * expected date; the friend is never named. If they can't load, the ledger shows without them.
  */
 import {
   Button,
@@ -22,8 +23,8 @@ import { useSession } from '@/core/session/SessionProvider';
 import { errorCode } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 
-import { useCoinHistory } from './data/rewards';
-import type { CoinEntry } from './model/rewards';
+import { useCoinHistory, usePendingCoinItems } from './data/rewards';
+import type { CoinEntry, PendingCoin } from './model/rewards';
 import { REWARDS } from './strings';
 import { useRewardsLabels } from './ui/labels';
 
@@ -31,6 +32,8 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(REWARDS);
   const { api } = useSession();
   const { state, refresh, set } = useCoinHistory();
+  const pendingState = usePendingCoinItems().state;
+  const held = pendingState.kind === 'ready' ? pendingState.data : [];
   const [loadingMore, setLoadingMore] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const today = istToday(now());
@@ -73,10 +76,10 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
           />
         </View>
       ) : null}
-      {state.kind === 'ready' && state.data.entries.length === 0 ? (
+      {state.kind === 'ready' && state.data.entries.length === 0 && held.length === 0 ? (
         <EmptyState title={t('history.emptyTitle')} body={t('history.emptyBody')} />
       ) : null}
-      {state.kind === 'ready' && state.data.entries.length > 0 ? (
+      {state.kind === 'ready' && (state.data.entries.length > 0 || held.length > 0) ? (
         <View style={styles.section}>
           {state.offline ? (
             <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
@@ -84,6 +87,9 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
             </Text>
           ) : null}
           <View>
+            {held.map((p) => (
+              <PendingRow key={p.id} item={p} today={today} />
+            ))}
             {state.data.entries.map((e) => (
               <EntryRow key={e.id} entry={e} today={today} />
             ))}
@@ -142,6 +148,34 @@ function EntryRow({ entry, today }: { entry: CoinEntry; today: string }) {
         </Text>
       </View>
       <Text variant="headline" style={styles.tabular}>
+        {coins}
+      </Text>
+    </View>
+  );
+}
+
+function PendingRow({ item, today }: { item: PendingCoin; today: string }) {
+  const { t } = useTranslation(REWARDS);
+  const { colors } = useTheme();
+  const labels = useRewardsLabels(today);
+  const type = t('history.pending');
+  const reason = t(`earn.reasons.${item.reason}`);
+  const coins = t('plusCoins', { count: item.coins });
+  const date = t('history.expected', { date: labels.date(item.expectedOn) });
+  return (
+    <View
+      accessible
+      accessibilityLabel={t('history.rowA11y', { type, reason, coins, date })}
+      style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+      testID={`rewards-history-pending-${item.id}`}
+    >
+      <View style={styles.flex}>
+        <Text variant="headline">{reason}</Text>
+        <Text variant="subhead" color="text.2">
+          {t('history.line', { type, date })}
+        </Text>
+      </View>
+      <Text variant="headline" color="text.2" style={styles.tabular}>
         {coins}
       </Text>
     </View>

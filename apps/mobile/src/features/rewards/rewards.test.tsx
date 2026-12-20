@@ -390,6 +390,64 @@ describe('P-CoinHistory (PRD §9.3)', () => {
     expect(screen.getByText(/Coins have no cash value/)).toBeOnTheScreen();
   });
 
+  it('held referral coins come first, labelled pending with the expected date, no friend named', async () => {
+    serve({
+      'GET /coins/history': {
+        status: 200,
+        body: { entries: ENTRIES.slice(0, 1), nextCursor: null },
+      },
+      'GET /coins/pending': {
+        status: 200,
+        body: {
+          items: [
+            {
+              id: '0193a1b2-0000-7000-8000-0000000000aa',
+              reason: 'referral',
+              coins: 50,
+              heldOn: '2026-12-08',
+              expectedOn: '2026-12-15',
+            },
+          ],
+        },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/rewards/history' });
+    const held = await screen.findByTestId(
+      'rewards-history-pending-0193a1b2-0000-7000-8000-0000000000aa',
+    );
+    expect(held).toHaveAccessibleName(
+      'Pending, A friend sets up PaisaRoll with your code, +50 coins, expected 15 Dec',
+    );
+    const rows = screen.getAllByTestId(/^rewards-history-(pending-)?0193/);
+    expect(rows[0]).toBe(held);
+    expect(rows[1]).toBe(screen.getByTestId(`rewards-history-${ENTRIES[0]!.id}`));
+  });
+
+  it('held coins still show when nothing is in the ledger yet', async () => {
+    serve({
+      'GET /coins/history': { status: 200, body: { entries: [], nextCursor: null } },
+      'GET /coins/pending': {
+        status: 200,
+        body: {
+          items: [
+            {
+              id: '0193a1b2-0000-7000-8000-0000000000ab',
+              reason: 'referral',
+              coins: 50,
+              heldOn: '2026-12-09',
+              expectedOn: '2026-12-16',
+            },
+          ],
+        },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/rewards/history' });
+    expect(
+      await screen.findByTestId('rewards-history-pending-0193a1b2-0000-7000-8000-0000000000ab'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('No coins yet')).toBeNull();
+  });
+
   it('empty: explains what will show here', async () => {
     serve({ 'GET /coins/history': { status: 200, body: { entries: [], nextCursor: null } } });
     await renderRouter(APP, { initialUrl: '/rewards/history' });

@@ -138,6 +138,10 @@ export const rewardsEn = {
     },
     line: '{{type}} · {{date}}',
     rowA11y: '{{type}}, {{reason}}, {{coins}}, {{date}}',
+    // PRD §9.3 "Pending items are labelled until the server confirms": held referral coins
+    // (GET /coins/pending). The friend is never named. PROPOSED.
+    pending: 'Pending',
+    expected: 'expected {{date}}',
   },
   themes: {
     title: 'Themes for your month', // screens.md P-Themes

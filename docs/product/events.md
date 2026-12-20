@@ -138,7 +138,7 @@
 | `salary_credited` | s | Salary credit job ran for the user | `added` bool |
 | `cycle_viewed` | c | A past cycle opened | — |
 | `statement_suggestion_shown` / `_tapped` / `_dismissed` | c | Home card events (plan §4 stage 11) | — |
-| `statement_upload_started` | c | P-StmtUpload opened | `from` (`add_sheet`, `suggestion`, `setup`) |
+| `statement_upload_started` | c | P-StmtUpload opened | `from` (`add_sheet`, `suggestion`, `setup`, `you`) |
 | `statement_uploaded` | s | File received (SH) | `size_band`, `password_used` bool |
 | `statement_parsed` | s | Parse succeeded (SH) | `bank` (`hdfc`, `sbi`, `icici`, `axis`, `kotak`, `generic`), `months`, `txn_band`, `salary_found` bool, `bills_found_n` |
 | `statement_failed` | s | Parse failed (SH) | `error`: the parser's error code (`not_pdf`, `unreadable`, `password_required`, `password_incorrect`, `too_large`, `too_short`, `no_transactions`, `unsupported_layout`, `internal_error`; `@paisaroll/contracts/internal` `ParserErrorCode`), or `timeout` / `rate_limited` from the API |

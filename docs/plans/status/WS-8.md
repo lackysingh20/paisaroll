@@ -451,3 +451,45 @@ Analytics events match docs/product/events.md (78 client events)
 $ for s in no-score copy-words flow-ids flow-order a11y; do node e2e/sweeps/$s.mjs; done (repo root)
 no-score 0 findings · copy-words 0 findings · flow-ids 0 unknown IDs · flow-order 0 problems · a11y sweep: 168 files, 0 findings
 ```
+
+## Features follow-ups (2026-12-20, branch `ws8/features-followups` from `origin/ws9/batch-3` f1f1f17)
+
+Six items, each test-first, one commit each. No new dependency, no contract change. No device check (the orchestrator runs the batch's Maestro nightlies). No testID that a flow uses was added or renamed.
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **Load errors:** `remoteErrorShown` now returns `RemoteState`'s `failure` (retryable from the HTTP status). The code list is gone. Goals and Bills both use it | `goals/data/goals.ts` | `goals/error-shown.test.tsx` +1: a 503 with code `goals_paused` is retryable (red: `false`) |
+| 2 | **P-CoinHistory pending (PRD §9.3):** referral coins held for review (`GET /coins/pending`) come first. Each reads "A friend sets up PaisaRoll with your code · Pending · expected 15 Dec", spoken "Pending, …, +50 coins, expected 15 Dec". The friend is never named. They still show when the ledger is empty, and if they can't load, the ledger shows without them. "Not built" note removed | `rewards/CoinHistoryScreen.tsx`, `rewards/data/rewards.ts` (`usePendingCoinItems`), `rewards/model/rewards.ts`, `rewards/strings/en.ts` | `rewards.test.tsx` +2 (both red first) |
+| 3 | **`statement_upload_started`:** it was already sent on open, with `from` from the route param (WS3). Added `you` to the accepted sources and to events.md §4.4 (additive). `suggestion` stays | `statements/StmtUploadScreen.tsx`, `docs/product/events.md` | `upload-events.test.tsx` +1 (red: `{}`) |
+| 4 | **First weekly check-in → reminders re-offer:** `finishCheckin(api, checkin, userId)` posts `/checkins/{id}/complete`, then calls WS7's `offerRemindersAgain(userId)` when `checkin.first` | `checkin/data/complete.ts` (new) | `checkin/data/complete.test.ts` (4): first → offered again; later → not; 409 `checkin_already_completed` → counts as finished; 500 → not offered, error passed on. Red first (module missing); mutation: dropping the call fails 2 |
+| 5 | **Investment cross-checks:** no defect found. P-EntryList lists investments under All and reads them in words ("… one thousand rupees invested"). Spends and Income leave them out. Closed cycles from the server do the same. P-Bucket and `breakdown` never count them | tests only | `lists.test.tsx` +2, `insights.test.tsx` +1, `insights/model/insights.test.ts` +1. All green from the start (cross-checks). Mutations caught: `breakdown` counting investments (1 fails), the Spends filter keeping them (1), rows read as spent (2) |
+| 6 | **`sync_prediction_mismatch`:** the watcher now compares with the same guess as "+N pending". `guessToday` (`model/pending.ts`) is shared by `usePendingCoins` and the watcher. Before the server counts today, it's the engine's guess; after, it's today's "No spend today" coins from the server's task. Nothing guessed means nothing compared | `rewards/model/pending.ts`, `rewards/data/pending.ts`, `rewards/data/prediction.ts` | `prediction.test.ts` +2, for a no-spend day after the server has counted today: server pays 5 → nothing sent; server pays 0 → one `coins` event (red before the fix) |
+
+**PROPOSED (need sign-off):**
+- Coin history pending row: type "Pending", date "expected {date}" (`expectedOn`), reason from the earn task's wording ("A friend sets up PaisaRoll with your code"), coins drawn in secondary text.
+- `statement_upload_started.from` gains `you`. P-You has no upload entry yet (PRD §10 lists none), so nothing sends it today.
+- `finishCheckin`: a 409 `checkin_already_completed` counts as finished (a retry after a lost reply), so the re-offer still happens.
+
+**Not done / concerns:**
+- **P-CheckIn isn't built.** `(flows)/check-in.tsx` is still the shell placeholder (WS8 M3, PRD §9.6). So nothing calls `finishCheckin` yet. Its Done button must call it once the screen is built.
+- **The monthly read isn't built either** (`(flows)/monthly-read.tsx` is the placeholder), so item 5 couldn't cross-check it. When it's built, it should treat `type: 'investment'` like the other screens.
+
+**Requests:**
+- WS7: P-You (or wherever the owner wants a P-You entry to P-StmtUpload) should open `/statement/upload?from=you`.
+
+**Commands after the last change:**
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 105 passed, 105 total
+Tests:       910 passed, 910 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (78 client events)
+$ for s in no-score copy-words flow-ids flow-order a11y; do node e2e/sweeps/$s.mjs; done (repo root)
+no-score 0 findings · copy-words 0 findings · flow-ids 0 unknown IDs · flow-order 0 problems · a11y sweep: 159 files, 0 findings
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```

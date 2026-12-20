@@ -361,6 +361,22 @@ describe('P-Bucket (PRD §8.3)', () => {
     );
   });
 
+  it('an investment is not counted in any bucket (categories §8.4)', async () => {
+    outbox.createEntry({
+      type: 'investment',
+      amountPaise: 100_000,
+      note: 'SIP',
+      entryDate: '2026-12-09',
+      source: 'manual',
+    });
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    await user().press(await screen.findByRole('tab', { name: 'Week' }));
+    expect(within(screen.getByTestId('bucket-card')).getByText('₹400')).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^bucket-category-/).map((r) => r.props.testID)).toEqual([
+      'bucket-category-eating_out',
+    ]);
+  });
+
   it('wrong bucket? a category opens the category map for it', async () => {
     await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
     await user().press(await screen.findByTestId('bucket-category-eating_out'));

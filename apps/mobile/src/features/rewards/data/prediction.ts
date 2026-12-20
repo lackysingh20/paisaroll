@@ -1,7 +1,7 @@
 /**
- * Counts where the phone's guess for today's coins and streak (offline-sync.md §10) differs from
- * the server's values after a sync, as `sync_prediction_mismatch`: which value only, never the
- * values. The guess is kept from the last change before the sync; WS3's sync saves the server's
+ * Counts where the phone's guess for today's coins and streak (offline-sync.md §10; `guessToday`,
+ * the same guess as "+N pending") differs from the server's values after a sync, as
+ * `sync_prediction_mismatch`: which value only, never the values. The guess is kept from the last change before the sync; WS3's sync saves the server's
  * `authoritative` streak and coins as snapshots after each push, which ends the guess.
  * PROPOSED: the coin guess is checked against the balance change across that push, so another
  * award in the same push (rare) counts as a mismatch too.
@@ -12,7 +12,7 @@ import { useOutbox, type Outbox } from '@/core/outbox';
 import { track } from '@/core/telemetry/analytics';
 import { istToday } from '@/features/spends/model/dates';
 
-import { predictionMismatches, predictToday, type TodayGuess } from '../model/pending';
+import { guessToday, predictionMismatches, type TodayGuess } from '../model/pending';
 import type { CoinBalance, Streak } from '../model/rewards';
 
 export function createPredictionWatcher(outbox: Outbox, now: () => number = Date.now) {
@@ -38,12 +38,17 @@ export function createPredictionWatcher(outbox: Outbox, now: () => number = Date
       base = { key, streak: streak.value, coins: coins.value };
       guess = undefined;
     }
-    const loggedToday = outbox.listEntries({ from: today, to: today }).length > 0;
-    const noSpendToday = outbox.isNoSpendMarked(today);
+    const entries = outbox.listEntries({ from: today, to: today });
+    // The same guess as "+N pending" (`usePendingCoins`); nothing guessed, nothing compared.
+    const value = guessToday({
+      streak: base.streak,
+      tasks: base.coins.tasks,
+      loggedToday: entries.length > 0,
+      spentToday: entries.some((e) => e.type === 'expense'),
+      noSpendToday: outbox.isNoSpendMarked(today),
+    });
     guess =
-      !base.streak.todayLogged && (loggedToday || noSpendToday)
-        ? { day: today, value: predictToday({ streak: base.streak, loggedToday, noSpendToday }) }
-        : undefined;
+      value.coins > 0 || value.streak !== base.streak.current ? { day: today, value } : undefined;
   }
 
   return { check };

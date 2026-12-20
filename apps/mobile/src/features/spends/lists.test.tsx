@@ -161,6 +161,57 @@ describe('P-EntryList (PRD §6.11)', () => {
     expect(screen.queryByRole('button', { name: /Shoes/ })).toBeNull();
   });
 
+  it('an investment is listed and read in words, but is neither a spend nor income', async () => {
+    outbox.createEntry({
+      type: 'investment',
+      amountPaise: 100_000,
+      note: 'SIP',
+      entryDate: '2026-12-10',
+      source: 'manual',
+    });
+    await renderRouter(APP, { initialUrl: '/entries' });
+    expect(
+      await screen.findByLabelText(/^SIP, Investment, .*one thousand rupees invested/),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByRole('radio', { name: 'Spends' }));
+    expect(screen.queryByText('SIP')).toBeNull();
+    expect(screen.getByText('Lunch')).toBeOnTheScreen();
+    await user().press(screen.getByRole('radio', { name: 'Income' }));
+    expect(screen.queryByText('SIP')).toBeNull();
+  });
+
+  it('a closed cycle lists its investments, read in words', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      'GET /cycles/2026-11-01/entries': () =>
+        json(200, {
+          entries: [
+            {
+              id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e90',
+              version: 1,
+              changeSeq: 5,
+              deleted: false,
+              type: 'investment',
+              amountPaise: 200_000,
+              category: null,
+              incomeKind: null,
+              note: 'RD',
+              entryDate: '2026-11-05',
+              source: 'manual',
+              occurredAt: '2026-11-05T10:00:00+05:30',
+              goalId: null,
+              billId: null,
+            },
+          ],
+          nextCursor: null,
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01' });
+    expect(
+      await screen.findByLabelText(/^RD, Investment, .*two thousand rupees invested/),
+    ).toBeOnTheScreen();
+  });
+
   it('a closed cycle offline says it needs internet, with Try again', async () => {
     serve({
       'GET /tracker/summary': () => json(200, SUMMARY),

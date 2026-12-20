@@ -7,6 +7,7 @@ import { istToday } from '@/features/spends/model/dates';
 export type CoinBalance = components['schemas']['CoinBalance'];
 export type Streak = components['schemas']['Streak'];
 export type CoinEntry = components['schemas']['CoinEntry'];
+export type PendingCoin = components['schemas']['PendingCoin'];
 export type BadgeKey = components['schemas']['BadgeKey'];
 export type Theme = components['schemas']['Theme'];
 export type ThemeKey = components['schemas']['ThemeKey'];

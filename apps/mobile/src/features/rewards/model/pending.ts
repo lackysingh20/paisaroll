@@ -6,7 +6,7 @@
  */
 import { closeDay, COIN_RULES, HABIT_DAILY_CAP } from '@paisaroll/engine';
 
-import type { Streak } from './rewards';
+import { predictedPending, type CoinTask, type Streak } from './rewards';
 
 export interface TodayGuess {
   coins: number;
@@ -28,6 +28,31 @@ export function predictToday(x: {
     (day.weekCompleted ? COIN_RULES.streak_week.coins : 0) +
     (x.noSpendToday ? COIN_RULES.no_spend_day.coins : 0);
   return { coins: Math.min(coins, HABIT_DAILY_CAP), streak: day.state.current };
+}
+
+/**
+ * The phone's guess for today, shared by "+N pending" and `sync_prediction_mismatch`. Once the
+ * server counts today as logged, only today's "No spend today" coins can still be owed, read from
+ * the server's task (`predictedPending`); before that, the engine's guess for the day.
+ */
+export function guessToday(x: {
+  streak: Pick<Streak, 'current' | 'best' | 'freezesHeld' | 'todayLogged'>;
+  tasks: readonly CoinTask[];
+  /** The phone has an entry dated today. */
+  loggedToday: boolean;
+  /** The phone has a spend dated today. */
+  spentToday: boolean;
+  noSpendToday: boolean;
+}): TodayGuess {
+  if (!x.streak.todayLogged) return predictToday(x);
+  return {
+    coins: predictedPending({
+      tasks: x.tasks,
+      noSpendToday: x.noSpendToday,
+      spentToday: x.spentToday,
+    }),
+    streak: x.streak.current,
+  };
 }
 
 /** The server's held coins (referrals under review) plus the phone's guess; never in the balance. */

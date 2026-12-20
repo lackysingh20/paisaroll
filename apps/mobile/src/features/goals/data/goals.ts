@@ -31,14 +31,10 @@ export function useGoalDeposits(id: string) {
 }
 
 /**
- * What a load drawn as an error says for `error_shown`. `RemoteState` keeps the code but not the
- * HTTP status, so "worth trying again" comes from the code (PROPOSED; `errorShownOf` uses status).
+ * What a load drawn as an error says for `error_shown`: the code, with `retryable` from the HTTP
+ * status (`RemoteState`'s `failure`).
  */
 export function remoteErrorShown(state: RemoteState<unknown>): ErrorShown | null {
   if (state.kind === 'offline') return NETWORK_ERROR;
-  if (state.kind !== 'error') return null;
-  const retryable =
-    ['timeout', 'rate_limited', 'internal_error', 'config_unavailable'].includes(state.code) ||
-    /^http_5\d\d$/.test(state.code);
-  return { code: state.code, retryable };
+  return state.kind === 'error' ? state.failure : null;
 }

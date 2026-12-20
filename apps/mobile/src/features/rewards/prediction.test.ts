@@ -75,4 +75,45 @@ describe('sync_prediction_mismatch (offline-sync.md §10)', () => {
     watcher.check();
     expect(mismatches()).toEqual([]);
   });
+
+  describe('a no-spend day after the server has already counted today', () => {
+    const LIVE = {
+      reason: 'no_spend_day' as const,
+      coins: 5,
+      state: 'available' as const,
+      progress: { done: 2, total: 8 },
+    };
+    function counted() {
+      let clock = NOW;
+      const outbox = createMemoryOutbox({ now: () => clock++ });
+      const streak: Streak = {
+        ...STREAK,
+        current: 7,
+        todayLogged: true,
+        lastLoggedDay: '2026-12-10',
+      };
+      outbox.saveSnapshot('streak', streak);
+      outbox.saveSnapshot('coins', { ...COINS, tasks: [LIVE] });
+      const watcher = createPredictionWatcher(outbox, () => NOW);
+      watcher.check();
+      outbox.markNoSpend('2026-12-10');
+      watcher.check();
+      const synced = (balance: number) => {
+        outbox.saveSnapshot('streak', streak);
+        outbox.saveSnapshot('coins', { ...COINS, balance, tasks: [{ ...LIVE, state: 'earned' }] });
+        watcher.check();
+      };
+      return synced;
+    }
+
+    it('compares with the same guess as "+N pending": 5 coins, streak unchanged', () => {
+      counted()(125);
+      expect(mismatches()).toEqual([]);
+    });
+
+    it('the server paying nothing for it is a coins mismatch', () => {
+      counted()(120);
+      expect(mismatches()).toEqual([['sync_prediction_mismatch', { field: 'coins' }]]);
+    });
+  });
 });
