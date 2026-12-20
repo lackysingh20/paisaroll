@@ -113,4 +113,38 @@ describe('localSummary (PRD §6.18 rule 11)', () => {
     const skip = { ...SUMMARY, lifestyleLeftPaise: null };
     expect(localSummary(skip, [entry({ category: 'fun' })], today).lifestyleLeftPaise).toBeNull();
   });
+
+  // PROPOSED (categories §8.4; PRD §6.18 rule 2): an investment leaves the balance at once; what is
+  // left until salary waits for the server, which knows how much planned Investing it covers.
+  it('takes an investment off the balance only, never off Spent or Lifestyle left', () => {
+    const s = localSummary(
+      SUMMARY,
+      [entry({ type: 'investment', category: null, amountPaise: 200_000 })],
+      today,
+    );
+    expect(s.balancePaise).toBe(1_800_000);
+    expect(s.leftPaise).toBe(900_000);
+    expect(s.spentPaise).toBe(0);
+    expect(s.incomePaise).toBe(0);
+    expect(s.lifestyleLeftPaise).toBe(300_000);
+  });
+
+  // PROPOSED (categories §8.3): a refund for a Lifestyle category gives that room back.
+  it('gives a Lifestyle refund back to Lifestyle left', () => {
+    const spent = entry({ id: 's', category: 'shopping', amountPaise: 350_000 });
+    const refund = entry({
+      id: 'r',
+      type: 'income',
+      incomeKind: 'refund',
+      category: 'shopping',
+      amountPaise: 100_000,
+    });
+    const s = localSummary(SUMMARY, [spent, refund], today);
+    expect(s.lifestyleLeftPaise).toBe(50_000);
+    expect(s.beyondRollPaise).toBe(0);
+    expect(s.incomePaise).toBe(100_000);
+    // A refund for Food (Daily needs) leaves Lifestyle left alone.
+    const food = localSummary(SUMMARY, [{ ...refund, category: 'food' }], today);
+    expect(food.lifestyleLeftPaise).toBe(300_000);
+  });
 });

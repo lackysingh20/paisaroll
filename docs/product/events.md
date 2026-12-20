@@ -76,6 +76,7 @@
 | `root_warning_shown` | c | Root/jailbreak warning shown (warn only, plan §8) | — |
 | `sync_completed` | c | Outbox flushed after being non-empty | `entries_n`, `duration_band`, `was_offline_hours` band |
 | `sync_failed` | c | Outbox push fails after retries | `reason` (`network`, `auth`, `conflict`, `server`) |
+| `sync_prediction_mismatch` | c | After a push, the server's coins or streak differ from the phone's guess for today (offline-sync §10); one event per value that differs, a count only | `field` (`coins`, `streak`) |
 
 ### 4.2 A. Intro, quiz, reveal, plan, level
 

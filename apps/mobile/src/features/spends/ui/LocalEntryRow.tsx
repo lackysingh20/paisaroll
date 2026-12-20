@@ -34,9 +34,12 @@ export function LocalEntryRow({ entry, onPress, onDelete }: LocalEntryRowProps) 
   const { t } = useTranslation(SPENDS);
   const labels = useDateLabels();
   const income = entry.type === 'income';
+  const invested = entry.type === 'investment';
   const what = income
     ? t(`incomeKinds.${entry.incomeKind ?? 'other'}`)
-    : t(`categories.${entry.category ?? 'other'}`);
+    : invested
+      ? t('entry.investment')
+      : t(`categories.${entry.category ?? 'other'}`);
   const title = entry.note ?? what;
   const time = labels.time(entry.occurredAt);
   const words = amountToWords(paise(entry.amountPaise));
@@ -44,7 +47,7 @@ export function LocalEntryRow({ entry, onPress, onDelete }: LocalEntryRowProps) 
   const rejected = entry.syncState === 'rejected';
   const reason = t(`entry.reject.${rejectKey(entry.rejectCode)}`);
   const a11y = [
-    t(income ? 'entry.incomeA11y' : 'entry.spentA11y', {
+    t(income ? 'entry.incomeA11y' : invested ? 'entry.investedA11y' : 'entry.spentA11y', {
       label: title,
       category: what,
       kind: what,

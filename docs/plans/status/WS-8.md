@@ -405,3 +405,49 @@ One of my new tests was fixed before its first green run. It expected "So far" o
 - `sync_prediction_mismatch` (offline-sync §10) isn't counted. The Rewards screen can't see the push response, so this belongs to WS3's sync loop if wanted.
 - The Home coin pill (WS7) doesn't show pending.
 - Device check not done (no emulator here).
+
+## Spends and Rewards, finished (2026-12-20, branch `ws8/spends-rewards-complete` from `main` 25bfd6e)
+
+Seven items, each test-first, one commit each. No new dependency. Not checked on a device (no emulator here; the orchestrator runs the batch's device tests).
+
+| # | Deliverable | Where | Tests |
+|---|---|---|---|
+| 1 | **Investment entries** (categories §8.4, PRD §6.7–§6.8): "Add an investment" on P-AddSheet (Spends) → P-Entry with amount, "What was it?" and date, no category; rows read "… invested"; edit and delete ("Delete this investment?"); the money card takes it off the balance at once. **Refund** (§8.3): choosing Refund asks "Which category was this for?" (the category chips), required, saved as the income's `category`; changing to another source drops it; a Lifestyle refund gives Lifestyle left back | `spends/EntryScreen.tsx`, `ui/AddSheet.tsx`, `ui/EntryRow.tsx`, `ui/CategoryPicker.tsx` (`label`), `model/summary.ts`, `app/entry/new.tsx` | `investment-refund.test.tsx` (5), `summary.test.ts` (2) |
+| 2 | **Preselected category** (components §12): a new spend starts on the most-used category; a dictionary match in "What was it?" overrides it; with no match it goes back; the user's own pick always wins; a new user (no spends) gets none, so "Pick a category" still shows | `model/form.ts` `mostUsedCategory`, `EntryScreen.tsx` | `form.test.ts` (2), `spends.test.tsx` (3) |
+| 3 | **"+N pending" coins** on P-Rewards' balance card and the Home coin pill: the server's `pendingCoins` plus the phone's guess for today (engine `closeDay` and `COIN_RULES`, 200 cap); never in the balance; pill reads "120 coins, 125 pending. Opens rewards." (components §25). `schema.d.ts` regenerated (it was stale on main: `pendingCoins`, `/insights/year`, `usual`; additive) | `rewards/model/pending.ts`, `rewards/data/pending.ts`, `RewardsScreen.tsx`, `home/HomeScreen.tsx` (pill only) | `model/pending.test.ts` (5), `pending-coins.test.tsx` (5) |
+| 4 | **P-You "Salary and salary date" → `/you/salary`**: already on main with a path test; added a test that the tap lands on the salary edit screen with the saved values (mutation: pointing the row elsewhere fails it) | `you/you.test.tsx` | 1 |
+| 5 | **`sync_prediction_mismatch`** (offline-sync §10): a watcher on the outbox keeps the guess made before a push and, when the push's `authoritative` streak and coins snapshots arrive, sends one event per value that differs (`field`: `coins` or `streak`; no values). Added to events.md §4.1; `core/telemetry/events.ts` regenerated (78 client events). One watcher per outbox while Home or P-Rewards is mounted | `rewards/data/prediction.ts`, `rewards/model/pending.ts`, `docs/product/events.md` | `prediction.test.ts` (3), `pending.test.ts` (2), `pending-coins.test.tsx` (1) |
+| 6 | **Test IDs** (WS-9 coverage batch 2): `goal-detail-close`, `bills-close`, `bills-title` | `goals/GoalDetailScreen.tsx`, `bills/BillsScreen.tsx` | `goals.test.tsx` (1), `bills.test.tsx` (1) |
+| 7 | **Load errors keep the status**: `RemoteState`'s `error` carries `failure: ErrorShown` from `errorShownOf` (so a 503 or 429 with any code is retryable); `loadFailure` is the one place a failed load becomes a state | `spends/data/remote.ts` | `remote.test.ts` (2) |
+
+**Item 7, not done:** removing BillsScreen's import of `remoteErrorShown` from `goals/data`. That import and `remoteErrorShown` exist only on `ws8/reminders-and-errors`, which is **not merged into main**, so there is nothing to remove on this branch. After both merge: `remoteErrorShown(state)` becomes `state.kind === 'error' ? state.failure : …` and its code list goes (a two-line follow-up for whoever merges second).
+
+**Mutation checks** (planted, failed, removed): no fallback to the most-used category (1 fail); pending-coins watcher not mounted (1); salary row to another route (1); load error never retryable (1).
+
+**PROPOSED (need sign-off):**
+- Investment: row hint "SIP, RD or other long-term saving"; titles "Add an investment" / "Edit investment"; row label "Investment", read "… invested"; "Delete this investment?". The row shows only where the screen opts in (`canAddInvestment`): on P-Spends, not yet on Home.
+- On the phone an investment lowers the balance only; ₹ a day waits for the server (it knows how much planned Investing the entry covers, PRD §6.18 rule 5).
+- Refund: "Pick the category it came back to" when none is picked; no preselected category for a refund; the phone gives a Lifestyle refund back to Lifestyle left (no per-category ₹0 floor on the phone; the server's value wins). Editing a refund into another source can't clear the stored category (`EntryPatch.category` isn't nullable); the server ignores it for non-refunds per the contract's wording.
+- Preselection only once the user has at least one spend in the last 62 days; ties in the contract order.
+- Pending guess covers today only: no freeze or broken-run guess; the pill shows "+N pending" on a second line inside the pill.
+- Mismatch: the coin guess is compared with the balance change across the push, so an unrelated award in the same push also counts.
+
+**Requests:**
+- WS7 (`HomeScreen.tsx`): pass `canAddInvestment` to Home's `AddSheet` and route `investment` to `/entry/new?type=investment`, as Spends does.
+- WS3: the streak's "saved on this phone, syncing" tick (offline-sync §10 row 1) isn't built; the prediction model (`predictToday`) is there to reuse.
+
+**Commands (after the last change):**
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 91 passed, 91 total
+Tests:       825 passed, 825 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (78 client events)
+$ for s in no-score copy-words flow-ids flow-order a11y; do node e2e/sweeps/$s.mjs; done (repo root)
+no-score 0 findings · copy-words 0 findings · flow-ids 0 unknown IDs · flow-order 0 problems · a11y sweep: 168 files, 0 findings
+```

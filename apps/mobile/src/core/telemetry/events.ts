@@ -11,6 +11,7 @@ export const CLIENT_EVENTS = {
   root_warning_shown: [],
   sync_completed: ['entries_n', 'duration_band', 'was_offline_hours'],
   sync_failed: ['reason'],
+  sync_prediction_mismatch: ['field'],
   intro_viewed: ['card_index'],
   intro_completed: ['skipped', 'exit'],
   quiz_started: ['entry', 'is_retake'],

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, type ApiClient } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, type ErrorShown } from '@/core/telemetry/screens';
 
 export type RemoteState<T> =
   | { kind: 'loading' }
@@ -16,8 +17,11 @@ export type RemoteState<T> =
   /** `offline`: the server couldn't be reached and this is the last copy saved on the phone. */
   | { kind: 'ready'; data: T; offline: boolean }
   | { kind: 'offline' }
-  /** `message` is the server's user-facing text (api.md rule 4), empty when it sent none. */
-  | { kind: 'error'; code: string; message: string };
+  /**
+   * `message` is the server's user-facing text (api.md rule 4), empty when it sent none. `failure`
+   * is the code with `retryable` from the HTTP status, for `error_shown`.
+   */
+  | { kind: 'error'; code: string; message: string; failure: ErrorShown };
 
 export interface RemoteCache<T> {
   read(): T | undefined;
@@ -41,6 +45,20 @@ export function resetMemoryCacheForTests(): void {
 /** The server's code for a failed call; "network" when it couldn't be reached. */
 export function errorCode(e: unknown): string {
   return e instanceof ApiError ? e.code : 'network';
+}
+
+/** The state for a load that failed with nothing saved: offline, or the server's error in full. */
+export function loadFailure(
+  e: unknown,
+): Extract<RemoteState<never>, { kind: 'offline' | 'error' }> {
+  const code = errorCode(e);
+  if (code === 'network') return { kind: 'offline' };
+  return {
+    kind: 'error',
+    code,
+    message: e instanceof ApiError ? e.message : '',
+    failure: errorShownOf(e),
+  };
 }
 
 export function useRemote<T>(
@@ -78,9 +96,7 @@ export function useRemote<T>(
         if (call !== latest.current) return;
         const cached = cacheRef.current?.read();
         if (cached !== undefined) return setState({ kind: 'ready', data: cached, offline: true });
-        const code = errorCode(e);
-        if (code === 'network') return setState({ kind: 'offline' });
-        setState({ kind: 'error', code, message: e instanceof ApiError ? e.message : '' });
+        setState(loadFailure(e));
       },
     );
     // `key` is a dependency so a new key fetches again.

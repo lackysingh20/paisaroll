@@ -45,7 +45,12 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
           <Text variant="title2" accessibilityRole="header" style={styles.flex}>
             {goal?.name ?? t('title')}
           </Text>
-          <Button variant="text" label={t('close')} onPress={() => router.back()} />
+          <Button
+            variant="text"
+            label={t('close')}
+            onPress={() => router.back()}
+            testID="goal-detail-close"
+          />
         </View>
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (

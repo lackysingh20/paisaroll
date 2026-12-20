@@ -13,18 +13,21 @@ export interface CategoryPickerProps {
   value: CategoryId | null;
   onChange: (c: CategoryId) => void;
   error?: string | null;
+  /** Heading and group name; "Category" when omitted. */
+  label?: string;
 }
 
-export function CategoryPicker({ top, more, value, onChange, error }: CategoryPickerProps) {
+export function CategoryPicker({ top, more, value, onChange, error, label }: CategoryPickerProps) {
   const { t } = useTranslation(SPENDS);
+  const heading = label ?? t('form.category');
   // A chosen category from "More" keeps the full list open, so the selection stays visible.
   const [open, setOpen] = useState(value !== null && more.includes(value));
   const shown = open ? [...top, ...more] : top;
   return (
     <View style={styles.root}>
-      <Text variant="subhead">{t('form.category')}</Text>
+      <Text variant="subhead">{heading}</Text>
       <ChipGroup<CategoryId>
-        label={t('form.category')}
+        label={heading}
         options={shown.map((c) => ({ value: c, label: t(`categories.${c}`) }))}
         value={value}
         onChange={onChange}

@@ -1,9 +1,9 @@
 /**
  * P-Rewards (PRD §9.2): coin balance and next expiry, the streak with freezes held, up to 4 earn
  * tasks and all ways to earn, ways to use coins, the 6 badges, coin history and DIS-8. Offline
- * shows the last copy and disables buying. "+N pending" (offline-sync §10) is the server's held
- * coins plus the phone's own prediction, never added to the balance. Not built here: Invite
- * friends (P-Referral has no route yet).
+ * shows the last copy and disables buying. "+N pending" adds the server's held coins and the
+ * phone's guess for today (offline-sync §10). Not built here: Invite friends (P-Referral has no
+ * route yet).
  */
 import { FREEZE } from '@paisaroll/engine';
 import { Button, Card, Screen, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
@@ -13,15 +13,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useOutbox } from '@/core/outbox';
-import { useLiveOutbox } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
 
+import { usePendingCoins } from './data/pending';
 import { useRewards } from './data/rewards';
 import {
   EARN_WAYS,
   freezeBlock,
-  predictedPending,
   sortBadges,
   taskChip,
   type CoinTask,
@@ -73,16 +71,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   const labels = useRewardsLabels(today);
   const { coins, streak } = data;
   const block = freezeBlock(streak.freezesHeld, coins.balance);
-  const outbox = useLiveOutbox(useOutbox());
-  const pending =
-    (coins.pendingCoins ?? 0) +
-    predictedPending({
-      tasks: coins.tasks,
-      noSpendToday: outbox?.isNoSpendMarked(today) ?? false,
-      spentToday: (outbox?.listEntries({ from: today, to: today }) ?? []).some(
-        (e) => e.type === 'expense',
-      ),
-    });
+  const pending = usePendingCoins(coins, streak);
   const [allWays, setAllWays] = useState(false);
 
   return (

@@ -60,6 +60,10 @@ export const homeEn = {
     // components.md §25 accessibility.
     coinsA11y_one: '{{count}} coin. Opens rewards.',
     coinsA11y_other: '{{count}} coins. Opens rewards.',
+    // components.md §25: "420 coins, 20 pending."
+    coinsPendingA11y_one: '{{count}} coin, {{pending}} pending. Opens rewards.',
+    coinsPendingA11y_other: '{{count}} coins, {{pending}} pending. Opens rewards.',
+    coinsPending: '+{{count}} pending', // as P-Rewards
     streak_one: '{{count}}-day streak',
     streak_other: '{{count}}-day streak',
     streakStart: 'Start a streak',

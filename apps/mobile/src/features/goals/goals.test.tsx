@@ -1,5 +1,6 @@
 import { haptic } from '@paisaroll/ui';
-import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -347,6 +348,20 @@ describe('P-GoalEdit (PRD §7.4)', () => {
     await user().type(target, '20000');
     await user().press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(sent).toEqual([{ targetPaise: 2_000_000 }]));
+  });
+});
+
+// Maestro selectors (ADR 0900; WS-9 coverage batch 2).
+describe('P-GoalDetail test IDs', () => {
+  it('Close has an ID and goes back', async () => {
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [`GET /goals/${PHONE.id}/deposits`]: () => json(200, { deposits: [] }),
+    });
+    const tree = await renderRouter(APP, { initialUrl: '/goals' });
+    await act(async () => router.push(`/goals/${PHONE.id}`));
+    await user().press(await screen.findByTestId('goal-detail-close'));
+    await waitFor(() => expect(tree).toHavePathname('/goals'));
   });
 });
 

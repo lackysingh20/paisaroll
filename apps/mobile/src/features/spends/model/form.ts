@@ -42,6 +42,16 @@ export function suggestCategory(note: string): CategoryId | null {
 }
 
 /**
+ * The spend category used most, ties in the contract order; null with no spends. P-Entry preselects
+ * it, and a matched "What was it?" overrides it (components.md §12, PROPOSED).
+ */
+export function mostUsedCategory(entries: readonly LocalEntry[]): CategoryId | null {
+  return entries.some((e) => e.type === 'expense' && e.category)
+    ? topCategories(entries).top[0]!
+    : null;
+}
+
+/**
  * The user's 5 most-used spend categories first, then the other 6 behind "More" (CL 61). Ties and
  * unused categories keep the contract's order.
  */
