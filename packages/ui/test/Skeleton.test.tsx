@@ -2,7 +2,7 @@ import { colors } from '@paisaroll/design-tokens';
 import { act, screen } from '@testing-library/react-native';
 import { Animated } from 'react-native';
 
-import { Skeleton, SkeletonBlock } from '../src';
+import { Skeleton, SkeletonBlock, ThemeProvider } from '../src';
 import { mockReduceMotion, renderThemed } from './utils';
 
 describe('Skeleton', () => {
@@ -34,6 +34,34 @@ describe('Skeleton', () => {
     const stop = jest.spyOn(loop.mock.results[0]!.value as Animated.CompositeAnimation, 'stop');
 
     await act(async () => setting.change(true));
+    expect(stop).toHaveBeenCalled();
+    expect(loop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SkeletonBlock paused', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('does not pulse while paused, and pulses again when resumed', async () => {
+    const loop = jest.spyOn(Animated, 'loop');
+    mockReduceMotion(false);
+    const view = await renderThemed(<SkeletonBlock height={24} paused />);
+    await act(async () => undefined);
+    expect(loop).not.toHaveBeenCalled();
+
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <SkeletonBlock height={24} />
+      </ThemeProvider>,
+    );
+    expect(loop).toHaveBeenCalledTimes(1);
+    const stop = jest.spyOn(loop.mock.results[0]!.value as Animated.CompositeAnimation, 'stop');
+
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <SkeletonBlock height={24} paused />
+      </ThemeProvider>,
+    );
     expect(stop).toHaveBeenCalled();
     expect(loop).toHaveBeenCalledTimes(1);
   });
