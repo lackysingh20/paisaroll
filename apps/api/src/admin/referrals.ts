@@ -1,6 +1,5 @@
 import type { LocalDate } from '@paisaroll/engine';
 import type { DbOrTx } from '../core/db';
-import { AppError } from '../core/errors';
 import {
   decideReferral as decideHeldReferral,
   referralsForReview,
@@ -10,7 +9,6 @@ import {
 import { istToday } from '../modules/tracker';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
-import { adminErrors } from './http';
 import { decodeCursor, pageOf, PG_TIMESTAMP, UUID } from './paging';
 import type { StaffAction } from './users';
 
@@ -69,20 +67,13 @@ export async function decideReferral(
 ) {
   return deps.db.transaction(async (tx) => {
     const today = istToday(deps.clock);
-    let item: ReviewItem;
-    try {
-      item = await decideHeldReferral(
-        tx,
-        deps,
-        { referralId, decision, reason: action.reason, staff: `staff:${action.staff.id}` },
-        today,
-      );
-    } catch (err) {
-      // WS6 still answers its interim `version_conflict` for a referral no longer held; the
-      // contract's code is `referral_not_pending` (WS-10 status, request R-6).
-      if (err instanceof AppError && err.status === 409) throw adminErrors.referralNotPending();
-      throw err;
-    }
+    // A referral no longer held is WS6's 409 `referral_not_pending`.
+    const item = await decideHeldReferral(
+      tx,
+      deps,
+      { referralId, decision, reason: action.reason, staff: `staff:${action.staff.id}` },
+      today,
+    );
     await writeAudit(tx, {
       ...action,
       action: 'referral.decide',

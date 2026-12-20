@@ -244,7 +244,7 @@ describe('referrals (PRD §9.8; master plan §2.3; engine-spec §12.5)', () => {
 
     await expect(decide(rowA.id, 'approve')).rejects.toMatchObject({
       status: 409,
-      code: 'version_conflict',
+      code: 'referral_not_pending',
     });
     await expect(decide(rowB.id, 'reject')).rejects.toMatchObject({ status: 409 });
     expect(await referralCoins(inviter)).toBe(100);

@@ -299,7 +299,7 @@ export async function referralsForReview(
  * For WS10's A-07 decision, inside WS10's transaction (with its audit row). Approve pays 100 coins
  * if the inviter's month has room (`rewarded`); with the month full it stays `approved` with
  * `monthly_cap` and nothing is paid. Reject needs WS10's reason. Only a held referral can be
- * decided: anything else is 409 (`version_conflict` until the contract has `referral_not_pending`).
+ * decided: anything else is 409 `referral_not_pending`.
  */
 export async function decideReferral(
   tx: Tx,
