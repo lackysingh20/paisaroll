@@ -48,7 +48,8 @@ tags:
     timeout: 10000
 - tapOn:
     id: rewards-history-close
+# Back on P-Rewards, still scrolled to where history was opened (the balance is above the fold).
 - extendedWaitUntil:
     visible:
-      id: rewards-balance
+      id: rewards-open-history
     timeout: 5000
