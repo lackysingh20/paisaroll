@@ -226,3 +226,56 @@ Database migrations match drizzle/
 Analytics events match docs/product/events.md (77 client events)
 $ pnpm format:check (repo root)         → All matched files use Prettier code style!
 ```
+
+## You (M4 item 13; branch `ws8/you-area`, 2026-12-20)
+
+**Built in code and tests, with concerns.** Not checked on a device: the nightly emulator run covers it after merge (owner, 2026-12-20). Owner's scope for this lane: P-You, P-ProfileEdit, P-PhoneChange, P-Reminders, P-Privacy, P-Export, P-Delete, P-Help, P-FAQ, P-Legal and P-Referral (`/invite`); rows open the screens that already exist (EMI, salary, plan inputs, level, bills) rather than copies.
+
+| Screen | Route | Where | Tests |
+|---|---|---|---|
+| P-You (PRD §10.2): profile card, rows in PRD order, haptics switch, Appearance (information only), Log out with ConfirmSheet (unsynced warning), version and support ID | `(tabs)/you.tsx` | `features/you/YouScreen.tsx` | `you.test.tsx` (9) |
+| P-ProfileEdit (§10.3): name per contract `UpdateMeRequest`, optional email, checked on Save | `you/profile.tsx` | `ProfileEditScreen.tsx` | 1 |
+| P-PhoneChange (§10.3): OTP to the new number; "already linked" wording for `phone_in_use` | `you/phone.tsx` | `PhoneChangeScreen.tsx` | 1 |
+| P-Reminders (§10.4): master switch = `reminders` consent; six switches and the daily time (8:00 am–9:45 pm, 15-minute steps) via `PUT /notification-prefs`; OS-off banner with Open settings; online only | `you/reminders.tsx` | `RemindersScreen.tsx` | 4 |
+| P-Privacy (§10.5): consents with version and date; required ones explain and offer P-Delete; optional switches with the §4.9 confirmations (analytics through `useTelemetry`); statements with Delete data; export, delete; processors (dpdp §7); Grievance Officer; DIS-10 | `you/privacy/index.tsx` | `PrivacyScreen.tsx` | 3 |
+| P-Export (§10.6): fresh OTP → requested → ready (download in the in-app browser) → expired | `you/privacy/export.tsx` | `ExportScreen.tsx` | 3 |
+| P-Delete (§10.7): what happens, coins, unsynced warning, OTP, final ConfirmSheet, then sign-out | `you/privacy/delete.tsx` | `DeleteScreen.tsx` | 2 |
+| P-Help (§10.8): WhatsApp with only the support ID, Call 9am–9pm IST with the hours note (AC5), FAQ search | `you/help/index.tsx` | `HelpScreen.tsx` | 3 |
+| P-FAQ | `you/help/[faqId].tsx` | `FaqScreen.tsx` | 1 (+ open from Help) |
+| P-Legal (§10.9): four W-03 pages in the in-app browser, DIS-1, version | `you/legal.tsx` | `LegalScreen.tsx` | 1 |
+| P-Referral (§9.8): code (spelled out for screen readers), how it works, WhatsApp and system share, counts by status, empty, monthly cap | `invite.tsx` | `ReferralScreen.tsx` | 4 |
+| Rules: name, email, time slots, support ID, IST hours, FAQ search, IST dates | — | `model/rules.ts` | `rules.test.ts` (26) |
+
+Commands run after the last change: `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npm test` in `apps/mobile`: 623 passed, **1 failed**: WS3's `core/shell/app-shell.test.tsx` "/you shows its placeholder", which expects the stub this lane replaces. Not edited (CLAUDE.md §7, §8): waiting for the owner, as the Spends and Goals rows were. `pnpm turbo run …` couldn't spawn its tasks in the cloud container ("Exec format error" from the pnpm shim); the same three scripts were run directly.
+
+### You: test IDs (kebab-case)
+
+Prefix pattern for shared pieces: every pushed screen's Back is `{screen}-back`; ConfirmSheets are `{id}-sheet`, `{id}-cancel`, `{id}-confirm`; OTP forms are `{id}-phone`, `{id}-send-code`, `{id}-code`, `{id}-submit`, `{id}-resend`, `{id}-error`.
+
+- **P-You** `you-screen`: `you-profile-card`, `you-profile-edit`, `you-row-level`, `you-row-plan-inputs`, `you-row-salary`, `you-row-goals`, `you-row-bills`, `you-row-categories`, `you-row-rewards`, `you-row-invite`, `you-row-reminders`, `you-haptics-switch`, `you-row-appearance`, `you-row-privacy`, `you-row-help`, `you-row-emi`, `you-row-legal`, `you-log-out` (button; sheet `you-log-out-sheet`, `-cancel`, `-confirm`), `you-footer`.
+- **P-ProfileEdit** `profile-screen`: `profile-name`, `profile-email`, `profile-change-phone`, `profile-save`, `profile-error`, `profile-retry`, `profile-screen-back`.
+- **P-PhoneChange** `phone-screen`: OTP form `phone-change-*`, `phone-screen-back`.
+- **P-Reminders** `reminders-screen`: `reminders-master-switch`, `reminders-daily-switch`, `reminders-daily-time`, `reminders-checkin-switch`, `reminders-salary-day-switch`, `reminders-goals-levels-switch`, `reminders-coins-invites-switch`, `reminders-bills-switch`, `reminders-os-off-banner`, `reminders-open-settings`, `reminders-time-sheet`, `reminders-time-HHMM` (e.g. `reminders-time-2100`), `reminders-time-close`, `reminders-error`, `reminders-retry`, `reminders-screen-back`.
+- **P-Privacy** `privacy-screen`: `privacy-consent-terms-privacy`, `privacy-consent-account-updates`, `privacy-consent-reminders-switch`, `privacy-consent-analytics-switch`, `privacy-consent-parser-improvement-switch`, `privacy-consent-marketing-switch`, `privacy-required-*` (sheet), `privacy-statement-{id}`, `privacy-statement-delete-{id}`, `privacy-statement-delete-*` (sheet), `privacy-download`, `privacy-delete-account`, `privacy-processors`, `privacy-grievance-email`, `privacy-disclaimer`, `privacy-error`, `privacy-retry`, `privacy-screen-back`.
+- **P-Export** `export-screen`: `export-request`, OTP form `export-otp-*`, `export-status`, `export-download`, `export-retry`, `export-screen-back`.
+- **P-Delete** `delete-screen`: `delete-unsynced-warning`, OTP form `delete-otp-*`, `delete-final-*` (sheet), `delete-screen-back`.
+- **P-Help** `help-screen`: `help-whatsapp`, `help-call`, `help-hours`, `help-email` (only when no numbers are configured), `help-support-id`, `help-faq-search`, `help-faq-{faqId}`, `help-screen-back`.
+- **P-FAQ** `faq-screen`: `faq-answer`, `faq-not-found`, `faq-contact`, `faq-screen-back`. FAQ ids: `not-a-bank`, `no-passwords`, `offline`, `coins`, `reminders`, `download-data`, `delete-account`.
+- **P-Legal** `legal-screen`: `legal-terms`, `legal-privacy`, `legal-grievance`, `legal-disclaimer` (the Disclaimer page row), `legal-dis-1` (the DIS-1 block), `legal-version`, `legal-screen-back`.
+- **P-Referral** `invite-screen`: `invite-code`, `invite-share-whatsapp`, `invite-share`, `invite-status`, `invite-status-joined`, `invite-status-finishing-setup`, `invite-status-rewarded`, `invite-status-not-eligible`, `invite-empty`, `invite-cap-reached`, `invite-retry`, `invite-screen-back`.
+
+### You: PROPOSED items (need sign-off)
+
+1. **Own-number OTP for export and delete:** `SendOtpRequest` needs the full phone, but the app only has `phoneMasked`, so the user types their number (helper shows the masked one) and `phone_mismatch` gets "That isn't the number on your account."
+2. **Support ID** = last 8 hex digits of the user id (the random end of a UUIDv7). No contract field yet.
+3. **Support numbers** from `/config` values `support.whatsapp` and `support.phone`; without them P-Help offers `grievance@paisaroll.com`.
+4. **FAQ articles** bundled in the string table (7, from rules already in the docs), until the app can read `content` of kind `faq`.
+5. **Last export id** kept on the phone (MMKV `paisaroll.you`), since there's no way to list export requests.
+6. Grievance and disclaimer URLs `paisaroll.com/grievance` and `/disclaimer`; every string marked `// PROPOSED` in `features/you/strings/en.ts`.
+
+### You: requests
+
+- To the orchestrator (`contract-change`): an app route for FAQ `content`; a support ID on `Me`; `GET /privacy/export` (latest request); support numbers in `/config`; notice-change data for P-Privacy's "What's changed".
+- To WS3: a `deleted` sign-out reason so P-Welcome can show the deleted banner (P-Delete signs out with reason `user` today); promote ListRow/SwitchRow (`features/you/ui/rows.tsx`); `you.emptyTitle` and `you.emptyBody` in the shell strings are now unused; update or approve the app-shell test row above.
+- To the rewards and insights lanes: P-You links to `/rewards` and `/categories`, which those branches add.
+- Not built: Copy code on P-Referral (needs a clipboard package and an ADR); open-source licences on P-Legal (no licences screen or file yet).

@@ -61,14 +61,12 @@ describe('app shell', () => {
     expect(screen.getByRole('header', { name: 'Save for what matters' })).toBeOnTheScreen();
   });
 
-  it.each([['/you', 'You', 'Your profile and settings']])(
-    '%s shows its placeholder',
-    async (url, title, empty) => {
-      await renderRouter(APP, { initialUrl: url });
-      expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
-      expect(screen.getByRole('header', { name: empty })).toBeOnTheScreen();
-    },
-  );
+  it('/you opens the real You screen, with its settings rows when signed out', async () => {
+    await renderRouter(APP, { initialUrl: '/you' });
+    expect(screen.getByTestId('you-screen')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'You' })).toBeOnTheScreen();
+    expect(await screen.findByTestId('you-row-privacy')).toBeOnTheScreen();
+  });
 
   it('full-screen flow /quiz opens the real quiz at step 1', async () => {
     await renderRouter(APP, { initialUrl: '/quiz' });
