@@ -18,6 +18,17 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
+| `j01-quiz-branches/` | J1 branches: Change my numbers keeps answers, Back keeps answers, the app killed mid-quiz resumes, Start again clears after a ConfirmSheet | none |
+| `j01-returning-number/` | J1 branch: a new install saves the plan with J2's number (test number 2) → no consent or name → "Use these new answers?" → Use these. After J2 | local Compose stack |
+| `j03-other-city/` | J3 step 6: Change my numbers → city Other → the reveal is provisional | none |
+| `j05-freeze/` | J5 step 5: P-FreezeSheet by its link → Use 50 coins → toast. J2's user (J18 needs J1's to hold no freeze) | local Compose stack |
+| `j10-statement-delete/` | J10 step 8 (Android only): P-Privacy → delete data from J10's statement → ConfirmSheet → toast. After J10 | local Compose stack |
+| `j13-unsynced-warning/` | J13 step 2 (Android only): airplane mode, a spend waiting → P-Delete warns → network back → the warning goes. After J12 | local Compose stack |
+| `j13-delete/` | J13: a required consent in P-Privacy → P-Delete → code → final ConfirmSheet → P-Welcome's deleted banner. Deletes J9's friend (test number 3), last | local Compose stack |
+| `j14-export/` | J14 step 1: finishes J9's friend's sign-up (name, setup), then P-Export → code → request status. After J9 | local Compose stack |
+| `j15-salary-change/` | J15 step 3: P-Setup (edit) salary → ConfirmSheet → saved. J2's user | local Compose stack |
+| `j19-parser-prompt/` | J19 step 3: the first correction brings the parser-improvement prompt → Allow → save. J2's user | local Compose stack |
+| `j20-consent-tick/` | J20 step 2: P-Consent's Continue stays off without the 18+ tick, on with it; not tapped. Test number 2, before J2 | local Compose stack |
 | `insights/` | Insights: the Spends tab's Insights view from its link → Day by day → back. Runs after J4 | local Compose stack |
 | `rewards/` | Rewards: Home's coin pill → P-Rewards → How streaks work sheet → close → coin history → back. Runs after J4 | local Compose stack |
 | `screens/` | The screenshot pass, not a journey: every screen in screens.md that J1's signed-in user can reach, one `takeScreenshot` each, in eight flows by area (signed out → home and plan → spends → insights → goals → rewards → you → log out to P-Welcome). Tag `screens`, order in `config-screens.yaml`. Each nightly runs it twice, light then dark, and uploads `screens-android` / `screens-ios`. Saves nothing but J1's sign-in | local Compose stack |
@@ -29,7 +40,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 
 - Select by `testID` only, never visible text (testing.md §2.4). A missing ID is a request to the screen's owner.
 - Sign in with the local Compose stack's test numbers and fixed code (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; testing.md §6). The flows pass `TEST_PHONE` and `OTP_CODE` as env values. They are synthetic, and the stack's test adapter sends no SMS.
-- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J7, J10, J11, J12, J15, J16, J17, J19 and the `you/` flows, which need J1's account: run J1 first.
+- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J7, J10, J11, J12, J15, J16, J17, J19, the J10 statement delete, the J13 unsynced warning and the `you/` flows, which need J1's account: run J1 first. The returning-number, parser-prompt, freeze and salary-change flows need J2's account (run after J2); J14 and J13's deletion need J9's (run after J9, J13 last). `config.yaml` has the order.
 - A clean launch is `runFlow: ../common/clean-launch.yaml`: `launchApp` with `clearState: true` and `stopApp: false`, then a wait for the intro. Clearing state already stops the app, and Maestro's extra stop could land just after the new process started and kill it ("remove task", then "failed to attach"; Android run 50525612146, J9 and J11). Without that stop the system still killed one new process just after the clear ("remove task", then "start not valid"; run 50534927424, J9), so when the intro hasn't shown after 30 s the subflow starts the app once more. The flow still fails if the intro doesn't show after that.
 
 ## Checks that run without a device

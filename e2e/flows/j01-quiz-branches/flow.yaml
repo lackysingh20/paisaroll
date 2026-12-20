@@ -1,0 +1,102 @@
+# J1 branches (journeys.md J1 "Branches"), signed out: "Change my numbers" opens P-Quiz1 with every
+# answer kept, Back on a quiz step keeps answers, the app killed mid-quiz resumes at that step, and
+# "Start again" clears the draft after a ConfirmSheet. Kept answers are shown by Next moving on
+# without re-entering anything. No account, no backend calls that matter.
+appId: com.paisaroll.app
+name: J1 quiz branches
+tags:
+  - nightly
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: na
+      EMERGENCY_FUND: zero
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+# Change my numbers → P-Quiz1 with the answers kept.
+- scrollUntilVisible:
+    element:
+      id: reveal-change
+- tapOn:
+    id: reveal-change
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-1
+    timeout: 10000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-2
+    timeout: 5000
+# Back keeps answers: step 1 again, then Next moves on with nothing re-entered.
+- tapOn:
+    id: quiz-back
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-1
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-2
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-3
+    timeout: 5000
+# Killed mid-quiz: the next launch resumes at the unfinished step (signed-out launch, draft kept).
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-3
+    timeout: 20000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-4
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-5
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+- assertVisible:
+    id: reveal-identity
+# Start again: a ConfirmSheet, then P-Quiz1 with the draft cleared.
+- scrollUntilVisible:
+    element:
+      id: reveal-start-again
+- tapOn:
+    id: reveal-start-again
+- extendedWaitUntil:
+    visible:
+      id: start-again-sheet
+    timeout: 5000
+- tapOn:
+    id: start-again-confirm
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-1
+    timeout: 10000

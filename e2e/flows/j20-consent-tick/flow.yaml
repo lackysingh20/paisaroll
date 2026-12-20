@@ -1,0 +1,47 @@
+# J20 step 2: on P-Consent, Continue stays off without the 18+ tick (consents.md §9), even with the
+# other two ticked. Uses test number 2 before J2 creates that account, and leaves without
+# continuing, so no account is made. Number 2's sends: this, J2, J1 returning number (3 in 10
+# minutes is the limit, SH §4.2).
+appId: com.paisaroll.app
+name: J20 consent without the 18+ tick
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000002'
+  OTP_CODE: '246810'
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-later
+- runFlow: ../common/phone-otp.yaml
+- scrollUntilVisible:
+    element:
+      id: consents-terms
+    timeout: 20000
+- tapOn:
+    id: consents-terms
+- scrollUntilVisible:
+    element:
+      id: consents-updates
+- tapOn:
+    id: consents-updates
+- scrollUntilVisible:
+    element:
+      id: consents-submit
+- assertVisible:
+    id: consents-submit
+    enabled: false
+# With the 18+ tick too, Continue turns on (not tapped: J2 makes this account).
+- scrollUntilVisible:
+    element:
+      id: consents-age
+- tapOn:
+    id: consents-age
+- scrollUntilVisible:
+    element:
+      id: consents-submit
+- assertVisible:
+    id: consents-submit
+    enabled: true

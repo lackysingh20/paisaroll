@@ -1,0 +1,53 @@
+# J19 step 3: the first correction ever brings the parser-improvement prompt (consents.md §4.4);
+# Allow records the consent. Uses J2's user (test number 2), still signed in after "J1 returning
+# number", who has never corrected a category. J19's own flow uses J1's user.
+appId: com.paisaroll.app
+name: J19 parser-improvement prompt
+tags:
+  - nightly
+---
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: add-bar-input
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: add-bar-input
+    centerElement: true
+- tapOn:
+    id: add-bar-input
+- inputText: 'Lunch 250, auto 80'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: voice-text
+    timeout: 10000
+- tapOn:
+    id: item-1-category
+- assertVisible:
+    id: category-sheet
+- tapOn:
+    id: category-eating_out
+- extendedWaitUntil:
+    visible:
+      id: parser-prompt
+    timeout: 5000
+- tapOn:
+    id: parser-prompt-allow
+- extendedWaitUntil:
+    notVisible:
+      id: parser-prompt
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: voice-save
+- tapOn:
+    id: voice-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000

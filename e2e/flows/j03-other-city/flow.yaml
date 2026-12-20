@@ -1,0 +1,76 @@
+# J3 step 6: "Other city" makes the result provisional (journeys.md J3; Q9 WS1-12). The quiz is
+# answered as J1, then "Change my numbers" switches the city to Other: the reveal shows the
+# Provisional chip. No account.
+appId: com.paisaroll.app
+name: J3 other city
+tags:
+  - nightly
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: na
+      EMERGENCY_FUND: zero
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+# With every answer known and a listed city, the result isn't provisional.
+- assertVisible:
+    id: reveal-identity
+- assertNotVisible:
+    id: reveal-provisional
+- scrollUntilVisible:
+    element:
+      id: reveal-change
+- tapOn:
+    id: reveal-change
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-1
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: quiz-city-other
+- tapOn:
+    id: quiz-city-other
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-2
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-3
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-4
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-5
+    timeout: 5000
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: reveal-provisional
+    timeout: 10000
