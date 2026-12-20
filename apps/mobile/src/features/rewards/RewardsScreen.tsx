@@ -1,8 +1,9 @@
 /**
  * P-Rewards (PRD §9.2): coin balance and next expiry, the streak with freezes held, up to 4 earn
  * tasks and all ways to earn, ways to use coins, the 6 badges, coin history and DIS-8. Offline
- * shows the last copy and disables buying. Not built here: "+N pending" (the API has no pending
- * value yet) and Invite friends (P-Referral has no route yet).
+ * shows the last copy and disables buying. "+N pending" adds the server's held coins and the
+ * phone's guess for today (offline-sync §10). Not built here: Invite friends (P-Referral has no
+ * route yet).
  */
 import { FREEZE } from '@paisaroll/engine';
 import { Button, Card, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
@@ -16,6 +17,7 @@ import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 import { istToday } from '@/features/spends/model/dates';
 import { FocusedToastHost } from '@/features/spends/ui/Toast';
 
+import { usePendingCoins } from './data/pending';
 import { useRewards } from './data/rewards';
 import {
   EARN_WAYS,
@@ -72,6 +74,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   const labels = useRewardsLabels(today);
   const { coins, streak } = data;
   const block = freezeBlock(streak.freezesHeld, coins.balance);
+  const pending = usePendingCoins(coins, streak);
   const [allWays, setAllWays] = useState(false);
 
   return (
@@ -89,6 +92,16 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
         <Text variant="title2" style={styles.tabular}>
           {t('coins', { count: coins.balance })}
         </Text>
+        {pending > 0 ? (
+          <Text
+            variant="subhead"
+            color="text.2"
+            accessibilityLabel={t('balance.pendingA11y', { count: pending })}
+            testID="rewards-pending"
+          >
+            {t('balance.pending', { count: pending })}
+          </Text>
+        ) : null}
         {coins.nextExpiry ? (
           <Text variant="subhead" color="text.2">
             {t('balance.expiry', {

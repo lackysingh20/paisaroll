@@ -25,6 +25,9 @@ export const rewardsEn = {
   minusCoins_other: '−{{count}} coins',
   balance: {
     title: 'Your coins', // PROPOSED
+    // components.md §25 "+20 pending" (offline-sync §10).
+    pending: '+{{count}} pending',
+    pendingA11y: '{{count}} pending',
     // PRD §9.2 "60 coins expire on 31 Dec".
     expiry_one: '{{count}} coin expires on {{date}}',
     expiry_other: '{{count}} coins expire on {{date}}',

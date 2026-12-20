@@ -32,6 +32,7 @@ import { REVEAL } from '@/features/reveal/strings';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
 import { useRemote } from '@/features/spends/data/remote';
+import { usePendingCoins } from '@/features/rewards/data/pending';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { AddBar } from '@/features/spends/ui/AddBar';
@@ -132,6 +133,12 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const me = useRemote('home:me', (c) => unwrap(c.GET('/me'))).state;
   const coins = useRemote('home:coins', (c) => unwrap(c.GET('/coins'))).state;
   const streak = useRemote('home:streak', (c) => unwrap(c.GET('/streak'))).state;
+  // "+N pending" as P-Rewards shows it (PRD §6.2 row 2; offline-sync §10).
+  const pendingCoins = usePendingCoins(
+    coins.kind === 'ready' ? coins.data : null,
+    streak.kind === 'ready' ? streak.data : null,
+    now,
+  );
   const insight = useRemote('home:insight', (c) => unwrap(c.GET('/insights/today'))).state;
   // The bridge card (PRD §6.2 row 7): the latest assessment, or the no-quiz bridge on the skip path.
   const assessment = useRemote('home:assessment', loadAssessment);
@@ -283,7 +290,11 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           {coins.kind === 'ready' ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t('home.coinsA11y', { count: coins.data.balance })}
+              accessibilityLabel={
+                pendingCoins > 0
+                  ? t('home.coinsPendingA11y', { count: coins.data.balance, pending: pendingCoins })
+                  : t('home.coinsA11y', { count: coins.data.balance })
+              }
               onPress={() => router.push('/rewards')}
               style={styles.chip}
               testID="home-coins-open"
@@ -291,6 +302,11 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
               <Text variant="subhead" testID="home-coins">
                 {t('home.coins', { count: coins.data.balance })}
               </Text>
+              {pendingCoins > 0 ? (
+                <Text variant="subhead" color="text.2" testID="home-coins-pending">
+                  {t('home.coinsPending', { count: pendingCoins })}
+                </Text>
+              ) : null}
             </Pressable>
           ) : null}
           {streak.kind === 'ready' ? (
