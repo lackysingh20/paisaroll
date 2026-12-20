@@ -4,6 +4,39 @@ _Branch `ws3/system-gate` · updated 2026-12-20_
 
 _Branch `ws3/shell-requests` · updated 2026-12-20_
 
+_Branch `ws3/ui-swap` · updated 2026-12-20_
+
+## Shared UI swap in Spends; bills saved on the phone (2026-12-20, branch `ws3/ui-swap`)
+
+1. **Spends uses the `@paisaroll/ui` pieces.**
+   - P-Entry and P-Balance use `AmountInput`. Spends' toasts (P-Entry, P-Balance, P-Spends, P-EntryList and the I10 "All caught up" toast in `caught-up.ts`) use the shared `showToast` and appear in the app-wide `AppToastHost`. P-EntryList no longer has its own host.
+   - P-Spends uses `VoiceInputBar` with the existing `addBar.*` strings.
+   - The rows on P-Spends and P-EntryList are the shared `EntryRow`, through `spends/ui/LocalEntryRow.tsx`. That wrapper turns a `LocalEntry` into the row's text, spoken label, "Waiting to sync" and reject reason (offline-sync §6), and also holds `DayHeading`.
+   - `spends/ui/EntryRow.tsx` is deleted: nothing imports it now.
+2. **Still in place, because screens outside this lane import them:**
+   - `spends/ui/Toast.tsx`: Home, Bills, Goals, You, Rewards, Voice, Statements, EMI and Insights, plus 13 test files through `resetToastForTests`.
+   - `spends/ui/AmountField.tsx`: Bills, Goals, Home setup and salary edit.
+   - `spends/ui/AddBar.tsx`: Home.
+   - P-Spends keeps the Spends-folder `ToastHost`, but only as a bridge. Voice, P-BillEdit, P-GoalEdit, P-Deposit and statement review still fire that store and then return to Spends. Both stores share the `toast` test ID, so two toasts at once would draw twice. No test hits that case.
+3. **Bills kept on the phone:**
+   - New snapshot key `bills` in `core/outbox/types.ts`.
+   - `useBills()` reads and saves the `GET /bills` list through `outbox.snapshot('bills')` / `saveSnapshot`, as `useGoals()` does. P-Bills and the Spends bills block now show the saved list after an offline restart.
+   - The list is in the local database, so a sign-out deletes it along with everything else.
+   - Out of lane: `features/bills/data/bills.ts` changed, because the task needed it (one hook, same shape as goals). WS8 request 4: `tracker` is confirmed as the key for `TrackerSummary`.
+   - **PROPOSED:** the key name `bills`. offline-sync §3 lists the snapshot rows and doesn't name bills yet, so that doc needs a line.
+
+**Evidence:**
+- `spends/ui-swap.test.tsx` (4 tests) failed first (4 failed), then passed: caught-up toast in `toast-host`, `entry-amount-box` and `balance-amount-box`, bills snapshot saved, offline restart shows bills on P-Bills and in the Spends block.
+- Mutation: the bills cache not saving fails 2 tests (the new one and `bills.test.tsx` offline).
+- Mobile jest: 88 suites, 796/796 (792 before plus 4). No existing test changed. Lint, typecheck and Prettier clean.
+- `check-api-schema` fails on `main` before and after this branch (`schema.d.ts is stale`). Not touched here.
+- Run on Node 22. No device check (no emulator in this session).
+
+**Requests:**
+- WS8 and WS7: swap `spends/ui/Toast` for `@paisaroll/ui`'s `showToast`, and drop each `FocusedToastHost`/`ToastHost`. Swap `AmountField` for `AmountInput` (same props) and `AddBar` for `VoiceInputBar` (Home). Change the test files' `resetToastForTests` import too. Once nothing imports them, delete `Toast.tsx`, `AmountField.tsx` and `AddBar.tsx`, and the P-Spends bridge host.
+- Docs owner: add `bills` to the snapshot list in offline-sync §3.
+- Device: check toasts that fire under a native sheet or modal (noted in the shell requests section).
+
 ## WS8 shell requests (2026-12-20, branch `ws3/shell-requests`)
 
 From WS-8.md "Requests > To WS3". Red first for each; WS8's own copies and tests are untouched.
