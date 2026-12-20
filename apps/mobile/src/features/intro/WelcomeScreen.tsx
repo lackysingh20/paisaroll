@@ -23,10 +23,15 @@ type MonthKey = `m${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}`;
 /** "Your account will be deleted on 30 Jan…", only after this phone deleted the account. */
 function DeletedBanner() {
   const { t } = useTranslation(INTRO);
-  const { signedOutReason, deletionScheduledFor } = useSession();
+  const { signedOutReason, deletionScheduledFor, signedOutNoticeShown } = useSession();
   // Only to tell whether the date is this year.
   const [now] = useState(() => Date.now());
-  if (signedOutReason !== 'account_deleted' || !deletionScheduledFor) return null;
+  const shown = signedOutReason === 'account_deleted' && !!deletionScheduledFor;
+  // Shown once: the next launch doesn't restore it.
+  useEffect(() => {
+    if (shown) signedOutNoticeShown();
+  }, [shown, signedOutNoticeShown]);
+  if (!shown) return null;
   const parts = deletionDateParts(deletionScheduledFor, now);
   if (!parts) return null;
   const month = t(`welcome.months.${`m${parts.month}` as MonthKey}`);

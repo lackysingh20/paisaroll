@@ -25,6 +25,12 @@ import {
 } from '@/core/api';
 import { forgetPreviousInstall } from '@/core/install';
 
+import {
+  clearSignedOutNotice,
+  loadSignedOutNotice,
+  saveSignedOutNotice,
+} from './signed-out-notice';
+
 type TokenPair = components['schemas']['TokenPair'];
 type DeviceInfo = components['schemas']['DeviceInfo'];
 
@@ -57,6 +63,11 @@ export interface Session {
    * already revoked every session) and ends with reason `account_deleted` (PRD §10.7).
    */
   signOutDeletedAccount: (scheduledFor: string) => Promise<void>;
+  /**
+   * P-Welcome calls this once it has shown the account-deleted banner: the reason stays for this
+   * run, but the next launch no longer restores it (PROPOSED, lane C item 5).
+   */
+  signedOutNoticeShown: () => void;
   device: () => DeviceInfo;
   /**
    * The stored tokens, refreshed first if the access token is about to expire. For the one request
@@ -115,11 +126,18 @@ export function SessionProvider({
     const launch = async () => {
       await forgetPreviousInstall();
       await loadDeviceId();
-      return store.load();
+      const session = await store.load();
+      // Signed out after deleting the account here: Welcome's banner still needs the date.
+      const notice = session?.userId ? null : await loadSignedOutNotice();
+      return { session, notice };
     };
     launch().then(
-      (session) => {
+      ({ session, notice }) => {
         if (!active) return;
+        if (notice) {
+          setSignedOutReason(notice.reason);
+          setDeletionScheduledFor(notice.scheduledFor);
+        }
         // A session saved without a user id predates the local database: sign in again.
         setUserId(session?.userId ?? null);
         setStatus(session?.userId ? 'signedIn' : 'signedOut');
@@ -137,6 +155,7 @@ export function SessionProvider({
   const signIn = useCallback(
     async (tokens: TokenPair, id: string) => {
       await store.save(sessionFromTokens(tokens, id, Date.now()));
+      await clearSignedOutNotice().catch(() => undefined);
       setSignedOutReason(null);
       setSignedOutDetail(null);
       setDeletionScheduledFor(null);
@@ -167,6 +186,8 @@ export function SessionProvider({
   const signOutDeletedAccount = useCallback(
     async (scheduledFor: string) => {
       await store.clear();
+      // Best effort: without it, a restart before Welcome shows the banner loses the date.
+      await saveSignedOutNotice({ reason: 'account_deleted', scheduledFor }).catch(() => undefined);
       setSignedOutReason('account_deleted');
       setSignedOutDetail(null);
       setDeletionScheduledFor(scheduledFor);
@@ -175,6 +196,10 @@ export function SessionProvider({
     },
     [store],
   );
+
+  const signedOutNoticeShown = useCallback(() => {
+    void clearSignedOutNotice().catch(() => undefined);
+  }, []);
 
   const device = useCallback(
     (): DeviceInfo => ({
@@ -197,6 +222,7 @@ export function SessionProvider({
       signIn,
       signOut,
       signOutDeletedAccount,
+      signedOutNoticeShown,
       device,
       ensureFresh,
     }),
@@ -210,6 +236,7 @@ export function SessionProvider({
       signIn,
       signOut,
       signOutDeletedAccount,
+      signedOutNoticeShown,
       device,
       ensureFresh,
     ],
