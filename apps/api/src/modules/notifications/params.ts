@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { addDays, daysBetween, IDENTITY_KEYS, type LocalDate } from '@paisaroll/engine';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, gt, ne } from 'drizzle-orm';
 import type { Tx } from '../../core/db';
 import { unpaidBillName } from '../bills';
 import { coinsExpiringOn, ledgerRows } from '../coins';
@@ -10,7 +10,15 @@ import { balanceNow, getTrackerRow } from '../tracker';
 import { shortDate } from './rules';
 import type { NotificationRow } from './store';
 
-const { monthlySummaries, privacyRequests, streakDays, streaks, weeklyCheckins } = schema;
+const {
+  assessments,
+  goals,
+  monthlySummaries,
+  privacyRequests,
+  streakDays,
+  streaks,
+  weeklyCheckins,
+} = schema;
 
 /** §1.2: N17 is still sent after a deferral only while the coins are 25 or more days from expiry. */
 export const N17_MIN_DAYS_LEFT = 25;
@@ -155,6 +163,33 @@ export async function paramsFor(
         .limit(1);
       if (!c || c.completedAt !== null || c.availableUntil <= now) return null;
       return { id: c.id };
+    }
+    case 'N15': {
+      // Only while the goal is still there (PROPOSED).
+      const [goalId, pct] = parts;
+      if (!goalId || !pct) return null;
+      const [goal] = await tx
+        .select({ name: goals.name })
+        .from(goals)
+        .where(and(eq(goals.id, goalId), eq(goals.userId, row.userId), ne(goals.status, 'deleted')))
+        .limit(1);
+      if (!goal) return null;
+      return {
+        goal: goal.name,
+        pct,
+        id: goalId,
+        ...(pct === '100' ? { copy: 'achieved' } : {}),
+      };
+    }
+    case 'N20': {
+      // Only while the assessment that rose is still the latest (PROPOSED).
+      const [latest] = await tx
+        .select({ id: assessments.id })
+        .from(assessments)
+        .where(eq(assessments.userId, row.userId))
+        .orderBy(desc(assessments.createdAt))
+        .limit(1);
+      return latest && latest.id === parts[0] ? {} : null;
     }
     case 'N17': {
       const on = parts[0] as LocalDate | undefined;

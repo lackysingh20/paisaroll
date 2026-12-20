@@ -194,12 +194,26 @@ export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
     ],
     deepLink: 'paisaroll://check-in/{id}',
   },
+  N15: {
+    variants: ["You're {pct}% of the way to {goal}!", '{goal} is {pct}% done. Shabaash!'],
+    deepLink: 'paisaroll://goals/{id}',
+    alternates: {
+      achieved: {
+        variants: ['You did it: {goal} is fully saved.'],
+        deepLink: 'paisaroll://goals/{id}',
+      },
+    },
+  },
   N16: {
     variants: [
       'Your money type is ready. Want to see it?',
       "We've spotted your spending style. Tap to meet your money type.",
     ],
     deepLink: 'paisaroll://insights/money-type/reveal',
+  },
+  N20: {
+    variants: ['Good news about your money level. Tap to see.'],
+    deepLink: 'paisaroll://level-up',
   },
   N17: {
     variants: [
