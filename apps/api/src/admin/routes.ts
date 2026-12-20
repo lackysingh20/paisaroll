@@ -106,8 +106,8 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(revealUser, async (c) => {
     const { id } = c.req.valid('param');
-    const { reason } = c.req.valid('json');
-    return c.json(await usersService.revealContact(deps, id, actionOf(c, reason)), 200);
+    const { reason, ...request } = c.req.valid('json');
+    return c.json(await usersService.revealContact(deps, id, request, actionOf(c, reason)), 200);
   });
 
   app.openapi(revokeSessions, async (c) => {

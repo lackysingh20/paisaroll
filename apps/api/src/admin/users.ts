@@ -145,24 +145,45 @@ export async function userDetail(deps: AdminDeps, userId: string) {
   };
 }
 
-/** A-03: decrypts the contact details and records the reveal in the same transaction. */
-export async function revealContact(deps: AdminDeps, userId: string, action: StaffAction) {
+type RevealField = 'phone' | 'email' | 'name';
+
+/**
+ * A-03: decrypts the contact details and records the reveal in the same transaction. With a
+ * `field`, only that one is decrypted and returned (data minimisation, CC-1 F); without one, all
+ * three, for callers that don't send a field yet. The audit row names the fields that had a value
+ * and the reason code, never a value.
+ */
+export async function revealContact(
+  deps: AdminDeps,
+  userId: string,
+  request: { field?: RevealField | undefined; reasonCode?: string | undefined },
+  action: StaffAction,
+) {
   return deps.db.transaction(async (tx) => {
     const user = await findUser(tx, userId);
     // A deleted account holds only pseudonyms (retention §7.3): nothing to reveal.
     if (user.status === 'deleted') throw errors.notFound();
-    const contact = {
-      phone: deps.phoneCipher.decrypt(user.phoneEnc),
-      email: user.email,
-      name: user.name,
+    const all = {
+      phone: () => deps.phoneCipher.decrypt(user.phoneEnc),
+      email: () => user.email,
+      name: () => user.name,
     };
-    const fields = ['phone', ...(user.email ? ['email'] : []), ...(user.name ? ['name'] : [])];
+    const asked: RevealField[] = request.field ? [request.field] : ['phone', 'email', 'name'];
+    const contact = Object.fromEntries(asked.map((f) => [f, all[f]()])) as {
+      phone?: string;
+      email?: string | null;
+      name?: string | null;
+    };
+    const fields = asked.filter((f) => contact[f] !== null);
     await writeAudit(tx, {
       ...action,
       action: 'user.reveal',
       at: deps.clock.now(),
       targetUserId: user.id,
-      details: { fields: fields.join(',') },
+      details: {
+        fields: fields.join(','),
+        ...(request.reasonCode ? { reasonCode: request.reasonCode } : {}),
+      },
     });
     return contact;
   });
