@@ -2,6 +2,35 @@
 
 _Branch `ws3/system-gate` · updated 2026-12-20_
 
+_Branch `ws3/shell-requests` · updated 2026-12-20_
+
+## WS8 shell requests (2026-12-20, branch `ws3/shell-requests`)
+
+From WS-8.md "Requests > To WS3". Red first for each; WS8's own copies and tests are untouched.
+
+1. **Sheets and the voice modal (screens.md §5):** the root layout presents `entry/new`, `entry/[id]`, `balance` and `cycles` as `formSheet`, and `voice` as `fullScreenModal` (screens.md's legend: "Modal" = full-screen modal). Five `Stack.Screen` lines added after `(auth)`; nothing else in the stack changed. Test: `core/shell/app-overlays.test.tsx` reads each route's native presentation.
+   - **PROPOSED:** default sheet detents (full height) and no grabber; every one of these screens already has its own Close. Device check pending (keyboard over the keypad sheets on Android especially).
+2. **One app-wide ToastHost:** `core/shell/AppToastHost.tsx`, mounted after the root `Stack`, `bottomOffset` = safe-area bottom + `TAB_BAR_ROOM`.
+   - **PROPOSED:** `TAB_BAR_ROOM` = 80 dp (NativeTabs gives JS no height). components.md §33 says "above the tab bar and the add bar"; a screen with a low add bar may still want more room.
+   - The host listens to `@paisaroll/ui`'s `showToast`. WS8's `showToast` (and the I10 "caught up" toast) still go through WS8's own store and per-screen hosts until WS8 swaps; the two stores don't share toasts, so nothing shows twice.
+   - A toast fired while a native sheet or modal is open draws under it (native layers sit above the root view). Toasts after "Save → back" are fine.
+3. **Promoted to `packages/ui`** (string-free: callers pass translated text), each with tests in light and dark:
+   - `showToast(text, spoken?)`, `ToastHost` (`bottomOffset`), `TOAST_MS`, `resetToastForTests` (from WS8's `ui/Toast.tsx`; `FocusedToastHost` is not promoted: one app-wide host replaces it).
+   - `AmountInput` (keypad variant; from `ui/AmountField.tsx`, same props; digits-to-paise moved inside, 8 digits max as before).
+   - `EntryRow` (ListRow entry variant; from `ui/EntryRow.tsx`): takes `title`, `subtitle`, `amount`, `direction`, `accessibilityLabel`, `pendingLabel`, `rejected`, instead of a `LocalEntry`, so the outbox types and the reject-code wording stay in the feature.
+   - `VoiceInputBar` (typing only, no mic yet; from `ui/AddBar.tsx`): `label`, `placeholder`, `addLabel`. Keeps the `add-bar-input` and `add-button` test IDs for Maestro.
+   - Not built from §33 yet: enter/exit motion, queueing, the action and Close slots, and "longer with a screen reader" (WS8's copy didn't have them either).
+4. **`SkeletonBlock paused`:** holds the block still. Screens pass `paused={!useIsFocused()}` (`useIsFocused` from `expo-router`); `packages/ui` stays free of the router.
+5. **Sign-out reason `account_deleted`:** `useSession().signOutDeletedAccount(scheduledFor)` forgets the tokens without calling `/auth/logout` (the deletion already revoked every session), sets `signedOutReason = 'account_deleted'` and `deletionScheduledFor` (from `DeletionRequest.scheduledFor`), and returns to the start through `useLeaveWhenSignedOut`. The outbox deletes the local database as for a voluntary sign-out (P-Delete warns about unsynced entries first, PRD §10.7).
+   - **PROPOSED:** the reason lives in memory, like the others, so after a restart Welcome shows no banner.
+   - Banner copy is in PRD §4.2: "Your account will be deleted on {date}. Sign in before then to keep it." The banner itself goes in WS7's `WelcomeScreen` (request below).
+
+**Evidence:** red then green for each (`app-overlays.test.tsx` 6 failed → 6 passed with the layout change; `account-deleted.test.tsx` 1 failed → passed; the ui tests failed on missing exports; the `paused` test fails with the guard removed). `@paisaroll/ui` 82/82, mobile 573/573 (plus the API-schema, migration and events checks), lint and typecheck clean in both, Prettier clean. Run on Node 22 here (CI uses 24). No device check yet (no emulator in this session).
+
+**Follow-ups for other lanes**
+- WS8: swap your `Toast`, `AmountField`, `EntryRow` and `AddBar` for the `@paisaroll/ui` ones, drop the per-screen `FocusedToastHost`s, move `showCaughtUp` to the ui `showToast`, pass `paused={!useIsFocused()}` to `SkeletonBlock`s, and call `signOutDeletedAccount(res.scheduledFor)` after `POST /privacy/delete` in P-Delete.
+- WS7: Welcome banner for `signedOutReason === 'account_deleted'` with the PRD §4.2 copy and `deletionScheduledFor` as the date. The other two banners can use the same field (`session_revoked` etc.).
+
 
 ## P-SystemGate (2026-12-20, done by the orchestrator, `ws3/system-gate`)
 

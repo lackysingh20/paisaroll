@@ -11,6 +11,7 @@ import { OutboxProvider, type OutboxOptions } from '@/core/outbox';
 import { applyStoredPrefs } from '@/core/prefs';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
+import { AppToastHost } from '@/core/shell/AppToastHost';
 import { SystemGateBoundary } from '@/core/shell/SystemGate';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
 import { navigationTheme } from '@/core/theme/navigationTheme';
@@ -42,7 +43,14 @@ function AppNavigator() {
         <Stack.Screen name="rewards/freeze" options={SHEET} />
         <Stack.Screen name="rewards/streak" options={SHEET} />
         <Stack.Screen name="rewards/badge/[code]" options={SHEET} />
+        {/* Sheets and the voice modal (screens.md §5). */}
+        <Stack.Screen name="entry/new" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="entry/[id]" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="balance" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="cycles" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
+      <AppToastHost />
     </NavigationThemeProvider>
   );
 }

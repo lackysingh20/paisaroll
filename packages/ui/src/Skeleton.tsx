@@ -37,16 +37,23 @@ export interface SkeletonBlockProps {
   width?: DimensionValue;
   height: number;
   radius?: RadiusName;
+  /** Holds the block still, e.g. while its screen isn't focused. */
+  paused?: boolean;
 }
 
-/** One block shaped like the content it stands for. Slow pulse; still under Reduce Motion. */
-export function SkeletonBlock({ width = '100%', height, radius = 'sm' }: SkeletonBlockProps) {
+/** One block shaped like the content it stands for. Slow pulse; still under Reduce Motion or paused. */
+export function SkeletonBlock({
+  width = '100%',
+  height,
+  radius = 'sm',
+  paused = false,
+}: SkeletonBlockProps) {
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || paused) {
       opacity.setValue(1);
       return;
     }
@@ -69,7 +76,7 @@ export function SkeletonBlock({ width = '100%', height, radius = 'sm' }: Skeleto
     );
     pulse.start();
     return () => pulse.stop();
-  }, [reduceMotion, opacity]);
+  }, [reduceMotion, paused, opacity]);
 
   return (
     <Animated.View
