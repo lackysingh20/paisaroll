@@ -83,11 +83,12 @@ tags:
     visible:
       id: goal-picker
     timeout: 5000
-# Goal IDs are the server's, so the row is picked by J16's goal name, inside the picker.
+# Goal IDs are the server's, so the row is picked by J16's goal name, above the picker's Back
+# (the name is the row's spoken label; on iOS the picker isn't the row's parent).
 - tapOn:
     text: 'Trip'
-    childOf:
-      id: goal-picker
+    above:
+      id: goal-picker-back
 - extendedWaitUntil:
     visible:
       id: deposit-amount
