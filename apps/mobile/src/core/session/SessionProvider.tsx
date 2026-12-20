@@ -34,9 +34,12 @@ export interface Session {
   status: SessionStatus;
   /**
    * Why the last session ended: `user` (signed out here) or the server's code when it ended the
-   * session, e.g. `session_revoked` after a sign-in on another phone (auth-sessions.md §10).
+   * session, e.g. `session_revoked` after a sign-in on another phone (auth-sessions.md §10), or
+   * `account_deleted` after the user deleted their account here.
    */
   signedOutReason: string | null;
+  /** When the deleted account is erased (`DeletionRequest.scheduledFor`); set with `account_deleted`. */
+  deletionScheduledFor: string | null;
   /** The signed-in user's id (`Me.id`); null unless signed in. */
   userId: string | null;
   api: ApiClient;
@@ -44,6 +47,11 @@ export interface Session {
   signIn: (tokens: TokenPair, userId: string) => Promise<void>;
   /** Signs out this device (best effort on the server) and forgets the tokens. */
   signOut: () => Promise<void>;
+  /**
+   * After POST /privacy/delete succeeds: forgets the tokens without calling the server (the deletion
+   * already revoked every session) and ends with reason `account_deleted` (PRD §10.7).
+   */
+  signOutDeletedAccount: (scheduledFor: string) => Promise<void>;
   device: () => DeviceInfo;
   /**
    * The stored tokens, refreshed first if the access token is about to expire. For the one request
@@ -69,6 +77,7 @@ export function SessionProvider({
   const [store] = useState(() => injected ?? createSecureTokenStore());
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [signedOutReason, setSignedOutReason] = useState<string | null>(null);
+  const [deletionScheduledFor, setDeletionScheduledFor] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
   const [{ api, ensureFresh }] = useState(() =>
@@ -80,6 +89,7 @@ export function SessionProvider({
       now: () => Date.now(),
       onSignedOut: (reason) => {
         setSignedOutReason(reason);
+        setDeletionScheduledFor(null);
         setUserId(null);
         setStatus('signedOut');
       },
@@ -114,6 +124,7 @@ export function SessionProvider({
     async (tokens: TokenPair, id: string) => {
       await store.save(sessionFromTokens(tokens, id, Date.now()));
       setSignedOutReason(null);
+      setDeletionScheduledFor(null);
       setUserId(id);
       setStatus('signedIn');
     },
@@ -132,9 +143,21 @@ export function SessionProvider({
     }
     await store.clear();
     setSignedOutReason('user');
+    setDeletionScheduledFor(null);
     setUserId(null);
     setStatus('signedOut');
   }, [api, ensureFresh, store]);
+
+  const signOutDeletedAccount = useCallback(
+    async (scheduledFor: string) => {
+      await store.clear();
+      setSignedOutReason('account_deleted');
+      setDeletionScheduledFor(scheduledFor);
+      setUserId(null);
+      setStatus('signedOut');
+    },
+    [store],
+  );
 
   const device = useCallback(
     (): DeviceInfo => ({
@@ -147,8 +170,30 @@ export function SessionProvider({
   );
 
   const value = useMemo(
-    () => ({ status, signedOutReason, userId, api, signIn, signOut, device, ensureFresh }),
-    [status, signedOutReason, userId, api, signIn, signOut, device, ensureFresh],
+    () => ({
+      status,
+      signedOutReason,
+      deletionScheduledFor,
+      userId,
+      api,
+      signIn,
+      signOut,
+      signOutDeletedAccount,
+      device,
+      ensureFresh,
+    }),
+    [
+      status,
+      signedOutReason,
+      deletionScheduledFor,
+      userId,
+      api,
+      signIn,
+      signOut,
+      signOutDeletedAccount,
+      device,
+      ensureFresh,
+    ],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

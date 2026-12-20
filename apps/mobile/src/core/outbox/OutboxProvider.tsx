@@ -143,7 +143,9 @@ export function OutboxProvider({
   }, [status, userId, api]);
 
   useEffect(() => {
-    if (status === 'signedOut' && signedOutReason === 'user' && lastUser.current) {
+    // Signing out here or deleting the account removes the database; a forced sign-out keeps it.
+    const leaving = signedOutReason === 'user' || signedOutReason === 'account_deleted';
+    if (status === 'signedOut' && leaving && lastUser.current) {
       deleteUserDatabase(lastUser.current);
       lastUser.current = null;
     }
