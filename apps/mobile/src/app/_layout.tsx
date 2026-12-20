@@ -11,6 +11,7 @@ import { OutboxProvider, type OutboxOptions } from '@/core/outbox';
 import { applyStoredPrefs } from '@/core/prefs';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
+import { SystemGateBoundary } from '@/core/shell/SystemGate';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
 import { navigationTheme } from '@/core/theme/navigationTheme';
 import { showCaughtUp } from '@/features/spends/caught-up';
@@ -51,7 +52,10 @@ export default function RootLayout() {
         <ConfigProvider>
           <TelemetryProvider>
             <OutboxProvider options={OUTBOX_OPTIONS}>
-              <AppNavigator />
+              {/* P-SystemGate stands in for every route while it applies (PRD §12.1). */}
+              <SystemGateBoundary>
+                <AppNavigator />
+              </SystemGateBoundary>
             </OutboxProvider>
           </TelemetryProvider>
         </ConfigProvider>

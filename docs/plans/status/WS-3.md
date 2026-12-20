@@ -1,7 +1,14 @@
 # WS-3 status: Mobile foundation + design system
 
-_Branch `ws3/sync-caught-up` · updated 2026-12-17_
+_Branch `ws3/system-gate` · updated 2026-12-20_
 
+
+## P-SystemGate (2026-12-20, done by the orchestrator, `ws3/system-gate`)
+
+- `core/shell/system-gate.ts`: an installed version below this platform's `minSupportedAppVersion` must update; `flags.maintenanceMode` pauses the app; an update wins over a pause; no config yet lets the app open; a version it can't read never blocks. `core/shell/SystemGate.tsx`: PRD §12.1's copy, the store link (Play by package name; iOS from `values["store.iosUrl"]`, no button without it) or Retry. `SystemGateBoundary` in the root layout stands in for every route while a gate applies, so nothing gets past it (screens.md names a `/system-gate` modal; rendering in place is the stronger "not dismissible").
+- **PROPOSED:** the flag key `maintenanceMode` (PRD §14.2 says `maintenance_mode`; flags are camelCase in the contract), the `store.iosUrl` value, and the body, button and retry lines. Admin-editable gate copy (A-09) isn't delivered to the app yet. WS2: the api's config doesn't publish `maintenanceMode` yet, so the pause can't be switched on until it does.
+- Evidence: 14 tests, red first; two mutations caught (version compare reversed: 7 failures; maintenance check inverted: 2). Mobile 580/580, lint and typecheck clean.
+- **P-RootWarning not built:** the app has no root or jailbreak signal. Options: a native library (new dependency, needs an ADR), or the api returning Play Integrity's device verdict from device registration (contract change, Android only). Recommendation: the Play Integrity verdict, since the api already decodes it and it adds no dependency; iOS then shows no warning (warn only).
 ## I10 "All caught up" toast (2026-12-17, done by the orchestrator; found by WS9 writing J12)
 
 - notifications.md I10 "All caught up. {n} spends synced." wasn't built. Now: `core/outbox/caught-up.ts` remembers the spends waiting when a sync couldn't reach the server (`waiting`); at the next `done` it counts those now synced and calls `OutboxOptions.onCaughtUp`, which the root layout wires to the spends toast (`features/spends/caught-up.ts`, strings in the spends table, singular "1 spend").
