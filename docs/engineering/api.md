@@ -55,7 +55,7 @@ Built by WS6 on `@paisaroll/engine`. Contract files are in `packages/contracts/s
 | Goals | `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/deposits` | `goals.ts` |
 | Bills | `GET/POST /bills`, `PATCH/DELETE /bills/{id}`, `POST /bills/{id}/paid`, `POST /bills/{id}/skip` | `goals.ts` |
 | Statements | `POST /statements` (multipart upload → preview), `POST /statements/{id}/apply`, `GET /statements`, `DELETE /statements/{id}/data` | `statements.ts` |
-| Insights | `GET /insights/summary`, `/insights/today`, `/insights/daymap`, `/insights/money-type`, `/insights/report-card`, `/insights/monthly-read`, `/insights/monthly-reads` | `insights.ts` |
+| Insights | `GET /insights/summary`, `/insights/today`, `/insights/daymap`, `/insights/year`, `/insights/money-type`, `/insights/report-card`, `/insights/monthly-read`, `/insights/monthly-reads` | `insights.ts` |
 | Habits and rewards | `GET /streak`, `POST /streak/freezes`, `GET /coins`, `GET /coins/history`, `GET /badges`, `GET /themes`, `POST /themes/{theme}/purchase`, `PUT /themes/selected`, `GET /referrals`, `GET /checkins/current`, `POST /checkins/{id}/complete` | `rewards.ts` |
 
 The assessment response carries the identity, caps as keys, the bridge as a stage key and obstacle, and the next milestone; never the score, weights or plank counts (rule 2). Streak, coins and referrals are server-authoritative.

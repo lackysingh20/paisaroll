@@ -181,5 +181,6 @@ export async function insightsSummary(
     reportCard: await lockedReportCard(deps, userId, f, today),
     tiles,
     goalTip: await goalTipFor(deps, userId, f, today),
+    usual: f.usual,
   };
 }

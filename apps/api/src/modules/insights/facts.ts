@@ -4,9 +4,13 @@ import {
   bucketHealth,
   bucketPlan,
   cycleOf,
+  CATEGORY_IDS,
   dailyPlanOf,
+  GRADE_CONFIG,
   moneyType,
   reportCard,
+  roundDivHalfUp,
+  samePoint,
   type AssessmentResult,
   type BucketHealthResult,
   type CategoryId,
@@ -164,6 +168,8 @@ export interface CycleFacts {
   noSpendDays: LocalDate[];
   moneyType: ReturnType<typeof moneyType>['result'];
   reportCard: ReturnType<typeof reportCard>;
+  /** Each category's usual spend; null until the report card's baseline is there. */
+  usual: { category: CategoryId; usualPaise: number }[] | null;
   biggestDay: { date: LocalDate; spentPaise: number } | null;
 }
 
@@ -236,8 +242,28 @@ export async function cycleFacts(
     noSpendDays: await noSpendDaysIn(db, userId, span),
     moneyType: mt.result,
     reportCard: reportCard({ cycle: span, asOf, expenses, previous: graded }),
+    usual: usualByCategory(graded, span, asOf),
     biggestDay: biggest ? { date: biggest[0] as LocalDate, spentPaise: biggest[1] } : null,
   };
+}
+
+/**
+ * "Usual" per category (PRD §8.3; SH §12.6): the average of the same full cycles the report card
+ * grades against, up to the same day while the cycle is open (engine `samePoint`), so "18% more than
+ * usual" compares like with like. Null until that baseline has 3 cycles (CL 32). Categories with no
+ * usual spend are left out: there is nothing to compare with.
+ */
+export function usualByCategory(previous: readonly PastCycle[], span: CycleSpan, asOf: LocalDate) {
+  const n = GRADE_CONFIG.cycles;
+  if (previous.length < n) return null;
+  const sums = new Map<CategoryId, number>();
+  for (const p of previous.slice(-n))
+    for (const e of samePoint(p, span, asOf))
+      sums.set(e.category, (sums.get(e.category) ?? 0) + e.amount);
+  return CATEGORY_IDS.filter((c) => (sums.get(c) ?? 0) > 0).map((category) => ({
+    category,
+    usualPaise: roundDivHalfUp(sums.get(category)!, n),
+  }));
 }
 
 /** A closed cycle's summary, if the close has run (unique per user and cycle start). */
