@@ -1,4 +1,4 @@
-import { pendingCoins, predictToday } from './pending';
+import { pendingCoins, predictionMismatches, predictToday } from './pending';
 
 const streak = {
   current: 3,
@@ -48,5 +48,21 @@ describe('pendingCoins', () => {
     expect(pendingCoins(undefined, 0)).toBe(0);
     expect(pendingCoins(100, 0)).toBe(100);
     expect(pendingCoins(100, 25)).toBe(125);
+  });
+});
+
+// offline-sync.md §10: mismatches are counted to find rule drift; only which value, never values.
+describe('predictionMismatches', () => {
+  const guess = { coins: 25, streak: 7 };
+  it('is empty when the server agrees', () => {
+    expect(
+      predictionMismatches({ guess, coinsBefore: 120, coinsAfter: 145, streakAfter: 7 }),
+    ).toEqual([]);
+  });
+
+  it('names the coins and the streak when they differ', () => {
+    expect(
+      predictionMismatches({ guess, coinsBefore: 120, coinsAfter: 125, streakAfter: 1 }),
+    ).toEqual(['coins', 'streak']);
   });
 });

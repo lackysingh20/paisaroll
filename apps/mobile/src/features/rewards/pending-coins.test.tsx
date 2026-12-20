@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react-native';
+import { act, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import * as analytics from '@/core/telemetry/analytics';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -87,7 +88,6 @@ const BASE: Record<string, Reply> = {
   'GET /streak': { status: 200, body: STREAK },
   'GET /badges': { status: 200, body: BADGES },
 };
-
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: NOW, advanceTimers: true });
@@ -192,5 +192,39 @@ describe('Home coin pill (PRD §6.2 row 2)', () => {
     const pill = await screen.findByTestId('home-coins-open');
     expect(within(pill).queryByTestId('home-coins-pending')).toBeNull();
     expect(pill).toHaveAccessibleName('120 coins. Opens rewards.');
+  });
+});
+
+describe('sync_prediction_mismatch while Home is open (offline-sync.md §10)', () => {
+  it('counts a guess the server disagrees with after a sync', async () => {
+    const track = jest.spyOn(analytics, 'track').mockImplementation(() => undefined);
+    serve({
+      ...BASE,
+      'GET /streak': { status: 200, body: NOT_TODAY },
+      'GET /me/moments': { status: 200, body: { seen: [] } },
+    });
+    outbox.saveSnapshot('streak', NOT_TODAY);
+    outbox.saveSnapshot('coins', COINS);
+    await renderRouter(APP, { initialUrl: '/' });
+    await screen.findByTestId('home-coins-open');
+    await act(async () => outbox.markNoSpend('2026-12-10'));
+    // The push's authoritative values, a moment later: a broken run the phone didn't foresee.
+    jest.advanceTimersByTime(1_000);
+    outbox.saveSnapshot('streak', { ...NOT_TODAY, current: 1, todayLogged: true });
+    outbox.saveSnapshot('coins', { ...COINS, balance: 125 });
+    await act(async () =>
+      outbox.createEntry({
+        type: 'expense',
+        amountPaise: 100,
+        category: 'food',
+        entryDate: '2026-12-09',
+        source: 'manual',
+      }),
+    );
+    expect(track.mock.calls.filter(([name]) => name === 'sync_prediction_mismatch')).toEqual([
+      ['sync_prediction_mismatch', { field: 'coins' }],
+      ['sync_prediction_mismatch', { field: 'streak' }],
+    ]);
+    track.mockRestore();
   });
 });

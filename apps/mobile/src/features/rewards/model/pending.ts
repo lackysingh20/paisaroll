@@ -34,3 +34,18 @@ export function predictToday(x: {
 export function pendingCoins(serverPending: number | undefined, guessed: number): number {
   return (serverPending ?? 0) + guessed;
 }
+
+export type PredictedField = 'coins' | 'streak';
+
+/** Which of the phone's guesses the server's values after a sync disagree with. */
+export function predictionMismatches(x: {
+  guess: TodayGuess;
+  coinsBefore: number;
+  coinsAfter: number;
+  streakAfter: number;
+}): PredictedField[] {
+  const out: PredictedField[] = [];
+  if (x.coinsAfter - x.coinsBefore !== x.guess.coins) out.push('coins');
+  if (x.streakAfter !== x.guess.streak) out.push('streak');
+  return out;
+}

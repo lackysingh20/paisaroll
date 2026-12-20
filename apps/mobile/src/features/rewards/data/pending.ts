@@ -4,6 +4,7 @@ import { useLiveOutbox } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
 
 import { pendingCoins, predictToday } from '../model/pending';
+import { useWatchPredictions } from './prediction';
 import type { CoinBalance, Streak } from '../model/rewards';
 
 /** Pending coins: the server's held coins plus the phone's guess for today; 0 when none. */
@@ -13,6 +14,7 @@ export function usePendingCoins(
   now: () => number = Date.now,
 ): number {
   const outbox = useLiveOutbox(useOutbox());
+  useWatchPredictions();
   if (!coins) return 0;
   const today = istToday(now());
   const guess = streak
