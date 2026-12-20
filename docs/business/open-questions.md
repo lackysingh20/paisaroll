@@ -40,6 +40,10 @@ These are questions only the business can answer.
 | Q26 | Store set-up choices: India-only distribution (store-policies §15 S6), the Apple age rating (S3) and the rollout pace | Set once in each console; changing the country list later affects who already has the app | India only on both stores; Play staged rollout and App Store phased release, starting small and widening after 48 hours without a Blocker | Owner; counsel for S3 | Open |
 | Q27 | When a user changes their salary day, what does the cycle in between look like? PRD §6 P-You says the change applies from the next cycle and the current cycle keeps its end date (Proposed) | Cycles are worked out from the salary day alone, so a cycle that starts on the old day and ends before the new one can't be stored. The cycle-close job leaves a pending change unapplied until this is settled (WS6 `ws6/jobs`) | Store the current cycle's start on `tracker_profiles`. At the close on the old salary day the new cycle runs from that day to the day before the next new salary day (one short or long cycle), then follows the new day. This needs a migration (orchestrator) | Product | Open |
 | Q28 | What the 30 MB app-size budget (testing.md §2.3, SH §18.3) measures: the Play/App Store download size, or the installed size | The Android release APK for one ABI is 45 MB today, over 20 MB of it native libraries stored uncompressed (device-matrix.md); against the installed size the app is already over, against the download size it may not be | **PROPOSED:** the store download size for a mid-range arm64 phone (what the listing shows a user on mobile data), measured from WS4's store build with bundletool; the installed size reported alongside | Owner | Open |
+| Q29 | WS1-34: should the lifestyle coin rule (R9) need some logging? Today it pays 50 coins at cycle end to a user who logs nothing, because ₹0 spent is within plan | Coins for doing nothing reward not tracking; a minimum asks something of a light user | Also require 10 or more expenses in the cycle (the insights minimum). Not built | Owner | Open |
+| Q30 | WS1-35: Saved health early in a cycle. Deposits so far against the whole month's plan read "Low" in the first days, as in Shugyo | Product rule 5 (positive language): a "Low" label on day 2 reads as a judgement the user hasn't earned | No Saved label until the cycle's halfway point. Not built | Owner | Open |
+| Q31 | WS1-37: does a "No spend today" tap keep the balance from going out of date after 8 days (SH §10.6: "you haven't logged expenses for 8 days")? | A user who honestly spends nothing is told the balance is out of date | Not built: only expenses and income count there today. The tap already counts for the salary credit (CL 33) | Owner | Open |
+| Q32 | WS1-38: Foodie (R11) now that Eating out is its own category (CL 61) | Decides which spending earns the Foodie money type | The engine reads Food only, at 40% (R11). Alternative: Eating out at SH's 30%, which matches SH's "food orders" | Owner | Open |
 
 ### Q9: engine rules awaiting sign-off
 
@@ -83,8 +87,14 @@ These are from WS1. Details and code locations are in `docs/plans/status/WS-1.md
 | WS1-36 | Set-aside in "left until salary" when the quiz was skipped | ₹0 (nothing planned). Alternative: the custom goals' monthly targets |
 | WS1-37 | Does a "No spend today" tap after the balance was set stop the balance going outdated at 8 days (SH §10.6: "you haven't logged expenses for 8 days")? | **Question.** Not built: only expenses and income count there today. The tap does count for the salary credit (CL 33) |
 | WS1-38 | Foodie (R11) now that Eating out is its own category (CL 61) | **Question.** The engine still reads Food only, at 40%. Alternative: Eating out at SH's 30%, which matches SH's "food orders" |
+| WS1-33 | An expense logged for a day already marked "No spend today" | **Decided by the owner, 2026-12-10** (conflict log 70) |
+| WS1-39 | How salary days are counted for the first grade (CL 32) | **Decided by the owner, 2026-12-10** (conflict log 73) |
+| WS1-40 | Day-map keys with no daily plan | **Decided by the owner, 2026-12-10** (conflict log 74) |
+| WS1-41 | The no-spend monthly limit after a cleared day | **Decided by the owner, 2026-12-10** (conflict log 75) |
 
 Moved from `docs/plans/status/WS-1.md` on 2026-12-14 (WS1-23 to WS1-38; WS1-33, 39, 40 and 41 are decided). Code locations and fuller detail stay in that file.
+
+State (2026-12-20): every row above needs business **sign-off** (conflict log 81), except WS1-14, 33, 39, 40 and 41, which the owner decided. WS1-34, 35, 37 and 38 are real questions, not just sign-off: they are Q29 to Q32 in the main table.
 
 ### Q9 (continued): re-basing table R1–R13
 
