@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { check, feature } from './a11y.mjs';
+import { check, feature, sweptFiles } from './a11y.mjs';
 
 const rules = (src) => check(src).map((f) => f.rule);
 
@@ -66,4 +66,16 @@ test('groups files by feature', () => {
   assert.equal(feature('apps/mobile/src/features/bills/ui/SwitchRow.tsx'), 'bills');
   assert.equal(feature('apps/mobile/src/core/nav/Tabs.tsx'), 'core');
   assert.equal(feature('apps/mobile/src/app/(tabs)/home.tsx'), 'app');
+});
+
+test('reads packages/ui/src as well as the app, without tests', () => {
+  const files = sweptFiles();
+  assert.ok(files.includes('packages/ui/src/Checkbox.tsx'));
+  assert.ok(files.includes('packages/ui/src/Chip.tsx'));
+  assert.ok(files.includes('apps/mobile/src/app/_layout.tsx'));
+  assert.ok(!files.some((f) => /\.test\.tsx$|\/testing\//.test(f)));
+});
+
+test('groups the shared UI kit as ui', () => {
+  assert.equal(feature('packages/ui/src/Chip.tsx'), 'ui');
 });

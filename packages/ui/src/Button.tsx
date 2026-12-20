@@ -1,13 +1,19 @@
 import {
   disabledOpacity,
+  durations,
+  easings,
   radii,
   touchTarget,
   type ColorName,
   type ThemeColors,
 } from '@paisaroll/design-tokens';
+import { useEffect, useState } from 'react';
 import {
+  Animated,
+  Easing,
   Pressable,
   StyleSheet,
+  type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -56,21 +62,64 @@ function container(variant: ButtonVariant, pressed: boolean, c: ThemeColors): Vi
   }
 }
 
-/** Pill button, at least 48 tall. Pressed: darker fill and a slight scale (fill only under Reduce Motion). */
-export function Button({ label, variant = 'primary', disabled, style, ...rest }: ButtonProps) {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const PRESSED_SCALE = 0.97;
+const pressEasing = Easing.bezier(...easings.standard);
+
+/**
+ * Pill button, at least 48 tall. Pressed: darker fill and a scale to 0.97 over `micro` with
+ * `standard` easing (components.md §1); under Reduce Motion, the fill only.
+ */
+export function Button({
+  label,
+  variant = 'primary',
+  disabled,
+  style,
+  onPressIn,
+  onPressOut,
+  testOnly_pressed,
+  ...rest
+}: ButtonProps) {
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const isDisabled = disabled === true;
+  const [pressedNow, setPressedNow] = useState(false);
+  const pressed = testOnly_pressed ?? pressedNow;
+  const [scale] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    if (reduceMotion) {
+      scale.setValue(1);
+      return;
+    }
+    const to = Animated.timing(scale, {
+      toValue: pressed ? PRESSED_SCALE : 1,
+      duration: durations.micro,
+      easing: pressEasing,
+      useNativeDriver: true,
+    });
+    to.start();
+    return () => to.stop();
+  }, [pressed, reduceMotion, scale]);
+
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
       {...rest}
-      style={({ pressed }) => [
+      onPressIn={(e: GestureResponderEvent) => {
+        setPressedNow(true);
+        onPressIn?.(e);
+      }}
+      onPressOut={(e: GestureResponderEvent) => {
+        setPressedNow(false);
+        onPressOut?.(e);
+      }}
+      style={[
         styles.base,
         container(variant, pressed, colors),
-        pressed && !reduceMotion && styles.pressedScale,
+        !reduceMotion && { transform: [{ scale }] },
         isDisabled && styles.disabled,
         style,
       ]}
@@ -78,7 +127,7 @@ export function Button({ label, variant = 'primary', disabled, style, ...rest }:
       <Text variant="headline" color={labelColor[variant]} style={styles.label}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -91,7 +140,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressedScale: { transform: [{ scale: 0.97 }] },
   disabled: { opacity: disabledOpacity },
   label: { textAlign: 'center' },
 });

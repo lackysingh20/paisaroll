@@ -5,5 +5,5 @@
     "noUncheckedIndexedAccess": true,
     "types": ["jest"]
   },
-  "include": ["src", "test", "jest.setup.ts"]
+  "include": ["src", "test", "stories", "jest.setup.ts"]
 }

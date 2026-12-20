@@ -26,6 +26,7 @@ export function Checkbox({ label, checked, onChange, error, disabled, testID }: 
     <Pressable
       testID={testID}
       accessibilityRole="checkbox"
+      accessibilityLabel={label}
       accessibilityState={{ checked, disabled: isDisabled }}
       disabled={isDisabled}
       onPress={() => onChange(!checked)}

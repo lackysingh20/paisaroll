@@ -48,9 +48,8 @@ export function BottomSheet({ visible, onClose, children, testID }: BottomSheetP
           accessible={false}
           importantForAccessibility="no"
         />
-        {/* SafeAreaView, not useSafeAreaInsets: it needs no provider, so it works when the app and this
-            package resolve different copies of react-native-safe-area-context (pnpm peer sets). The
-            bottom inset is added to the 16 below. */}
+        {/* SafeAreaView measures the inset natively inside the Modal's own window and needs no
+            provider (Storybook included). The bottom inset is added to the 16 below. */}
         <SafeAreaView
           edges={['bottom']}
           accessibilityViewIsModal

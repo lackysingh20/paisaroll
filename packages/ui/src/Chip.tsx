@@ -70,6 +70,7 @@ function Chip({ label, selected, onPress, disabled, testID }: ChipProps) {
   return (
     <Pressable
       accessibilityRole="radio"
+      accessibilityLabel={label}
       testID={testID}
       accessibilityState={{ checked: selected, disabled: isDisabled }}
       disabled={isDisabled}

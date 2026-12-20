@@ -67,6 +67,9 @@ export const homeEn = {
     streak_one: '{{count}}-day streak',
     streak_other: '{{count}}-day streak',
     streakStart: 'Start a streak',
+    // offline-sync.md §10 row 1: today is saved on this phone and not synced yet. PROPOSED wording.
+    streakSyncingA11y_one: '{{count}}-day streak. Saved on this phone, syncing.',
+    streakSyncingA11y_other: '{{count}}-day streak. Saved on this phone, syncing.',
     notSetUpTitle: 'Track your salary and save for a goal',
     setUp: 'Set up',
     findLevelTitle: 'Find your money level', // D2: the skip path's persistent card
