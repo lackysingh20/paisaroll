@@ -1,0 +1,37 @@
+# P-Legal (PRD §10.9): the four page rows, the DIS-1 block and the version. Doesn't open a page:
+# they load paisaroll.com in the in-app browser, which the nightly has no network for.
+appId: com.paisaroll.app
+name: You legal
+tags:
+  - nightly
+---
+- launchApp
+- runFlow: ../common/open-you.yaml
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-row-legal
+- extendedWaitUntil:
+    visible:
+      id: legal-terms
+    timeout: 10000
+- assertVisible:
+    id: legal-privacy
+- scrollUntilVisible:
+    element:
+      id: legal-grievance
+- scrollUntilVisible:
+    element:
+      id: legal-disclaimer
+- scrollUntilVisible:
+    element:
+      id: legal-dis-1
+- scrollUntilVisible:
+    element:
+      id: legal-version
+- tapOn:
+    id: legal-screen-back
+- extendedWaitUntil:
+    visible:
+      id: you-screen
+    timeout: 5000

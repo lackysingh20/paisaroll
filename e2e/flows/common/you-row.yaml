@@ -1,0 +1,23 @@
+# Scrolls P-You to the row ${ROW} and taps it.
+# iOS: centred, so the row isn't under the translucent tab bar, where a tap lands on a tab (as J4).
+# Android: a plain scroll; the last rows can't be centred, and Maestro's extra swipes then run out
+# the timeout with the row on screen (as quiz-next.yaml).
+appId: com.paisaroll.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${ROW}
+          centerElement: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${ROW}
+- tapOn:
+    id: ${ROW}

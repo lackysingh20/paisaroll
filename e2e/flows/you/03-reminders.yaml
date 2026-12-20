@@ -1,0 +1,72 @@
+# P-Reminders (PRD §10.4): the master switch (the `reminders` consent) on, the daily time from the
+# time sheet, the sheet's Close, then the master switch off again (its toast), so the account ends
+# as J1 left it: J1 answers the reminders prompt with Not now, so the switch starts off.
+appId: com.paisaroll.app
+name: You reminders
+tags:
+  - nightly
+---
+# Notifications allowed up front, so turning reminders on asks no OS question and shows no banner.
+- launchApp:
+    permissions:
+      notifications: allow
+- runFlow: ../common/open-you.yaml
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-row-reminders
+- extendedWaitUntil:
+    visible:
+      id: reminders-master-switch
+    timeout: 10000
+- tapOn:
+    id: reminders-master-switch
+# The OS dialog, only if the permission above didn't take (system UI: no testID).
+- tapOn:
+    text: Allow
+    optional: true
+# The daily time is enabled only once the switch is on and saved.
+- extendedWaitUntil:
+    visible:
+      id: reminders-daily-time
+      enabled: true
+    timeout: 10000
+- tapOn:
+    id: reminders-daily-time
+- extendedWaitUntil:
+    visible:
+      id: reminders-time-sheet
+    timeout: 5000
+# 8:00 am, the first slot (the default is 9:00 pm, so this is a change and saves).
+- tapOn:
+    id: reminders-time-0800
+- extendedWaitUntil:
+    notVisible:
+      id: reminders-time-sheet
+    timeout: 5000
+- assertNotVisible:
+    id: reminders-error
+# Reopen and close without picking: Close is under the 56 slots.
+- tapOn:
+    id: reminders-daily-time
+- extendedWaitUntil:
+    visible:
+      id: reminders-time-sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: reminders-time-close
+- tapOn:
+    id: reminders-time-close
+- extendedWaitUntil:
+    notVisible:
+      id: reminders-time-sheet
+    timeout: 5000
+- tapOn:
+    id: reminders-master-switch
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- assertNotVisible:
+    id: reminders-error

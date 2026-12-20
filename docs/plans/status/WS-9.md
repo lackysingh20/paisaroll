@@ -68,3 +68,25 @@ New: Q21 (store-review demo account), Q22 (beta testers and exit criteria), Q23 
 - **J19's example in journeys.md** doesn't hold: the dictionary already reads "auto" as travel. The flow corrects Lunch instead; the journey text is the owner's call.
 - **Prettier doesn't cover these docs:** `.prettierignore` excludes `*.md`.
 - **Resolved:** the consent-version mismatch (the app now reads versions from `/config`), and the Q20/Q21 numbering (merged).
+
+## You flows (branch `ws9/you-flows`, from `ws8/you-area`, 2026-12-20)
+
+**Written; device results below.** Seven Maestro flows in `e2e/flows/you/`, one per You screen, using the testIDs in WS-8.md "You: test IDs". They reuse J1's signed-in user and run after J19, before J11 (J11 reinstalls), in both `config.yaml` and `config-ios.yaml`.
+
+| Flow (`name:`) | Covers |
+|---|---|
+| You tab | P-You: profile card, rows to Legal, haptics switch twice, footer, Log out sheet cancelled |
+| You profile edit | P-ProfileEdit: a bad email stays on the screen; a synthetic good one saves and returns to P-You |
+| You reminders | P-Reminders: master switch on, daily time 8:00 am from the time sheet, Close, master off (toast) |
+| You privacy | P-Privacy: marketing consent on, toast, off, toast |
+| You help and FAQ | P-Help: FAQ search "coins" → P-FAQ coins answer → Back |
+| You legal | P-Legal: four page rows, DIS-1, version, Back (pages not opened: they load paisaroll.com) |
+| You invite | P-Referral from P-You: code, both share buttons, empty state, Back (nothing shared) |
+
+New subflows: `common/open-you.yaml` (Home, then `paisaroll://you`; the tab bar has no testIDs) and `common/you-row.yaml` (scroll P-You to a row and tap it: centred on iOS only, as `quiz-next.yaml`).
+
+**PROPOSED** (docs silent): the folder is `you/`, not `jNN-…`, because these aren't journeys in journeys.md; each flow leaves the account as it found it (reminders off, marketing off) except the profile email and the daily time (8:00 am), which no later flow reads. Not covered: P-PhoneChange, P-Export and P-Delete (need a second OTP or end the account), Log out confirm (would sign out the later flows' user), WhatsApp, Call and the share buttons (leave the app).
+
+**Checks run:** `node e2e/sweeps/flow-ids.mjs` → 34 flow files, 0 unknown IDs; `maestro check-syntax` (2.14.0, checksum matches the nightly's pin) on common, j* and you → 32 files, 0 errors; flow order checked by hand (both configs: every name in `flowsOrder` exists and every nightly flow is listed). `e2e/sweeps/flow-order.mjs` named in the brief doesn't exist on any branch.
+
+**Concerns:** `flow-ids.mjs` can't check a hyphenated value in a template ID (`privacy-consent-${type…}` with `parser_improvement` or `terms_privacy`), so the privacy flow uses the marketing switch. Reminders assumes the OS notification permission is granted by `launchApp` permissions; an "Allow" tap (system UI, by text) is the optional fallback. journey-coverage.md (docs/qa) doesn't list the You flows: a request to its owner.

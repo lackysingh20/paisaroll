@@ -4,6 +4,7 @@
 # reveal). Keep the two lists the same apart from J12.
 flows:
   - 'j*/*'
+  - 'you/*'
 executionOrder:
   continueOnFailure: true
   flowsOrder:
@@ -15,6 +16,13 @@ executionOrder:
     - J16 goals
     - J17 bills
     - J19 voice or text entry
+    - You tab
+    - You profile edit
+    - You reminders
+    - You privacy
+    - You help and FAQ
+    - You legal
+    - You invite
     - J11 returning user, new install
     - J3 provisional result
     - J20 under 18

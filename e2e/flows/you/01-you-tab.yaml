@@ -1,0 +1,43 @@
+# P-You (PRD §10.2): the profile card, the rows down to Legal, the haptics switch, and Log out's
+# sheet cancelled (the user stays signed in for the flows after this one). Starts from J1's state.
+appId: com.paisaroll.app
+name: You tab
+tags:
+  - nightly
+---
+- launchApp
+- runFlow: ../common/open-you.yaml
+- extendedWaitUntil:
+    visible:
+      id: you-profile-card
+    timeout: 10000
+- assertVisible:
+    id: you-row-level
+# Twice, so the setting ends as it started (it is kept on the phone only).
+- scrollUntilVisible:
+    element:
+      id: you-haptics-switch
+- tapOn:
+    id: you-haptics-switch
+- tapOn:
+    id: you-haptics-switch
+- scrollUntilVisible:
+    element:
+      id: you-row-legal
+- scrollUntilVisible:
+    element:
+      id: you-footer
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-log-out
+- extendedWaitUntil:
+    visible:
+      id: you-log-out-sheet
+    timeout: 5000
+- tapOn:
+    id: you-log-out-cancel
+- assertNotVisible:
+    id: you-log-out-sheet
+- assertVisible:
+    id: you-screen

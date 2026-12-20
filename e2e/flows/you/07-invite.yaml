@@ -1,0 +1,32 @@
+# P-Referral (PRD §9.8) from P-You: the code, both share buttons, and the empty state (J1's user
+# has invited no one). Doesn't share: both leave the app. Starts from J1's state.
+appId: com.paisaroll.app
+name: You invite
+tags:
+  - nightly
+---
+- launchApp
+- runFlow: ../common/open-you.yaml
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-row-invite
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 10000
+- assertVisible:
+    id: invite-share-whatsapp
+- assertVisible:
+    id: invite-share
+- scrollUntilVisible:
+    element:
+      id: invite-empty
+- assertNotVisible:
+    id: invite-retry
+- tapOn:
+    id: invite-screen-back
+- extendedWaitUntil:
+    visible:
+      id: you-screen
+    timeout: 5000

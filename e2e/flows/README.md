@@ -18,20 +18,21 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
+| `you/` | The You area (PRD §10, §9.8), one flow each: P-You (rows, haptics, Log out cancelled), P-ProfileEdit (bad then good email), P-Reminders (master switch on, daily time from the sheet, Close, switch off), P-Privacy (marketing consent on and off), P-Help → P-FAQ (search, coins article), P-Legal, P-Referral (code, share buttons, empty). Not journeys, so not named J*. Run after J1, before J11 | local Compose stack |
 
-`common/` holds subflows: `clean-launch.yaml`, `quiz.yaml` (synthetic answers; callers pass `FAMILY_HEALTH` and `EMERGENCY_FUND`), `quiz-next.yaml` (scroll to a step's Next and tap it; centred on iOS only), `phone-otp.yaml`, and `sign-in.yaml` (phone and code, then consent and name for a new account).
+`common/` holds subflows: `clean-launch.yaml`, `quiz.yaml` (synthetic answers; callers pass `FAMILY_HEALTH` and `EMERGENCY_FUND`), `quiz-next.yaml` (scroll to a step's Next and tap it; centred on iOS only), `phone-otp.yaml`, `sign-in.yaml` (phone and code, then consent and name for a new account), `open-you.yaml` (after the caller's `launchApp`: Home, then the You tab by its link, as there are no tab-bar testIDs) and `you-row.yaml` (scroll P-You to `ROW` and tap it).
 
 ## Rules
 
 - Select by `testID` only, never visible text (testing.md §2.4). A missing ID is a request to the screen's owner.
 - Sign in with the local Compose stack's test numbers and fixed code (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; testing.md §6). The flows pass `TEST_PHONE` and `OTP_CODE` as env values. They are synthetic, and the stack's test adapter sends no SMS.
-- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J7, J10, J11, J12, J15, J16, J17 and J19, which need J1's account: run J1 first.
+- Each flow that starts a journey uses `clearState`, so flows don't depend on each other, except J4, J7, J10, J11, J12, J15, J16, J17, J19 and the `you/` flows, which need J1's account: run J1 first.
 - A clean launch is `runFlow: ../common/clean-launch.yaml`: `launchApp` with `clearState: true` and `stopApp: false`, then a wait for the intro. Clearing state already stops the app, and Maestro's extra stop could land just after the new process started and kill it ("remove task", then "failed to attach"; Android run 50525612146, J9 and J11). Without that stop the system still killed one new process just after the clear ("remove task", then "start not valid"; run 50534927424, J9), so when the intro hasn't shown after 30 s the subflow starts the app once more. The flow still fails if the intro doesn't show after that.
 
 ## Checks that run without a device
 
 ```bash
-maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml   # Maestro 2.14.0
+maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml e2e/flows/you/*.yaml   # Maestro 2.14.0
 node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes
 ```
 
@@ -41,7 +42,7 @@ node e2e/sweeps/flow-ids.mjs                                       # every id: e
 
 ```bash
 docker compose -f infra/docker/compose.yml up -d     # api with the test numbers
-maestro test e2e/flows                               # config.yaml picks the j*/ folders
+maestro test e2e/flows                               # config.yaml picks the j*/ folders and you/
 ```
 
 The app must point at the local api. `.github/workflows/e2e-nightly.yml` does all of this every night on an Android emulator: the Compose stack, a release build for x86_64 with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` and `E2E_CLEARTEXT=1` (plain HTTP to that host, in this build only), Maestro 2.14.0, then `maestro test e2e/flows --include-tags nightly`. `config.yaml` sets the order. A second phase then moves the api to J1's next salary day with the test clock (`TEST_CLOCK_OFFSET_DAYS`), runs the `salary-credit` job and runs the flows tagged `clock` (J8, J18); the phone keeps its real date. The job log ends with the api's log and the app's JS log; the report and screenshots are an artifact.

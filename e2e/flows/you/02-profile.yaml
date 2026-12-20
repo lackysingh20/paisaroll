@@ -1,0 +1,49 @@
+# P-ProfileEdit (PRD §10.3): a bad email is caught on Save, then a good one saves and Back lands
+# on P-You. Synthetic values only. Starts from J1's state (name "Test User").
+appId: com.paisaroll.app
+name: You profile edit
+tags:
+  - nightly
+---
+- launchApp
+- runFlow: ../common/open-you.yaml
+- extendedWaitUntil:
+    visible:
+      id: you-profile-edit
+    timeout: 10000
+- tapOn:
+    id: you-profile-edit
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 10000
+- tapOn:
+    id: profile-email
+- eraseText
+- inputText: 'not-an-email'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: profile-save
+- tapOn:
+    id: profile-save
+# Checked on the phone: no request, and the screen stays.
+- assertVisible:
+    id: profile-screen
+- tapOn:
+    id: profile-email
+- eraseText
+- inputText: 'test.user@example.com'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: profile-save
+- tapOn:
+    id: profile-save
+# Saving goes back to P-You.
+- extendedWaitUntil:
+    visible:
+      id: you-screen
+    timeout: 10000
+- assertNotVisible:
+    id: profile-screen
