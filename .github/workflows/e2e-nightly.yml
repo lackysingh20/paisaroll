@@ -16,8 +16,10 @@ on:
 
 permissions: {}
 
+# One run per branch at a time; branches run side by side, and a queued run isn't replaced by
+# another branch's.
 concurrency:
-  group: e2e-nightly
+  group: e2e-nightly-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:

@@ -760,6 +760,14 @@ describe('P-Home contextual card (journeys §4)', () => {
     'GET /insights/today': INSIGHT,
   } as const;
 
+  it('the insight card opens Insights (screens.md P-Insights entry)', async () => {
+    serve({ ...BASE, 'GET /insights/summary': 'network' });
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('home-insight'));
+    await waitFor(() => expect(screen).toHavePathname('/spends'));
+    expect(await screen.findByTestId('insights')).toBeOnTheScreen();
+  });
+
   it('check-in ready: its card takes the slot instead of the insight; Start opens it', async () => {
     serve({
       ...BASE,

@@ -89,10 +89,17 @@ export interface EntryListScreenProps {
   /** A closed cycle's start date: read-only, from the server. Omitted: this cycle. */
   cycleStart?: string;
   category?: string;
+  /** One day only (a `YYYY-MM-DD` from P-DayMap). */
+  day?: string;
   now?: () => number;
 }
 
-export function EntryListScreen({ cycleStart, category, now = Date.now }: EntryListScreenProps) {
+export function EntryListScreen({
+  cycleStart,
+  category,
+  day,
+  now = Date.now,
+}: EntryListScreenProps) {
   const { t } = useTranslation(SPENDS);
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
@@ -110,7 +117,10 @@ export function EntryListScreen({ cycleStart, category, now = Date.now }: EntryL
       : null
     : (outbox?.listEntries({ from, to: today }) ?? []);
   const shown = (source ?? []).filter(
-    (e) => (filter === 'all' || e.type === filter) && (!category || e.category === category),
+    (e) =>
+      (filter === 'all' || e.type === filter) &&
+      (!category || e.category === category) &&
+      (!day || e.entryDate === day),
   );
   const days = [...new Set(shown.map((e) => e.entryDate))].sort().reverse() as LocalDate[];
 

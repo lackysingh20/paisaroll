@@ -1,0 +1,397 @@
+/**
+ * P-Insights, the Insights view of the Spends tab (PRD §8.2): spent so far, plan vs actual per
+ * bucket with the status in words, the Monthly Roll, the money type card, two insight tiles, the
+ * goal tip, and links to day by day, your month and the report card. Server-computed; the last
+ * copy shows offline. No pie or donut charts (plan §5.7 rule 8); no score anywhere.
+ */
+import { radii } from '@paisaroll/design-tokens';
+import { paise } from '@paisaroll/engine';
+import { AmountText, Button, Card, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { insightText } from '@/features/home/model/insight';
+import { HOME } from '@/features/home/strings';
+import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
+
+import { useInsightsSummary } from './data/insights';
+import { bucketStatus, daysBetweenIso, type Summary } from './model/insights';
+import { INSIGHTS } from './strings';
+import { useInsightLabels } from './ui/labels';
+import { LinkRow } from './ui/LinkRow';
+
+export function InsightsView() {
+  const { t } = useTranslation(INSIGHTS);
+  const { state, refresh } = useInsightsSummary();
+
+  return (
+    <View style={styles.root} testID="insights">
+      {state.kind === 'loading' || state.kind === 'signedOut' ? (
+        <SkeletonBlock height={240} />
+      ) : state.kind === 'offline' || state.kind === 'error' ? (
+        <View style={styles.section}>
+          <Text variant="body">{state.kind === 'offline' ? t('offline') : t('error')}</Text>
+          <Button variant="secondary" label={t('retry')} onPress={refresh} />
+        </View>
+      ) : (
+        <>
+          {state.offline ? (
+            <Text variant="body" color="text.2">
+              {t('offlineCached')}
+            </Text>
+          ) : null}
+          <Ready summary={state.data} />
+        </>
+      )}
+    </View>
+  );
+}
+
+function Ready({ summary }: { summary: Summary }) {
+  const { t } = useTranslation(INSIGHTS);
+  const { t: th } = useTranslation(HOME);
+  const { colors } = useTheme();
+  const l = useInsightLabels();
+  const spent = l.both((f) => t('header.spent', { amount: f(summary.spentPaise) }));
+  const bps = summary.vsLastCycleBps;
+  const hasPlan = summary.buckets.some((b) => b.plannedPaise !== null);
+  const scale = Math.max(
+    1,
+    ...summary.buckets.map((b) => Math.max(b.actualPaise, b.plannedPaise ?? 0)),
+  );
+  const tiles = summary.tiles.flatMap((tile) => {
+    const words = (inr: (p: number) => string) =>
+      insightText(tile, {
+        t: (k, v) => String(th(k as never, v as never)),
+        category: l.category,
+        day: l.shortDay,
+        inr,
+      });
+    const text = words(l.inr);
+    return text ? [{ tile, text, a11y: words(l.words) ?? text }] : [];
+  });
+
+  const tip = summary.goalTip;
+  const tipWeeks = tip?.oldDate ? Math.floor(daysBetweenIso(tip.newDate, tip.oldDate) / 7) : null;
+
+  return (
+    <>
+      <View style={styles.section}>
+        <Text variant="title2" accessibilityLabel={spent.a11y}>
+          {spent.text}
+        </Text>
+        {bps !== null ? (
+          <Text variant="body" color="text.2">
+            {bps === 0
+              ? t('header.same')
+              : t(bps < 0 ? 'header.less' : 'header.more', {
+                  pct: Math.round(Math.abs(bps) / 100),
+                })}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.section}>
+        <Text variant="title3" accessibilityRole="header">
+          {t('plan.title')}
+        </Text>
+        {!hasPlan ? (
+          <Card>
+            <Text variant="body">{t('plan.findLevel')}</Text>
+            <Button
+              label={t('plan.findLevelAction')}
+              onPress={() => router.push('/quiz')}
+              testID="insights-find-level"
+            />
+          </Card>
+        ) : null}
+        {summary.buckets.map((b) => {
+          const status = l.status(bucketStatus(b, summary.roll));
+          const s = l.both((f) =>
+            b.plannedPaise === null
+              ? t('plan.spentOnly', { spent: f(b.actualPaise) })
+              : t('plan.line', { planned: f(b.plannedPaise), spent: f(b.actualPaise) }),
+          );
+          const name = l.bucket(b.bucket);
+          const a11y =
+            b.plannedPaise === null
+              ? t('plan.a11yNoPlan', {
+                  bucket: name,
+                  spent: l.words(b.actualPaise),
+                  status: status.a11y,
+                })
+              : t('plan.a11y', {
+                  bucket: name,
+                  spent: l.words(b.actualPaise),
+                  planned: l.words(b.plannedPaise),
+                  status: status.a11y,
+                });
+          const over =
+            b.plannedPaise !== null && b.bucket !== 'lifestyle' && b.actualPaise > b.plannedPaise;
+          return (
+            <View key={b.bucket} style={styles.bucket}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={a11y}
+                accessibilityHint={t('plan.open')}
+                onPress={() => router.push(`/insights/bucket/${b.bucket}`)}
+                style={styles.row}
+                testID={`insights-bucket-${b.bucket}`}
+              >
+                <View style={styles.top}>
+                  <Text variant="headline" style={styles.flex}>
+                    {name}
+                  </Text>
+                  <AmountText paise={paise(b.actualPaise)} variant="amountM" />
+                </View>
+                <View style={[styles.track, { backgroundColor: colors.tint }]}>
+                  <View
+                    style={[
+                      styles.fill,
+                      {
+                        width: `${(Math.min(b.actualPaise, scale) / scale) * 100}%`,
+                        backgroundColor: colors.primary,
+                      },
+                    ]}
+                  />
+                  {b.plannedPaise !== null ? (
+                    // components.md §17: planned marker, 2 ink with a bg gap each side.
+                    <View
+                      style={[
+                        styles.marker,
+                        {
+                          left: `${(b.plannedPaise / scale) * 100}%`,
+                          backgroundColor: colors.ink,
+                          borderColor: colors.bg,
+                        },
+                      ]}
+                    />
+                  ) : null}
+                </View>
+                <Text variant="footnote" color="text.2">
+                  {s.text}
+                </Text>
+                <Text variant="footnote">{status.text}</Text>
+              </Pressable>
+              {over ? (
+                <Button
+                  variant="text"
+                  label={t('plan.updatePlan')}
+                  onPress={() => router.push('/plan/inputs/2')}
+                  testID={`insights-update-plan-${b.bucket}`}
+                />
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+
+      {summary.roll ? (
+        <Card testID="insights-roll" style={styles.section}>
+          <Text variant="title3" accessibilityRole="header">
+            {t('roll.title')}
+          </Text>
+          {(
+            [
+              ['available', summary.roll.availablePaise],
+              ['used', summary.roll.usedPaise],
+              ['left', summary.roll.leftPaise],
+            ] as const
+          ).map(([k, p]) => (
+            <View key={k} style={styles.top}>
+              <Text variant="body" style={styles.flex}>
+                {t(`roll.${k}`)}
+              </Text>
+              <AmountText paise={paise(p)} variant="amountM" />
+            </View>
+          ))}
+          {summary.roll.beyondRollPaise > 0 ? (
+            <SpokenText
+              line={l.both((f) => t('roll.beyond', { amount: f(summary.roll!.beyondRollPaise) }))}
+            />
+          ) : null}
+        </Card>
+      ) : null}
+
+      <MoneyTypeCard summary={summary} />
+
+      <View style={styles.section}>
+        <Text variant="title3" accessibilityRole="header">
+          {t('tiles.title')}
+        </Text>
+        {tiles.length === 0 ? (
+          <Card>
+            <Text variant="body">{t('tiles.locked')}</Text>
+          </Card>
+        ) : (
+          tiles.map(({ tile, text, a11y }) => {
+            const filter = tile.filter?.category;
+            const body = (
+              <Text variant="body" style={styles.flex}>
+                {text}
+              </Text>
+            );
+            return filter ? (
+              <Pressable
+                key={tile.key}
+                accessibilityRole="button"
+                accessibilityLabel={a11y}
+                accessibilityHint={t('tiles.open')}
+                onPress={() => router.push({ pathname: '/entries', params: { category: filter } })}
+                testID={`insights-tile-${tile.key}`}
+              >
+                <Card>{body}</Card>
+              </Pressable>
+            ) : (
+              <Card
+                key={tile.key}
+                accessible
+                accessibilityLabel={a11y}
+                testID={`insights-tile-${tile.key}`}
+              >
+                {body}
+              </Card>
+            );
+          })
+        )}
+        {tip ? (
+          <Button
+            variant="secondary"
+            label={
+              tipWeeks !== null
+                ? t('goalTip.weeks', { category: l.category(tip.category), count: tipWeeks })
+                : t('goalTip.byDate', {
+                    category: l.category(tip.category),
+                    date: l.shortDay(tip.newDate),
+                  })
+            }
+            onPress={() => router.push(`/goals/${tip.goalId}/edit`)}
+            testID="insights-goal-tip"
+          />
+        ) : null}
+      </View>
+
+      <View>
+        <LinkRow
+          label={t('links.dayMap')}
+          onPress={() => router.push('/insights/daymap')}
+          testID="insights-daymap-open"
+        />
+        <LinkRow
+          label={t('links.yourMonth')}
+          onPress={() => router.push('/monthly-read')}
+          testID="insights-monthly-read-open"
+        />
+        <LinkRow
+          label={t('links.reportCard')}
+          onPress={() => router.push('/insights/grade')}
+          testID="insights-grade-open"
+        />
+      </View>
+      <Disclaimer text={t('dis1')} testID="insights-dis-1" />
+    </>
+  );
+}
+
+/** PRD §8.2 row 4: the dark money type card, with the grade chip once there is one. */
+function MoneyTypeCard({ summary }: { summary: Summary }) {
+  const { t } = useTranslation(INSIGHTS);
+  const { colors } = useTheme();
+  const l = useInsightLabels();
+  const mt = summary.moneyType;
+  const rc = summary.reportCard;
+  if (mt.status === 'locked')
+    return (
+      <Card variant="hero" testID="insights-money-type">
+        <Text variant="subhead" color="onDark.muted">
+          {t('moneyType.title')}
+        </Text>
+        <Text variant="body" color="text.onInverse">
+          {t('moneyType.locked')}
+        </Text>
+      </Card>
+    );
+  const name = l.type(mt.type);
+  const proof = l.proof(mt.type, mt.proof);
+  const grade = rc.status === 'ready' ? t('moneyType.grade', { grade: rc.overall }) : null;
+  const gradeSpoken =
+    rc.status === 'ready' ? t('moneyType.grade', { grade: t(`grade.spoken.${rc.overall}`) }) : null;
+  const a11y = [
+    t('moneyType.title'),
+    name,
+    proof.a11y,
+    mt.soFar ? t('moneyType.soFar') : null,
+    gradeSpoken,
+  ]
+    .filter(Boolean)
+    .join('. ');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      accessibilityHint={t('moneyType.open')}
+      onPress={() => router.push('/insights/money-type')}
+      testID="insights-money-type-open"
+    >
+      <Card variant="hero" style={styles.section}>
+        <Text variant="subhead" color="onDark.muted">
+          {t('moneyType.title')}
+        </Text>
+        <Text variant="title2" color="text.onInverse">
+          {name}
+        </Text>
+        <Text variant="body" color="text.onInverse">
+          {proof.text}
+        </Text>
+        {mt.soFar ? (
+          <Text variant="footnote" color="onDark.muted">
+            {t('moneyType.soFar')}
+          </Text>
+        ) : null}
+        {grade ? (
+          <View style={[styles.chip, { borderColor: colors['accent.onInverse'] }]}>
+            <Text variant="callout" color="accent.onInverse">
+              {grade}
+            </Text>
+          </View>
+        ) : null}
+      </Card>
+    </Pressable>
+  );
+}
+
+function SpokenText({ line }: { line: { text: string; a11y: string } }) {
+  return (
+    <Text variant="body" accessibilityLabel={line.a11y}>
+      {line.text}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { gap: 24 },
+  section: { gap: 8 },
+  bucket: { gap: 4 },
+  row: { gap: 6, minHeight: 48 },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  flex: { flex: 1 },
+  track: { height: 8, borderRadius: radii.pill, overflow: 'visible' },
+  fill: { height: 8, borderRadius: radii.pill },
+  marker: {
+    position: 'absolute',
+    top: -4,
+    marginLeft: -3,
+    width: 6,
+    height: 16,
+    borderLeftWidth: 2,
+    borderRightWidth: 2,
+  },
+  chip: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: radii.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+});

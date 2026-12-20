@@ -60,7 +60,9 @@ export const RULES = [
 ];
 
 /** Where a rule's word is allowed: the disclaimer may say "adviser" and "advice" (copy-style §6). */
-const isDisclaimer = (text) => /SEBI-registered|not a bank/i.test(text);
+// DIS-1 (copy-style §7), and DIS-12, the share card footer, only word for word.
+const isDisclaimer = (text) =>
+  /SEBI-registered|not a bank/i.test(text) || text === 'paisaroll.com · Not financial advice.';
 
 export function check(text) {
   return RULES.filter((r) => r.re.test(text) && !(r.id === 'advice' && isDisclaimer(text)));

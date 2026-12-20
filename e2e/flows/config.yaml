@@ -1,6 +1,9 @@
 # Maestro workspace (ADR 0900). One folder per journey; `common/` holds subflows only.
 flows:
   - 'j*/*'
+  # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
+  # isn't ends the ordering, and the rest then run in any order (run 50576280358: J16 ran signed out).
+  - 'insights/*'
 # The run order on one device (journey-coverage.md): J1 creates the test user the next ten reuse;
 # J11 reinstalls, so it comes last of those. J3, J20, J2 and J9 start from a clear install.
 # config-ios.yaml is the same list without J12 (android-only): keep the two in step.
@@ -12,6 +15,7 @@ executionOrder:
     - J15 plan inputs
     - J7 level-up
     - J4 daily habit
+    - Insights
     - J10 statement upload
     - J12 offline add and sync
     - J16 goals

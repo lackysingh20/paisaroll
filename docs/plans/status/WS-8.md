@@ -132,3 +132,11 @@ To WS3:
 1. Owner OK to merge `ws8/mobile-features` into `main`.
 2. Device check (Android first, then iOS) on a new development build, light and dark.
 3. M3: insights, the weekly check-in and the monthly read, against WS6's M3 routes.
+
+## Insights (M3, branch `ws8/insights`, 2026-12-20)
+
+- Built: the Insights segment in Spends (`/spends?view=insights`) with P-Bucket, P-CategoryMap, P-DayMap, P-MoneyType, P-MoneyTypeReveal, P-Grade and P-Share (text only). The Home insight card opens Insights. The day map opens `/entries?day=`.
+- Evidence: mobile 602 tests passing on the branch; Maestro flow `e2e/flows/insights/flow.yaml` passed on Android (run 50580918880) and iOS (run 50580920556). New sweep `e2e/sweeps/flow-order.mjs` in CI.
+- PROPOSED, needs owner sign-off: the money-type names "Shopaholic" and "Payday Splurger" (shame-language risk under rule 5; renames not chosen yet).
+- Share is text only: an image card needs a package and an ADR.
+- Waiting on data (lane `ws6/insights-data`): per-category usual spend (P-CategoryMap) and the bucket year view (P-Bucket).

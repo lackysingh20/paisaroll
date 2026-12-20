@@ -1,0 +1,35 @@
+# Insights (screens.md P-Insights, P-DayMap): the Spends tab's Insights view from its link, then
+# Day by day and back. Starts from J1's state: a signed-in, set-up user with spends logged (J4).
+appId: com.paisaroll.app
+name: Insights
+tags:
+  - nightly
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: insights-daymap-open
+    centerElement: true
+- tapOn:
+    id: insights-daymap-open
+- extendedWaitUntil:
+    visible:
+      id: daymap
+    timeout: 15000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 10000
