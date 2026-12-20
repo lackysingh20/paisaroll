@@ -32,6 +32,12 @@ test('the disclaimer may say adviser and advice', () => {
   );
 });
 
+test('the share card footer (DIS-12, copy-style §7) may say advice, word for word only', () => {
+  assert.deepEqual(ids('paisaroll.com · Not financial advice.'), []);
+  assert.ok(ids('Take our advice. Not financial advice.').includes('advice'));
+  assert.ok(ids('paisaroll.com · Not financial advice. Invest now.').includes('advice'));
+});
+
 test('passes the approved wording from copy-style §6', () => {
   for (const text of [
     'Keep your 6-day streak going',
