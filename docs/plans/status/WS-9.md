@@ -170,3 +170,19 @@ $ pnpm exec eslint e2e/sweeps                 → 0 errors, 2 warnings (no-conso
 **Not in the screenshot pass:** P-Consent, P-Name (new accounts only), P-LevelUp (J7), P-FirstSpend, P-NotifPrime (once after setup), P-StmtPattern, P-StmtReview (after a statement is read; J10), P-GoalEdit edit mode (no testID on its button), P-Splash, P-SystemGate, P-RootWarning, P-Plus.
 
 **Requests:** see journey-coverage.md "Requests from this lane" (WS8: screen-level IDs and a few controls; WS7: literal banner IDs, offline states; WS2/WS4: a fourth OTP test number). Own, later: `you/04-privacy.yaml`'s comment still says flow-ids can't check hyphenated values.
+
+**Nightly runs on this branch:**
+
+| Commit | Android `e2e-nightly` | iOS `e2e-nightly-ios` |
+|---|---|---|
+| eb96206 | 50603433220: failed. Flows 21/23. The screenshot pass stopped at Home (the replace-plan sheet covered it): 6 + 6 shots | 50603434789: failed. J1 didn't finish, so every later flow failed. 4 + 4 shots |
+| 3853a5a | 50637174729: failed. Flows 41/45. Screens 4/8 a theme: 49 + 49 shots | 50637176897: failed. Flows 32/36. Screens 4/8 a theme: 49 + 49 shots |
+| 1f3bce6 | 50649550343: failed. Flows 42/46; only Screens welcome failed in the pass. 64 + 64 shots | 50649552247: failed. You reminders failed; after J20 consent without the 18+ tick the simulator driver dropped, and the 12 flows after it failed in seconds each. Only Screens welcome failed in the pass. 64 + 64 shots |
+
+**Still failing on 1f3bce6:**
+- J14 data export, J13 account deletion: an app/API bug, not the flows. The app sends `POST /auth/otp/send` without a bearer token (`apps/mobile/src/core/api/auth-fetch.ts` lists it in `PUBLIC_ROUTES`), but the API requires one for every purpose except `login` (`apps/api/src/modules/auth/otp-service.ts`). Every export or delete code request fails with "Please sign in to continue." **Request (WS3/WS8 and WS2):** send the token on this route when the user is signed in, or make the route optional-auth on the app side.
+- Screens welcome: after log-out and a relaunch, the app's accessibility tree is empty when P-Welcome is expected. Two fixes tried (waiting for `welcome`, then a relaunch); the cause isn't known yet.
+- J13 unsynced warning (Android): `delete-unsynced-warning` shows offline, but is still there 30 s after the network returns. Either P-Delete reads the count only when it opens, or the sync didn't run. **Question for WS8:** should the warning clear while P-Delete is open?
+- You reminders: the known consent-row bug (WS8). The iOS run after J20 consent without the 18+ tick looks like a dropped simulator driver; J3 provisional result failed once on iOS on 3853a5a and passed on 1f3bce6.
+
+**Concern:** flow-ids accepted `spends-segment`, `goal-tile` and `emi-amount`, but those components render the ID with a suffix (`-activity`, `-box`, `-<value>`), so a wait on the bare ID never ends. Proposed (own, later): flow-ids reports an ID that is only ever passed to a component known to add a suffix.
