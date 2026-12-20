@@ -110,3 +110,9 @@ export const RETENTION_POLICY = {
   rateLimitsAfterEndMs: DAY_MS,
   longestRateWindowMs: DAY_MS,
 } as const;
+
+/**
+ * PROPOSED (docs silent): when a referral held for review (A-07) is expected to be decided, shown
+ * with the held coins (GET /coins/pending). Today once that day has passed.
+ */
+export const REFERRAL_POLICY = { reviewDays: 7 } as const;

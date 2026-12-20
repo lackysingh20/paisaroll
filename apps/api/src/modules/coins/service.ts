@@ -1,17 +1,22 @@
-import type { listCoinHistory } from '@paisaroll/contracts';
+import type { listCoinHistory, listPendingCoins } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { COIN_RULES } from '@paisaroll/engine';
+import { addDays, COIN_RULES, type LocalDate } from '@paisaroll/engine';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { istDate } from '../../core/clock';
 import { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import { REFERRAL_POLICY } from '../../core/policy';
 import { streakNow } from '../streaks';
 import { istToday } from '../tracker/dates';
 import { coinBalanceBody, ledgerRows, toEngineLedger } from './ledger';
 import { coinTasks } from './tasks';
 
 const { coinLedger, referrals } = schema;
+type PendingBody = z.infer<
+  (typeof listPendingCoins)['responses'][200]['content']['application/json']['schema']
+>;
 type HistoryBody = z.infer<
   (typeof listCoinHistory)['responses'][200]['content']['application/json']['schema']
 >;
@@ -44,6 +49,36 @@ async function pendingCoins(db: DbOrTx, userId: string) {
     .from(referrals)
     .where(and(eq(referrals.referrerId, userId), eq(referrals.status, 'pending_review')));
   return (row?.n ?? 0) * COIN_RULES.referral.coins;
+}
+
+/**
+ * GET /coins/pending: the referrals behind `pendingCoins`, one item each, newest first, with the
+ * day each was held and when a decision is expected (`REFERRAL_POLICY`, PROPOSED). Never the
+ * friend.
+ */
+export async function pendingCoinItems(
+  db: DbOrTx,
+  userId: string,
+  today: LocalDate,
+): Promise<PendingBody> {
+  const rows = await db
+    .select({ id: referrals.id, createdAt: referrals.createdAt })
+    .from(referrals)
+    .where(and(eq(referrals.referrerId, userId), eq(referrals.status, 'pending_review')))
+    .orderBy(desc(referrals.createdAt), desc(referrals.id));
+  return {
+    items: rows.map((r) => {
+      const heldOn = istDate(r.createdAt) as LocalDate;
+      const due = addDays(heldOn, REFERRAL_POLICY.reviewDays);
+      return {
+        id: r.id,
+        reason: 'referral' as const,
+        coins: COIN_RULES.referral.coins,
+        heldOn,
+        expectedOn: due < today ? today : due,
+      };
+    }),
+  };
 }
 
 /** Opaque history cursor: the last row shown. Postgres compares it at full precision. */

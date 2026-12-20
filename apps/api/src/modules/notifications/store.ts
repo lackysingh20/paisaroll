@@ -24,6 +24,8 @@ export type NotSentReason =
   /** A `{name}` in the copy had no value (`params.ts`). */
   | 'missing_param'
   | 'device_not_registered'
+  /** The SMS provider has no DLT template id for it yet (N05 inert, Q3). */
+  | 'sms_not_configured'
   | 'provider_error';
 
 const kindsWhere = (test: (k: Kind) => boolean) => (Object.keys(CATALOGUE) as Kind[]).filter(test);
@@ -209,4 +211,9 @@ export async function defer(tx: Tx, row: NotificationRow, until: Date, at: Date)
       createdAt: at,
     })
     .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] });
+}
+
+/** The salary-day push sent as the other of N09 and N10 (`params.ts`). */
+export async function setKind(tx: Tx, id: string, kind: Kind) {
+  await tx.update(notifications).set({ kind }).where(eq(notifications.id, id));
 }

@@ -1,9 +1,10 @@
-import { getCoins, listCoinHistory } from '@paisaroll/contracts';
+import { getCoins, listCoinHistory, listPendingCoins } from '@paisaroll/contracts';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
 import type { Router } from '../../core/router';
 import { lockUser } from '../tracker/lock';
-import { coinHistory, coinsNow } from './service';
+import { istToday } from '../tracker/dates';
+import { coinHistory, coinsNow, pendingCoinItems } from './service';
 
 export function registerCoinRoutes(app: Router, deps: AppDeps) {
   app.openapi(getCoins, async (c) => {
@@ -17,5 +18,9 @@ export function registerCoinRoutes(app: Router, deps: AppDeps) {
 
   app.openapi(listCoinHistory, async (c) => {
     return c.json(await coinHistory(deps.db, authOf(c).userId, c.req.valid('query')), 200);
+  });
+
+  app.openapi(listPendingCoins, async (c) => {
+    return c.json(await pendingCoinItems(deps.db, authOf(c).userId, istToday(deps.clock)), 200);
   });
 }

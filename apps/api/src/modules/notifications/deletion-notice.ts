@@ -2,7 +2,7 @@ import { istDate } from '../../core/clock';
 import type { Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import type { Logger } from '../../core/logger';
-import { sendSms } from '../../core/sms';
+import { sendSms, SmsNotConfiguredError } from '../../core/sms';
 import { pendingDeletion } from '../privacy';
 import { inQuietHours, quietHoursEnd, shortDate } from './rules';
 import {
@@ -25,7 +25,8 @@ export type Delivery =
 
 /**
  * Sends a due N05 row, if its deletion is still the one waiting (a deletion cancelled, or asked
- * again, overnight skips it). `{date}` is the erasure day (retention.md §7.5), copy-style §8.
+ * again, overnight skips it), and while the SMS template isn't configured (inert, skipped).
+ * `{date}` is the erasure day (retention.md §7.5), copy-style §8.
  */
 export async function deliverDeletionNotice(
   tx: Tx,
@@ -48,6 +49,15 @@ export async function deliverDeletionNotice(
       },
     );
   } catch (error) {
+    if (error instanceof SmsNotConfiguredError) {
+      // Inert until the DLT template id is set (Q3 option a): skipped, not a provider failure.
+      await markNotSent(tx, row.id, 'skipped', 'sms_not_configured');
+      deps.logger.warn(
+        { code: 'notification_sms_inert', user_id: row.userId, notification_id: 'N05' },
+        'SMS template not configured; notice not sent',
+      );
+      return { status: 'skipped' };
+    }
     await markNotSent(tx, row.id, 'failed', 'provider_error');
     return { status: 'failed', error };
   }

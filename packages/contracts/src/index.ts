@@ -101,6 +101,7 @@ export const appRoutes = [
   rewards.buyStreakFreeze,
   rewards.getCoins,
   rewards.listCoinHistory,
+  rewards.listPendingCoins,
   rewards.listBadges,
   rewards.listThemes,
   rewards.buyTheme,

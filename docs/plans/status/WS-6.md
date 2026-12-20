@@ -588,3 +588,98 @@ $ pnpm --filter @paisaroll/api run test
 **Concern (not built, my module but outside this brief):** `scheduleSalaryDayPushes` chooses N09 or N10 when it plans the 9 am push. If a late expense re-credits the salary before 9 am, the user still gets N10 "Update your balance". A fix would re-check at send time in `paramsFor`. Waiting for the orchestrator's OK.
 
 **Requests:** none. Outside `modules/` and `core/deps.ts`, the only files added are the two test files above.
+
+## Lane `ws6/notifications-complete` (2026-12-20): notifications and referrals, complete
+
+_Branch `ws6/notifications-complete` from `origin/main` (`25bfd6e`), with batch 2 (`origin/ws9/batch-2`, `11028c5`) merged in once I found it wasn't on main yet._
+
+### Item 1: N-code audit (notifications.md against the code, before this lane)
+
+| ID | Class / channel | Status before this lane | Where / why |
+|---|---|---|---|
+| N01 OTP (SMS) | T / SMS | built (WS2) | `modules/auth/otp-sender.ts` |
+| N02 OTP (WhatsApp) | T / WhatsApp | built (WS2) | `modules/auth/otp-sender.ts` |
+| N03 New phone login | T / push to the old device | **missing** | Needs the revoked device's token at sign-in (WS2 auth); the dispatcher only pushes to the active device (§4.4). Request to WS2, below. |
+| N04 Data export ready | T / push | built in batch 2 | lane `ws6/n04-late-salary` (above). Not on `main` when this lane started. |
+| N05 Deletion requested | T / SMS | built | `notifications/deletion-notice.ts` via WS2's `sendSms`. Not inert: with no DLT template id it records `failed` and throws, so the dispatcher job exits 1. |
+| N06 Export/delete OTP | T / SMS | built (WS2) | same templates as N01 |
+| N07 / N08 Bill due | T / push | built | `notifications/bill-reminders.ts` |
+| N09 / N10 Salary day | N / push | built, with a gap | `producers.ts` picks N09 or N10 at 00:10, so a balance updated before 9 am still gets N10 (n04-late-salary concern) |
+| N11 Monthly read ready | N / push | merged only | Sent inside N09/N10 (§3). A stand-alone N11 has no rank in §1.2 (open question). |
+| N12 Daily log reminder | N / push | built | `producers.ts` `scheduleDailyNudges` |
+| N13 Streak freeze used | N / push | built | `producers.ts` `scheduleFreezePushes` |
+| N14 Check-in ready | N / push | built | `producers.ts` `scheduleCheckinPushes` |
+| N15 Goal milestone (background) | N / push | **missing** | Only for milestones crossed by a background event; trigger lives in goals/sync. No copy yet. |
+| N16 Money type ready | N / push | built | `producers.ts` `scheduleMoneyTypePushes` |
+| N17 Coins expiring | N / push | built | `producers.ts` `scheduleCoinExpiryPushes` |
+| N18 Friend joined | N / push | **missing** (catalogue and copy only) | No producer |
+| N19 Referral reward | N / push | **missing** (catalogue and copy only) | No producer |
+| N20 Level up (background) | N / push | **missing** | Rare recalculation outside salary day; trigger lives in assessment. No copy yet. |
+| I01–I11 | in-app | n/a server push | Shown by the app (WS3/WS8) |
+| D01–D04 | off in V1 | not built, by design | §2.9 |
+
+### After this lane
+
+| ID | Status now |
+|---|---|
+| N04 | built (batch 2, `ws6/n04-late-salary`) |
+| N05 | built, and inert until its DLT template id is set (item 4) |
+| N09 / N10 | built; the kind is chosen when the 9 am push is sent (item 3) |
+| N18 | built (item 2) |
+| N19 | built (item 2) |
+| N03, N15, N20 | still missing: their triggers are outside this lane's paths (requests below) |
+| N11 stand-alone | still merged-only (open question: no §1.2 rank) |
+
+### Item 2: N18 friend joined, N19 referral reward
+
+- **N18:** `scheduleFriendJoinedPushes` (`producers.ts`), run by `dispatchDue` before it sends, so sign-up (WS2's `auth`) needs no hook. Each friend whose `referred_by` is the user and who joined in the last 24 hours gets one row for the inviter, key `N18:<friend id>`, due at once. The dispatcher applies quiet hours, the `coinsInvites` switch, the `reminders` consent, the cap and rank 7 (drop).
+- **N19:** `payInviter` (`referrals/service.ts`) plans it in the same transaction, only when coins were actually paid, key `N19:<referral id>`, due at once. That covers both paths: the friend's setup (`qualifyReferral`) and an A-07 approval (`decideReferral`). Nothing for a held, rejected or not-eligible referral, or past the month's 5 (no coins, so "+100 coins" would be false). Rank 6, deferred up to 2 days on the cap (catalogue already had it).
+- Copy is §2.7 word for word (already in `PUSH_COPY`); no friend name or number.
+- **Tests** `referral-pushes.test.ts` (11): N18 once per friend, rotating v1/v2, none without a code or for the friend, held to 8 am, switched off, not announced a day late; N19 on setup, §5 criterion 4 (10:30 pm → 8 am), none while held then sent after approval, none past the cap (mutation: planning N19 without checking the payment turns it red), none when rejected.
+
+### Item 3: salary-day push, N09 or N10 at send time
+
+- `paramsFor` (N09/N10) now works out the kind from `balanceNow` as it stands at send time and returns it as `kind`; the dispatcher sends that kind's copy and updates the row (`store.setKind`), so rotation, the log line and `notification_sent` use the kind actually sent. The 00:10 producer still plans by the 00:10 state under the one `salary_day:<day>` key.
+- **Tests** `salary-day-push-kind.test.ts` (3): a late expense that re-credits the salary at 08:30 → N09 (read copy), row now N09; a balance update at 08:45 → N09; still outdated → N10 as planned. The first two were red before the change.
+
+### Item 4: N05 inert until the DLT template exists (Q3 option a)
+
+- `core/sms.ts`: `SmsNotConfiguredError` (a subclass of `SmsProviderError`, same message), thrown by the MSG91 adapter when the key or the template id is missing, before any request.
+- `deletion-notice.ts`: that error records the row `skipped` with reason `sms_not_configured`, logs `notification_sms_inert` (warning), and doesn't throw. The dispatcher counts it as skipped, not as a provider error, so the job doesn't exit 1 every night until W5 lands. A real provider failure is unchanged (failed, thrown).
+- **Tests** `deletion-notice-inert.test.ts` (4), with a fake adapter: skipped and logged once; held over quiet hours then skipped at 8 am with `providerErrors: 0`; the real MSG91 adapter with no template id never calls MSG91; a real failure still throws. Existing `unit/sms.test.ts` and `deletion-notice.test.ts` unchanged and green.
+
+### Item 5: held referral coins, `GET /coins/pending`
+
+- Contract (additive): `PendingCoin` `{ id, reason: 'referral', coins, heldOn, expectedOn }` and `listPendingCoins` (`GET /coins/pending` → `{ items }`), newest first. Its total equals `CoinBalance.pendingCoins`. `openapi.json` and `apps/mobile/src/core/api/schema.d.ts` regenerated; `docs/engineering/api.md` lists the route.
+- `coins/service.ts` `pendingCoinItems`: the caller's `pending_review` referrals; `heldOn` = the IST day it was held; `expectedOn` = held day + `REFERRAL_POLICY.reviewDays` (7), or today once that has passed.
+- **Tests** `pending-coins.test.ts` (5): empty; two held + one paid → two items with dates and `pendingCoins` 200; a late review shows today (mutation: no clamp → red); gone after approve/reject; IDOR (another user and the friend see nothing). The authz suite picks the route up from `appRoutes`.
+
+**PROPOSED (docs silent):**
+- N18 is planned by the dispatcher run (every 5 minutes) instead of a sign-up hook, and only for friends who joined in the last 24 hours, so a stalled dispatcher never sends a stale "just joined".
+- N18 and N19 have no send-time re-check: a friend who joined did join, and a paid reward stays paid. (`notifications-dispatch.test.ts` uses N18/N19 as generic kinds with made-up keys, so a lookup there would have broken existing tests.)
+- No N19 past the month's 5: nothing was paid.
+- `expectedOn` = 7 days after the hold (no review SLA in the docs), never a past day.
+- `GET /coins/pending` as its own route rather than a field on the paged history, so the app gets every held item on any page.
+- N05 inert = recorded as skipped (`sms_not_configured`), so the trail shows it was due.
+
+**Requests:**
+- **WS2:** N03 (new-phone login) needs a push to the revoked device's token at sign-in; the dispatcher only pushes to the active device. Either keep the old token for one send, or call a notifications hook before revoking.
+- **WS6 (next lane) / goals, assessment owners:** N15 (milestone from a background deposit) and N20 (background level-up) need their trigger in `goals`/sync and `assessment`, plus copy in `PUSH_COPY`.
+- **WS8:** read `GET /coins/pending` to label held referral items in P-Rewards history.
+- **Orchestrator:** contracts changed additively (`listPendingCoins`, `PendingCoin`); `apps/mobile/.../schema.d.ts` and `docs/engineering/api.md` touched only by regeneration and one route name.
+- **Orchestrator:** batch 2 isn't on `main` yet; this branch merged `origin/ws9/batch-2` (`11028c5`) to avoid redoing N04.
+
+**Evidence (after the last code change, `d91a9ff`):**
+
+```
+$ cd apps/api && pnpm -s lint && pnpm -s typecheck && pnpm -s build && npx vitest run
+$ eslint .
+$ tsc -p tsconfig.json
+built dist/{server,admin,worker,migrate,jobs,load-seed}.js
+ Test Files  82 passed (82)
+      Tests  993 passed (993)
+$ pnpm --filter @paisaroll/contracts run lint / typecheck / test   # clean; Tests 38 passed (38)
+$ pnpm --filter @paisaroll/mobile run typecheck                      # tsc --noEmit, clean
+```
+
+Integration tests ran against Postgres 17 in Docker (Testcontainers). Node 22.23.5 locally; CI uses 24.

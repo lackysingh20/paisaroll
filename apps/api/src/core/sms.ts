@@ -26,6 +26,14 @@ export class SmsProviderError extends Error {
   override name = 'SmsProviderError';
 }
 
+/**
+ * The provider has no key or no DLT template id for this message yet, so nothing was sent. The
+ * message is inert, not failed: callers record it as skipped (N05 before its DLT template, Q3).
+ */
+export class SmsNotConfiguredError extends SmsProviderError {
+  override name = 'SmsNotConfiguredError';
+}
+
 /** Records messages instead of sending them. Refuses to exist outside local and test. */
 export class TestSmsSender implements SmsSender {
   readonly sent: SmsMessage[] = [];
@@ -56,7 +64,7 @@ export function createMsg91SmsSender(
   return {
     async send({ phone, template, vars }) {
       const templateId = config.templates[template];
-      if (!config.authKey || !templateId) throw new SmsProviderError('msg91: not configured');
+      if (!config.authKey || !templateId) throw new SmsNotConfiguredError('msg91: not configured');
       const res = await fetchFn('https://control.msg91.com/api/v5/flow', {
         method: 'POST',
         headers: {

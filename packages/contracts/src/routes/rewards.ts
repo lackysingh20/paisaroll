@@ -142,6 +142,38 @@ export const listCoinHistory = createRoute({
   },
 });
 
+export const PendingCoin = z
+  .object({
+    id: Uuid.openapi({ description: 'Stable id for the item; never names the friend.' }),
+    reason: z.enum(['referral']),
+    coins: Coins.min(1),
+    heldOn: IsoDate.openapi({ description: 'The IST day the referral was held for review.' }),
+    expectedOn: IsoDate.openapi({
+      description:
+        'When a decision is expected (PROPOSED: 7 days after it was held; today once that has passed).',
+    }),
+  })
+  .openapi('PendingCoin');
+
+export const listPendingCoins = createRoute({
+  method: 'get',
+  path: '/coins/pending',
+  operationId: 'listPendingCoins',
+  tags: ['rewards'],
+  summary: 'Coins earned but held for review, newest first',
+  description:
+    'Referral rewards held for review (prd-v1.md §9.8, A-07), so coin history can label them pending (§9.3). ' +
+    'Their total is `CoinBalance.pendingCoins`. Not part of the balance.',
+  security: bearerAuth,
+  responses: {
+    200: {
+      description: 'Held coins.',
+      content: json(z.object({ items: z.array(PendingCoin) })),
+    },
+    ...errors(401, 403),
+  },
+});
+
 export const buyStreakFreeze = createRoute({
   method: 'post',
   path: '/streak/freezes',

@@ -15,6 +15,7 @@ import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
 import { grantBadge } from '../badges';
 import { award } from '../coins';
+import { scheduleNotification } from '../notifications';
 import { hasFraudMarker } from '../privacy';
 import { referralErrors } from './errors';
 
@@ -84,7 +85,7 @@ async function friendFacts(tx: Tx, deps: Pick<AppDeps, 'markerHash'>, friendId: 
 
 /**
  * Pays the inviter for a qualified friend (100 coins; engine `earn` keeps it to 5 a calendar
- * month) and grants Squad Builder at 3 qualified friends. Over the month's 5, the friend still
+ * month), plans N19 when paid, and grants Squad Builder at 3 qualified friends. Over the month's 5, the friend still
  * qualified but nothing is paid, now or later (engine RF-3; owner, 2026-12-14).
  */
 async function payInviter(
@@ -99,6 +100,17 @@ async function payInviter(
     ref: referral.id,
     awardKey: `referral:${referral.id}`,
   });
+  // N19 (notifications §2.7) only when coins were paid; the dispatcher holds it over quiet hours.
+  if (res.id) {
+    const now = deps.clock.now();
+    await scheduleNotification(tx, {
+      userId: referral.referrerId,
+      kind: 'N19',
+      dedupeKey: `N19:${referral.id}`,
+      scheduledFor: now,
+      at: now,
+    });
+  }
   return { coinEntryId: res.id };
 }
 
