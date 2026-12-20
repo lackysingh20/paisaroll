@@ -132,3 +132,10 @@ To WS3:
 1. Owner OK to merge `ws8/mobile-features` into `main`.
 2. Device check (Android first, then iOS) on a new development build, light and dark.
 3. M3: insights, the weekly check-in and the monthly read, against WS6's M3 routes.
+
+## Rewards (M3, branch `ws8/rewards`, 2026-12-20)
+
+- Built: P-Rewards (`/rewards`), P-CoinHistory, P-Themes, P-FreezeSheet, P-StreakSheet, P-BadgeSheet (`features/rewards/**`, routes in `app/rewards/**`). Home links: `home-coins-open`, `home-streak-open`, `home-freeze-get`. The three sheets are `transparentModal` entries in the root `_layout.tsx`.
+- Evidence: mobile 601 tests passing on the branch; Maestro flow `e2e/flows/rewards/flow.yaml` passed on Android (run 50585091504, 17/17) and iOS (run 50585093376).
+- Waiting on data (lane `ws6/insights-data`): pending coins on the summary. Until then the pending line is hidden.
+- Coins have no cash value: every coin surface says so; freezes cost coins only.
