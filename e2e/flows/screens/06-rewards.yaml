@@ -1,0 +1,53 @@
+# Screenshot pass: Rewards and invites (screens.md §8). The sheets open over Home, then a relaunch
+# closes them. Nothing is bought: the freeze sheet is only opened.
+appId: com.paisaroll.app
+name: Screens rewards
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://rewards
+      WAIT: 'rewards-balance'
+      NAME: 70-P-Rewards
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://rewards/history
+      WAIT: 'rewards-history-close'
+      NAME: 71-P-CoinHistory
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://rewards/themes
+      WAIT: 'rewards-themes-close'
+      NAME: 72-P-Themes
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://invite
+      WAIT: 'invite-screen'
+      NAME: 73-P-Referral
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://rewards/freeze
+      WAIT: 'rewards-freeze-sheet'
+      NAME: 74-P-FreezeSheet
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://rewards/streak
+      WAIT: 'rewards-streak-sheet'
+      NAME: 75-P-StreakSheet
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://rewards/badge/streak_7
+      WAIT: 'rewards-badge-sheet'
+      NAME: 76-P-BadgeSheet

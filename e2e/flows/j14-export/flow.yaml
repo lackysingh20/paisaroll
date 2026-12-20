@@ -1,0 +1,88 @@
+# J14 step 1: P-Privacy → Download my data → P-Export → a code to the registered number → the request
+# is created and shows its status (SH §14.2). The ready file needs the export job and N04: not driven.
+# Uses J9's friend (test number 3), who J9 leaves on P-Name: this flow finishes that sign-up first
+# (name, then setup with a salary as on the skip path, as J2). Number 3's sends: J9, this, J13.
+appId: com.paisaroll.app
+name: J14 data export
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000003'
+  OTP_CODE: '246810'
+---
+# J9 ends on P-Name: finish the account there (no launchApp, which could restart mid-sign-up).
+- extendedWaitUntil:
+    visible:
+      id: name-input
+    timeout: 10000
+- tapOn:
+    id: name-input
+- inputText: 'Test Friend'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: profile-submit
+- tapOn:
+    id: profile-submit
+- extendedWaitUntil:
+    visible:
+      id: setup-salary
+    timeout: 10000
+- tapOn:
+    id: setup-salary
+- inputText: '50000'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: setup-balance
+- inputText: '20000'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: setup-save
+- tapOn:
+    id: setup-save
+- tapOn:
+    id: goal-suggested-later
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/export
+- extendedWaitUntil:
+    visible:
+      id: export-request
+    timeout: 10000
+- tapOn:
+    id: export-request
+- tapOn:
+    id: export-otp-phone
+- inputText: ${TEST_PHONE}
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: export-otp-send-code
+- extendedWaitUntil:
+    visible:
+      id: export-otp-code
+    timeout: 10000
+- tapOn:
+    id: export-otp-code
+- inputText: ${OTP_CODE}
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: export-otp-submit
+- tapOn:
+    id: export-otp-submit
+- extendedWaitUntil:
+    visible:
+      id: export-status
+    timeout: 10000
+- assertNotVisible:
+    id: export-otp-error

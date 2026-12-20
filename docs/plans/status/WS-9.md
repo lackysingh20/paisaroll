@@ -150,3 +150,23 @@ $ maestro check-syntax (2.14.0, checksum matches the nightly's pin) common, j*, 
 $ pnpm exec prettier --check e2e docs/qa docs/plans/status/WS-9.md → All matched files use Prettier code style!
 $ pnpm exec eslint e2e/sweeps                 → 0 errors, 2 warnings (no-console in flow-order.mjs, there before this lane)
 ```
+
+## Lane F: screens on camera and the remaining journeys (`ws9/screens-and-journeys`, 2026-12-20)
+
+| # | Deliverable | Where |
+|---|---|---|
+| 1 | **Screenshot pass.** Eight flows in `e2e/flows/screens/` (tag `screens`, order in `config-screens.yaml`) open every screen in screens.md that J1's signed-in user can reach, by its `paisaroll://` link, and save one screenshot each: about 70 a theme (signed out: P-Intro, P-Quiz1, P-Reveal, P-HowCalc, P-Phone, P-OTP, the replace-plan sheet, P-AnalyticsCard; then Home and plan, Spends, Insights, Goals, Rewards, You; last, log out to P-Welcome). Both nightlies run it after the flows (Android: before the test clock moves), first in light, then in dark (`adb shell cmd uimode night`, `xcrun simctl ui … appearance`), and upload `screens-android` and `screens-ios` (`light/`, `dark/`). New subflows: `common/visit.yaml`, `shot.yaml`, `relaunch.yaml`, `scroll-tap.yaml`. Job timeouts: Android 120 → 180 min, iOS 150 → 210 min | `e2e/flows/screens/`, `.github/workflows/e2e-nightly*.yml` |
+| 2 | **Journey gaps.** journey-coverage.md now lists every journey step and branch (51 rows): 30 with a flow, 21 without, each with the reason. Eleven new flows: J1 quiz branches, J1 returning number, J3 other city, J5 freeze, J10 statement delete (Android), J13 unsynced warning (Android), J13 deletion, J14 export, J15 salary change, J19 parser prompt, J20 consent tick | `e2e/flows/j*/`, [journey-coverage.md](../../qa/test-plans/journey-coverage.md) |
+| 3 | **P-Privacy parser-improvement switch**: a new file, `you/08-privacy-parser.yaml` (switch flipped twice, a toast each time), after You privacy on both platforms | `e2e/flows/you/08-privacy-parser.yaml` |
+| 4 | **flow-ids.mjs**, merged with main's hyphen support: a pattern ID (`goal-[0-9a-f]{8}-[0-9a-f-]+`) passes when it fits a template filled with a record id and matches no exact ID; a template that is the component's own testID plus a suffix (`${props.testID}-send-code`) passes for any exact ID plus that suffix. Tests red first | `e2e/sweeps/flow-ids.mjs` |
+
+**PROPOSED (docs silent):**
+- Screenshot names `shot-<theme>-<NN>-<screen id>.png`; the pass signs J1's user in on a clean install (one OTP send a theme; number 1 then has 4 of its 5 a day) and logs out at the end, so it is one more sign-in, not a dependency of other flows.
+- Screens without a screen-level testID are taken once a control or a row of theirs shows, or (P-Share, the locked money-type reveal, P-MonthlyRead, P-CheckIn) once the link's animation ends.
+- Rows keyed by a record id (goal, entry, bill, cycle) are picked by a pattern; Maestro taps the first match.
+- Test numbers: number 2 carries J20's consent check, J2 and four flows after it; number 3 carries J9, J14 and J13's deletion (last; each nightly's database is new). Each number gets at most 3 sends in 10 minutes.
+- J13 checks P-Welcome, not its deleted banner: the banner IDs now come from a lookup table that flow-ids can't read.
+
+**Not in the screenshot pass:** P-Consent, P-Name (new accounts only), P-LevelUp (J7), P-FirstSpend, P-NotifPrime (once after setup), P-StmtPattern, P-StmtReview (after a statement is read; J10), P-GoalEdit edit mode (no testID on its button), P-Splash, P-SystemGate, P-RootWarning, P-Plus.
+
+**Requests:** see journey-coverage.md "Requests from this lane" (WS8: screen-level IDs and a few controls; WS7: literal banner IDs, offline states; WS2/WS4: a fourth OTP test number). Own, later: `you/04-privacy.yaml`'s comment still says flow-ids can't check hyphenated values.

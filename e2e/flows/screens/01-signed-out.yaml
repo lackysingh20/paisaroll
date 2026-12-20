@@ -1,0 +1,140 @@
+# Screenshot pass, first: the screens before sign-in (screens.md §2–3) on a clean install, then
+# J1's user signs back in (test number 1, as J11). The quiz uses J1's synthetic answers; on Home the
+# app asks whether to use them for the saved plan, and Keep leaves J1's plan as it was.
+# Not reachable by J1's user: P-Consent and P-Name (new accounts only), P-Splash (gone before the
+# first screenshot), P-SystemGate and P-RootWarning (remote config, a rooted device).
+# OTP budget for number 1 (5 sends an IST day, SH §4.2): J1, J11 and one send per theme pass.
+appId: com.paisaroll.app
+name: Screens signed out
+tags:
+  - screens
+env:
+  TEST_PHONE: '9000000001'
+  OTP_CODE: '246810'
+---
+- runFlow: ../common/clean-launch.yaml
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 01-P-Intro
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-1
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 02-P-Quiz1
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: na
+      EMERGENCY_FUND: zero
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: reveal-identity
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 03-P-Reveal
+- scrollUntilVisible:
+    element:
+      id: reveal-how
+- tapOn:
+    id: reveal-how
+- extendedWaitUntil:
+    visible:
+      id: how-calc
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 04-P-HowCalc
+# The sheet is two pages on an iPhone: Close is below the fold (iOS run 50603434789).
+- scrollUntilVisible:
+    element:
+      id: how-calc-close
+- tapOn:
+    id: how-calc-close
+- scrollUntilVisible:
+    element:
+      id: reveal-save
+- tapOn:
+    id: reveal-save
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 05-P-Phone
+- tapOn:
+    id: phone-input
+- inputText: ${TEST_PHONE}
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: phone-submit
+- extendedWaitUntil:
+    visible:
+      id: otp-input
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 06-P-OTP
+- tapOn:
+    id: otp-input
+# Six digits submit the code on their own.
+- inputText: ${OTP_CODE}
+# Home asks whether to use the new answers. The sheet covers Home, so home-greeting isn't on screen
+# until it closes (Android run 50603433220): wait for the sheet first, then Home.
+- extendedWaitUntil:
+    visible:
+      id: home-replace-plan-sheet
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: home-replace-plan-sheet
+    commands:
+      - runFlow:
+          file: ../common/shot.yaml
+          env:
+            NAME: 07-ConfirmSheet-replace-plan
+      - tapOn:
+          id: home-replace-plan-cancel
+# The analytics card shows once on a new install, also over Home.
+- extendedWaitUntil:
+    visible:
+      id: home-analytics-sheet
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: home-analytics-sheet
+    commands:
+      - runFlow:
+          file: ../common/shot.yaml
+          env:
+            NAME: 08-P-AnalyticsCard
+      - tapOn:
+          id: home-analytics-not-now
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000

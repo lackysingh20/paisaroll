@@ -1,0 +1,81 @@
+# J13 in the app: withdrawing a required consent in P-Privacy offers P-Delete (consents.md §4.9);
+# P-Delete → a code to the registered number → the final ConfirmSheet → P-Welcome with the
+# deleted banner (SH §14.2; the screen is checked, see below). Deletes J9's friend (test number 3), so it runs last; each nightly
+# starts from an empty database. W-01 (the web page) isn't part of the app.
+appId: com.paisaroll.app
+name: J13 account deletion
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000003'
+  OTP_CODE: '246810'
+---
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-screen
+    timeout: 10000
+# A required consent explains itself and offers deletion instead of a switch.
+- scrollUntilVisible:
+    element:
+      id: privacy-consent-terms-privacy
+- tapOn:
+    id: privacy-consent-terms-privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-required-sheet
+    timeout: 5000
+- tapOn:
+    id: privacy-required-confirm
+- extendedWaitUntil:
+    visible:
+      id: delete-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: delete-otp-phone
+- tapOn:
+    id: delete-otp-phone
+- inputText: ${TEST_PHONE}
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: delete-otp-send-code
+- tapOn:
+    id: delete-otp-send-code
+- extendedWaitUntil:
+    visible:
+      id: delete-otp-code
+    timeout: 10000
+- tapOn:
+    id: delete-otp-code
+- inputText: ${OTP_CODE}
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: delete-otp-submit
+- tapOn:
+    id: delete-otp-submit
+- extendedWaitUntil:
+    visible:
+      id: delete-final-sheet
+    timeout: 10000
+- tapOn:
+    id: delete-final-confirm
+# P-Welcome. Its deleted banner's ID (welcome-deleted-banner) comes from a lookup table that
+# flow-ids.mjs can't read, so the flow waits for the screen (a request to WS7: a literal testID).
+- extendedWaitUntil:
+    visible:
+      id: welcome
+    timeout: 15000

@@ -1,0 +1,33 @@
+# J5 step 5: Get a freeze → P-FreezeSheet → Use 50 coins (D6; online only). The day-7 trigger and
+# P-CheckIn aren't driven (P-CheckIn is a placeholder; seven streak days need seven clock steps), so
+# the sheet is opened by its link. Uses J2's user (setup's 50 coins), not J1's: J18's fresh start
+# needs J1's user to hold no freeze.
+appId: com.paisaroll.app
+name: J5 streak freeze
+tags:
+  - nightly
+---
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards/freeze
+- extendedWaitUntil:
+    visible:
+      id: rewards-freeze-sheet
+    timeout: 10000
+- tapOn:
+    id: rewards-freeze-confirm
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- assertNotVisible:
+    id: rewards-freeze-sheet

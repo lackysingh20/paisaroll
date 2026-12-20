@@ -1,0 +1,38 @@
+# J10 step 8 (Android only, after J10 applied a statement for J1's user): P-Privacy → "Statements
+# you shared" → Delete data from this statement → ConfirmSheet → toast (consents.md §4.8–§4.9).
+# iOS can't pick the statement in J10, so there is none to delete there.
+appId: com.paisaroll.app
+name: J10 statement data delete
+tags:
+  - nightly
+  - android-only
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-screen
+    timeout: 10000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: 'privacy-statement-delete-[0-9a-f]{8}-[0-9a-f-]+'
+- extendedWaitUntil:
+    visible:
+      id: privacy-statement-delete-sheet
+    timeout: 5000
+- tapOn:
+    id: privacy-statement-delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- assertNotVisible:
+    id: privacy-error

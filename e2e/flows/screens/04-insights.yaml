@@ -1,0 +1,79 @@
+# Screenshot pass: Insights and the monthly read (screens.md §7). P-Share, the locked money-type
+# reveal, P-MonthlyRead and P-CheckIn have no screen-level testID yet (a request to WS8), so they
+# are taken once the link's animation ends.
+appId: com.paisaroll.app
+name: Screens insights
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+      WAIT: 'insights'
+      NAME: 50-P-Insights
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://insights/bucket/home_bills
+      WAIT: 'bucket-screen'
+      NAME: 51-P-Bucket
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://categories
+      WAIT: 'category-map'
+      NAME: 52-P-CategoryMap
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://insights/daymap
+      WAIT: 'daymap'
+      NAME: 53-P-DayMap
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://insights/money-type
+      WAIT: 'money-type'
+      NAME: 54-P-MoneyType
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://insights/grade
+      WAIT: 'grade'
+      NAME: 55-P-Grade
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/money-type/reveal
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 56-P-MoneyTypeReveal
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://share/money-type
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 57-P-Share
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 58-P-MonthlyRead
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://check-in
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 59-P-CheckIn

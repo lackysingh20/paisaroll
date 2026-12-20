@@ -1,37 +1,73 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 4, 2026-12-20 · Owner: WS9 (brief M1 item 5)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J7, J9, J10, J11, J12, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`. The screen flows that aren't one journey (Insights, Rewards, Spends and the You flows) are listed [below](#screen-flows-not-one-journey).
+> **Status:** draft 4, 2026-12-20 · Owner: WS9 (brief M1 item 5; batch 3 lane F)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`; their first device results are in [WS-9.md](../../plans/status/WS-9.md).
 
-**Drivable** means every screen in the journey is built on `main`:
-- **Yes:** a flow can be written now.
-- **Partly:** a flow covers the built part and stops at a placeholder.
-- **No:** a key screen isn't built.
+**Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs time to pass that the test clock can't give without signing the phone out (30 days or more) or moving the phone's own date.
 
-| # | Journey | Drivable | Blocked by (owner) | Flow |
-|---|---|---|---|---|
-| J1 | First open → quiz → reveal → save → setup → first spend | Yes | — | `e2e/flows/j01-first-open/` (written) |
-| J2 | Skip path and taking the quiz later | Yes | — | `j02-skip-path/` (written) |
-| J3 | Provisional result ("Not sure") | Yes | — | `j03-provisional/` (written; steps 1–3: the reveal. Steps 4–5 need sign-in; J15 covers P-PlanInputs) |
-| J4 | Days 1–6: the daily habit | Yes | — | `j04-daily-habit/` (written; step 3 by + → P-Entry. The no-spend marker and the 9 pm push need a second day: test clock) |
-| J5 | Day 7: check-in, badge, freeze | No | P-CheckIn is a placeholder (WS8/WS6); P-BadgeSheet and P-FreezeSheet not built | — |
-| J6 | Money type unlocks | No | P-MoneyTypeReveal and P-Insights not built (WS8) | — |
-| J7 | Salary day: monthly read and level-up | Partly | P-MonthlyRead is a placeholder (WS8). P-LevelUp is built (WS7) | `j07-salary-day/` (written; step 8 only, reached through P-PlanInputs: with J1's answers, health cover Yes moves Rookie to Grinder, checked against the engine; the emergency-fund answer can't, since the server uses the goal's saved amount once the goal exists (PRD §4.10 rule 9). Passes on the emulator. Steps 1–7 need the test clock) |
-| J8 | Salary day: balance outdated | Partly | Step 2's 9 am notice, step 5's coins and step 6's monthly read aren't checked (P-MonthlyRead is a placeholder, WS8) | `j08-balance-outdated/` (written; steps 1, 3 and 4 in the nightly's test-clock phase: the api moves to J1's next salary day at least 6 days ahead and the salary-credit job runs, then the flow signs J1 back in, sees the outdated card and clears it from P-Balance) |
-| J9 | Referral | Partly | The invite link and the consent screen's code field are built; P-Referral isn't (WS8) | `j09-referral/` (written; friend side, steps 4–5 from the custom-scheme link. The store page and the Play Install Referrer aren't covered) |
-| J10 | Statement upload → apply | Partly | The upload, pattern and review screens are built. The statement-suggestion card isn't (WS7, threshold question). Steps 4–7 run on Android: the nightly pushes a synthetic statement (`e2e/fixtures/make-statement.py`, the parser's test generator) to the emulator, and the flow picks it in the system picker by its visible text, so no debug-only file in the app is needed. iOS covers step 3 only | `j10-statement/` (step 3's gate from the link; steps 4–7 on Android) |
-| J11 | Returning user, session expiry, new phone | Yes | — | `j11-returning/` (written; case C, new install. A, B, D, E need a second device or the test clock) |
-| J12 | Offline use and sync | Partly | Needs the debug network switch (ADR 0900; WS3) for iOS; Android can use airplane mode | `j12-offline/` (written, Android only; steps 1, 4 and 6 with the I10 toast (`ws3/sync-caught-up`). Not built: the offline banner (no layout in docs/design)) |
-| J13 | Account deletion (app and web) | No | P-Privacy and P-Delete not built (WS8). The API and W-01 exist | — |
-| J14 | Data export | No | P-Export not built (WS8). The API exists | — |
-| J15 | Plan inputs or salary change; level change | Yes | — | `j15-plan-inputs/` (written) |
-| J16 | Goal deposits, milestones, achieved, reversal | Yes | — | `j16-goals/` (written; steps 1–3 to the 25% milestone. Achieved and reversal need 30 days: test clock) |
-| J17 | Bill reminder → mark paid | Partly | The bills screens are built. A flow can't tap a real push; it opens the deep link instead | `j17-bills/` (written; steps 1 and 3, from the link to P-BillEdit. IDs on `ws8/bills-test-ids`) |
-| J18 | Missed day: freeze or fresh start | Partly | The fresh-start card is built (WS7). P-StreakSheet and P-FreezeSheet aren't (WS8), so step 2 (a freeze used) isn't driven. Steps 4–5 (late entry, backdating) are covered by the api's integration tests | `j18-missed-day/` (written; step 3 in the nightly's test-clock phase: at least 6 days past J1's spends, with no freeze held, J1 signs back in and sees I03 and "Start a streak", with no repair or purchase offer on the card) |
-| J19 | Voice or text entry with a correction | Yes | — | `j19-voice-text/` (written; text only, simulators have no microphone. Step 3, the parser-improvement prompt, isn't built: WS8) |
-| J20 | Under-18 block | Yes | — | `j20-under-18/` (written; step 1 only) |
+## By journey and branch
 
-**Totals:** 9 drivable now, 7 partly, 4 not yet; the 4 wait on WS8 screens.
+| # | Journey · step or branch | Flow | Notes |
+|---|---|---|---|
+| J1 | Steps 1–22: intro → quiz → reveal → sign in → setup → goal → analytics → first spend → reminders | `j01-first-open/` | |
+| J1 | Back keeps answers; "Change my numbers" keeps every answer; app killed mid-quiz resumes; "Start again" clears after a ConfirmSheet | `j01-quiz-branches/` (**new**) | Kept answers are shown by Next moving on with nothing re-entered |
+| J1 | Returning number at step 13: no consent or name; "Use these new answers?" ConfirmSheet | `j01-returning-number/` (**new**, Use these) and the screenshot pass (`screens/`, Keep) | Test number 2 after J2 |
+| J1 | "Share on WhatsApp" on P-Reveal → P-Share | Can't yet | P-Share's identity variant isn't built (ShareScreen.tsx: money type only) |
+| J1 | No internet at step 12 (P-Phone offline) | Can't yet | No offline state on P-Phone to select (no testID); Android-only airplane mode would work once there is one |
+| J1 | OTP lockout, expired code, rate limit | Not automated | 3 wrong codes lock a shared test number for 15 minutes and would fail the flows after it; covered by the api's integration tests |
+| J2 | Skip path, setup with salary, quiz later | `j02-skip-path/` | |
+| J3 | Steps 1–3: "Not sure" → provisional reveal | `j03-provisional/` | |
+| J3 | Step 6: "Other city" → provisional | `j03-other-city/` (**new**) | |
+| J3 | Steps 4–5: unknown salary; the Provisional chip opens P-PlanInputs at the unknown step | Not yet | Needs a signed-in user with an unknown answer; J1's and J2's users are reused by later flows. A candidate for a fourth test number |
+| J4 | Step 3: + → Add a spend → save → toast | `j04-daily-habit/` | |
+| J4 | Steps 1, 4–7 on a second day ("what changed", No spend today, 9 pm push) | Can't | The phone's date doesn't move with the test clock, and "No spend today" is keyed to the phone's day; a push can't be tapped |
+| J5 | Step 5: Get a freeze → Use 50 coins | `j05-freeze/` (**new**) | J2's user; the sheet is opened by its link |
+| J5 | Steps 1–4, 6–8: day-7 trigger, badge sheet, check-in | Can't yet | P-CheckIn is a placeholder; seven streak days need seven test-clock steps (each an api restart) |
+| J6 | Money type unlocks | Not yet | Needs 10 spends over 15+ days: a test-clock phase that logs spends, moves 15 days and runs the job. P-MoneyTypeReveal is built; the screenshot pass shows its locked state |
+| J7 | Step 8: P-LevelUp | `j07-salary-day/` | |
+| J7 | Steps 1–7, 9–10: salary added, monthly read, I09 | Can't yet | P-MonthlyRead is a placeholder; the 9 am push can't be tapped |
+| J8 | Steps 1, 3, 4: outdated balance → P-Balance | `j08-balance-outdated/` (test clock) | Steps 2, 5, 6: push, coins job, monthly read placeholder |
+| J9 | Friend: link → P-Consent invite field → P-Name | `j09-referral/` | |
+| J9 | Inviter: P-Referral code and share buttons | `you/07-invite.yaml` | Status list and rewards need a qualified friend (Play Integrity / App Attest); the store and install referrer are outside the app |
+| J10 | Step 3's gate; steps 4–7 on Android | `j10-statement/` | |
+| J10 | Step 8: delete data from this statement | `j10-statement-delete/` (**new**, Android only) | iOS can't pick a statement (system picker) |
+| J10 | Steps 1–2: the I05 suggestion card | Can't yet | Needs an account 8–21 days old (test clock plus sign-in at each step) and the card isn't built (WS7, threshold question) |
+| J11 | Case C: new install, returning user | `j11-returning/` | |
+| J11 | Case A: reopen with a valid session | Every flow that starts with `launchApp` | |
+| J11 | Case B: refresh token expired (30 days) | Not yet | Possible on Android with a second test-clock jump of 31 days after J8 and J18; P-Welcome's banner IDs come from a lookup table that `flow-ids.mjs` can't check (request to WS7: literal testIDs) |
+| J11 | Cases D, E, F, G | Can't | Need a second phone (D, G), a replayed refresh token (E, covered by the api's tests) or the website (F) |
+| J12 | Steps 1, 4, 6: offline spend, waiting, synced | `j12-offline/` (Android only) | Offline banner not built (no layout); iOS needs a debug network switch |
+| J12 | Step 8: log out with unsynced entries | Not yet | The log-out sheet's warning has no testID of its own (same sheet id with or without it) |
+| J13 | Step 2: unsynced-entries warning on P-Delete | `j13-unsynced-warning/` (**new**, Android only) | |
+| J13 | Required consent → P-Delete; steps 1, 3–5: code, final ConfirmSheet, P-Welcome deleted banner | `j13-delete/` (**new**) | Deletes J9's friend (test number 3), last in the run |
+| J13 | Web deletion (W-01); sign-in within 30 days to keep the account | Can't | W-01 is a website page; keeping needs a second sign-in after deletion (a fourth test number) |
+| J14 | Step 1: P-Export → code → request created | `j14-export/` (**new**) | Steps 2–3 need the export job and the N04 push |
+| J15 | Plan inputs change, what changed | `j15-plan-inputs/` | |
+| J15 | Step 3: salary change in P-Setup (edit) | `j15-salary-change/` (**new**) | J2's user |
+| J15 | Step 4: level up → P-LevelUp | `j07-salary-day/` | Level down (I08) needs a level drop the engine gives for J1's answers: not built into a flow |
+| J15 | Step 6: offline saving blocked | Not yet | Android only (airplane mode); P-PlanInputs' offline state has no testID |
+| J16 | Steps 1–3: new goal → deposit → 25% milestone | `j16-goals/` | |
+| J16 | Steps 4–7: achieved, reversal, EF level-up, take out | Not yet | Achieved and reversal need 30 days (signs the phone out); take out needs the trip goal's row, which shares a pattern with the emergency-fund goal's (a per-goal testID would settle it) |
+| J17 | Steps 1, 3: add a bill, Mark paid | `j17-bills/` | |
+| J17 | Credit-card bill: "Did you add these card spends one by one?" | Can't yet | The question isn't built in BillsScreen |
+| J17 | Step 2: N07/N08 reminders | Can't | Pushes |
+| J18 | Step 3: no freeze → fresh start | `j18-missed-day/` (test clock) | |
+| J18 | Step 2: freeze held → used | Not yet | Possible in the test-clock phase with J2's user (J5's freeze); the push N13 can't be checked, and the streak chip shows no "frozen" state to select |
+| J18 | Steps 4–5: late entry, backdating | Not automated | Covered by the api's integration tests |
+| J19 | Steps 1–2, 4: typed entry, correction, save | `j19-voice-text/` | Text only: simulators have no microphone |
+| J19 | Step 3: parser-improvement prompt → Allow | `j19-parser-prompt/` (**new**) | J2's user (first correction ever) |
+| J19 | Step 5: "We couldn't read an amount" | Not yet | The message has no testID (request to WS8) |
+| J20 | Step 1: under 18 blocks the quiz | `j20-under-18/` | |
+| J20 | Step 2: P-Consent without the 18+ tick | `j20-consent-tick/` (**new**) | Test number 2 before J2; no account made |
+| J20 | Step 3: an existing account edited to under 18 | Not yet | Ends the account like J13; could run last with a fourth test number |
+
+**Not journeys, also run nightly:** the screen flows below (`insights/`, `rewards/`, `spends/`, `you/`, the last now with the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
+
+**Totals (51 rows above):** 30 with a flow (11 of them new flows on this branch), 21 without: 4 can't be automated (outside the app or a second phone), 6 can't yet (a placeholder or unbuilt screen, or a push), 9 not yet (a missing testID or test number, or a longer test-clock phase), 2 left to the api's integration tests.
+
+**Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, and number 1 at 4 (J1, J11 and the screenshot pass twice).
+
+**journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flows correct Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 
 ## Screen flows (not one journey)
 
@@ -46,6 +82,7 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | You profile edit | P-ProfileEdit (PRD §10.3) | `you/02-profile.yaml` | A bad email caught on Save, a good one saved, Back to P-You |
 | You reminders | P-Reminders (PRD §10.4) | `you/03-reminders.yaml` | Master switch on, daily time from the sheet, master off (toast). Fails until WS8's consent-row fix (WS-9.md) |
 | You privacy | P-Privacy (PRD §10.5) | `you/04-privacy.yaml` | The marketing consent on and off, each with its toast |
+| You privacy parser improvement | P-Privacy (PRD §10.5; consents.md §4.4) | `you/08-privacy-parser.yaml` | The parser-improvement switch flipped twice, each with its toast (**new**) |
 | You help and FAQ | P-Help, P-FAQ (PRD §10.8) | `you/05-help-faq.yaml` | FAQ search, the coins article, back to Help |
 | You legal | P-Legal (PRD §10.9) | `you/06-legal.yaml` | The four page rows, DIS-1 and the version (pages aren't opened: no network) |
 | You invite | P-Referral from P-You (PRD §9.8) | `you/07-invite.yaml` | The code, both share buttons, the empty state (nothing shared) |
@@ -54,9 +91,7 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Order on one device:** J1 first (it creates the test user), then J15, J7 (after J15: it raises the level J15 leaves), J4, Insights, Rewards, J10, J12, J16, J17, Spends (after J16 and J17: it uses their goal and bill), J19, the seven You flows and J11, which reuse that user. J3, J20, J2 and J9 start from a clear install and can run anywhere in the order; J2 and J9 have their own numbers.
-
-**journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flow corrects Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
+**Requests from this lane (app code, not edited here):** WS8: a testID on P-GoalDetail's Edit button (P-GoalEdit edit mode), per-goal row IDs that tell the emergency-fund goal from the others (J16 take out), the voice screen's "couldn't read" message (J19 step 5), and screen-level IDs on P-Spends, P-EntryList, P-CyclePicker, P-Bills, P-Share, P-MoneyTypeReveal's locked state, P-StmtPattern and P-StmtReview (the screenshot pass waits on a control or a row instead, or on the link's animation). WS7: literal testIDs for P-Welcome's banners (today `welcome-deleted-banner` and the others come from a lookup table, so J13 waits for `welcome` instead), P-Phone's offline state, P-PlanInputs' offline state, and P-MonthlyRead and P-CheckIn once built. WS2/WS4: a fourth OTP test number (J3 steps 4–5, J13 keep, J20 step 3).
 
 ## What the backend needs (WS2)
 

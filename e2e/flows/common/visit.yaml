@@ -1,0 +1,16 @@
+# Screenshot pass: opens ${LINK}, waits for the screen's ${WAIT} id, then takes the screenshot
+# ${NAME} (shot.yaml). The caller is on a screen that is up, so the link isn't lost (README).
+appId: com.paisaroll.app
+---
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: ${LINK}
+- extendedWaitUntil:
+    visible:
+      id: ${WAIT}
+    timeout: 15000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: ${NAME}

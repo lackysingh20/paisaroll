@@ -1,0 +1,68 @@
+# J1 branch "Returning number at step 13": a new install takes the quiz and saves the plan with a
+# number that already has an account (J2's, test number 2). P-Consent and P-Name are skipped, and
+# Home asks before the new answers replace the saved ones; Use these replaces them. (The screenshot
+# pass covers Keep with J1's user.) Runs after J2. The answers differ from J2's (family cover No).
+appId: com.paisaroll.app
+name: J1 returning number
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000002'
+  OTP_CODE: '246810'
+---
+# J2 leaves number 2 signed in with a finished quiz on the phone but no saved answers. Relaunching
+# without clearing state lets Home save that quiz, so the number has answers to replace.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- scrollUntilVisible:
+    element:
+      id: plan-dis-1
+    timeout: 20000
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: 'no'
+      EMERGENCY_FUND: zero
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: reveal-save
+- tapOn:
+    id: reveal-save
+- runFlow: ../common/phone-otp.yaml
+# The sheet opens over Home, which isn't on screen until it closes.
+- extendedWaitUntil:
+    visible:
+      id: home-replace-plan-sheet
+    timeout: 15000
+- assertNotVisible:
+    id: consents-submit
+- assertNotVisible:
+    id: name-input
+- tapOn:
+    id: home-replace-plan-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: home-replace-plan-sheet
+    timeout: 10000
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000

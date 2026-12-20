@@ -1,0 +1,98 @@
+# Screenshot pass: Spends (screens.md §5). Sheets and modals are followed by a relaunch, so the
+# next link opens from Home. Not here: P-StmtPattern and P-StmtReview need a statement just read
+# (J10 reaches them on Android).
+appId: com.paisaroll.app
+name: Screens spends
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://spends
+      WAIT: 'spends-segment-activity'
+      NAME: 30-P-Spends
+# The add bar is pinned under the list: tap it as it is (centring it would swipe until timeout).
+- tapOn:
+    id: add-button
+- extendedWaitUntil:
+    visible:
+      id: 'add-sheet'
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 31-P-AddSheet
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://entry/new
+      WAIT: 'entry-amount'
+      NAME: 32-P-Entry
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://voice
+      WAIT: 'voice-text'
+      NAME: 33-P-VoiceText
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://balance
+      WAIT: 'balance-amount'
+      NAME: 34-P-Balance
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://cycles
+      WAIT: 'cycle-[0-9]{4}-[0-9]{2}-[0-9]{2}.*'
+      NAME: 35-P-CyclePicker
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://entries
+      WAIT: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      NAME: 36-P-EntryList
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://statement/upload
+      WAIT: 'statement-choose'
+      NAME: 37-P-StmtUpload
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://bills
+      WAIT: 'bill-row-[0-9a-f]{8}-[0-9a-f-]+'
+      NAME: 38-P-Bills
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://bills/new
+      WAIT: 'bill-name'
+      NAME: 39-P-BillEdit
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://spends
+      WAIT: 'spends-segment-activity'
+      NAME: 40-P-Spends-list
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+- extendedWaitUntil:
+    visible:
+      id: 'entry-amount'
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 41-P-Entry-edit

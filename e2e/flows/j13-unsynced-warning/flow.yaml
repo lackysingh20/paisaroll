@@ -1,0 +1,69 @@
+# J13 step 2 (Android only: airplane mode): with a spend waiting to sync, P-Delete warns that
+# unsynced entries would be lost (offline-sync §12); back online, the spend syncs and the warning
+# goes. J1's user, after J12. A spend logged today doesn't change the test-clock flows (J8 and J18
+# move at least 6 days past today).
+appId: com.paisaroll.app
+name: J13 unsynced warning
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- setAirplaneMode: enabled
+- tapOn:
+    id: add-button
+- tapOn:
+    id: add-spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '90'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+# The recent list is below the goal card on a phone screen (as in J12).
+- scrollUntilVisible:
+    element:
+      id: waiting-to-sync
+    direction: DOWN
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: waiting-to-sync
+    timeout: 5000
+# Links are handled on the phone, so P-Delete opens offline.
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/delete
+- extendedWaitUntil:
+    visible:
+      id: delete-unsynced-warning
+    timeout: 10000
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: delete-unsynced-warning
+    timeout: 30000

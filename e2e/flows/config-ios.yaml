@@ -1,7 +1,8 @@
 # The iOS nightly's copy of config.yaml (e2e-nightly-ios.yml passes it with --config), without J12:
 # J12 is android-only, and a flow named in flowsOrder but left out of the run ends the ordering
 # there, so the flows after it ran in any order (iOS run 50311721640: J19 ran after J3 and found its
-# reveal). Keep the two lists the same apart from J12.
+# reveal). Keep the two lists the same apart from the android-only flows
+# (J10 statement data delete, J12, J13 unsynced warning).
 flows:
   - 'j*/*'
   # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
@@ -28,11 +29,21 @@ executionOrder:
     - You profile edit
     - You reminders
     - You privacy
+    - You privacy parser improvement
     - You help and FAQ
     - You legal
     - You invite
     - J11 returning user, new install
+    - J20 consent without the 18+ tick
     - J3 provisional result
+    - J3 other city
+    - J1 quiz branches
     - J20 under 18
     - J2 skip path
+    - J1 returning number
+    - J19 parser-improvement prompt
+    - J5 streak freeze
+    - J15 salary change
     - J9 referral (friend)
+    - J14 data export
+    - J13 account deletion

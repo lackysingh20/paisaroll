@@ -9,7 +9,12 @@
  * are given (`ChipGroup`: `-<value>`; the quiz's `AmountInput`: `-box`, `-slider`, `-chips-<value>`),
  * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only).
  * A subflow's `${NAME}` in an ID is checked with every value any flow passes for NAME (`env:`),
- * and fails when no flow sets it. Static only: it can't tell whether a screen shows the ID at
+ * and fails when no flow sets it. A template that is the component's own ID plus a suffix
+ * (`${props.testID}-send-code`, `${testID}-back`) passes for any exact ID plus that suffix. A
+ * pattern ID (Maestro reads `id` as a regular expression) picks a row keyed by a record id, such
+ * as `goal-[0-9a-f]{8}-[0-9a-f-]+`: it passes when it matches a template filled with a sample
+ * record id (a uuid or a date) and matches no exact ID, so it can't pick a fixed control by
+ * mistake. Static only: it can't tell whether a screen shows the ID at
  * that point in the flow.
  *
  * Run: node e2e/sweeps/flow-ids.mjs
@@ -40,16 +45,22 @@ function walk(dir, match) {
 /** A template part that turns characters into hyphens, such as `${type.replace(/_/g, '-')}`. */
 const HYPHENATING = /\.replace\([^)]*,\s*['"]-['"]\s*\)/;
 
+/** A template that is the component's own testID prop plus a suffix: `${props.testID}-code`. */
+const OWN_ID = /^\$\{(?:props\.)?testID\}([^$]*)$/;
+
 /**
- * The app's test IDs: exact strings, and templates as their static `parts` with, per gap, whether
- * it can hold hyphens (`hyphens`).
+ * The app's test IDs: exact strings; templates as their static `parts` with, per gap, whether it
+ * can hold hyphens (`hyphens`); and the `suffixes` components add to the ID they are given.
  */
 export function appIds(files) {
   const exact = new Set();
   const templates = [];
+  const suffixes = new Set();
   for (const src of files) {
     for (const m of src.matchAll(/testID=(?:"([^"]+)"|\{`([^`]+)`\})/g)) {
+      const own = m[2] && OWN_ID.exec(m[2]);
       if (m[1]) exact.add(m[1]);
+      else if (own) suffixes.add(own[1]);
       else
         templates.push({
           parts: m[2].split(/\$\{[^}]+\}/),
@@ -57,7 +68,7 @@ export function appIds(files) {
         });
     }
   }
-  return { exact, templates };
+  return { exact, templates, suffixes };
 }
 
 const isWordChar = (c) => /[A-Za-z0-9]/.test(c);
@@ -117,7 +128,27 @@ export function expandId(id, vars) {
   return { ids, unset };
 }
 
-export function known(id, { exact, templates }) {
+/** Sample record ids for a template's gaps: a uuid (server and outbox rows) and a date (cycles). */
+const RECORD_IDS = ['0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', '2026-12-01'];
+const PATTERN = /[.*+?^${}()|[\]\\]/;
+
+/** A pattern ID: valid, fits a template with a record id in its gaps, matches no exact ID. */
+function knownPattern(id, { exact, templates }) {
+  let re;
+  try {
+    re = new RegExp(`^(?:${id})$`);
+  } catch {
+    return false;
+  }
+  if ([...exact].some((x) => re.test(x))) return false;
+  return templates.some(({ parts }) => RECORD_IDS.some((r) => re.test(parts.join(r))));
+}
+
+export function known(id, { exact, templates, suffixes = new Set() }) {
+  if (PATTERN.test(id)) return knownPattern(id, { exact, templates });
+  for (const suffix of suffixes) {
+    if (suffix && id.endsWith(suffix) && exact.has(id.slice(0, -suffix.length))) return true;
+  }
   const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t.parts, x, t.hyphens));
   if (direct(id)) return true;
   const amount = AMOUNT_SUFFIX.exec(id)?.[1];

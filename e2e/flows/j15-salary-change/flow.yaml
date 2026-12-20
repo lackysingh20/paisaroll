@@ -1,0 +1,43 @@
+# J15 step 3: a salary change in P-Setup (edit) asks first, then applies from the next salary day
+# (SH §10.7). Uses J2's user (test number 2), after "J5 streak freeze".
+appId: com.paisaroll.app
+name: J15 salary change
+tags:
+  - nightly
+---
+- launchApp
+- tapOn:
+    id: home-analytics-not-now
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/salary
+- extendedWaitUntil:
+    visible:
+      id: salary-edit-salary
+    timeout: 10000
+- tapOn:
+    id: salary-edit-salary
+- eraseText
+- inputText: '60000'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: salary-edit-save
+- tapOn:
+    id: salary-edit-save
+- extendedWaitUntil:
+    visible:
+      id: salary-edit-confirm-sheet
+    timeout: 5000
+- tapOn:
+    id: salary-edit-confirm-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: salary-edit-save
+    timeout: 10000

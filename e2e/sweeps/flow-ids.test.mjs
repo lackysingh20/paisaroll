@@ -63,6 +63,30 @@ test('only a replace that writes hyphens marks a gap', () => {
   assert.equal(fitsTemplate(['a-', ''], 'a-x-', [true]), false);
 });
 
+test('a pattern ID passes when it fits a template with a record id and matches no exact ID', () => {
+  // Rows keyed by a server or outbox id (uuid) or a cycle start (date) can only be picked by pattern.
+  assert.equal(known('goal-[0-9a-f]{8}-[0-9a-f-]+', ids), true);
+  // Matches no template: an unknown prefix.
+  assert.equal(known('gaol-[0-9a-f]{8}-[0-9a-f-]+', ids), false);
+  // Also matches an exact ID, so Maestro could tap the wrong element.
+  assert.equal(known('home-.+', ids), false);
+  // Not a valid pattern.
+  assert.equal(known('goal-[0-9a-f', ids), false);
+});
+
+test("a template that is the component's own testID plus a suffix takes any exact ID", () => {
+  const own = appIds([
+    '<OtpForm testID="export-otp" />',
+    '<TextField testID={`${props.testID}-send-code`} />',
+    '<View testID={`${testID}-back`} />',
+    '<Card testID="faq-screen" />',
+  ]);
+  assert.equal(known('export-otp-send-code', own), true);
+  assert.equal(known('faq-screen-back', own), true);
+  assert.equal(known('export-oops-send-code', own), false);
+  assert.equal(known('-send-code', own), false);
+});
+
 test('reads id lines from a flow', () => {
   assert.deepEqual(flowIds("- tapOn:\n    id: reveal-save\n- assertVisible:\n    id: 'plan'\n"), [
     { id: 'reveal-save', line: 2 },

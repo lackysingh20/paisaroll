@@ -6,6 +6,8 @@
 #             (apps/mobile/plugins/with-e2e-cleartext.js); store builds never set it.
 #   maestro:  2.14.0. Maestro publishes no checksum, so the zip's SHA-256 is pinned from the
 #             release asset as downloaded on 2026-12-17.
+#   screens:  a screenshot of every screen J1's user can reach, light then dark (e2e/flows/screens),
+#             as the artifact screens-android: the owner's device check (CLAUDE.md §7).
 #   output:   Maestro's report, screenshots and logs as an artifact. Synthetic data only.
 name: e2e-nightly
 
@@ -30,7 +32,8 @@ jobs:
   android:
     name: Maestro flows (Android emulator)
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    # The flows, the screenshot pass twice (light, dark) and the test-clock phase.
+    timeout-minutes: 180
     permissions:
       contents: read
     env:
@@ -158,6 +161,45 @@ jobs:
           maestro test e2e/flows --include-tags nightly --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
+      # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
+      # screens.md that J1's signed-in user can reach, first in light, then in dark, switched with the
+      # emulator's night mode. Before the test clock moves, so the screens show today. It signs J1's
+      # user in on a clean install and logs out at the end; it saves nothing else. Runs after a
+      # failed flow too. takeScreenshot writes to the flow's output folder or, without one, the
+      # working folder, so both are gathered.
+      - name: Screenshots of every screen (light, then dark)
+        if: ${{ !cancelled() }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          rc=0
+          for theme in light dark; do
+            night=no
+            if [ "$theme" = dark ]; then night=yes; fi
+            "$adb" shell cmd uimode night "$night"
+            mkdir -p "$RUNNER_TEMP/screens-run/$theme"
+            (cd "$RUNNER_TEMP/screens-run/$theme" &&
+              maestro test "$GITHUB_WORKSPACE/e2e/flows" \
+                --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
+                -e THEME="$theme" --format junit \
+                --output "$RUNNER_TEMP/maestro/report-screens-$theme.xml" \
+                --test-output-dir "$RUNNER_TEMP/maestro-out/screens-$theme") || rc=1
+          done
+          "$adb" shell cmd uimode night no
+          for theme in light dark; do
+            mkdir -p "$RUNNER_TEMP/screens/$theme"
+            find "$RUNNER_TEMP/screens-run/$theme" "$RUNNER_TEMP/maestro-out/screens-$theme" \
+              -name "shot-$theme-*.png" -exec cp {} "$RUNNER_TEMP/screens/$theme/" \;
+          done
+          {
+            echo "### Screenshots (artifact screens-android)"
+            echo "- light: $(find "$RUNNER_TEMP/screens/light" -name '*.png' | wc -l | tr -d ' ')"
+            echo "- dark: $(find "$RUNNER_TEMP/screens/dark" -name '*.png' | wc -l | tr -d ' ')"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
       # The test clock (WS2, env.ts): the api and the jobs move ahead whole days; the phone keeps
       # its real date. J8 needs J1's salary day (the 1st, IST) with nothing logged in the 5 days
       # before, so the next 1st at least 6 days after today's spends. Runs after a failed flow too.
@@ -267,6 +309,15 @@ jobs:
               echo "::endgroup::"
             done
 
+      - name: Keep the screenshot pass (screens.md, light and dark)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens-android
+          path: ${{ runner.temp }}/screens
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Keep the report, screenshots and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -275,6 +326,7 @@ jobs:
           path: |
             ${{ runner.temp }}/maestro/report.xml
             ${{ runner.temp }}/maestro/report-clock.xml
+            ${{ runner.temp }}/maestro/report-screens-*.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/app-js.log
             ${{ runner.temp }}/emulator.log
