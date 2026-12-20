@@ -1,7 +1,8 @@
 /**
  * P-Spends, Activity view (PRD §6.6): header with the cycle chip, the balance card, the add bar,
  * and the last 5 entries with their sync state. Entries are read from the phone, so this works
- * offline. The Insights segment, goal card and upcoming bills arrive with M3 and M2.
+ * offline. The Insights segment (P-Insights, PRD §8.2) switches the content below the header; the
+ * goal card and upcoming bills arrive with M2.
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
 import { Button, EmptyState, Screen, Text, haptic } from '@paisaroll/ui';
@@ -10,6 +11,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { InsightsView } from '@/features/insights/InsightsView';
+import { INSIGHTS } from '@/features/insights/strings';
+import { ViewSwitcher } from '@/features/insights/ui/ViewSwitcher';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
@@ -27,8 +31,18 @@ import { useDateLabels } from './ui/labels';
 /** PROPOSED (PRD §6.6 row 6): the last 5 entries. */
 const RECENT_COUNT = 5;
 
-export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
+export type SpendsView = 'activity' | 'insights';
+
+export function SpendsScreen({
+  now = Date.now,
+  initialView = 'activity',
+}: {
+  now?: () => number;
+  initialView?: SpendsView;
+}) {
   const { t } = useTranslation(SPENDS);
+  const { t: ti } = useTranslation(INSIGHTS);
+  const [view, setView] = useState<SpendsView>(initialView);
   const labels = useDateLabels();
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
@@ -81,14 +95,27 @@ export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
             />
           ) : null}
         </View>
-        <MoneyCard state={state} entries={entries} today={today} now={nowMs} onRetry={refresh} />
-        {setUp ? (
+        <ViewSwitcher<SpendsView>
+          label={ti('segment.label')}
+          options={[
+            { value: 'activity', label: ti('segment.activity') },
+            { value: 'insights', label: ti('segment.insights') },
+          ]}
+          value={view}
+          onChange={setView}
+          testID="spends-segment"
+        />
+        {view === 'insights' ? <InsightsView /> : null}
+        {view === 'activity' ? (
+          <MoneyCard state={state} entries={entries} today={today} now={nowMs} onRetry={refresh} />
+        ) : null}
+        {view === 'activity' && setUp ? (
           <AddBar
             onSubmitText={(text) => router.push({ pathname: '/voice', params: { text } })}
             onAdd={() => setAdding(true)}
           />
         ) : null}
-        {setUp ? (
+        {view === 'activity' && setUp ? (
           <View style={styles.section}>
             <View style={styles.header}>
               <Text variant="title3" accessibilityRole="header" style={styles.flex}>

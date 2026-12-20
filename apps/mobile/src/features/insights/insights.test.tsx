@@ -1,0 +1,589 @@
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+import { Share } from 'react-native';
+
+import { createSecureTokenStore, type components } from '@/core/api';
+import { TransportError } from '@/core/api/errors';
+import { platformFetch } from '@/core/api/platform-fetch';
+import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
+import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
+import {
+  createMemoryOutbox,
+  resetEntriesOutboxForTests,
+  type Outbox,
+} from '@/features/spends/testing/memory-outbox';
+
+import type { TrackerSummary } from '../spends/model/summary';
+import { resetToastForTests } from '../spends/ui/Toast';
+
+jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@/core/outbox/OutboxProvider', () =>
+  jest
+    .requireActual<typeof import('@/features/spends/testing/memory-outbox')>(
+      '@/features/spends/testing/memory-outbox',
+    )
+    .mockOutboxProvider(),
+);
+jest.mock('@paisaroll/ui', () => ({ ...jest.requireActual('@paisaroll/ui'), haptic: jest.fn() }));
+
+type Summary = components['schemas']['InsightsSummary'];
+type DayMap = components['schemas']['DayMap'];
+
+const APP = './src/app';
+/** 10 Dec 2026, 11:30 am IST. */
+const NOW = Date.UTC(2026, 11, 10, 6, 0);
+const CYCLE = { start: '2026-12-01', end: '2026-12-31' };
+
+const TRACKER: TrackerSummary = {
+  asOf: new Date(NOW - 60_000).toISOString(),
+  cycle: { ...CYCLE, nextSalaryDate: '2027-01-01', status: 'open', lateEntriesUntil: null },
+  balancePaise: 2_000_000,
+  balanceUpdatedAt: new Date(NOW).toISOString(),
+  outdated: null,
+  billsDuePaise: 0,
+  setAsidePaise: 0,
+  leftUntilSalaryPaise: 2_000_000,
+  perDayPaise: 90_909,
+  daysToSalary: 22,
+  spentPaise: 0,
+  incomePaise: 0,
+  lifestyleLeftPaise: null,
+  beyondRollPaise: 0,
+};
+
+// PRD §8.12 AC2: Lifestyle plan ₹5,000, Roll ₹2,500, Lifestyle spent ₹6,000.
+const SUMMARY: Summary = {
+  cycle: CYCLE,
+  spentPaise: 1_480_000,
+  vsLastCycleBps: -800,
+  buckets: [
+    { bucket: 'home_bills', plannedPaise: 1_500_000, actualPaise: 1_200_000, health: 'healthy' },
+    { bucket: 'daily_needs', plannedPaise: 600_000, actualPaise: 720_000, health: 'low' },
+    { bucket: 'family', plannedPaise: null, actualPaise: 0, health: 'unavailable' },
+    { bucket: 'loans_emis', plannedPaise: 300_000, actualPaise: 300_000, health: 'healthy' },
+    { bucket: 'lifestyle', plannedPaise: 500_000, actualPaise: 600_000, health: 'okay' },
+  ],
+  saved: { plannedPaise: 500_000, depositedPaise: 200_000 },
+  roll: { availablePaise: 250_000, usedPaise: 100_000, leftPaise: 150_000, beyondRollPaise: 0 },
+  moneyType: {
+    status: 'ready',
+    type: 'weekend_spender',
+    also: 'foodie',
+    proof: { ratioTenths: 23 },
+    inARow: 1,
+    soFar: true,
+  },
+  reportCard: {
+    status: 'ready',
+    soFar: true,
+    overall: 'B+',
+    categories: [
+      { category: 'eating_out', grade: 'C', spentPaise: 400_000 },
+      { category: 'food', grade: 'A', spentPaise: 500_000 },
+    ],
+    fixOne: 'eating_out',
+  },
+  tiles: [
+    {
+      key: 'days_of_work',
+      values: { category: 'eating_out', tenths: 40 },
+      filter: { category: 'eating_out' },
+    },
+    { key: 'biggest_day', values: { date: '2026-12-06', spentPaise: 142_000 }, filter: null },
+  ],
+  goalTip: null,
+};
+
+const DAYMAP: DayMap = {
+  cycle: CYCLE,
+  days: [
+    { date: '2026-12-01', band: 'no_spend', spentPaise: 0 },
+    { date: '2026-12-02', band: 'nothing_logged', spentPaise: 0 },
+    { date: '2026-12-03', band: 'light', spentPaise: 12_000 },
+    { date: '2026-12-04', band: 'medium', spentPaise: 45_000 },
+    { date: '2026-12-05', band: 'dark', spentPaise: 142_000 },
+    { date: '2026-12-10', band: 'light', spentPaise: 5_000 },
+    { date: '2026-12-11', band: 'future', spentPaise: 0 },
+  ],
+  weekdayAverages: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+    weekday,
+    averagePaise: weekday === 6 ? 115_000 : 20_000,
+  })),
+  noSpendDays: 1,
+  noSpendDaysLastCycle: 3,
+  biggestDay: { date: '2026-12-05', spentPaise: 142_000 },
+};
+
+type Handler = (req: Request) => Response | Promise<Response> | 'network';
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+function serve(routes: Record<string, Handler>) {
+  (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
+    const handler = routes[`${req.method} ${new URL(req.url).pathname}`];
+    const res = handler ? await handler(req) : new Response(null, { status: 404 });
+    if (res === 'network') throw new TransportError('network');
+    return res;
+  });
+}
+
+let outbox: Outbox;
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  outbox = createMemoryOutbox({ now: () => Date.now() });
+  resetEntriesOutboxForTests(outbox);
+  resetMemoryCacheForTests();
+  resetToastForTests();
+  await createSecureTokenStore().save({
+    accessToken: 'a',
+    accessExpiresAt: NOW + 3_600_000,
+    refreshToken: 'r',
+    userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
+  });
+});
+
+afterEach(async () => {
+  jest.useRealTimers();
+  await createSecureTokenStore().clear();
+});
+
+const BASE: Record<string, Handler> = {
+  'GET /tracker/summary': () => json(200, TRACKER),
+  'GET /insights/summary': () => json(200, SUMMARY),
+};
+
+async function openInsights(summary: Summary = SUMMARY) {
+  serve({ ...BASE, 'GET /insights/summary': () => json(200, summary) });
+  await renderRouter(APP, { initialUrl: '/spends' });
+  await user().press(await screen.findByRole('tab', { name: 'Insights' }));
+  return screen.findByTestId('insights');
+}
+
+describe('P-Insights (PRD §8.2)', () => {
+  it('is a segment on Spends: Activity · Insights', async () => {
+    serve(BASE);
+    await renderRouter(APP, { initialUrl: '/spends' });
+    const activity = await screen.findByRole('tab', { name: 'Activity' });
+    expect(activity).toBeSelected();
+    expect(screen.getByTestId('card-balance')).toBeOnTheScreen();
+    await user().press(screen.getByTestId('spends-segment-insights'));
+    expect(await screen.findByTestId('insights')).toBeOnTheScreen();
+    expect(screen.queryByTestId('card-balance')).toBeNull();
+  });
+
+  it('opens on Insights from a link (Home insight card)', async () => {
+    serve(BASE);
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    expect(await screen.findByTestId('insights')).toBeOnTheScreen();
+  });
+
+  it('header: spent so far and the change against last month, in plain words', async () => {
+    const view = await openInsights();
+    expect(within(view).getByText('₹14,800 spent so far')).toBeOnTheScreen();
+    expect(within(view).getByText('8% less than last month')).toBeOnTheScreen();
+  });
+
+  it('plan vs actual: status in words per bucket, AC2 Roll lines', async () => {
+    const view = await openInsights();
+    const lifestyle = within(view).getByTestId('insights-bucket-lifestyle');
+    expect(within(lifestyle).getByText('Roll covered ₹1,000')).toBeOnTheScreen();
+    expect(within(lifestyle).getByText('Planned ₹5,000 · Spent ₹6,000')).toBeOnTheScreen();
+    expect(lifestyle).toHaveAccessibleName(
+      'Lifestyle. Spent six thousand rupees. Planned five thousand rupees. Roll covered one thousand rupees',
+    );
+    const daily = within(view).getByTestId('insights-bucket-daily_needs');
+    expect(within(daily).getByText('₹1,200 over plan')).toBeOnTheScreen();
+    expect(within(view).getByTestId('insights-bucket-home_bills')).toHaveAccessibleName(
+      /Within plan$/,
+    );
+    expect(
+      within(within(view).getByTestId('insights-bucket-family')).getByText('No plan amount yet'),
+    ).toBeOnTheScreen();
+    // categories §6.3: essentials over plan → "Update your plan".
+    expect(within(view).getByTestId('insights-update-plan-daily_needs')).toBeOnTheScreen();
+    const roll = within(view).getByTestId('insights-roll');
+    expect(within(roll).getByText('₹1,500')).toBeOnTheScreen();
+  });
+
+  it('opens a bucket', async () => {
+    serve({
+      ...BASE,
+      'GET /categories/map': () => json(200, { categories: [], effectiveFrom: '2026-12-01' }),
+      'GET /cycles': () => json(200, { cycles: [] }),
+    });
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    await user().press(await screen.findByTestId('insights-bucket-lifestyle'));
+    expect(await screen.findByTestId('bucket-screen')).toBeOnTheScreen();
+  });
+
+  it('money type card, grade chip and tiles; no score anywhere', async () => {
+    const view = await openInsights();
+    const card = within(view).getByTestId('insights-money-type-open');
+    expect(within(card).getByText('Weekend Spender')).toBeOnTheScreen();
+    expect(within(card).getByText('Weekends cost 2.3× weekdays')).toBeOnTheScreen();
+    expect(within(card).getByText('So far this month')).toBeOnTheScreen();
+    expect(within(card).getByText('Grade B+')).toBeOnTheScreen();
+    expect(within(view).getByTestId('insights-tile-days_of_work')).toHaveAccessibleName(
+      'Eating out so far: about 4.0 days of your salary.',
+    );
+    for (const w of allWords('insights')) expect(w).not.toMatch(FORBIDDEN);
+  });
+
+  it('too little data: tiles say so and the money type is locked (AC1)', async () => {
+    const view = await openInsights({
+      ...SUMMARY,
+      tiles: [],
+      moneyType: { status: 'locked', spendsNeeded: 1, daysNeeded: 0 },
+    });
+    expect(
+      within(view).getByText('Add a few more spends to unlock your insights'),
+    ).toBeOnTheScreen();
+    expect(within(view).getByText('Your money type unlocks after 10 spends')).toBeOnTheScreen();
+  });
+
+  it('skip path: actuals only, the find-your-level prompt and no Roll card', async () => {
+    const view = await openInsights({
+      ...SUMMARY,
+      buckets: SUMMARY.buckets.map((b) => ({ ...b, plannedPaise: null, health: 'unavailable' })),
+      roll: null,
+      saved: { plannedPaise: null, depositedPaise: 0 },
+    });
+    expect(within(view).getByText('Find your money level to see your plan')).toBeOnTheScreen();
+    expect(within(view).queryByTestId('insights-roll')).toBeNull();
+  });
+
+  it('links to day by day, the report card and your month', async () => {
+    const view = await openInsights();
+    expect(within(view).getByTestId('insights-daymap-open')).toBeOnTheScreen();
+    expect(within(view).getByTestId('insights-grade-open')).toBeOnTheScreen();
+    expect(within(view).getByTestId('insights-monthly-read-open')).toBeOnTheScreen();
+    expect(within(view).getByText(/not a bank, NBFC or SEBI-registered/)).toBeOnTheScreen();
+  });
+
+  it('offline with nothing saved says so', async () => {
+    serve({ ...BASE, 'GET /insights/summary': () => 'network' });
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to see your insights.'),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('P-Bucket (PRD §8.3)', () => {
+  const MAP = {
+    categories: [
+      { category: 'eating_out', bucket: 'lifestyle', isDefault: true },
+      { category: 'shopping', bucket: 'lifestyle', isDefault: true },
+      { category: 'fun', bucket: 'lifestyle', isDefault: true },
+      { category: 'other', bucket: 'lifestyle', isDefault: true },
+      { category: 'food', bucket: 'daily_needs', isDefault: true },
+    ],
+    effectiveFrom: '2026-12-01',
+  };
+
+  beforeEach(() => {
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 40_000,
+      category: 'eating_out',
+      entryDate: '2026-12-09',
+      source: 'manual',
+    });
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 20_000,
+      category: 'eating_out',
+      entryDate: '2026-12-02',
+      source: 'manual',
+    });
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 30_000,
+      category: 'food',
+      entryDate: '2026-12-09',
+      source: 'manual',
+    });
+    serve({
+      ...BASE,
+      'GET /categories/map': () => json(200, MAP),
+      'GET /cycles': () =>
+        json(200, {
+          cycles: [
+            { start: '2026-10-01', end: '2026-10-31', status: 'closed' },
+            { start: '2026-11-01', end: '2026-11-30', status: 'closed' },
+            { start: '2026-12-01', end: '2026-12-31', status: 'open' },
+          ].map((c) => ({ ...c, nextSalaryDate: c.end, lateEntriesUntil: null })),
+        }),
+      'GET /insights/summary': (req) => {
+        const cycle = new URL(req.url).searchParams.get('cycle');
+        const actual = cycle === '2026-10-01' ? 300_000 : cycle === '2026-11-01' ? 450_000 : null;
+        if (actual === null) return json(200, SUMMARY);
+        return json(200, {
+          ...SUMMARY,
+          cycle: { start: cycle, end: cycle },
+          buckets: SUMMARY.buckets.map((b) =>
+            b.bucket === 'lifestyle' ? { ...b, actualPaise: actual } : b,
+          ),
+        });
+      },
+    });
+  });
+
+  it('month: total, planned and status, what’s inside, last 3 months', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    const card = await screen.findByTestId('bucket-card');
+    expect(within(card).getByText('₹6,000')).toBeOnTheScreen();
+    expect(within(card).getByText('Planned ₹5,000')).toBeOnTheScreen();
+    expect(within(card).getByText('Roll covered ₹1,000')).toBeOnTheScreen();
+    const row = screen.getByTestId('bucket-category-eating_out');
+    expect(row).toHaveAccessibleName(
+      'Eating out, six hundred rupees, 2 spends. Move to another bucket',
+    );
+    expect(screen.queryByTestId('bucket-category-food')).toBeNull();
+    const chart = await screen.findByTestId('bucket-months');
+    expect(within(chart).getByLabelText('Oct, three thousand rupees')).toBeOnTheScreen();
+    expect(
+      within(chart).getByLabelText('Nov, four thousand five hundred rupees'),
+    ).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('Dec, six thousand rupees')).toBeOnTheScreen();
+  });
+
+  it('week: only the last 7 days', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    await user().press(await screen.findByRole('tab', { name: 'Week' }));
+    const card = screen.getByTestId('bucket-card');
+    expect(within(card).getByText('₹400')).toBeOnTheScreen();
+    expect(screen.getByTestId('bucket-category-eating_out')).toHaveAccessibleName(
+      'Eating out, four hundred rupees, 1 spend. Move to another bucket',
+    );
+  });
+
+  it('wrong bucket? a category opens the category map for it', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    await user().press(await screen.findByTestId('bucket-category-eating_out'));
+    expect(await screen.findByTestId('category-map')).toBeOnTheScreen();
+    expect(screen.getByTestId('category-map-picker-eating_out')).toBeOnTheScreen();
+  });
+});
+
+describe('P-CategoryMap (PRD §8.4; categories §5)', () => {
+  const DEFAULT_MAP = {
+    categories: [
+      ['food', 'daily_needs'],
+      ['eating_out', 'lifestyle'],
+      ['travel', 'daily_needs'],
+      ['shopping', 'lifestyle'],
+      ['bills', 'home_bills'],
+      ['rent', 'home_bills'],
+      ['family', 'family'],
+      ['emis', 'loans_emis'],
+      ['health', 'daily_needs'],
+      ['fun', 'lifestyle'],
+      ['other', 'lifestyle'],
+    ].map(([category, bucket]) => ({ category, bucket, isDefault: true })),
+    effectiveFrom: '2026-12-01',
+  };
+
+  it('lists every category with its bucket; moving Fun out of Lifestyle confirms in words', async () => {
+    const puts: unknown[] = [];
+    serve({
+      'GET /categories/map': () => json(200, DEFAULT_MAP),
+      'PUT /categories/map': async (req) => {
+        puts.push(await req.json());
+        return json(200, DEFAULT_MAP);
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/categories' });
+    const fun = await screen.findByTestId('category-map-fun');
+    expect(fun).toHaveAccessibleName('Fun, in Lifestyle. Change bucket');
+    await user().press(fun);
+    await user().press(screen.getByTestId('category-map-picker-fun-daily_needs'));
+    await user().press(screen.getByTestId('category-map-save'));
+    const sheet = await screen.findByTestId('category-map-confirm-sheet');
+    expect(
+      within(sheet).getByText(
+        'Moving Fun to Daily needs means extra Fun spends won’t use your Roll this month.',
+      ),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByTestId('category-map-confirm-confirm'));
+    await waitFor(() =>
+      expect(puts).toEqual([{ remaps: [{ category: 'fun', bucket: 'daily_needs' }] }]),
+    );
+  });
+
+  it('reset to default sends no remaps', async () => {
+    const puts: unknown[] = [];
+    serve({
+      'GET /categories/map': () =>
+        json(200, {
+          ...DEFAULT_MAP,
+          categories: DEFAULT_MAP.categories.map((c) =>
+            c.category === 'food' ? { ...c, bucket: 'lifestyle', isDefault: false } : c,
+          ),
+        }),
+      'PUT /categories/map': async (req) => {
+        puts.push(await req.json());
+        return json(200, DEFAULT_MAP);
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/categories' });
+    await user().press(await screen.findByTestId('category-map-reset'));
+    await user().press(await screen.findByTestId('category-map-reset-sheet-confirm'));
+    await waitFor(() => expect(puts).toEqual([{ remaps: [] }]));
+  });
+
+  it('changing the map needs internet', async () => {
+    serve({
+      'GET /categories/map': () => json(200, DEFAULT_MAP),
+      'PUT /categories/map': () => 'network',
+    });
+    await renderRouter(APP, { initialUrl: '/categories' });
+    await user().press(await screen.findByTestId('category-map-food'));
+    await user().press(screen.getByTestId('category-map-picker-food-family'));
+    await user().press(screen.getByTestId('category-map-save'));
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to move categories.'),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('P-DayMap (PRD §8.5)', () => {
+  beforeEach(() => serve({ 'GET /insights/daymap': () => json(200, DAYMAP) }));
+
+  it('cells read their day, band and amount in words; no-spend and nothing-logged differ', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/daymap' });
+    expect(await screen.findByTestId('daymap-day-2026-12-05')).toHaveAccessibleName(
+      'Saturday 5 December: high spending day, one thousand four hundred twenty rupees. Opens that day’s spends',
+    );
+    expect(screen.getByTestId('daymap-day-2026-12-01')).toHaveAccessibleName(
+      'Tuesday 1 December: No-spend day',
+    );
+    expect(screen.getByTestId('daymap-day-2026-12-02')).toHaveAccessibleName(
+      'Wednesday 2 December: Nothing logged',
+    );
+    expect(screen.getByTestId('daymap-day-2026-12-10')).toHaveAccessibleName(/^Today, Thursday/);
+    const legend = screen.getByTestId('daymap-legend');
+    for (const word of ['No-spend day', 'Nothing logged', 'Less', 'More'])
+      expect(within(legend).getByText(word)).toBeOnTheScreen();
+  });
+
+  it('facts and weekday averages as text', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/daymap' });
+    const facts = await screen.findByTestId('daymap-facts');
+    expect(within(facts).getByText('1 no-spend day this cycle · 3 last cycle')).toBeOnTheScreen();
+    expect(within(facts).getByText('Biggest day: Sat 5 Dec, ₹1,420')).toBeOnTheScreen();
+    expect(within(facts).getByText('Most on Saturdays: ₹1,150 on average')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Highest on Saturday: one thousand one hundred fifty rupees'),
+    ).toBeOnTheScreen();
+  });
+
+  it('a day opens that day’s entries; list view shows the same days', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/daymap' });
+    await user().press(await screen.findByTestId('daymap-list-toggle'));
+    expect(screen.getByTestId('daymap-row-2026-12-05')).toBeOnTheScreen();
+    await user().press(screen.getByTestId('daymap-row-2026-12-05'));
+    expect(screen).toHavePathname('/entries');
+    expect(screen).toHaveSearchParams({ day: '2026-12-05' });
+  });
+});
+
+describe('P-MoneyType (PRD §8.6)', () => {
+  it('how it is decided, so far this month and the last 6 months', async () => {
+    serve({
+      'GET /insights/money-type': () =>
+        json(200, {
+          current: SUMMARY.moneyType,
+          history: [
+            { cycleStart: '2026-11-01', type: 'comeback_kid' },
+            { cycleStart: '2026-10-01', type: 'balanced' },
+          ],
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/insights/money-type' });
+    const sheet = await screen.findByTestId('money-type');
+    expect(within(sheet).getByText('Weekend Spender')).toBeOnTheScreen();
+    expect(within(sheet).getByText('So far this month')).toBeOnTheScreen();
+    expect(within(sheet).getByText('Also: Foodie')).toBeOnTheScreen();
+    expect(within(sheet).getByTestId('money-type-history-2026-11-01')).toHaveAccessibleName(
+      'Nov, Comeback Kid',
+    );
+    for (const w of allWords('money-type')) expect(w).not.toMatch(FORBIDDEN);
+  });
+
+  it('locked: unlocks after 10 spends', async () => {
+    serve({
+      'GET /insights/money-type': () =>
+        json(200, { current: { status: 'locked', spendsNeeded: 4, daysNeeded: 3 }, history: [] }),
+    });
+    await renderRouter(APP, { initialUrl: '/insights/money-type' });
+    expect(await screen.findByText('Your money type unlocks after 10 spends')).toBeOnTheScreen();
+  });
+});
+
+describe('P-MoneyTypeReveal (PRD §8.7)', () => {
+  it('story card with the type, proof and also; Share opens the money-type share card', async () => {
+    serve({
+      'GET /insights/money-type': () => json(200, { current: SUMMARY.moneyType, history: [] }),
+    });
+    await renderRouter(APP, { initialUrl: '/insights/money-type/reveal' });
+    const card = await screen.findByTestId('money-type-reveal');
+    expect(within(card).getByRole('header', { name: 'Weekend Spender' })).toBeOnTheScreen();
+    expect(within(card).getByText('Weekends cost 2.3× weekdays')).toBeOnTheScreen();
+    expect(within(card).getByText('Also: Foodie')).toBeOnTheScreen();
+    await user().press(screen.getByTestId('money-type-reveal-share'));
+    expect(screen).toHavePathname('/share/money-type');
+  });
+});
+
+describe('P-Grade (PRD §8.8)', () => {
+  it('building your baseline before the 4th salary day (AC4)', async () => {
+    serve({
+      'GET /insights/report-card': () => json(200, { status: 'building_baseline', cyclesLeft: 2 }),
+    });
+    await renderRouter(APP, { initialUrl: '/insights/grade' });
+    expect(await screen.findByText('Building your baseline')).toBeOnTheScreen();
+  });
+
+  it('letters only: overall, each category, and fix one thing', async () => {
+    serve({ 'GET /insights/report-card': () => json(200, SUMMARY.reportCard) });
+    await renderRouter(APP, { initialUrl: '/insights/grade' });
+    const grade = await screen.findByTestId('grade');
+    expect(within(grade).getByTestId('grade-overall')).toHaveAccessibleName(
+      'Overall grade: B plus. So far this month',
+    );
+    expect(within(grade).getByTestId('grade-category-eating_out')).toHaveAccessibleName(
+      'Eating out, grade C, four thousand rupees',
+    );
+    for (const w of allWords('grade')) expect(w).not.toMatch(FORBIDDEN);
+    await user().press(within(grade).getByTestId('grade-fix-one'));
+    expect(screen).toHavePathname('/entries');
+    expect(screen).toHaveSearchParams({ category: 'eating_out' });
+  });
+});
+
+describe('P-Share (PRD §8.10)', () => {
+  it('money type: the name and its line, DIS-12, never an amount or grade (AC5)', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    serve({
+      'GET /insights/money-type': () => json(200, { current: SUMMARY.moneyType, history: [] }),
+    });
+    await renderRouter(APP, { initialUrl: '/share/money-type' });
+    const card = await screen.findByTestId('share-card');
+    expect(within(card).getByText('Weekend Spender')).toBeOnTheScreen();
+    expect(within(card).getByText('paisaroll.com · Not financial advice.')).toBeOnTheScreen();
+    for (const w of allWords('share-card')) {
+      expect(w).not.toMatch(/₹|rupees|grade/i);
+      expect(w).not.toMatch(FORBIDDEN);
+    }
+    await user().press(screen.getByTestId('share-send'));
+    expect(share).toHaveBeenCalledWith({
+      message: expect.stringContaining('Weekend Spender') as string,
+    });
+    share.mockRestore();
+  });
+});
