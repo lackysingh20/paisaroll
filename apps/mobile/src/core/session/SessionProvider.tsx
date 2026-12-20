@@ -38,6 +38,11 @@ export interface Session {
    * `account_deleted` after the user deleted their account here.
    */
   signedOutReason: string | null;
+  /**
+   * The server's `reason` with that code, when it sent one (auth-sessions.md §10), e.g.
+   * `signed_in_elsewhere`. Null for `user` and `account_deleted`. See `endedOnAnotherPhone`.
+   */
+  signedOutDetail: string | null;
   /** When the deleted account is erased (`DeletionRequest.scheduledFor`); set with `account_deleted`. */
   deletionScheduledFor: string | null;
   /** The signed-in user's id (`Me.id`); null unless signed in. */
@@ -62,6 +67,13 @@ export interface Session {
 
 const SessionContext = createContext<Session | null>(null);
 
+/** The session ended because this account signed in on another phone (PRD §4.2, §5.10 AC7). */
+export function endedOnAnotherPhone(
+  s: Pick<Session, 'signedOutReason' | 'signedOutDetail'>,
+): boolean {
+  return s.signedOutReason === 'session_revoked' && s.signedOutDetail === 'signed_in_elsewhere';
+}
+
 export interface SessionProviderProps {
   children: ReactNode;
   /** For tests. */
@@ -77,6 +89,7 @@ export function SessionProvider({
   const [store] = useState(() => injected ?? createSecureTokenStore());
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [signedOutReason, setSignedOutReason] = useState<string | null>(null);
+  const [signedOutDetail, setSignedOutDetail] = useState<string | null>(null);
   const [deletionScheduledFor, setDeletionScheduledFor] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -87,8 +100,9 @@ export function SessionProvider({
       getDeviceId,
       fetch: platformFetch,
       now: () => Date.now(),
-      onSignedOut: (reason) => {
+      onSignedOut: (reason, detail) => {
         setSignedOutReason(reason);
+        setSignedOutDetail(detail ?? null);
         setDeletionScheduledFor(null);
         setUserId(null);
         setStatus('signedOut');
@@ -124,6 +138,7 @@ export function SessionProvider({
     async (tokens: TokenPair, id: string) => {
       await store.save(sessionFromTokens(tokens, id, Date.now()));
       setSignedOutReason(null);
+      setSignedOutDetail(null);
       setDeletionScheduledFor(null);
       setUserId(id);
       setStatus('signedIn');
@@ -143,6 +158,7 @@ export function SessionProvider({
     }
     await store.clear();
     setSignedOutReason('user');
+    setSignedOutDetail(null);
     setDeletionScheduledFor(null);
     setUserId(null);
     setStatus('signedOut');
@@ -152,6 +168,7 @@ export function SessionProvider({
     async (scheduledFor: string) => {
       await store.clear();
       setSignedOutReason('account_deleted');
+      setSignedOutDetail(null);
       setDeletionScheduledFor(scheduledFor);
       setUserId(null);
       setStatus('signedOut');
@@ -173,6 +190,7 @@ export function SessionProvider({
     () => ({
       status,
       signedOutReason,
+      signedOutDetail,
       deletionScheduledFor,
       userId,
       api,
@@ -185,6 +203,7 @@ export function SessionProvider({
     [
       status,
       signedOutReason,
+      signedOutDetail,
       deletionScheduledFor,
       userId,
       api,
