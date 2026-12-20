@@ -6,6 +6,41 @@ _Branch `ws3/shell-requests` · updated 2026-12-20_
 
 _Branch `ws3/ui-swap` · updated 2026-12-20_
 
+_Branch `ws3/foundation-complete` · updated 2026-12-20_
+
+## Lane C: dedupe, launch warning, sync tick, Storybook (2026-12-20, branch `ws3/foundation-complete`, from `ws9/batch-3` f1f1f17)
+
+| # | What | Where | Evidence |
+|---|---|---|---|
+| 1 | **One copy of react-native-safe-area-context (and react-native).** Root cause: `debug` takes `supports-color` as an optional peer; the app resolved it to 10.x (via `openapi-typescript`) and `packages/ui` to 8.x (via jest), so pnpm made two peer variants of react-native, expo and safe-area-context. Fix: one pnpm override, `'debug>supports-color': '-'`, in `pnpm-workspace.yaml` (drops that optional peer). Chosen over a peer dependency because `packages/ui` already declares safe-area-context as a peer; its dev copy split only because the peer sets differed, so the smallest fix is at the cause. No new package. **BottomSheet stays on `SafeAreaView`**: with one copy the hook would work too, but `SafeAreaView` measures natively inside the Modal's own window and needs no provider (Storybook included), so it isn't less clean; only its comment changed | `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `packages/ui/src/BottomSheet.tsx` | `core/shell/one-native-copy.test.ts`: safe-area case red on the old lockfile, green now; `pnpm install --frozen-lockfile` from clean passes |
+| 2 | **Resume launch without the modal warning.** A launch that resumes the draft now replaces Home with P-Welcome (a card) and pushes the quiz or reveal over it, so `(flows)` is never the root stack's first screen. Closing the flow lands on P-Welcome, as launch.ts already says. Fixed on the first attempt. Reference: the installed expo-router 58.0.34 (`NativeStackView.native.js`: "Add unstable_settings.anchor to the stack layout to place a non-modal screen before this route"); docs.expo.dev isn't reachable from this session | `app/(tabs)/index.tsx` | `core/shell/launch-presentation.test.tsx` +3: the quiz and reveal cases red then green; "closing lands on P-Welcome" passed before too (a guard) |
+| 3 | **Streak "saved on this phone, syncing"** (offline-sync §10 row 1, WS8 request). While the server's `todayLogged` is false and the phone has an entry or a "No spend today" mark for today, the Home streak chip shows `predictToday`'s streak, a clock mark beside it, and reads "7-day streak. Saved on this phone, syncing." `usePendingStreak` sits beside `usePendingCoins` | `features/rewards/data/pending.ts`, `features/home/HomeScreen.tsx`, `features/home/strings/en.ts` (outside this lane's paths: the chip and the coin hook live there) | `features/home/streak-syncing.test.tsx` (4): red then green |
+| 4 | **Storybook on the phone (M2 step 15, G1).** ADR 0310 first: `@storybook/react-native` 11.0.1 + `@storybook/react-native-ui-lite` 11.0.1 + `storybook` ~11.0.5 (dev deps of the app; master plan §6 names no version). Lite UI: no native module, so the current dev build runs it. Stories for all 24 `packages/ui` component files, each drawn in light and dark (one above the other) by the shared decorator; sheets pinned per theme. Six hero screens as Light and Dark stories. `pnpm --filter @paisaroll/mobile storybook`, then open `/storybook` | `packages/ui/stories/**`, `apps/mobile/.rnstorybook/`, `apps/mobile/metro.config.js`, `app/storybook.tsx`, `core/telemetry/screens.ts` (`storybook: null`) | `packages/ui/test/stories.test.tsx` (every component has stories; 120 story renders across both themes; six heroes); `core/shell/storybook-route.test.tsx` (2). **Production check:** `expo export --platform android --source-maps`, then the source map's module list. Off: 2,635 modules; the only Storybook-named one is the 13-line redirect route `src/app/storybook.tsx`; no `@storybook/*`, no `.rnstorybook`, no stories; bundle-size 6.9 MB of 10 MB. On (`EXPO_PUBLIC_STORYBOOK_ENABLED=true`): 3,506 modules, 134 Storybook |
+| 5 | **a11y sweep over `packages/ui/src`** (granted here). `sweptFiles()` reads both folders; ui findings group as `ui`. Its two findings fixed: Checkbox and Chip set `accessibilityLabel={label}` (name = visible label, WCAG 2.5.3) | `e2e/sweeps/a11y.mjs` (+test), `packages/ui/src/Checkbox.tsx`, `Chip.tsx` | Self-test +2, red (missing export) then green; sweep 2 findings → 0 (185 files) |
+| 6 | **Button press** (open question 6). Scale to 0.97 over `micro` (100 ms) with `standard` easing via RN `Animated` (native driver); pressed state tracked on press in/out (`testOnly_pressed` still works). Reduce Motion: no scale, the pressed fill only | `packages/ui/src/Button.tsx` | `test/Button.press.test.tsx` (3): the timing case red then green; the other two are guards |
+
+### PROPOSED
+- The six hero screens: **P-Welcome, P-Quiz, P-Reveal, P-Home, P-Spends, P-Goals** (no doc names them; the G2 path plus the tabs). Static compositions from `packages/ui` with sample data and placeholder copy, not the app's screens.
+- The syncing mark is the clock EntryRow uses for "Waiting to sync" (`text.2`, 14); the spoken text "N-day streak. Saved on this phone, syncing."
+- "Syncing" uses `predictToday`'s condition (server hasn't counted today, phone has an entry or mark), not the outbox's per-entry state.
+- Reduce Motion on Button keeps the pressed fill and adds no opacity change (components.md §1 says "opacity only"; the fill already shows the press).
+- `/storybook` is a route that redirects to `/` outside a Storybook build; `SCREEN_IDS.storybook = null`.
+
+### Concerns
+- expo, expo-haptics and expo-symbols still have two peer variants (`@types/node` 24 vs 26 under jest, an optional peer of expo). Not the item asked for; react-native and safe-area-context are single. The mobile jest config already pins `expo-modules-core` for the same reason.
+- `storybook.requires.ts` is generated: Metro rewrites it, unformatted, on every Storybook start, which then fails `format:check` if committed. Request below.
+- A resume launch now mounts P-Welcome under the flow: its focus effect runs (the flow then takes focus), and if a deleted-account notice and a saved draft both exist, the notice counts as shown. Rare; device check welcome under the quiz.
+- `Button` now renders `Animated.createAnimatedComponent(Pressable)`; the a11y sweep only matches `<Pressable>` by name (Button spreads props, so it was skipped before as well).
+- No device or theme check here (no emulator); Storybook on the phone is unverified on hardware.
+
+### Requests
+- **Orchestrator:** add `apps/mobile/.rnstorybook/storybook.requires.ts` to the root `.prettierignore` (generated file), beside the other generated entries.
+- **WS7:** the Home streak chip changed in `HomeScreen.tsx` (one hook, the chip's label and a mark); please review.
+- **WS8:** `usePendingStreak` added to `features/rewards/data/pending.ts`; P-Rewards' streak could use it too.
+
+### Commands run after the last change (2026-12-20, Node 24.22.3, pnpm 12.26.0)
+See the lane report: clean `pnpm install --frozen-lockfile`; ui lint/typecheck/test (252/252); mobile lint/typecheck/test (907/907, API types, migrations, events); sweep self-tests 43/43; no-score, copy-words, flow-ids, flow-order, a11y all 0; `format:check` clean.
+
 ## Shared UI swap in Spends; bills saved on the phone (2026-12-20, branch `ws3/ui-swap`)
 
 1. **Spends uses the `@paisaroll/ui` pieces.**
