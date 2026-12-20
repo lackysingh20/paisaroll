@@ -1,9 +1,7 @@
-import type { LocalDate } from '@paisaroll/engine';
-import type { DbOrTx } from '../core/db';
 import {
   decideReferral as decideHeldReferral,
   referralsForReview,
-  referralsOf,
+  referrerMonthCount,
   type ReviewItem,
 } from '../modules/referrals';
 import { istToday } from '../modules/tracker';
@@ -12,18 +10,13 @@ import type { AdminDeps } from './deps';
 import { decodeCursor, pageOf, PG_TIMESTAMP, UUID } from './paging';
 import type { StaffAction } from './users';
 
-/** Referral rewards paid to the referrer this calendar month: the number the member sees. */
-async function monthCount(db: DbOrTx, referrerId: string, today: LocalDate) {
-  return (await referralsOf(db, referrerId, today)).rewardedThisMonth;
-}
-
-const toItem = (item: ReviewItem, referrerMonthCount: number) => ({
+const toItem = (item: ReviewItem, monthCount: number) => ({
   id: item.id,
   referrerId: item.referrerId,
   friendId: item.friendId,
   status: item.status,
   flags: item.flags,
-  referrerMonthCount,
+  referrerMonthCount: monthCount,
   createdAt: item.createdAt,
 });
 
@@ -44,7 +37,7 @@ export async function listReferralReviews(
   const counts = new Map<string, number>();
   for (const { referrerId } of rows.slice(0, query.limit)) {
     if (!counts.has(referrerId)) {
-      counts.set(referrerId, await monthCount(deps.db, referrerId, today));
+      counts.set(referrerId, await referrerMonthCount(deps.db, referrerId, today));
     }
   }
   return pageOf(
@@ -81,6 +74,6 @@ export async function decideReferral(
       targetUserId: item.referrerId,
       details: { referralId: item.id, friendId: item.friendId, decision, status: item.status },
     });
-    return toItem(item, await monthCount(tx, item.referrerId, today));
+    return toItem(item, await referrerMonthCount(tx, item.referrerId, today));
   });
 }
