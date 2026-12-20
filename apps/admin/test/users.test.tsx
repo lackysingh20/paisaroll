@@ -126,7 +126,7 @@ describe('A-02 user detail is role-aware', () => {
     });
     renderApp(`/users/${USER_ID}`);
     expect(await screen.findByText('a•••@g•••.com')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Reveal contact details' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Reveal/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Sessions & devices' }));
     expect(await screen.findByText('Devices')).toBeDefined();
@@ -187,14 +187,11 @@ describe('A-03 reveal', () => {
     const api = fakeApi({
       'GET /admin/me': me('support'),
       'GET /admin/users/:id': { status: 200, body: userDetail() },
-      'POST /admin/users/:id/reveal': {
-        status: 200,
-        body: { phone: '+919876543210', email: 'asha.rao@gmail.com', name: 'Asha Rao' },
-      },
+      'POST /admin/users/:id/reveal': { status: 200, body: { phone: '+919876543210' } },
     });
     renderApp(`/users/${USER_ID}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Reveal contact details' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Reveal contact details' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Reveal mobile number' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reveal mobile number' });
     const confirm = within(dialog).getByRole('button', { name: 'Reveal' });
     expect((confirm as HTMLButtonElement).disabled).toBe(true);
 
@@ -203,11 +200,11 @@ describe('A-03 reveal', () => {
     fireEvent.click(confirm);
 
     expect(await screen.findByText('+919876543210')).toBeDefined();
-    expect(screen.getByText('Asha Rao')).toBeDefined();
+    expect(screen.getByText('AR')).toBeDefined();
     expect(api.writes()).toEqual([
       expect.objectContaining({
         path: `/admin/users/${USER_ID}/reveal`,
-        body: { reason: `Support request: ${TICKET}` },
+        body: { field: 'phone', reasonCode: 'support_request', reason: `Support request: ${TICKET}` },
       }),
     ]);
 
@@ -228,13 +225,48 @@ describe('A-03 reveal', () => {
       },
     });
     renderApp(`/users/${USER_ID}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Reveal contact details' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reveal mobile number' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: TICKET } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reveal' }));
     expect(await within(dialog).findByRole('alert')).toBeDefined();
     expect(within(dialog).getByText("You don't have access to this.")).toBeDefined();
     expect(screen.queryByText('+919876543210')).toBeNull();
+  });
+});
+
+describe('A-03 reveal one field at a time', () => {
+  it('reveals only the field clicked, with the reason code, and masks it again after 5 minutes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = fakeApi({
+      'GET /admin/me': me('support'),
+      'GET /admin/users/:id': { status: 200, body: userDetail() },
+      'POST /admin/users/:id/reveal': { status: 200, body: { email: 'asha.rao@gmail.com' } },
+    });
+    renderApp(`/users/${USER_ID}`);
+    expect(await screen.findByRole('button', { name: 'Reveal name' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal email' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reveal email' });
+    fireEvent.change(within(dialog).getByLabelText('Why is this needed?'), {
+      target: { value: 'Fraud review' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: TICKET } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reveal' }));
+
+    expect(await screen.findByText('asha.rao@gmail.com')).toBeDefined();
+    expect(screen.getByText('+91 ••••• ••210')).toBeDefined();
+    expect(screen.getByText('AR')).toBeDefined();
+    expect(api.writes()[0]?.body).toEqual({
+      field: 'email',
+      reasonCode: 'fraud_review',
+      reason: `Fraud review: ${TICKET}`,
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(REVEAL_MS + 1000);
+    });
+    await waitFor(() => expect(screen.queryByText('asha.rao@gmail.com')).toBeNull());
+    expect(screen.getByText('a•••@g•••.com')).toBeDefined();
   });
 });
 

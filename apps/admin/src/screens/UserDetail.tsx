@@ -18,12 +18,15 @@ import {
 import {
   CoinAdjustDialog,
   ReasonActionDialog,
+  REVEAL_FIELD_LABEL,
   RevealDialog,
   WithdrawConsentDialog,
+  type RevealField,
 } from './user-dialogs';
 
 type User = Schemas['AdminUserDetail'];
-type Contact = Schemas['AdminRevealedContact'];
+/** Values revealed on this screen, each with the moment it is masked again. Never cached or stored. */
+type Revealed = Partial<Record<RevealField, { value: string | null; until: Date }>>;
 export type DetailTab =
   | 'profile'
   | 'devices'
@@ -48,7 +51,7 @@ const TABS: { id: DetailTab; label: string }[] = [
   { id: 'privacy', label: 'Privacy requests' },
 ];
 
-type DialogName = 'reveal' | 'revoke' | 'unlock' | 'coins';
+type DialogName = 'revoke' | 'unlock' | 'coins';
 
 export const userQuery = (id: string) => ({
   queryKey: ['user', id],
@@ -64,12 +67,23 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
   const queryClient = useQueryClient();
   const user = useQuery(userQuery(id));
   const [dialog, setDialog] = useState<DialogName | null>(null);
-  const [revealed, setRevealed] = useState<{ contact: Contact; until: Date } | null>(null);
+  const [revealing, setRevealing] = useState<RevealField | null>(null);
+  const [revealed, setRevealed] = useState<Revealed>({});
   const [notice, setNotice] = useState('');
 
+  // Each field is masked again REVEAL_MS after its own reveal.
   useEffect(() => {
-    if (!revealed) return;
-    const timer = setTimeout(() => setRevealed(null), revealed.until.getTime() - Date.now());
+    const times = Object.values(revealed).map((r) => r.until.getTime());
+    if (times.length === 0) return;
+    const timer = setTimeout(
+      () =>
+        setRevealed((current) =>
+          Object.fromEntries(
+            Object.entries(current).filter(([, r]) => r.until.getTime() > Date.now()),
+          ),
+        ),
+      Math.min(...times) - Date.now(),
+    );
     return () => clearTimeout(timer);
   }, [revealed]);
 
@@ -106,8 +120,8 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
           <Profile
             user={u}
             revealed={revealed}
-            onReveal={can(me.role, 'support') ? () => setDialog('reveal') : undefined}
-            onHide={() => setRevealed(null)}
+            onReveal={can(me.role, 'support') ? setRevealing : undefined}
+            onHide={() => setRevealed({})}
           />
         ) : tab === 'devices' ? (
           <Devices
@@ -138,9 +152,14 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
 
       <RevealDialog
         userId={id}
-        open={dialog === 'reveal'}
-        onClose={close}
-        onRevealed={(contact) => setRevealed({ contact, until: new Date(Date.now() + REVEAL_MS) })}
+        field={revealing}
+        onClose={() => setRevealing(null)}
+        onRevealed={(field, contact) =>
+          setRevealed((current) => ({
+            ...current,
+            [field]: { value: contact[field] ?? null, until: new Date(Date.now() + REVEAL_MS) },
+          }))
+        }
       />
       <ReasonActionDialog
         title="Sign out everywhere"
@@ -249,36 +268,63 @@ function Profile({
   onHide,
 }: {
   user: User;
-  revealed: { contact: Contact; until: Date } | null;
-  onReveal: (() => void) | undefined;
+  revealed: Revealed;
+  onReveal: ((field: RevealField) => void) | undefined;
   onHide: () => void;
 }) {
-  const c = revealed?.contact;
+  const masked: Record<RevealField, string | null> = {
+    phone: user.phoneMasked,
+    name: user.nameInitials,
+    email: user.emailMasked,
+  };
+  const canReveal = onReveal && user.status !== 'deleted';
+  const shown = Object.values(revealed);
+  const row = (field: RevealField, label: string) => {
+    const r = revealed[field];
+    return (
+      <>
+        <dt>{label}</dt>
+        <dd>
+          {r ? (r.value ?? '—') : (masked[field] ?? '—')}
+          {!r && canReveal && masked[field] !== null ? (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="link"
+                aria-label={`Reveal ${REVEAL_FIELD_LABEL[field]}`}
+                onClick={() => onReveal(field)}
+              >
+                Reveal
+              </button>
+            </>
+          ) : null}
+        </dd>
+      </>
+    );
+  };
   return (
     <>
       <dl className="facts">
-        <dt>Mobile</dt>
-        <dd>{c ? c.phone : user.phoneMasked}</dd>
-        <dt>Name</dt>
-        <dd>{c ? (c.name ?? '—') : (user.nameInitials ?? '—')}</dd>
-        <dt>Email</dt>
-        <dd>{c ? (c.email ?? '—') : (user.emailMasked ?? '—')}</dd>
+        {row('phone', 'Mobile')}
+        {row('name', 'Name')}
+        {row('email', 'Email')}
         <dt>Status</dt>
         <dd>{STATUS_LABEL[user.status]}</dd>
         <dt>Joined</dt>
         <dd>{formatDateTime(user.createdAt)}</dd>
       </dl>
-      {revealed ? (
+      {shown.length > 0 ? (
         <p className="notice">
-          Shown until {formatDateTime(revealed.until.toISOString())}.{' '}
+          Shown until{' '}
+          {formatDateTime(
+            new Date(Math.max(...shown.map((r) => r.until.getTime()))).toISOString(),
+          )}
+          .{' '}
           <button type="button" onClick={onHide}>
             Hide now
           </button>
         </p>
-      ) : onReveal && user.status !== 'deleted' ? (
-        <button type="button" onClick={onReveal}>
-          Reveal contact details
-        </button>
       ) : null}
     </>
   );
