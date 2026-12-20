@@ -25,6 +25,12 @@ import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { track, useTelemetry } from '@/core/telemetry';
+import {
+  NETWORK_ERROR,
+  errorShownOf,
+  useErrorShown,
+  type ErrorShown,
+} from '@/core/telemetry/screens';
 import { fromApi, loadAssessment } from '@/features/bridge/assessment';
 import { BridgeScene } from '@/features/bridge/BridgeScene';
 import { useGoals } from '@/features/goals/data/goals';
@@ -70,7 +76,7 @@ const IST_OFFSET_MS = 5.5 * 3_600_000;
 type PlanSave =
   | { kind: 'idle' }
   | { kind: 'confirm'; baseVersion: number }
-  | { kind: 'failed'; offline: boolean };
+  | { kind: 'failed'; offline: boolean; error: ErrorShown };
 
 const IDLE: PlanSave = { kind: 'idle' };
 
@@ -96,7 +102,8 @@ function usePendingPlan(onSaved: () => void) {
           if (outcome.kind === 'saved') saved.current();
         }
       } catch (e) {
-        setState({ kind: 'failed', offline: isOffline(e) });
+        const offline = isOffline(e);
+        setState({ kind: 'failed', offline, error: offline ? NETWORK_ERROR : errorShownOf(e) });
       } finally {
         running.current = false;
       }
@@ -158,6 +165,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     }
   }, [api, quiz, assessment]);
   const plan = usePendingPlan(afterSave);
+  useErrorShown(plan.state.kind === 'failed' ? plan.state.error : null);
 
   const nowMs = now();
   const today = istToday(nowMs);

@@ -12,6 +12,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import {
+  NETWORK_ERROR,
+  errorShownOf,
+  useErrorShown,
+  type ErrorShown,
+} from '@/core/telemetry/screens';
 import { useRemote } from '@/features/spends/data/remote';
 import { AmountField } from '@/features/spends/ui/AmountField';
 
@@ -45,6 +51,8 @@ export function SetupScreen() {
   const [balance, setBalance] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
 
   if (state.kind === 'loading' || state.kind === 'signedOut')
@@ -92,6 +100,7 @@ export function SetupScreen() {
       }
       router.replace('/goals/new?suggested=emergency');
     } catch (e) {
+      setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));
       setProblem(isOffline(e) ? 'offline' : 'error');
       haptic('error');
     } finally {
@@ -166,7 +175,7 @@ export function SetupScreen() {
       />
 
       {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+        <Text variant="body" color="error" accessibilityLiveRegion="polite" testID="setup-error">
           {t(problem === 'offline' ? 'setup.offline' : 'setup.error')}
         </Text>
       ) : null}

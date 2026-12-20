@@ -13,6 +13,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import {
+  NETWORK_ERROR,
+  errorShownOf,
+  useErrorShown,
+  type ErrorShown,
+} from '@/core/telemetry/screens';
 import { isOffline } from '@/features/home/model/save-plan';
 import { HOME } from '@/features/home/strings';
 import {
@@ -53,6 +59,8 @@ export function PlanInputsScreen() {
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<SaveError>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(load === 'error' || error ? failure : null);
   const [after, setAfter] = useState<ApiAssessment | null>(null);
 
   // Seed the working copy from the saved answers; drop it when the list closes.
@@ -69,7 +77,11 @@ export function PlanInputsScreen() {
         });
         setLoad('ready');
       })
-      .catch(() => active && setLoad('error'));
+      .catch((e: unknown) => {
+        if (!active) return;
+        setFailure(errorShownOf(e));
+        setLoad('error');
+      });
     return () => {
       active = false;
       planEdit.clear();
@@ -85,7 +97,7 @@ export function PlanInputsScreen() {
   if (load === 'error' || !edit)
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite">
+        <Text variant="body" accessibilityLiveRegion="polite" testID="plan-inputs-load-error">
           {t('inputs.loadError')}
         </Text>
         <Button
@@ -112,6 +124,7 @@ export function PlanInputsScreen() {
       );
       setAfter(res.assessment);
     } catch (e) {
+      setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));
       setError(
         isOffline(e)
           ? 'offline'
