@@ -49,14 +49,10 @@ jobs:
       - name: prettier --check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
-      # WS9: product-rule sweeps over user-facing text, and every testID a Maestro flow selects
-      # exists in the app (ADR 0900), and every ordered flow is one its config picks up. Runs all
-      # five, then fails if any did.
-      - name: sweeps (no score, copy words, flow test IDs, flow order)
       # WS9: product-rule sweeps over user-facing text, every testID a Maestro flow selects
-      # exists in the app (ADR 0900), and touchables have a role, a label and a 48 target.
-      # Runs them all, then fails if any did.
-      - name: sweeps (no score, copy words, flow test IDs, accessibility)
+      # exists in the app (ADR 0900), every ordered flow is one its config picks up, and
+      # touchables have a role, a label and a 48 target. Runs them all, then fails if any did.
+      - name: sweeps (no score, copy words, flow test IDs, flow order, accessibility)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           rc=0
