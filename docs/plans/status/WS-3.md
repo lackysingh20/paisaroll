@@ -298,3 +298,37 @@ ADR 0900: flows select by `testID` only. Added, with no change in behaviour:
 10. **Pull window (contract):** `GET /entries` with no cursor states the date window it covers, so a resync can tell a lost entry from one outside the window (open question 9).
 11. **pnpm skills approval:** `pnpm install` lists `expo-sqlite` as "awaiting approval" for its agent-skills folder (not a build script). WS3 left it unapproved; root config decides.
 12. **`expo-modules-core` twice:** the install has peer variants of the same version (three, by the device check). Jest pins one (`jest.config.js`). The Android bundle contains one, so no fix is needed if the iOS bundle agrees.
+
+## Screen and error events, statement upload event (2026-12-20, branch `ws3/screen-events`, from `ws3/shell-requests`)
+
+Asked for by the orchestrator. No new dependency, no contract change.
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **`screen_viewed`** (events.md §4.1): sent each time the focused route changes, from the root navigator (`useScreenViews()` in `app/_layout.tsx`). `screen_id` is the screens.md P-ID for the route pattern (Expo Router segments, `index` dropped), never the URL or its params; `entry` is the screen before (null at launch). It also sets the common `screen_id` property, so later events carry the current screen | `core/telemetry/screens.ts` | `screens.test.tsx`: every route file is in the table; every P-ID is in screens.md; Balance → Entry gives two events, a param change none |
+| 2 | **`error_shown`** hook: `useErrorShown({ code, retryable } \| null)` sends once per code while shown, with the current `screen_id`; a code that isn't snake_case (old server text, anything personal) goes as `unknown` | `core/telemetry/screens.ts` | `screens.test.tsx` (2) |
+| 3 | **`statement_upload_started`** (events.md §4.4): sent when P-StmtUpload opens, with `from` from the route's `?from=` when it's `add_sheet`, `suggestion` or `setup`; anything else is left out. The Spends add sheet opens it with `?from=add_sheet` | `features/statements/StmtUploadScreen.tsx`, `features/spends/SpendsScreen.tsx` | `upload-events.test.tsx` (5) |
+
+Found on the way: with the React Compiler on, reading then writing a module variable in one effect sent the new screen as `entry` (the read was moved after the write). The swap is now one function call (`enterScreen`); the test caught it.
+
+### PROPOSED / open
+
+- **`error_shown` isn't wired to any screen yet.** There is no shared error state component: each screen draws its own error and offline rows, and `packages/ui` has `EmptyState` only (which isn't an error). Wiring it into WS8's shared `useRemote` would report errors that are never shown (Home's widgets hide theirs). Next step needs a call: a shared `ErrorState` (needs a layout in docs/design), or each screen calls `useErrorShown` where it draws its error.
+- The quiz route maps to no screen (steps live in one route; `quiz_step_completed` counts them), and `r/[code]` is a redirect. P-Setup covers both `/setup` and `/you/salary`. In-screen bottom sheets that aren't routes (P-AddSheet, P-AnalyticsCard, P-NotifPrime, the parser prompt) don't send `screen_viewed`.
+- Two routes in a row with the same P-ID (e.g. `/entry/new` then `/entry/[id]`) send one event.
+- `entry` is the previous screen only; `push` / `deep_link` aren't told apart yet.
+- Request to WS7: open P-StmtUpload with `?from=add_sheet` from Home's add sheet and `?from=setup` from P-Setup (both still open `/statement/upload`, so `from` is left out).
+
+### Commands run after the last change (2026-12-20)
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Tests:       584 passed, 584 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (77 client events)
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```

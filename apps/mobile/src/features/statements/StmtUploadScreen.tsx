@@ -6,14 +6,15 @@
  */
 import { Button, Card, Checkbox, Screen, Text, TextField, haptic } from '@paisaroll/ui';
 import { getDocumentAsync } from 'expo-document-picker';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ApiError } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry/analytics';
 import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 
 import { keepPreview } from './data/preview';
@@ -30,7 +31,15 @@ interface Picked extends PickedPdf {
 const isPdf = (name: string, mimeType?: string) =>
   mimeType === 'application/pdf' || /\.pdf$/i.test(name);
 
+/** Where P-StmtUpload was opened from (events.md §4.4 `statement_upload_started.from`). */
+const SOURCES = ['add_sheet', 'suggestion', 'setup'] as const;
+
 export function StmtUploadScreen() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const source = SOURCES.find((s) => s === from);
+  useEffect(() => {
+    track('statement_upload_started', source ? { from: source } : {});
+  }, [source]);
   const { t } = useTranslation(STATEMENTS);
   const { ensureFresh } = useSession();
   const { config } = useAppConfig();

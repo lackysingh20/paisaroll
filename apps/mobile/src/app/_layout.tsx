@@ -13,6 +13,7 @@ import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { AppToastHost } from '@/core/shell/AppToastHost';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
+import { useScreenViews } from '@/core/telemetry/screens';
 import { navigationTheme } from '@/core/theme/navigationTheme';
 import { showCaughtUp } from '@/features/spends/caught-up';
 
@@ -28,6 +29,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 function AppNavigator() {
   const { scheme } = useTheme();
   useLeaveWhenSignedOut();
+  useScreenViews();
   return (
     <NavigationThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style="auto" />
