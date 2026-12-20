@@ -87,6 +87,21 @@ describe('helpers', () => {
   });
 });
 
+describe('investments (categories §8.4)', () => {
+  it('breakdown leaves investments out, even one carrying a category', () => {
+    const e = (category: string | null, amountPaise: number, type: string) =>
+      ({ category, amountPaise, entryDate: '2026-12-05', type }) as never;
+    expect(
+      breakdown(
+        [e('fun', 100, 'expense'), e(null, 5_000, 'investment'), e('fun', 7_000, 'investment')],
+        { fun: 'lifestyle' },
+        'lifestyle',
+        { from: '2026-12-01', to: '2026-12-10' },
+      ),
+    ).toEqual([{ category: 'fun', paise: 100, count: 1 }]);
+  });
+});
+
 describe('vsUsual (PRD §8.3 "18% more than usual")', () => {
   it('more and less, as a whole percent of the usual, half up', () => {
     expect(vsUsual(118_000, 100_000)).toEqual({ kind: 'more', pct: 18 });
