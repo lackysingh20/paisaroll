@@ -323,3 +323,49 @@ licences: match the build (84 packages)
 $ npx prettier --check apps/mobile docs/engineering/adr docs/plans/status (repo root)
 All matched files use Prettier code style!
 ```
+
+## Insights and Rewards: server data wired (2026-12-20, branch `ws8/insights-data-wiring` from `origin/main`)
+
+Uses what WS6's `ws6/insights-data` lane added (WS-6.md, "insights-data").
+
+- **API types:** `apps/mobile/src/core/api/schema.d.ts` regenerated with `pnpm --filter @paisaroll/mobile api:generate`. It now has `InsightsSummary.usual`, `BucketYear`, `GET /insights/year` and `CoinBalance.pendingCoins`. `check-api-schema.mjs` passes.
+- **P-Bucket "usual" (PRD §8.3):** in Month, each row under What's inside reads "20% more than usual · 2 spends" (spoken "…, 20% more than usual, 2 spends"). The usual comes from `useInsightsSummary().usual`, and this cycle's amount is the phone's own breakdown. When `usual` is null, or a category isn't in it, the row shows only its spends. It never shows 0. Week shows no usual line, because the usual is per cycle.
+- **P-Bucket Year:** a third segment. It fetches `GET /insights/year` only when chosen. It shows a card with the total over the cycles listed ("Over the last N months") and a bar chart of up to 12 cycles. Bars are labelled by month, the open cycle is marked "So far", and every bar is read in words. Offline and error states say so. `bucket_opened` (`bucket`, `period`) is now sent on open and on every segment change. events.md already listed it, but nothing sent it.
+- **P-Rewards "+N pending" (PRD §9.2, offline-sync §10):** a line under the balance, "+105 pending", read as "105 coins pending. They aren't in your balance yet." It's the sum of two parts:
+  - `pendingCoins ?? 0` from the server;
+  - the phone's prediction, `predictedPending` in `rewards/model/rewards.ts`.
+
+  The balance is never changed. Hidden at 0.
+- Removed the "not built yet / data the API doesn't send" notes in `BucketScreen.tsx` and `RewardsScreen.tsx`.
+
+**Test IDs:** `bucket-period-year` (segment), `bucket-year` (Year chart), `rewards-pending`. `bucket-card` is reused in Year.
+
+**Tests:** 13 new tests, no existing test changed:
+
+- `insights/model/insights.test.ts`: `vsUsual` (3).
+- `rewards/model/rewards.test.ts`: `predictedPending` (3).
+- `insights.test.tsx` P-Bucket (5): usual more/less/none; null usual; week has no usual line; year bars, total and both `bucket_opened` events; year offline.
+- `rewards.test.tsx` (4): nothing pending; held referral coins; plus the phone's prediction; prediction gone once paid.
+
+10 of the 13 were red before the code. The 3 that check something is absent (nothing pending, null usual, prediction gone) passed from the start.
+
+One of my new tests was fixed before its first green run. It expected "So far" on the open cycle, but it had made that cycle the highest bar, and BarChart shows "Highest" there instead (that rule was already in place). The fixture now makes November the highest.
+
+**PROPOSED (docs silent; need sign-off):**
+1. "% less than usual" and "About usual" (under half a percent either way). The PRD only gives "more than usual". The percent is a whole number of the usual, rounded half up.
+2. The usual line shows in Month only.
+3. Year layout:
+   - the card shows the total over the listed cycles, "Over the last N months";
+   - the chart is titled "Month by month" and uses the same "Highest in …" summary as the 3-month chart;
+   - Year hides What's inside and the 3-month chart, because the phone keeps only about 2 cycles of entries (offline-sync §7).
+4. The phone's prediction covers only today's "No spend today" coins: 5, while the phone has today marked, no spend logged today, the server's `no_spend_day` task live and not yet `earned`, and room left under the 200-a-day habit cap after the habit tasks already shown as earned today. Why only that:
+   - The streak-week coins are paid when the day closes (01:00 job or the next push), not when the entry syncs.
+   - Other habit coins are paid at cycle close or check-in.
+   - Earlier days' marks aren't predicted, because the server data can't show whether they were paid.
+5. Pending wording: "+N pending" (PRD), spoken "N coins pending. They aren't in your balance yet."
+
+**Not done / requests:**
+- P-CoinHistory "pending items are labelled" (PRD §9.3): held referral coins aren't in the ledger and the API has no list of them. Its "Not built" note stays.
+- `sync_prediction_mismatch` (offline-sync §10) isn't counted. The Rewards screen can't see the push response, so this belongs to WS3's sync loop if wanted.
+- The Home coin pill (WS7) doesn't show pending.
+- Device check not done (no emulator here).
