@@ -4,10 +4,12 @@ import {
   addMonths,
   canAddCustomGoal,
   coinsMayBeTakenBack,
+  depositGoals,
   goalPlan,
   nameError,
   progressPercent,
   splitGoals,
+  spendsGoal,
   targetError,
   withdrawalError,
   type Goal,
@@ -89,5 +91,36 @@ describe('goal maths for the screens (PRD §7.4)', () => {
     expect(coinsMayBeTakenBack(base)).toBe(true);
     expect(coinsMayBeTakenBack({ ...base, milestonesReached: [] })).toBe(false);
     expect(coinsMayBeTakenBack({ ...base, targetPaise: 150_000 })).toBe(false);
+  });
+});
+
+describe('goal card on P-Spends and the deposit picker (PRD §6.6 row 3, §6.7)', () => {
+  const ef: Goal = {
+    ...base,
+    id: 'ef',
+    kind: 'emergency',
+    tile: 'emergency_fund',
+    targetDate: null,
+  };
+  const soon: Goal = { ...base, id: 'soon', targetDate: '2027-02-10' };
+  const later: Goal = { ...base, id: 'later', targetDate: '2027-09-10' };
+  const done: Goal = { ...base, id: 'done', targetDate: '2027-01-10', status: 'achieved' };
+
+  it('shows the emergency fund when there is one', () => {
+    expect(spendsGoal([later, ef, soon])?.id).toBe('ef');
+  });
+
+  it('otherwise the active goal nearest its date; finished goals never show', () => {
+    expect(spendsGoal([later, done, soon])?.id).toBe('soon');
+    expect(spendsGoal([{ ...later, targetDate: null }, later])?.id).toBe('later');
+  });
+
+  it('no active goal: nothing, so Spends shows "Set a goal"', () => {
+    expect(spendsGoal([done])).toBeNull();
+    expect(spendsGoal([])).toBeNull();
+  });
+
+  it('the picker lists active goals, emergency fund first', () => {
+    expect(depositGoals([later, done, ef, soon]).map((g) => g.id)).toEqual(['ef', 'later', 'soon']);
   });
 });

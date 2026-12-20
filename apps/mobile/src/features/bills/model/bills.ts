@@ -57,3 +57,16 @@ export function billCategories(): BillCategory[] {
   const first: BillCategory[] = ['bills', 'rent', 'emis'];
   return [...first, ...(CATEGORY_IDS as readonly BillCategory[]).filter((c) => !first.includes(c))];
 }
+
+/** P-Spends "Upcoming bills" (PRD §6.6 row 5): at most this many. */
+export const UPCOMING_BILLS = 3;
+
+/**
+ * The next 3 unpaid bills due before the next salary, by due date (PRD §6.6 row 5). With no salary
+ * date (the tracker summary isn't loaded), the next 3 unpaid bills: PROPOSED.
+ */
+export function upcomingBills(bills: readonly Bill[], nextSalaryDate: string | null): Bill[] {
+  return sortBills(bills)
+    .unpaid.filter((b) => nextSalaryDate === null || b.current.dueDate < nextSalaryDate)
+    .slice(0, UPCOMING_BILLS);
+}

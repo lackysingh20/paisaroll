@@ -3,6 +3,8 @@
  * and the last 5 entries with their sync state. Entries are read from the phone, so this works
  * offline. The Insights segment (P-Insights, PRD §8.2) switches the content below the header; the
  * goal card and upcoming bills arrive with M2.
+ * offline. The goal card and upcoming bills come from the server, with the last copy kept for
+ * offline. The Insights segment arrives with M3.
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
 import { Button, EmptyState, Screen, Text, haptic } from '@paisaroll/ui';
@@ -12,6 +14,9 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
+import { useBills } from '@/features/bills/data/bills';
+import { useGoals } from '@/features/goals/data/goals';
+import { depositGoals } from '@/features/goals/model/goals';
 import { InsightsView } from '@/features/insights/InsightsView';
 import { INSIGHTS } from '@/features/insights/strings';
 import { ViewSwitcher } from '@/features/insights/ui/ViewSwitcher';
@@ -26,8 +31,10 @@ import { SPENDS } from './strings';
 import { AddBar } from './ui/AddBar';
 import { AddSheet, type AddChoice } from './ui/AddSheet';
 import { EntryRow } from './ui/EntryRow';
+import { GoalCard } from './ui/GoalCard';
 import { MoneyCard } from './ui/MoneyCard';
 import { ToastHost, showToast } from './ui/Toast';
+import { UpcomingBills } from './ui/UpcomingBills';
 import { useDateLabels } from './ui/labels';
 
 /** PROPOSED (PRD §6.6 row 6): the last 5 entries. */
@@ -49,6 +56,8 @@ export function SpendsScreen({
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
   const { state, refresh } = useTrackerSummary(stableOutbox);
+  const goals = useGoals().state;
+  const bills = useBills().state;
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<LocalEntry | null>(null);
 
@@ -126,12 +135,23 @@ export function SpendsScreen({
           <MoneyCard state={state} entries={entries} today={today} now={nowMs} onRetry={refresh} />
         ) : null}
         {view === 'activity' && setUp ? (
+        <MoneyCard state={state} entries={entries} today={today} now={nowMs} onRetry={refresh} />
+        {setUp ? <GoalCard state={goals} today={today} /> : null}
+        {setUp ? (
           <AddBar
             onSubmitText={(text) => router.push({ pathname: '/voice', params: { text } })}
             onAdd={() => setAdding(true)}
           />
         ) : null}
         {view === 'activity' && setUp ? (
+        {setUp ? (
+          <UpcomingBills
+            state={bills}
+            nextSalaryDate={cycle?.nextSalaryDate ?? null}
+            today={today}
+          />
+        ) : null}
+        {setUp ? (
           <View style={styles.section}>
             <View style={styles.header}>
               <Text variant="title3" accessibilityRole="header" style={styles.flex}>
@@ -175,6 +195,11 @@ export function SpendsScreen({
         onChoose={choose}
         canMarkNoSpend={todayEmpty}
         offline={offline}
+        goals={goals.kind === 'ready' ? depositGoals(goals.data) : []}
+        onChooseGoal={(id) => {
+          setAdding(false);
+          router.push(`/goals/${id}/deposit`);
+        }}
       />
       <ConfirmSheet
         visible={deleting !== null}
