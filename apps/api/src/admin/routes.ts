@@ -10,6 +10,7 @@ import {
   getAdminConfig,
   getStaffMe,
   getUser,
+  getUserTracker,
   listAudit,
   listContent,
   listContentVersions,
@@ -18,6 +19,7 @@ import {
   listReferralReviews,
   listStaff,
   listUserCoins,
+  listUserNotifications,
   listUserReferrals,
   publishConfig,
   publishContent,
@@ -81,6 +83,15 @@ export function createAdminRoutes(deps: AdminDeps) {
   app.openapi(listUserCoins, async (c) => {
     const { id } = c.req.valid('param');
     return c.json(await userTabs.listUserCoins(deps, id, c.req.valid('query')), 200);
+  });
+
+  app.openapi(getUserTracker, async (c) => {
+    return c.json(await userTabs.userTracker(deps, c.req.valid('param').id), 200);
+  });
+
+  app.openapi(listUserNotifications, async (c) => {
+    const { id } = c.req.valid('param');
+    return c.json(await userTabs.listUserNotifications(deps, id, c.req.valid('query')), 200);
   });
 
   app.openapi(listUserReferrals, async (c) => {
