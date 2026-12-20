@@ -64,6 +64,7 @@ export async function refreshSession(
           expiresAt: sessions.expiresAt,
           rotatedAt: sessions.rotatedAt,
           revokedAt: sessions.revokedAt,
+          revokedReason: sessions.revokedReason,
           installId: devices.installId,
           deviceActive: devices.active,
         })
@@ -74,7 +75,7 @@ export async function refreshSession(
         .limit(1);
 
       if (!row) return { ok: false, error: errors.refreshInvalid() };
-      if (row.revokedAt) return { ok: false, error: errors.sessionRevoked() };
+      if (row.revokedAt) return { ok: false, error: errors.sessionRevoked(row.revokedReason) };
       if (row.rotatedAt && (await isLostResponseRetry(tx, row, input.deviceId, now))) {
         // auth-sessions §6: the app never got the answer. Plain hashes can't resend it, so the
         // unused successor is replaced by a fresh token in the same family.

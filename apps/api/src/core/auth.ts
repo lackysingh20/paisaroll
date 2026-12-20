@@ -40,6 +40,7 @@ async function authenticate(
       userId: sessions.userId,
       familyId: sessions.familyId,
       revokedAt: sessions.revokedAt,
+      revokedReason: sessions.revokedReason,
       deviceRowId: sessions.deviceId,
       installId: devices.installId,
       userStatus: users.status,
@@ -52,7 +53,7 @@ async function authenticate(
   if (!row || row.userId !== claims.sub || row.installId !== claims.did) {
     throw errors.unauthorized();
   }
-  if (row.revokedAt) throw errors.sessionRevoked();
+  if (row.revokedAt) throw errors.sessionRevoked(row.revokedReason);
   if (row.userStatus === 'deletion_scheduled' && !duringDeletionWait) {
     throw errors.deletionScheduled();
   }

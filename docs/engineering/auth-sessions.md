@@ -250,7 +250,7 @@ App                                   api (/auth/refresh)                       
 - **Row lock.** `SELECT … FOR UPDATE` on the token row serialises two refreshes racing for the same token.
 - **Client single flight.** The app runs at most one refresh at a time; other requests wait for it ([offline-sync §11](offline-sync.md#11-retries-backoff-and-ordering)).
 - **Lost responses.** If the network drops the response, the app still holds R1. The 60-second, same-device grace window (**Proposed**) lets that retry succeed without treating it as theft. Plain hashes mean the server can't resend R2, so it revokes R2 and issues R3.
-- **Reuse** means someone else may hold a copy. The family is revoked (RFC 9700 via research §4), the user must sign in again with an OTP, and the event raises a security metric ([observability §3](observability.md#3-metrics-and-slos)).
+- **Reuse** means someone else may hold a copy. The family is revoked (RFC 9700 via research §4), the user must sign in again with an OTP, and the event raises a security metric ([observability §3](observability.md#3-metrics-and-slos)). Any later call or refresh with a token from that family gets `401 session_revoked` with `reason: refresh_reused`.
 
 ## 7. Logout, revocation and fresh-OTP actions
 
@@ -337,7 +337,7 @@ All errors use the contract's shape `{"error": {"code", "message", "requestId?"}
 | 429 | `otp_rate_limited` (+ `retryAfter`) | Send limits | "Too many codes. Try again in N minutes." |
 | 503 | `otp_send_failed` (not yet in the contract) | Provider error | "We couldn't send the code. Try again." |
 | 401 | `token_expired` | Access token expired | (silent refresh) |
-| 401 | `session_revoked` (+ `reason`) | Logged out elsewhere, by support, or by reuse detection | Reason-specific sign-in prompt |
+| 401 | `session_revoked` (+ `reason`) | Logged out elsewhere, by support, or by reuse detection. `reason` is sent only as `signed_in_elsewhere` (one active device, §5) or `refresh_reused` (the family reuse detection revoked, §6), on any api call and on refresh; other revocations send none | Reason-specific sign-in prompt ("You've signed in on another phone." for `signed_in_elsewhere`) |
 | 401 | `refresh_invalid` / `refresh_reused` | Unknown or reused refresh token | Sign in again |
 | 400 | `invalid_request` | Sensitive action without a valid `OtpProof` | OTP sheet |
 | 403 | `device_mismatch` | Token used from a different device ID | Sign in again |
