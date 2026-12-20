@@ -7,7 +7,7 @@ import { CATALOGUE, defOf, type Kind } from './catalogue';
 import { prefsOf } from './prefs';
 import { deferralsOf, deferredKey, type Recipient, type SkipReason } from './rules';
 
-const { notifications, users, devices } = schema;
+const { notifications, users, devices, sessions } = schema;
 
 export type NotificationRow = typeof notifications.$inferSelect;
 
@@ -156,6 +156,22 @@ export async function recipientOf(
     },
     device: pushTarget,
   };
+}
+
+/** N03's target: the push token of the device the revoked session was on, if it has one. */
+export async function revokedSessionDevice(
+  tx: Tx,
+  userId: string,
+  sessionId: string | undefined,
+): Promise<PushTarget | null> {
+  if (!sessionId) return null;
+  const [row] = await tx
+    .select({ id: devices.id, token: devices.expoPushToken })
+    .from(sessions)
+    .innerJoin(devices, eq(devices.id, sessions.deviceId))
+    .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)))
+    .limit(1);
+  return row?.token ? { deviceRowId: row.id, token: row.token } : null;
 }
 
 /** Earlier sends of a kind to the user, for variant rotation (G6). */

@@ -21,6 +21,7 @@ import {
   postpone,
   setKind,
   recipientOf,
+  revokedSessionDevice,
   sentBefore,
   type NotificationRow,
   type PushTarget,
@@ -135,6 +136,26 @@ async function dispatchUser(
         summary.failed += 1;
         summary.providerErrors += 1;
         logProviderError(deps.logger, 'sms', delivery.error);
+      }
+    } else if (defOf(row.kind).to === 'revoked_device') {
+      // N03: its own push, to the old device rather than the active one.
+      const target = await revokedSessionDevice(tx, userId, row.dedupeKey.split(/[:#]/)[1]);
+      if (!target) {
+        await markNotSent(tx, row.id, 'skipped', 'no_device');
+        summary.skipped += 1;
+        continue;
+      }
+      const built = buildPush(row, target, await sentBefore(tx, userId, row.kind), {});
+      if (built && built !== 'missing_param') {
+        await sendPushes(tx, deps, [built], target, now, summary);
+      } else {
+        await markNotSent(
+          tx,
+          row.id,
+          'failed',
+          built === null ? 'amount_in_text' : 'missing_param',
+        );
+        summary.failed += 1;
       }
     } else {
       const found = await paramsFor(tx, row, now, istDate(now) as LocalDate);

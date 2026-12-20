@@ -82,7 +82,8 @@ export function decide(now: Date, r: Recipient, candidates: readonly Candidate[]
     else if (r.status === 'deletion_scheduled' && c.kind !== 'N05') skip('deletion_scheduled');
     else if (def.switch && !r.switches[def.switch]) skip('switched_off');
     else if (def.class === 'N' && !r.remindersConsent) skip('no_consent');
-    else if (def.channel === 'push' && !r.hasPushDevice) skip('no_device');
+    // A push to another device (N03) finds its own target when it is sent.
+    else if (def.channel === 'push' && !def.to && !r.hasPushDevice) skip('no_device');
     else if (inQuietHours(now))
       out.set(c.id, { id: c.id, action: 'wait', until: quietHoursEnd(now) });
     else if (def.class === 'T') out.set(c.id, { id: c.id, action: 'send' });
