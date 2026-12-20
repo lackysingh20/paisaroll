@@ -15,7 +15,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
-import { isEditable } from './EntryScreen';
+import { deleteTitleKey, isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import {
@@ -206,7 +206,7 @@ export function EntryListScreen({
       </Screen>
       <ConfirmSheet
         visible={deleting !== null}
-        title={t(deleting?.type === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
+        title={t(deleteTitleKey(deleting?.type))}
         body={t('entry.deleteBody')}
         cancelLabel={t('entry.deleteCancel')}
         confirmLabel={t('entry.deleteConfirm')}

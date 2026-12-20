@@ -20,7 +20,7 @@ import { INSIGHTS } from '@/features/insights/strings';
 import { ViewSwitcher } from '@/features/insights/ui/ViewSwitcher';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
-import { isEditable } from './EntryScreen';
+import { deleteTitleKey, isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import { istToday } from './model/dates';
@@ -81,6 +81,7 @@ export function SpendsScreen({
     setAdding(false);
     if (choice === 'spend') router.push('/entry/new?type=expense');
     else if (choice === 'income') router.push('/entry/new?type=income');
+    else if (choice === 'investment') router.push('/entry/new?type=investment');
     else if (choice === 'many') router.push('/voice');
     else if (choice === 'balance') router.push('/balance');
     else if (choice === 'statement') router.push('/statement/upload?from=add_sheet');
@@ -189,6 +190,7 @@ export function SpendsScreen({
         onClose={() => setAdding(false)}
         onChoose={choose}
         canMarkNoSpend={todayEmpty}
+        canAddInvestment
         offline={offline}
         goals={goals.kind === 'ready' ? depositGoals(goals.data) : []}
         onChooseGoal={(id) => {
@@ -198,7 +200,7 @@ export function SpendsScreen({
       />
       <ConfirmSheet
         visible={deleting !== null}
-        title={t(deleting?.type === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
+        title={t(deleteTitleKey(deleting?.type))}
         body={t('entry.deleteBody')}
         cancelLabel={t('entry.deleteCancel')}
         confirmLabel={t('entry.deleteConfirm')}

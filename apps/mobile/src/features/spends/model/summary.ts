@@ -39,6 +39,9 @@ export function localSummary(
   const asOf = Date.parse(summary.asOf);
   const { start, end } = summary.cycle;
   let delta = 0;
+  // An investment leaves the balance but not what's left until salary: the server knows how much of
+  // the planned Investing it covers (PRD §6.18 rules 2 and 5; PROPOSED until it syncs).
+  let invested = 0;
   let spent = summary.spentPaise;
   let income = summary.incomePaise;
   // The server's lifestyle room, before it was floored at ₹0.
@@ -58,13 +61,23 @@ export function localSummary(
     } else if (e.type === 'income') {
       delta += e.amountPaise;
       if (inCycle) income += e.amountPaise;
+      // A refund gives its category's room back (categories §8.3, PROPOSED).
+      if (
+        inCycle &&
+        lifestyle !== null &&
+        e.incomeKind === 'refund' &&
+        e.category &&
+        bucketOf(e.category) === 'lifestyle'
+      )
+        lifestyle += e.amountPaise;
+    } else if (e.type === 'investment') {
+      invested += e.amountPaise;
     }
-    // Investment entries aren't offered yet (categories §8.4 is Proposed).
   }
   const left = summary.leftUntilSalaryPaise + delta;
   const daysToSalary = daysBetween(today, localDate(summary.cycle.nextSalaryDate));
   return {
-    balancePaise: summary.balancePaise + delta,
+    balancePaise: summary.balancePaise + delta - invested,
     leftPaise: left,
     perDayPaise: left < 0 ? 0 : Math.floor(left / daysToSalary),
     daysToSalary,
@@ -72,6 +85,6 @@ export function localSummary(
     incomePaise: income,
     lifestyleLeftPaise: lifestyle === null ? null : Math.max(lifestyle, 0),
     beyondRollPaise: lifestyle === null ? 0 : Math.max(-lifestyle, 0),
-    updateBalance: summary.balancePaise + delta <= 0,
+    updateBalance: summary.balancePaise + delta - invested <= 0,
   };
 }

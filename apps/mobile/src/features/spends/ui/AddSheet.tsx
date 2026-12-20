@@ -1,8 +1,8 @@
 /**
  * P-AddSheet (PRD §6.7): what to add. Spend, many at once, income and "No spend today" work offline;
  * updating the balance, adding money to a goal and uploading a statement need internet. "Add money
- * to a goal" opens a goal picker in the same sheet, then P-Deposit. The investment row waits for
- * sign-off (categories §8.4).
+ * to a goal" opens a goal picker in the same sheet, then P-Deposit. "Add an investment" is
+ * PROPOSED (categories §8.4) and shown only where the screen opts in.
  */
 import { Button, Text, useTheme } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,8 @@ import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 
 import { SPENDS } from '../strings';
 
-export type AddChoice = 'spend' | 'many' | 'income' | 'balance' | 'statement' | 'noSpend';
+export type AddChoice =
+  'spend' | 'many' | 'income' | 'investment' | 'balance' | 'statement' | 'noSpend';
 
 export interface AddSheetProps {
   visible: boolean;
@@ -27,6 +28,8 @@ export interface AddSheetProps {
   goals?: readonly { id: string; name: string }[];
   /** A goal was picked: open P-Deposit for it. */
   onChooseGoal?: (id: string) => void;
+  /** Show "Add an investment" (works offline); the screen must handle the `investment` choice. */
+  canAddInvestment?: boolean;
 }
 
 export function AddSheet({
@@ -37,6 +40,7 @@ export function AddSheet({
   offline,
   goals = [],
   onChooseGoal,
+  canAddInvestment = false,
 }: AddSheetProps) {
   const { t } = useTranslation(SPENDS);
   const { colors } = useTheme();
@@ -56,6 +60,15 @@ export function AddSheet({
     { choice: 'spend', title: t('addSheet.spend'), hint: t('addSheet.spendHint') },
     { choice: 'many', title: t('addSheet.many'), hint: t('addSheet.manyHint') },
     { choice: 'income', title: t('addSheet.income'), hint: t('addSheet.incomeHint') },
+    ...(canAddInvestment
+      ? [
+          {
+            choice: 'investment' as const,
+            title: t('addSheet.investment'),
+            hint: t('addSheet.investmentHint'),
+          },
+        ]
+      : []),
     ...(canAddToGoal
       ? [
           {

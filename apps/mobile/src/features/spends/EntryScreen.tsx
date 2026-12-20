@@ -1,5 +1,6 @@
 /**
- * P-Entry (PRD §6.8): add or edit a spend or income. Keypad first, then category, then Save. Saves
+ * P-Entry (PRD §6.8): add or edit a spend, income or investment (investment and the refund's
+ * category are PROPOSED, categories §8.3–§8.4). Keypad first, then category, then Save. Saves
  * to the outbox, so it works offline; returns with a toast and a light haptic.
  */
 import {
@@ -35,9 +36,11 @@ const INCOME_KINDS: readonly IncomeKind[] = ['bonus', 'freelance', 'gift', 'refu
 /** Entries kept on the phone: this cycle and the one before (offline-sync §3). */
 const RECENT_DAYS = 62;
 
+type EntryKind = 'expense' | 'income' | 'investment';
+
 export interface EntryScreenProps {
   /** New entry of this type; ignored when `id` is given. */
-  type?: 'expense' | 'income';
+  type?: EntryKind;
   /** Edit this entry. */
   id?: string;
   /** For tests. */
@@ -50,9 +53,9 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   const { state } = useTrackerSummary(outbox);
   const today = istToday(now());
   const existing = id ? outbox?.getEntry(id) : undefined;
-  const kind: 'expense' | 'income' = existing
-    ? existing.type === 'income'
-      ? 'income'
+  const kind: EntryKind = existing
+    ? existing.type === 'income' || existing.type === 'investment'
+      ? existing.type
       : 'expense'
     : type;
 
@@ -78,10 +81,12 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
     [outbox, today],
   );
 
+  // A refund names the category it came back to (categories §8.3).
+  const refund = kind === 'income' && incomeKind === 'refund';
   const errors = {
     amount: amountError(amount),
     note: noteError(note),
-    category: kind === 'expense' && !category ? 'required' : null,
+    category: (kind === 'expense' || refund) && !category ? 'required' : null,
     incomeKind: kind === 'income' && !incomeKind ? 'required' : null,
   };
   const amountMessage =
@@ -115,7 +120,9 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         amountPaise: amount,
         note: trimmed || null,
         entryDate: date,
-        ...(kind === 'expense' ? { category: category! } : { incomeKind: incomeKind! }),
+        ...(kind === 'expense' ? { category: category! } : {}),
+        ...(kind === 'income' ? { incomeKind: incomeKind! } : {}),
+        ...(refund ? { category: category! } : {}),
       };
       outbox.updateEntry(existing.id, patch);
       track('entry_edited', entryEditedProps(existing, patch));
@@ -132,14 +139,23 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
               source: 'manual',
               ...(trimmed ? { note: trimmed } : {}),
             }
-          : {
-              type: 'income',
-              amountPaise: amount,
-              incomeKind: incomeKind!,
-              entryDate: date,
-              source: 'manual',
-              ...(trimmed ? { note: trimmed } : {}),
-            },
+          : kind === 'income'
+            ? {
+                type: 'income',
+                amountPaise: amount,
+                incomeKind: incomeKind!,
+                ...(refund ? { category: category! } : {}),
+                entryDate: date,
+                source: 'manual',
+                ...(trimmed ? { note: trimmed } : {}),
+              }
+            : {
+                type: 'investment',
+                amountPaise: amount,
+                entryDate: date,
+                source: 'manual',
+                ...(trimmed ? { note: trimmed } : {}),
+              },
       );
       track('entry_added', entryAddedProps(entry, { today, offline }));
       haptic('spendSaved');
@@ -157,9 +173,18 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
     router.back();
   }
 
-  const title = existing
-    ? t(kind === 'income' ? 'form.editIncome' : 'form.editSpend')
-    : t(kind === 'income' ? 'form.newIncome' : 'form.newSpend');
+  const titles = existing
+    ? ({
+        expense: 'form.editSpend',
+        income: 'form.editIncome',
+        investment: 'form.editInvestment',
+      } as const)
+    : ({
+        expense: 'form.newSpend',
+        income: 'form.newIncome',
+        investment: 'form.newInvestment',
+      } as const);
+  const title = t(titles[kind]);
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
@@ -194,6 +219,16 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
             </Text>
           ) : null}
         </View>
+      ) : null}
+      {refund ? (
+        <CategoryPicker
+          label={t('form.refundCategory')}
+          top={top}
+          more={more}
+          value={category}
+          onChange={setCategory}
+          error={submitted && errors.category ? t('form.refundCategoryRequired') : null}
+        />
       ) : null}
       <TextField
         label={t('form.note')}
@@ -230,7 +265,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       {existing ? (
         <ConfirmSheet
           visible={confirmDelete}
-          title={t(kind === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
+          title={t(deleteTitleKey(kind))}
           body={t('entry.deleteBody')}
           cancelLabel={t('entry.deleteCancel')}
           confirmLabel={t('entry.deleteConfirm')}
@@ -258,7 +293,14 @@ export function announceSaved(
 
 /** For the list screens: an entry the phone may change (not salary, bill or goal rows). */
 export function isEditable(e: LocalEntry): boolean {
-  return e.type === 'expense' || e.type === 'income';
+  return e.type === 'expense' || e.type === 'income' || e.type === 'investment';
+}
+
+/** The delete sheet's title for an entry of this type. */
+export function deleteTitleKey(type: LocalEntry['type'] | undefined) {
+  if (type === 'income') return 'entry.deleteIncomeTitle' as const;
+  if (type === 'investment') return 'entry.deleteInvestmentTitle' as const;
+  return 'entry.deleteTitle' as const;
 }
 
 const styles = StyleSheet.create({

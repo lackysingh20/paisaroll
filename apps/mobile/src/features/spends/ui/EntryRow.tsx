@@ -37,16 +37,19 @@ export function EntryRow({ entry, onPress, onDelete }: EntryRowProps) {
   const { colors } = useTheme();
   const labels = useDateLabels();
   const income = entry.type === 'income';
+  const invested = entry.type === 'investment';
   const what = income
     ? t(`incomeKinds.${entry.incomeKind ?? 'other'}`)
-    : t(`categories.${entry.category ?? 'other'}`);
+    : invested
+      ? t('entry.investment')
+      : t(`categories.${entry.category ?? 'other'}`);
   const title = entry.note ?? what;
   const time = labels.time(entry.occurredAt);
   const words = amountToWords(paise(entry.amountPaise));
   const pending = entry.syncState === 'pending';
   const rejected = entry.syncState === 'rejected';
   const a11y = [
-    t(income ? 'entry.incomeA11y' : 'entry.spentA11y', {
+    t(income ? 'entry.incomeA11y' : invested ? 'entry.investedA11y' : 'entry.spentA11y', {
       label: title,
       category: what,
       kind: what,

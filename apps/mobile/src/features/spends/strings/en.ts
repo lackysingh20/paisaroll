@@ -91,11 +91,14 @@ export const spendsEn = {
     delete: 'Delete',
     deleteTitle: 'Delete this spend?',
     deleteIncomeTitle: 'Delete this income?',
+    deleteInvestmentTitle: 'Delete this investment?', // PROPOSED
     deleteBody: 'It comes off your totals.',
     deleteConfirm: 'Delete',
     deleteCancel: 'Keep it',
     spentA11y: '{{label}}, {{category}}, {{time}}, {{amount}} spent',
     incomeA11y: '{{label}}, {{kind}}, {{time}}, {{amount}} received',
+    investedA11y: '{{label}}, {{kind}}, {{time}}, {{amount}} invested', // PROPOSED
+    investment: 'Investment', // PROPOSED (categories §8.4)
     // offline-sync §6, §9: what happened + what to do (copy-style §9.2).
     reject: {
       cycle_closed: 'That month is closed. Change the date or delete this entry.',
@@ -134,6 +137,8 @@ export const spendsEn = {
     manyHint: '‘Lunch 250, auto 80’',
     income: 'Add income',
     incomeHint: 'Bonus, freelance, gift or refund',
+    investment: 'Add an investment', // PRD §6.7 (Proposed)
+    investmentHint: 'SIP, RD or other long-term saving', // PROPOSED
     balance: 'Update bank balance',
     balanceHint: 'What’s in your bank today',
     statement: 'Upload bank statement', // screens.md P-StmtUpload
@@ -166,6 +171,8 @@ export const spendsEn = {
     newIncome: 'Add income',
     editSpend: 'Edit spend',
     editIncome: 'Edit income',
+    newInvestment: 'Add an investment', // PROPOSED (PRD §6.7 row)
+    editInvestment: 'Edit investment', // PROPOSED
     close: 'Close',
     amount: 'Amount',
     amountA11y: 'Amount, {{amount}}',
@@ -185,6 +192,8 @@ export const spendsEn = {
     noteTooLong: 'Use 40 characters or fewer',
     categoryRequired: 'Pick a category',
     sourceRequired: 'Pick where it came from',
+    refundCategory: 'Which category was this for?', // PRD §6.8 (Proposed)
+    refundCategoryRequired: 'Pick the category it came back to', // PROPOSED
     // accessibility §3.3: "Saved ₹250", read "Saved two hundred fifty rupees".
     saved: 'Saved {{amount}}',
     savedOffline: 'Saved. Waiting to sync',
