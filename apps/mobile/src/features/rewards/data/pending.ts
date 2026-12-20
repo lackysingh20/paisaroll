@@ -3,7 +3,7 @@ import { useOutbox } from '@/core/outbox';
 import { useLiveOutbox } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
 
-import { guessToday, pendingCoins } from '../model/pending';
+import { guessToday, pendingCoins, predictToday } from '../model/pending';
 import { useWatchPredictions } from './prediction';
 import type { CoinBalance, Streak } from '../model/rewards';
 
