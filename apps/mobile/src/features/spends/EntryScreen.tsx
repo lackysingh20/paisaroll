@@ -25,7 +25,14 @@ import { useOutbox, type LocalEntry } from '@/core/outbox';
 import type { IncomeKind } from '@/core/db/schema';
 import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
 import { entryAddedProps, entryDeletedProps, entryEditedProps } from './model/events';
-import { amountError, NOTE_MAX, noteError, suggestCategory, topCategories } from './model/form';
+import {
+  amountError,
+  mostUsedCategory,
+  NOTE_MAX,
+  noteError,
+  suggestCategory,
+  topCategories,
+} from './model/form';
 import { SPENDS } from './strings';
 import { AmountField } from './ui/AmountField';
 import { CategoryPicker } from './ui/CategoryPicker';
@@ -75,11 +82,16 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
     // A rejected entry's date may be outside the window: keep it shown so it can be changed.
     return allowed.includes(date) ? allowed : [date, ...allowed];
   }, [salaryDay, today, date]);
-  const { top, more } = useMemo(
-    () =>
-      topCategories(outbox?.listEntries({ from: addDays(today, -RECENT_DAYS), to: today }) ?? []),
-    [outbox, today],
-  );
+  const { top, more, mostUsed } = useMemo(() => {
+    const recent = outbox?.listEntries({ from: addDays(today, -RECENT_DAYS), to: today }) ?? [];
+    return { ...topCategories(recent), mostUsed: mostUsedCategory(recent) };
+  }, [outbox, today]);
+  // A new spend starts on the most-used category (components.md §12, PROPOSED).
+  const [preselected, setPreselected] = useState(false);
+  if (!preselected && !existing && kind === 'expense' && mostUsed) {
+    setPreselected(true);
+    setCategory(mostUsed);
+  }
 
   // A refund names the category it came back to (categories §8.3).
   const refund = kind === 'income' && incomeKind === 'refund';
@@ -102,8 +114,10 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
 
   function onNote(text: string) {
     setNote(text);
-    // A word from the dictionary picks the category until the user picks one (categories §9).
-    const suggestion = kind === 'expense' && !picked ? suggestCategory(text) : null;
+    // A word from the dictionary picks the category until the user picks one (categories §9);
+    // with no match, a new spend goes back to the most-used one (components.md §12, PROPOSED).
+    if (kind !== 'expense' || picked) return;
+    const suggestion = suggestCategory(text) ?? (existing ? null : mostUsed);
     if (suggestion) setCategory(suggestion);
   }
 

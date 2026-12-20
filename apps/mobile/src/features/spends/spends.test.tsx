@@ -268,6 +268,56 @@ describe('adding a spend (PRD §6.8, §6.19 AC2)', () => {
   });
 });
 
+// components.md §12 (PROPOSED; PRD §6.8 is silent).
+describe('preselected category', () => {
+  function history() {
+    for (const category of ['rent', 'rent', 'fun'] as const)
+      outbox.createEntry({
+        type: 'expense',
+        amountPaise: 100,
+        category,
+        entryDate: '2026-12-09',
+        source: 'manual',
+      });
+  }
+
+  it('picks the most-used category until a word matches, and goes back when it stops', async () => {
+    serve({ 'GET /tracker/summary': { status: 200, body: SUMMARY } });
+    history();
+    await renderRouter(APP, { initialUrl: '/entry/new?type=expense' });
+    expect(await screen.findByRole('radio', { name: 'Rent' })).toBeChecked();
+    await user().type(screen.getByTestId('entry-note'), 'Swiggy');
+    expect(screen.getByRole('radio', { name: 'Eating out' })).toBeChecked();
+    await user().clear(screen.getByTestId('entry-note'));
+    expect(screen.getByRole('radio', { name: 'Rent' })).toBeChecked();
+    await user().type(screen.getByTestId('entry-amount'), '120');
+    await user().press(screen.getByTestId('entry-save'));
+    await waitFor(() =>
+      expect(outbox.listEntries({ from: '2026-12-10', to: '2026-12-10' })[0]).toMatchObject({
+        category: 'rent',
+        amountPaise: 12_000,
+      }),
+    );
+  });
+
+  it('keeps the user’s own pick when a word matches later', async () => {
+    serve({ 'GET /tracker/summary': { status: 200, body: SUMMARY } });
+    history();
+    await renderRouter(APP, { initialUrl: '/entry/new?type=expense' });
+    await user().press(await screen.findByRole('radio', { name: 'Fun' }));
+    await user().type(screen.getByTestId('entry-note'), 'Swiggy');
+    expect(screen.getByRole('radio', { name: 'Fun' })).toBeChecked();
+  });
+
+  it('never preselects for a refund', async () => {
+    serve({ 'GET /tracker/summary': { status: 200, body: SUMMARY } });
+    history();
+    await renderRouter(APP, { initialUrl: '/entry/new?type=income' });
+    await user().press(await screen.findByRole('radio', { name: 'Refund' }));
+    expect(screen.getByRole('radio', { name: 'Rent' })).not.toBeChecked();
+  });
+});
+
 describe('sync states (offline-sync §6)', () => {
   function rejected(): LocalEntry {
     const e = outbox.createEntry({

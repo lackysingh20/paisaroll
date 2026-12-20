@@ -1,7 +1,14 @@
 import { CATEGORY_IDS } from '@paisaroll/engine';
 
 import type { LocalEntry } from '@/core/outbox';
-import { amountError, digitsToPaise, noteError, suggestCategory, topCategories } from './form';
+import {
+  amountError,
+  digitsToPaise,
+  mostUsedCategory,
+  noteError,
+  suggestCategory,
+  topCategories,
+} from './form';
 
 describe('digitsToPaise', () => {
   it('keeps digits only and returns paise, or null when empty', () => {
@@ -73,5 +80,19 @@ describe('topCategories (CL 61)', () => {
   it('ignores income', () => {
     const income = { ...expense(null, 9), type: 'income' as const, incomeKind: 'bonus' as const };
     expect(topCategories([income]).top).toEqual(CATEGORY_IDS.slice(0, 5));
+  });
+});
+
+// components.md §12 (PROPOSED): the most-used category is preselected on P-Entry.
+describe('mostUsedCategory', () => {
+  it('is the spend category used most, ties in the contract order', () => {
+    expect(mostUsedCategory([expense('fun', 1), expense('rent', 2), expense('rent', 3)])).toBe(
+      'rent',
+    );
+    expect(mostUsedCategory([expense('fun', 1), expense('travel', 2)])).toBe('travel');
+  });
+
+  it('is null with no spends, so a new user picks one themselves', () => {
+    expect(mostUsedCategory([])).toBeNull();
   });
 });
