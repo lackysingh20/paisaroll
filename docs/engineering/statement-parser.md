@@ -42,7 +42,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 | `transactions[].amount_paise` | Always ≥ 0. Use `direction` for the sign. |
 | `transactions[].direction` | `debit` or `credit`. |
 | `transactions[].balance_paise` | The running balance after the row, negative if overdrawn. `null` if the row had none. |
-| `transactions[].category` | A D4 category id (`food`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**. `null` for credits and non-spend debits. |
+| `transactions[].category` | A D4 category id (`food`, `eating_out`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**; the list is the dictionary's ids (`data/categories/v1/categories.json`). `eating_out` comes from the dictionary's words (CL 61); the statement merchant list still maps Swiggy and Zomato to `food`. `null` for credits and non-spend debits. |
 | `transactions[].kind` | Debits only: `spend`, or a non-spend kind: `savings` (SIP, MF, RD, FD, PPF, NPS), `card_payment`, `cash` (ATM), `self_transfer`. `null` for credits. |
 | `transactions[].is_salary` | `true` on the credits that make up the detected salary. |
 | `transactions[].bill_key` | The `key` of the bill this payment belongs to, else `null`. |
