@@ -527,3 +527,32 @@ Not done (out of scope or open):
 - A salary credit skipped at 00:05 is not rechecked when a late expense lands in the 5-day look-back (§11.7 rule 5, last bullet). Next.
 - `DELETE /statements/{id}/data` tombstones statement spends but does not re-run `applyLateEntries` for a closed cycle. Proposed: run it only while the late-entry window is open. Needs a ruling: after the window, should a deletion move a closed cycle at all?
 - The stored `daysLogged` and `noSpendDays` on the summary are not recomputed; the read works them out live. Proposed: leave as is.
+
+## Lane `ws6/notifications-complete` (2026-12-20): notifications and referrals, complete
+
+_Branch `ws6/notifications-complete` from `origin/main` (`25bfd6e`)._
+
+### Item 1: N-code audit (notifications.md against the code, before this lane)
+
+| ID | Class / channel | Status before this lane | Where / why |
+|---|---|---|---|
+| N01 OTP (SMS) | T / SMS | built (WS2) | `modules/auth/otp-sender.ts` |
+| N02 OTP (WhatsApp) | T / WhatsApp | built (WS2) | `modules/auth/otp-sender.ts` |
+| N03 New phone login | T / push to the old device | **missing** | Needs the revoked device's token at sign-in (WS2 auth); the dispatcher only pushes to the active device (§4.4). Request to WS2, below. |
+| N04 Data export ready | T / push | **missing** | WS2's hook `JobDeps.exportReadyNotice` is a no-op (WS2 request). No new provider needed. |
+| N05 Deletion requested | T / SMS | built | `notifications/deletion-notice.ts` via WS2's `sendSms`. Not inert: with no DLT template id it records `failed` and throws, so the dispatcher job exits 1. |
+| N06 Export/delete OTP | T / SMS | built (WS2) | same templates as N01 |
+| N07 / N08 Bill due | T / push | built | `notifications/bill-reminders.ts` |
+| N09 / N10 Salary day | N / push | built, with a gap | `producers.ts` picks N09 or N10 at 00:10, so a balance updated before 9 am still gets N10 (n04-late-salary concern) |
+| N11 Monthly read ready | N / push | merged only | Sent inside N09/N10 (§3). A stand-alone N11 has no rank in §1.2 (open question). |
+| N12 Daily log reminder | N / push | built | `producers.ts` `scheduleDailyNudges` |
+| N13 Streak freeze used | N / push | built | `producers.ts` `scheduleFreezePushes` |
+| N14 Check-in ready | N / push | built | `producers.ts` `scheduleCheckinPushes` |
+| N15 Goal milestone (background) | N / push | **missing** | Only for milestones crossed by a background event; trigger lives in goals/sync. No copy yet. |
+| N16 Money type ready | N / push | built | `producers.ts` `scheduleMoneyTypePushes` |
+| N17 Coins expiring | N / push | built | `producers.ts` `scheduleCoinExpiryPushes` |
+| N18 Friend joined | N / push | **missing** (catalogue and copy only) | No producer |
+| N19 Referral reward | N / push | **missing** (catalogue and copy only) | No producer |
+| N20 Level up (background) | N / push | **missing** | Rare recalculation outside salary day; trigger lives in assessment. No copy yet. |
+| I01–I11 | in-app | n/a server push | Shown by the app (WS3/WS8) |
+| D01–D04 | off in V1 | not built, by design | §2.9 |
