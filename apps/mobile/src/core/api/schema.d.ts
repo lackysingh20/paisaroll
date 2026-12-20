@@ -1098,6 +1098,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/coins/pending': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Coins earned but held for review, newest first
+     * @description Referral rewards held for review (prd-v1.md §9.8, A-07), so coin history can label them pending (§9.3). Their total is `CoinBalance.pendingCoins`. Not part of the balance.
+     */
+    get: operations['listPendingCoins'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/badges': {
     parameters: {
       query?: never;
@@ -3452,6 +3472,31 @@ export interface components {
         | 'support'
         | 'no_spend_cleared'
         | null;
+    };
+    PendingCoin: {
+      /**
+       * Format: uuid
+       * @description Stable id for the item; never names the friend.
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      id: string;
+      /** @enum {string} */
+      reason: 'referral';
+      /**
+       * @description A number of coins. Coins have no cash value.
+       * @example 50
+       */
+      coins: number;
+      /**
+       * @description The IST day the referral was held for review.
+       * @example 2026-12-05
+       */
+      heldOn: string;
+      /**
+       * @description When a decision is expected (PROPOSED: 7 days after it was held; today once that has passed).
+       * @example 2026-12-05
+       */
+      expectedOn: string;
     };
     /**
      * @description prd-v1.md §9.7.
@@ -7386,6 +7431,46 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  listPendingCoins: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Held coins. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['PendingCoin'][];
+          };
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
