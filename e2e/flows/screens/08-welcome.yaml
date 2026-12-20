@@ -28,6 +28,13 @@ tags:
       NAME: 92-ConfirmSheet-log-out
 - tapOn:
     id: you-log-out-confirm
+# Signed out, the You tab stays open without its Log out button; P-Welcome is where a signed-out
+# launch lands (the quiz draft was cleared when the plan was saved).
+- extendedWaitUntil:
+    notVisible:
+      id: 'you-log-out'
+    timeout: 15000
+- launchApp
 - extendedWaitUntil:
     visible:
       id: 'welcome'

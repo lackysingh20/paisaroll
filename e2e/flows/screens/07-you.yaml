@@ -76,5 +76,5 @@ tags:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://tools/emi
-      WAIT: 'emi-amount'
+      WAIT: 'emi-amount-box'
       NAME: 91-P-EMI

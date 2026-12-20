@@ -11,7 +11,7 @@ tags:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://spends
-      WAIT: 'spends-segment'
+      WAIT: 'spends-segment-activity'
       NAME: 30-P-Spends
 # The add bar is pinned under the list: tap it as it is (centring it would swipe until timeout).
 - tapOn:
@@ -82,7 +82,7 @@ tags:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://spends
-      WAIT: 'spends-segment'
+      WAIT: 'spends-segment-activity'
       NAME: 40-P-Spends-list
 - runFlow:
     file: ../common/scroll-tap.yaml

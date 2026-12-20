@@ -42,11 +42,11 @@ tags:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://goals/new
-      WAIT: 'goal-tile'
+      WAIT: 'goal-target'
       NAME: 63-P-GoalEdit
 - runFlow:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://goals/new?suggested=emergency
-      WAIT: 'goal-tile'
+      WAIT: 'goal-target'
       NAME: 64-P-GoalEdit-suggested

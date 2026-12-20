@@ -10,6 +10,17 @@ env:
   TEST_PHONE: '9000000002'
   OTP_CODE: '246810'
 ---
+# J2 leaves number 2 signed in with a finished quiz on the phone but no saved answers. Relaunching
+# without clearing state lets Home save that quiz, so the number has answers to replace.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- scrollUntilVisible:
+    element:
+      id: plan-dis-1
+    timeout: 20000
 - runFlow: ../common/clean-launch.yaml
 - tapOn:
     id: intro-skip

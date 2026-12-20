@@ -43,6 +43,12 @@ onFlowComplete:
       id: entry-save
 - tapOn:
     id: entry-save
+# The recent list is below the goal card on a phone screen (as in J12).
+- scrollUntilVisible:
+    element:
+      id: waiting-to-sync
+    direction: DOWN
+    timeout: 10000
 - extendedWaitUntil:
     visible:
       id: waiting-to-sync
