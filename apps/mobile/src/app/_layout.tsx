@@ -39,6 +39,8 @@ function AppNavigator() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         {/* Full-screen flows sit above the tabs, so the tab bar is hidden (Plan §4). */}
+        {/* P-Intro and P-Welcome, where a signed-out launch replaces Home: a card, never a modal. */}
+        <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(flows)" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="(auth)" options={{ presentation: 'fullScreenModal' }} />
         {/* Rewards sheets (screens.md §8) open over the screen that called them; BottomSheet animates. */}
