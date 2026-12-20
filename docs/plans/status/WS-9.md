@@ -120,3 +120,33 @@ Because the count is 0, the sweep fails CI on any new finding instead of reporti
 - Visible child text doesn't count as the label; every touchable needs `accessibilityLabel` (or `aria-label`/`accessibilityLabelledBy`). The app already does this everywhere.
 - `accessible={false}` touchables (scrims, tap-anywhere areas) and ones with spread props are skipped; a non-literal `hitSlop` skips the size check.
 - Only hard-coded numbers are sizes; `touchTarget`-based and padding-derived sizes aren't measured. The G3 device audit stays the real check.
+
+## Lane: coverage batch 2 (`ws9/coverage-batch2`, 2026-12-20)
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | journey-coverage.md draft 4: a "Screen flows (not one journey)" table with Insights, Rewards, Spends and the seven You flows, and the run order updated | [journey-coverage.md](../../qa/test-plans/journey-coverage.md) | Closes the "doesn't list the You flows" request above |
+| 2 | `flow-ids.mjs`: a template gap written by `.replace(…, '-')` (`privacy-consent-${type.replace(/_/g, '-')}-switch`) now matches words joined by single hyphens, so `privacy-consent-parser-improvement-switch` passes. No empty gap, no leading, trailing or doubled hyphen; other gaps stay one word | `e2e/sweeps/flow-ids.mjs` | Self-tests first: 2 new tests red (7 pass, 2 fail), then 9/9. Mutation check: dropping each of the 4 new conditions fails a test (the trailing-hyphen mutant survived at first; a case was added) |
+| 3 | Flow `spends/` ("Spends goal card and bills"): goal card → P-GoalDetail → Close; Upcoming bills' See all → P-Bills → Close; + → Add money to a goal → picker → Back → again → Trip → P-Deposit ₹100 → toast on P-Spends. In `flows:` and `flowsOrder` of both configs, after J17 | `e2e/flows/spends/flow.yaml`, `config.yaml`, `config-ios.yaml`, `e2e/flows/README.md` | flow-ids 37 files 0 unknown; flow-order 2 configs 0 problems; check-syntax 35 files 0 errors. Not run on a device (orchestrator's batch nightly) |
+
+**PROPOSED (docs silent):**
+- The Spends flow needs J16's Trip goal (₹1,500 of ₹6,000) and J17's Rent bill (marked paid), so it runs right after J17. Adding ₹100 makes ₹1,600, under the 50% milestone, so the deposit ends with a toast, not the milestone sheet.
+- After J17 the bill is paid, so Upcoming shows no bill row ("No bills due before your salary." or none) but does show See all. `upcoming-bill-<id>` and `upcoming-bills-add` aren't driven: the first needs an unpaid bill due before salary, the second a user with no bills.
+- Three selectors are visible text, against README rule 1, because no testID exists: `Close` on P-GoalDetail and P-Bills, the P-Bills title "Bills & EMIs", and the Trip row in the picker (`goal-pick-<id>` carries the server's goal ID). The Trip tap is scoped with `childOf: goal-picker`.
+
+**Requests:**
+- **WS8:** testIDs for P-GoalDetail's and P-Bills' Close buttons and a screen ID on P-Bills; then the flow drops its text selectors.
+- **WS9 (own, later):** `you/04-privacy.yaml` still says flow-ids can't check a hyphenated value and uses marketing. That's no longer true; switching it to parser_improvement is a change to an existing flow, so it's left for a later lane.
+
+**Checks run (after the last change):**
+
+```
+$ node --test 'e2e/sweeps/*.test.mjs'        → tests 41, pass 41, fail 0
+$ node e2e/sweeps/flow-ids.mjs               → flow-ids: 37 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs             → flow-order: 2 configs, 0 problems
+$ node e2e/sweeps/{no-score,copy-words,a11y}.mjs → 0 findings each
+$ maestro check-syntax (2.14.0, checksum matches the nightly's pin) common, j*, insights, rewards, spends, you
+                                              → Checked 35 files: 0 with errors, 0 errors.
+$ pnpm exec prettier --check e2e docs/qa docs/plans/status/WS-9.md → All matched files use Prettier code style!
+$ pnpm exec eslint e2e/sweeps                 → 0 errors, 2 warnings (no-console in flow-order.mjs, there before this lane)
+```
