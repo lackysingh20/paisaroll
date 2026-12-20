@@ -150,10 +150,11 @@ describe('P-Home add sheet: Add money to a goal (PRD §6.7)', () => {
     await openHomeSheet();
     await user().press(await screen.findByTestId('add-goal'));
     const picker = await screen.findByTestId('goal-picker');
-    expect(within(picker).getAllByTestId(/^goal-pick-/).map((r) => r.props.testID)).toEqual([
-      `goal-pick-${EF.id}`,
-      `goal-pick-${PHONE.id}`,
-    ]);
+    expect(
+      within(picker)
+        .getAllByTestId(/^goal-pick-/)
+        .map((r) => r.props.testID),
+    ).toEqual([`goal-pick-${EF.id}`, `goal-pick-${PHONE.id}`]);
     await user().press(within(picker).getByTestId(`goal-pick-${PHONE.id}`));
     await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}/deposit`));
   });
