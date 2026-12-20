@@ -296,6 +296,11 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           {streak.kind === 'ready' ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={
+                streak.data.current > 0
+                  ? t('home.streak', { count: streak.data.current })
+                  : t('home.streakStart')
+              }
               onPress={() => router.push('/rewards/streak')}
               style={styles.chip}
               testID="home-streak-open"
@@ -459,6 +464,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           // screens.md P-Insights: entered from the Home insight card.
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`${t('home.insightTitle')}. ${line}`}
             onPress={() => router.push('/spends?view=insights')}
             testID="home-insight"
           >

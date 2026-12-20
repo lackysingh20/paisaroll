@@ -278,6 +278,7 @@ function TimeSheet({
             <Pressable
               key={slot}
               accessibilityRole="radio"
+              accessibilityLabel={formatSlot(slot)}
               accessibilityState={{ checked: on }}
               onPress={() => onPick(slot)}
               style={[styles.slot, on ? { backgroundColor: colors.tint } : null]}
