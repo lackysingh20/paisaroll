@@ -1,8 +1,10 @@
 /**
  * Home's contextual card slot (PRD §6.2 row 8; journeys.md §4, order Proposed there): one card at a
- * time, the highest that's due; nothing due → today's micro-insight shows instead. The invite card
- * (6, needs the I09 sheet) and the statement suggestion (7, "sparse logging" isn't defined yet) are
- * not built.
+ * time, the highest that's due; nothing due → today's micro-insight shows instead. The statement
+ * suggestion (7, I05) waits for the owner to define "sparse logging".
+ *
+ * PROPOSED (6, invite): due once the account's `invite_prompt` moment is seen (the I09 sheet was
+ * shown and dismissed), until the card has been shown once on this phone.
  */
 const WEEK_MS = 7 * 86_400_000;
 /** I04: plan §4 stage 7, a 7-day streak. */
@@ -13,7 +15,8 @@ export type ContextCard =
   | { kind: 'checkin'; id: string }
   | { kind: 'freshStart' }
   | { kind: 'levelDown' }
-  | { kind: 'freezeIntro' };
+  | { kind: 'freezeIntro' }
+  | { kind: 'invite' };
 
 export interface ContextInput {
   nowMs: number;
@@ -27,6 +30,8 @@ export interface ContextInput {
   levelDown: boolean;
   /** The account's `freeze_intro` moment; null while unknown. */
   freezeIntroSeen: boolean | null;
+  /** After a peak the I09 sheet was dismissed, and this card hasn't been shown yet. */
+  inviteDue?: boolean;
 }
 
 export function pickContextCard(x: ContextInput): ContextCard | null {
@@ -39,5 +44,6 @@ export function pickContextCard(x: ContextInput): ContextCard | null {
   if (x.levelDown) return { kind: 'levelDown' };
   if (s && s.current >= FREEZE_INTRO_STREAK && x.freezeIntroSeen === false)
     return { kind: 'freezeIntro' };
+  if (x.inviteDue) return { kind: 'invite' };
   return null;
 }
