@@ -323,3 +323,39 @@ licences: match the build (84 packages)
 $ npx prettier --check apps/mobile docs/engineering/adr docs/plans/status (repo root)
 All matched files use Prettier code style!
 ```
+
+## Reminders fix and `error_shown` for Goals and Bills (2026-12-20, branch `ws8/reminders-and-errors`)
+
+1. **P-Reminders, "Not now" users (bug from WS-9.md, You section):** `GET /consents` has no `reminders` entry when the user said "Not now", so the master switch's `consentList.map(...)` dropped the server's answer and the switch stayed off. It now adds the entry when it's missing, as P-Privacy does. Test: `you.test.tsx` "turns reminders on when the user never gave the reminders consent" (red: switch stayed unchecked; green after the fix).
+2. **`error_shown` for Goals and Bills (WS-3.md "Requests: `error_shown` for other features' screens"):** each screen calls `useErrorShown()` for its existing error branch, at every line WS3 listed:
+
+| Screen | Error branch | Source |
+|---|---|---|
+| P-Goals | list can't load | `useGoals` state |
+| P-GoalDetail | goal can't load; delete fails; history can't load | `useGoals` state; delete `problem`; `useGoalDeposits` state |
+| P-GoalEdit | save / start fails (both `problem` lines); suggested emergency fund can't load | `problem`; `/assessment` state |
+| P-Deposit | save fails | `problem` |
+| P-Bills | list can't load; skip fails; Mark paid fails | `useBills` state; `problem` (screen and sheet) |
+| P-BillEdit | save or delete fails | `problem` |
+
+   - A write failure keeps `errorShownOf(e)` beside the `problem` text (P-Balance's pattern) and sends while the text is shown. Form checks send nothing.
+   - A load failure goes through `remoteErrorShown(state)` (`goals/data/goals.ts`, also used by P-Bills): offline is `network`; a signed-out state sends nothing.
+   - **PROPOSED:** `RemoteState` (`spends/data/remote.ts`) keeps the code but not the HTTP status, so `retryable` for a load error comes from the code: `timeout`, `rate_limited`, `internal_error`, `config_unavailable` and `http_5xx` are retryable. `errorShownOf` uses the status instead; the two agree for every code in the contract except a 503 with another code.
+   - Tests: `goals/error-shown.test.tsx` (4: P-Goals, P-GoalDetail, P-GoalEdit, P-Deposit) and `bills/error-shown.test.tsx` (2: P-Bills, P-BillEdit), in their own files as WS3 did for Spends. All 6 red first (no event), then green. Mutation: P-Goals' call removed → 1 fails.
+
+**Requests**
+- Spends owner (`spends/data/remote.ts`): carry `failure: ErrorShown` on `RemoteState`'s `error` (as `spends/data/hooks.ts` does), so `remoteErrorShown` can drop its code list.
+
+**Commands after the last change:**
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 89 passed, 89 total
+Tests:       799 passed, 799 total
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```
+
+No device check (no emulator here); no visible UI changed.
