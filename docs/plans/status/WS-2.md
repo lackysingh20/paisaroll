@@ -372,3 +372,15 @@ M1's contract and schema requests 1–6 are done in pass 2. M1's WS4 requests: 7
   - A rotated refresh token re-sent within 60 s from the same install is a retry, not theft.
   - A waiting account gets `403 deletion_scheduled` everywhere except `GET /me` (with `deletionScheduledFor`), `POST /privacy/delete/cancel` and `/auth/logout`.
   - `GET /config` may be cached for 5 minutes.
+
+## Notice wiring (2026-12-20, branch `ws2/notice-wiring`)
+
+Lane: "Next" item 2, wire WS6's notices into `core/deps.ts`.
+- **`deletionNotice`: already done on `main`.** `94bea65` (integration edit, 2026-12-15) made `sendDeletionNotice` the default in `buildDeps`, with `test/integration/domain/deletion-notice-wiring.test.ts` (default deps send one N05 SMS for two requests and record it). Re-run 2026-12-20: green. No change needed.
+- **N04 `exportReadyNotice`: not wired, blocked on WS6.** WS6's notifications module has no N04: it isn't in `CATALOGUE` (`catalogue.ts` says "N04 waits for WS2's export hook"), the dispatcher has no copy or deep link for it, and there is no `sendExportReadyNotice`. Building it means editing `modules/notifications`, which is WS6's, so `buildJobDeps` keeps its no-op default. Only change: the `JobDeps.exportReadyNotice` comment now says "until WS6's notifications module sends N04" (the module itself has landed).
+- **Request (WS6):** add N04 to the catalogue (class T, push, no switch; notifications.md §2.1: next allowed slot, title `Your data is ready`, body `Your PaisaRoll data export is ready to download for 7 days.`, link `paisaroll://you/privacy/export`) and export `sendExportReadyNotice(deps, userId, { exportId })`, dedupe key per export. The hook it plugs into is `JobDeps['exportReadyNotice']`, `(userId, exportId) => Promise<void>`, called by the export job after each file is ready (`export-service.ts`); the wiring is then one line in `buildJobDeps` plus a test, as for N05.
+
+## Next (2026-12-20)
+
+1. Wire N04 in `buildJobDeps` once WS6 ships `sendExportReadyNotice`.
+2. When W3 exists: one real export in staging (upload, signed link, download, expiry).

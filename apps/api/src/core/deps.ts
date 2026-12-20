@@ -110,7 +110,7 @@ export interface JobDeps {
   markerHash: MarkerHasher;
   exportStore: ExportStore | null;
   smsSender: SmsSender;
-  /** N04 "Your data is ready" (notifications.md). A no-op until WS6's notifications module lands. */
+  /** N04 "Your data is ready" (notifications.md). A no-op until WS6's notifications module sends N04. */
   exportReadyNotice: (userId: string, exportId: string) => Promise<void>;
 }
 
