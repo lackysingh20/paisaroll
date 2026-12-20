@@ -476,3 +476,54 @@ Tests: `test/integration/domain/insights-data.test.ts` (6): usual null → ready
 **Requests:**
 - **WS8:** read `usual` from `useInsightsSummary()`. Add `GET /insights/year` for the Year segment (also fires `bucket_opened` with `period: 'year'`). Show `pendingCoins ?? 0` plus the phone's own prediction. `apps/mobile/src/core/api/schema.d.ts` needs `pnpm --filter @paisaroll/mobile api:generate` (outside my scope).
 - **Orchestrator:** `pendingCoins` is left out at 0 only because `rewards.test.ts` ("shows the balance from the ledger…") does a whole-object `toEqual` on `GET /coins`. I didn't edit that test. If you'd rather always send it, that test needs `pendingCoins: 0` added.
+
+## M3 item 12 follow-up: late entries and the stored monthly read (2026-12-20, branch `ws6/monthly-read`)
+
+Checked "Next" against the code first:
+
+- **Monthly read flag:** partly done. Sync set `updatedWithLateEntries` on the stored read, but a bill marked paid on a late date and a statement spend dated in the closed cycle did not, and nothing recomputed the Roll (T-16).
+- **`goal_milestone` / `weekly_checkin`:** already done. Both WS1 follow-ups landed in the engine (`milestoneRewards`, `COIN_RULES.weekly_checkin`), and the api calls them. Normal api tests already cover them, with no `it.fails` left anywhere in `apps/api`:
+  - `goals.test.ts`: "crosses milestones once; coins only for a ₹2,000+ target", and "pays no goal reward when the goal is too new", where 25/50/75/100 pays 75 coins (none at 100%).
+  - `checkins.test.ts`: "Done pays 10 coins once".
+
+  Nothing to change.
+
+Built (engine-spec §11.7 rules 3–5, §13.7 rule 5, vector T-16; CL 63):
+
+- `cycle-close/late.ts` `applyLateEntries(tx, deps, userId, dates)`, called in the same transaction by every route that accepts a `late_closed` entry: sync (create, update, delete), `POST /bills/{id}/paid`, and `POST /statements/{id}/apply`. For the closed cycle each date falls in, it:
+  - marks the stored read `updatedWithLateEntries`;
+  - recomputes the read's stored `spentPaise`, `incomePaise`, `actuals` and `rollCarriedPaise`;
+  - leaves `moneyType`, `moneyTypeProof`, `reportCard`, the identities and the cycle coins as they were on salary day.
+
+  It replaces the old `markLateEntries` in `entries/sync.ts`.
+- `plan/service.ts` `reattributeClosedPlan`: re-runs D5 (`attributeCycle`) on the closed plan's stored lines, and moves the next plan's `rollOpeningPaise` by the change in the closing, floored at 0. The next plan's contribution, fixed on salary day, is left alone. **PROPOSED (engine) G27**, as the spec labels it.
+- The read's numbers card now shows the updated Roll carried. The four stats were already recomputed live.
+
+**Tests:**
+
+- New `late-entries.test.ts` (5) covers T-16's exact numbers: Lifestyle plan ₹5,000, Roll ₹0 + ₹2,500, actual ₹6,000, closing ₹1,500. A late ₹800 Eating out on day 3 gives:
+  - Roll used ₹1,800, closing ₹700, current opening ₹700, contribution unchanged;
+  - read flagged, spent ₹6,800, money type, report card and identity unchanged.
+
+  The other cases:
+  - deleting it puts the Roll back;
+  - a late ₹3,000 uses the whole Roll, with ₹1,500 excess and opening 0;
+  - a current-cycle entry changes nothing;
+  - a bill paid on a late date.
+- 1 more in `statements.test.ts`: a statement spend dated in the closed cycle.
+
+Each new case was red before the code change and green after. The delete and current-cycle cases also passed before it, since they check that nothing moves.
+
+```
+pnpm turbo run lint typecheck test build --filter=@paisaroll/api --force
+@paisaroll/api:test:  Test Files  75 passed (75)
+@paisaroll/api:test:       Tests  949 passed (949)
+ Tasks:    4 successful, 4 total
+```
+
+Not done (out of scope or open):
+
+- **Open, owner decision:** merchant-group and subscription insights. Entries have no merchant field (§19 G12), so this is a data-shape question. Not built.
+- A salary credit skipped at 00:05 is not rechecked when a late expense lands in the 5-day look-back (§11.7 rule 5, last bullet). Next.
+- `DELETE /statements/{id}/data` tombstones statement spends but does not re-run `applyLateEntries` for a closed cycle. Proposed: run it only while the late-entry window is open. Needs a ruling: after the window, should a deletion move a closed cycle at all?
+- The stored `daysLogged` and `noSpendDays` on the summary are not recomputed; the read works them out live. Proposed: leave as is.

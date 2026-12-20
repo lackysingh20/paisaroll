@@ -7,3 +7,4 @@ export {
   salaryDayUsers,
   salaryDaysOn,
 } from './service';
+export { applyLateEntries } from './late';

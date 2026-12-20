@@ -15,7 +15,7 @@ import {
   noSpendCheck,
   noSpendHero,
 } from '@paisaroll/engine';
-import { and, between, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, between, eq, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { AuthContext } from '../../core/http';
 import { MINUTE_MS } from '../../core/clock';
@@ -24,6 +24,7 @@ import type { AppDeps } from '../../core/deps';
 import { enforceLimit } from '../../core/rate-limit';
 import { grantBadge } from '../badges';
 import { award, coinsNow, reverseEarn } from '../coins';
+import { applyLateEntries } from '../cycle-close/late';
 import { streakNow } from '../streaks';
 import { getTrackerRow, type TrackerRow } from '../tracker';
 import { istDateOf, istToday } from '../tracker/dates';
@@ -33,7 +34,7 @@ import { ENTRY_POLICY, SYNC_POLICY } from './policy';
 import { loggedDayOf, type EntryRow } from './store';
 import { correctedSaveTime } from './time';
 
-const { entries, syncEvents, noSpendDays, coinLedger, monthlySummaries } = schema;
+const { entries, syncEvents, noSpendDays, coinLedger } = schema;
 type PushBody = z.infer<typeof PushEntriesRequest>;
 type PushResponse = z.infer<typeof PushEntriesResponse>;
 type SyncEvent = z.infer<typeof SyncEventSchema>;
@@ -141,7 +142,7 @@ async function processEvent(
   ctx.lateDates = [];
   try {
     outcome = await apply(tx, deps, ctx, event);
-    if (outcome.status === 'applied') await markLateEntries(tx, deps, ctx.userId, ctx.lateDates);
+    if (outcome.status === 'applied') await applyLateEntries(tx, deps, ctx.userId, ctx.lateDates);
   } catch (e) {
     if (!(e instanceof Rejected)) throw e;
     outcome = { status: 'rejected', code: e.code };
@@ -200,26 +201,6 @@ function checkEntryDate(entryDate: string, tracker: TrackerRow, ctx: Ctx) {
   const status = entryDateStatus(entryDate as LocalDate, ctx.today, tracker.salaryDay);
   if (status === 'entry_date_in_future' || status === 'cycle_closed') throw new Rejected(status);
   if (status === 'late_closed') ctx.lateDates?.push(entryDate);
-}
-
-/**
- * A late entry accepted for the just-closed cycle (CL 63) marks its monthly read "Updated with late
- * entries" (PRD §8.9; engine-spec §13.7 rule 5). The read's four stats are worked out again when it
- * is opened; its money type and grade stay locked.
- */
-async function markLateEntries(tx: Tx, deps: AppDeps, userId: string, dates: readonly string[]) {
-  for (const d of new Set(dates)) {
-    await tx
-      .update(monthlySummaries)
-      .set({ updatedWithLateEntries: true, updatedAt: deps.clock.now() })
-      .where(
-        and(
-          eq(monthlySummaries.userId, userId),
-          lte(monthlySummaries.cycleStart, d),
-          gte(monthlySummaries.cycleEnd, d),
-        ),
-      );
-  }
 }
 
 /** categories.md §8.3: a refund names the category it came back to. */
