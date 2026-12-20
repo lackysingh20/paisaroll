@@ -3,11 +3,17 @@
  * with two copies, a ui component's `useSafeAreaInsets()` finds no provider (the app's provider is the
  * other copy's context). The root `overrides` in pnpm-workspace.yaml keeps pnpm to one peer variant.
  */
-import { createRequire } from 'node:module';
-import path from 'node:path';
+// The app's tsconfig has no Node types; Jest runs on Node, so these few are declared here.
+declare function require(id: 'node:module'): {
+  createRequire(from: string): { resolve(id: string): string };
+};
+declare function require(id: 'node:path'): { join(...parts: string[]): string };
+declare const __dirname: string;
+const { createRequire } = require('node:module');
+const { join } = require('node:path');
 
-const fromApp = createRequire(path.join(__dirname, '../../../package.json'));
-const fromUi = createRequire(require.resolve('@paisaroll/ui/package.json'));
+const fromApp = createRequire(join(__dirname, '../../../package.json'));
+const fromUi = createRequire(join(__dirname, '../../../../../packages/ui/package.json'));
 
 it.each(['react-native', 'react-native-safe-area-context'])(
   'resolves one copy of %s for the app and @paisaroll/ui',
