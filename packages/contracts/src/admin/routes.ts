@@ -80,11 +80,16 @@ export const searchUsers = createRoute({
 
 export const FindUserRequest = z
   .object({
-    phone: z.string().min(1).max(32).optional().openapi({
-      description:
-        'A full Indian mobile number in any common form ("98765 43210", "+91 98765-43210", "098765 43210"). ' +
-        'The server normalises it to E.164 (+91…); anything else is 400.',
-    }),
+    phone: z
+      .string()
+      .min(1)
+      .max(32)
+      .optional()
+      .openapi({
+        description:
+          'A full Indian mobile number in any common form ("98765 43210", "+91 98765-43210", "098765 43210"). ' +
+          'The server normalises it to E.164 (+91…); anything else is 400.',
+      }),
     userId: Uuid.optional(),
     inviteCode: z
       .string()
@@ -97,7 +102,8 @@ export const FindUserRequest = z
     message: 'Give exactly one of phone, userId or inviteCode.',
   })
   .openapi('AdminFindUserRequest', {
-    description: 'Exactly one of `phone`, `userId` or `inviteCode`. Searches are not audited (WS-10 open question 5).',
+    description:
+      'Exactly one of `phone`, `userId` or `inviteCode`. Searches are not audited (WS-10 open question 5).',
   });
 
 export const findUser = createRoute({
@@ -564,7 +570,12 @@ export const listConfigKeyHistory = createRoute({
   description: 'From the audit log: who, when, old → new. 404 for a key not in `CONFIG_KEY_SPECS`.',
   security: iapAuth,
   request: {
-    params: z.object({ key: z.string().regex(/^[A-Za-z0-9_.]+$/).max(100) }),
+    params: z.object({
+      key: z
+        .string()
+        .regex(/^[A-Za-z0-9_.]+$/)
+        .max(100),
+    }),
     query: Paging,
   },
   responses: {
@@ -1046,7 +1057,8 @@ export const UserNotification = z
     scheduledFor: Timestamp.openapi({ description: 'When it was planned to go.' }),
     sentAt: Timestamp.nullable(),
     skipReason: z.string().nullable().openapi({
-      description: 'Why a skipped or failed one did not go: a code such as `quiet_hours`, never text.',
+      description:
+        'Why a skipped or failed one did not go: a code such as `quiet_hours`, never text.',
     }),
   })
   .openapi('AdminUserNotification');

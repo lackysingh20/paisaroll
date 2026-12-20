@@ -86,23 +86,24 @@ describe('A-08 publish checks each changed key against its spec', () => {
     for (const row of rows) {
       expect(row).toMatchObject({ actorType: 'staff', actor: admin.id, reason: REASON });
     }
-    expect(rows.map((r) => r.details).sort((a, b) => String(a!.key).localeCompare(String(b!.key))))
-      .toEqual([
-        {
-          requestId: res.headers.get('x-request-id'),
-          key: 'partnerProductsEnabled',
-          from: false,
-          to: true,
-          version: 2,
-        },
-        {
-          requestId: res.headers.get('x-request-id'),
-          key: 'plusEnabled',
-          from: false,
-          to: true,
-          version: 2,
-        },
-      ]);
+    expect(
+      rows.map((r) => r.details).sort((a, b) => String(a!.key).localeCompare(String(b!.key))),
+    ).toEqual([
+      {
+        requestId: res.headers.get('x-request-id'),
+        key: 'partnerProductsEnabled',
+        from: false,
+        to: true,
+        version: 2,
+      },
+      {
+        requestId: res.headers.get('x-request-id'),
+        key: 'plusEnabled',
+        from: false,
+        to: true,
+        version: 2,
+      },
+    ]);
     expect(await h.auditRows('config.publish')).toHaveLength(1);
   });
 
@@ -161,7 +162,10 @@ describe('A-08 GET /admin/config/keys/{key}/history', () => {
     const page1 = await history('plusEnabled', '?limit=1');
     expect(page1.body.items.map((i: { version: number }) => i.version)).toEqual([3]);
     const page2 = await history('plusEnabled', `?limit=1&cursor=${page1.body.nextCursor}`);
-    expect(page2.body).toEqual({ items: [expect.objectContaining({ version: 2 })], nextCursor: null });
+    expect(page2.body).toEqual({
+      items: [expect.objectContaining({ version: 2 })],
+      nextCursor: null,
+    });
   });
 
   it('is empty for a key never changed, 404 for a key with no spec, 400 for a bad key or cursor', async () => {

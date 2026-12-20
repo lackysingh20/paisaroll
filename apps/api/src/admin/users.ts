@@ -92,7 +92,11 @@ export function normalisePhone(input: string): string | null {
  */
 export async function findUsers(
   deps: AdminDeps,
-  query: { phone?: string | undefined; userId?: string | undefined; inviteCode?: string | undefined },
+  query: {
+    phone?: string | undefined;
+    userId?: string | undefined;
+    inviteCode?: string | undefined;
+  },
 ) {
   if (query.phone !== undefined) {
     const phone = normalisePhone(query.phone);

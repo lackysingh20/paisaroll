@@ -123,7 +123,10 @@ describe('A-02 notifications tab', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Notifications' }));
     const table = await screen.findByRole('table', { name: /Notifications, newest first/ });
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.map((r) => (r as HTMLTableRowElement).cells[0]!.textContent)).toEqual(['N05', 'N07']);
+    expect(rows.map((r) => (r as HTMLTableRowElement).cells[0]!.textContent)).toEqual([
+      'N05',
+      'N07',
+    ]);
     expect(within(rows[0]!).getByText('SMS')).toBeDefined();
     expect(within(rows[0]!).getByText('Planned')).toBeDefined();
     expect(within(rows[1]!).getByText('Not sent: quiet_hours')).toBeDefined();

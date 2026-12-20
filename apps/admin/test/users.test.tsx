@@ -204,7 +204,11 @@ describe('A-03 reveal', () => {
     expect(api.writes()).toEqual([
       expect.objectContaining({
         path: `/admin/users/${USER_ID}/reveal`,
-        body: { field: 'phone', reasonCode: 'support_request', reason: `Support request: ${TICKET}` },
+        body: {
+          field: 'phone',
+          reasonCode: 'support_request',
+          reason: `Support request: ${TICKET}`,
+        },
       }),
     ]);
 

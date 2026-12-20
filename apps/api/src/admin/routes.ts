@@ -181,10 +181,7 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(listConfigKeyHistory, async (c) => {
     const { key } = c.req.valid('param');
-    return c.json(
-      await configService.listConfigKeyHistory(deps, key, c.req.valid('query')),
-      200,
-    );
+    return c.json(await configService.listConfigKeyHistory(deps, key, c.req.valid('query')), 200);
   });
 
   app.openapi(listContent, async (c) => {

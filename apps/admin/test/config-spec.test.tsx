@@ -56,12 +56,18 @@ describe('A-08 key specs as help text', () => {
       'GET /admin/config/schema': { status: 200, body: specs },
     });
     renderApp('/config');
-    expect(await screen.findByText('PaisaRoll Plus is switched on. Admins can change it.')).toBeDefined();
     expect(
-      screen.getByText('Reminders a day at most. Whole number, 1 to 5 reminders. Admins can change it.'),
+      await screen.findByText('PaisaRoll Plus is switched on. Admins can change it.'),
     ).toBeDefined();
     expect(
-      screen.getByText('Raising it makes every phone resync. Whole number, at least 1. No one can change it here.'),
+      screen.getByText(
+        'Reminders a day at most. Whole number, 1 to 5 reminders. Admins can change it.',
+      ),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        'Raising it makes every phone resync. Whole number, at least 1. No one can change it here.',
+      ),
     ).toBeDefined();
   });
 

@@ -105,8 +105,8 @@ describe('checkAgainstSpecs (A-08 ConfigKeySpec)', () => {
     expect(code(() => checkAgainstSpecs(SPECS, [change('epoch', 'values', 1, 2)], 'admin'))).toBe(
       '403 forbidden',
     );
-    expect(code(() => checkAgainstSpecs(SPECS, [change('on', 'flags', false, true)], 'support'))).toBe(
-      '403 forbidden',
-    );
+    expect(
+      code(() => checkAgainstSpecs(SPECS, [change('on', 'flags', false, true)], 'support')),
+    ).toBe('403 forbidden');
   });
 });

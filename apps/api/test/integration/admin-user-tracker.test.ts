@@ -37,7 +37,10 @@ describe('A-02 GET /admin/users/{id}/tracker', () => {
 
     // Two spends through sync today (they set lastSyncAt), one from 40 days ago, one deleted.
     h.clock.advance(60_000);
-    const pushed = await push(h, u, [ev.create(h, expense(h, rs(123))), ev.create(h, expense(h, rs(77)))]);
+    const pushed = await push(h, u, [
+      ev.create(h, expense(h, rs(123))),
+      ev.create(h, expense(h, rs(77))),
+    ]);
     expect(pushed.status).toBe(200);
     const syncedAt = h.clock.now().toISOString();
     await insertEntry(h, u.id, { amountPaise: rs(999), entryDate: '2026-10-27' });
@@ -184,7 +187,10 @@ describe('A-02 GET /admin/users/{id}/notifications', () => {
     const next = await asViewer(
       `/admin/users/${userId}/notifications?limit=2&cursor=${first.body.nextCursor}`,
     );
-    expect(next.body).toEqual({ items: [expect.objectContaining({ id: id('N01') })], nextCursor: null });
+    expect(next.body).toEqual({
+      items: [expect.objectContaining({ id: id('N01') })],
+      nextCursor: null,
+    });
 
     const forged = Buffer.from(JSON.stringify(["'; drop table x", 'x'])).toString('base64url');
     const bad = await asViewer(`/admin/users/${userId}/notifications?cursor=${forged}`);

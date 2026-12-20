@@ -39,7 +39,9 @@ export function specHelp(spec: Spec): string {
             ? `Whole number, at most ${formatCount(max)}${unit}.`
             : `Whole number${unit ? ` of${unit}` : ''}.`;
   const who =
-    spec.editRole === null ? 'No one can change it here.' : `${ROLE_PLURAL[spec.editRole]} can change it.`;
+    spec.editRole === null
+      ? 'No one can change it here.'
+      : `${ROLE_PLURAL[spec.editRole]} can change it.`;
   return [spec.description, range, who].filter(Boolean).join(' ');
 }
 

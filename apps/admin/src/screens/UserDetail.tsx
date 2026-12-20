@@ -317,9 +317,7 @@ function Profile({
       {shown.length > 0 ? (
         <p className="notice">
           Shown until{' '}
-          {formatDateTime(
-            new Date(Math.max(...shown.map((r) => r.until.getTime()))).toISOString(),
-          )}
+          {formatDateTime(new Date(Math.max(...shown.map((r) => r.until.getTime()))).toISOString())}
           .{' '}
           <button type="button" onClick={onHide}>
             Hide now
@@ -569,11 +567,13 @@ function Referrals({ userId }: { userId: string }) {
   );
 }
 
-const OUTDATED_LABEL: Record<NonNullable<Schemas['AdminUserTracker']['balanceOutdated']>, string> =
-  {
-    salary_not_credited: 'Outdated: salary not logged yet this cycle',
-    stale: 'Outdated: not updated for a while',
-  };
+const OUTDATED_LABEL: Record<
+  NonNullable<Schemas['AdminUserTracker']['balanceOutdated']>,
+  string
+> = {
+  salary_not_credited: 'Outdated: salary not logged yet this cycle',
+  stale: 'Outdated: not updated for a while',
+};
 
 /** The tracker summary (PRD §13.3): cycle, freshness, streak and counts; never amounts or notes. */
 function Tracker({ userId }: { userId: string }) {
