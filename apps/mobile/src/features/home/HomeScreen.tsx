@@ -61,7 +61,9 @@ import {
   declineReminders,
   markPromptDone,
   markPromptDue,
+  inviteCardSeen,
   levelDownSeen,
+  markInviteCardSeen,
   markLevelDownSeen,
   markReadOpened,
   promptDue,
@@ -260,6 +262,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const latest = assessment.state.kind === 'ready' ? assessment.state.data : null;
   const latestRead = reads.kind === 'ready' ? (reads.data.reads[0] ?? null) : null;
   const shownLevelDown = useFocusSnapshot(() => (userId ? levelDownSeen(userId) : undefined));
+  const shownInvite = useFocusSnapshot(() => (userId ? inviteCardSeen(userId) : undefined));
   const context = pickContextCard({
     nowMs,
     latestRead: latestRead && {
@@ -274,11 +277,13 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
       IDENTITY_KEYS.indexOf(latest.previousIdentity) > IDENTITY_KEYS.indexOf(latest.identity) &&
       shownLevelDown !== latest.id,
     freezeIntroSeen: seen ? seen.includes('freeze_intro') : null,
+    inviteDue: !!seen?.includes('invite_prompt') && shownInvite === false,
   });
   // Seen once: recorded while shown; this visit keeps showing it.
   useEffect(() => {
     if (context?.kind === 'levelDown' && userId && latest) markLevelDownSeen(userId, latest.id);
     if (context?.kind === 'freezeIntro') recordMoment(api, 'freeze_intro');
+    if (context?.kind === 'invite' && userId) markInviteCardSeen(userId);
   }, [context?.kind, userId, latest, api]);
 
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
@@ -287,6 +292,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     setAdding(false);
     if (choice === 'spend') router.push('/entry/new?type=expense');
     else if (choice === 'income') router.push('/entry/new?type=income');
+    else if (choice === 'investment') router.push('/entry/new?type=investment');
     else if (choice === 'many') router.push('/voice');
     else if (choice === 'balance') router.push('/balance');
     else if (choice === 'statement') router.push('/statement/upload?from=add_sheet');
@@ -484,6 +490,16 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                   {t('context.wayBack')}
                 </Text>
               </>
+            ) : context.kind === 'invite' ? (
+              <>
+                <Text variant="body">{t('context.invite')}</Text>
+                <Button
+                  variant="secondary"
+                  label={t('context.inviteFriends')}
+                  onPress={() => router.push('/invite')}
+                  testID="home-invite"
+                />
+              </>
             ) : (
               <>
                 <Text variant="body">{t('context.freezeIntro', { count: FREEZE.costCoins })}</Text>
@@ -518,6 +534,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         onClose={() => setAdding(false)}
         onChoose={choose}
         canMarkNoSpend={todayEmpty}
+        canAddInvestment
         offline={offline}
         goals={goals.kind === 'ready' ? depositGoals(goals.data) : []}
         onChooseGoal={(id) => {

@@ -167,6 +167,17 @@ describe('P-Home add sheet: Add money to a goal (PRD §6.7)', () => {
   });
 });
 
+describe('P-Home add sheet: Add an investment (PRD §6.7; WS8 request)', () => {
+  it('shows the row and opens /entry/new?type=investment, as Spends does', async () => {
+    serve(home([]));
+    await openHomeSheet();
+    await user().press(await screen.findByTestId('add-investment'));
+    await waitFor(() => expect(screen).toHavePathname('/entry/new'));
+    expect(screen).toHaveSearchParams({ type: 'investment' });
+    expect(await screen.findByRole('header', { name: 'Add an investment' })).toBeOnTheScreen();
+  });
+});
+
 describe('statement_upload_started from Home and P-Setup (events.md §4.4)', () => {
   it("Home's add sheet opens it with from=add_sheet", async () => {
     serve(home([]));
