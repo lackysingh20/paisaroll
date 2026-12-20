@@ -49,14 +49,15 @@ jobs:
       - name: prettier --check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
-      # WS9: product-rule sweeps over user-facing text, and every testID a Maestro flow selects
-      # exists in the app (ADR 0900). Runs all four, then fails if any did.
-      - name: sweeps (no score, copy words, flow test IDs)
+      # WS9: product-rule sweeps over user-facing text, every testID a Maestro flow selects
+      # exists in the app (ADR 0900), and touchables have a role, a label and a 48 target.
+      # Runs them all, then fails if any did.
+      - name: sweeps (no score, copy words, flow test IDs, accessibility)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           rc=0
           node --test 'e2e/sweeps/*.test.mjs' || rc=1
-          for sweep in no-score copy-words flow-ids; do
+          for sweep in no-score copy-words flow-ids a11y; do
             node "e2e/sweeps/$sweep.mjs" || rc=1
           done
           exit "$rc"

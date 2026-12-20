@@ -1,6 +1,6 @@
 # WS-9 status: QA, store and release
 
-_Branch `ws9/ios-nightly` · updated 2026-12-18_
+_Branch `ws9/a11y-sweep` · updated 2026-12-20_
 
 ## State
 
@@ -37,6 +37,7 @@ _Branch `ws9/ios-nightly` · updated 2026-12-18_
 | 24 | Size budget in CI (testing.md §2.3): `apps/mobile` gets a `build` (`expo export` for Android and iOS, about 60 s), so turbo now also catches a bundling error on PRs; `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (PROPOSED). Today 7.8 MB Android, 6.7 MB iOS. Self-tests 4/4; a 7 MB mutant fails | [device-matrix.md](../../qa/device-matrix.md) | M2 |
 | 25 | Test clock for the cycle and streak journeys, built for WS2 on `ws2/test-clock`: `TEST_CLOCK_OFFSET_DAYS` moves the api's and the jobs' clock by whole days; refused unless test adapters; no route. Unit tests 6 (2 mutations caught), unit suite 173/173. Found: the refresh token's 30 days means steps under 30 days | [WS-2.md](WS-2.md), [journey-coverage.md](../../qa/test-plans/journey-coverage.md) | M1 |
 | 26 | First device runs of the flows (`e2e-nightly.yml`, Android emulator, 13 runs): 12 of 14 pass. Flow fixes: scroll to off-screen elements, open links once the app is up, tap a field before typing, wait out a clean first launch, airplane mode off in `onFlowComplete`. J7 now rises through health cover (once the emergency-fund goal exists the server uses its saved amount, PRD §4.10 rule 9); J15 changes home bills. Found two app bugs: bill mark-paid and goal deposits did nothing on a phone (`crypto.randomUUID` is missing in Hermes; fixed on `ws8/idempotency-key`), and J12's synced spend keeps "Waiting to sync" (open). J2 fails on a skip-path gap against journeys J2 steps 3–4 (open) | [WS-4.md](WS-4.md), [e2e/flows/README.md](../../../e2e/flows/README.md) | M2 |
+| 27 | Accessibility sweep (`ws9/a11y-sweep`): `e2e/sweeps/a11y.mjs` reads every `.tsx` in `apps/mobile/src` and reports touchables (`Pressable`, `Touchable*`) without `accessibilityRole` or `accessibilityLabel`, the shared `Button`/`IconButton` without `label`, and hard-coded `height`/`width` under 48 after `hitSlop` (accessibility.md 2.5.8, brand-and-tokens.md §5.3). Run in `ci.yml`'s sweep loop. **Run 1: 0 findings in 107 files**, so it gates (exit 1 on any finding) rather than report-only. Self-tests 6/6 (sweep suite 35/35); 4 mutants each fail a test; a planted 40-high segment without its `hitSlop` exits 1 | `e2e/sweeps/a11y.mjs` | M3 |
 
 ## Left
 
@@ -68,3 +69,26 @@ New: Q21 (store-review demo account), Q22 (beta testers and exit criteria), Q23 
 - **J19's example in journeys.md** doesn't hold: the dictionary already reads "auto" as travel. The flow corrects Lunch instead; the journey text is the owner's call.
 - **Prettier doesn't cover these docs:** `.prettierignore` excludes `*.md`.
 - **Resolved:** the consent-version mismatch (the app now reads versions from `/config`), and the Q20/Q21 numbering (merged).
+
+## Lane: accessibility sweep (`ws9/a11y-sweep`, 2026-12-20)
+
+**Findings by feature (run 1): none.** 15 `Pressable`s and 133 `Button`s in 107 files; no `Touchable*` or `IconButton` in the app yet.
+
+| Feature | Touchables checked | Findings |
+|---|---|---|
+| bills | 2 Pressable (SwitchRow, BillsScreen row) | 0 |
+| bridge | 1 (PlanInputsScreen row) | 0 |
+| emi | 1 (SegmentedControl: 40 + `hitSlop` 4 = 48) | 0 |
+| goals | 1 (GoalProgress card) | 0 |
+| home | 1 (bridge card) | 0 |
+| reveal | 3 (PlanBars rows; RevealChecklist and BottomSheet scrim are `accessible={false}`, skipped) | 0 |
+| spends | 5 (AddSheet, MoneyCard edit, AddBar, EntryRow, CyclesScreen) | 0 |
+| voice | 1 (remove ×: 48 × 48) | 0 |
+| all | 133 `Button` with `label` | 0 |
+
+Because the count is 0, the sweep fails CI on any new finding instead of reporting only.
+
+**PROPOSED (docs silent):**
+- Visible child text doesn't count as the label; every touchable needs `accessibilityLabel` (or `aria-label`/`accessibilityLabelledBy`). The app already does this everywhere.
+- `accessible={false}` touchables (scrims, tap-anywhere areas) and ones with spread props are skipped; a non-literal `hitSlop` skips the size check.
+- Only hard-coded numbers are sizes; `touchTarget`-based and padding-derived sizes aren't measured. The G3 device audit stays the real check.
