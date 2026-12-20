@@ -216,16 +216,16 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 ## Requests
 
 **To WS3:**
-1. Promote to `packages/ui`: AmountInput, Slider, StepProgress, Disclaimer, Heading, BottomSheet, ConfirmSheet, ProvisionalChip. They use tokens only and have no feature imports.
-2. An `(onboarding)` route group, or an anchor in the root stack. A signed-out launch makes `(flows)` the first screen, so Expo Router warns "Route "(flows)" uses presentation "fullScreenModal" but is the first screen in its native stack, so it is rendered as a card."
-3. The reason a session ended, so Welcome can show the right banner.
-4. A param on `/phone` that tells a log-in apart from the skip path (both arrive there now).
-5. A destructive Button variant (Start again uses secondary for now).
-6. A scrim opacity token (components.md §12).
-7. The MMKV mock: keep values per instance id across `createMMKV` calls, and support `getBoolean`.
-8. `keyboardDismissMode="on-drag"` on `Screen`. On iOS the number pad has no Done key, a drag doesn't close it, and it covers Next (tapping outside works).
-9. Confirm who owns the signed-out launch gate. It's in my `(tabs)/index.tsx` and `features/home/launch.ts` for now.
-10. `GestureHandlerRootView` in the root layout, if the gesture-handler slider is still wanted.
+1. **Done (WS3 lane C, `ws3/ui-kit-complete`).** Promote to `packages/ui`: AmountInput, Slider, StepProgress, Disclaimer, Heading, BottomSheet, ConfirmSheet, ProvisionalChip. They use tokens only and have no feature imports.
+2. **Done for P-Intro and P-Welcome (WS3 lane C); a launch that resumes the quiz still warns.** An `(onboarding)` route group, or an anchor in the root stack. A signed-out launch makes `(flows)` the first screen, so Expo Router warns "Route "(flows)" uses presentation "fullScreenModal" but is the first screen in its native stack, so it is rendered as a card."
+3. **Done (WS3 lane C): `signedOutDetail` and `endedOnAnotherPhone()`; the API doesn't send the reason yet.** The reason a session ended, so Welcome can show the right banner.
+4. **Done (WS3 lane C): `/phone?from=login|skip|save`.** A param on `/phone` that tells a log-in apart from the skip path (both arrive there now).
+5. **Done (WS3 lane C): ConfirmSheet `destructive`, used by Start again.** A destructive Button variant (Start again uses secondary for now).
+6. **Done (WS3 lane C): `SCRIM_OPACITY` in packages/ui, PROPOSED.** A scrim opacity token (components.md §12).
+7. **Done (already in `jest.setup.ts`; pinned by `core/mmkv-mock.test.ts`).** The MMKV mock: keep values per instance id across `createMMKV` calls, and support `getBoolean`.
+8. **Done (WS3 lane C).** `keyboardDismissMode="on-drag"` on `Screen`. On iOS the number pad has no Done key, a drag doesn't close it, and it covers Next (tapping outside works).
+9. **Answered (WS3 lane C, PROPOSED): WS3 owns the shell, WS7 the rules in `launch.ts`; see WS-3.md.** Confirm who owns the signed-out launch gate. It's in my `(tabs)/index.tsx` and `features/home/launch.ts` for now.
+10. **Closed, not added (WS3 lane C): nothing uses gesture-handler.** `GestureHandlerRootView` in the root layout, if the gesture-handler slider is still wanted.
 
 ## Open questions and concerns
 
