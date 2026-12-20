@@ -13,6 +13,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import type { LoanType } from '@/features/emi/model/calculator';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { errorCode } from '@/features/spends/data/remote';
@@ -89,6 +90,8 @@ function Form({
   const [remind, setRemind] = useState(existing?.remind ?? true);
   const [submitted, setSubmitted] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -99,6 +102,7 @@ function Form({
   };
 
   function fail(e: unknown) {
+    setFailure(errorShownOf(e));
     setProblem(
       errorCode(e) === 'network'
         ? t('edit.offline')

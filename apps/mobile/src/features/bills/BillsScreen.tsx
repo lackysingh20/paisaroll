@@ -13,6 +13,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
@@ -20,6 +21,8 @@ import { amountError } from '@/features/spends/model/form';
 import { SPENDS } from '@/features/spends/strings';
 import { AmountField } from '@/features/spends/ui/AmountField';
 import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
+
+import { remoteErrorShown } from '@/features/goals/data/goals';
 
 import { useBills } from './data/bills';
 import { dueStatus, sortBills, type Bill } from './model/bills';
@@ -30,8 +33,11 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(BILLS);
   const { api } = useSession();
   const { state, refresh, set } = useBills();
+  useErrorShown(remoteErrorShown(state));
   const [paying, setPaying] = useState<Bill | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const today = istToday(now());
   const bills = state.kind === 'ready' ? state.data : [];
   const offline = state.kind === 'ready' && state.offline;
@@ -40,6 +46,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
     set(bills.map((b) => (b.id === updated.id ? updated : b)));
   }
   function fail(e: unknown) {
+    setFailure(errorShownOf(e));
     setProblem(
       errorCode(e) === 'network'
         ? t('offlineAction')
@@ -242,6 +249,8 @@ function MarkPaidForm({
   const { api } = useSession();
   const [amount, setAmount] = useState<number | null>(bill.amountPaise);
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
   const attempt = useRef<{ key: string; amount: number } | null>(null);
   const error = amountError(amount);
@@ -264,6 +273,7 @@ function MarkPaidForm({
       haptic('spendSaved');
       onPaid(res.bill);
     } catch (e) {
+      setFailure(errorShownOf(e));
       setProblem(
         errorCode(e) === 'network'
           ? t('offlineAction')

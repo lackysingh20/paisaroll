@@ -32,12 +32,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { errorCode, useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { AmountField } from '@/features/spends/ui/AmountField';
 import { showToast } from '@/features/spends/ui/Toast';
 
-import { useGoals } from './data/goals';
+import { remoteErrorShown, useGoals } from './data/goals';
 import {
   addMonths,
   BY_WHEN_MONTHS,
@@ -129,6 +130,8 @@ function Form({
   const [byWhen, setByWhen] = useState<string>(existing ? 'keep' : String(DEFAULT_BY_WHEN));
   const [submitted, setSubmitted] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
 
   const emergency = tile === 'emergency_fund';
@@ -163,6 +166,7 @@ function Form({
 
   function fail(e: unknown) {
     const code = errorCode(e);
+    setFailure(errorShownOf(e));
     setProblem(
       code === 'network'
         ? t('edit.offline')
@@ -345,6 +349,7 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
       throw e;
     }
   });
+  useErrorShown(remoteErrorShown(state));
   if (state.kind === 'loading') return <SkeletonBlock height={160} />;
   if (state.kind === 'offline' || state.kind === 'error' || state.kind === 'signedOut') {
     return (
