@@ -35,6 +35,9 @@ export const introEn = {
     promise: 'Your salary, planned. Every month.',
     // PRD §4.2 (conflict-log 62). {{date}} comes formatted: "30 Jan" or "30 Jan 2027".
     deleted: 'Your account will be deleted on {{date}}. Sign in before then to keep it.',
+    // PRD §4.2 (journeys J11 D, B)
+    elsewhere: 'You logged in on another phone.',
+    loggedOut: "You've been logged out. Log in to carry on.",
     dayMonth: '{{day}} {{month}}',
     dayMonthYear: '{{day}} {{month}} {{year}}',
     months: {
