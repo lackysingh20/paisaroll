@@ -1,0 +1,112 @@
+/**
+ * P-ProfileEdit (PRD §10.3): name (contract UpdateMeRequest rule) and optional email, checked on
+ * Save; Mobile number → P-PhoneChange. Saving needs internet.
+ */
+import { Button, haptic, SkeletonBlock, Text, TextField } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { unwrap } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { showToast } from '@/features/spends/ui/Toast';
+
+import { saveMe, useMe, type Me } from './data/account';
+import { emailError, nameError } from './model/rules';
+import { YOU } from './strings';
+import { NavRow } from './ui/rows';
+import { Problem, SubScreen, useWriteError } from './ui/SubScreen';
+
+export function ProfileEditScreen() {
+  const { t } = useTranslation(YOU);
+  const { state, refresh } = useMe();
+  return (
+    <SubScreen title={t('profile.title')} testID="profile-screen">
+      {state.kind === 'ready' ? (
+        <ProfileForm me={state.data} />
+      ) : state.kind === 'loading' ? (
+        <SkeletonBlock height={200} />
+      ) : (
+        <>
+          <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+          <Button variant="secondary" label={t('retry')} onPress={refresh} testID="profile-retry" />
+        </>
+      )}
+    </SubScreen>
+  );
+}
+
+function ProfileForm({ me }: { me: Me }) {
+  const { t } = useTranslation(YOU);
+  const { api } = useSession();
+  const writeError = useWriteError();
+  const [name, setName] = useState(me.name ?? '');
+  const [email, setEmail] = useState(me.email ?? '');
+  const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const next = {
+      name: nameError(name) ? t('profile.nameError') : undefined,
+      email: emailError(email) ? t('profile.emailError') : undefined,
+    };
+    setErrors(next);
+    if (next.name || next.email) {
+      haptic('error');
+      return;
+    }
+    setSaving(true);
+    setProblem(null);
+    try {
+      const trimmed = email.trim();
+      const updated = await unwrap(
+        api.PATCH('/me', { body: { name: name.trim(), email: trimmed === '' ? null : trimmed } }),
+      );
+      saveMe(updated);
+      showToast(t('profile.saved'));
+      router.back();
+    } catch (e) {
+      setProblem(writeError(e));
+      haptic('error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <TextField
+        label={t('profile.name')}
+        value={name}
+        onChangeText={setName}
+        autoComplete="name"
+        textContentType="name"
+        autoCapitalize="words"
+        maxLength={50}
+        error={errors.name}
+        testID="profile-name"
+      />
+      <TextField
+        label={t('profile.email')}
+        optionalText={t('profile.optional')}
+        value={email}
+        onChangeText={setEmail}
+        autoComplete="email"
+        textContentType="emailAddress"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        error={errors.email}
+        testID="profile-email"
+      />
+      <NavRow
+        label={t('profile.mobile')}
+        value={me.phoneMasked}
+        onPress={() => router.push('/you/phone')}
+        testID="profile-change-phone"
+      />
+      <Problem text={problem} testID="profile-error" />
+      <Button label={t('profile.save')} onPress={save} disabled={saving} testID="profile-save" />
+    </>
+  );
+}
