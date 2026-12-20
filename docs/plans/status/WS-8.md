@@ -152,7 +152,7 @@ To WS3:
 | P-Referral (§9.8): code (spelled out for screen readers), how it works, WhatsApp and system share, counts by status, empty, monthly cap | `invite.tsx` | `ReferralScreen.tsx` | 4 |
 | Rules: name, email, time slots, support ID, IST hours, FAQ search, IST dates | — | `model/rules.ts` | `rules.test.ts` (26) |
 
-Commands run after the last change: `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npm test` in `apps/mobile`: 623 passed, **1 failed**: WS3's `core/shell/app-shell.test.tsx` "/you shows its placeholder", which expects the stub this lane replaces. Not edited (CLAUDE.md §7, §8): waiting for the owner, as the Spends and Goals rows were. `pnpm turbo run …` couldn't spawn its tasks in the cloud container ("Exec format error" from the pnpm shim); the same three scripts were run directly.
+Commands run after the last change: `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npm test` in `apps/mobile` (exit 0): 68 suites, 624 tests passed; API types, migrations and the events catalogue match. WS3's `core/shell/app-shell.test.tsx` row "/you shows its placeholder" now checks the real You screen, signed out (owner's approval, 2026-12-20, as for the Spends and Goals rows). `pnpm turbo run …` couldn't spawn its tasks in the cloud container ("Exec format error" from the pnpm shim); the same scripts were run directly, and turbo.json gives these tasks no dependencies.
 
 ### You: test IDs (kebab-case)
 
@@ -182,6 +182,6 @@ Prefix pattern for shared pieces: every pushed screen's Back is `{screen}-back`;
 ### You: requests
 
 - To the orchestrator (`contract-change`): an app route for FAQ `content`; a support ID on `Me`; `GET /privacy/export` (latest request); support numbers in `/config`; notice-change data for P-Privacy's "What's changed".
-- To WS3: a `deleted` sign-out reason so P-Welcome can show the deleted banner (P-Delete signs out with reason `user` today); promote ListRow/SwitchRow (`features/you/ui/rows.tsx`); `you.emptyTitle` and `you.emptyBody` in the shell strings are now unused; update or approve the app-shell test row above.
+- To WS3: a `deleted` sign-out reason so P-Welcome can show the deleted banner (P-Delete signs out with reason `user` today); promote ListRow/SwitchRow (`features/you/ui/rows.tsx`); `you.emptyTitle` and `you.emptyBody` in the shell strings are now unused. The app-shell test row for `/you` was updated with the owner's approval (above).
 - To the rewards and insights lanes: P-You links to `/rewards` and `/categories`, which those branches add.
 - Not built: Copy code on P-Referral (needs a clipboard package and an ADR); open-source licences on P-Legal (no licences screen or file yet).
