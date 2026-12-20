@@ -33,5 +33,23 @@ export const introEn = {
     brand: 'PaisaRoll',
     // PROPOSED (PRD §4.2)
     promise: 'Your salary, planned. Every month.',
+    // PRD §4.2 (conflict-log 62). {{date}} comes formatted: "30 Jan" or "30 Jan 2027".
+    deleted: 'Your account will be deleted on {{date}}. Sign in before then to keep it.',
+    dayMonth: '{{day}} {{month}}',
+    dayMonthYear: '{{day}} {{month}} {{year}}',
+    months: {
+      m1: 'Jan',
+      m2: 'Feb',
+      m3: 'Mar',
+      m4: 'Apr',
+      m5: 'May',
+      m6: 'Jun',
+      m7: 'Jul',
+      m8: 'Aug',
+      m9: 'Sep',
+      m10: 'Oct',
+      m11: 'Nov',
+      m12: 'Dec',
+    },
   },
 } as const;

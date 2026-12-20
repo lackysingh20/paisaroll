@@ -246,3 +246,10 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 ## Next
 
 - M2 part 2 is built except: the contextual slot's invite and statement-suggestion cards once defined.
+
+## P-Welcome account-deleted banner (2026-12-20, branch `ws7/deleted-banner`, from `ws3/shell-requests`)
+
+- After the account is deleted on this phone (`useSession().signedOutReason === 'account_deleted'`, from WS3's `signOutDeletedAccount`), P-Welcome shows an outlined Card (`welcome-deleted-banner`) above the hero: "Your account will be deleted on {date}. Sign in before then to keep it." (PRD §4.2, conflict-log 62). The date is `deletionScheduledFor` as an IST day, "30 Jan", with the year only when it isn't this year (copy-style §8), via `model/deletionDate.ts` and month strings in the intro table.
+- **PROPOSED:** an outlined Card with `callout` text (screens.md names Card; no banner layout in `docs/design`). Screen-reader focus still moves to the promise heading on open; the banner sits before it in reading order.
+- Not built: the "logged out on another phone" and "session expired" banners (they need the server codes mapped to each).
+- Evidence: `features/intro/deleted-banner.test.tsx` (5 tests) failed first (module missing), then pass; intro 19/19; mobile 578/578 with the schema, migration and events checks; lint and typecheck clean; Prettier clean.
