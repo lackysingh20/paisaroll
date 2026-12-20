@@ -108,6 +108,10 @@ export const homeEn = {
     getFreeze: 'Get a freeze', // PRD §9.2
     freezeIntro:
       'Protect your streak: a streak freeze costs {{count}} coins and covers one missed day.',
+    // PROPOSED: the card has no copy of its own; this is I09's line (notifications.md).
+    invite:
+      'Know someone whose salary disappears by the 20th? Invite them and earn 100 coins when they set up.',
+    inviteFriends: 'Invite friends', // P-You row (PRD §10.1)
   },
   // P-Level (PRD §4.8). "What's stopping you" is the PRD's; the button labels are PROPOSED except
   // "Change my numbers" (screens.md) and "Find my money level" (D2).

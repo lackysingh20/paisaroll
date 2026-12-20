@@ -67,6 +67,14 @@ export function markReadOpened(userId: string, cycleStart: string): void {
   store().set(`seen.monthlyRead.${userId}`, cycleStart);
 }
 
+/** Journeys §4 row 6 "seen once": the invite card was shown (PROPOSED: per phone, not per account). */
+export function inviteCardSeen(userId: string): boolean {
+  return store().getBoolean(`seen.inviteCard.${userId}`) === true;
+}
+export function markInviteCardSeen(userId: string): void {
+  store().set(`seen.inviteCard.${userId}`, true);
+}
+
 /** I08 "once": the assessment whose level-down card was shown. */
 export function levelDownSeen(userId: string): string | undefined {
   return store().getString(`seen.levelDown.${userId}`);

@@ -250,7 +250,7 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 ## P-Welcome account-deleted banner (2026-12-20, branch `ws7/deleted-banner`, from `ws3/shell-requests`)
 
 - After the account is deleted on this phone (`useSession().signedOutReason === 'account_deleted'`, from WS3's `signOutDeletedAccount`), P-Welcome shows an outlined Card (`welcome-deleted-banner`) above the hero: "Your account will be deleted on {date}. Sign in before then to keep it." (PRD §4.2, conflict-log 62). The date is `deletionScheduledFor` as an IST day, "30 Jan", with the year only when it isn't this year (copy-style §8), via `model/deletionDate.ts` and month strings in the intro table.
-- **PROPOSED:** an outlined Card with `callout` text (screens.md names Card; no banner layout in `docs/design`). Screen-reader focus still moves to the promise heading on open; the banner sits before it in reading order.
+- **PROPOSED:** an outlined Card with `callout` text (screens.md names Card; no banner layout in `docs/design`). Screen-reader focus goes to the banner (owner decision, accessibility.md §3.4, conflict-log 85; the follow-ups lane below moved it there).
 - Not built: the "logged out on another phone" and "session expired" banners (they need the server codes mapped to each).
 - Evidence: `features/intro/deleted-banner.test.tsx` (5 tests) failed first (module missing), then pass; intro 19/19; mobile 578/578 with the schema, migration and events checks; lint and typecheck clean; Prettier clean.
 
@@ -267,9 +267,9 @@ Follow-ups from this file ("deleted-banner"), WS-8 ("spends-goals-bills") and WS
 
 ### PROPOSED
 
-- **`session_revoked` always reads as another phone.** The server's `reason` detail (`signed_in_elsewhere`, support, reuse) doesn't reach the app: `auth-fetch.ts` passes only the code to `onSignedOut`. Support revocations show "another phone" until it does.
-- **Reuse detection shows "You've been logged out".** Journeys J11 E has a fourth line ("For your safety, please log in again."); the PRD lists three variants, so I used the PRD's. Conflict to settle.
-- **Focus to the banner.** accessibility.md §3.4 says "new screen → its heading"; the banner is read first because it says why you're here. The banner is an outlined Card as before.
+- ~~**`session_revoked` always reads as another phone.**~~ Resolved in `ws7/home-welcome-batch4`: "another phone" only when `endedOnAnotherPhone()` is true (`session_revoked` + `reason: signed_in_elsewhere`).
+- ~~**Reuse detection shows "You've been logged out".**~~ Decided (conflict-log 84): journeys J11 E now uses "You've been logged out. Log in to carry on."
+- ~~**Focus to the banner.**~~ Decided (owner, conflict-log 85): accessibility.md §3.4 now lists P-Welcome's banner as the exception.
 - **`retryable` for `useRemote` errors** comes from the code (the state keeps no HTTP status): `timeout`, `rate_limited`, `internal_error`, `config_unavailable`, `http_5xx`.
 - **Reveal error codes** `quiz_incomplete` and `unknown` are local, not from the API catalogue (there is none yet).
 
@@ -293,4 +293,53 @@ src/core/api/schema.d.ts is stale. Run: pnpm --filter @paisaroll/mobile api:gene
 $ node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check
 Database migrations match drizzle/
 Analytics events match docs/product/events.md (77 client events)
+```
+
+## Home and Welcome batch 4 (2026-12-20, branch `ws7/home-welcome-batch4`, from `ws9/batch-3` f1f1f17)
+
+Lane E. No new dependency, no contract change, no new or renamed testID used by a flow. Not checked on a device (the orchestrator runs the batch).
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **"Another phone" banner from the server reason.** `welcomeBanner()` uses `endedOnAnotherPhone()` (`session_revoked` + `reason: signed_in_elsewhere`). Any other server-ended session, `refresh_reused` included and `session_revoked` without a reason, shows "You've been logged out. Log in to carry on." (journeys J11 D, E; CL 84) | `intro/model/welcomeBanner.ts`, `intro/WelcomeScreen.tsx` | `intro/welcome-banners.test.tsx` +4 rows: a mocked 401 with `reason: 'signed_in_elsewhere'`, one without a reason, `refresh_reused`, and `session_revoked` with `reason: 'refresh_reused'`; the no-reason and reuse-reason rows were red first. **Existing-test edit, see concerns** |
+| 2 | **Welcome focus stays on the banner** (accessibility.md §3.4, CL 85). The PROPOSED notes in this file (deleted-banner and follow-ups sections) and the focus comment in `WelcomeScreen.tsx` now cite the decision | `intro/WelcomeScreen.tsx`, this file | Existing focus tests unchanged in what they check |
+| 3 | **Home add sheet: Add an investment** (WS8 request). `canAddInvestment` on Home's `AddSheet`; `investment` → `/entry/new?type=investment`, as on P-Spends | `home/HomeScreen.tsx` | `home/add-sheet.test.tsx` +1 (row → `/entry/new`, `type=investment`, "Add an investment" header). Red first (no `add-investment`) |
+| 4 | **P-StmtUpload `from`**: already on the base (follow-ups lane): Home's add sheet sends `from=add_sheet`, P-Setup `from=setup` | — | Existing `home/add-sheet.test.tsx` rows pass |
+| 5a | **Invite card** in Home's contextual slot (journeys §4 row 6, below the freeze intro). **PROPOSED** trigger, seen flag and copy (below). "Invite friends" opens `/invite` (P-Referral). Test IDs `home-context-invite`, `home-invite` | `home/model/context-card.ts`, `home/model/prompts.ts`, `home/HomeScreen.tsx`, `home/strings/en.ts` | `home/context-invite.test.ts` (2: due/not due, priority), `home/invite-card.test.tsx` (4: shows and opens `/invite`; showing records it; already shown → none; `invite_prompt` not seen → none). Red first; mutation: Home change removed fails 2 |
+| 5b | **I05 statement suggestion:** not built; waits for the owner's approval of the recommendation (tracker days 8–21, fewer than 4 of the last 7 days with an entry, at most once per 30 days) | — | — |
+
+### PROPOSED
+
+- **Invite card trigger:** due when the account's `invite_prompt` moment is seen, which journeys §4 calls "after a peak, if the I09 sheet was dismissed". The I09 sheet itself isn't built in the app yet, so **the card can't appear until it is**.
+- **Seen once, per phone:** stored in the home MMKV store (`seen.inviteCard.<user>`), like the level-down card. A per-account flag would need a new `Moment` value (a contract change outside this lane).
+- **Invite card copy:** the card has no wording of its own anywhere; it reuses I09's line ("Know someone whose salary disappears by the 20th? Invite them and earn 100 coins when they set up.") with the button "Invite friends" (P-You row). No dismiss button: it's shown once and goes on the next visit.
+- **No event for the card:** `referral_prompt_shown.trigger` allows only `level_up` and `monthly_read` (the sheet). An events.md value for the Home card would be a catalogue change.
+
+### Concerns
+
+- **Edited existing test rows (WS7's own, from the follow-ups lane).** Three rows in `intro/welcome-banners.test.tsx` encoded the retired PROPOSED rule "every `session_revoked` is another phone": "after another phone signs in, says so", the `session_revoked` focus row, and the `welcomeBanner('session_revoked', null)` assertion. They can't pass alongside the brief's required case (no reason → logged out). The only change: their "another phone" case now also sends `reason: 'signed_in_elsewhere'` (and the unit call passes it). What each checks is unchanged. Separate commit, for the owner to confirm.
+- The I09 invite sheet (after the first level-up or monthly read) has no owner in the briefs I read; without it the invite card stays dormant.
+
+### Requests
+
+- **Owner / orchestrator:** approve or change the I05 threshold above.
+- **Whoever builds the I09 sheet (P-LevelUp / P-MonthlyRead Done):** record `PUT /me/moments/invite_prompt` when it's shown; that turns the Home invite card on.
+
+### Commands run after the last change (2026-12-20, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 106 passed, 106 total
+Tests:       907 passed, 907 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (78 client events)
+$ node e2e/sweeps/no-score.mjs    → 193 files, 8036 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 193 files, 2120 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 37 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 2 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 159 files, 0 findings
+$ pnpm format:check               → All matched files use Prettier code style!
 ```

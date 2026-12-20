@@ -62,12 +62,13 @@ function Banner({ kind, ref }: { kind: WelcomeBanner; ref: Ref<HeadingRef> }) {
 
 export function WelcomeScreen() {
   const { t } = useTranslation(INTRO);
-  const { api, signedOutReason, deletionScheduledFor } = useSession();
+  const { api, signedOutReason, signedOutDetail, deletionScheduledFor } = useSession();
   const heading = useRef<HeadingRef>(null);
   const banner = useRef<HeadingRef>(null);
-  const kind = welcomeBanner(signedOutReason, deletionScheduledFor);
+  const kind = welcomeBanner(signedOutReason, deletionScheduledFor, signedOutDetail);
 
-  // Focus goes to the banner when there is one (it says why you're here), else to the promise.
+  // Focus goes to the banner when there is one (accessibility.md §3.4, conflict-log 85), else to
+  // the promise heading.
   useEffect(() => {
     const target = banner.current ?? heading.current;
     const node = target && findNodeHandle(target);
