@@ -1,4 +1,5 @@
-import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -82,6 +83,18 @@ beforeEach(async () => {
 afterEach(async () => {
   jest.useRealTimers();
   await createSecureTokenStore().clear();
+});
+
+// Maestro selectors (ADR 0900; WS-9 coverage batch 2).
+describe('P-Bills test IDs', () => {
+  it('the title and Close have IDs; Close goes back', async () => {
+    serve({ 'GET /bills': () => json(200, { bills: [RENT] }) });
+    const tree = await renderRouter(APP, { initialUrl: '/you' });
+    await act(async () => router.push('/bills'));
+    expect(await screen.findByTestId('bills-title')).toHaveTextContent('Bills & EMIs');
+    await user().press(screen.getByTestId('bills-close'));
+    await waitFor(() => expect(tree).toHavePathname('/you'));
+  });
 });
 
 describe('P-Bills (PRD §6.16)', () => {

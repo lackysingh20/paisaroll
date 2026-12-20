@@ -64,10 +64,20 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
     <View style={styles.fill}>
       <Screen edges={['top', 'left', 'right', 'bottom']}>
         <View style={styles.header}>
-          <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          <Text
+            variant="title2"
+            accessibilityRole="header"
+            style={styles.flex}
+            testID="bills-title"
+          >
             {t('title')}
           </Text>
-          <Button variant="text" label={t('close')} onPress={() => router.back()} />
+          <Button
+            variant="text"
+            label={t('close')}
+            onPress={() => router.back()}
+            testID="bills-close"
+          />
         </View>
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
