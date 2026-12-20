@@ -1,0 +1,42 @@
+# P-Privacy (PRD §10.5; consents.md §4.4): the parser-improvement switch flipped twice, each with
+# its toast and no error, so it ends as it started. J1's user may have answered the prompt in J19
+# or not, so the flow doesn't assume which way the first tap goes. The ID is
+# privacy-consent-parser-improvement-switch (parser_improvement written with hyphens), which
+# flow-ids.mjs now checks.
+appId: com.paisaroll.app
+name: You privacy parser improvement
+tags:
+  - nightly
+---
+- launchApp
+- runFlow: ../common/open-you.yaml
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-row-privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: privacy-consent-parser-improvement-switch
+- tapOn:
+    id: privacy-consent-parser-improvement-switch
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+# Wait for the first toast to go, so the next check sees the second one.
+- extendedWaitUntil:
+    notVisible:
+      id: toast
+    timeout: 10000
+- tapOn:
+    id: privacy-consent-parser-improvement-switch
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- assertNotVisible:
+    id: privacy-error
