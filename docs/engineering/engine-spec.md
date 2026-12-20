@@ -220,8 +220,13 @@ rollUp(entries: { category: CategoryId; amount: Paise }[], remaps?): Record<Buck
 // Tracker (§11)
 cycleOf(today: LocalDate, salaryDay: 1..31): { start; end; nextSalary };
 entryDateStatus(entryDate: LocalDate, receivedOn: LocalDate, salaryDay): 'current'|'late_closed'|'cycle_closed'|'entry_date_in_future';  // §11.7
+LATE_ENTRY_DAYS = 7;  // CL 63: the closed cycle takes entries received up to salary day + LATE_ENTRY_DAYS − 1 (PROPOSED, G26)
 salaryCreditDue(salaryDate: LocalDate, loggedOn: LocalDate[]): boolean;  // days with an expense or a "No spend today" marker (§11.3; §20 D-24)
 currentBalance(x: BalanceInput): { balance: Paise; credited: LocalDate[]; skipped: LocalDate[]; outdated: boolean };
+  // BalanceInput: { balance: { amount; setOn; setAt }; salary; salaryChanges?: { on: LocalDate; amount: Paise }[]; salaryDay; today;
+  //   entries: { kind: 'expense'|'income'; amount; on; loggedOn; loggedAt }[]; noSpendLoggedOn?: LocalDate[] }
+  // salaryChanges: a change applies from the next salary day (SH §10.7). noSpendLoggedOn: every "No spend today" tap,
+  // cleared ones included (CL 70), for the salary-credit look-back (CL 33)
 leftUntilSalary(x: { balance: Paise; billsDue: Paise; setAsideRemaining: Paise }): Paise;
 perDay(left: Paise, today: LocalDate, salaryDay): { perDay: Paise; daysToSalary: number; updateBalance: boolean };
 planVsActual(plan, actualByBucket): Record<BucketId | PlanLine, { planned: Paise | null; actual: Paise }>;
@@ -232,12 +237,15 @@ noSpendCheck(x: { day: LocalDate; today: LocalDate; expenseDays: LocalDate[] }):
 buyFreeze(s: StreakState, coinsAvailable: number): { ok: true; state; coins: 50 } | { ok: false; reason: 'max_held'|'insufficient_coins' };
 earn(ledger, req): { coins: number; entry: CoinEarnEntry | null; limit?: 'once'|'per_ref'|'per_month'|'daily_cap' };
 spend(ledger, req): { ok: true; entry } | { ok: false; reason: 'insufficient_coins' };
-reverse(ledger, req): CoinEntry;   expireDue(ledger, today): CoinEntry[];   coinBalance(ledger): number;
+reverse(ledger, req: { earnId; on; id }): { coins: number; entry: CoinEntry | null };  // unspent coins only; null when none are left (CL 34)
+expireDue(ledger, today): CoinEntry[];   coinBalance(ledger): number;
+clearNoSpendMark(x: { ledger; expenseOn: LocalDate; markedDays: LocalDate[]; today; id }): { cleared: boolean; coins: number; reversal: CoinEntry | null };  // §12.3 rule 4, CL 70
 referralCheck(friend): { eligible: boolean; failed: ReferralFailure[] };
 
 // Goals (§12.1)
 monthsLeft(today, by): number; monthlyTarget(g): Paise; dailyTarget(monthly): Paise;
 milestonesCrossed(before, after, target): (25|50|75|100)[];
+milestoneRewards(before: Paise, after: Paise, target: Paise): number[];  // the 25/50/75 crossings that earn goal_milestone coins; none below ₹2,000 (PRD §9.9, PROPOSED)
 goalRewardCheck(x): { eligible: boolean; failed: GoalRewardFailure[] };
 
 // Insights (§13)
@@ -245,11 +253,16 @@ daysOfWork(spend, salary): { tenths: number } | null;
 vsUsual(thisCycle, previous): { changeBps: number; cycles: number } | null;
 moneyType(cycle, history): MoneyTypeResult;  grade(cycle, history): GradeResult | 'building_baseline';
 dayMap(cycle, today): DayCell[];  insightTiles(cycle, history, lastShown): TileKey[];
+dayBand(expenses: { amount: Paise; category }[], perDay: Paise | null, remaps?, day?: { noSpend?: boolean; future?: boolean }):
+  'no_spend'|'nothing_logged'|'light'|'medium'|'dark'|'future';  // §13.4: the contract's DayCell.band keys (CL 74)
 
 // Parser (§15), EMI and format (§16)
 parseEntries(text: string): { items: ParsedItem[]; unparsed: string[] };
 emi(i: { principal: Paise; annualRateBps: Bps; months: number }): { emi: Paise; total: Paise; interest: Paise };
 formatInr(p: Paise): string; formatInrCompact(p: Paise): string; amountToWords(p: Paise): string;
+
+// Version (§1.4)
+ENGINE_VERSION: string;  // semver
 ```
 
 ---
@@ -882,7 +895,7 @@ Planned and actual are stored separately (plan §3 rule 4; PR-BRD §05). Bucket 
 
 CL 63 (owner, 2026-12-06) replaces SH §10.5's "current cycle only" for this case. The server rule is in Sync doc §9; PRD §6.8 and §6.19, and PR-Cat §9.3, use the same window.
 
-1. `entryDateStatus(entryDate, receivedOn, salaryDay)`:
+1. `entryDateStatus(entryDate, receivedOn, salaryDay)`, with the exported constant `LATE_ENTRY_DAYS = 7` (the last accepted day is salary day + `LATE_ENTRY_DAYS` − 1). The api reads both `current` and `late_closed` as accepted:
 
 | Entry date | Result | Source |
 |---|---|---|
@@ -1057,6 +1070,8 @@ SH §12.5. One cell per day of the cycle. The engine returns the contract's `Day
 | `medium` | ₹300–₹799 |
 | `dark` | ₹800 or more |
 | `future` | a day after today |
+
+`dayBand(expenses, perDay, remaps, { noSpend, future })` returns the key. `future` wins; then, with no spend, `no_spend` only when `noSpend` is set: pass it only for a day whose mark still stands (a mark cleared under CL 70 gives `nothing_logged`). The two sets of thresholds read different spend: with no daily plan (`perDay` null), **all** of the day's spend against the fixed amounts; with a plan (R10), only the day's **Daily needs + Lifestyle** spend against `perDay`, so a rent-only day is `light`.
 
 Flags: `today` (outlined), `future` (dashed). Facts: no-spend days vs last cycle, the weekday with the highest average, the biggest day; weekday-average bars (SH §12.5). Day spend = expenses dated that day. A bill marked paid counts only through the entry it creates: a credit-card bill records a `card_bill_payment` (not a spend), or one spend when the user says the card spends weren't logged (CL 48, **Proposed** (Q13); categories §8 rule 5; PR-BRD §05 "count underlying purchases once").
 
