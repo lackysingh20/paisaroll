@@ -67,7 +67,7 @@ def test_non_spend_debits_are_flagged_and_left_out_of_the_pattern(story):
     spend = sum(t["amount_paise"] for t in result["transactions"] if t["kind"] == "spend")
     assert sum(m["debit_paise"] for m in result["pattern"]["monthly_totals"]) == spend
     assert {c["category"] for c in result["pattern"]["average_by_category"]} <= {
-        "food", "travel", "shopping", "bills", "rent", "emis", "fun", "other"}
+        "food", "eating_out", "travel", "shopping", "bills", "rent", "emis", "fun", "other"}
     assert all(c["amount_paise"] % 50_000 == 0 for c in result["pattern"]["average_by_category"])
 
 
@@ -90,7 +90,7 @@ def test_wrapped_descriptions_multi_page_without_repeated_header(story):
     result = parse(render(layout, story.entries))
     assert_matches(result, story.entries)
     swiggy = [t for t in result["transactions"] if "SWIGGY" in t["description_masked"].replace(" ", "")]
-    assert swiggy and all(t["category"] == "food" for t in swiggy)
+    assert swiggy and all(t["category"] == "eating_out" for t in swiggy)  # conflict-log 86
 
 
 def test_newest_first_statements_are_put_in_date_order(story):

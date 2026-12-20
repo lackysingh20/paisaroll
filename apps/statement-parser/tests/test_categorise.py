@@ -11,8 +11,15 @@ def cat():
 @pytest.mark.parametrize(
     "description, category",
     [
-        ("UPI-SWIGGY-swiggy@ybl-YESB0000001-412345678901-Order", "food"),
-        ("UPI/DR/412345678901/ZOMATO LTD/HDFC/zomato@hdfcbank/pay", "food"),
+        # Owner decision 2026-12-20 (conflict-log 86): delivery and chains are Eating out (CL 61);
+        # Instamart is groceries, so it stays Food.
+        ("UPI-SWIGGY-swiggy@ybl-YESB0000001-412345678901-Order", "eating_out"),
+        ("UPI/DR/412345678901/ZOMATO LTD/HDFC/zomato@hdfcbank/pay", "eating_out"),
+        ("UPI-SWIGGY INSTAMART-instamart@ybl-412345678901", "food"),
+        ("POS 412345XXXXXX1234 DOMINOS PIZZA", "eating_out"),
+        ("POS 412345XXXXXX1234 MCDONALDS", "eating_out"),
+        ("POS 412345XXXXXX1234 KFC", "eating_out"),
+        ("POS 412345XXXXXX1234 STARBUCKS", "eating_out"),
         ("POS 412345XXXXXX1234 UBER INDIA", "travel"),
         ("UPI-OLA CABS-ola@icici", "travel"),
         ("IRCTC E-TICKETING", "travel"),
