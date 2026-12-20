@@ -5,7 +5,7 @@
  * signs out and returns to the start. The deleted banner on P-Welcome needs the session to report
  * why it ended (request to WS3, status file).
  */
-import { haptic, Text } from '@paisaroll/ui';
+import { haptic, Text, ConfirmSheet } from '@paisaroll/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +14,6 @@ import { unwrap } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { useMe } from './data/account';
 import { YOU } from './strings';
@@ -52,6 +51,7 @@ export function DeleteScreen() {
       testID="delete-screen"
       overlay={
         <ConfirmSheet
+          destructive
           visible={proof !== null}
           title={t('delete.sheet.title')}
           body={t('delete.sheet.body')}

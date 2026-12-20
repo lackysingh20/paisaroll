@@ -1,5 +1,4 @@
 import { showToast } from '@paisaroll/ui';
-
 import { i18n } from '@/core/i18n';
 
 import { SPENDS } from './strings';

@@ -5,7 +5,15 @@
  * internet (consents §8): nothing is queued, and the switch stays as it was.
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
-import { Button, haptic, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import {
+  Button,
+  haptic,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  BottomSheet,
+  showToast,
+} from '@paisaroll/ui';
 import {
   AndroidImportance,
   getPermissionsAsync,
@@ -22,8 +30,6 @@ import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
 import { REMINDER_CHANNEL } from '@/features/home/model/reminders';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import {
   useConsents,

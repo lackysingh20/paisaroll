@@ -3,7 +3,14 @@
  * questions use the quiz AmountInput; cover questions use single-select chips with no default.
  */
 import { amountToWords, formatInr, paise } from '@paisaroll/engine';
-import { ChipGroup, Text, TextField } from '@paisaroll/ui';
+import {
+  ChipGroup,
+  Text,
+  TextField,
+  QuizAmountInput,
+  type QuizAmountInputStrings,
+  Disclaimer,
+} from '@paisaroll/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -22,8 +29,6 @@ import {
 import { AGE_MAX, CITIES, type City } from './model/config';
 import { SCALES, type ScaleName } from './model/scales';
 import { QUIZ } from './strings';
-import { AmountInput, type AmountInputStrings } from './ui/AmountInput';
-import { Disclaimer } from './ui/Disclaimer';
 
 export interface StepProps {
   answers: QuizDraftAnswers;
@@ -61,14 +66,14 @@ function Amount({
 }) {
   const { t } = useTranslation(QUIZ);
   const error = useAmountError(field, answers);
-  const strings: AmountInputStrings = {
+  const strings: QuizAmountInputStrings = {
     notSure: t('notSure'),
     optional: t('optional'),
     amountA11y: (l, amount) => t('amountA11y', { label: l, amount }),
     sliderA11y: (l) => t('sliderA11y', { label: l }),
   };
   return (
-    <AmountInput
+    <QuizAmountInput
       testID={`quiz-${field}`}
       label={label}
       helper={helper}

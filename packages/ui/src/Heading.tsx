@@ -1,11 +1,12 @@
 /**
  * A screen heading that screen-reader focus can be moved to (accessibility.md §3.4). The shared `Text`
- * takes no ref, so the heading role and label sit on a wrapping View.
+ * takes no ref, so the heading role and label sit on a wrapping View. Promoted from WS7's quiz folder.
  */
 import type { TypeStyleName } from '@paisaroll/design-tokens';
-import { Text } from '@paisaroll/ui';
 import type { ComponentRef, Ref } from 'react';
 import { View } from 'react-native';
+
+import { Text } from './Text';
 
 export type HeadingRef = ComponentRef<typeof View>;
 

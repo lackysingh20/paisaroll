@@ -1,18 +1,21 @@
 /**
- * AmountInput, EMI variant (components.md §4; Journeys p.5): label, a box you can type in, a slider
+ * EmiAmountInput: AmountInput, EMI variant (components.md §4; Journeys p.5): label, a box you can type in, a slider
  * that can be tapped or dragged (WCAG 2.5.7), and the minimum and maximum printed under the track.
  * Rupees or percent. The box is the main accessible input; the error shows once the box is left.
- * Reuses the quiz's Slider. Candidate for packages/ui with the quiz variant.
+ * Promoted from WS8's EMI folder (`SliderField`); `testID` also names the box (`-box`), its frame
+ * (`-field`) and the slider (`-slider`).
  */
 import { radii, typeScale } from '@paisaroll/design-tokens';
-import { Text, fontFor, useTheme } from '@paisaroll/ui';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Slider } from '@/features/quiz/ui/Slider';
+import { fontFor } from './fonts';
+import { Slider } from './Slider';
+import { Text } from './Text';
+import { useTheme } from './theme';
 
-export interface SliderFieldProps {
+export interface EmiAmountInputProps {
   label: string;
   /** "₹" before the box's text, or nothing. */
   prefix?: string;
@@ -36,7 +39,7 @@ export interface SliderFieldProps {
   testID: string;
 }
 
-export function SliderField(props: SliderFieldProps) {
+export function EmiAmountInput(props: EmiAmountInputProps) {
   const { colors, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   const [left, setLeft] = useState(false);
@@ -56,6 +59,7 @@ export function SliderField(props: SliderFieldProps) {
     <View style={styles.root}>
       <Text variant="subhead">{props.label}</Text>
       <View
+        testID={`${props.testID}-field`}
         style={[
           styles.box,
           border,

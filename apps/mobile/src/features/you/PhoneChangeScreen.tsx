@@ -3,14 +3,13 @@
  * another account gets "This number is already linked to an account. Contact support." Needs
  * internet.
  */
-import { haptic, Text } from '@paisaroll/ui';
+import { haptic, Text, showToast } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { saveMe } from './data/account';
 import { YOU } from './strings';

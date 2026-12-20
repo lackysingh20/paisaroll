@@ -5,7 +5,7 @@
  * lines, milestone) → P-Plan, or P-LevelUp when the level rose (never for a level-down, §4.9).
  */
 import { amountToWords, formatInr, IDENTITIES, IDENTITY_KEYS, paise } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { Button, Screen, SkeletonBlock, Text, useTheme, BottomSheet } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,6 @@ import {
 import { QUIZ } from '@/features/quiz/strings';
 import { milestoneLines, planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 
 import { fromApi, loadAssessment, type ApiAssessment } from './assessment';
 import { hasNotSure, isChanged, planEdit, usePlanEdit } from './plan-edit';

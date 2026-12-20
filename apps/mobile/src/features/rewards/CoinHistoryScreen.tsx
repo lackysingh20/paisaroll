@@ -3,7 +3,15 @@
  * with the reason in words, the coins (+/−) and the date. "Show more" reads the next page.
  * Not built: "pending" labels (the API's ledger only holds confirmed entries).
  */
-import { Button, EmptyState, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import {
+  Button,
+  EmptyState,
+  Screen,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  Disclaimer,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +19,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 import { errorCode } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 

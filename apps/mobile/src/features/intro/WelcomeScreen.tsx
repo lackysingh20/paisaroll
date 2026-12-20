@@ -5,15 +5,15 @@
  * phone, a banner says why (another phone, logged out, or when a deleted account will be erased) and
  * takes screen-reader focus.
  */
-import { Button, Card, Screen, Text } from '@paisaroll/ui';
+import { Button, Card, Screen, Text, Heading, type HeadingRef } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { type Ref, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from 'react-native';
 
+import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
-import { Heading, type HeadingRef } from '@/features/quiz/ui/Heading';
 
 import { deletionDateParts } from './model/deletionDate';
 import { welcomeBanner, type WelcomeBanner } from './model/welcomeBanner';
@@ -30,9 +30,14 @@ const BANNER_IDS: Record<WelcomeBanner, string> = {
 /** Why the session ended, when it wasn't a sign-out on this phone (PRD §4.2). */
 function Banner({ kind, ref }: { kind: WelcomeBanner; ref: Ref<HeadingRef> }) {
   const { t } = useTranslation(INTRO);
-  const { deletionScheduledFor } = useSession();
+  const { deletionScheduledFor, signedOutNoticeShown } = useSession();
   // Only to tell whether the date is this year.
   const [now] = useState(() => Date.now());
+  // The deleted-account notice is shown once: the next launch doesn't restore it (WS3).
+  const deletedShown = kind === 'deleted';
+  useEffect(() => {
+    if (deletedShown) signedOutNoticeShown();
+  }, [deletedShown, signedOutNoticeShown]);
   let text: string;
   if (kind === 'deleted') {
     const parts = deletionScheduledFor ? deletionDateParts(deletionScheduledFor, now) : null;
@@ -83,7 +88,7 @@ export function WelcomeScreen() {
         <Button
           label={t('haveAccount')}
           variant="secondary"
-          onPress={() => router.push('/phone')}
+          onPress={() => router.push(phoneHref('login'))}
           testID="welcome-login"
         />
         <Button
@@ -91,7 +96,7 @@ export function WelcomeScreen() {
           variant="text"
           onPress={() => {
             countFunnelStep(api, 'quiz_skipped');
-            router.push('/phone');
+            router.push(phoneHref('skip'));
           }}
           testID="welcome-later"
         />

@@ -6,7 +6,15 @@
  * onboarding cards (components.md §28).
  */
 import { durations, easings } from '@paisaroll/design-tokens';
-import { Button, Screen, Text, useReduceMotion } from '@paisaroll/ui';
+import {
+  Button,
+  Screen,
+  Text,
+  useReduceMotion,
+  Heading,
+  type HeadingRef,
+  StepProgress,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,10 +29,9 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
+import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
-import { Heading, type HeadingRef } from '@/features/quiz/ui/Heading';
-import { StepProgress } from '@/features/quiz/ui/StepProgress';
 
 import { markIntroSeen } from './model/introSeen';
 import { INTRO } from './strings';
@@ -96,7 +103,7 @@ export function IntroScreen() {
     }
     // "Do it later" at the intro is the skip path at step 0 (events.md §4; D2).
     if (exit === 'later') countFunnelStep(api, 'quiz_skipped');
-    router.push('/phone');
+    router.push(phoneHref(exit === 'later' ? 'skip' : 'login'));
   };
 
   const onRelease = (e: GestureResponderEvent) => {

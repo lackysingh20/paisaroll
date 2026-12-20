@@ -11,13 +11,14 @@ import {
   type LocalDate,
 } from '@paisaroll/engine';
 import {
-  AmountInput,
   Button,
   ChipGroup,
   Screen,
   Text,
   TextField,
   haptic,
+  ConfirmSheet,
+  AmountInput,
   showToast,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
@@ -26,7 +27,6 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
@@ -236,6 +236,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       ) : null}
       {existing ? (
         <ConfirmSheet
+          destructive
           visible={confirmDelete}
           title={t(kind === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
           body={t('entry.deleteBody')}

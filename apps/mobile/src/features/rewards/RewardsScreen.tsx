@@ -6,7 +6,7 @@
  * friends (P-Referral has no route yet).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Card, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { Button, Card, Screen, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
@@ -14,10 +14,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useOutbox } from '@/core/outbox';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 import { useLiveOutbox } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
-import { FocusedToastHost } from '@/features/spends/ui/Toast';
 
 import { useRewards } from './data/rewards';
 import {
@@ -66,7 +64,6 @@ export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
           <Content data={state.data} offline={state.offline} today={istToday(now())} />
         ) : null}
       </Screen>
-      <FocusedToastHost />
     </View>
   );
 }

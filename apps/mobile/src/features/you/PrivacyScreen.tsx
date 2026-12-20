@@ -6,7 +6,15 @@
  * DIS-10. Consent changes need internet (consents §8). Hidden in V1: lenders and credit score
  * (plan C6). "What's changed" waits for notice-change data in the contract (status file).
  */
-import { Button, haptic, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  Button,
+  haptic,
+  SkeletonBlock,
+  Text,
+  Disclaimer,
+  ConfirmSheet,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,9 +24,6 @@ import { unwrap } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { useTelemetry } from '@/core/telemetry';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import {
   useConsents,
@@ -142,6 +147,7 @@ export function PrivacyScreen() {
             testID="privacy-required"
           />
           <ConfirmSheet
+            destructive
             visible={deleting !== null}
             title={t('privacy.deleteStatementSheet.title')}
             body={t('privacy.deleteStatementSheet.body')}

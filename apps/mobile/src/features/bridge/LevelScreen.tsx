@@ -5,18 +5,25 @@
  * "Spends money without a clear monthly plan" and Find my money level. Words only for screen readers.
  */
 import { IDENTITIES } from '@paisaroll/engine';
-import { AmountText, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  AmountText,
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  Disclaimer,
+  ProvisionalChip,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { bridgeCard } from '@/features/home/model/bridge';
 import { HOME } from '@/features/home/strings';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 import { milestoneLines, missingLine, stepLines } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { Ladder } from '@/features/reveal/ui/Ladder';
-import { ProvisionalChip } from '@/features/reveal/ui/ProvisionalChip';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote } from '@/features/spends/data/remote';
 

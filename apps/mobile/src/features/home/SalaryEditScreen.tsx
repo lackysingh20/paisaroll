@@ -3,7 +3,16 @@
  * balance is edited in P-Balance. A salary change asks first ("Your level updates now…"); a new
  * salary date applies from the next cycle, and the current cycle keeps its end date.
  */
-import { Button, ChipGroup, Screen, SkeletonBlock, Text, haptic } from '@paisaroll/ui';
+import {
+  Button,
+  ChipGroup,
+  Screen,
+  SkeletonBlock,
+  Text,
+  haptic,
+  ConfirmSheet,
+  AmountInput,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,9 +26,7 @@ import {
   useErrorShown,
   type ErrorShown,
 } from '@/core/telemetry/screens';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { useRemote } from '@/features/spends/data/remote';
-import { AmountField } from '@/features/spends/ui/AmountField';
 
 import { isOffline } from './model/save-plan';
 import { ordinal, salaryEdit } from './model/setup';
@@ -120,7 +127,7 @@ function Form({ saved }: { saved: Saved }) {
       <Text variant="title2" accessibilityRole="header">
         {t('salaryEdit.title')}
       </Text>
-      <AmountField
+      <AmountInput
         label={t('setup.salaryLabel')}
         value={salary}
         onChange={setSalary}

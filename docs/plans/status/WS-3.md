@@ -407,3 +407,37 @@ Database migrations match drizzle/
 Analytics events match docs/product/events.md (77 client events)
 $ pnpm format:check (repo root)         → All matched files use Prettier code style!
 ```
+
+## Lane C: one shared UI kit, shell requests closed (2026-12-20, branch `ws3/ui-kit-complete`, from `main` 25bfd6e)
+
+| # | What | Where | Evidence |
+|---|---|---|---|
+| 1 | Promoted to `@paisaroll/ui`, tokens only, tests in light and dark: `QuizAmountInput` (quiz variant, with `QuizAmountValue`/`QuizAmountInputStrings`), `EmiAmountInput` (EMI variant, was WS8's `SliderField`), `Slider` + `nearestIndex`, `StepProgress`, `Disclaimer`, `Heading`, `BottomSheet`, `ConfirmSheet` (new `destructive` prop: confirm is the filled destructive Button, components.md §13), `ProvisionalChip`, and `SCRIM_OPACITY` (0.4, **PROPOSED**). The destructive Button variant already existed | `packages/ui/src/*`, `packages/ui/test/*` (8 new files) | 35 new tests failed first (missing exports), then pass; ui 118/118 |
+| 2 | Every feature imports Toast, AmountInput (all three variants), VoiceInputBar, EntryRow and the item-1 components from `@paisaroll/ui`. Local copies deleted (10 files). The per-screen `ToastHost`/`FocusedToastHost` mounts are gone: the root `AppToastHost` is the one host and the ui store the one store (also closes WS7's "toast shows twice" concern). ConfirmSheet's `destructive` is on: delete entry (3 places), delete bill, delete goal, delete statement data, log out, delete account, Start again | `apps/mobile/src/features/**` (imports and call sites) | No existing test changed; mobile 792/792 after the swap |
+| 3a | `(onboarding)` route group for P-Intro and P-Welcome (a card in the root stack), so a signed-out launch to either no longer warns "(flows) uses presentation fullScreenModal but is the first screen". URLs and screen ids unchanged (screens.md already lists `/(onboarding)/…`) | `app/(onboarding)/`, `app/_layout.tsx`, `core/telemetry/screens.ts` | `core/shell/launch-presentation.test.tsx`: red (the warning) then green |
+| 3b | `/phone?from=login|skip|save` (**PROPOSED** values): `phoneHref()` and `readPhoneFrom()`; Welcome, Intro, the quiz's Do it later and the reveal's Save my plan pass it. P-Phone doesn't act on it yet | `core/auth/phone-from.ts` | `core/auth/phone-from.test.tsx` (red then green) |
+| 3c | `Screen`: `keyboardDismissMode="on-drag"` | `packages/ui/src/Screen.tsx` | `Screen.test.tsx` +1, red then green |
+| 3d | `GestureHandlerRootView`: **not added**. Nothing imports react-native-gesture-handler; the Slider uses responder props and works without it. Add it with the first gesture-handler user | — | `grep` |
+| 3e | MMKV mock: already met by `jest.setup.ts` (per-id stores across `createMMKV`, `getBoolean`); pinned with a test. `draft-store.test.ts` still has its own older mock (a test file: left alone) | `core/mmkv-mock.test.ts` | 4 tests (characterisation: green on first run) |
+| 3f | Launch gate owner (**PROPOSED**, owner to confirm): WS3 owns the shell that runs it (`app/(tabs)/index.tsx`, the root layout, `useLeaveWhenSignedOut`); WS7 owns the rules it applies (`features/home/launch.ts`: intro seen, draft resume) | — | — |
+| 4 | auth-fetch passes the server's `error.reason` with the code (`onSignedOut(code, reason?)`, the reason only when the body has one). `useSession().signedOutDetail` keeps it; `endedOnAnotherPhone(session)` is true only for `session_revoked` + `signed_in_elsewhere`, for Welcome's "another phone" banner | `core/api/auth-fetch.ts`, `core/session/SessionProvider.tsx` | `session-end-reason.test.ts` (2), `session-end.test.tsx` (3), red then green |
+| 5 | **PROPOSED:** `account_deleted` + `scheduledFor` survive a restart: written to secure storage (this device only) by `signOutDeletedAccount`, restored on a signed-out launch, cleared when P-Welcome shows the banner (`signedOutNoticeShown()`), on sign-in, and on reinstall (install-scoped key) | `core/session/signed-out-notice.ts`, `SessionProvider.tsx`, `core/install.ts`, `features/intro/WelcomeScreen.tsx` (one effect) | `deleted-notice.test.tsx` (5), red then green |
+| — | `schema.d.ts` regenerated: `main`'s copy missed `/insights/year` and `pendingCoins`, so the mobile test script's staleness check failed before any change here | `core/api/schema.d.ts` | `check-api-schema.mjs` passes |
+
+### Kept, and why
+- `features/spends/ui/Toast.tsx`, `features/quiz/ui/Slider.tsx`, `features/quiz/ui/nearestIndex.ts`: one-line re-exports of `@paisaroll/ui`, because existing tests import these paths (`resetToastForTests` in 13 test files, `Slider.test.tsx`, `model/scales.test.ts`). No copy of the component is left in them.
+- `features/spends/ui/EntryRow.tsx`: now only maps a `LocalEntry` and its reject code to the ui `EntryRow`'s text (plus `DayHeading`, `rejectKey`).
+
+### Concerns
+- **Two copies of react-native-safe-area-context** (same version, different pnpm peer sets): the app and `@paisaroll/ui` resolve different ones, so a ui component calling `useSafeAreaInsets()` finds no provider and throws. The promoted BottomSheet uses `SafeAreaView edges={['bottom']}` instead (bottom inset + 16, as before). Device check needed (sheet padding over the home indicator, both platforms). A `moduleNameMapper`/dedupe is a root-config change for the orchestrator.
+- **Resume launch still warns:** a signed-out launch that resumes an unfinished quiz or reveal still replaces Home with `(flows)`, which then warns. Two fixes in the root layout (presentation from the navigation state) failed: the options are computed from the state before the replace. Left as is.
+- **The API doesn't send `reason` yet.** `ErrorResponse` has no `reason` field and `session_revoked` is thrown without one (`revokedReason` is only stored). Request below.
+- **The a11y sweep reads `apps/mobile/src` only**, so components moved to `packages/ui` leave its view. Run by hand on `packages/ui/src`: 0 findings in the promoted files; 2 in older ones (`Checkbox.tsx`, `Chip.tsx`, a `Pressable` whose label comes through props).
+- The toast now draws under a native sheet or modal (WS3 lane note from the first ToastHost change); screens that showed a toast from their own host inside a formSheet now rely on the root host.
+- Device and theme checks: none here (no emulator); the orchestrator's batch run covers them.
+
+### Requests
+- **WS2 + contract owner:** add optional `reason` to `ErrorResponse.error` (additive) and send it with `session_revoked` (`signed_in_elsewhere`, `signed_in_again`, `admin_revoke`, `deletion_requested`, …), per auth-sessions.md §10.
+- **WS7:** build Welcome's "You logged in on another phone" banner on `endedOnAnotherPhone(useSession())`; decide whether P-Phone acts on `from`.
+- **WS9:** extend `e2e/sweeps/a11y.mjs` to `packages/ui/src`.
+- **Orchestrator:** dedupe react-native-safe-area-context (root config); move `SCRIM_OPACITY` into design-tokens once signed off.

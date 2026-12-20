@@ -6,7 +6,17 @@
  * setup prompt (PROPOSED). Amounts are read as words.
  */
 import { amountToWords, closeRoll, localDate, paise, type Paise } from '@paisaroll/engine';
-import { AmountText, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  AmountText,
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  Disclaimer,
+  BottomSheet,
+  ProvisionalChip,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,12 +24,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { HOME } from '@/features/home/strings';
 import { QUIZ } from '@/features/quiz/strings';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 import { planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { PlanBars } from '@/features/reveal/ui/PlanBars';
-import { ProvisionalChip } from '@/features/reveal/ui/ProvisionalChip';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';

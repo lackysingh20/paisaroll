@@ -5,7 +5,16 @@
  * goal card and upcoming bills come from the server, with the last copy kept for offline.
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
-import { Button, EmptyState, Screen, Text, VoiceInputBar, haptic, showToast } from '@paisaroll/ui';
+import {
+  Button,
+  EmptyState,
+  Screen,
+  Text,
+  haptic,
+  ConfirmSheet,
+  showToast,
+  VoiceInputBar,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +27,6 @@ import { depositGoals } from '@/features/goals/model/goals';
 import { InsightsView } from '@/features/insights/InsightsView';
 import { INSIGHTS } from '@/features/insights/strings';
 import { ViewSwitcher } from '@/features/insights/ui/ViewSwitcher';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
@@ -30,7 +38,6 @@ import { AddSheet, type AddChoice } from './ui/AddSheet';
 import { LocalEntryRow } from './ui/LocalEntryRow';
 import { GoalCard } from './ui/GoalCard';
 import { MoneyCard } from './ui/MoneyCard';
-import { ToastHost as FeatureToastHost } from './ui/Toast';
 import { UpcomingBills } from './ui/UpcomingBills';
 import { useDateLabels } from './ui/labels';
 
@@ -199,6 +206,7 @@ export function SpendsScreen({
         }}
       />
       <ConfirmSheet
+        destructive
         visible={deleting !== null}
         title={t(deleting?.type === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
         body={t('entry.deleteBody')}
@@ -215,9 +223,6 @@ export function SpendsScreen({
         }}
         testID="delete"
       />
-      {/* Toasts from screens still on the Spends-folder toast (voice, bills, goals, statements) that
-          return here; Spends' own toasts use the app-wide host. Remove once they have all moved. */}
-      <FeatureToastHost />
     </View>
   );
 }

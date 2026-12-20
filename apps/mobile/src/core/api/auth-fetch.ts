@@ -28,9 +28,11 @@ export interface AuthFetchDeps {
   now: () => number;
   /**
    * Called once when the server rejects the refresh token: the user must sign in again. `reason`
-   * is the server's code, e.g. `session_revoked` when another phone signed in (auth-sessions §10).
+   * is the server's code, e.g. `session_revoked` (auth-sessions §10); `detail` is the server's
+   * `reason` field when it sends one, e.g. `signed_in_elsewhere` after a sign-in on another phone.
+   * `detail` is passed only when present.
    */
-  onSignedOut: (reason: string) => void;
+  onSignedOut: (reason: string, detail?: string) => void;
 }
 
 /** The refresh answers that end the session (auth-sessions.md §10). */
@@ -111,10 +113,13 @@ export function createAuthFetch(deps: AuthFetchDeps) {
       await deps.store.save(next);
       return next;
     }
-    const error = toApiError(response.status, await response.json().catch(() => undefined));
+    const body: unknown = await response.json().catch(() => undefined);
+    const error = toApiError(response.status, body);
     if (SIGNED_OUT_STATUSES.has(response.status)) {
       await deps.store.clear();
-      deps.onSignedOut(error.code);
+      const detail = (body as { error?: { reason?: unknown } } | undefined)?.error?.reason;
+      if (typeof detail === 'string') deps.onSignedOut(error.code, detail);
+      else deps.onSignedOut(error.code);
       return null;
     }
     // A server problem, not a verdict on the session: keep the tokens and report it.

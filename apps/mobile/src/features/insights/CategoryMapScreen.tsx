@@ -5,7 +5,15 @@
  * remaps. Changing the map needs internet (rule 2). Opened with `?category=` from P-Bucket, that
  * category's picker is open.
  */
-import { Button, ChipGroup, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  Button,
+  ChipGroup,
+  Screen,
+  SkeletonBlock,
+  Text,
+  ConfirmSheet,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,9 +21,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { errorCode } from '@/features/spends/data/remote';
-import { ToastHost, showToast } from '@/features/spends/ui/Toast';
 
 import { useCategoryMap } from './data/insights';
 import { BUCKETS, CATEGORIES, remapsFrom, type Bucket, type Category } from './model/insights';
@@ -173,7 +179,6 @@ export function CategoryMapScreen({ focus }: { focus?: Category }) {
         }}
         testID="category-map-reset-sheet"
       />
-      <ToastHost />
     </View>
   );
 }

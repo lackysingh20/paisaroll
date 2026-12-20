@@ -4,12 +4,10 @@
  * to a goal" opens a goal picker in the same sheet, then P-Deposit. The investment row waits for
  * sign-off (categories §8.4).
  */
-import { Button, Text, useTheme } from '@paisaroll/ui';
+import { Button, Text, useTheme, BottomSheet } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 
 import { SPENDS } from '../strings';
 

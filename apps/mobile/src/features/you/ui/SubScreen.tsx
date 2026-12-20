@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError } from '@/core/api';
-import { FocusedToastHost } from '@/features/spends/ui/Toast';
 
 import { isOffline } from '../data/account';
 import { YOU } from '../strings';
@@ -45,7 +44,6 @@ export function SubScreen({
         {children}
       </Screen>
       {overlay}
-      <FocusedToastHost />
     </View>
   );
 }

@@ -5,7 +5,7 @@
  * One idempotency key per sheet, reused on retries. No haptic (components.md §13).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Text } from '@paisaroll/ui';
+import { Button, Text, Disclaimer, BottomSheet, showToast } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,10 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { useRewards } from './data/rewards';
 import { freezeBlock } from './model/rewards';

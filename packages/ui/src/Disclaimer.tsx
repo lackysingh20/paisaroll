@@ -1,11 +1,13 @@
 /**
  * Disclaimer (components.md §34): an info icon and the notice in body text, never collapsed and never
  * smaller than body (copy-style §7 rule 2). The words come from the caller's string table.
- * Candidate for packages/ui.
+ * Promoted from WS7's quiz folder.
  */
-import { Text, useTheme } from '@paisaroll/ui';
 import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
+
+import { Text } from './Text';
+import { useTheme } from './theme';
 
 export function Disclaimer({ text, testID }: { text: string; testID?: string }) {
   const { colors } = useTheme();

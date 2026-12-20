@@ -11,7 +11,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
-import { FocusedToastHost } from '@/features/spends/ui/Toast';
 
 import { remoteErrorShown, useGoals } from './data/goals';
 import { canAddCustomGoal, splitGoals, type Goal } from './model/goals';
@@ -64,7 +63,6 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
           />
         ) : null}
       </Screen>
-      <FocusedToastHost />
     </View>
   );
 }

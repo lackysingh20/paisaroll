@@ -5,7 +5,18 @@
  * (categories §8.5) and the quiz EMI prompt are Proposed and not built (status file).
  */
 import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
-import { Button, EmptyState, Screen, SkeletonBlock, Text, haptic, useTheme } from '@paisaroll/ui';
+import {
+  Button,
+  EmptyState,
+  Screen,
+  SkeletonBlock,
+  Text,
+  haptic,
+  useTheme,
+  BottomSheet,
+  AmountInput,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,13 +25,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { amountError } from '@/features/spends/model/form';
 import { SPENDS } from '@/features/spends/strings';
-import { AmountField } from '@/features/spends/ui/AmountField';
-import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 
 import { remoteErrorShown } from '@/features/goals/data/goals';
 
@@ -148,7 +156,6 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
           showToast(t('marked'));
         }}
       />
-      <FocusedToastHost />
     </View>
   );
 }
@@ -295,7 +302,7 @@ function MarkPaidForm({
       <Text variant="body">
         {t('markSheet.body', { category: ts(`categories.${bill.category}`) })}
       </Text>
-      <AmountField
+      <AmountInput
         label={t('markSheet.amount')}
         value={amount}
         onChange={setAmount}

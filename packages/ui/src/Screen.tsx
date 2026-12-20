@@ -35,6 +35,8 @@ export function Screen({
           // A tap on a button while the keyboard is up presses the button (instead of only
           // dismissing the keyboard), so "Send code" works on the first tap.
           keyboardShouldPersistTaps="handled"
+          // The iOS number pad has no Done key: a drag closes the keyboard so it never hides Next.
+          keyboardDismissMode="on-drag"
         >
           {children}
         </ScrollView>

@@ -4,12 +4,10 @@
  * 63). Never the future.
  */
 import type { LocalDate } from '@paisaroll/engine';
-import { Button, ChipGroup, Text } from '@paisaroll/ui';
+import { Button, ChipGroup, Text, BottomSheet } from '@paisaroll/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 
 import { SPENDS } from '../strings';
 import { useDateLabels } from './labels';

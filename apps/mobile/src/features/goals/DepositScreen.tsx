@@ -12,7 +12,16 @@ import {
   paise,
   type LocalDate,
 } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, haptic } from '@paisaroll/ui';
+import {
+  Button,
+  Screen,
+  SkeletonBlock,
+  Text,
+  haptic,
+  BottomSheet,
+  AmountInput,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,14 +30,11 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { useOutbox } from '@/core/outbox';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import type { TrackerSummary } from '@/features/spends/model/summary';
-import { AmountField } from '@/features/spends/ui/AmountField';
 import { DateField } from '@/features/spends/ui/DateField';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { useGoals } from './data/goals';
 import { depositError, withdrawalError, type Goal } from './model/goals';
@@ -154,7 +160,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
 
   return (
     <View style={styles.section}>
-      <AmountField
+      <AmountInput
         label={t('deposit.amount')}
         helper={take ? t('deposit.takeHelper', { amount: savedAmount }) : undefined}
         value={amount}

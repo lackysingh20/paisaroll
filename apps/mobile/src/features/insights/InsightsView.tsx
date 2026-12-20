@@ -6,14 +6,13 @@
  */
 import { radii } from '@paisaroll/design-tokens';
 import { paise } from '@paisaroll/engine';
-import { AmountText, Button, Card, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { AmountText, Button, Card, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { insightText } from '@/features/home/model/insight';
 import { HOME } from '@/features/home/strings';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 
 import { useInsightsSummary } from './data/insights';
 import { bucketStatus, daysBetweenIso, type Summary } from './model/insights';

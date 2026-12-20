@@ -1,10 +1,13 @@
 /**
  * StepProgress (components.md §16): "Step 2 of 5" with five segments. The segments are decorative and
- * hidden from screen readers; the count is read with the question heading. Candidate for packages/ui.
+ * hidden from screen readers; the count is read with the question heading. Promoted from WS7's quiz
+ * folder.
  */
 import { radii } from '@paisaroll/design-tokens';
-import { Text, useTheme } from '@paisaroll/ui';
 import { StyleSheet, View } from 'react-native';
+
+import { Text } from './Text';
+import { useTheme } from './theme';
 
 export interface StepProgressProps {
   step: number;
@@ -25,6 +28,7 @@ export function StepProgress({ step, total, label }: StepProgressProps) {
         {Array.from({ length: total }, (_, i) => (
           <View
             key={i}
+            testID="step-segment"
             style={[styles.segment, { backgroundColor: i < step ? colors.primary : colors.tint }]}
           />
         ))}

@@ -1,32 +1,36 @@
 /**
- * AmountInput, quiz variant (components.md §4; plan D1): label above, a why-we-ask hint, an amount box
+ * QuizAmountInput: AmountInput, quiz variant (components.md §4; plan D1): label above, a why-we-ask hint, an amount box
  * that opens the numeric keypad and formats as you type (₹1,00,000), a tappable slider, and the
  * "Not sure" chip (plus "None" / "Nothing yet" where a real ₹0 makes sense).
  * Untouched means empty: no default amount (plan §5.2). Validation shows when the field is left.
- * Candidate for packages/ui: no feature imports, so the caller passes the strings and the scale.
+ * The caller passes the strings and the scale. Promoted from WS7's quiz folder; `testID` also names
+ * the box (`-box`), its frame (`-field`), the slider (`-slider`) and the chips (`-chips`).
  */
 import { radii, typeScale } from '@paisaroll/design-tokens';
 import { amountToWords, formatInr, paise } from '@paisaroll/engine';
-import { ChipGroup, Text, fontFor, useTheme } from '@paisaroll/ui';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { ChipGroup } from './Chip';
+import { fontFor } from './fonts';
 import { nearestIndex } from './nearestIndex';
 import { Slider } from './Slider';
+import { Text } from './Text';
+import { useTheme } from './theme';
 
 /** Ten digits is above every range (₹10 crore), so a long paste can't overflow. */
 const MAX_DIGITS = 10;
 
 /** An answered amount. "Not sure" is `unknown`, never ₹0 (product rule 2). */
-export type AmountValue =
+export type QuizAmountValue =
   | { kind: 'amount'; paise: number }
   /** A chip such as "None" or "Nothing yet": a confirmed ₹0. */
   | { kind: 'none' }
   | { kind: 'unknown' };
 
 /** The words the input shows or reads out; the caller translates them. */
-export interface AmountInputStrings {
+export interface QuizAmountInputStrings {
   notSure: string;
   /** Appended to the label, e.g. "(optional)". */
   optional: string;
@@ -35,16 +39,16 @@ export interface AmountInputStrings {
   sliderA11y: (label: string) => string;
 }
 
-export interface AmountInputProps {
+export interface QuizAmountInputProps {
   label: string;
   helper?: string;
   optional?: boolean;
-  value: AmountValue | undefined;
+  value: QuizAmountValue | undefined;
   /** undefined: the box was emptied, the question is untouched again. */
-  onChange: (value: AmountValue | undefined) => void;
+  onChange: (value: QuizAmountValue | undefined) => void;
   /** Slider positions in rupees. */
   scale: readonly number[];
-  strings: AmountInputStrings;
+  strings: QuizAmountInputStrings;
   /** Adds a chip with this label that records a real ₹0. */
   zeroChipLabel?: string;
   /** The message for an out-of-range value; shown only after the field is left. */
@@ -54,13 +58,13 @@ export interface AmountInputProps {
 
 type ChipValue = 'zero' | 'unknown';
 
-const digitsOf = (a: AmountValue | undefined): string => {
+const digitsOf = (a: QuizAmountValue | undefined): string => {
   if (a?.kind === 'amount') return formatInr(paise(a.paise)).replace('₹', '');
   if (a?.kind === 'none') return '0';
   return '';
 };
 
-export function AmountInput({
+export function QuizAmountInput({
   label,
   helper,
   optional,
@@ -71,7 +75,7 @@ export function AmountInput({
   zeroChipLabel,
   error,
   testID,
-}: AmountInputProps) {
+}: QuizAmountInputProps) {
   const { colors, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   const [left, setLeft] = useState(false);
@@ -126,6 +130,7 @@ export function AmountInput({
         ) : null}
       </View>
       <View
+        testID={testID ? `${testID}-field` : undefined}
         style={[
           styles.box,
           border,

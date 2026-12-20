@@ -4,7 +4,16 @@
  * the badge, "You did it" and Start a new goal. Changes need internet.
  */
 import { localDate } from '@paisaroll/engine';
-import { Button, Card, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  ConfirmSheet,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,10 +22,8 @@ import { StyleSheet, View } from 'react-native';
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { errorCode } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
-import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { remoteErrorShown, useGoalDeposits, useGoals } from './data/goals';
@@ -51,7 +58,6 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
           <Detail goal={goal} offline={state.offline} now={now} />
         ) : null}
       </Screen>
-      <FocusedToastHost />
     </View>
   );
 }
@@ -154,6 +160,7 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
       ) : null}
       <History goalId={goal.id} today={today} />
       <ConfirmSheet
+        destructive
         visible={confirmDelete}
         title={t('detail.deleteTitle')}
         body={

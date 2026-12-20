@@ -14,7 +14,16 @@ import {
   paise,
   type LocalDate,
 } from '@paisaroll/engine';
-import { Button, Card, Screen, Text, haptic } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Screen,
+  Text,
+  haptic,
+  ConfirmSheet,
+  showToast,
+  VoiceInputBar,
+} from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,15 +46,12 @@ import { useGoals } from '@/features/goals/data/goals';
 import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
 import { useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
-import { AddBar } from '@/features/spends/ui/AddBar';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
 import { MoneyCard } from '@/features/spends/ui/MoneyCard';
-import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { bridgeCard } from './model/bridge';
@@ -377,7 +383,10 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           </Card>
         ) : null}
         {setUp && focused ? (
-          <AddBar
+          <VoiceInputBar
+            label={ts('addBar.label')}
+            placeholder={ts('addBar.placeholder')}
+            addLabel={ts('addBar.addA11y')}
             onSubmitText={(text) => router.push({ pathname: '/voice', params: { text } })}
             onAdd={() => setAdding(true)}
           />
@@ -529,7 +538,6 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         }}
         testID="home-replace-plan"
       />
-      <FocusedToastHost />
     </View>
   );
 }

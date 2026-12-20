@@ -4,7 +4,15 @@
  * read from the server and can't be changed (PRD §6.12).
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
-import { Button, ChipGroup, Screen, SkeletonBlock, Text, showToast } from '@paisaroll/ui';
+import {
+  Button,
+  ChipGroup,
+  Screen,
+  SkeletonBlock,
+  Text,
+  ConfirmSheet,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +21,6 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
@@ -204,6 +211,7 @@ export function EntryListScreen({
         ))}
       </Screen>
       <ConfirmSheet
+        destructive
         visible={deleting !== null}
         title={t(deleting?.type === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
         body={t('entry.deleteBody')}
