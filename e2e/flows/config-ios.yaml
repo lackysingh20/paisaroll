@@ -8,6 +8,7 @@ flows:
   # isn't ends the ordering, and the rest then run in any order (run 50576280358: J16 ran signed out).
   - 'insights/*'
   - 'rewards/*'
+  - 'you/*'
 executionOrder:
   continueOnFailure: true
   flowsOrder:
@@ -21,6 +22,13 @@ executionOrder:
     - J16 goals
     - J17 bills
     - J19 voice or text entry
+    - You tab
+    - You profile edit
+    - You reminders
+    - You privacy
+    - You help and FAQ
+    - You legal
+    - You invite
     - J11 returning user, new install
     - J3 provisional result
     - J20 under 18

@@ -1,0 +1,17 @@
+# Opens P-You for the user signed in on this device (J1's, in the nightly order), after the
+# caller's launchApp. There are no tab-bar testIDs, so it opens the tab by its link, once Home is
+# up: a link sent while the app is still starting is lost (README).
+appId: com.paisaroll.app
+---
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: paisaroll://you
+- extendedWaitUntil:
+    visible:
+      id: you-screen
+    timeout: 10000

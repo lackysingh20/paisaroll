@@ -1,0 +1,44 @@
+# P-Privacy (PRD §10.5): an optional consent switch on and off again, each with its toast. Uses
+# marketing: unlike analytics it starts nothing on the phone, and unlike reminders it asks no OS
+# question. Starts from J1's state, where it is off (J1 doesn't grant it), and ends there.
+# Not parser_improvement: flow-ids.mjs can't check a hyphenated value in a template ID.
+appId: com.paisaroll.app
+name: You privacy
+tags:
+  - nightly
+---
+- launchApp
+- runFlow: ../common/open-you.yaml
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-row-privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: privacy-consent-marketing-switch
+- tapOn:
+    id: privacy-consent-marketing-switch
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+# Wait for the first toast to go, so the next check sees the second one.
+- extendedWaitUntil:
+    notVisible:
+      id: toast
+    timeout: 10000
+- tapOn:
+    id: privacy-consent-marketing-switch
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- assertNotVisible:
+    id: privacy-error
+- scrollUntilVisible:
+    element:
+      id: privacy-disclaimer
