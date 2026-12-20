@@ -79,6 +79,8 @@ export const SCREEN_IDS: Record<string, string | null> = {
   // No P-ID in screens.md for the licence list (PRD §10.9 row); PROPOSED.
   'you/licences': null,
   'r/[code]': null,
+  // Storybook (ADR 0310): a developer tool in Storybook builds only, not a product screen.
+  storybook: null,
 };
 
 export function routeKey(segments: readonly string[]): string {
