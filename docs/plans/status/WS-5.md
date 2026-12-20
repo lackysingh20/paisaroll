@@ -88,3 +88,22 @@ M3: bank templates, hardening, container, contract doc (done, 2026-12-05). WS5 W
   - fun: movie, cinema
   - food: grocery, groceries, kirana, vegetables
   - family: (none yet; transfers to relatives can't be told apart by keyword)
+
+## Batch 3, lane E (2026-12-20, branch `ws5/parser-contract-and-dictionary`)
+
+Pushed, waiting for the orchestrator's merge. The parser and orchestrator requests above are closed as follows.
+
+- **Bug fix: `eating_out` from the dictionary** (`1a3b645`). After CL 61 the shared dictionary has `eating_out` (swiggy, zomato, restaurant). A narration that reached it through a dictionary word (e.g. "SAGAR RESTAURANT") was refused by the response model, so `/v1/parse` failed. `Category` now lists `eating_out`, and a test keeps it equal to the dictionary's ids. The api's own copy of the schema also lacked `eating_out` and would have answered 503; it now uses the shared contract (below).
+- **Mirror in `packages/contracts`** (request to the orchestrator; `a90e892`). The mirror (`src/internal/parser.ts`) was already there. Added:
+  - `packages/contracts/openapi/statement-parser.json`: FastAPI's published response schemas.
+  - `tests/test_contract.py`: fails when the parser's schemas drift from that file. Regenerate with `uv run python -m tests.test_contract`.
+  - `packages/contracts/test/parser-snapshot.test.ts`: fails when the zod mirror and the file disagree on any field, enum, bound or null, `kind`, `bills[].key`, `partial` and `average_monthly_debit_paise` included.
+  - `ErrorBody.code` is now the closed list of codes, `invalid_request` and `internal_error` included.
+  - The api's statements module validates with the contract's `ParseResult` and `ParserErrorBody`. `invalid_request` and `internal_error` still answer 503.
+  - Contract change: additive only (one new file and one test); no zod schema changed.
+- **Dictionary words** (request to WS1). They were already in `categories.json` (`2ce0cdb`). `tests/test_dictionary_words.py` (statement debits) and engine `test/parser.test.ts` (typed entry) prove each one is picked up; removing a word fails both.
+- **Limits** (`4a1a3ae`): 50 pages, 20 s and 1 GiB were already env-configurable (`PARSER_MAX_PAGES`, `PARSER_TIMEOUT_SECONDS`, `PARSER_MAX_MEMORY_BYTES`) and stay **PROPOSED** (Q10). `tests/test_config.py` checks the defaults and every override. The doc notes that the api waits 30 s, so the parse time can't go above about 25 s without raising the api's timeout too.
+
+### Open (needs a decision, not built)
+
+- **Swiggy and Zomato in the statement merchant list are still `food`.** CL 61 moves them to Eating out, and typed entry already does that. The existing parser test `test_spend_debits_get_a_d4_category` asserts `food`, and I didn't change it. Changing it needs the orchestrator's go, plus a choice for Instamart (grocery), which shares the Swiggy rule, and for Domino's, McDonald's, KFC and Starbucks.

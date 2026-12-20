@@ -312,3 +312,11 @@ Requests 1–5 (root devDependencies, `.prettierignore`, CI `export.py --check`,
 7. Withdrawn: the owner chose the fixed bands over an `unavailable` key, so no contract change.
 8. **Engine-spec §2.3 and §13.4 (doc):** `dayBand`'s keys and its `{ noSpend, future }` argument; the fixed bands use all of the day's spend, while R10 uses Daily needs + Lifestyle. Also add `entryDateStatus`'s constant `LATE_ENTRY_DAYS`, `currentBalance`'s `salaryChanges` and `noSpendLoggedOn`, `milestoneRewards`, `clearNoSpendMark` and `ENGINE_VERSION`. `reverse` returns `{ coins, entry | null }`, not a bare entry.
 9. **Done** (`22d417a`, orchestrator): engine-spec §17.8's second S-9 and S-10 rows are S-16 and S-17; S-11 says the caller turns the save time into an IST date; MT-1 and MT-2 note the same result under R11's proposed 40% (WS1-38 stays open); §13.7 rule 5 and T-16 give the monthly read and `lateEntries` to the api (WS6), and the engine returns the recomputed facts.
+
+## Batch 3, lane E (2026-12-20, branch `ws5/parser-contract-and-dictionary`)
+
+Requests 6 and 8 above are **done** on this branch, waiting for the orchestrator's merge.
+
+- **Request 6** (`6d24163`): conflict log 81 (WS1-13 … WS1-41) and 82 (R1–R13), both `Sign-off (Q9)`. `open-questions.md` Q9 now also lists WS1-33 and WS1-39 … 41 as owner decisions (CL 70, 73–75), with a state line. WS1-34, 35, 37 and 38 are now owner questions Q29 … Q32 in the main table. The WS1-23 … 38 rows and the R table were already there (moved 2026-12-14).
+- **Request 8** (`bb43413`): engine-spec §2.3 gains `dayBand` (keys and `{ noSpend, future }`), `LATE_ENTRY_DAYS`, `BalanceInput.salaryChanges` and `noSpendLoggedOn`, `milestoneRewards`, `clearNoSpendMark` and `ENGINE_VERSION`. `reverse` returns `{ coins, entry | null }`. §13.4 says the fixed bands read all of the day's spend and R10 reads Daily needs + Lifestyle; §11.7 names the constant.
+- **WS5's dictionary words** (`c976add`): they were already in `categories.json` (`2ce0cdb`). A new test in `test/parser.test.ts` checks that typed entry finds each word's category. No engine code changed.
