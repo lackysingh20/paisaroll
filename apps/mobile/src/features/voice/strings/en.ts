@@ -23,4 +23,11 @@ export const voiceEn = {
   saved_one: 'Saved {{count}} spend',
   saved_other: 'Saved {{count}} spends',
   fixFirst: 'Fix or remove the lines above to save.',
+  // consents.md §4.4, as drafted; legal copy: plain and exact, no Hinglish (copy-style §2).
+  improve: {
+    title: 'Help PaisaRoll understand Hinglish better?',
+    body: 'You just fixed how we read “{{text}}”. If you allow it, we save the words and the category you chose, without your name, number, amounts or account, to improve the dictionary for everyone.',
+    allow: 'Allow',
+    decline: 'No thanks',
+  },
 } as const;

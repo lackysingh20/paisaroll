@@ -15,14 +15,16 @@ import {
   useTheme,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { track } from '@/core/telemetry/analytics';
 import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { useTrackerSummary } from '@/features/spends/data/hooks';
 import { useOutbox } from '@/core/outbox';
 import { istToday, salaryDayOf } from '@/features/spends/model/dates';
+import { entryAddedProps } from '@/features/spends/model/events';
 import { NOTE_MAX } from '@/features/spends/model/form';
 import { parseMessage, MAX_ITEMS_PER_MESSAGE, type DraftItem } from '@/features/spends/model/parse';
 import { localSummary } from '@/features/spends/model/summary';
@@ -31,6 +33,7 @@ import { showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { VOICE } from './strings';
+import { useParserImprovement } from './useParserImprovement';
 
 /** An item keeps its edits while the words that made it stay the same. */
 const keyOf = (item: DraftItem, i: number) => `${i}:${item.label}:${item.amountPaise}`;
@@ -53,6 +56,7 @@ export function VoiceTextScreen({
   const [categories, setCategories] = useState<Record<string, CategoryId>>({});
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [picking, setPicking] = useState<string | null>(null);
+  const improvement = useParserImprovement();
 
   // Without the summary, dates are checked against a cycle starting on the 1st; the server checks again.
   const salaryDay = state.kind === 'ready' ? salaryDayOf(state.summary.cycle) : 1;
@@ -65,9 +69,30 @@ export function VoiceTextScreen({
       key,
       category: categories[key] ?? item.category,
       checkCategory: !categories[key] && item.checkCategory,
+      /** The user picked a category other than the one the parser read. */
+      corrected: categories[key] !== undefined && categories[key] !== item.category,
     }));
   const blocked = parsed.unparsed.length > 0 || items.some((i) => !i.dateOk);
   const total = items.reduce((sum, i) => sum + i.amountPaise, 0);
+
+  // text_parsed: once per visit, for the last result shown, when the screen is left (events.md
+  // §4.4; PROPOSED: typing parses on every key, so one event per visit, not per key).
+  const lastParse = useRef<{ items_parsed: number; items_unparsed: number } | null>(null);
+  const reported = useRef(false);
+  const itemsParsed = parsed.items.length;
+  const itemsUnparsed = parsed.unparsed.length;
+  useEffect(() => {
+    lastParse.current =
+      itemsParsed + itemsUnparsed > 0
+        ? { items_parsed: itemsParsed, items_unparsed: itemsUnparsed }
+        : null;
+  }, [itemsParsed, itemsUnparsed]);
+  const reportParse = useCallback(() => {
+    if (reported.current || !lastParse.current) return;
+    reported.current = true;
+    track('text_parsed', { input: 'text', ...lastParse.current });
+  }, []);
+  useEffect(() => reportParse, [reportParse]);
 
   const left =
     state.kind === 'ready'
@@ -83,8 +108,10 @@ export function VoiceTextScreen({
       haptic('error');
       return;
     }
-    for (const i of items)
-      outbox.createEntry({
+    reportParse();
+    const offline = state.kind === 'offline' || (state.kind === 'ready' && state.offline);
+    for (const i of items) {
+      const entry = outbox.createEntry({
         type: 'expense',
         amountPaise: i.amountPaise,
         category: i.category,
@@ -92,6 +119,15 @@ export function VoiceTextScreen({
         source: 'text',
         ...(i.label ? { note: i.label.slice(0, NOTE_MAX) } : {}),
       });
+      track('entry_added', entryAddedProps(entry, { today, offline }));
+    }
+    const changed = items.filter((i) => i.corrected);
+    track('parse_saved', {
+      items_n: items.length,
+      items_category_changed: changed.length,
+      items_removed: parsed.items.length - items.length,
+    });
+    improvement.share(changed.map((i) => ({ label: i.label, category: i.category })));
     haptic('spendSaved');
     showToast(t('saved', { count: items.length }));
     router.back();
@@ -105,7 +141,14 @@ export function VoiceTextScreen({
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {t('title')}
         </Text>
-        <Button variant="text" label={t('close')} onPress={() => router.back()} />
+        <Button
+          variant="text"
+          label={t('close')}
+          onPress={() => {
+            reportParse();
+            router.back();
+          }}
+        />
       </View>
       <TextField
         label={t('field')}
@@ -230,10 +273,34 @@ export function VoiceTextScreen({
             onChange={(c) => {
               setCategories({ ...categories, [pickingItem.key]: c });
               setPicking(null);
+              const parsedAs = parsed.items.find((p, i) => keyOf(p, i) === pickingItem.key);
+              if (parsedAs && c !== parsedAs.category) improvement.corrected(pickingItem.label);
             }}
           />
         ) : null}
         <Button variant="text" label={t('close')} onPress={() => setPicking(null)} />
+      </BottomSheet>
+      <BottomSheet
+        visible={improvement.prompt !== null}
+        onClose={improvement.decline}
+        testID="parser-prompt"
+      >
+        <Text variant="title2" accessibilityRole="header">
+          {t('improve.title')}
+        </Text>
+        <Text variant="body">{t('improve.body', { text: improvement.prompt ?? '' })}</Text>
+        <Button
+          label={t('improve.allow')}
+          onPress={() => void improvement.allow()}
+          disabled={improvement.busy}
+          testID="parser-prompt-allow"
+        />
+        <Button
+          variant="text"
+          label={t('improve.decline')}
+          onPress={improvement.decline}
+          testID="parser-prompt-decline"
+        />
       </BottomSheet>
     </Screen>
   );
