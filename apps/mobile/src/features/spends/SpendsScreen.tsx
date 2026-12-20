@@ -6,16 +6,18 @@
 import { localDate, type LocalDate } from '@paisaroll/engine';
 import { Button, EmptyState, Screen, Text, haptic } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { track } from '@/core/telemetry/analytics';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import { istToday } from './model/dates';
+import { entryDeletedProps, outdatedReason } from './model/events';
 import { SPENDS } from './strings';
 import { AddBar } from './ui/AddBar';
 import { AddSheet, type AddChoice } from './ui/AddSheet';
@@ -48,6 +50,12 @@ export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
     outbox.listEntries({ from: today, to: today }).length === 0 &&
     !outbox.isNoSpendMarked(today);
 
+  // Once per visit and reason, when the outdated card is on screen (events.md §4.4).
+  const outdated = state.kind === 'ready' ? state.summary.outdated : null;
+  useEffect(() => {
+    if (outdated) track('balance_outdated_shown', { reason: outdatedReason(outdated) });
+  }, [outdated]);
+
   function choose(choice: AddChoice) {
     setAdding(false);
     if (choice === 'spend') router.push('/entry/new?type=expense');
@@ -57,6 +65,14 @@ export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
     else if (choice === 'statement') router.push('/statement/upload');
     else if (choice === 'noSpend' && outbox) {
       outbox.markNoSpend(today);
+      track('no_spend_marked');
+      track('entry_added', {
+        type: 'no_spend',
+        category: null,
+        source: 'manual',
+        offline,
+        backdated: false,
+      });
       haptic('spendSaved');
       showToast(t('addSheet.noSpendSaved'));
     }
@@ -141,7 +157,10 @@ export function SpendsScreen({ now = Date.now }: { now?: () => number }) {
         confirmLabel={t('entry.deleteConfirm')}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (deleting) outbox?.deleteEntry(deleting.id);
+          if (deleting) {
+            outbox?.deleteEntry(deleting.id);
+            track('entry_deleted', entryDeletedProps(deleting, today));
+          }
           setDeleting(null);
           showToast(t('form.deleted'));
         }}

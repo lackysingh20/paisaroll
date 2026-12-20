@@ -16,12 +16,14 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { track } from '@/core/telemetry/analytics';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import type { IncomeKind } from '@/core/db/schema';
 import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
+import { entryAddedProps, entryDeletedProps, entryEditedProps } from './model/events';
 import { amountError, NOTE_MAX, noteError, suggestCategory, topCategories } from './model/form';
 import { SPENDS } from './strings';
 import { AmountField } from './ui/AmountField';
@@ -107,17 +109,20 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       return;
     }
     const trimmed = note.trim();
+    const offline = state.kind === 'offline' || (state.kind === 'ready' && state.offline);
     if (existing) {
-      outbox.updateEntry(existing.id, {
+      const patch = {
         amountPaise: amount,
         note: trimmed || null,
         entryDate: date,
         ...(kind === 'expense' ? { category: category! } : { incomeKind: incomeKind! }),
-      });
+      };
+      outbox.updateEntry(existing.id, patch);
+      track('entry_edited', entryEditedProps(existing, patch));
       haptic('spendSaved');
       showToast(t('form.updated'));
     } else {
-      outbox.createEntry(
+      const entry = outbox.createEntry(
         kind === 'expense'
           ? {
               type: 'expense',
@@ -136,12 +141,9 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
               ...(trimmed ? { note: trimmed } : {}),
             },
       );
+      track('entry_added', entryAddedProps(entry, { today, offline }));
       haptic('spendSaved');
-      announceSaved(
-        t,
-        amount,
-        state.kind === 'offline' || (state.kind === 'ready' && state.offline),
-      );
+      announceSaved(t, amount, offline);
     }
     router.back();
   }
@@ -149,6 +151,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   function remove() {
     if (!outbox || !existing) return;
     outbox.deleteEntry(existing.id);
+    track('entry_deleted', entryDeletedProps(existing, today));
     setConfirmDelete(false);
     showToast(t('form.deleted'));
     router.back();

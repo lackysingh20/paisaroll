@@ -12,12 +12,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry/analytics';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import { istToday } from './model/dates';
+import { entryDeletedProps } from './model/events';
 import { SPENDS } from './strings';
 import { DayHeading, EntryRow } from './ui/EntryRow';
 import { ToastHost, showToast } from './ui/Toast';
@@ -102,6 +104,9 @@ export function EntryListScreen({ cycleStart, category, now = Date.now }: EntryL
   const [deleting, setDeleting] = useState<LocalEntry | null>(null);
   const today = istToday(now());
   const readOnly = cycleStart !== undefined;
+  useEffect(() => {
+    if (cycleStart) track('cycle_viewed');
+  }, [cycleStart]);
 
   const from: LocalDate = summary.kind === 'ready' ? localDate(summary.summary.cycle.start) : today;
   const source: LocalEntry[] | null = readOnly
@@ -178,7 +183,10 @@ export function EntryListScreen({ cycleStart, category, now = Date.now }: EntryL
         confirmLabel={t('entry.deleteConfirm')}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (deleting) outbox?.deleteEntry(deleting.id);
+          if (deleting) {
+            outbox?.deleteEntry(deleting.id);
+            track('entry_deleted', entryDeletedProps(deleting, today));
+          }
           setDeleting(null);
           showToast(t('form.deleted'));
         }}

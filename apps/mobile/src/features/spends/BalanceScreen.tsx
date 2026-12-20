@@ -11,8 +11,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry/analytics';
 
 import { useOutbox } from '@/core/outbox';
+import type { TrackerSummary } from './model/summary';
 import { SPENDS } from './strings';
 import { AmountField } from './ui/AmountField';
 import { showToast } from './ui/Toast';
@@ -40,7 +42,9 @@ export function BalanceScreen() {
     setSaving(true);
     setProblem(null);
     try {
+      const wasOutdated = !!outbox?.snapshot<TrackerSummary>('tracker')?.value.outdated;
       const summary = await unwrap(api.PUT('/tracker/balance', { body: { amountPaise: amount } }));
+      track('balance_updated', { was_outdated: wasOutdated, source: 'manual' });
       outbox?.saveSnapshot('tracker', summary);
       haptic('spendSaved');
       showToast(t('balance.saved'));
