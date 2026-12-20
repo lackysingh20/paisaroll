@@ -64,9 +64,10 @@ function focusedLabel(): string | undefined {
 }
 
 /** The server refuses the refresh with `code`, as after another phone signs in (auth-sessions §5). */
-async function serverSignsOut(code: string) {
+async function serverSignsOut(code: string, reason?: string) {
+  const error = { code, message: 'no', requestId: 'r1', ...(reason ? { reason } : {}) };
   (platformFetch as jest.Mock).mockResolvedValue(
-    new Response(JSON.stringify({ error: { code, message: 'no', requestId: 'r1' } }), {
+    new Response(JSON.stringify({ error }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
     }),
@@ -89,7 +90,7 @@ describe('P-Welcome banner variants (PRD §4.2; journeys J11 B, D)', () => {
   it('after another phone signs in, says so', async () => {
     await renderWelcome();
     expect(screen.queryByTestId('welcome-elsewhere-banner')).toBeNull();
-    await serverSignsOut('session_revoked');
+    await serverSignsOut('session_revoked', 'signed_in_elsewhere');
     expect(screen.getByTestId('welcome-elsewhere-banner')).toBeOnTheScreen();
     expect(screen.getByText('You logged in on another phone.')).toBeOnTheScreen();
     expect(screen.queryByTestId('welcome-logged-out-banner')).toBeNull();
@@ -119,12 +120,12 @@ describe('P-Welcome moves screen-reader focus to a banner when it shows (accessi
   });
 
   it.each([
-    ['session_revoked', 'You logged in on another phone.'],
-    ['refresh_invalid', "You've been logged out. Log in to carry on."],
-  ])('focuses the banner after %s', async (code, text) => {
+    ['session_revoked', 'signed_in_elsewhere', 'You logged in on another phone.'],
+    ['refresh_invalid', undefined, "You've been logged out. Log in to carry on."],
+  ])('focuses the banner after %s', async (code, reason, text) => {
     await renderWelcome();
     focus.mockClear();
-    await serverSignsOut(code);
+    await serverSignsOut(code, reason);
     expect(focus).toHaveBeenCalledTimes(1);
     expect(focusedLabel()).toBe(text);
   });
@@ -146,11 +147,41 @@ describe('P-Welcome moves screen-reader focus to a banner when it shows (accessi
   });
 });
 
+describe('P-Welcome picks "another phone" from the server reason (journeys J11 D, E)', () => {
+  it('a 401 with reason signed_in_elsewhere says you logged in on another phone', async () => {
+    await renderWelcome();
+    await serverSignsOut('session_revoked', 'signed_in_elsewhere');
+    expect(screen.getByTestId('welcome-elsewhere-banner')).toBeOnTheScreen();
+    expect(screen.getByText('You logged in on another phone.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('welcome-logged-out-banner')).toBeNull();
+  });
+
+  it('a session_revoked 401 without a reason says you have been logged out', async () => {
+    await renderWelcome();
+    await serverSignsOut('session_revoked');
+    expect(screen.getByTestId('welcome-logged-out-banner')).toBeOnTheScreen();
+    expect(screen.getByText("You've been logged out. Log in to carry on.")).toBeOnTheScreen();
+    expect(screen.queryByTestId('welcome-elsewhere-banner')).toBeNull();
+  });
+
+  it.each([
+    ['refresh_reused', undefined],
+    ['session_revoked', 'refresh_reused'],
+  ])('reuse detection (%s, reason %s) says you have been logged out', async (code, reason) => {
+    await renderWelcome();
+    focus.mockClear();
+    await serverSignsOut(code, reason);
+    expect(screen.getByTestId('welcome-logged-out-banner')).toBeOnTheScreen();
+    expect(screen.queryByTestId('welcome-elsewhere-banner')).toBeNull();
+    expect(focusedLabel()).toBe("You've been logged out. Log in to carry on.");
+  });
+});
+
 describe('welcomeBanner', () => {
   it('maps the sign-out reason to a variant', () => {
     expect(welcomeBanner(null, null)).toBeNull();
     expect(welcomeBanner('user', null)).toBeNull();
-    expect(welcomeBanner('session_revoked', null)).toBe('elsewhere');
+    expect(welcomeBanner('session_revoked', null, 'signed_in_elsewhere')).toBe('elsewhere');
     expect(welcomeBanner('refresh_invalid', null)).toBe('loggedOut');
     expect(welcomeBanner('refresh_reused', null)).toBe('loggedOut');
     expect(welcomeBanner('http_401', null)).toBe('loggedOut');
