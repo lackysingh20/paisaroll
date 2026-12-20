@@ -107,3 +107,7 @@ Pushed, waiting for the orchestrator's merge. The parser and orchestrator reques
 ### Open (needs a decision, not built)
 
 - **Swiggy and Zomato in the statement merchant list are still `food`.** CL 61 moves them to Eating out, and typed entry already does that. The existing parser test `test_spend_debits_get_a_d4_category` asserts `food`, and I didn't change it. Changing it needs the orchestrator's go, plus a choice for Instamart (grocery), which shares the Swiggy rule, and for Domino's, McDonald's, KFC and Starbucks.
+
+## Lane `ws6/server-followups` (2026-12-20)
+
+- **Statement merchant words (CL 61): skipped, still open.** No owner decision was recorded when the lane ran, so Swiggy and Zomato stay `food` and `test_spend_debits_get_a_d4_category` is unchanged. `uv run pytest`: 198 passed.

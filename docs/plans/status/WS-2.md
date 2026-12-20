@@ -384,3 +384,9 @@ Lane: "Next" item 2, wire WS6's notices into `core/deps.ts`.
 
 1. Wire N04 in `buildJobDeps` once WS6 ships `sendExportReadyNotice`.
 2. When W3 exists: one real export in staging (upload, signed link, download, expiry).
+
+## Lane `ws6/server-followups` (2026-12-20, WS6 working in WS2's files)
+
+- **Session-end reason (WS3's request):** `AppError` extras take `reason`; `errors.sessionRevoked(revokedReason)` sends it only for `signed_in_elsewhere` and `refresh_reused`. `core/auth.ts` and `auth/session-service.ts` read `sessions.revokedReason`. `auth-sessions.md` §6 and §10 and `api.md` rule 4 updated. Test `test/integration/session-end-reason.test.ts`.
+- **N03:** `devices/device-service.ts` `activateDevice` plans N03 for each other device whose live session it revokes; `revokeSessions` returns the revoked sessions (callers unaffected). The dispatcher sends it to that device's token. Closes WS-6's N03 request.
+- **Next 1 (N04 wiring):** already done; `buildJobDeps` defaults to `sendExportReadyNotice`, with a test.

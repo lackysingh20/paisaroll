@@ -683,3 +683,51 @@ $ pnpm --filter @paisaroll/mobile run typecheck                      # tsc --noE
 ```
 
 Integration tests ran against Postgres 17 in Docker (Testcontainers). Node 22.23.5 locally; CI uses 24.
+
+## Lane `ws6/server-followups` (2026-12-20): notices, deletion, session reason, parser words
+
+_Branch `ws6/server-followups` from `origin/ws9/batch-3` (`f1f1f17`). Lane B of batch 4. Items 3 and 4 touch WS2's area (sections in WS-2.md); item 5 is WS5's (section in WS-5.md)._
+
+### Item 1: statement deletion inside the window (CL 83)
+
+- `deleteStatementEntries` returns the dates of the spends it tombstones. `deleteStatementData` re-runs `applyLateEntries` for those still `late_closed` (window open), in the same transaction.
+- After the window (salary day + 6), `entryDateStatus` gives `cycle_closed`, so nothing runs: the stored read, D5 Roll and next opening stay; only the live balance moves.
+- **Tests** (`statements.test.ts`, "statement data dated in the closed cycle (CL 83)"): on 7 Dec (the window's last day) the November read goes back to ₹0 spent, its `updatedWithLateEntries` flag stays true (stored row and `GET /insights/monthly-read`), and the closed plan's `rollSpent`/`rollClosing`/`rollExcess` return to their salary-day values. On 8 Dec the stored read and the plan are unchanged (`toEqual`), and `/tracker/summary` balance rises by ₹700. The first test was red before the change.
+
+### Item 2: N03, N15, N20
+
+- **N03** (`devices/device-service.ts` `activateDevice`): each other device that had a live session gets one N03, key `N03:<newest revoked session id>`, due at once. `revokeSessions` now returns the sessions it revoked. The catalogue entry has `to: 'revoked_device'`: `decide` doesn't skip it for a missing active-device token, and the dispatcher sends it on its own to that session's device token (`store.revokedSessionDevice`); no token → skipped `no_device`. Class T: no switch, no `reminders` consent, not in the cap. Quiet hours respected (the exemption is still Proposed). Copy §2.1 word for word.
+- **N15 / N20** (`notifications/producers.ts`): `planGoalMilestonePush` (key `N15:<goal>:<pct>`, highest percent crossed only) and `planLevelUpPush` (key `N20:<assessment id>`). Copy §2.6 in `PUSH_COPY` (N15's 100% copy as the `achieved` alternate). Send-time checks in `params.ts`. Rank 9 and drop on the cap, `goalsLevels` switch, `reminders` consent (catalogue already had these).
+- **No V1 call site for N15/N20** (owner's choice in this lane: "build, no trigger"). §2.6 says background events only; V1 deposits are online only (offline-sync §1), so every crossing and every level rise outside salary day is an in-app answer the app celebrates (G9). A test pins that an in-app deposit crossing 25% and 50% plans nothing.
+- **Tests:** `new-phone-push.test.ts` (5): to the old phone not the new one, §2.1 copy, never twice, key is the revoked session; no consent, all switches off and the day's 2 class-N already sent → still sent; 11 pm → 8:05 am; nothing for the same install or an old phone already signed out; skipped `no_device` without a token. `background-pushes.test.ts` (7): N15 copy, link, highest percent, dedupe; the 100% copy; deleted goal → `not_relevant`; switch off → `switched_off`; quiet hours then `daily_cap`; N20 copy, link, dedupe; N20 `not_relevant` after a newer assessment; G9 in-app deposit plans neither.
+
+### Item 3: session-end reason (see WS-2.md)
+
+`ErrorResponse.error.reason` (optional string, contracts additive). `session_revoked` carries `reason: signed_in_elsewhere` or `reason: refresh_reused` from the session row's `revokedReason`, on any api call (`core/auth.ts`) and on `POST /auth/refresh`; other revoke reasons send none. `session-end-reason.test.ts` (3).
+
+### Item 4: notice wiring check
+
+Both already wired and tested, no change: N04 is `buildJobDeps`'s default `exportReadyNotice` (`export-ready-notice.test.ts` "buildJobDeps wires N04…"), and N05 is `buildDeps`'s default `deletionNotice` (`deletion-notice-wiring.test.ts`).
+
+### Item 5: statement merchant words
+
+Skipped: there's no owner decision in the repo (conflict log, open questions, STATUS.md, WS-5.md "Open") or in the brief. Parser and its test unchanged.
+
+### Existing test edited (owner's go in this lane)
+
+`notifications-dispatch.test.ts`, the two "no copy" tests used N15 as their copy-less kind. With N15's copy every push kind has copy, so each now removes N15 from `PUSH_COPY` for that test only (`onTestFinished` puts it back). Assertions unchanged.
+
+**PROPOSED (docs silent):**
+
+- N03: one per revoked device, named by its newest session (older rotated sessions are the same sign-in). Not planned when the old phone had no live session, or for the same install signing in again.
+- N03 is sent to the old device's token even though it is inactive (auth-sessions §5 diagram); held over quiet hours until the exemption is signed off.
+- N15: only the highest milestone crossed is announced; skipped if the goal is deleted first.
+- N20: skipped if a newer assessment has replaced the one that rose.
+- `reason` is sent only for `signed_in_elsewhere` and `refresh_reused`; `logout`, `signed_in_again`, support and deletion revocations send none.
+
+**Requests:**
+
+- **Orchestrator / owner:** N15 and N20 fire only once a background path exists (offline deposits, or a background recalculation). Wire `planGoalMilestonePush` / `planLevelUpPush` there.
+- **Orchestrator / owner:** item 5 still needs the decision (Instamart, Domino's, McDonald's, KFC, Starbucks; CL 61).
+- **Orchestrator:** contracts changed additively (`ErrorResponse.error.reason`); `openapi.json`, `admin-openapi.json` (same shared schema) and `apps/mobile/src/core/api/schema.d.ts` regenerated.
+- **Owner:** the N03 quiet-hours exemption (G3) is still Proposed; today an 11 pm sign-in alerts the old phone at 8 am.
