@@ -58,7 +58,8 @@ async function renderWelcome() {
 
 /** The accessibility label of the view that last got screen-reader focus. */
 function focusedLabel(): string | undefined {
-  const target = focus.mock.lastCall?.[0] as { props?: { accessibilityLabel?: string } } | undefined;
+  const target = focus.mock.lastCall?.[0] as
+    { props?: { accessibilityLabel?: string } } | undefined;
   return target?.props?.accessibilityLabel;
 }
 
