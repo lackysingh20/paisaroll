@@ -143,6 +143,7 @@ Prefer a visible element with a live region on Android over one-off announcement
 | Moment | Focus goes to |
 |---|---|
 | New screen | Its heading |
+| P-Welcome with a banner (why the session ended) | The banner, the one exception to "its heading" (owner, 2026-12-20; conflict-log 85) |
 | Quiz step change | The question heading, which includes "Step 2 of 5" (as the site's screen-reader text does) |
 | Sheet opens | The sheet title, or the amount field on P-Entry (keypad open) |
 | Sheet closes | The control that opened it |

@@ -236,7 +236,7 @@
 | B. Refresh token expired (30 days without use) | P-Splash → P-Welcome with "You've been logged out. Log in to carry on." → P-Phone → P-OTP → P-Home. Consents are not asked again unless a notice version changed | SH §4.4; consents.md §8 |
 | C. New phone or reinstall | P-Intro (first launch on this install) → "I already have an account" → P-Phone → P-OTP → server revokes the old device's session (one active device) → N03 to the old phone → data pulls from the server → P-Home. No quiz, no consent, no name | SH §4.4; notifications.md N03 |
 | D. The old phone, after case C | Next request gets 401 → P-Welcome with "You logged in on another phone." Its local database stays encrypted; if the same user logs back in here, unsynced entries resume syncing (and the other phone is logged out) | offline-sync §12 |
-| E. Refresh-token reuse detected | All sessions revoked; P-Welcome "For your safety, please log in again." | plan §6 sessions (RFC 9700) |
+| E. Refresh-token reuse detected | All sessions revoked; P-Welcome "You've been logged out. Log in to carry on." (conflict-log 84) | plan §6 sessions (RFC 9700) |
 | F. Early-access sign-up from the website | Joins the Android closed beta, installs, takes the quiz in the app (no web import) | plan D16 |
 | G. Different person logs in on a shared phone | Previous user's local database deleted first | offline-sync §12 |
 
