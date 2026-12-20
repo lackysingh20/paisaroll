@@ -92,3 +92,16 @@ export function breakdown(
   }
   return [...out.values()].sort((a, b) => b.paise - a.paise);
 }
+
+export type VsUsual = { kind: 'more' | 'less'; pct: number } | { kind: 'same' };
+
+/**
+ * PRD §8.3 "18% more than usual": this cycle's spend against the 3-cycle average, as a whole percent
+ * of the usual, half up. No usual (not sent, or none spent): null, so the screen says nothing.
+ */
+export function vsUsual(paise: number, usualPaise: number | undefined): VsUsual | null {
+  if (!usualPaise) return null;
+  const pct = Math.round((Math.abs(paise - usualPaise) * 100) / usualPaise);
+  if (pct === 0) return { kind: 'same' };
+  return { kind: paise > usualPaise ? 'more' : 'less', pct };
+}

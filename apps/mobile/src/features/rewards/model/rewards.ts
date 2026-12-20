@@ -1,5 +1,5 @@
 /** Rewards rules for the screens (PRD §9). Coin amounts and freeze limits come from the engine. */
-import { COIN_RULES, FREEZE } from '@paisaroll/engine';
+import { COIN_RULES, FREEZE, HABIT_DAILY_CAP } from '@paisaroll/engine';
 
 import type { components } from '@/core/api';
 import { istToday } from '@/features/spends/model/dates';
@@ -88,4 +88,25 @@ export function dayMonth(
     month: +d.slice(5, 7),
     year: d.slice(0, 4) === today.slice(0, 4) ? null : year,
   };
+}
+
+/**
+ * offline-sync §10: the phone's own part of "+N pending". The only coins a synced change pays at
+ * once are today's "No spend today" coins (the streak week pays when the day closes), so: today
+ * is marked on this phone, no spend is logged today, the server's live task hasn't paid yet (it
+ * leaves the task out once the month's 8 stand), and the 200-a-day habit cap still has room after
+ * the habit coins the tasks show as paid today. Never added to the balance.
+ */
+export function predictedPending(x: {
+  tasks: readonly CoinTask[];
+  noSpendToday: boolean;
+  spentToday: boolean;
+}): number {
+  const task = x.tasks.find((t) => t.reason === 'no_spend_day');
+  if (!x.noSpendToday || x.spentToday || !task || task.state === 'earned') return 0;
+  const paidToday = x.tasks
+    .filter((t) => t.state === 'earned' && t.reason in COIN_RULES)
+    .filter((t) => COIN_RULES[t.reason as keyof typeof COIN_RULES].habit)
+    .reduce((sum, t) => sum + t.coins, 0);
+  return Math.min(COIN_RULES.no_spend_day.coins, Math.max(0, HABIT_DAILY_CAP - paidToday));
 }

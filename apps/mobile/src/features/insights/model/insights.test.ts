@@ -1,4 +1,11 @@
-import { breakdown, bucketStatus, daysBetweenIso, pctFromBps, remapsFrom } from './insights';
+import {
+  breakdown,
+  bucketStatus,
+  daysBetweenIso,
+  pctFromBps,
+  remapsFrom,
+  vsUsual,
+} from './insights';
 
 const ROLL = {
   availablePaise: 250_000,
@@ -77,5 +84,21 @@ describe('helpers', () => {
       { category: 'shopping', paise: 500, count: 1 },
       { category: 'fun', paise: 400, count: 2 },
     ]);
+  });
+});
+
+describe('vsUsual (PRD §8.3 "18% more than usual")', () => {
+  it('more and less, as a whole percent of the usual, half up', () => {
+    expect(vsUsual(118_000, 100_000)).toEqual({ kind: 'more', pct: 18 });
+    expect(vsUsual(50_000, 100_000)).toEqual({ kind: 'less', pct: 50 });
+    expect(vsUsual(100_500, 100_000)).toEqual({ kind: 'more', pct: 1 });
+  });
+  it('under half a percent either way is about usual', () => {
+    expect(vsUsual(100_400, 100_000)).toEqual({ kind: 'same' });
+    expect(vsUsual(99_600, 100_000)).toEqual({ kind: 'same' });
+  });
+  it('no usual: nothing to say', () => {
+    expect(vsUsual(10_000, undefined)).toBeNull();
+    expect(vsUsual(10_000, 0)).toBeNull();
   });
 });

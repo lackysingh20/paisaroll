@@ -5,6 +5,7 @@ import {
   dayMonth,
   freezeBlock,
   isBadgeKey,
+  predictedPending,
   sortBadges,
   taskChip,
 } from './rewards';
@@ -94,5 +95,37 @@ describe('EARN_WAYS (PRD §9.9)', () => {
   it('lists every earn rule with its coins from the engine', () => {
     expect(EARN_WAYS).toContainEqual({ reason: 'goal_achieved', coins: 250 });
     expect(EARN_WAYS).toHaveLength(10);
+  });
+});
+
+describe('predictedPending (offline-sync §10 "+N pending")', () => {
+  const live = {
+    reason: 'no_spend_day' as const,
+    coins: 5,
+    state: 'available' as const,
+    progress: { done: 2, total: 8 },
+  };
+  it('today marked "No spend today" and not yet paid: 5', () => {
+    expect(predictedPending({ tasks: [live], noSpendToday: true, spentToday: false })).toBe(5);
+  });
+  it('nothing when not marked, already paid, a spend logged today, or the month is used up', () => {
+    expect(predictedPending({ tasks: [live], noSpendToday: false, spentToday: false })).toBe(0);
+    expect(
+      predictedPending({
+        tasks: [{ ...live, state: 'earned' }],
+        noSpendToday: true,
+        spentToday: false,
+      }),
+    ).toBe(0);
+    expect(predictedPending({ tasks: [live], noSpendToday: true, spentToday: true })).toBe(0);
+    // The server leaves the task out once 8 days this month stand.
+    expect(predictedPending({ tasks: [], noSpendToday: true, spentToday: false })).toBe(0);
+  });
+  it('keeps to the 200-a-day habit cap with the habit coins already paid today', () => {
+    const tasks = [
+      live,
+      { reason: 'streak_week' as const, coins: 197, state: 'earned' as const, progress: null },
+    ];
+    expect(predictedPending({ tasks, noSpendToday: true, spentToday: false })).toBe(3);
   });
 });
