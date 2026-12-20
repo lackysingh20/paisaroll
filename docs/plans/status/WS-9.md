@@ -71,7 +71,7 @@ New: Q21 (store-review demo account), Q22 (beta testers and exit criteria), Q23 
 
 ## You flows (branch `ws9/you-flows`, from `ws8/you-area`, 2026-12-20)
 
-**Written; device results below.** Seven Maestro flows in `e2e/flows/you/`, one per You screen, using the testIDs in WS-8.md "You: test IDs". They reuse J1's signed-in user and run after J19, before J11 (J11 reinstalls), in both `config.yaml` and `config-ios.yaml`.
+**Written and run: 6 of 7 pass on Android and iOS; You reminders finds an app bug (below).** Seven Maestro flows in `e2e/flows/you/`, one per You screen, using the testIDs in WS-8.md "You: test IDs". They reuse J1's signed-in user and run after J19, before J11 (J11 reinstalls), in both `config.yaml` and `config-ios.yaml`.
 
 | Flow (`name:`) | Covers |
 |---|---|
@@ -90,3 +90,7 @@ New subflows: `common/open-you.yaml` (Home, then `paisaroll://you`; the tab bar 
 **Checks run:** `node e2e/sweeps/flow-ids.mjs` → 34 flow files, 0 unknown IDs; `maestro check-syntax` (2.14.0, checksum matches the nightly's pin) on common, j* and you → 32 files, 0 errors; flow order checked by hand (both configs: every name in `flowsOrder` exists and every nightly flow is listed). `e2e/sweeps/flow-order.mjs` named in the brief doesn't exist on any branch.
 
 **Concerns:** `flow-ids.mjs` can't check a hyphenated value in a template ID (`privacy-consent-${type…}` with `parser_improvement` or `terms_privacy`), so the privacy flow uses the marketing switch. Reminders assumes the OS notification permission is granted by `launchApp` permissions; an "Allow" tap (system UI, by text) is the optional fallback. journey-coverage.md (docs/qa) doesn't list the You flows: a request to its owner.
+
+**Device runs (dispatched on `ws9/you-flows`, 2026-12-20):** Android nightly 50589024859: 22 of 23 flows passed (all J* flows, the clock phase's J8 and J18, and 6 You flows). iOS nightly 50589026470: 19 of 20 passed. Both failed only **You reminders**, at the same step: after the master switch tap, `reminders-daily-time` stayed disabled, with no error shown (hierarchy: master `enabled=true`, every row under it `enabled=false`).
+
+**Cause (app bug, WS8's lane; not edited):** `GET /consents` returns only consents the user has answered (`currentConsents`, the latest ledger row per type). J1's user answers the reminders prompt with Not now, so the list has no `reminders` row. `RemindersScreen.tsx:97` updates the list with `consentList.map(...)`, which can't add the missing row, so the master switch stays off after a successful PUT. Any user who said Not now and later turns reminders on here hits it. `PrivacyScreen.tsx:93` appends (`[...others, updated]`), which is why the privacy flow passes. **Request to WS8:** append the row when it's missing (a unit test with no `reminders` row in `GET /consents` should fail first). The flow is left as is, so the nightly goes green when the fix lands.
