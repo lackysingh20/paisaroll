@@ -112,6 +112,26 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
     ]);
   });
 
+  it("the statement parser's words (WS5 request) find their category in typed entry too", () => {
+    const words: [string, string][] = [
+      ...['hospital', 'clinic', 'pharmacy', 'medical', 'doctor', 'diagnostic'].map(
+        (w): [string, string] => [w, 'health'],
+      ),
+      ...['broadband', 'wifi', 'water', 'gas', 'insurance', 'dth'].map((w): [string, string] => [
+        w,
+        'bills',
+      ]),
+      ['emi', 'emis'],
+      ['loan', 'emis'],
+      ['movie', 'fun'],
+      ['cinema', 'fun'],
+      ...['grocery', 'groceries', 'kirana', 'vegetables'].map((w): [string, string] => [w, 'food']),
+    ];
+    for (const [word, category] of words) {
+      expect(parseEntries(`${word} 500`).items, word).toEqual([item(word, 500, category)]);
+    }
+  });
+
   it('P-18: "kal 500 petrol" typed on salary day is dated in the cycle that just closed (CL 63)', () => {
     const typedOn = localDate('2026-12-01');
     const [p] = parseEntries('kal 500 petrol').items;

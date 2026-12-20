@@ -5,8 +5,20 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Category = Literal["food", "travel", "shopping", "bills", "rent", "family", "emis", "health", "fun", "other"]
+Category = Literal["food", "eating_out", "travel", "shopping", "bills", "rent", "family", "emis", "health", "fun", "other"]
 Kind = Literal["spend", "savings", "card_payment", "cash", "self_transfer"]
+ErrorCode = Literal[
+    "invalid_request",
+    "not_pdf",
+    "unreadable",
+    "password_required",
+    "password_incorrect",
+    "too_large",
+    "too_short",
+    "no_transactions",
+    "unsupported_layout",
+    "internal_error",
+]
 
 
 class StatementPeriod(BaseModel):
@@ -77,5 +89,5 @@ class ParseResult(BaseModel):
 
 
 class ErrorBody(BaseModel):
-    code: str
+    code: ErrorCode = Field(description="One of the codes in app/errors.py.")
     message: str = Field(description="Plain, user-facing text.")

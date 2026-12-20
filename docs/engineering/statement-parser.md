@@ -42,7 +42,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 | `transactions[].amount_paise` | Always ≥ 0. Use `direction` for the sign. |
 | `transactions[].direction` | `debit` or `credit`. |
 | `transactions[].balance_paise` | The running balance after the row, negative if overdrawn. `null` if the row had none. |
-| `transactions[].category` | A D4 category id (`food`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**. `null` for credits and non-spend debits. |
+| `transactions[].category` | A D4 category id (`food`, `eating_out`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**; the list is the dictionary's ids (`data/categories/v1/categories.json`). `eating_out` comes from the dictionary's words (CL 61); the statement merchant list still maps Swiggy and Zomato to `food`. `null` for credits and non-spend debits. |
 | `transactions[].kind` | Debits only: `spend`, or a non-spend kind: `savings` (SIP, MF, RD, FD, PPF, NPS), `card_payment`, `cash` (ATM), `self_transfer`. `null` for credits. |
 | `transactions[].is_salary` | `true` on the credits that make up the detected salary. |
 | `transactions[].bill_key` | The `key` of the bill this payment belongs to, else `null`. |
@@ -114,5 +114,7 @@ HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are *
 | Parse time | `PARSER_TIMEOUT_SECONDS` | 20 | PROPOSED |
 | Parse memory | `PARSER_MAX_MEMORY_BYTES` | 1 GiB | PROPOSED |
 | Dictionary path | `CATEGORIES_PATH` | repo file; set in the image | — |
+
+The three PROPOSED limits wait on the owner (open questions Q10). Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api stops waiting after 30 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), so a `PARSER_TIMEOUT_SECONDS` above about 25 needs that raised too.
 
 **Sizing suggestion for WS4 (PROPOSED).** Each in-flight parse is one extra process of up to `PARSER_MAX_MEMORY_BYTES`. Set Cloud Run concurrency to 2 with 2 GiB memory, or lower the cap. A 6-month statement takes about 0.6 s, including process start-up.

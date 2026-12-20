@@ -1,3 +1,4 @@
+import { ParseResult, ParserErrorBody, ParserErrorCode } from '@paisaroll/contracts/internal';
 import type { LocalDate } from '@paisaroll/engine';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -10,63 +11,8 @@ import { statementErrors } from './errors';
  * service account, so the call carries an identity token from the metadata server.
  */
 
-const Category = z.enum([
-  'food',
-  'travel',
-  'shopping',
-  'bills',
-  'rent',
-  'family',
-  'emis',
-  'health',
-  'fun',
-  'other',
-]);
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const Int = z.number().int();
-
-const ParseResult = z.object({
-  bank: z.enum(['HDFC', 'SBI', 'ICICI', 'AXIS', 'KOTAK', 'OTHER']),
-  period: z.object({ from: Day, to: Day }),
-  months_covered: Int.min(3).max(6),
-  transactions: z.array(
-    z.object({
-      date: Day,
-      description_masked: z.string(),
-      amount_paise: Int.min(0),
-      direction: z.enum(['debit', 'credit']),
-      category: Category.nullable(),
-      kind: z.string().nullable(),
-    }),
-  ),
-  salary: z.object({ amount_paise: Int, day_of_month: Int.min(1).max(31) }).nullable(),
-  bills: z.array(
-    z.object({
-      key: z.string(),
-      name: z.string(),
-      amount_paise: Int,
-      day_of_month: Int.min(1).max(31),
-      category: Category,
-    }),
-  ),
-  pattern: z.object({
-    average_monthly_debit_paise: Int,
-    monthly_totals: z.array(
-      z.object({
-        month: z.string().regex(/^\d{4}-\d{2}$/),
-        debit_paise: Int,
-        partial: z.boolean(),
-      }),
-    ),
-    average_by_category: z.array(z.object({ category: Category, amount_paise: Int })),
-    top_categories: z
-      .array(z.object({ category: Category, amount_paise: Int, percent: Int.min(0).max(100) }))
-      .max(4),
-  }),
-  closing_balance_paise: Int.nullable(),
-  warnings: z.array(z.enum(['trimmed_to_6_months', 'balance_mismatch', 'rows_skipped'])),
-});
-export type ParsedStatement = z.infer<typeof ParseResult>;
+/** The parser's response, from the shared mirror of its schemas (contracts `internal/parser`). */
+export type ParsedStatement = ParseResult;
 
 const FAILURES = [
   'not_pdf',
@@ -79,7 +25,11 @@ const FAILURES = [
   'unsupported_layout',
 ] as const;
 export type ParserFailure = (typeof FAILURES)[number];
-const ParserError = z.object({ code: z.enum(FAILURES), message: z.string().min(1) });
+/** Refusals the user can act on. `invalid_request` and `internal_error` are ours: a 503. */
+const ParserError = ParserErrorBody.extend({
+  code: ParserErrorCode.extract(FAILURES),
+  message: z.string().min(1),
+});
 
 export type ParseOutcome =
   { ok: true; result: ParsedStatement } | { ok: false; code: ParserFailure; message: string };
