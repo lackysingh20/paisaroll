@@ -40,12 +40,6 @@ export const adminErrors = {
   forbidden: () => new AppError(403, 'forbidden', "You don't have access to this."),
   versionConflict: () =>
     new AppError(409, 'version_conflict', 'Someone changed this first. Reload to see the latest.'),
-  referralNotPending: () =>
-    new AppError(
-      409,
-      'referral_not_pending',
-      'This referral was already decided. Reload to see it.',
-    ),
   staffExists: () =>
     new AppError(409, 'staff_exists', 'Someone with this email is already on the staff list.'),
   lastAdmin: () =>

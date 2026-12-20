@@ -182,6 +182,29 @@ export async function qualifyReferral(
 }
 
 /**
+ * Referral rewards paid to this referrer in `today`'s calendar month: the member's "rewarded this
+ * month" and WS10's A-07 monthly count signal (PRD §13.7).
+ */
+export async function referrerMonthCount(
+  db: DbOrTx,
+  userId: string,
+  today: LocalDate,
+): Promise<number> {
+  const [month] = await db
+    .select({ n: count() })
+    .from(coinLedger)
+    .where(
+      and(
+        eq(coinLedger.userId, userId),
+        eq(coinLedger.type, 'earn'),
+        eq(coinLedger.reason, 'referral'),
+        gte(coinLedger.on, `${today.slice(0, 7)}-01`),
+      ),
+    );
+  return month?.n ?? 0;
+}
+
+/**
  * GET /referrals (PRD §9.8; owner, 2026-12-14). Counts only, never who. Joined is everyone who
  * signed up with the code; Finishing setup is those without a tracker yet or held in review;
  * Rewarded; Not eligible covers failed checks, rejections and friends past the month's 5.
@@ -206,22 +229,11 @@ export async function referralsOf(
     .where(and(eq(users.referredBy, userId), ne(users.status, 'deleted')));
   const notSetUp = signedUp.filter((u) => !decided.has(u.id)).length;
   const by = (...s: Status[]) => rows.filter((r) => s.includes(r.status)).length;
-  const [month] = await db
-    .select({ n: count() })
-    .from(coinLedger)
-    .where(
-      and(
-        eq(coinLedger.userId, userId),
-        eq(coinLedger.type, 'earn'),
-        eq(coinLedger.reason, 'referral'),
-        gte(coinLedger.on, `${today.slice(0, 7)}-01`),
-      ),
-    );
   return {
     code: me!.code,
     link: `${INVITE_LINK_BASE}${me!.code}`,
     rewardCoins: COIN_RULES.referral.coins,
-    rewardedThisMonth: month?.n ?? 0,
+    rewardedThisMonth: await referrerMonthCount(db, userId, today),
     counts: {
       joined: rows.length + notSetUp,
       finishingSetup: notSetUp + by('pending_review'),
@@ -299,7 +311,7 @@ export async function referralsForReview(
  * For WS10's A-07 decision, inside WS10's transaction (with its audit row). Approve pays 100 coins
  * if the inviter's month has room (`rewarded`); with the month full it stays `approved` with
  * `monthly_cap` and nothing is paid. Reject needs WS10's reason. Only a held referral can be
- * decided: anything else is 409 (`version_conflict` until the contract has `referral_not_pending`).
+ * decided: anything else is 409 `referral_not_pending`.
  */
 export async function decideReferral(
   tx: Tx,

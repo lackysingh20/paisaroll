@@ -1,31 +1,22 @@
-import type { LocalDate } from '@paisaroll/engine';
-import type { DbOrTx } from '../core/db';
-import { AppError } from '../core/errors';
 import {
   decideReferral as decideHeldReferral,
   referralsForReview,
-  referralsOf,
+  referrerMonthCount,
   type ReviewItem,
 } from '../modules/referrals';
 import { istToday } from '../modules/tracker';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
-import { adminErrors } from './http';
 import { decodeCursor, pageOf, PG_TIMESTAMP, UUID } from './paging';
 import type { StaffAction } from './users';
 
-/** Referral rewards paid to the referrer this calendar month: the number the member sees. */
-async function monthCount(db: DbOrTx, referrerId: string, today: LocalDate) {
-  return (await referralsOf(db, referrerId, today)).rewardedThisMonth;
-}
-
-const toItem = (item: ReviewItem, referrerMonthCount: number) => ({
+const toItem = (item: ReviewItem, monthCount: number) => ({
   id: item.id,
   referrerId: item.referrerId,
   friendId: item.friendId,
   status: item.status,
   flags: item.flags,
-  referrerMonthCount,
+  referrerMonthCount: monthCount,
   createdAt: item.createdAt,
 });
 
@@ -46,7 +37,7 @@ export async function listReferralReviews(
   const counts = new Map<string, number>();
   for (const { referrerId } of rows.slice(0, query.limit)) {
     if (!counts.has(referrerId)) {
-      counts.set(referrerId, await monthCount(deps.db, referrerId, today));
+      counts.set(referrerId, await referrerMonthCount(deps.db, referrerId, today));
     }
   }
   return pageOf(
@@ -69,20 +60,13 @@ export async function decideReferral(
 ) {
   return deps.db.transaction(async (tx) => {
     const today = istToday(deps.clock);
-    let item: ReviewItem;
-    try {
-      item = await decideHeldReferral(
-        tx,
-        deps,
-        { referralId, decision, reason: action.reason, staff: `staff:${action.staff.id}` },
-        today,
-      );
-    } catch (err) {
-      // WS6 still answers its interim `version_conflict` for a referral no longer held; the
-      // contract's code is `referral_not_pending` (WS-10 status, request R-6).
-      if (err instanceof AppError && err.status === 409) throw adminErrors.referralNotPending();
-      throw err;
-    }
+    // A referral no longer held is WS6's 409 `referral_not_pending`.
+    const item = await decideHeldReferral(
+      tx,
+      deps,
+      { referralId, decision, reason: action.reason, staff: `staff:${action.staff.id}` },
+      today,
+    );
     await writeAudit(tx, {
       ...action,
       action: 'referral.decide',
@@ -90,6 +74,6 @@ export async function decideReferral(
       targetUserId: item.referrerId,
       details: { referralId: item.id, friendId: item.friendId, decision, status: item.status },
     });
-    return toItem(item, await monthCount(tx, item.referrerId, today));
+    return toItem(item, await referrerMonthCount(tx, item.referrerId, today));
   });
 }

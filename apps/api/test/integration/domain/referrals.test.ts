@@ -3,7 +3,11 @@ import { schema } from '@paisaroll/db';
 import type { LocalDate } from '@paisaroll/engine';
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { decideReferral, referralsForReview } from '../../../src/modules/referrals';
+import {
+  decideReferral,
+  referralsForReview,
+  referrerMonthCount,
+} from '../../../src/modules/referrals';
 import { expectContract, useHarness } from '../../support/harness';
 import { istDay, newUser, setUpTracker, takeQuiz } from './helpers';
 
@@ -244,7 +248,7 @@ describe('referrals (PRD §9.8; master plan §2.3; engine-spec §12.5)', () => {
 
     await expect(decide(rowA.id, 'approve')).rejects.toMatchObject({
       status: 409,
-      code: 'version_conflict',
+      code: 'referral_not_pending',
     });
     await expect(decide(rowB.id, 'reject')).rejects.toMatchObject({ status: 409 });
     expect(await referralCoins(inviter)).toBe(100);
@@ -307,6 +311,21 @@ describe('referrals (PRD §9.8; master plan §2.3; engine-spec §12.5)', () => {
     expect(await referralCoins(inviter)).toBe(600);
     expect(await referralRow(friends[5]!)).toMatchObject({ status: 'not_eligible' });
     expect((await referralsOf(inviter)).rewardedThisMonth).toBe(1);
+  });
+
+  it("A-07 monthly count: referrerMonthCount is the inviter's rewards this calendar month, as the member sees it", async () => {
+    const inviter = await newUser(h);
+    const other = await newUser(h);
+    expect(await referrerMonthCount(h.db, inviter.id, today())).toBe(0);
+    for (let i = 0; i < 2; i++) await finishSetup(await friendOf(inviter));
+    await finishSetup(await friendOf(other));
+
+    expect(await referrerMonthCount(h.db, inviter.id, today())).toBe(2);
+    expect((await referralsOf(inviter)).rewardedThisMonth).toBe(2);
+    expect(await referrerMonthCount(h.db, other.id, today())).toBe(1);
+
+    h.clock.advance(30 * DAY);
+    expect(await referrerMonthCount(h.db, inviter.id, today())).toBe(0);
   });
 
   it('an erased inviter gets no referral', async () => {
