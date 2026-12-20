@@ -17,6 +17,12 @@ import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
+import {
+  errorShownOf,
+  NETWORK_ERROR,
+  useErrorShown,
+  type ErrorShown,
+} from '@/core/telemetry/screens';
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
 import { DayHeading, EntryRow } from './ui/EntryRow';
@@ -46,7 +52,7 @@ type PastState =
   | { kind: 'loading' }
   | { kind: 'ready'; entries: LocalEntry[] }
   | { kind: 'offline' }
-  | { kind: 'error' };
+  | { kind: 'error'; failure: ErrorShown };
 
 function usePastCycle(start: string | undefined): { state: PastState; retry: () => void } {
   const { api } = useSession();
@@ -70,7 +76,11 @@ function usePastCycle(start: string | undefined): { state: PastState; retry: () 
       (entries) => active && setState({ kind: 'ready', entries }),
       (e: unknown) =>
         active &&
-        setState({ kind: e instanceof ApiError && e.code !== 'network' ? 'error' : 'offline' }),
+        setState(
+          e instanceof ApiError && e.code !== 'network'
+            ? { kind: 'error', failure: errorShownOf(e) }
+            : { kind: 'offline' },
+        ),
     );
     return () => {
       active = false;
@@ -102,6 +112,15 @@ export function EntryListScreen({ cycleStart, category, now = Date.now }: EntryL
   const [deleting, setDeleting] = useState<LocalEntry | null>(null);
   const today = istToday(now());
   const readOnly = cycleStart !== undefined;
+  useErrorShown(
+    !readOnly
+      ? null
+      : past.state.kind === 'offline'
+        ? NETWORK_ERROR
+        : past.state.kind === 'error'
+          ? past.state.failure
+          : null,
+  );
 
   const from: LocalDate = summary.kind === 'ready' ? localDate(summary.summary.cycle.start) : today;
   const source: LocalEntry[] | null = readOnly

@@ -5,6 +5,8 @@
 import { useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
+import { ApiError } from '@/core/api';
+
 import { setCommonProperties, track } from './analytics';
 
 /**
@@ -89,11 +91,33 @@ export function errorCode(code: string): string {
   return /^[a-z][a-z0-9_]{0,63}$/.test(code) ? code : 'unknown';
 }
 
+export interface ErrorShown {
+  code: string;
+  retryable: boolean;
+}
+
+/** An offline state drawn as an error: no connection, worth trying again. */
+export const NETWORK_ERROR: ErrorShown = { code: 'network', retryable: true };
+
+/**
+ * What a caught error says for `error_shown`: the API's code, retryable when trying again can
+ * help (no connection, a time-out, too many tries, a server fault). Anything else is `unknown`.
+ */
+export function errorShownOf(error: unknown): ErrorShown {
+  if (!(error instanceof ApiError)) return { code: 'unknown', retryable: false };
+  const retryable =
+    error.code === 'network' ||
+    error.code === 'timeout' ||
+    error.status === 429 ||
+    error.status >= 500;
+  return { code: error.code, retryable };
+}
+
 /**
  * Sends `error_shown` when an error state appears, once per code while it stays shown. Pass null
  * when no error is shown.
  */
-export function useErrorShown(error: { code: string; retryable: boolean } | null): void {
+export function useErrorShown(error: ErrorShown | null): void {
   const code = error ? errorCode(error.code) : null;
   const retryable = error?.retryable ?? false;
   const sent = useRef<string | null>(null);

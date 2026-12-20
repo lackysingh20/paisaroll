@@ -15,6 +15,7 @@ import { ApiError } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 
 import { keepPreview } from './data/preview';
@@ -47,6 +48,8 @@ export function StmtUploadScreen() {
   const [password, setPassword] = useState('');
   const [ticked, setTicked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [busy, setBusy] = useState(false);
 
   async function choose() {
@@ -61,12 +64,14 @@ export function StmtUploadScreen() {
     if (!isPdf(asset.name, asset.mimeType)) {
       setFile(null);
       setProblem(t('upload.notPdf'));
+      setFailure({ code: 'not_pdf', retryable: true });
       haptic('error');
       return;
     }
     if (asset.size !== undefined && asset.size > MAX_PDF_BYTES) {
       setFile(null);
       setProblem(t('upload.tooLarge'));
+      setFailure({ code: 'too_large', retryable: true });
       haptic('error');
       return;
     }
@@ -78,6 +83,7 @@ export function StmtUploadScreen() {
     const version = consentVersion(config, 'statement_processing');
     if (!version) {
       setProblem(t('error'));
+      setFailure({ code: 'unknown', retryable: true });
       return;
     }
     setBusy(true);
@@ -98,6 +104,7 @@ export function StmtUploadScreen() {
       });
     } catch (e) {
       haptic('error');
+      setFailure(errorShownOf(e));
       setProblem(
         e instanceof ApiError && e.message
           ? e.message

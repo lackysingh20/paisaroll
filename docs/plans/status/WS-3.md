@@ -313,11 +313,44 @@ Found on the way: with the React Compiler on, reading then writing a module vari
 
 ### PROPOSED / open
 
-- **`error_shown` isn't wired to any screen yet.** There is no shared error state component: each screen draws its own error and offline rows, and `packages/ui` has `EmptyState` only (which isn't an error). Wiring it into WS8's shared `useRemote` would report errors that are never shown (Home's widgets hide theirs). Next step needs a call: a shared `ErrorState` (needs a layout in docs/design), or each screen calls `useErrorShown` where it draws its error.
 - The quiz route maps to no screen (steps live in one route; `quiz_step_completed` counts them), and `r/[code]` is a redirect. P-Setup covers both `/setup` and `/you/salary`. In-screen bottom sheets that aren't routes (P-AddSheet, P-AnalyticsCard, P-NotifPrime, the parser prompt) don't send `screen_viewed`.
 - Two routes in a row with the same P-ID (e.g. `/entry/new` then `/entry/[id]`) send one event.
 - `entry` is the previous screen only; `push` / `deep_link` aren't told apart yet.
 - Request to WS7: open P-StmtUpload with `?from=add_sheet` from Home's add sheet and `?from=setup` from P-Setup (both still open `/statement/upload`, so `from` is left out).
+
+### `error_shown` wired per screen (orchestrator's decision, 2026-12-20)
+
+No shared component (no layout for one): each screen calls `useErrorShown()` in its existing error branch, so the event goes only when the error is drawn. `errorShownOf(e)` gives the API's `code`; `retryable` is true for no connection, time-outs, 429 and 5xx. An offline state drawn as an error is `network`. Form checks (an invalid number, a missing amount, "needs salary and balance") are not errors and send nothing.
+
+| Screen | Error branch | Test |
+|---|---|---|
+| P-Phone, P-OTP (code and resend), P-Consent, P-Name | the `error` text under the form (`app/(auth)/*.tsx`) | `core/auth/error-shown.test.tsx` (5) |
+| P-Spends (and Home, which uses the same card) | `MoneyCard` `card-error` (error, or offline with nothing saved) | `features/spends/error-shown.test.tsx` (6) |
+| P-CyclePicker, P-EntryList (past cycle), P-Balance | the offline/error rows; the save failure | same file |
+| P-StmtUpload | not a PDF (`not_pdf`), over 10 MB (`too_large`), no notice version (`unknown`), the upload's API code (never its message) | `features/statements/error-shown.test.tsx` (3) |
+| P-StmtReview | Apply failing | same file |
+
+P-VoiceText has no server error state: its messages ("couldn't find an amount", "before your last salary cycle") are form checks, so nothing is sent. Mutation check: the money card's call removed (2 fail); P-OTP's failure not recorded (1 fail).
+
+The statements tests are in their own file: in `statements.test.tsx`, any test placed after the last one ("names the choose, submit, use and apply buttons for Maestro", which unmounts by hand) can't find the screen. That test isn't changed; worth a look by its owner.
+
+### Requests: `error_shown` for other features' screens (owners to add `useErrorShown` in these branches)
+
+| Owner | Screen | Error branch |
+|---|---|---|
+| WS8 (goals) | P-Goals | `features/goals/GoalsScreen.tsx:49` |
+| WS8 (goals) | P-GoalDetail | `features/goals/GoalDetailScreen.tsx:42`, `:145`, `:178` |
+| WS8 (goals) | P-GoalEdit | `features/goals/GoalEditScreen.tsx:298`, `:311`, `:349` |
+| WS8 (goals) | P-Deposit | `features/goals/DepositScreen.tsx:170` |
+| WS8 (bills) | P-Bills | `features/bills/BillsScreen.tsx:73`, `:93`, `:306` |
+| WS8 (bills) | P-BillEdit | `features/bills/BillEditScreen.tsx:232` |
+| WS7 | P-Home (save-plan card) | `features/home/HomeScreen.tsx:306` |
+| WS7 | P-Setup | `features/home/SetupScreen.tsx:167` |
+| WS7 | P-Setup (edit) | `features/home/SalaryEditScreen.tsx:155` |
+| WS7 | P-Plan | `features/bridge/PlanScreen.tsx:51` |
+| WS7 | P-Level | `features/bridge/LevelScreen.tsx:42` |
+| WS7 | P-PlanInputs | `features/bridge/PlanInputsScreen.tsx:93`, `:158` |
+| WS7 | P-Reveal | `features/reveal/RevealScreen.tsx:122` |
 
 ### Commands run after the last change (2026-12-20)
 
@@ -326,7 +359,7 @@ $ cd apps/mobile
 $ npx tsc --noEmit                      → exit 0
 $ npx eslint . --max-warnings 0         → exit 0
 $ pnpm test
-Tests:       584 passed, 584 total
+Tests:       599 passed, 599 total
 API types match openapi.json
 Database migrations match drizzle/
 Analytics events match docs/product/events.md (77 client events)

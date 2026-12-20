@@ -3,7 +3,16 @@ import { renderRouter } from 'expo-router/testing-library';
 import { router } from 'expo-router';
 
 import * as analytics from './analytics';
-import { currentScreenId, errorCode, routeKey, SCREEN_IDS, useErrorShown } from './screens';
+import { ApiError } from '@/core/api';
+
+import {
+  currentScreenId,
+  errorCode,
+  errorShownOf,
+  routeKey,
+  SCREEN_IDS,
+  useErrorShown,
+} from './screens';
 
 // The app's tsconfig has no Node types; Jest runs on Node, so these few are declared here.
 declare function require(id: 'node:fs'): {
@@ -100,6 +109,26 @@ describe('error_shown', () => {
       ],
       ['error_shown', { screen_id: currentScreenId(), error_code: 'unknown', retryable: false }],
     ]);
+  });
+
+  it('errorShownOf: the API code; retryable for no connection, time-outs, 429 and 5xx', () => {
+    expect(errorShownOf(new ApiError(0, 'network', ''))).toEqual({
+      code: 'network',
+      retryable: true,
+    });
+    expect(errorShownOf(new ApiError(429, 'rate_limited', ''))).toEqual({
+      code: 'rate_limited',
+      retryable: true,
+    });
+    expect(errorShownOf(new ApiError(503, 'service_unavailable', ''))).toEqual({
+      code: 'service_unavailable',
+      retryable: true,
+    });
+    expect(errorShownOf(new ApiError(400, 'otp_invalid', ''))).toEqual({
+      code: 'otp_invalid',
+      retryable: false,
+    });
+    expect(errorShownOf(new Error('anything'))).toEqual({ code: 'unknown', retryable: false });
   });
 
   it('errorCode keeps catalogue codes and replaces anything else', () => {

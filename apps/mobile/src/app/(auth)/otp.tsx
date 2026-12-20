@@ -7,6 +7,7 @@ import { AccessibilityInfo, Keyboard } from 'react-native';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
 import { cleanCodeInput } from '@/core/auth/phone';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { AUTH } from '@/core/auth/strings';
 import { listenForOtp } from '../../../modules/sms-retriever';
 
@@ -26,6 +27,8 @@ export default function OtpScreen() {
   const flow = useAuthFlow();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string>();
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const announced = useRef(false);
@@ -49,6 +52,7 @@ export default function OtpScreen() {
       if (entered.length !== 6 || busy) return;
       setBusy(true);
       setError(undefined);
+      setFailure(null);
       try {
         const result = await flow.verify(entered);
         // P-OTP can stay mounted under the next screen with its field focused: close the keyboard
@@ -58,6 +62,7 @@ export default function OtpScreen() {
         else router.replace(result.isNewUser ? '/profile' : '/');
       } catch (e) {
         setError(errorMessage(e, t));
+        setFailure(errorShownOf(e));
         haptic('error');
       } finally {
         setBusy(false);
@@ -84,6 +89,7 @@ export default function OtpScreen() {
       setError(undefined);
     } catch (e) {
       setError(errorMessage(e, t));
+      setFailure(errorShownOf(e));
       haptic('error');
     }
   };

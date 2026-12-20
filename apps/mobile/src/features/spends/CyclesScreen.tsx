@@ -11,6 +11,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import {
+  errorShownOf,
+  NETWORK_ERROR,
+  useErrorShown,
+  type ErrorShown,
+} from '@/core/telemetry/screens';
 
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
@@ -21,7 +27,7 @@ type State =
   | { kind: 'loading' }
   | { kind: 'ready'; cycles: Cycle[] }
   | { kind: 'offline' }
-  | { kind: 'error' };
+  | { kind: 'error'; failure: ErrorShown };
 
 export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(SPENDS);
@@ -31,6 +37,9 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const today = istToday(now());
+  useErrorShown(
+    state.kind === 'offline' ? NETWORK_ERROR : state.kind === 'error' ? state.failure : null,
+  );
 
   useEffect(() => {
     let active = true;
@@ -43,7 +52,11 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
         }),
       (e: unknown) =>
         active &&
-        setState({ kind: e instanceof ApiError && e.code !== 'network' ? 'error' : 'offline' }),
+        setState(
+          e instanceof ApiError && e.code !== 'network'
+            ? { kind: 'error', failure: errorShownOf(e) }
+            : { kind: 'offline' },
+        ),
     );
     return () => {
       active = false;

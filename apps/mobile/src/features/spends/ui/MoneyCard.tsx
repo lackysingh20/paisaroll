@@ -11,6 +11,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { SummaryState } from '../data/hooks';
 import type { LocalEntry } from '@/core/outbox';
+import { NETWORK_ERROR, useErrorShown } from '@/core/telemetry/screens';
 import { localSummary } from '../model/summary';
 import { SPENDS } from '../strings';
 import { useDateLabels } from './labels';
@@ -26,6 +27,9 @@ export interface MoneyCardProps {
 export function MoneyCard({ state, entries, today, now, onRetry }: MoneyCardProps) {
   const { t } = useTranslation(SPENDS);
   const labels = useDateLabels();
+  useErrorShown(
+    state.kind === 'offline' ? NETWORK_ERROR : state.kind === 'error' ? state.failure : null,
+  );
 
   if (state.kind === 'loading') return <SkeletonBlock height={180} />;
   if (state.kind === 'notSetUp')
