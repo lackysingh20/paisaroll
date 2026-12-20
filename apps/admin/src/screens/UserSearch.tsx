@@ -14,21 +14,27 @@ export function normalisePhone(input: string): string | null {
   return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
 }
 
+/** An invite code as the app gives it out (8 characters, no 0, 1, I or O); any case. */
+const INVITE_CODE = /^[2-9A-HJ-NP-Z]{8}$/;
+
+type Query = { phone: string } | { inviteCode: string };
+
 /**
- * A-01 (PRD §13.2): exact match on the full mobile number, or open a user by ID. There is no
- * partial search. The number stays in this screen's memory only: never in the address bar.
+ * A-01 (PRD §13.2): exact match on the full mobile number or an invite code, or open a user by ID.
+ * There is no partial search. The query goes in a POST body (CC-1 F), so the number never reaches
+ * request logs, and it stays in this screen's memory only: never in the address bar.
  */
 export function UserSearch() {
   const id = useId();
   const navigate = useNavigate();
   const [input, setInput] = useState('');
-  const [phone, setPhone] = useState<string | null>(null);
+  const [query, setQuery] = useState<Query | null>(null);
   const [invalid, setInvalid] = useState(false);
 
   const search = useQuery({
-    queryKey: ['user-search', phone],
-    queryFn: () => unwrap(api.GET('/admin/users/search', { params: { query: { phone: phone! } } })),
-    enabled: phone !== null,
+    queryKey: ['user-search', query],
+    queryFn: () => unwrap(api.POST('/admin/users/search', { body: query! })),
+    enabled: query !== null,
     gcTime: 0,
   });
 
@@ -39,16 +45,18 @@ export function UserSearch() {
       void navigate({ to: '/users/$id', params: { id: value.toLowerCase() } });
       return;
     }
-    const normalised = normalisePhone(value);
-    setInvalid(normalised === null);
-    setPhone(normalised);
+    const phone = normalisePhone(value);
+    const code = value.toUpperCase();
+    const next = phone ? { phone } : INVITE_CODE.test(code) ? { inviteCode: code } : null;
+    setInvalid(next === null);
+    setQuery(next);
   }
 
   return (
     <>
       <PageHeader title="Find a user" />
       <form className="search" onSubmit={submit} noValidate>
-        <label htmlFor={`${id}-q`}>Full mobile number or user ID</label>
+        <label htmlFor={`${id}-q`}>Mobile number, user ID or invite code</label>
         <div className="row">
           <input
             id={`${id}-q`}
@@ -66,18 +74,20 @@ export function UserSearch() {
         </div>
         <p id={`${id}-hint`} className={invalid ? 'field-error' : 'hint'}>
           {invalid
-            ? 'Enter all 10 digits of an Indian mobile number, or a user ID.'
-            : 'All 10 digits. Partial numbers are not searched.'}
+            ? 'Enter all 10 digits of an Indian mobile number, a user ID or an 8-character invite code.'
+            : 'All 10 digits of the number. Partial numbers are not searched.'}
         </p>
       </form>
 
       <section aria-label="Results" aria-live="polite">
-        {phone === null ? null : search.isPending ? (
+        {query === null ? null : search.isPending ? (
           <Loading label="Searching…" />
         ) : search.isError ? (
           <ErrorView error={search.error} onRetry={() => void search.refetch()} />
         ) : search.data.users.length === 0 ? (
-          <Empty>No user with that number.</Empty>
+          <Empty>
+            {'phone' in query ? 'No user with that number.' : 'No user with that invite code.'}
+          </Empty>
         ) : (
           <table>
             <caption className="sr-only">Matching user</caption>
