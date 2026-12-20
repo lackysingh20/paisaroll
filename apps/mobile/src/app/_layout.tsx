@@ -11,6 +11,7 @@ import { OutboxProvider, type OutboxOptions } from '@/core/outbox';
 import { applyStoredPrefs } from '@/core/prefs';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
+import { AppToastHost } from '@/core/shell/AppToastHost';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
 import { navigationTheme } from '@/core/theme/navigationTheme';
 import { showCaughtUp } from '@/features/spends/caught-up';
@@ -35,7 +36,14 @@ function AppNavigator() {
         {/* Full-screen flows sit above the tabs, so the tab bar is hidden (Plan §4). */}
         <Stack.Screen name="(flows)" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="(auth)" options={{ presentation: 'fullScreenModal' }} />
+        {/* Sheets and the voice modal (screens.md §5). */}
+        <Stack.Screen name="entry/new" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="entry/[id]" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="balance" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="cycles" options={{ presentation: 'formSheet' }} />
+        <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
+      <AppToastHost />
     </NavigationThemeProvider>
   );
 }
