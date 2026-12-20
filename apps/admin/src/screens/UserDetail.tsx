@@ -24,7 +24,15 @@ import {
 
 type User = Schemas['AdminUserDetail'];
 type Contact = Schemas['AdminRevealedContact'];
-export type DetailTab = 'profile' | 'devices' | 'consents' | 'coins' | 'referrals' | 'privacy';
+export type DetailTab =
+  | 'profile'
+  | 'devices'
+  | 'consents'
+  | 'tracker'
+  | 'coins'
+  | 'referrals'
+  | 'notifications'
+  | 'privacy';
 
 /** PROPOSED (PRD §13.3; WS-10 open question 3): how long revealed values stay on screen. */
 export const REVEAL_MS = 5 * 60_000;
@@ -33,8 +41,10 @@ const TABS: { id: DetailTab; label: string }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'devices', label: 'Sessions & devices' },
   { id: 'consents', label: 'Consents' },
+  { id: 'tracker', label: 'Tracker' },
   { id: 'coins', label: 'Coins' },
   { id: 'referrals', label: 'Referrals' },
+  { id: 'notifications', label: 'Notifications' },
   { id: 'privacy', label: 'Privacy requests' },
 ];
 
@@ -46,8 +56,8 @@ export const userQuery = (id: string) => ({
 });
 
 /**
- * A-02 (PRD §13.3): the masked support view. The tracker summary, coin ledger, referrals and
- * notifications tabs wait for their routes (contract-change request CC-1 C).
+ * A-02 (PRD §13.3): the masked support view, with the tracker summary, coin ledger, referrals and
+ * notifications log tabs (CC-1 C). Nothing here shows an amount, an entry or a score.
  */
 export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
   const me = useMe();
@@ -117,6 +127,10 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
           <Coins user={u} onAdjust={() => setDialog('coins')} />
         ) : tab === 'referrals' ? (
           <Referrals userId={u.id} />
+        ) : tab === 'tracker' ? (
+          <Tracker userId={u.id} />
+        ) : tab === 'notifications' ? (
+          <Notifications userId={u.id} />
         ) : (
           <PrivacyRequests user={u} />
         )}
@@ -506,6 +520,116 @@ function Referrals({ userId }: { userId: string }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+const OUTDATED_LABEL: Record<NonNullable<Schemas['AdminUserTracker']['balanceOutdated']>, string> =
+  {
+    salary_not_credited: 'Outdated: salary not logged yet this cycle',
+    stale: 'Outdated: not updated for a while',
+  };
+
+/** The tracker summary (PRD §13.3): cycle, freshness, streak and counts; never amounts or notes. */
+function Tracker({ userId }: { userId: string }) {
+  const tracker = useQuery({
+    queryKey: ['user', userId, 'tracker'],
+    queryFn: () =>
+      unwrap(api.GET('/admin/users/{id}/tracker', { params: { path: { id: userId } } })),
+  });
+  if (tracker.isPending) return <Loading />;
+  if (tracker.isError) {
+    return <ErrorView error={tracker.error} onRetry={() => void tracker.refetch()} />;
+  }
+  const t = tracker.data;
+  return (
+    <dl className="facts">
+      <dt>Current cycle</dt>
+      <dd>
+        {t.cycleStart && t.cycleEnd
+          ? `${formatDate(t.cycleStart)} – ${formatDate(t.cycleEnd)}`
+          : 'Tracker not set up yet.'}
+      </dd>
+      <dt>Balance</dt>
+      <dd>
+        {t.balanceUpdatedAt
+          ? `${t.balanceOutdated ? OUTDATED_LABEL[t.balanceOutdated] : 'Up to date'} · last entered ${formatDateTime(t.balanceUpdatedAt)}`
+          : '—'}
+      </dd>
+      <dt>Logging streak</dt>
+      <dd>{`${formatCount(t.streak.current)} days (best ${formatCount(t.streak.best)})`}</dd>
+      <dt>Last entry</dt>
+      <dd>{t.lastEntryOn ? formatDate(t.lastEntryOn) : 'No entries yet.'}</dd>
+      <dt>Entries</dt>
+      <dd>{`${formatCount(t.entryCounts.total)} in total, ${formatCount(t.entryCounts.last30Days)} in the last 30 days`}</dd>
+      <dt>Last sync</dt>
+      <dd>{t.lastSyncAt ? formatDateTime(t.lastSyncAt) : 'No sync in the last 90 days.'}</dd>
+    </dl>
+  );
+}
+
+const CHANNEL_LABEL: Record<Schemas['AdminUserNotification']['channel'], string> = {
+  push: 'Push',
+  sms: 'SMS',
+  whatsapp: 'WhatsApp',
+};
+const NOTIFICATION_STATUS_LABEL: Record<Schemas['AdminUserNotification']['status'], string> = {
+  scheduled: 'Planned',
+  sent: 'Sent',
+  skipped: 'Not sent',
+  failed: 'Failed',
+};
+
+/** The notifications log (PRD §13.3), newest first: catalogue code and outcome, never the text. */
+function Notifications({ userId }: { userId: string }) {
+  const log = useInfiniteQuery({
+    queryKey: ['user', userId, 'notifications'],
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/admin/users/{id}/notifications', {
+          params: {
+            path: { id: userId },
+            query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
+      ),
+  });
+  if (log.isPending) return <Loading />;
+  if (log.isError) return <ErrorView error={log.error} onRetry={() => void log.refetch()} />;
+  const items = log.data.pages.flatMap((p) => p.items);
+  if (items.length === 0) return <Empty>No notifications planned or sent.</Empty>;
+  return (
+    <>
+      <table>
+        <caption>Notifications, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col">Channel</th>
+            <th scope="col">Status</th>
+            <th scope="col">Planned for</th>
+            <th scope="col">Sent</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((n) => (
+            <tr key={n.id}>
+              <td>{n.kind}</td>
+              <td>{CHANNEL_LABEL[n.channel]}</td>
+              <td>
+                {n.skipReason
+                  ? `${NOTIFICATION_STATUS_LABEL[n.status]}: ${n.skipReason}`
+                  : NOTIFICATION_STATUS_LABEL[n.status]}
+              </td>
+              <td>{formatDateTime(n.scheduledFor)}</td>
+              <td>{n.sentAt ? formatDateTime(n.sentAt) : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <LoadMore query={log} />
+    </>
   );
 }
 
