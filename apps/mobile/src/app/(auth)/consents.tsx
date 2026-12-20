@@ -24,6 +24,7 @@ import {
 } from '@/core/auth/referral';
 import { AUTH } from '@/core/auth/strings';
 import { useAppConfig, type AppConfig } from '@/core/config';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 
 /** The "What we use, and why" rows, in the order of consents.md §4.1. */
 const USES = [
@@ -58,6 +59,8 @@ export default function ConsentsScreen() {
   const [invite, setInvite] = useState(pending ?? '');
   const [inviteError, setInviteError] = useState<string>();
   const [error, setError] = useState<string>();
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
   useAnnounce(error);
 
@@ -71,6 +74,7 @@ export default function ConsentsScreen() {
     if (!ready || !flow.code || busy) return;
     setBusy(true);
     setError(undefined);
+    setFailure(null);
     try {
       // The notice versions to record (consents.md §5): fetched now, or the last good config.
       let current: AppConfig | null = config;
@@ -89,6 +93,7 @@ export default function ConsentsScreen() {
       if (result.kind === 'signedIn') router.replace('/profile');
     } catch (e) {
       setError(errorMessage(e, t));
+      setFailure(errorShownOf(e));
       haptic('error');
     } finally {
       setBusy(false);

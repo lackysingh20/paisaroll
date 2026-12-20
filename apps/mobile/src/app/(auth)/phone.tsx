@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { cleanPhoneInput, toIndianMobile } from '@/core/auth/phone';
 import { AUTH } from '@/core/auth/strings';
 
@@ -12,6 +13,8 @@ export default function PhoneScreen() {
   const { sendCode } = useAuthFlow();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string>();
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
 
   const validate = () => {
@@ -21,6 +24,7 @@ export default function PhoneScreen() {
   };
 
   const submit = async () => {
+    setFailure(null);
     const phone = validate();
     if (!phone) {
       haptic('error');
@@ -32,6 +36,7 @@ export default function PhoneScreen() {
       router.push('/otp');
     } catch (e) {
       setError(errorMessage(e, t));
+      setFailure(errorShownOf(e));
       haptic('error');
     } finally {
       setBusy(false);

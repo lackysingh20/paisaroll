@@ -11,6 +11,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 
 import { useOutbox } from '@/core/outbox';
 import { SPENDS } from './strings';
@@ -27,6 +28,8 @@ export function BalanceScreen() {
   const [amount, setAmount] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
 
   const invalid = amount === null ? 'required' : amount > MAX_BALANCE_PAISE ? 'tooLarge' : null;
@@ -47,6 +50,7 @@ export function BalanceScreen() {
       router.back();
     } catch (e) {
       setProblem(e instanceof ApiError && e.code !== 'network' ? 'error' : 'offline');
+      setFailure(errorShownOf(e));
       haptic('error');
     } finally {
       setSaving(false);

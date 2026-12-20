@@ -8,6 +8,7 @@ import { unwrap } from '@/core/api';
 import { errorMessage } from '@/core/auth/AuthFlow';
 import { AUTH } from '@/core/auth/strings';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { loadDraft } from '@/features/quiz/model/draft-store';
 
 const NAME = /^[A-Za-z ]{2,50}$/; // SH-BRD §4.3, as in the contract
@@ -25,6 +26,8 @@ export default function ProfileScreen() {
   const [nameError, setNameError] = useState<string>();
   const [emailError, setEmailError] = useState<string>();
   const [error, setError] = useState<string>();
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
   useAnnounce(error);
 
@@ -48,6 +51,7 @@ export default function ProfileScreen() {
   );
 
   const submit = async () => {
+    setFailure(null);
     const valid = [checkName(), checkEmail()].every(Boolean);
     if (!valid) {
       haptic('error');
@@ -67,6 +71,7 @@ export default function ProfileScreen() {
       if (!draft?.finished) router.push('/setup');
     } catch (e) {
       setError(errorMessage(e, t));
+      setFailure(errorShownOf(e));
       haptic('error');
     } finally {
       setBusy(false);

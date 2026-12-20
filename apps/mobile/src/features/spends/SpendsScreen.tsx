@@ -68,7 +68,7 @@ export function SpendsScreen({
     else if (choice === 'income') router.push('/entry/new?type=income');
     else if (choice === 'many') router.push('/voice');
     else if (choice === 'balance') router.push('/balance');
-    else if (choice === 'statement') router.push('/statement/upload');
+    else if (choice === 'statement') router.push('/statement/upload?from=add_sheet');
     else if (choice === 'noSpend' && outbox) {
       outbox.markNoSpend(today);
       haptic('spendSaved');

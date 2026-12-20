@@ -15,6 +15,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { SwitchRow } from '@/features/bills/ui/SwitchRow';
 import { useTrackerSummary } from '@/features/spends/data/hooks';
 import { useSavedSalary } from '@/features/spends/data/salary';
@@ -79,6 +80,8 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
   const { api } = useSession();
   const [state, setState] = useState<ReviewState>(() => initialReview(preview, ctx));
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [busy, setBusy] = useState(false);
   const { found } = preview;
   const inr = (p: number) => formatInr(paise(p));
@@ -95,6 +98,7 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
     const result = applyBody(preview, state, ctx);
     if ('problem' in result) {
       setProblem(t('review.setupNeeds'));
+      setFailure(null);
       haptic('error');
       return;
     }
@@ -113,6 +117,7 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
       router.replace('/spends');
     } catch (e) {
       haptic('error');
+      setFailure(errorShownOf(e));
       setProblem(
         e instanceof ApiError && e.message
           ? e.message

@@ -307,3 +307,70 @@ ADR 0900: flows select by `testID` only. Added, with no change in behaviour:
 10. **Pull window (contract):** `GET /entries` with no cursor states the date window it covers, so a resync can tell a lost entry from one outside the window (open question 9).
 11. **pnpm skills approval:** `pnpm install` lists `expo-sqlite` as "awaiting approval" for its agent-skills folder (not a build script). WS3 left it unapproved; root config decides.
 12. **`expo-modules-core` twice:** the install has peer variants of the same version (three, by the device check). Jest pins one (`jest.config.js`). The Android bundle contains one, so no fix is needed if the iOS bundle agrees.
+
+## Screen and error events, statement upload event (2026-12-20, branch `ws3/screen-events`, from `ws3/shell-requests`)
+
+Asked for by the orchestrator. No new dependency, no contract change.
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **`screen_viewed`** (events.md §4.1): sent each time the focused route changes, from the root navigator (`useScreenViews()` in `app/_layout.tsx`). `screen_id` is the screens.md P-ID for the route pattern (Expo Router segments, `index` dropped), never the URL or its params; `entry` is the screen before (null at launch). It also sets the common `screen_id` property, so later events carry the current screen | `core/telemetry/screens.ts` | `screens.test.tsx`: every route file is in the table; every P-ID is in screens.md; Balance → Entry gives two events, a param change none |
+| 2 | **`error_shown`** hook: `useErrorShown({ code, retryable } \| null)` sends once per code while shown, with the current `screen_id`; a code that isn't snake_case (old server text, anything personal) goes as `unknown` | `core/telemetry/screens.ts` | `screens.test.tsx` (2) |
+| 3 | **`statement_upload_started`** (events.md §4.4): sent when P-StmtUpload opens, with `from` from the route's `?from=` when it's `add_sheet`, `suggestion` or `setup`; anything else is left out. The Spends add sheet opens it with `?from=add_sheet` | `features/statements/StmtUploadScreen.tsx`, `features/spends/SpendsScreen.tsx` | `upload-events.test.tsx` (5) |
+
+Found on the way: with the React Compiler on, reading then writing a module variable in one effect sent the new screen as `entry` (the read was moved after the write). The swap is now one function call (`enterScreen`); the test caught it.
+
+### PROPOSED / open
+
+- The quiz route maps to no screen (steps live in one route; `quiz_step_completed` counts them), and `r/[code]` is a redirect. P-Setup covers both `/setup` and `/you/salary`. In-screen bottom sheets that aren't routes (P-AddSheet, P-AnalyticsCard, P-NotifPrime, the parser prompt) don't send `screen_viewed`.
+- Two routes in a row with the same P-ID (e.g. `/entry/new` then `/entry/[id]`) send one event.
+- `entry` is the previous screen only; `push` / `deep_link` aren't told apart yet.
+- Request to WS7: open P-StmtUpload with `?from=add_sheet` from Home's add sheet and `?from=setup` from P-Setup (both still open `/statement/upload`, so `from` is left out).
+
+### `error_shown` wired per screen (orchestrator's decision, 2026-12-20)
+
+No shared component (no layout for one): each screen calls `useErrorShown()` in its existing error branch, so the event goes only when the error is drawn. `errorShownOf(e)` gives the API's `code`; `retryable` is true for no connection, time-outs, 429 and 5xx. An offline state drawn as an error is `network`. Form checks (an invalid number, a missing amount, "needs salary and balance") are not errors and send nothing.
+
+| Screen | Error branch | Test |
+|---|---|---|
+| P-Phone, P-OTP (code and resend), P-Consent, P-Name | the `error` text under the form (`app/(auth)/*.tsx`) | `core/auth/error-shown.test.tsx` (5) |
+| P-Spends (and Home, which uses the same card) | `MoneyCard` `card-error` (error, or offline with nothing saved) | `features/spends/error-shown.test.tsx` (6) |
+| P-CyclePicker, P-EntryList (past cycle), P-Balance | the offline/error rows; the save failure | same file |
+| P-StmtUpload | not a PDF (`not_pdf`), over 10 MB (`too_large`), no notice version (`unknown`), the upload's API code (never its message) | `features/statements/error-shown.test.tsx` (3) |
+| P-StmtReview | Apply failing | same file |
+
+P-VoiceText has no server error state: its messages ("couldn't find an amount", "before your last salary cycle") are form checks, so nothing is sent. Mutation check: the money card's call removed (2 fail); P-OTP's failure not recorded (1 fail).
+
+The statements tests are in their own file: in `statements.test.tsx`, any test placed after the last one ("names the choose, submit, use and apply buttons for Maestro", which unmounts by hand) can't find the screen. That test isn't changed; worth a look by its owner.
+
+### Requests: `error_shown` for other features' screens (owners to add `useErrorShown` in these branches)
+
+| Owner | Screen | Error branch |
+|---|---|---|
+| WS8 (goals) | P-Goals | `features/goals/GoalsScreen.tsx:49` |
+| WS8 (goals) | P-GoalDetail | `features/goals/GoalDetailScreen.tsx:42`, `:145`, `:178` |
+| WS8 (goals) | P-GoalEdit | `features/goals/GoalEditScreen.tsx:298`, `:311`, `:349` |
+| WS8 (goals) | P-Deposit | `features/goals/DepositScreen.tsx:170` |
+| WS8 (bills) | P-Bills | `features/bills/BillsScreen.tsx:73`, `:93`, `:306` |
+| WS8 (bills) | P-BillEdit | `features/bills/BillEditScreen.tsx:232` |
+| WS7 | P-Home (save-plan card) | `features/home/HomeScreen.tsx:306` |
+| WS7 | P-Setup | `features/home/SetupScreen.tsx:167` |
+| WS7 | P-Setup (edit) | `features/home/SalaryEditScreen.tsx:155` |
+| WS7 | P-Plan | `features/bridge/PlanScreen.tsx:51` |
+| WS7 | P-Level | `features/bridge/LevelScreen.tsx:42` |
+| WS7 | P-PlanInputs | `features/bridge/PlanInputsScreen.tsx:93`, `:158` |
+| WS7 | P-Reveal | `features/reveal/RevealScreen.tsx:122` |
+
+### Commands run after the last change (2026-12-20)
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Tests:       599 passed, 599 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (77 client events)
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```

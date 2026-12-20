@@ -6,6 +6,7 @@ import { useSession } from '@/core/session/SessionProvider';
 
 import type { TrackerSummary } from '../model/summary';
 import type { Outbox } from '@/core/outbox';
+import { errorShownOf, type ErrorShown } from '@/core/telemetry/screens';
 
 /**
  * The outbox for reading in render: a new object after every change (a local write or a sync).
@@ -35,7 +36,7 @@ export type SummaryState =
   /** `offline`: the server couldn't be reached and this is the last copy saved on the phone. */
   | { kind: 'ready'; summary: TrackerSummary; offline: boolean }
   | { kind: 'offline' }
-  | { kind: 'error' };
+  | { kind: 'error'; failure: ErrorShown };
 
 /**
  * The money card's server values (`GET /tracker/summary`), fetched whenever the screen gains focus
@@ -73,7 +74,9 @@ export function useTrackerSummary(outbox: Outbox | null): {
         if (code === 'tracker_not_set_up') return setState({ kind: 'notSetUp' });
         const cached = outbox.snapshot<TrackerSummary>('tracker');
         if (cached) return setState({ kind: 'ready', summary: cached.value, offline: true });
-        setState({ kind: code === 'network' ? 'offline' : 'error' });
+        setState(
+          code === 'network' ? { kind: 'offline' } : { kind: 'error', failure: errorShownOf(e) },
+        );
       },
     );
   }, [status, api, outbox]);
