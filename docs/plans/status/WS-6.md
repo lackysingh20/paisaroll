@@ -418,6 +418,8 @@ M1:
 
 - **2026-12-15, coins (WS-10 R-5):** `adjustCoins` and `adjustmentByKey` in `modules/coins/ledger.ts`, exported from the module, for admin A-06. A grant is a `support_adjustment` earn that expires 12 months later, outside the habit cap; a removal is a `support_adjustment` spend, refused when it is more than the spendable balance. Both take the user lock and store the Idempotency-Key and `actor = staff:<id>`. Tested through `test/integration/admin-coins.test.ts`.
 - **2026-12-15, referrals (WS-10 CC-1 C, under the orchestrator's rule for reads the contract defines):** `referralRowsOf(db, userId)` in `modules/referrals/service.ts`, exported from the module, for admin A-02's referrals tab. A read only: the user's referral rows as referrer and as friend, newest first, with status and flags, never the other person (`AdminUserReferral`). Tested through `test/integration/admin-user-tabs.test.ts`.
+- **2026-12-20, referrals (WS-10 R-6, lane `ws10/admin-coins-staff`, `e283454`):** `referralErrors.notPending()` now answers 409 `referral_not_pending` (the contract's code since pass 3) in place of the interim `version_conflict`. The one assertion in `test/integration/domain/referrals.test.ts` (A-07 test) that named `version_conflict` now names `referral_not_pending`; the lane asked for that behaviour change.
+- **2026-12-20, referrals (WS-10 A-07, same lane, `a3c0539`):** `referrerMonthCount(db, userId, today)` in `modules/referrals/service.ts`, exported from the module: referral rewards paid to the referrer in `today`'s calendar month. `referralsOf` now uses it for `rewardedThisMonth` (same query, moved; no behaviour change). New test in `domain/referrals.test.ts`.
 
 ## Requests
 
