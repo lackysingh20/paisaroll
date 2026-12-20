@@ -1,6 +1,14 @@
 import { localDate } from '@paisaroll/engine';
 
-import { billCategories, dueDayError, dueStatus, nameError, sortBills, type Bill } from './bills';
+import {
+  billCategories,
+  dueDayError,
+  dueStatus,
+  nameError,
+  sortBills,
+  upcomingBills,
+  type Bill,
+} from './bills';
 
 const bill = (id: string, dueDate: string, status: Bill['current']['status'] = 'unpaid'): Bill => ({
   id,
@@ -50,5 +58,35 @@ describe('P-Bills rules (PRD §6.16)', () => {
     expect(dueDayError(31)).toBeNull();
     expect(billCategories().slice(0, 3)).toEqual(['bills', 'rent', 'emis']);
     expect(billCategories()).toHaveLength(11);
+  });
+});
+
+describe('upcoming bills on P-Spends (PRD §6.6 row 5)', () => {
+  it('the next 3 unpaid bills due before the next salary, by due date', () => {
+    const bills = [
+      bill('rent', '2026-12-20'),
+      bill('paid', '2026-12-11', 'paid'),
+      bill('missed', '2026-12-05'),
+      bill('emi', '2026-12-12'),
+      bill('wifi', '2026-12-28'),
+      bill('january', '2027-01-01'),
+    ];
+    expect(upcomingBills(bills, '2027-01-01').map((b) => b.id)).toEqual(['missed', 'emi', 'rent']);
+    expect(upcomingBills(bills.slice(0, 2), '2027-01-01').map((b) => b.id)).toEqual(['rent']);
+  });
+
+  it('leaves out bills due on or after the next salary day', () => {
+    const bills = [
+      bill('january', '2027-01-01'),
+      bill('rent', '2026-12-20'),
+      bill('feb', '2027-02-01'),
+    ];
+    expect(upcomingBills(bills, '2027-01-01').map((b) => b.id)).toEqual(['rent']);
+  });
+
+  it('with no salary date known, the next 3 unpaid bills', () => {
+    expect(
+      upcomingBills([bill('a', '2027-02-01'), bill('b', '2027-01-01')], null).map((b) => b.id),
+    ).toEqual(['b', 'a']);
   });
 });

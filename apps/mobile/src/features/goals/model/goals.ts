@@ -121,3 +121,22 @@ export function canAddCustomGoal(goals: readonly Goal[]): boolean {
 export function coinsMayBeTakenBack(goal: Goal): boolean {
   return goal.targetPaise >= GOAL_MILESTONE_REWARD.minTarget && goal.milestonesReached.length > 0;
 }
+
+/**
+ * The goal card on P-Spends (PRD §6.6 row 3): the emergency fund, or else the active goal nearest
+ * its date (goals with no date last). Null when there's no active goal: Spends shows "Set a goal".
+ */
+export function spendsGoal(goals: readonly Goal[]): Goal | null {
+  const { emergency, active } = splitGoals(goals);
+  if (emergency?.status === 'active') return emergency;
+  const dated = [...active].sort((a, b) =>
+    (a.targetDate ?? '9999') < (b.targetDate ?? '9999') ? -1 : 1,
+  );
+  return dated[0] ?? null;
+}
+
+/** P-AddSheet "Add money to a goal" picker (PRD §6.7): active goals, emergency fund first. */
+export function depositGoals(goals: readonly Goal[]): Goal[] {
+  const { emergency, active } = splitGoals(goals);
+  return [...(emergency?.status === 'active' ? [emergency] : []), ...active];
+}

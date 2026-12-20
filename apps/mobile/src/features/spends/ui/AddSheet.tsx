@@ -1,10 +1,12 @@
 /**
  * P-AddSheet (PRD §6.7): what to add. Spend, many at once, income and "No spend today" work offline;
- * updating the balance and uploading a statement need internet. Investment and goal deposit rows
- * come with their features (investment waits for sign-off, categories §8.4; goals are M2).
+ * updating the balance, adding money to a goal and uploading a statement need internet. "Add money
+ * to a goal" opens a goal picker in the same sheet, then P-Deposit. The investment row waits for
+ * sign-off (categories §8.4).
  */
 import { Button, Text, useTheme } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
@@ -21,14 +23,49 @@ export interface AddSheetProps {
   canMarkNoSpend: boolean;
   /** The server can't be reached: online-only rows say "Needs internet". */
   offline: boolean;
+  /** Active goals for "Add money to a goal", emergency fund first; no goals, no row. */
+  goals?: readonly { id: string; name: string }[];
+  /** A goal was picked: open P-Deposit for it. */
+  onChooseGoal?: (id: string) => void;
 }
 
-export function AddSheet({ visible, onClose, onChoose, canMarkNoSpend, offline }: AddSheetProps) {
+export function AddSheet({
+  visible,
+  onClose,
+  onChoose,
+  canMarkNoSpend,
+  offline,
+  goals = [],
+  onChooseGoal,
+}: AddSheetProps) {
   const { t } = useTranslation(SPENDS);
-  const rows: { choice: AddChoice; title: string; hint: string; online?: boolean }[] = [
+  const { colors } = useTheme();
+  const [picking, setPicking] = useState(false);
+  const canAddToGoal = onChooseGoal !== undefined && goals.length > 0;
+  const close = () => {
+    setPicking(false);
+    onClose();
+  };
+  if (picking && (!visible || offline || !canAddToGoal)) setPicking(false);
+  const rows: {
+    choice: AddChoice | 'goal';
+    title: string;
+    hint: string;
+    online?: boolean;
+  }[] = [
     { choice: 'spend', title: t('addSheet.spend'), hint: t('addSheet.spendHint') },
     { choice: 'many', title: t('addSheet.many'), hint: t('addSheet.manyHint') },
     { choice: 'income', title: t('addSheet.income'), hint: t('addSheet.incomeHint') },
+    ...(canAddToGoal
+      ? [
+          {
+            choice: 'goal' as const,
+            title: t('addSheet.goal'),
+            hint: t('addSheet.goalHint'),
+            online: true,
+          },
+        ]
+      : []),
     {
       choice: 'balance',
       title: t('addSheet.balance'),
@@ -52,23 +89,62 @@ export function AddSheet({ visible, onClose, onChoose, canMarkNoSpend, offline }
       : []),
   ];
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="add-sheet">
-      <Text variant="title2" accessibilityRole="header">
-        {t('addSheet.title')}
-      </Text>
-      <View>
-        {rows.map((row) => (
-          <ActionRow
-            key={row.choice}
-            title={row.title}
-            hint={row.online && offline ? t('addSheet.needsInternet') : row.hint}
-            disabled={row.online === true && offline}
-            onPress={() => onChoose(row.choice)}
-            testID={`add-${row.choice}`}
+    <BottomSheet visible={visible} onClose={close} testID="add-sheet">
+      {picking ? (
+        <>
+          <Text variant="title2" accessibilityRole="header">
+            {t('addSheet.goalPickTitle')}
+          </Text>
+          <View testID="goal-picker">
+            {goals.map((goal) => (
+              <Pressable
+                key={goal.id}
+                accessibilityRole="button"
+                accessibilityLabel={goal.name}
+                onPress={() => {
+                  setPicking(false);
+                  onChooseGoal?.(goal.id);
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  {
+                    borderBottomColor: colors['border.subtle'],
+                    backgroundColor: pressed ? colors.tint : 'transparent',
+                  },
+                ]}
+                testID={`goal-pick-${goal.id}`}
+              >
+                <Text variant="headline">{goal.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Button
+            variant="text"
+            label={t('addSheet.back')}
+            onPress={() => setPicking(false)}
+            testID="goal-picker-back"
           />
-        ))}
-      </View>
-      <Button variant="text" label={t('addSheet.close')} onPress={onClose} />
+        </>
+      ) : (
+        <>
+          <Text variant="title2" accessibilityRole="header">
+            {t('addSheet.title')}
+          </Text>
+          <View>
+            {rows.map((row) => (
+              <ActionRow
+                key={row.choice}
+                title={row.title}
+                hint={row.online && offline ? t('addSheet.needsInternet') : row.hint}
+                disabled={row.online === true && offline}
+                onPress={() => (row.choice === 'goal' ? setPicking(true) : onChoose(row.choice))}
+                testID={`add-${row.choice}`}
+              />
+            ))}
+          </View>
+          <Button variant="text" label={t('addSheet.close')} onPress={close} />
+        </>
+      )}
     </BottomSheet>
   );
 }

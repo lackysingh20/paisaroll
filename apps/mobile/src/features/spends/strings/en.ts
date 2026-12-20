@@ -142,6 +142,24 @@ export const spendsEn = {
     noSpendHint: 'Counts for your streak',
     needsInternet: 'Needs internet',
     noSpendSaved: 'Marked as a no-spend day',
+    goal: 'Add money to a goal', // PRD §6.7
+    goalHint: 'Pick a goal and add what you saved', // PROPOSED
+    goalPickTitle: 'Which goal?', // PROPOSED
+    back: 'Back', // PROPOSED
+  },
+  // PRD §6.6 row 3.
+  goalCard: {
+    setTitle: 'Set a goal',
+    setBody: 'Name what you’re saving for. We’ll work out the monthly amount.', // PRD §7.2 empty
+    needsInternet: 'Needs internet',
+  },
+  // PRD §6.6 row 5.
+  upcomingBills: {
+    title: 'Upcoming bills', // screens.md P-Bills source "Upcoming bills"
+    seeAll: 'See all',
+    empty: 'Add rent, EMIs and bills to get reminders',
+    noneBeforeSalary: 'No bills due before your salary.', // PROPOSED
+    add: 'Add a bill', // as P-Bills
   },
   form: {
     newSpend: 'Add a spend',

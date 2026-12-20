@@ -111,7 +111,7 @@ WS3's `SkeletonBlock` runs an endless `Animated.loop`. Mounted in a tab under a 
 - **Parser-improvement prompt** (consents §4.4; moment `parser_prompt`; `POST /parser/corrections`). The consent grant needs the notice version from `GET /config`, which WS3's config client (M2 step 14) serves; it isn't on `main`.
 - **Mic and on-device speech.** Waiting on Q15 and an ADR for a speech package (owner, 2026-12-14).
 - **Investment entries; the refund "Which category was this for?" question.** Both Proposed (categories §8.3–§8.4).
-- **Goal card and upcoming bills on P-Spends; goal-deposit row on P-AddSheet.** Not built yet.
+- **Goal card and upcoming bills on P-Spends; goal-deposit row on P-AddSheet.** Built 2026-12-20 (section below).
 - **Insights segment.** M3.
 - **Analytics events** (`entry_added`, `text_parsed`, …). WS3's telemetry is on `main` now; only the EMI events are sent so far.
 - **Sheet presentation.** The entry, balance and cycles routes open as full screens: their presentation is set in the root `_layout.tsx` (WS3's).
@@ -132,3 +132,46 @@ To WS3:
 1. Owner OK to merge `ws8/mobile-features` into `main`.
 2. Device check (Android first, then iOS) on a new development build, light and dark.
 3. M3: insights, the weekly check-in and the monthly read, against WS6's M3 routes.
+
+## Spends goal card, upcoming bills, goal deposit (2026-12-20, branch `ws8/spends-goals-bills`)
+
+Built from PRD §6.6 rows 3 and 5 and §6.7, with the existing `useGoals()` and `useBills()` hooks; no API change. Not checked on a device (same blockers as above).
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **Goal card** (row 3): the active emergency fund, else the active goal nearest its date (no date last), as GoalProgress with "₹6,000 of ₹15,000 · by Mar" → P-GoalDetail. No active goal: "Set a goal" card → P-GoalEdit, disabled with "Needs internet" offline | `spends/ui/GoalCard.tsx`, `goals/model/goals.ts` `spendsGoal` | `goals.test.ts` (4 new), `goals-bills.test.tsx` (3) |
+| 2 | **Upcoming bills** (row 5): the next 3 unpaid bills due before the next salary, by due date, in P-Bills' due words (no "overdue", R5); a row and See all → P-Bills; no bills: "Add rent, EMIs and bills to get reminders" with Add a bill → P-BillEdit | `spends/ui/UpcomingBills.tsx`, `bills/model/bills.ts` `upcomingBills` | `bills.test.ts` (3 new), `goals-bills.test.tsx` (3) |
+| 3 | **Goal-deposit row** on P-AddSheet: "Add money to a goal" → a goal picker in the same sheet (active goals, emergency fund first) → P-Deposit (`/goals/<id>/deposit`); online only ("Needs internet"); no active goal, no row | `spends/ui/AddSheet.tsx` (two optional props), `SpendsScreen.tsx` | `goals-bills.test.tsx` (3) |
+
+Order on P-Spends follows PRD §6.6: balance card, goal card, add bar, upcoming bills, recent.
+
+**Test IDs:** `spends-goal-card`, `spends-set-goal`, `upcoming-bills`, `upcoming-bill-<bill id>`, `upcoming-bills-see-all`, `upcoming-bills-add`, `add-goal`, `goal-picker`, `goal-pick-<goal id>`, `goal-picker-back`.
+
+**Mutation check:** bills due after salary shown (1 fail; the first version of the tests missed this, so a test was added) · emergency fund not preferred (2) · goal row shown with no goals (1).
+
+**PROPOSED (copy and behaviour, PRD silent):**
+- "Pick a goal and add what you saved" (row hint), "Which goal?" (picker title), "Back".
+- "No bills due before your salary." when bills exist but none is due before salary day.
+- With no salary date known (summary not loaded), the upcoming list ignores the salary cut-off.
+- The goal card and bills block show nothing while loading or when nothing could be read (no skeleton: see the `SkeletonBlock` note above).
+- The goal row is hidden when there's no active goal; the picker is shown even for one goal.
+- A paid or skipped bill never shows in Upcoming; a missed one ("Not marked paid yet") does, first.
+
+**Not done / requests:**
+- Home's add sheet has no goal row: `HomeScreen.tsx` (WS7's) would pass `goals` and `onChooseGoal` to `AddSheet`, both optional, as Spends does.
+- Bills are still cached in memory only, so after an app restart offline shows no bills block (WS3 snapshot key request above).
+
+**Commands (after the last change):**
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 67 passed, 67 total
+Tests:       582 passed, 582 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (77 client events)
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```
