@@ -116,6 +116,20 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
 
+      # J10 picks a synthetic statement with the system picker (e2e/fixtures/make-statement.py,
+      # drawn by the parser's own test generator). Pushed to Download, where the picker finds it.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.26 # same uv as the statement-parser image
+          enable-cache: true
+          cache-dependency-glob: apps/statement-parser/uv.lock
+      - name: Synthetic statement for J10
+        working-directory: apps/statement-parser
+        run: |
+          uv run python ../../e2e/fixtures/make-statement.py "$RUNNER_TEMP/paisaroll-statement.pdf"
+          "$ANDROID_HOME/platform-tools/adb" push "$RUNNER_TEMP/paisaroll-statement.pdf" \
+            /sdcard/Download/paisaroll-statement.pdf
+
       - name: Flows (order in e2e/flows/config.yaml)
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'

@@ -1,6 +1,6 @@
 # WS-9 status: QA, store and release
 
-_Branch `ws9/ios-nightly` · updated 2026-12-18_
+_Branch `ws9/stmt-fixture` · updated 2026-12-20_
 
 ## State
 
@@ -49,7 +49,7 @@ _Branch `ws9/ios-nightly` · updated 2026-12-18_
 
 - **WS2:** done on `ws2/otp-test-numbers`: a fixed OTP code for listed test numbers. Still open: how the staging load test signs in synthetic users (staging refuses test adapters), and the test clock: built for WS2 on `ws2/test-clock` (`TEST_CLOCK_OFFSET_DAYS`, no route). The nightly step that restarts the api with an offset and runs the day's jobs is built (test-clock phase, `ws9/test-clock-phase`).
 - **WS4:** the sweeps and `flow-ids.mjs` now run in `ci.yml` (done by the orchestrator, 2026-12-16). The nightly Maestro workflow is built (`e2e-nightly.yml`). Still open: `maestro check-syntax` in CI (Maestro publishes no checksum for its CLI zip, so pinning it needs WS4's call); the staging resize and the load generator's allow rule.
-- **WS3:** a debug-only way to hand P-StmtUpload a fixture PDF without the system picker (like the debug network switch), so J10 steps 4–7 can run. PROPOSED: a dev-build-only deep-link parameter naming a bundled synthetic PDF.
+- **WS3:** ~~a debug-only fixture PDF for P-StmtUpload~~ not needed: J10 now drives the system picker by its text on Android, with a synthetic statement the nightly pushes to the emulator (`ws9/stmt-fixture`).
 - **WS8 / WS3:** the offline banner once the owner gives it a layout (I10 toast built on `ws3/sync-caught-up`, PROPOSED rules in WS-3.md). **WS8:** the parser-improvement prompt (J19 step 3, consents.md §4.4) isn't built. Findings F1–F4 from the dark-patterns pass. F1: no P-Reminders screen (blocks beta). F2: best streak not shown. F3: no in-app deletion screens, though the API has them (blocks store submission). F4: no in-app export screen.
 
 ## Open questions
