@@ -1,4 +1,5 @@
 import {
+  getBucketYear,
   getDayMap,
   getInsightsSummary,
   getMoneyType,
@@ -14,6 +15,7 @@ import { monthlyReadFor, monthlyReadsFor } from './monthly-read';
 import { dayMapFor, moneyTypeNow, reportCardFor } from './service';
 import { insightsSummary } from './summary';
 import { todayInsight } from './today';
+import { bucketYear } from './year';
 
 export function registerInsightRoutes(app: Router, deps: AppDeps) {
   app.openapi(getMoneyType, async (c) => {
@@ -28,6 +30,10 @@ export function registerInsightRoutes(app: Router, deps: AppDeps) {
   app.openapi(getDayMap, async (c) => {
     const { cycle } = c.req.valid('query');
     return c.json(await dayMapFor(deps, authOf(c).userId, cycle), 200);
+  });
+
+  app.openapi(getBucketYear, async (c) => {
+    return c.json(await bucketYear(deps, authOf(c).userId), 200);
   });
 
   app.openapi(getMonthlyRead, async (c) => {

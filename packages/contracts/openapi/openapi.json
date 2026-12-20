@@ -2571,6 +2571,12 @@
             },
             "maxItems": 4,
             "description": "Up to 4 live ways to earn (prd-v1.md §9.2)."
+          },
+          "pendingCoins": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Coins earned but not yet credited: referral rewards held for review (prd-v1.md §9.8). Left out when there are none. Never part of the balance. The phone adds its own prediction for unsynced entries (offline-sync.md §10) to show \"+N pending\".",
+            "example": 50
           }
         },
         "required": [
@@ -4321,6 +4327,30 @@
           },
           "goalTip": {
             "$ref": "#/components/schemas/GoalTip"
+          },
+          "usual": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "$ref": "#/components/schemas/Category"
+                },
+                "usualPaise": {
+                  "type": "integer",
+                  "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
+                  "example": 2350000
+                }
+              },
+              "required": [
+                "category",
+                "usualPaise"
+              ]
+            },
+            "description": "Each category's usual spend: the average of the 3 earlier full cycles, up to the same day of the cycle while it is open, for \"18% more than usual\" on P-Bucket (prd-v1.md §8.3; SH §12.6). Only categories with usual spend. Null until 3 full cycles are tracked (the report card's baseline, conflict-log 32)."
           }
         },
         "required": [
@@ -4772,6 +4802,57 @@
           "band",
           "spentPaise"
         ]
+      },
+      "BucketYear": {
+        "type": "object",
+        "properties": {
+          "cycles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cycle": {
+                  "$ref": "#/components/schemas/CycleSpan"
+                },
+                "soFar": {
+                  "type": "boolean",
+                  "description": "The open cycle: totals up to today."
+                },
+                "buckets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "bucket": {
+                        "$ref": "#/components/schemas/Bucket"
+                      },
+                      "actualPaise": {
+                        "type": "integer",
+                        "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
+                        "example": 2350000
+                      }
+                    },
+                    "required": [
+                      "bucket",
+                      "actualPaise"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "cycle",
+                "soFar",
+                "buckets"
+              ]
+            },
+            "maxItems": 12,
+            "description": "Up to the last 12 tracked cycles, oldest first, the open one last. Cycles before tracking started are left out, never shown as ₹0."
+          }
+        },
+        "required": [
+          "cycles"
+        ],
+        "description": "Actual spend by bucket for each cycle of the last year, for P-Bucket's Year view."
       },
       "MonthlyRead": {
         "type": "object",
@@ -9983,6 +10064,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/insights/year": {
+      "get": {
+        "operationId": "getBucketYear",
+        "tags": [
+          "insights"
+        ],
+        "summary": "Each bucket's total for each of the last 12 cycles",
+        "description": "The Year segment of P-Bucket (prd-v1.md §8.3).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The year.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketYear"
                 }
               }
             }

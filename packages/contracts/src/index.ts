@@ -92,6 +92,7 @@ export const appRoutes = [
   insights.getInsightsSummary,
   insights.getTodayInsight,
   insights.getDayMap,
+  insights.getBucketYear,
   insights.getMoneyType,
   insights.getReportCard,
   insights.getMonthlyRead,

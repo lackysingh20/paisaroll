@@ -163,6 +163,17 @@ export const InsightsSummary = z
     reportCard: ReportCard,
     tiles: z.array(Insight).max(2).openapi({ description: 'Empty until 10 spends this cycle.' }),
     goalTip: GoalTip.nullable(),
+    usual: z
+      .array(z.object({ category: Category, usualPaise: Paise }))
+      .nullable()
+      .optional()
+      .openapi({
+        description:
+          "Each category's usual spend: the average of the 3 earlier full cycles, up to the same day " +
+          'of the cycle while it is open, for "18% more than usual" on P-Bucket (prd-v1.md §8.3; ' +
+          'SH §12.6). Only categories with usual spend. Null until 3 full cycles are tracked (the ' +
+          "report card's baseline, conflict-log 32).",
+      }),
   })
   .openapi('InsightsSummary');
 
@@ -177,6 +188,42 @@ export const getInsightsSummary = createRoute({
   responses: {
     200: { description: 'The summary.', content: json(InsightsSummary) },
     ...errors(400, 401, 403, 404),
+  },
+});
+
+export const BucketYear = z
+  .object({
+    cycles: z
+      .array(
+        z.object({
+          cycle: CycleSpan,
+          soFar: z.boolean().openapi({ description: 'The open cycle: totals up to today.' }),
+          buckets: z.array(z.object({ bucket: Bucket, actualPaise: Paise })),
+        }),
+      )
+      .max(12)
+      .openapi({
+        description:
+          'Up to the last 12 tracked cycles, oldest first, the open one last. Cycles before ' +
+          'tracking started are left out, never shown as ₹0.',
+      }),
+  })
+  .openapi('BucketYear', {
+    description:
+      "Actual spend by bucket for each cycle of the last year, for P-Bucket's Year view.",
+  });
+
+export const getBucketYear = createRoute({
+  method: 'get',
+  path: '/insights/year',
+  operationId: 'getBucketYear',
+  tags: ['insights'],
+  summary: "Each bucket's total for each of the last 12 cycles",
+  description: 'The Year segment of P-Bucket (prd-v1.md §8.3).',
+  security: bearerAuth,
+  responses: {
+    200: { description: 'The year.', content: json(BucketYear) },
+    ...errors(401, 403, 404),
   },
 });
 

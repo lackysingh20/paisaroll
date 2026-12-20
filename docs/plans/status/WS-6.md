@@ -450,3 +450,29 @@ M1:
 - **WS10 (information):** A-07 can call `referralsForReview` and `decideReferral` from `modules/referrals` (Done table, Referrals row). A decision on a referral that isn't held is 409 `version_conflict` until the contract has `referral_not_pending` (your CC-1 F).
 - **WS2 (information):** a shared cursor helper in `core` would replace the copies in `entries` and `coins`.
 - **WS2 (information):** `core` sets no request body limit. `statements` adds its own (10 MB + 64 KB on `/statements`); other routes read whole bodies before their own checks.
+
+## Lane `ws6/insights-data` (2026-12-20): data for WS8's Insights and Rewards screens
+
+_Branch `ws6/insights-data` from `origin/main` (`3ae5c47`). Additive contract changes only; no schema change, so no migration._
+
+| Piece | What | For |
+|---|---|---|
+| Usual per category | `InsightsSummary.usual` (optional, nullable): `[{ category, usualPaise }]`. The average of the same full cycles the report card grades against (`facts.usualByCategory`), up to the same day of the cycle while it is open (engine `samePoint`), rounded half up. Null until 3 full cycles (the report card's baseline, CL 32; the setup cycle isn't one of them while a cycle is open, as for the grade). Categories with no usual spend are left out. | P-Bucket "18% more than usual · 14 spends" (PRD §8.3) |
+| Year view | `GET /insights/year` → `BucketYear`: up to the last 12 tracked cycles, oldest first, the open one last with `soFar: true`, each with every bucket's `actualPaise` (`insights/year.ts`). Cycles before tracking started aren't listed (unknown is not ₹0). 404 `tracker_not_set_up`. | P-Bucket Year segment (PRD §8.3) |
+| Pending coins | `CoinBalance.pendingCoins` (optional): 100 for each of the caller's referrals in `pending_review`. Left out when 0. Never in `balance`. Every `CoinBalance` (GET /coins, push `authoritative.coins`, freezes, themes, check-ins) carries it via `coinsNow`. | P-Rewards balance card "+N pending" (PRD §9.2) |
+
+Docs: `docs/engineering/api.md` lists `/insights/year`. `packages/contracts/openapi/openapi.json` regenerated.
+
+Tests: `test/integration/domain/insights-data.test.ts` (6): usual null → ready on the 4th salary day, same-day vs closed-cycle averages, rounding, another user's spends ignored; year 404, tracked cycles only, 12 at most, IDOR; pending coins by status and by user. The authz suite picks up the new route from `appRoutes` (401 and forged token). Mutation checks, each run once and then restored: whole cycles instead of the same day, the setup cycle counted while open, every referral status counted, and no 12-cycle limit each turn one test red.
+
+**PROPOSED (docs silent or brief differs):**
+- "Usual" is the **3-cycle average**, as PRD §8.3 and SH §12.6 say. The brief gave a median only as an example.
+- The brief names P-CategoryMap, but PRD §8.3 puts "more than usual" on P-Bucket's What's inside (P-CategoryMap, §8.4, has no amounts). Usual sits on `/insights/summary`, which P-Bucket already reads.
+- How many cycles "usual" needs (Q9 WS1-22) follows the report card: 3 full cycles.
+- A mid-cycle usual compares to the same day of earlier cycles, not whole cycles, so day 5 isn't compared with a full month.
+- Year = the last 12 salary cycles, not calendar months, and they're totalled with today's category map, as the summary's buckets are, so Year and the Month view's bars agree.
+- Pending coins = held referrals only. PRD §9.2 and offline-sync §10 mean "+N pending" as the phone's prediction for unsynced entries. The server can't see those, so WS8 adds its own prediction to `pendingCoins`. A friend still finishing setup hasn't earned anything yet; an approval past the cap is never paid (RF-3).
+
+**Requests:**
+- **WS8:** read `usual` from `useInsightsSummary()`. Add `GET /insights/year` for the Year segment (also fires `bucket_opened` with `period: 'year'`). Show `pendingCoins ?? 0` plus the phone's own prediction. `apps/mobile/src/core/api/schema.d.ts` needs `pnpm --filter @paisaroll/mobile api:generate` (outside my scope).
+- **Orchestrator:** `pendingCoins` is left out at 0 only because `rewards.test.ts` ("shows the balance from the ledger…") does a whole-object `toEqual` on `GET /coins`. I didn't edit that test. If you'd rather always send it, that test needs `pendingCoins: 0` added.

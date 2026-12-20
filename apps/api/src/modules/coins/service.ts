@@ -1,6 +1,7 @@
 import type { listCoinHistory } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { COIN_RULES } from '@paisaroll/engine';
+import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
@@ -10,7 +11,7 @@ import { istToday } from '../tracker/dates';
 import { coinBalanceBody, ledgerRows, toEngineLedger } from './ledger';
 import { coinTasks } from './tasks';
 
-const { coinLedger } = schema;
+const { coinLedger, referrals } = schema;
 type HistoryBody = z.infer<
   (typeof listCoinHistory)['responses'][200]['content']['application/json']['schema']
 >;
@@ -24,7 +25,25 @@ export async function coinsNow(tx: Tx, deps: AppDeps, userId: string) {
   const rows = await ledgerRows(tx, userId);
   const today = istToday(deps.clock);
   const tasks = coinTasks({ ledger: toEngineLedger(rows), today, streakCurrent: streak.current });
-  return coinBalanceBody(rows, today, tasks);
+  const pending = await pendingCoins(tx, userId);
+  // Sent only when there is something pending: absent means none (the field is optional).
+  return {
+    ...coinBalanceBody(rows, today, tasks),
+    ...(pending > 0 ? { pendingCoins: pending } : {}),
+  };
+}
+
+/**
+ * Coins earned but not yet credited (PRD §9.2 "+N pending"): 100 for each referral held for review
+ * (PRD §9.8; A-07 decides). PROPOSED: only held referrals count. A friend still finishing setup has
+ * earned nothing yet, and an approval past the monthly cap is never paid (RF-3).
+ */
+async function pendingCoins(db: DbOrTx, userId: string) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(referrals)
+    .where(and(eq(referrals.referrerId, userId), eq(referrals.status, 'pending_review')));
+  return (row?.n ?? 0) * COIN_RULES.referral.coins;
 }
 
 /** Opaque history cursor: the last row shown. Postgres compares it at full precision. */
