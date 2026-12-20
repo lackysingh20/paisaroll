@@ -3,7 +3,9 @@
  * ID fails here, on the PR, rather than in the nightly run.
  *
  * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app. A template
- * part such as `${field}` matches one word without hyphens. Components add suffixes to the ID they
+ * part such as `${field}` matches one word without hyphens; `${x.replace(/_/g, '-')}` matches
+ * hyphenated words (a snake_case value written with hyphens); `${testID}` or `${props.testID}`
+ * (a component building on the ID it was given) matches any exact ID. Components add suffixes to the ID they
  * are given (`ChipGroup`: `-<value>`; the quiz's `AmountInput`: `-box`, `-slider`, `-chips-<value>`),
  * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only).
  * A subflow's `${NAME}` in an ID is checked with every value any flow passes for NAME (`env:`),
@@ -38,14 +40,25 @@ function walk(dir, match) {
   return out;
 }
 
-/** The app's test IDs: exact strings, and templates as their static parts. */
+/** How a template's `${…}` gap is matched: one word, hyphenated words, or a known exact ID. */
+export function gapKind(expr) {
+  if (/^(?:props\.)?testID$/.test(expr.trim())) return 'id';
+  if (expr.includes(".replace(/_/g, '-')")) return 'hyphen';
+  return 'word';
+}
+
+/** The app's test IDs: exact strings, and templates as their static parts with each gap's kind. */
 export function appIds(files) {
   const exact = new Set();
   const templates = [];
   for (const src of files) {
     for (const m of src.matchAll(/testID=(?:"([^"]+)"|\{`([^`]+)`\})/g)) {
       if (m[1]) exact.add(m[1]);
-      else templates.push(m[2].split(/\$\{[^}]+\}/));
+      else
+        templates.push({
+          parts: m[2].split(/\$\{[^}]+\}/),
+          gaps: [...m[2].matchAll(/\$\{([^}]+)\}/g)].map((g) => gapKind(g[1])),
+        });
     }
   }
   return { exact, templates };
@@ -54,16 +67,23 @@ export function appIds(files) {
 const isWordChar = (c) => /[A-Za-z0-9]/.test(c);
 
 /**
- * Whether `id` is the template's static parts with one or more word characters (no hyphens) in
- * each gap. Plain string matching: no RegExp is built from source text.
+ * Whether `id` is the template's static parts with each gap filled as its kind allows (`gaps`,
+ * default one word): `word` one or more word characters, no hyphens; `hyphen` words joined by
+ * single hyphens; `id` one of the `exact` IDs. Plain string matching: no RegExp is built from
+ * source text.
  */
-export function fitsTemplate(parts, id) {
+export function fitsTemplate(parts, id, gaps = [], exact = new Set()) {
+  const gapOk = (kind, gap) => {
+    if (kind === 'id') return exact.has(gap);
+    if (kind === 'hyphen') return gap.split('-').every((w) => w !== '' && [...w].every(isWordChar));
+    return [...gap].every(isWordChar);
+  };
   const from = (k, pos) => {
     if (!id.startsWith(parts[k], pos)) return false;
     const at = pos + parts[k].length;
     if (k === parts.length - 1) return at === id.length;
-    for (let end = at + 1; end <= id.length && isWordChar(id[end - 1]); end++) {
-      if (from(k + 1, end)) return true;
+    for (let end = at + 1; end <= id.length; end++) {
+      if (gapOk(gaps[k] ?? 'word', id.slice(at, end)) && from(k + 1, end)) return true;
     }
     return false;
   };
@@ -117,12 +137,13 @@ function knownPattern(id, { exact, templates }) {
     return false;
   }
   if ([...exact].some((x) => re.test(x))) return false;
-  return templates.some((parts) => RECORD_IDS.some((r) => re.test(parts.join(r))));
+  return templates.some(({ parts }) => RECORD_IDS.some((r) => re.test(parts.join(r))));
 }
 
 export function known(id, { exact, templates }) {
   if (PATTERN.test(id)) return knownPattern(id, { exact, templates });
-  const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t, x));
+  const direct = (x) =>
+    exact.has(x) || templates.some((t) => fitsTemplate(t.parts, x, t.gaps, exact));
   if (direct(id)) return true;
   const amount = AMOUNT_SUFFIX.exec(id)?.[1];
   if (amount !== undefined && direct(amount)) return true;

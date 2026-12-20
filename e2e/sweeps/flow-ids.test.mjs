@@ -47,6 +47,32 @@ test('a pattern ID passes when it fits a template with a record id and matches n
   assert.equal(known('goal-[0-9a-f', ids), false);
 });
 
+test("a gap written with replace(/_/g, '-') takes hyphenated words", () => {
+  const hy = appIds([
+    "<Row testID={`privacy-consent-${type.replace(/_/g, '-')}-switch`} />",
+    '<Card testID={`goal-${goal.id}`} />',
+  ]);
+  assert.equal(known('privacy-consent-parser-improvement-switch', hy), true);
+  assert.equal(known('privacy-consent-marketing-switch', hy), true);
+  assert.equal(known('privacy-consent--switch', hy), false);
+  assert.equal(known('privacy-consent-parser-improvement-', hy), false);
+  // Other gaps still take one word without hyphens.
+  assert.equal(known('goal-suggested-start', hy), false);
+});
+
+test("a gap that is the component's own testID prop takes a known exact ID", () => {
+  const pre = appIds([
+    '<OtpForm testID="export-otp" />',
+    '<TextField testID={`${props.testID}-send-code`} />',
+    '<View testID={`${testID}-back`} />',
+    '<Card testID="faq-screen" />',
+  ]);
+  assert.equal(known('export-otp-send-code', pre), true);
+  assert.equal(known('faq-screen-back', pre), true);
+  assert.equal(known('export-oops-send-code', pre), false);
+  assert.equal(known('-send-code', pre), false);
+});
+
 test('reads id lines from a flow', () => {
   assert.deepEqual(flowIds("- tapOn:\n    id: reveal-save\n- assertVisible:\n    id: 'plan'\n"), [
     { id: 'reveal-save', line: 2 },
