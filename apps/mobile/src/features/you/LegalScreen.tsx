@@ -1,10 +1,11 @@
 /**
  * P-Legal (PRD §10.9): Terms of Use, Privacy Policy, Grievance redressal and Disclaimer open the
- * website (W-03) in the in-app browser and need internet; DIS-1; the app version. Open-source
- * licences wait for a licences screen or file (status file).
+ * website (W-03) in the in-app browser and need internet; DIS-1; open-source licences (bundled,
+ * so they work offline); the app version.
  */
 import { haptic, Text } from '@paisaroll/ui';
 import { nativeApplicationVersion } from 'expo-application';
+import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -40,6 +41,11 @@ export function LegalScreen() {
         ))}
       </View>
       <Disclaimer text={t('legal.disclaimerText')} testID="legal-dis-1" />
+      <NavRow
+        label={t('legal.licences')}
+        onPress={() => router.push('/you/licences')}
+        testID="legal-licences"
+      />
       <Text variant="footnote" color="text.3" testID="legal-version">
         {t('legal.version', { version: nativeApplicationVersion ?? '' })}
       </Text>

@@ -279,3 +279,47 @@ Prefix pattern for shared pieces: every pushed screen's Back is `{screen}-back`;
 - To WS3: a `deleted` sign-out reason so P-Welcome can show the deleted banner (P-Delete signs out with reason `user` today); promote ListRow/SwitchRow (`features/you/ui/rows.tsx`); `you.emptyTitle` and `you.emptyBody` in the shell strings are now unused; update or approve the app-shell test row above.
 - To the rewards and insights lanes: P-You links to `/rewards` and `/categories`, which those branches add.
 - Not built: Copy code on P-Referral (needs a clipboard package and an ADR); open-source licences on P-Legal (no licences screen or file yet).
+
+## You follow-ups: Copy code and open-source licences (2026-12-20, branch `ws8/you-followups` from `ws8/you-area`)
+
+Builds the two items under "Not built" in the You requests above.
+
+- **Copy code on P-Referral** (PRD §9.8 code card "Copy"): a text button under the code writes it to the clipboard with `expo-clipboard` (ADR 0801, write only, no permission), shows the toast "Code copied" and sends `referral_link_shared` with `channel: copy` (events.md already lists that value). Works offline from the saved copy. `expo-clipboard` was added with `expo install` in offline mode (`EXPO_OFFLINE=1`), because api.expo.dev is blocked in this cloud session; the version, `~58.0.4`, is the one in SDK 58's bundled module list. It's a native module: **the next development build must be rebuilt** before Copy works on a device.
+- **Open-source licences** (PRD §10.9): P-Legal has an "Open-source licences" row after DIS-1 and before the version (the PRD's order) → `/you/licences`, a list of packages with version and licence; tapping a row shows its licence text in place (selectable). The list is `features/you/data/licences.json`, bundled and committed, so it works offline. `scripts/licences.mjs` (no dependencies; ADR 0802) writes it from `expo export --source-maps`: every package with code in the Android or iOS bundle, plus the app's direct dependencies (native-only modules). Today: 84 packages, 134 KB, all MIT, ISC or Apache-2.0 (two are "MIT AND …").
+  - `pnpm --filter @paisaroll/mobile licences:generate` exports and rewrites the file. Run it after any dependency change.
+  - `build` (run by CI) now exports with `--source-maps` and ends with `licences.mjs --check dist`, failing when the file is out of date. Checked: removing one entry makes it exit 1.
+  - A Jest test also fails if a direct dependency is missing from the file.
+
+**Test IDs:** `invite-copy`; `legal-licences`; `licences-screen`, `licences-screen-back`, `licence-<package name>` (row), `licence-<package name>-text` (open text). Names are unique in today's list; if two versions of one package ever ship, their rows share an ID.
+
+**Tests:** `you/you-followups.test.tsx` (6): copy, the P-Legal row, list and open text, the no-licence-file line, the list covering every direct dependency, every entry having a licence. The 4 screen tests failed before the code. On the first green run one of my new tests used a matcher this Testing Library version doesn't have (`toHaveAccessibilityState`); it now uses `toBeExpanded()`. No existing test changed.
+
+**PROPOSED (need sign-off):**
+- Copy: label "Copy" (PRD) read as "Copy your invite code"; toast "Code copied".
+- Licences: title "Open-source licences"; intro "PaisaRoll is built with these open-source packages. Tap one to read its licence."; for a package with no licence file, "This package doesn’t include its licence text. Its licence is {licence}." (9 today: four `@react-native/*` packages, drizzle-orm, expo-router, metro-runtime, react-native-mmkv, standard-navigation).
+- The licence text opens in place, not as a separate screen (no layout in docs/design).
+
+**Concerns:**
+- Native code that isn't an npm package (Hermes, platform libraries, CocoaPods and Gradle dependencies of native modules) isn't in the list. Legal review should say whether that's enough for the store builds.
+- `pnpm-lock.yaml` (orchestrator's) changed only to add `expo-clipboard`; `apps/mobile/package.json` gained the dependency and the `licences:generate` script, and `build` changed as above.
+- Device check not done (no emulator or simulator here), and Copy needs the new development build.
+
+**Commands after the last change:**
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 69 passed, 69 total
+Tests:       630 passed, 630 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (77 client events)
+$ pnpm run build
+bundle-size: android: 6.7 MB of 10.0 MB
+bundle-size: ios: 5.6 MB of 10.0 MB
+licences: match the build (84 packages)
+$ npx prettier --check apps/mobile docs/engineering/adr docs/plans/status (repo root)
+All matched files use Prettier code style!
+```
