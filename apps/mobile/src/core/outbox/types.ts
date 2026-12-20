@@ -40,7 +40,15 @@ export interface SyncStatus {
 }
 
 /** Server values kept for offline reads (offline-sync §3 `snapshots`). */
-export type SnapshotKey = 'streak' | 'coins' | 'referrals' | 'tracker' | 'plan' | 'goals';
+export type SnapshotKey =
+  | 'streak'
+  | 'coins'
+  | 'referrals'
+  | 'tracker'
+  | 'plan'
+  | 'goals'
+  /** The last `GET /bills` list, for P-Bills and the Spends bills block offline. */
+  | 'bills';
 
 export type OutboxErrorCode = 'not_found' | 'read_only' | 'day_has_entries' | 'already_marked';
 

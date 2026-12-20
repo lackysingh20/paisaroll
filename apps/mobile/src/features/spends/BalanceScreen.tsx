@@ -3,7 +3,7 @@
  * and clears the outdated state. Needs internet (offline-sync §1): offline, the input is kept and
  * the screen says so.
  */
-import { Button, Screen, Text, haptic } from '@paisaroll/ui';
+import { AmountInput, Button, Screen, Text, haptic, showToast } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,8 +17,6 @@ import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/s
 import { useOutbox } from '@/core/outbox';
 import type { TrackerSummary } from './model/summary';
 import { SPENDS } from './strings';
-import { AmountField } from './ui/AmountField';
-import { showToast } from './ui/Toast';
 
 /** ₹50,00,000 (PRD §6.3, §6.10). */
 export const MAX_BALANCE_PAISE = 500_000_000;
@@ -69,7 +67,7 @@ export function BalanceScreen() {
         </Text>
         <Button variant="text" label={t('balance.close')} onPress={() => router.back()} />
       </View>
-      <AmountField
+      <AmountInput
         label={t('balance.label')}
         helper={t('balance.helper')}
         value={amount}
