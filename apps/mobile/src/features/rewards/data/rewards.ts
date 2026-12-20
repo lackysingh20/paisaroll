@@ -6,7 +6,7 @@
 import { unwrap } from '@/core/api';
 import { memoryCache, useRemote } from '@/features/spends/data/remote';
 
-import type { CoinBalance, CoinEntry, Rewards, Theme } from '../model/rewards';
+import type { CoinBalance, CoinEntry, PendingCoin, Rewards, Theme } from '../model/rewards';
 
 const rewardsCache = memoryCache<Rewards>('rewards');
 const themesCache = memoryCache<{ themes: Theme[]; coins: CoinBalance }>('rewards:themes');
@@ -48,4 +48,11 @@ export interface HistoryPage {
 
 export function useCoinHistory() {
   return useRemote('rewards:history', (api) => unwrap(api.GET('/coins/history')));
+}
+
+/** Referral coins held for review (`GET /coins/pending`), newest first. Not in the balance. */
+export function usePendingCoinItems() {
+  return useRemote<PendingCoin[]>('rewards:pending', (api) =>
+    unwrap(api.GET('/coins/pending')).then((r) => r.items),
+  );
 }
