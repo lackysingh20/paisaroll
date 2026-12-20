@@ -27,6 +27,8 @@ import { useSession } from '@/core/session/SessionProvider';
 import { track, useTelemetry } from '@/core/telemetry';
 import { fromApi, loadAssessment } from '@/features/bridge/assessment';
 import { BridgeScene } from '@/features/bridge/BridgeScene';
+import { useGoals } from '@/features/goals/data/goals';
+import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
@@ -125,6 +127,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const outbox = useLiveOutbox(stableOutbox);
   const { state: summary, refresh } = useTrackerSummary(stableOutbox);
   const [adding, setAdding] = useState(false);
+  const goals = useGoals().state;
   // The tabs stay mounted: the money card and add bar render only while Home is on screen, so
   // P-Spends' copy of the card is the only one there.
   const focused = useIsFocused();
@@ -265,7 +268,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     else if (choice === 'income') router.push('/entry/new?type=income');
     else if (choice === 'many') router.push('/voice');
     else if (choice === 'balance') router.push('/balance');
-    else if (choice === 'statement') router.push('/statement/upload');
+    else if (choice === 'statement') router.push('/statement/upload?from=add_sheet');
     else if (choice === 'noSpend' && outbox) {
       outbox.markNoSpend(today);
       haptic('spendSaved');
@@ -483,6 +486,11 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         onChoose={choose}
         canMarkNoSpend={todayEmpty}
         offline={offline}
+        goals={goals.kind === 'ready' ? depositGoals(goals.data) : []}
+        onChooseGoal={(id) => {
+          setAdding(false);
+          router.push(`/goals/${id}/deposit`);
+        }}
       />
       <AnalyticsSheet
         visible={analytics.open && plan.state.kind !== 'confirm'}

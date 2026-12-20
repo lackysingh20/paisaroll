@@ -161,7 +161,8 @@ export function SetupScreen() {
       <Button
         variant="text"
         label={t('setup.statement')}
-        onPress={() => router.push('/statement/upload')}
+        onPress={() => router.push('/statement/upload?from=setup')}
+        testID="setup-statement"
       />
 
       {problem ? (
