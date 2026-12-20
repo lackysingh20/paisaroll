@@ -3,6 +3,7 @@ export {
   closePlan,
   ensureCurrentPlan,
   planRowForCycle,
+  reattributeClosedPlan,
   rollOpeningNow,
   syncCurrentPlan,
   type PlanRow,

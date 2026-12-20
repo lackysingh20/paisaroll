@@ -1,7 +1,7 @@
 import type { MonthlyPlan as MonthlyPlanSchema } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { attributeCycle, type AssessmentResult, type Paise } from '@paisaroll/engine';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
@@ -52,6 +52,54 @@ export async function closePlan(
       .where(eq(monthlyPlans.id, plan.id));
   }
   return { plan, d5 };
+}
+
+/**
+ * A late entry for a closed cycle (engine-spec §11.7 rule 5, PROPOSED (engine) G27; T-16): D5 is
+ * worked out again so the closed plan's Roll line matches its Lifestyle line, and the next cycle's
+ * opening Roll moves by the change in the closing (its contribution stays as fixed on salary day).
+ * Returns the new closing, or null when the cycle has no closed plan.
+ */
+export async function reattributeClosedPlan(
+  tx: Tx,
+  userId: string,
+  cycleStart: string,
+  actual: { spentPaise: number; lifestylePaise: number },
+) {
+  const plan = await planRowForCycle(tx, userId, cycleStart);
+  if (!plan || plan.status !== 'closed') return null;
+  const d5 = attributeCycle({
+    essentialsPlanned: plan.essentialsPaise as Paise,
+    essentialsActual: (actual.spentPaise - actual.lifestylePaise) as Paise,
+    lifestylePlanned: plan.lifestylePaise as Paise,
+    lifestyleActual: actual.lifestylePaise as Paise,
+    rollOpening: plan.rollOpeningPaise as Paise,
+    rollContribution: plan.rollContributionPaise as Paise,
+  });
+  const delta = d5.rollClosing - (plan.rollClosingPaise ?? 0);
+  await tx
+    .update(monthlyPlans)
+    .set({
+      rollSpentPaise: d5.rollDrawdown,
+      rollClosingPaise: d5.rollClosing,
+      rollExcessPaise: d5.excess,
+    })
+    .where(eq(monthlyPlans.id, plan.id));
+  if (delta !== 0) {
+    const [next] = await tx
+      .select()
+      .from(monthlyPlans)
+      .where(and(eq(monthlyPlans.userId, userId), gt(monthlyPlans.cycleStart, cycleStart)))
+      .orderBy(asc(monthlyPlans.cycleStart))
+      .limit(1);
+    if (next) {
+      await tx
+        .update(monthlyPlans)
+        .set({ rollOpeningPaise: Math.max(0, next.rollOpeningPaise + delta) })
+        .where(eq(monthlyPlans.id, next.id));
+    }
+  }
+  return d5.rollClosing;
 }
 
 export async function planRowForCycle(db: DbOrTx, userId: string, cycleStart: string) {

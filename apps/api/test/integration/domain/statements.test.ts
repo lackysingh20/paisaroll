@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { closeCycles } from '../../../src/modules/cycle-close';
 import { DOC_VERSION, expectContract, useHarness } from '../../support/harness';
 import {
   assertNoScoreNames,
@@ -579,6 +580,30 @@ describe('statement apply (PRD §6.15; J10)', () => {
       .from(schema.noSpendDays)
       .where(eq(schema.noSpendDays.userId, u.id));
     expect(mark!.cancelledAt).not.toBeNull();
+  });
+  it('a spend dated in the cycle just closed updates its monthly read (CL 63; engine-spec §13.7 rule 5)', async () => {
+    h.clock.set('2026-11-10T04:30:00.000Z');
+    const u = await tracked();
+    h.clock.set('2026-11-30T18:40:00.000Z'); // 1 Dec 00:10 IST
+    await u.renew();
+    expect(await closeCycles(h.deps)).toMatchObject({ closed: 1 });
+    h.clock.set('2026-12-03T04:30:00.000Z');
+    await u.renew();
+    const s = await parsedStatement(u);
+    const res = await u.as('POST', `/statements/${s.statementId}/apply`, {
+      bills: [],
+      spends: [{ date: '2026-11-30', amountPaise: rs(700), category: 'shopping' }],
+    });
+    expectContract(res, applyStatement, 200);
+    const [summary] = await h.db
+      .select()
+      .from(schema.monthlySummaries)
+      .where(eq(schema.monthlySummaries.userId, u.id));
+    expect(summary).toMatchObject({
+      cycleStart: '2026-11-01',
+      updatedWithLateEntries: true,
+      spentPaise: rs(700),
+    });
   });
 });
 
