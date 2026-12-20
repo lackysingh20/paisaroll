@@ -33,18 +33,15 @@ env:
 - tapOn:
     id: reveal-save
 - runFlow: ../common/phone-otp.yaml
+# The sheet opens over Home, which isn't on screen until it closes.
 - extendedWaitUntil:
     visible:
-      id: home-greeting
+      id: home-replace-plan-sheet
     timeout: 15000
 - assertNotVisible:
     id: consents-submit
 - assertNotVisible:
     id: name-input
-- extendedWaitUntil:
-    visible:
-      id: home-replace-plan-sheet
-    timeout: 10000
 - tapOn:
     id: home-replace-plan-confirm
 - extendedWaitUntil:
@@ -54,3 +51,7 @@ env:
 - tapOn:
     id: home-analytics-not-now
     optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
