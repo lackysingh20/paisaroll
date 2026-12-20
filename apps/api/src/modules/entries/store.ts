@@ -224,8 +224,8 @@ export async function deleteStatementEntries(
   userId: string,
   statementId: string,
   at: Date,
-): Promise<void> {
-  await tx
+): Promise<string[]> {
+  const rows = await tx
     .update(entries)
     .set({
       deleted: true,
@@ -240,7 +240,9 @@ export async function deleteStatementEntries(
         eq(entries.statementId, statementId),
         eq(entries.deleted, false),
       ),
-    );
+    )
+    .returning({ entryDate: entries.entryDate });
+  return rows.map((r) => r.entryDate);
 }
 
 /**

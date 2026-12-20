@@ -682,3 +682,103 @@ describe('statement data (consents §4.8–4.9, §7)', () => {
     expect((await statementRows(a.id))[0]!.status).toBe('parsed');
   });
 });
+
+// CL 83 (owner, 2026-12-20): deleting a statement's spends dated in the cycle that just closed.
+// Inside the late-entry window (to salary day + 6) the closed cycle is worked out again, as for any
+// late entry; after it, the closed cycle is final and only the live balance moves.
+describe('statement data dated in the closed cycle (CL 83)', () => {
+  const closedSummary = async (userId: string) =>
+    (
+      await h.db
+        .select()
+        .from(schema.monthlySummaries)
+        .where(eq(schema.monthlySummaries.userId, userId))
+    )[0]!;
+  const novPlan = async (userId: string) =>
+    (
+      await h.db
+        .select()
+        .from(schema.monthlyPlans)
+        .where(
+          and(
+            eq(schema.monthlyPlans.userId, userId),
+            eq(schema.monthlyPlans.cycleStart, '2026-11-01'),
+          ),
+        )
+    )[0]!;
+  const balance = async (u: Uploader) =>
+    (await u.as('GET', '/tracker/summary')).body.balancePaise as number;
+
+  /** November closed on 1 Dec; on 3 Dec a statement adds ₹700 of Shopping dated 30 Nov. */
+  async function lateStatementSpend() {
+    h.clock.set('2026-11-10T04:30:00.000Z');
+    const u = await tracked();
+    h.clock.set('2026-11-30T18:40:00.000Z'); // 1 Dec 00:10 IST
+    await u.renew();
+    expect(await closeCycles(h.deps)).toMatchObject({ closed: 1 });
+    const closedPlan = await novPlan(u.id);
+    h.clock.set('2026-12-03T04:30:00.000Z');
+    await u.renew();
+    const s = await parsedStatement(u);
+    expectContract(
+      await u.as('POST', `/statements/${s.statementId}/apply`, {
+        bills: [],
+        spends: [{ date: '2026-11-30', amountPaise: rs(700), category: 'shopping' }],
+      }),
+      applyStatement,
+      200,
+    );
+    expect(await closedSummary(u.id)).toMatchObject({
+      updatedWithLateEntries: true,
+      spentPaise: rs(700),
+    });
+    return { u, statementId: s.statementId as string, closedPlan };
+  }
+
+  it('inside the window (7 Dec, salary day + 6) the closed cycle is worked out again', async () => {
+    const { u, statementId, closedPlan } = await lateStatementSpend();
+    h.clock.set('2026-12-07T12:00:00.000Z'); // 7 Dec 17:30 IST, the window's last day
+    await u.renew();
+    expectContract(
+      await u.as('DELETE', `/statements/${statementId}/data`),
+      deleteStatementData,
+      204,
+    );
+    const after = await closedSummary(u.id);
+    expect(after).toMatchObject({ updatedWithLateEntries: true, spentPaise: 0 });
+    expect((after.actuals as { byCategory: Record<string, number> }).byCategory.shopping ?? 0).toBe(
+      0,
+    );
+    // The closed plan's D5 is back where salary day left it.
+    const planAfter = await novPlan(u.id);
+    expect({
+      rollSpentPaise: planAfter.rollSpentPaise,
+      rollClosingPaise: planAfter.rollClosingPaise,
+      rollExcessPaise: planAfter.rollExcessPaise,
+    }).toEqual({
+      rollSpentPaise: closedPlan.rollSpentPaise,
+      rollClosingPaise: closedPlan.rollClosingPaise,
+      rollExcessPaise: closedPlan.rollExcessPaise,
+    });
+    const read = await u.as('GET', '/insights/monthly-read?cycle=2026-11-01');
+    expect(read.body.updatedWithLateEntries).toBe(true);
+  });
+
+  it('after the window (8 Dec) the closed cycle stays final; only the live balance moves', async () => {
+    const { u, statementId } = await lateStatementSpend();
+    h.clock.set('2026-12-08T04:30:00.000Z'); // 8 Dec 10:00 IST: the window has shut
+    await u.renew();
+    const summaryBefore = await closedSummary(u.id);
+    const planBefore = await novPlan(u.id);
+    const balanceBefore = await balance(u);
+
+    expectContract(
+      await u.as('DELETE', `/statements/${statementId}/data`),
+      deleteStatementData,
+      204,
+    );
+    expect(await closedSummary(u.id)).toEqual(summaryBefore);
+    expect(await novPlan(u.id)).toEqual(planBefore);
+    expect(await balance(u)).toBe(balanceBefore + rs(700));
+  });
+});

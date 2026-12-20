@@ -340,7 +340,8 @@ export async function listStatements(deps: AppDeps, userId: string) {
 /**
  * DELETE /statements/{id}/data (consents §4.9, §7): deletes the bills and spends the statement
  * created; the audit row (bank, months, count) stays until account deletion. Salary and balance
- * changes it made stay: they are the user's own answers now (Proposed). Repeats are no-ops.
+ * changes it made stay: they are the user's own answers now (Proposed). Repeats are no-ops. Spends
+ * dated in the cycle just closed re-run `applyLateEntries` while the window is open (CL 83).
  */
 export async function deleteStatementData(deps: AppDeps, userId: string, id: string) {
   await deps.db.transaction(async (tx) => {
@@ -349,7 +350,21 @@ export async function deleteStatementData(deps: AppDeps, userId: string, id: str
     if (row.status === 'failed' || row.status === 'data_deleted') return;
     const now = deps.clock.now();
     await deleteStatementBills(tx, deps, userId, id);
-    await deleteStatementEntries(tx, userId, id, now);
+    const dates = await deleteStatementEntries(tx, userId, id, now);
+    // CL 83: inside the late-entry window the closed cycle is worked out again; after it, the
+    // closed cycle is final and only the live balance moves.
+    const tracker = await getTrackerRow(tx, userId);
+    if (tracker) {
+      const today = istToday(deps.clock);
+      await applyLateEntries(
+        tx,
+        deps,
+        userId,
+        dates.filter(
+          (d) => entryDateStatus(d as LocalDate, today, tracker.salaryDay) === 'late_closed',
+        ),
+      );
+    }
     await tx
       .update(statements)
       .set({ status: 'data_deleted', dataDeletedAt: now })
