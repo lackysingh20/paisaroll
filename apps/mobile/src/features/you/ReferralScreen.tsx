@@ -1,16 +1,18 @@
 /**
  * P-Referral (PRD §9.8; screens.md `/invite`): the user's code, how it works, Share on WhatsApp and
  * the system share sheet with the `https://paisaroll.com/r/{CODE}` link, and invite counts by
- * status: no names or numbers and no ranking (R5). Sharing works offline from the saved copy.
- * Copy code needs a clipboard package, not in the app yet (status file).
+ * status: no names or numbers and no ranking (R5). Sharing and Copy work offline from the saved
+ * copy. Copy uses expo-clipboard (ADR 0801).
  */
 import { Button, Card, haptic, SkeletonBlock, Text } from '@paisaroll/ui';
+import { setStringAsync } from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Share, StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry';
+import { showToast } from '@/features/spends/ui/Toast';
 
 import { useReferrals, type Referrals } from './data/account';
 import { spellOut } from './model/rules';
@@ -68,6 +70,16 @@ function Invite({ data, offline }: { data: Referrals; offline: boolean }) {
     });
   }
 
+  async function copyCode() {
+    try {
+      await setStringAsync(data.code);
+      showToast(t('invite.copied'));
+      track('referral_link_shared', { channel: 'copy' });
+    } catch {
+      haptic('error');
+    }
+  }
+
   const hasInvites = STATUSES.some((s) => data.counts[s] > 0);
 
   return (
@@ -86,6 +98,13 @@ function Invite({ data, offline }: { data: Referrals; offline: boolean }) {
           >
             {data.code}
           </Text>
+          <Button
+            variant="text"
+            label={t('invite.copy')}
+            accessibilityLabel={t('invite.copyA11y')}
+            onPress={() => void copyCode()}
+            testID="invite-copy"
+          />
         </View>
       </Card>
       <Text variant="body">{t('invite.how', { coins: data.rewardCoins })}</Text>

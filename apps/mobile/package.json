@@ -11,6 +11,7 @@
     "drizzle-orm": "0.45.4",
     "expo": "~58.1.1",
     "expo-application": "~58.1.2",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-document-picker": "~58.0.5",
@@ -62,13 +63,14 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build": "expo export --platform android --platform ios --output-dir dist && node ../../e2e/sweeps/bundle-size.mjs dist",
+    "build": "expo export --platform android --platform ios --source-maps --output-dir dist && node ../../e2e/sweeps/bundle-size.mjs dist && node scripts/licences.mjs --check dist",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check",
     "api:generate": "openapi-typescript ../../packages/contracts/openapi/openapi.json -o src/core/api/schema.d.ts && prettier --write src/core/api/schema.d.ts",
     "db:generate": "drizzle-kit generate && prettier --write drizzle/meta && node scripts/inline-migrations.mjs",
-    "events:generate": "node scripts/events-catalogue.mjs"
+    "events:generate": "node scripts/events-catalogue.mjs",
+    "licences:generate": "expo export --platform android --platform ios --source-maps --output-dir dist && node scripts/licences.mjs dist"
   },
   "private": true
 }

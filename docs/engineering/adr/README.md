@@ -63,6 +63,8 @@ Rules:
 | [0500](0500-python-multipart.md) | python-multipart for the statement parser | Accepted (WS5), 2026-12-05 | WS5 |
 | [0501](0501-reportlab-test-fixtures.md) | reportlab for synthetic statement fixtures (dev only) | Accepted (WS5), 2026-12-05 | WS5 |
 | [0800](0800-document-picker.md) | Statement upload: expo-document-picker and expo-file-system | Accepted (owner), 2026-12-15 | WS8 |
+| [0801](0801-expo-clipboard.md) | Copy code: expo-clipboard | Proposed, 2026-12-20 | WS8 |
+| [0802](0802-bundled-licence-list.md) | Open-source licences: a list made from the build's source maps | Proposed, 2026-12-20 | WS8 |
 | [0900](0900-maestro-e2e.md) | Maestro for end-to-end flows, nightly on GitHub-hosted runners | Accepted, 2026-12-16 | WS9 |
 | [0901](0901-k6-load-tests.md) | k6 for load tests, run as a standalone tool | Accepted, 2026-12-16 | WS9 |
 | [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |

@@ -343,6 +343,9 @@ importers:
       expo-application:
         specifier: ~58.1.2
         version: 58.1.2(c84ae1b1ed181bf0eb636ec91ee2c419)
+      expo-clipboard:
+        specifier: ~58.0.4
+        version: 58.0.4(8fe1af554234fa5577c9704af3e61e4d)
       expo-constants:
         specifier: ~58.0.16
         version: 58.0.16(1ff4a08be6f19cb88cf97869a6b60252)
@@ -4461,6 +4464,13 @@ packages:
 
   expo-asset@58.0.21:
     resolution: {integrity: sha512-qaJmuTtswggXdBQfiUdpxrVGM7l+tH8iEDHwVDMuxyCF/kAau8sUGVuWrDKYNW4yAx7Z8ncgsT8s27pXjRH5GA==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
+
+  expo-clipboard@58.0.4:
+    resolution: {integrity: sha512-b2eEJMwdWXLTrmrkg/otsmL2OV6s9D90tytSNBsY87UswrWf6JwxcB2OaWegyUWD9XnvtBVNeVK7lej0zZh+5A==}
     peerDependencies:
       expo: '*'
       react: '*'
@@ -13603,6 +13613,29 @@ snapshots:
       - react-native-worklets
       - supports-color
       - typescript
+
+  expo-clipboard@58.0.4(8fe1af554234fa5577c9704af3e61e4d):
+    dependencies:
+      expo: 58.1.1(ac5a333cbe5482a19b423156ad8894ab)
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.29.17(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.17(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.0)(supports-color@10.2.2)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - '@testing-library/react-native'
+      - expo-constants
+      - expo-font
+      - expo-linking
+      - expo-router
+      - expo-symbols
+      - react-native-gesture-handler
+      - react-native-reanimated
+      - react-native-safe-area-context
+      - react-native-screens
+      - react-native-worklets
+      - supports-color
 
   expo-constants@58.0.16(1ff4a08be6f19cb88cf97869a6b60252):
     dependencies:

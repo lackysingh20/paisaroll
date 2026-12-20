@@ -287,6 +287,14 @@ export const youEn = {
     disclaimerText:
       'PaisaRoll is a money-habits coach. It is not a bank, NBFC or SEBI-registered investment adviser, and nothing in the app is investment advice.', // DIS-1
     version: 'Version {{version}}',
+    licences: 'Open-source licences', // PRD §10.9
+  },
+
+  // PRD §10.9 "open-source licences": the list made by scripts/licences.mjs.
+  licences: {
+    title: 'Open-source licences',
+    intro: 'PaisaRoll is built with these open-source packages. Tap one to read its licence.', // PROPOSED
+    noText: 'This package doesn’t include its licence text. Its licence is {{licence}}.', // PROPOSED
   },
 
   // PRD §9.8.
@@ -294,6 +302,9 @@ export const youEn = {
     title: 'Invite friends',
     codeLabel: 'Your invite code',
     codeA11y: 'Your invite code, {{spelled}}',
+    copy: 'Copy', // PRD §9.8 code card "Copy"
+    copyA11y: 'Copy your invite code', // PROPOSED
+    copied: 'Code copied', // PROPOSED toast
     how: 'Earn {{coins}} coins when a friend finishes setting up PaisaRoll. Up to 5 a month.',
     capReached:
       'You’ve earned coins for 5 friends this month. Friends who join now count from the 1st.', // PROPOSED (PRD §9.10 AC8)
