@@ -73,3 +73,12 @@ export function useLastCycles() {
     memoryCache('insights:last-cycles'),
   );
 }
+
+/** P-Bucket's Year view: the last 12 tracked cycles by bucket, oldest first (`/insights/year`). */
+export function useBucketYear() {
+  return useRemote<S['BucketYear']>(
+    'insights:year',
+    (api) => unwrap(api.GET('/insights/year')),
+    memoryCache('insights:year'),
+  );
+}

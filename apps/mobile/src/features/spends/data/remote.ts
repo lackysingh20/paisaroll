@@ -27,8 +27,7 @@ export interface RemoteCache<T> {
 const memory = new Map<string, unknown>();
 
 /**
- * A copy kept in memory for this app session. TEMPORARY for data with no snapshot key in WS3's
- * outbox interface (bills): see the status file's requests.
+ * A copy kept in memory for this app session, for data with no snapshot key in the outbox.
  */
 export function memoryCache<T>(key: string): RemoteCache<T> {
   return { read: () => memory.get(key) as T | undefined, save: (v) => void memory.set(key, v) };

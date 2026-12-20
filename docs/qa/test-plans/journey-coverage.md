@@ -34,7 +34,7 @@
 | J10 | Steps 1–2: the I05 suggestion card | Can't yet | Needs an account 8–21 days old (test clock plus sign-in at each step) and the card isn't built (WS7, threshold question) |
 | J11 | Case C: new install, returning user | `j11-returning/` | |
 | J11 | Case A: reopen with a valid session | Every flow that starts with `launchApp` | |
-| J11 | Case B: refresh token expired (30 days) | Not yet | Possible on Android with a second test-clock jump of 31 days after J8 and J18; P-Welcome's "logged out" banner has no testID (request to WS7) |
+| J11 | Case B: refresh token expired (30 days) | Not yet | Possible on Android with a second test-clock jump of 31 days after J8 and J18; P-Welcome's banner IDs come from a lookup table that `flow-ids.mjs` can't check (request to WS7: literal testIDs) |
 | J11 | Cases D, E, F, G | Can't | Need a second phone (D, G), a replayed refresh token (E, covered by the api's tests) or the website (F) |
 | J12 | Steps 1, 4, 6: offline spend, waiting, synced | `j12-offline/` (Android only) | Offline banner not built (no layout); iOS needs a debug network switch |
 | J12 | Step 8: log out with unsynced entries | Not yet | The log-out sheet's warning has no testID of its own (same sheet id with or without it) |
@@ -61,7 +61,7 @@
 | J20 | Step 2: P-Consent without the 18+ tick | `j20-consent-tick/` (**new**) | Test number 2 before J2; no account made |
 | J20 | Step 3: an existing account edited to under 18 | Not yet | Ends the account like J13; could run last with a fourth test number |
 
-**Not journeys, also run nightly:** `insights/` (P-Insights → P-DayMap), `rewards/` (P-Rewards, streak sheet, coin history), `you/` (seven flows, one per You screen, plus the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
+**Not journeys, also run nightly:** the screen flows below (`insights/`, `rewards/`, `spends/`, `you/`, the last now with the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
 
 **Totals (51 rows above):** 30 with a flow (11 of them new flows on this branch), 21 without: 4 can't be automated (outside the app or a second phone), 6 can't yet (a placeholder or unbuilt screen, or a push), 9 not yet (a missing testID or test number, or a longer test-clock phase), 2 left to the api's integration tests.
 
@@ -69,11 +69,29 @@
 
 **journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flows correct Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 
+## Screen flows (not one journey)
+
+Flows for screens on `main` that no journey drives end to end. Each reuses J1's signed-in user and is named in `flowsOrder` in both `config.yaml` and `config-ios.yaml` (`flow-order.mjs` checks the names).
+
+| Flow (`name:`) | Screens (source) | File | What it checks |
+|---|---|---|---|
+| Insights | P-Insights, P-DayMap (screens.md) | `insights/flow.yaml` | Spends' Insights view from `paisaroll://spends?view=insights`, Day by day, Back |
+| Rewards | P-Rewards, How streaks work, coin history (screens.md §8) | `rewards/flow.yaml` | Home's coin pill → P-Rewards; the streak sheet and coin history open over it and close back to it |
+| Spends goal card and bills | P-Spends rows 3 and 5, P-AddSheet goal row (PRD §6.6, §6.7) | `spends/flow.yaml` | The goal card (J1's emergency fund) → P-GoalDetail → back; Upcoming bills' See all → P-Bills → back; + → Add money to a goal → picker → Back, then Trip → P-Deposit, ₹100 added, toast on P-Spends. Needs J16's Trip goal and J17's paid Rent bill (no Upcoming row, See all shown) |
+| You tab | P-You (PRD §10.2) | `you/01-you-tab.yaml` | Profile card, rows to Legal, haptics switch, Log out's sheet cancelled |
+| You profile edit | P-ProfileEdit (PRD §10.3) | `you/02-profile.yaml` | A bad email caught on Save, a good one saved, Back to P-You |
+| You reminders | P-Reminders (PRD §10.4) | `you/03-reminders.yaml` | Master switch on, daily time from the sheet, master off (toast). Fails until WS8's consent-row fix (WS-9.md) |
+| You privacy | P-Privacy (PRD §10.5) | `you/04-privacy.yaml` | The marketing consent on and off, each with its toast |
+| You privacy parser improvement | P-Privacy (PRD §10.5; consents.md §4.4) | `you/08-privacy-parser.yaml` | The parser-improvement switch flipped twice, each with its toast (**new**) |
+| You help and FAQ | P-Help, P-FAQ (PRD §10.8) | `you/05-help-faq.yaml` | FAQ search, the coins article, back to Help |
+| You legal | P-Legal (PRD §10.9) | `you/06-legal.yaml` | The four page rows, DIS-1 and the version (pages aren't opened: no network) |
+| You invite | P-Referral from P-You (PRD §9.8) | `you/07-invite.yaml` | The code, both share buttons, the empty state (nothing shared) |
+
 ## Test IDs
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Requests from this lane (app code, not edited here):** WS8: a testID on P-GoalDetail's Edit button (P-GoalEdit edit mode), per-goal row IDs that tell the emergency-fund goal from the others (J16 take out), the voice screen's "couldn't read" message (J19 step 5), and screen-level IDs on P-Spends, P-EntryList, P-CyclePicker, P-Bills, P-Share, P-MoneyTypeReveal's locked state, P-StmtPattern and P-StmtReview (the screenshot pass waits on a control or a row instead, or on the link's animation). WS7: P-Welcome's logged-out and expired banners, P-Phone's offline state, P-PlanInputs' offline state, and P-MonthlyRead and P-CheckIn once built. WS2/WS4: a fourth OTP test number (J3 steps 4–5, J13 keep, J20 step 3).
+**Requests from this lane (app code, not edited here):** WS8: a testID on P-GoalDetail's Edit button (P-GoalEdit edit mode), per-goal row IDs that tell the emergency-fund goal from the others (J16 take out), the voice screen's "couldn't read" message (J19 step 5), and screen-level IDs on P-Spends, P-EntryList, P-CyclePicker, P-Bills, P-Share, P-MoneyTypeReveal's locked state, P-StmtPattern and P-StmtReview (the screenshot pass waits on a control or a row instead, or on the link's animation). WS7: literal testIDs for P-Welcome's banners (today `welcome-deleted-banner` and the others come from a lookup table, so J13 waits for `welcome` instead), P-Phone's offline state, P-PlanInputs' offline state, and P-MonthlyRead and P-CheckIn once built. WS2/WS4: a fourth OTP test number (J3 steps 4–5, J13 keep, J20 step 3).
 
 ## What the backend needs (WS2)
 

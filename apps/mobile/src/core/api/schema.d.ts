@@ -939,6 +939,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/insights/year': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Each bucket's total for each of the last 12 cycles
+     * @description The Year segment of P-Bucket (prd-v1.md §8.3).
+     */
+    get: operations['getBucketYear'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/insights/money-type': {
     parameters: {
       query?: never;
@@ -2354,6 +2374,11 @@ export interface components {
           total: number;
         } | null;
       }[];
+      /**
+       * @description Coins earned but not yet credited: referral rewards held for review (prd-v1.md §9.8). Left out when there are none. Never part of the balance. The phone adds its own prediction for unsynced entries (offline-sync.md §10) to show "+N pending".
+       * @example 50
+       */
+      pendingCoins?: number;
     };
     /**
      * @description Earn rules: prd-v1.md §9.9.
@@ -3108,6 +3133,17 @@ export interface components {
       /** @description Empty until 10 spends this cycle. */
       tiles: components['schemas']['Insight'][];
       goalTip: components['schemas']['GoalTip'];
+      /** @description Each category's usual spend: the average of the 3 earlier full cycles, up to the same day of the cycle while it is open, for "18% more than usual" on P-Bucket (prd-v1.md §8.3; SH §12.6). Only categories with usual spend. Null until 3 full cycles are tracked (the report card's baseline, conflict-log 32). */
+      usual?:
+        | {
+            category: components['schemas']['Category'];
+            /**
+             * @description Money in integer paise (₹1 = 100 paise). Never a float.
+             * @example 2350000
+             */
+            usualPaise: number;
+          }[]
+        | null;
     };
     /** @enum {string} */
     BucketHealth: 'healthy' | 'okay' | 'low' | 'unavailable';
@@ -3279,6 +3315,23 @@ export interface components {
        * @example 2350000
        */
       spentPaise: number;
+    };
+    /** @description Actual spend by bucket for each cycle of the last year, for P-Bucket's Year view. */
+    BucketYear: {
+      /** @description Up to the last 12 tracked cycles, oldest first, the open one last. Cycles before tracking started are left out, never shown as ₹0. */
+      cycles: {
+        cycle: components['schemas']['CycleSpan'];
+        /** @description The open cycle: totals up to today. */
+        soFar: boolean;
+        buckets: {
+          bucket: components['schemas']['Bucket'];
+          /**
+           * @description Money in integer paise (₹1 = 100 paise). Never a float.
+           * @example 2350000
+           */
+          actualPaise: number;
+        }[];
+      }[];
     };
     /** @description "Your month" (prd-v1.md §8.9). Kind voice; no amounts on share cards. */
     MonthlyRead: {
@@ -6861,6 +6914,53 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getBucketYear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The year. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BucketYear'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */

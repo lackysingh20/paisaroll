@@ -1,6 +1,6 @@
 # J13 in the app: withdrawing a required consent in P-Privacy offers P-Delete (consents.md §4.9);
 # P-Delete → a code to the registered number → the final ConfirmSheet → P-Welcome with the
-# deleted banner (SH §14.2). Deletes J9's friend (test number 3), so it runs last; each nightly
+# deleted banner (SH §14.2; the screen is checked, see below). Deletes J9's friend (test number 3), so it runs last; each nightly
 # starts from an empty database. W-01 (the web page) isn't part of the app.
 appId: com.paisaroll.app
 name: J13 account deletion
@@ -73,7 +73,9 @@ env:
     timeout: 10000
 - tapOn:
     id: delete-final-confirm
+# P-Welcome. Its deleted banner's ID (welcome-deleted-banner) comes from a lookup table that
+# flow-ids.mjs can't read, so the flow waits for the screen (a request to WS7: a literal testID).
 - extendedWaitUntil:
     visible:
-      id: welcome-deleted-banner
+      id: welcome
     timeout: 15000

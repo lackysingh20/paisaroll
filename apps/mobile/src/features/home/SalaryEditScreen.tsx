@@ -11,6 +11,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import {
+  NETWORK_ERROR,
+  errorShownOf,
+  useErrorShown,
+  type ErrorShown,
+} from '@/core/telemetry/screens';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { useRemote } from '@/features/spends/data/remote';
 import { AmountField } from '@/features/spends/ui/AmountField';
@@ -70,6 +76,8 @@ function Form({ saved }: { saved: Saved }) {
   const [submitted, setSubmitted] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
 
   const edit = salaryEdit(saved.salary, salary);
@@ -99,6 +107,7 @@ function Form({ saved }: { saved: Saved }) {
       haptic('spendSaved');
       router.back();
     } catch (e) {
+      setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));
       setProblem(isOffline(e) ? 'offline' : 'error');
       haptic('error');
     } finally {
@@ -153,7 +162,12 @@ function Form({ saved }: { saved: Saved }) {
       ) : null}
 
       {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+        <Text
+          variant="body"
+          color="error"
+          accessibilityLiveRegion="polite"
+          testID="salary-edit-error"
+        >
           {t(problem === 'offline' ? 'salaryEdit.offline' : 'setup.error')}
         </Text>
       ) : null}

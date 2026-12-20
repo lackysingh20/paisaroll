@@ -8,6 +8,7 @@ const ids = appIds([
   '<ChipGroup testID="quiz-city" />',
   '<AmountInput testID={`quiz-${field}`} />',
   '<Card testID={`goal-${goal.id}`} />',
+  "<Switch testID={`privacy-consent-${type.replace(/_/g, '-')}-switch`} />",
 ]);
 
 test('exact IDs and component suffixes pass', () => {
@@ -36,6 +37,32 @@ test('templates match one word per gap, with no hyphens', () => {
   assert.equal(fitsTemplate(['level-step-', ''], 'level-stop-1'), false);
 });
 
+test('a template gap filled by a hyphenating replace takes hyphenated values', () => {
+  assert.equal(known('privacy-consent-parser-improvement-switch', ids), true);
+  assert.equal(known('privacy-consent-marketing-switch', ids), true);
+  // Still whole words: no empty, leading, trailing or doubled hyphens, and the suffix must match.
+  assert.equal(known('privacy-consent--switch', ids), false);
+  assert.equal(known('privacy-consent-parser--improvement-switch', ids), false);
+  assert.equal(known('privacy-consent-parser-improvement', ids), false);
+  // Other gaps stay one word.
+  assert.equal(known('goal-trip-fund', ids), false);
+});
+
+test('only a replace that writes hyphens marks a gap', () => {
+  const t = appIds([
+    "<X testID={`a-${s.replace(/_/g, '-')}-b`} />",
+    '<X testID={`c-${s.replace(/_/g, "-")}`} />',
+    "<X testID={`d-${s.replace(/:/g, '')}`} />",
+  ]).templates;
+  assert.deepEqual(t[0], { parts: ['a-', '-b'], hyphens: [true] });
+  assert.deepEqual(t[1], { parts: ['c-', ''], hyphens: [true] });
+  assert.deepEqual(t[2], { parts: ['d-', ''], hyphens: [false] });
+  assert.equal(fitsTemplate(['a-', '-b'], 'a-x-y-b', [true]), true);
+  assert.equal(fitsTemplate(['a-', '-b'], 'a-x-y-b'), false);
+  assert.equal(fitsTemplate(['a', ''], 'a-x', [true]), false);
+  assert.equal(fitsTemplate(['a-', ''], 'a-x-', [true]), false);
+});
+
 test('a pattern ID passes when it fits a template with a record id and matches no exact ID', () => {
   // Rows keyed by a server or outbox id (uuid) or a cycle start (date) can only be picked by pattern.
   assert.equal(known('goal-[0-9a-f]{8}-[0-9a-f-]+', ids), true);
@@ -47,30 +74,17 @@ test('a pattern ID passes when it fits a template with a record id and matches n
   assert.equal(known('goal-[0-9a-f', ids), false);
 });
 
-test("a gap written with replace(/_/g, '-') takes hyphenated words", () => {
-  const hy = appIds([
-    "<Row testID={`privacy-consent-${type.replace(/_/g, '-')}-switch`} />",
-    '<Card testID={`goal-${goal.id}`} />',
-  ]);
-  assert.equal(known('privacy-consent-parser-improvement-switch', hy), true);
-  assert.equal(known('privacy-consent-marketing-switch', hy), true);
-  assert.equal(known('privacy-consent--switch', hy), false);
-  assert.equal(known('privacy-consent-parser-improvement-', hy), false);
-  // Other gaps still take one word without hyphens.
-  assert.equal(known('goal-suggested-start', hy), false);
-});
-
-test("a gap that is the component's own testID prop takes a known exact ID", () => {
-  const pre = appIds([
+test("a template that is the component's own testID plus a suffix takes any exact ID", () => {
+  const own = appIds([
     '<OtpForm testID="export-otp" />',
     '<TextField testID={`${props.testID}-send-code`} />',
     '<View testID={`${testID}-back`} />',
     '<Card testID="faq-screen" />',
   ]);
-  assert.equal(known('export-otp-send-code', pre), true);
-  assert.equal(known('faq-screen-back', pre), true);
-  assert.equal(known('export-oops-send-code', pre), false);
-  assert.equal(known('-send-code', pre), false);
+  assert.equal(known('export-otp-send-code', own), true);
+  assert.equal(known('faq-screen-back', own), true);
+  assert.equal(known('export-oops-send-code', own), false);
+  assert.equal(known('-send-code', own), false);
 });
 
 test('reads id lines from a flow', () => {

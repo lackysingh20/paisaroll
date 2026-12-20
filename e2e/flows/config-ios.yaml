@@ -9,6 +9,7 @@ flows:
   # isn't ends the ordering, and the rest then run in any order (run 50576280358: J16 ran signed out).
   - 'insights/*'
   - 'rewards/*'
+  - 'spends/*'
   - 'you/*'
 executionOrder:
   continueOnFailure: true
@@ -22,6 +23,7 @@ executionOrder:
     - J10 statement upload
     - J16 goals
     - J17 bills
+    - Spends goal card and bills
     - J19 voice or text entry
     - You tab
     - You profile edit

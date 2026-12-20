@@ -187,6 +187,66 @@ describe('P-Rewards (PRD §9.2)', () => {
   });
 });
 
+describe('P-Rewards "+N pending" (PRD §9.2; offline-sync §10)', () => {
+  const NO_SPEND = {
+    reason: 'no_spend_day' as const,
+    coins: 5,
+    state: 'available' as const,
+    progress: { done: 2, total: 8 },
+  };
+
+  it('nothing pending: no pending line', async () => {
+    serve(BASE);
+    await renderRouter(APP, { initialUrl: '/rewards' });
+    const balance = await screen.findByTestId('rewards-balance');
+    expect(within(balance).queryByText(/pending/)).toBeNull();
+  });
+
+  it('held referral coins from the server, never added to the balance', async () => {
+    serve({ ...BASE, 'GET /coins': { status: 200, body: { ...COINS, pendingCoins: 100 } } });
+    await renderRouter(APP, { initialUrl: '/rewards' });
+    const balance = await screen.findByTestId('rewards-balance');
+    expect(within(balance).getByText('120 coins')).toBeOnTheScreen();
+    const pending = within(balance).getByTestId('rewards-pending');
+    expect(pending).toHaveTextContent('+100 pending');
+    expect(pending).toHaveAccessibleName('100 coins pending. They aren’t in your balance yet.');
+  });
+
+  it('adds the phone’s own prediction: today’s "No spend today" coins until the server pays', async () => {
+    const outbox = createMemoryOutbox({ now: () => Date.now() });
+    resetEntriesOutboxForTests(outbox);
+    outbox.markNoSpend('2026-12-10');
+    serve({
+      ...BASE,
+      'GET /coins': {
+        status: 200,
+        body: { ...COINS, tasks: [...COINS.tasks, NO_SPEND], pendingCoins: 100 },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/rewards' });
+    const balance = await screen.findByTestId('rewards-balance');
+    expect(within(balance).getByTestId('rewards-pending')).toHaveTextContent('+105 pending');
+    expect(within(balance).getByText('120 coins')).toBeOnTheScreen();
+  });
+
+  it('once the server has paid today’s no-spend coins, the prediction goes', async () => {
+    const outbox = createMemoryOutbox({ now: () => Date.now() });
+    resetEntriesOutboxForTests(outbox);
+    outbox.markNoSpend('2026-12-10');
+    serve({
+      ...BASE,
+      'GET /coins': {
+        status: 200,
+        body: { ...COINS, balance: 125, tasks: [{ ...NO_SPEND, state: 'earned' }] },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/rewards' });
+    const balance = await screen.findByTestId('rewards-balance');
+    expect(within(balance).getByText('125 coins')).toBeOnTheScreen();
+    expect(within(balance).queryByTestId('rewards-pending')).toBeNull();
+  });
+});
+
 describe('P-FreezeSheet (PRD §9.5)', () => {
   it('buys a freeze with coins and an idempotency key, then says how many are ready', async () => {
     serve({

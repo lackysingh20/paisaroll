@@ -94,7 +94,8 @@ export function RemindersScreen() {
           body: { status: on ? 'granted' : 'withdrawn', documentVersion: version },
         }),
       );
-      consents.set(consentList.map((c) => (c.type === 'reminders' ? updated : c)));
+      // No entry when the user said "Not now" at sign-up: add it, as PrivacyScreen does.
+      consents.set([...consentList.filter((c) => c.type !== 'reminders'), updated]);
       if (!on) {
         showToast(t('reminders.withdrawn'));
         return;

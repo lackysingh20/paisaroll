@@ -47,6 +47,13 @@ onFlowComplete:
       id: entry-save
 - tapOn:
     id: entry-save
+# Spends' goal card (PRD §6.6 order) puts the recent list below the fold on a phone screen:
+# bring the new row into view, so the checks below see it rather than pass while it's hidden.
+- scrollUntilVisible:
+    element:
+      id: waiting-to-sync
+    direction: DOWN
+    timeout: 10000
 # Saved on the phone at once, waiting for the network.
 - extendedWaitUntil:
     visible:

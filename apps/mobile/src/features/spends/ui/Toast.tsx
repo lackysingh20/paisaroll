@@ -1,6 +1,7 @@
 /**
  * Toast (components.md §33): one at a time, announced politely, never the only place information
- * lives. Shown for at least 4 s (PROPOSED there). Candidate for packages/ui (request to WS3).
+ * lives. Shown for at least 4 s (PROPOSED there). Spends now uses `@paisaroll/ui`'s `showToast` and
+ * the app-wide host; this copy stays until the other screens that import it move too (WS-3.md).
  */
 import { radii } from '@paisaroll/design-tokens';
 import { Text, useTheme } from '@paisaroll/ui';

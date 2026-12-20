@@ -5,6 +5,7 @@ flows:
   # isn't ends the ordering, and the rest then run in any order (run 50576280358: J16 ran signed out).
   - 'insights/*'
   - 'rewards/*'
+  - 'spends/*'
   - 'you/*'
 # The run order on one device (journey-coverage.md): J1 creates the test user the next ten and the
 # You flows (you/) reuse; J11 reinstalls, so it comes last of those. J3, J20, J2 and J9 start
@@ -30,6 +31,7 @@ executionOrder:
     - J13 unsynced warning
     - J16 goals
     - J17 bills
+    - Spends goal card and bills
     - J19 voice or text entry
     - You tab
     - You profile edit

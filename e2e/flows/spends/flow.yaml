@@ -1,0 +1,110 @@
+# P-Spends rows 3 and 5 and the add sheet's goal row (PRD §6.6, §6.7; WS-8.md "Spends goal card,
+# upcoming bills, goal deposit"): the goal card → P-GoalDetail → back, Upcoming bills' See all →
+# P-Bills → back, then + → Add money to a goal → the picker, Back, and again → Trip → P-Deposit.
+# Starts after J17: J1's emergency fund (the card's goal), J16's Trip goal (₹1,500 of ₹6,000) and
+# J17's Rent bill, marked paid, so Upcoming shows no row but does show See all. Adds ₹100 to Trip:
+# ₹1,600 crosses no milestone, so the deposit closes with a toast back on P-Spends.
+appId: com.paisaroll.app
+name: Spends goal card and bills
+tags:
+  - nightly
+---
+- launchApp
+# Open the link once the app is up: a link sent while it is still starting is lost.
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: spends-goal-card
+    timeout: 15000
+- tapOn:
+    id: spends-goal-card
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+    timeout: 10000
+- tapOn: 'Close'
+- extendedWaitUntil:
+    visible:
+      id: spends-goal-card
+    timeout: 10000
+# Centred, so it isn't under iOS's translucent tab bar, where a tap lands on a tab.
+- scrollUntilVisible:
+    element:
+      id: upcoming-bills-see-all
+    centerElement: true
+- assertVisible:
+    id: upcoming-bills
+- tapOn:
+    id: upcoming-bills-see-all
+- extendedWaitUntil:
+    visible:
+      text: 'Bills & EMIs'
+    timeout: 10000
+- tapOn: 'Close'
+- extendedWaitUntil:
+    visible:
+      id: upcoming-bills
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: add-button
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: add-button
+- extendedWaitUntil:
+    visible:
+      id: add-goal
+    timeout: 5000
+# The sheet slides up; a tap while it moves misses the row.
+- waitForAnimationToEnd
+- tapOn:
+    id: add-goal
+- extendedWaitUntil:
+    visible:
+      id: goal-picker
+    timeout: 5000
+- tapOn:
+    id: goal-picker-back
+- extendedWaitUntil:
+    visible:
+      id: add-goal
+    timeout: 5000
+- tapOn:
+    id: add-goal
+- extendedWaitUntil:
+    visible:
+      id: goal-picker
+    timeout: 5000
+# Goal IDs are the server's, so the row is picked by J16's goal name, above the picker's Back
+# (the name is the row's spoken label; on iOS the picker isn't the row's parent).
+- tapOn:
+    text: 'Trip'
+    above:
+      id: goal-picker-back
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '100'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- assertVisible:
+    id: add-button

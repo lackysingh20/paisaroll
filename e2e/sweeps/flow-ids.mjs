@@ -3,16 +3,18 @@
  * ID fails here, on the PR, rather than in the nightly run.
  *
  * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app. A template
- * part such as `${field}` matches one word without hyphens; `${x.replace(/_/g, '-')}` matches
- * hyphenated words (a snake_case value written with hyphens); `${testID}` or `${props.testID}`
- * (a component building on the ID it was given) matches any exact ID. Components add suffixes to the ID they
+ * part such as `${field}` matches one word without hyphens; a part that writes hyphens with
+ * `.replace(…, '-')` (`${type.replace(/_/g, '-')}`) matches words joined by single hyphens, so
+ * `privacy-consent-parser-improvement-switch` passes. Components add suffixes to the ID they
  * are given (`ChipGroup`: `-<value>`; the quiz's `AmountInput`: `-box`, `-slider`, `-chips-<value>`),
  * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only).
  * A subflow's `${NAME}` in an ID is checked with every value any flow passes for NAME (`env:`),
- * and fails when no flow sets it. A pattern ID (Maestro reads `id` as a regular expression) picks
- * a row keyed by a record id, such as `goal-[0-9a-f]{8}-[0-9a-f-]+`: it passes when it matches a
- * template filled with a sample record id (a uuid or a date) and matches no exact ID, so it can't
- * pick a fixed control by mistake. Static only: it can't tell whether a screen shows the ID at
+ * and fails when no flow sets it. A template that is the component's own ID plus a suffix
+ * (`${props.testID}-send-code`, `${testID}-back`) passes for any exact ID plus that suffix. A
+ * pattern ID (Maestro reads `id` as a regular expression) picks a row keyed by a record id, such
+ * as `goal-[0-9a-f]{8}-[0-9a-f-]+`: it passes when it matches a template filled with a sample
+ * record id (a uuid or a date) and matches no exact ID, so it can't pick a fixed control by
+ * mistake. Static only: it can't tell whether a screen shows the ID at
  * that point in the flow.
  *
  * Run: node e2e/sweeps/flow-ids.mjs
@@ -40,50 +42,52 @@ function walk(dir, match) {
   return out;
 }
 
-/** How a template's `${…}` gap is matched: one word, hyphenated words, or a known exact ID. */
-export function gapKind(expr) {
-  if (/^(?:props\.)?testID$/.test(expr.trim())) return 'id';
-  if (expr.includes(".replace(/_/g, '-')")) return 'hyphen';
-  return 'word';
-}
+/** A template part that turns characters into hyphens, such as `${type.replace(/_/g, '-')}`. */
+const HYPHENATING = /\.replace\([^)]*,\s*['"]-['"]\s*\)/;
 
-/** The app's test IDs: exact strings, and templates as their static parts with each gap's kind. */
+/** A template that is the component's own testID prop plus a suffix: `${props.testID}-code`. */
+const OWN_ID = /^\$\{(?:props\.)?testID\}([^$]*)$/;
+
+/**
+ * The app's test IDs: exact strings; templates as their static `parts` with, per gap, whether it
+ * can hold hyphens (`hyphens`); and the `suffixes` components add to the ID they are given.
+ */
 export function appIds(files) {
   const exact = new Set();
   const templates = [];
+  const suffixes = new Set();
   for (const src of files) {
     for (const m of src.matchAll(/testID=(?:"([^"]+)"|\{`([^`]+)`\})/g)) {
+      const own = m[2] && OWN_ID.exec(m[2]);
       if (m[1]) exact.add(m[1]);
+      else if (own) suffixes.add(own[1]);
       else
         templates.push({
           parts: m[2].split(/\$\{[^}]+\}/),
-          gaps: [...m[2].matchAll(/\$\{([^}]+)\}/g)].map((g) => gapKind(g[1])),
+          hyphens: [...m[2].matchAll(/\$\{([^}]+)\}/g)].map((g) => HYPHENATING.test(g[1])),
         });
     }
   }
-  return { exact, templates };
+  return { exact, templates, suffixes };
 }
 
 const isWordChar = (c) => /[A-Za-z0-9]/.test(c);
 
 /**
- * Whether `id` is the template's static parts with each gap filled as its kind allows (`gaps`,
- * default one word): `word` one or more word characters, no hyphens; `hyphen` words joined by
- * single hyphens; `id` one of the `exact` IDs. Plain string matching: no RegExp is built from
- * source text.
+ * Whether `id` is the template's static parts with one or more word characters (no hyphens) in
+ * each gap; a gap marked in `hyphens` may also hold single hyphens between words. Plain string
+ * matching: no RegExp is built from source text.
  */
-export function fitsTemplate(parts, id, gaps = [], exact = new Set()) {
-  const gapOk = (kind, gap) => {
-    if (kind === 'id') return exact.has(gap);
-    if (kind === 'hyphen') return gap.split('-').every((w) => w !== '' && [...w].every(isWordChar));
-    return [...gap].every(isWordChar);
-  };
+export function fitsTemplate(parts, id, hyphens = []) {
   const from = (k, pos) => {
     if (!id.startsWith(parts[k], pos)) return false;
     const at = pos + parts[k].length;
     if (k === parts.length - 1) return at === id.length;
-    for (let end = at + 1; end <= id.length; end++) {
-      if (gapOk(gaps[k] ?? 'word', id.slice(at, end)) && from(k + 1, end)) return true;
+    // A hyphen only after a word character of this gap: none first, none doubled.
+    const fits = (i) =>
+      isWordChar(id[i]) || (hyphens[k] === true && id[i] === '-' && i > at && id[i - 1] !== '-');
+    for (let end = at + 1; end <= id.length && fits(end - 1); end++) {
+      if (id[end - 1] !== '-' && from(k + 1, end)) return true;
     }
     return false;
   };
@@ -140,10 +144,12 @@ function knownPattern(id, { exact, templates }) {
   return templates.some(({ parts }) => RECORD_IDS.some((r) => re.test(parts.join(r))));
 }
 
-export function known(id, { exact, templates }) {
+export function known(id, { exact, templates, suffixes = new Set() }) {
   if (PATTERN.test(id)) return knownPattern(id, { exact, templates });
-  const direct = (x) =>
-    exact.has(x) || templates.some((t) => fitsTemplate(t.parts, x, t.gaps, exact));
+  for (const suffix of suffixes) {
+    if (suffix && id.endsWith(suffix) && exact.has(id.slice(0, -suffix.length))) return true;
+  }
+  const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t.parts, x, t.hyphens));
   if (direct(id)) return true;
   const amount = AMOUNT_SUFFIX.exec(id)?.[1];
   if (amount !== undefined && direct(amount)) return true;

@@ -160,13 +160,23 @@ export const insightsEn = {
     period: 'Show spends for', // PROPOSED tab-list label
     week: 'Week',
     month: 'Month',
+    year: 'Year',
     weekNote: 'Last 7 days', // PROPOSED
+    yearNote_one: 'Over the last month', // PROPOSED: the Year total covers the cycles listed
+    yearNote_other: 'Over the last {{count}} months', // PROPOSED
+    yearTitle: 'Month by month', // PROPOSED chart title for the Year view
     planned: 'Planned {{amount}}',
     inside: 'What’s inside',
     insideEmpty: 'No spends in this bucket yet.', // PROPOSED
     spends_one: '{{count}} spend',
     spends_other: '{{count}} spends',
     rowA11y: '{{category}}, {{amount}}, {{spends}}',
+    // PRD §8.3 "18% more than usual · 14 spends" (vs own 3-cycle average, SH §12.6).
+    usualMore: '{{pct}}% more than usual',
+    usualLess: '{{pct}}% less than usual', // PROPOSED
+    usualSame: 'About usual', // PROPOSED: under half a percent either way
+    withUsual: '{{usual}} · {{spends}}',
+    withUsualA11y: '{{usual}}, {{spends}}', // PROPOSED spoken form
     move: 'Move to another bucket', // PROPOSED hint
     wrongBucket: 'Wrong bucket? Tap any category to move it', // SH §12.4
     months: 'Last 3 months', // PROPOSED chart title
