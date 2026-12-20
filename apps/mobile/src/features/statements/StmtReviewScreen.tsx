@@ -6,7 +6,7 @@
  * with a toast. The plan isn't changed. Needs internet.
  */
 import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, TextField, haptic } from '@paisaroll/ui';
+import { Button, Screen, SkeletonBlock, Text, TextField, haptic, showToast } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,6 @@ import { useTrackerSummary } from '@/features/spends/data/hooks';
 import { useSavedSalary } from '@/features/spends/data/salary';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { forgetPreview, previewOf, type StatementPreview } from './data/preview';
 import {

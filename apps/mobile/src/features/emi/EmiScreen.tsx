@@ -11,7 +11,17 @@ import {
   formatInr,
   paise,
 } from '@paisaroll/engine';
-import { AmountText, Button, Card, ChipGroup, Screen, Text } from '@paisaroll/ui';
+import {
+  AmountText,
+  Button,
+  Card,
+  ChipGroup,
+  Screen,
+  Text,
+  nearestIndex,
+  Disclaimer,
+  EmiAmountInput,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,8 +29,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { useOutbox } from '@/core/outbox';
 import { track } from '@/core/telemetry/analytics';
-import { nearestIndex } from '@/features/quiz/ui/nearestIndex';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 import { useSavedSalary } from '@/features/spends/data/salary';
 
 import {
@@ -39,7 +47,6 @@ import {
 } from './model/calculator';
 import { EMI } from './strings';
 import { SegmentedControl } from './ui/SegmentedControl';
-import { SliderField } from './ui/SliderField';
 
 /** PRD §11 rule 7: `emi_calculated` once the inputs have settled for 1 s. */
 export const EMI_SETTLE_MS = 1_000;
@@ -126,7 +133,7 @@ export function EmiScreen() {
           value={inputs.loanType}
           onChange={pickType}
         />
-        <SliderField
+        <EmiAmountInput
           label={t('amount')}
           prefix="₹"
           text={amountText}
@@ -154,7 +161,7 @@ export function EmiScreen() {
           }
           testID="emi-amount"
         />
-        <SliderField
+        <EmiAmountInput
           label={t('rate')}
           suffix="%"
           text={rateText}

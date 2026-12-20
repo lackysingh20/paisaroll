@@ -6,7 +6,15 @@
  * onboarding cards (components.md §28).
  */
 import { durations, easings } from '@paisaroll/design-tokens';
-import { Button, Screen, Text, useReduceMotion } from '@paisaroll/ui';
+import {
+  Button,
+  Screen,
+  Text,
+  useReduceMotion,
+  Heading,
+  type HeadingRef,
+  StepProgress,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +31,6 @@ import {
 
 import { useSession } from '@/core/session/SessionProvider';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
-import { Heading, type HeadingRef } from '@/features/quiz/ui/Heading';
-import { StepProgress } from '@/features/quiz/ui/StepProgress';
 
 import { markIntroSeen } from './model/introSeen';
 import { INTRO } from './strings';

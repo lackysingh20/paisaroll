@@ -1,7 +1,7 @@
+import { showToast } from '@paisaroll/ui';
 import { i18n } from '@/core/i18n';
 
 import { SPENDS } from './strings';
-import { showToast } from './ui/Toast';
 
 /** notifications.md I10: no amounts, just how many spends reached the server. */
 export function caughtUpText(spends: number): string {

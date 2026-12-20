@@ -4,7 +4,16 @@
  * coins on the server; then the suggested emergency-fund goal (J1 step 17; on the skip path, J2
  * step 4).
  */
-import { Button, Card, ChipGroup, Screen, SkeletonBlock, Text, haptic } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  ChipGroup,
+  Screen,
+  SkeletonBlock,
+  Text,
+  haptic,
+  AmountInput,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +22,6 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { useRemote } from '@/features/spends/data/remote';
-import { AmountField } from '@/features/spends/ui/AmountField';
 
 import { markPromptDue } from './model/prompts';
 import { isOffline } from './model/save-plan';
@@ -107,7 +115,7 @@ export function SetupScreen() {
         {t('setup.title')}
       </Text>
       {askSalary ? (
-        <AmountField
+        <AmountInput
           label={t('setup.salaryLabel')}
           value={salary}
           onChange={setSalary}
@@ -145,7 +153,7 @@ export function SetupScreen() {
         />
       ) : null}
 
-      <AmountField
+      <AmountInput
         label={t('setup.balanceLabel')}
         helper={t('setup.balanceHelper')}
         value={balance}

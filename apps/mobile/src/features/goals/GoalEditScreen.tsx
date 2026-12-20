@@ -24,6 +24,8 @@ import {
   Text,
   TextField,
   haptic,
+  AmountInput,
+  showToast,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -34,8 +36,6 @@ import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorCode, useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
-import { AmountField } from '@/features/spends/ui/AmountField';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { useGoals } from './data/goals';
 import {
@@ -269,7 +269,7 @@ function Form({
               testID="goal-name"
             />
           ) : null}
-          <AmountField
+          <AmountInput
             label={t('edit.target')}
             value={target}
             onChange={setTarget}

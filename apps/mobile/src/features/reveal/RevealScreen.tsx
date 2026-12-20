@@ -16,6 +16,11 @@ import {
   Screen,
   Text,
   useReduceMotion,
+  Disclaimer,
+  Heading,
+  type HeadingRef,
+  ConfirmSheet,
+  ProvisionalChip,
 } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -33,8 +38,6 @@ import { useSession } from '@/core/session/SessionProvider';
 import type { QuizDraftAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft } from '@/features/quiz/model/draft-store';
 import { countFunnelStep, type FunnelStep } from '@/features/quiz/model/funnel';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
-import { Heading, type HeadingRef } from '@/features/quiz/ui/Heading';
 
 import {
   milestoneLines,
@@ -46,11 +49,9 @@ import {
 } from './model/copy';
 import { disclaimersFor, runAssessment, type RevealOutcome } from './model/result';
 import { REVEAL } from './strings';
-import { ConfirmSheet } from './ui/ConfirmSheet';
 import { HowCalcSheet } from './ui/HowCalcSheet';
 import { Ladder } from './ui/Ladder';
 import { PlanBars } from './ui/PlanBars';
-import { ProvisionalChip } from './ui/ProvisionalChip';
 import { RevealChecklist } from './ui/RevealChecklist';
 
 type Loaded = { answers: QuizDraftAnswers | undefined; outcome: RevealOutcome };
@@ -287,6 +288,7 @@ export function RevealScreen() {
         disclaimers={disclaimers}
       />
       <ConfirmSheet
+        destructive
         visible={sheet === 'startAgain'}
         title={t('startAgain.title')}
         body={t('startAgain.body')}

@@ -5,7 +5,7 @@
  * erased and how to keep it. The other banner variants (logged out on another phone, session
  * expired) are not built yet.
  */
-import { Button, Card, Screen, Text } from '@paisaroll/ui';
+import { Button, Card, Screen, Text, Heading, type HeadingRef } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,6 @@ import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from 'react-nativ
 
 import { useSession } from '@/core/session/SessionProvider';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
-import { Heading, type HeadingRef } from '@/features/quiz/ui/Heading';
 
 import { deletionDateParts } from './model/deletionDate';
 import { INTRO } from './strings';

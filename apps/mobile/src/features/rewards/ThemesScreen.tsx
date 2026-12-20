@@ -4,7 +4,16 @@
  * choosing need internet. Not built: the monthly-read card preview (the Wrap art, art-direction.md
  * A6, isn't drawn yet).
  */
-import { Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  Disclaimer,
+  BottomSheet,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,10 +21,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
-import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 
 import { useThemes } from './data/rewards';
 import { coinsNeeded, type Theme, type ThemeKey } from './model/rewards';
@@ -216,7 +222,6 @@ export function ThemesScreen() {
           </>
         ) : null}
       </BottomSheet>
-      <FocusedToastHost />
     </View>
   );
 }

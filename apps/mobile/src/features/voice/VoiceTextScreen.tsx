@@ -13,6 +13,8 @@ import {
   TextField,
   haptic,
   useTheme,
+  BottomSheet,
+  showToast,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +22,6 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { useTrackerSummary } from '@/features/spends/data/hooks';
 import { useOutbox } from '@/core/outbox';
 import { istToday, salaryDayOf } from '@/features/spends/model/dates';
@@ -29,7 +30,6 @@ import { NOTE_MAX } from '@/features/spends/model/form';
 import { parseMessage, MAX_ITEMS_PER_MESSAGE, type DraftItem } from '@/features/spends/model/parse';
 import { localSummary } from '@/features/spends/model/summary';
 import { SPENDS } from '@/features/spends/strings';
-import { showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { VOICE } from './strings';

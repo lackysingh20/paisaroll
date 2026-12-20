@@ -3,7 +3,7 @@
  * keeps the change in the working copy (nothing is saved until Save on the list); Back drops it.
  * Done stays disabled until the step is complete, as in the quiz.
  */
-import { Button, Screen, Text } from '@paisaroll/ui';
+import { Button, Screen, Text, Heading } from '@paisaroll/ui';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,6 @@ import {
 } from '@/features/quiz/model/answers';
 import { Step1, Step2, Step3, Step4, Step5, type StepProps } from '@/features/quiz/steps';
 import { QUIZ } from '@/features/quiz/strings';
-import { Heading } from '@/features/quiz/ui/Heading';
 
 import { planEdit, usePlanEdit } from './plan-edit';
 

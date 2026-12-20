@@ -4,7 +4,7 @@
  * status: no names or numbers and no ranking (R5). Sharing and Copy work offline from the saved
  * copy. Copy uses expo-clipboard (ADR 0801).
  */
-import { Button, Card, haptic, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Button, Card, haptic, SkeletonBlock, Text, showToast } from '@paisaroll/ui';
 import { setStringAsync } from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Share, StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { useReferrals, type Referrals } from './data/account';
 import { spellOut } from './model/rules';

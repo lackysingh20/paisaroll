@@ -2,10 +2,8 @@
  * P-NotifPrime (PRD §6.5; consents.md §4.2): "Want a 9pm nudge?" before the OS dialog, which
  * appears only after Turn on reminders. Both choices look the same (consents.md §1 rule 4).
  */
-import { Button, Text } from '@paisaroll/ui';
+import { Button, Text, BottomSheet } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
-
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 
 import { HOME } from '../strings';
 

@@ -4,7 +4,7 @@
  * every step starts the skip path (D2; J2). Works offline: nothing here touches the network except the
  * anonymous step counters. Research: GOV.UK question pages, NN/g wizards and defaults (components.md).
  */
-import { Button, Screen, Text } from '@paisaroll/ui';
+import { Button, Screen, Text, Heading, type HeadingRef, StepProgress } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,8 +17,6 @@ import { STEP_COUNT } from './model/config';
 import { countFunnelStep, type FunnelStep } from './model/funnel';
 import { Step1, Step2, Step3, Step4, Step5, type StepProps } from './steps';
 import { QUIZ } from './strings';
-import { Heading, type HeadingRef } from './ui/Heading';
-import { StepProgress } from './ui/StepProgress';
 import { useQuizDraft } from './useQuizDraft';
 
 const BODIES: Record<QuizStep, ComponentType<StepProps>> = {

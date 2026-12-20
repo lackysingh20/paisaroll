@@ -1,10 +1,9 @@
 /** P-BadgeSheet (PRD §9.7): art, name, how it is earned, and the date or "Locked". */
-import { Button, Text } from '@paisaroll/ui';
+import { Button, Text, BottomSheet } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { istToday } from '@/features/spends/model/dates';
 
 import { useRewards } from './data/rewards';

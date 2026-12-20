@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { istToday } from '@/features/spends/model/dates';
-import { FocusedToastHost } from '@/features/spends/ui/Toast';
 
 import { useGoals } from './data/goals';
 import { canAddCustomGoal, splitGoals, type Goal } from './model/goals';
@@ -62,7 +61,6 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
           />
         ) : null}
       </Screen>
-      <FocusedToastHost />
     </View>
   );
 }

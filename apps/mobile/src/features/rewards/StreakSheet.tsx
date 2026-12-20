@@ -1,10 +1,8 @@
 /** P-StreakSheet (PRD §9.5): the streak rules in words, the freezes held, and Get a freeze. */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Text } from '@paisaroll/ui';
+import { Button, Text, BottomSheet } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-
-import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 
 import { useRewards } from './data/rewards';
 import { REWARDS } from './strings';

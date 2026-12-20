@@ -5,7 +5,7 @@
  * while Plus is off (plan C5).
  */
 import { radii } from '@paisaroll/design-tokens';
-import { Button, Card, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { Button, Card, Screen, SkeletonBlock, Text, useTheme, ConfirmSheet } from '@paisaroll/ui';
 import { nativeApplicationVersion } from 'expo-application';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -16,7 +16,6 @@ import { useOutbox } from '@/core/outbox';
 import { hapticsEnabled, setHapticsEnabled } from '@/core/prefs';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { useMe, type Me } from './data/account';
 import { initialOf, spellOut, supportId } from './model/rules';
@@ -137,6 +136,7 @@ export function YouScreen() {
         </Text>
       </Screen>
       <ConfirmSheet
+        destructive
         visible={confirmLogOut}
         title={t('you.logOutSheet.title')}
         body={

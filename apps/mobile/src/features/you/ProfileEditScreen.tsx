@@ -2,14 +2,13 @@
  * P-ProfileEdit (PRD §10.3): name (contract UpdateMeRequest rule) and optional email, checked on
  * Save; Mobile number → P-PhoneChange. Saving needs internet.
  */
-import { Button, haptic, SkeletonBlock, Text, TextField } from '@paisaroll/ui';
+import { Button, haptic, SkeletonBlock, Text, TextField, showToast } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { saveMe, useMe, type Me } from './data/account';
 import { emailError, nameError } from './model/rules';

@@ -4,7 +4,18 @@
  * me (on), Delete. Opened from P-Bills, or from P-EMI with EMIs and the EMI filled in. Needs
  * internet: offline keeps the input and says so.
  */
-import { Button, ChipGroup, Screen, SkeletonBlock, Text, TextField, haptic } from '@paisaroll/ui';
+import {
+  Button,
+  ChipGroup,
+  Screen,
+  SkeletonBlock,
+  Text,
+  TextField,
+  haptic,
+  ConfirmSheet,
+  AmountInput,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,12 +25,9 @@ import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import type { LoanType } from '@/features/emi/model/calculator';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { errorCode } from '@/features/spends/data/remote';
 import { amountError } from '@/features/spends/model/form';
 import { SPENDS } from '@/features/spends/strings';
-import { AmountField } from '@/features/spends/ui/AmountField';
-import { showToast } from '@/features/spends/ui/Toast';
 
 import { useBills } from './data/bills';
 import {
@@ -175,7 +183,7 @@ function Form({
         }
         testID="bill-name"
       />
-      <AmountField
+      <AmountInput
         label={t('edit.amount')}
         value={amount}
         onChange={setAmount}
@@ -239,6 +247,7 @@ function Form({
         <Button variant="text" label={t('edit.delete')} onPress={() => setConfirmDelete(true)} />
       ) : null}
       <ConfirmSheet
+        destructive
         visible={confirmDelete}
         title={t('edit.deleteTitle')}
         body={t('edit.deleteBody')}

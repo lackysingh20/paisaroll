@@ -10,14 +10,23 @@ import {
   type CategoryId,
   type LocalDate,
 } from '@paisaroll/engine';
-import { Button, ChipGroup, Screen, Text, TextField, haptic } from '@paisaroll/ui';
+import {
+  Button,
+  ChipGroup,
+  Screen,
+  Text,
+  TextField,
+  haptic,
+  ConfirmSheet,
+  AmountInput,
+  showToast,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
-import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 
 import { useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
@@ -26,10 +35,8 @@ import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
 import { entryAddedProps, entryDeletedProps, entryEditedProps } from './model/events';
 import { amountError, NOTE_MAX, noteError, suggestCategory, topCategories } from './model/form';
 import { SPENDS } from './strings';
-import { AmountField } from './ui/AmountField';
 import { CategoryPicker } from './ui/CategoryPicker';
 import { DateField } from './ui/DateField';
-import { showToast } from './ui/Toast';
 
 const INCOME_KINDS: readonly IncomeKind[] = ['bonus', 'freelance', 'gift', 'refund', 'other'];
 /** Entries kept on the phone: this cycle and the one before (offline-sync §3). */
@@ -169,7 +176,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         </Text>
         <Button variant="text" label={t('form.close')} onPress={() => router.back()} />
       </View>
-      <AmountField
+      <AmountInput
         label={t('form.amount')}
         value={amount}
         onChange={setAmount}
@@ -229,6 +236,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       ) : null}
       {existing ? (
         <ConfirmSheet
+          destructive
           visible={confirmDelete}
           title={t(kind === 'income' ? 'entry.deleteIncomeTitle' : 'entry.deleteTitle')}
           body={t('entry.deleteBody')}

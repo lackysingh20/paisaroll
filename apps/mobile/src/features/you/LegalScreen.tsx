@@ -3,7 +3,7 @@
  * website (W-03) in the in-app browser and need internet; DIS-1; open-source licences (bundled,
  * so they work offline); the app version.
  */
-import { haptic, Text } from '@paisaroll/ui';
+import { haptic, Text, Disclaimer } from '@paisaroll/ui';
 import { nativeApplicationVersion } from 'expo-application';
 import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { CONSENT_DOCUMENT_URLS } from '@/core/auth/consents';
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
 
 import { YOU } from './strings';
 import { NavRow } from './ui/rows';

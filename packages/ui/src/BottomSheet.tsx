@@ -7,7 +7,7 @@
 import { radii } from '@paisaroll/design-tokens';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from './theme';
 import { useReduceMotion } from './useReduceMotion';
@@ -28,7 +28,6 @@ export interface BottomSheetProps {
 export function BottomSheet({ visible, onClose, children, testID }: BottomSheetProps) {
   const { colors, scheme } = useTheme();
   const reduceMotion = useReduceMotion();
-  const insets = useSafeAreaInsets();
   // components.md §12 says `ink`, but dark `ink` is a light colour; dark uses `bg` so the scrim still dims.
   const scrim = scheme === 'dark' ? colors.bg : colors.ink;
   return (
@@ -49,20 +48,24 @@ export function BottomSheet({ visible, onClose, children, testID }: BottomSheetP
           accessible={false}
           importantForAccessibility="no"
         />
-        <View
+        {/* SafeAreaView, not useSafeAreaInsets: it needs no provider, so it works when the app and this
+            package resolve different copies of react-native-safe-area-context (pnpm peer sets). The
+            bottom inset is added to the 16 below. */}
+        <SafeAreaView
+          edges={['bottom']}
           accessibilityViewIsModal
           style={[
             styles.sheet,
             {
               // `tint` is `surface.raised` in the dark theme.
               backgroundColor: scheme === 'dark' ? colors.tint : colors.bg,
-              paddingBottom: insets.bottom + 16,
+              paddingBottom: 16,
             },
           ]}
           testID={testID}
         >
           <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
-        </View>
+        </SafeAreaView>
       </View>
     </Modal>
   );

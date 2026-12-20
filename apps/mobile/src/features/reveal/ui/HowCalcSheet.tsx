@@ -2,15 +2,12 @@
  * P-HowCalc (PRD §4.5): words only, no points, weights or thresholds (R1). DIS-2, DIS-3, and DIS-6 or
  * DIS-7 when they apply. The wording needs professional and legal review (Q5).
  */
-import { Button, Text } from '@paisaroll/ui';
+import { Button, Text, Disclaimer, BottomSheet } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
-
 import type { Disclaimers } from '../model/result';
 import { REVEAL } from '../strings';
-import { BottomSheet } from './BottomSheet';
 
 export function HowCalcSheet({
   visible,
