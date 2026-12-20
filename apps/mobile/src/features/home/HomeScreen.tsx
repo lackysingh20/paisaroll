@@ -22,9 +22,11 @@ import {
   haptic,
   ConfirmSheet,
   showToast,
+  useTheme,
   VoiceInputBar,
 } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
@@ -48,7 +50,7 @@ import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
 import { useRemote } from '@/features/spends/data/remote';
-import { usePendingCoins } from '@/features/rewards/data/pending';
+import { usePendingCoins, usePendingStreak } from '@/features/rewards/data/pending';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
@@ -136,6 +138,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const { t: ts } = useTranslation(SPENDS);
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
+  const { colors } = useTheme();
   const { api, userId } = useSession();
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
@@ -155,6 +158,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     streak.kind === 'ready' ? streak.data : null,
     now,
   );
+  // Today saved on this phone but not yet counted by the server: the guess, marked as syncing.
+  const shownStreak = usePendingStreak(streak.kind === 'ready' ? streak.data : null, now);
   const insight = useRemote('home:insight', (c) => unwrap(c.GET('/insights/today'))).state;
   // The bridge card (PRD §6.2 row 7): the latest assessment, or the no-quiz bridge on the skip path.
   const assessment = useRemote('home:assessment', loadAssessment);
@@ -326,23 +331,41 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
               ) : null}
             </Pressable>
           ) : null}
-          {streak.kind === 'ready' ? (
+          {shownStreak ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                streak.data.current > 0
-                  ? t('home.streak', { count: streak.data.current })
-                  : t('home.streakStart')
+                shownStreak.syncing
+                  ? t('home.streakSyncingA11y', { count: shownStreak.current })
+                  : shownStreak.current > 0
+                    ? t('home.streak', { count: shownStreak.current })
+                    : t('home.streakStart')
               }
               onPress={() => router.push('/rewards/streak')}
               style={styles.chip}
               testID="home-streak-open"
             >
-              <Text variant="subhead" testID="home-streak">
-                {streak.data.current > 0
-                  ? t('home.streak', { count: streak.data.current })
-                  : t('home.streakStart')}
-              </Text>
+              <View style={styles.streakRow}>
+                <Text variant="subhead" testID="home-streak">
+                  {shownStreak.current > 0
+                    ? t('home.streak', { count: shownStreak.current })
+                    : t('home.streakStart')}
+                </Text>
+                {shownStreak.syncing ? (
+                  // PROPOSED: the clock EntryRow uses for "Waiting to sync", in `text.2`.
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    testID="home-streak-syncing"
+                  >
+                    <SymbolView
+                      name={{ ios: 'clock', android: 'schedule' }}
+                      size={14}
+                      tintColor={colors['text.2']}
+                    />
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
           ) : null}
         </View>
@@ -562,6 +585,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   chips: { flexDirection: 'row', gap: 16 },
   chip: { minHeight: 48, justifyContent: 'center' },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });
 
 /**

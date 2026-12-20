@@ -32,3 +32,28 @@ export function usePendingCoins(
       : predictToday({ streak, loggedToday: entries.length > 0, noSpendToday }).coins;
   return pendingCoins(coins.pendingCoins, guess);
 }
+
+export interface PendingStreak {
+  current: number;
+  /** Today is logged on this phone, but the server hasn't counted it yet. */
+  syncing: boolean;
+}
+
+/**
+ * The streak to show while today's entry or "No spend today" mark is on the phone and the server
+ * hasn't counted it (offline-sync.md §10 row 1): the engine's guess, marked as syncing. `null` until
+ * the server's streak has loaded.
+ */
+export function usePendingStreak(
+  streak: Streak | null,
+  now: () => number = Date.now,
+): PendingStreak | null {
+  const outbox = useLiveOutbox(useOutbox());
+  if (!streak) return null;
+  const today = istToday(now());
+  const loggedToday = (outbox?.listEntries({ from: today, to: today }).length ?? 0) > 0;
+  const noSpendToday = outbox?.isNoSpendMarked(today) ?? false;
+  const syncing = !streak.todayLogged && (loggedToday || noSpendToday);
+  if (!syncing) return { current: streak.current, syncing: false };
+  return { current: predictToday({ streak, loggedToday, noSpendToday }).streak, syncing: true };
+}
