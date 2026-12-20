@@ -11,7 +11,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j11-returning/` | J11 case C: new install → I already have an account → phone and code → Home, with no consent or name. Runs after J1 (same number) | local Compose stack |
 | `j07-salary-day/` | J7 step 8 only: P-PlanInputs → health cover Yes → Rookie rises to Grinder → P-LevelUp. Run after J1 and J15 (J15 leaves the user at Rookie) | local Compose stack |
 | `j09-referral/` | J9 friend side: an invite link (`paisaroll://r/ASHA2345`) → intro → sign in → P-Consent shows the invite field open → P-Name. Uses test number 3 | local Compose stack |
-| `j10-statement/` | J10 step 3 only: P-StmtUpload keeps Show my pattern off until there's a PDF and the tick. Picking the PDF needs the system picker (no testIDs). Runs after J1 | local Compose stack |
+| `j10-statement/` | J10 steps 3–7: P-StmtUpload keeps Show my pattern off until there's a PDF and the tick; on Android it then picks a synthetic statement in the system picker by its text, parses it, and goes through the pattern and review to Apply. Runs after J1 | local Compose stack; the nightly pushes `e2e/fixtures/make-statement.py`'s PDF to the emulator |
 | `j12-offline/` | J12 (Android only): airplane mode → add a spend → Waiting to sync → network back → synced. Runs after J1 | local Compose stack |
 | `j15-plan-inputs/` | J15: change home bills in plan inputs and see what changed (the Essentials line). Runs after J1 on the same device | local Compose stack |
 | `j16-goals/` | J16: new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
