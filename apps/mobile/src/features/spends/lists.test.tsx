@@ -115,6 +115,12 @@ describe('P-EntryList (PRD §6.11)', () => {
     expect(screen.getByText('No spends here this cycle.')).toBeOnTheScreen();
   });
 
+  it('a day from Day by day shows only that day (P-DayMap → P-EntryList)', async () => {
+    await renderRouter(APP, { initialUrl: '/entries?day=2026-12-09' });
+    expect(await screen.findByText('Auto')).toBeOnTheScreen();
+    expect(screen.queryByText('Lunch')).toBeNull();
+  });
+
   it('opens an entry to edit', async () => {
     await renderRouter(APP, { initialUrl: '/entries' });
     await user().press(await screen.findByText('Lunch'));
