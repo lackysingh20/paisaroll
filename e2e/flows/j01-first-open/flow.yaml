@@ -8,13 +8,8 @@ env:
   TEST_PHONE: '9000000001'
   OTP_CODE: '246810'
 ---
-- launchApp:
-    clearState: true
 # A clean first launch can be slow on the emulator.
-- extendedWaitUntil:
-    visible:
-      id: intro-skip
-    timeout: 30000
+- runFlow: ../common/clean-launch.yaml
 # P-Intro: skip to the last card, then Find my money level.
 - tapOn:
     id: intro-skip

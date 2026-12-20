@@ -6,13 +6,8 @@ name: J3 provisional result
 tags:
   - nightly
 ---
-- launchApp:
-    clearState: true
 # A clean first launch can be slow on the emulator.
-- extendedWaitUntil:
-    visible:
-      id: intro-skip
-    timeout: 30000
+- runFlow: ../common/clean-launch.yaml
 - tapOn:
     id: intro-skip
 - tapOn:

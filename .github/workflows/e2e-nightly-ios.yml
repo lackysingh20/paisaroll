@@ -73,7 +73,7 @@ jobs:
       - name: Xcode 26 or later
         run: |
           ls -d /Applications/Xcode_*.app
-          xcode=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' |
+          xcode=$(printf '%s\n' /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' |
             sort -V | tail -1)
           major=$(basename "$xcode" .app | sed -E 's/Xcode_([0-9]+).*/\1/')
           if [ "$major" -lt 26 ]; then echo "::error::No Xcode 26 or later on this image"; exit 1; fi
@@ -168,6 +168,24 @@ jobs:
             --include-tags nightly --exclude-tags android-only --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
+      # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the built app's
+      # Info.plist against store-policies §8 (usage strings) and ATS. iOS has no manifest merging,
+      # but the build can still add keys, so the built file is checked, not the prebuild.
+      - name: Release Info.plist check (usage strings, ATS)
+        if: ${{ !cancelled() }}
+        run: |
+          app=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 \
+            -name '*.app' 2> /dev/null | head -1)
+          if [ -z "$app" ]; then
+            echo "::error title=No app::The build may have failed."
+            exit 1
+          fi
+          plutil -convert xml1 -o "$RUNNER_TEMP/Info.xml" "$app/Info.plist"
+          { echo '### Release Info.plist'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          node e2e/sweeps/ios-info-plist.mjs "$RUNNER_TEMP/Info.xml" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
       - name: Diagnostics (the api's log; synthetic data only)
         if: always()
         run: |

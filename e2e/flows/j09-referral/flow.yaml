@@ -11,13 +11,8 @@ env:
   OTP_CODE: '246810'
   INVITE_CODE: 'ASHA2345'
 ---
-- launchApp:
-    clearState: true
 # Open the link once the app is up: a link sent while it is still starting is lost.
-- extendedWaitUntil:
-    visible:
-      id: intro-skip
-    timeout: 30000
+- runFlow: ../common/clean-launch.yaml
 - runFlow:
     file: ../common/open-link.yaml
     env:

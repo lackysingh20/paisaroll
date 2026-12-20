@@ -24,11 +24,8 @@ appId: com.paisaroll.app
 - eraseText
 - inputText: '50000'
 - runFlow: hide-keyboard.yaml
-- scrollUntilVisible:
-    element:
-      id: quiz-next
-- tapOn:
-    id: quiz-next
+# Next is the last item on each step; quiz-next.yaml scrolls to it and taps it.
+- runFlow: quiz-next.yaml
 
 - assertVisible:
     id: quiz-step-2
@@ -61,11 +58,7 @@ appId: com.paisaroll.app
 - scrollUntilVisible:
     element:
       id: quiz-spend-summary
-- scrollUntilVisible:
-    element:
-      id: quiz-next
-- tapOn:
-    id: quiz-next
+- runFlow: quiz-next.yaml
 
 - assertVisible:
     id: quiz-step-3
@@ -78,28 +71,16 @@ appId: com.paisaroll.app
       id: quiz-term-na
 - tapOn:
     id: quiz-term-na
-- scrollUntilVisible:
-    element:
-      id: quiz-next
-- tapOn:
-    id: quiz-next
+- runFlow: quiz-next.yaml
 
 - assertVisible:
     id: quiz-step-4
 - tapOn:
     id: quiz-emergencyFund-chips-${EMERGENCY_FUND}
-- scrollUntilVisible:
-    element:
-      id: quiz-next
-- tapOn:
-    id: quiz-next
+- runFlow: quiz-next.yaml
 
 - assertVisible:
     id: quiz-step-5
 - tapOn:
     id: quiz-monthlyInvestments-chips-zero
-- scrollUntilVisible:
-    element:
-      id: quiz-next
-- tapOn:
-    id: quiz-next
+- runFlow: quiz-next.yaml

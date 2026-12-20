@@ -56,11 +56,14 @@ export function read(xml) {
   const application = tags(xml, 'application')[0] ?? {};
   const sdkTag = tags(xml, 'uses-sdk')[0] ?? {};
   const level = (v) => (v === undefined ? null : Number(v));
-  const exported = COMPONENTS.flatMap((tag) =>
+  const exportedTags = COMPONENTS.flatMap((tag) =>
     tags(xml, tag)
       .filter((a) => a['android:exported'] === 'true')
-      .map((a) => `${tag} ${a['android:name']}`),
+      .map((a) => [`${tag} ${a['android:name']}`, a['android:permission'] ?? null]),
   );
+  const exported = exportedTags.map(([component]) => component);
+  /** The permission a caller must hold, or null when any app may call it. */
+  const guards = Object.fromEntries(exportedTags);
   return {
     permissions,
     application,
@@ -69,6 +72,7 @@ export function read(xml) {
       target: level(sdkTag['android:targetSdkVersion']),
     },
     exported,
+    guards,
   };
 }
 
@@ -95,7 +99,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = check(facts, { e2e: process.argv.includes('--e2e') });
   out(`SDK: min ${facts.sdk.min ?? 'not set'}, target ${facts.sdk.target ?? 'not set'}`);
   out(`Permissions (${facts.permissions.length}):\n  ${facts.permissions.join('\n  ')}`);
-  out(`Exported components (${facts.exported.length}):\n  ${facts.exported.join('\n  ')}`);
+  const exported = facts.exported.map((c) => `${c}, guarded by ${facts.guards[c] ?? 'nothing'}`);
+  out(`Exported components (${exported.length}):\n  ${exported.join('\n  ')}`);
   for (const problem of problems) console.error(`✗ ${problem}`);
   out(problems.length ? `${problems.length} problem(s)` : 'Manifest check passed');
   process.exit(problems.length ? 1 : 0);
