@@ -1,0 +1,164 @@
+/**
+ * P-CoinHistory (PRD §9.3): the ledger newest first: earned, used, expired and taken back, each
+ * with the reason in words, the coins (+/−) and the date. "Show more" reads the next page.
+ * Not built: "pending" labels (the API's ledger only holds confirmed entries).
+ */
+import { Button, EmptyState, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { unwrap } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { Disclaimer } from '@/features/quiz/ui/Disclaimer';
+import { errorCode } from '@/features/spends/data/remote';
+import { istToday } from '@/features/spends/model/dates';
+
+import { useCoinHistory } from './data/rewards';
+import type { CoinEntry } from './model/rewards';
+import { REWARDS } from './strings';
+import { useRewardsLabels } from './ui/labels';
+
+export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
+  const { t } = useTranslation(REWARDS);
+  const { api } = useSession();
+  const { state, refresh, set } = useCoinHistory();
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const today = istToday(now());
+
+  async function more(entries: CoinEntry[], cursor: string) {
+    setLoadingMore(true);
+    setProblem(null);
+    try {
+      const page = await unwrap(api.GET('/coins/history', { params: { query: { cursor } } }));
+      set({ entries: [...entries, ...page.entries], nextCursor: page.nextCursor });
+    } catch (e) {
+      setProblem(t(errorCode(e) === 'network' ? 'needsInternet' : 'error'));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {t('history.title')}
+        </Text>
+        <Button
+          variant="text"
+          label={t('close')}
+          onPress={() => router.back()}
+          testID="rewards-history-close"
+        />
+      </View>
+      {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
+      {state.kind === 'offline' || state.kind === 'error' ? (
+        <View style={styles.section}>
+          <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+          <Button
+            variant="secondary"
+            label={t('retry')}
+            onPress={refresh}
+            testID="rewards-history-retry"
+          />
+        </View>
+      ) : null}
+      {state.kind === 'ready' && state.data.entries.length === 0 ? (
+        <EmptyState title={t('history.emptyTitle')} body={t('history.emptyBody')} />
+      ) : null}
+      {state.kind === 'ready' && state.data.entries.length > 0 ? (
+        <View style={styles.section}>
+          {state.offline ? (
+            <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+              {t('offlineList')}
+            </Text>
+          ) : null}
+          <View>
+            {state.data.entries.map((e) => (
+              <EntryRow key={e.id} entry={e} today={today} />
+            ))}
+          </View>
+          {problem ? (
+            <Text variant="body" color="error" accessibilityLiveRegion="polite">
+              {problem}
+            </Text>
+          ) : null}
+          {state.data.nextCursor ? (
+            <Button
+              variant="secondary"
+              label={t('history.more')}
+              disabled={loadingMore}
+              onPress={() => {
+                if (state.data.nextCursor) void more(state.data.entries, state.data.nextCursor);
+              }}
+              testID="rewards-history-more"
+            />
+          ) : null}
+        </View>
+      ) : null}
+      {state.kind === 'ready' ? <Disclaimer text={t('disclaimer')} /> : null}
+    </Screen>
+  );
+}
+
+function EntryRow({ entry, today }: { entry: CoinEntry; today: string }) {
+  const { t } = useTranslation(REWARDS);
+  const { colors } = useTheme();
+  const labels = useRewardsLabels(today);
+  const type = t(`history.types.${entry.type}`);
+  const reason = entry.detail
+    ? t(`history.details.${entry.detail}`)
+    : entry.reason in rewardsSpendReasons
+      ? t(`history.spendReasons.${entry.reason as keyof typeof rewardsSpendReasons}`)
+      : t(
+          `earn.reasons.${entry.reason as Exclude<CoinEntry['reason'], keyof typeof rewardsSpendReasons>}`,
+        );
+  const coins =
+    entry.coins >= 0
+      ? t('plusCoins', { count: entry.coins })
+      : t('minusCoins', { count: -entry.coins });
+  const date = labels.date(entry.on);
+  return (
+    <View
+      accessible
+      accessibilityLabel={t('history.rowA11y', { type, reason, coins, date })}
+      style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+      testID={`rewards-history-${entry.id}`}
+    >
+      <View style={styles.flex}>
+        <Text variant="headline">{reason}</Text>
+        <Text variant="subhead" color="text.2">
+          {t('history.line', { type, date })}
+        </Text>
+      </View>
+      <Text variant="headline" style={styles.tabular}>
+        {coins}
+      </Text>
+    </View>
+  );
+}
+
+const rewardsSpendReasons = {
+  streak_freeze: true,
+  wrap_theme: true,
+  expiry: true,
+  reversal: true,
+} as const;
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  section: { gap: 16 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 72,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tabular: { fontVariant: ['tabular-nums'] },
+});
