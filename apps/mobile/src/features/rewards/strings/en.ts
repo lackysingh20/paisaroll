@@ -28,6 +28,10 @@ export const rewardsEn = {
     // PRD §9.2 "60 coins expire on 31 Dec".
     expiry_one: '{{count}} coin expires on {{date}}',
     expiry_other: '{{count}} coins expire on {{date}}',
+    // PRD §9.2 "+N pending" (offline-sync §10): held referral coins and the phone's prediction.
+    pending: '+{{count}} pending',
+    pendingA11y_one: '{{count}} coin pending. It isn’t in your balance yet.', // PROPOSED
+    pendingA11y_other: '{{count}} coins pending. They aren’t in your balance yet.', // PROPOSED
   },
   streak: {
     title: 'Your streak', // PROPOSED

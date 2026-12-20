@@ -1,30 +1,38 @@
 /**
- * P-Bucket (PRD §8.3): Week / Month segment; the bucket card with total, planned and the status in
- * words; what's inside (each category with its amount and number of spends, from the entries on
- * the phone); the last 3 months as bars; "Wrong bucket?" opens the category map for that category.
- * Not built: the Year view and "18% more than usual" per category, which need data the API doesn't
- * send yet (report).
+ * P-Bucket (PRD §8.3): Week / Month / Year segment; the bucket card with total, planned and the
+ * status in words; what's inside (each category with its amount, how it compares with its usual
+ * once the server has 3 cycles, and its number of spends, from the entries on the phone); the last
+ * 3 months as bars; "Wrong bucket?" opens the category map for that category. Year shows the last
+ * 12 tracked cycles from `/insights/year` (the phone doesn't keep a year of entries).
  */
 import { paise } from '@paisaroll/engine';
 import { AmountText, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { useOutbox } from '@/core/outbox';
+import { track } from '@/core/telemetry/analytics';
 import { useLiveOutbox } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
 import { BarChart } from '@/features/statements/ui/BarChart';
 
-import { useCategoryMap, useInsightsSummary, useLastCycles } from './data/insights';
-import { addDaysIso, breakdown, bucketStatus, type Bucket, type Category } from './model/insights';
+import { useBucketYear, useCategoryMap, useInsightsSummary, useLastCycles } from './data/insights';
+import {
+  addDaysIso,
+  breakdown,
+  bucketStatus,
+  vsUsual,
+  type Bucket,
+  type Category,
+} from './model/insights';
 import { INSIGHTS } from './strings';
 import { useInsightLabels } from './ui/labels';
 import { LinkRow } from './ui/LinkRow';
 import { ViewSwitcher } from './ui/ViewSwitcher';
 
-type Period = 'week' | 'month';
+type Period = 'week' | 'month' | 'year';
 
 export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?: () => number }) {
   const { t } = useTranslation(INSIGHTS);
@@ -35,6 +43,10 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
   const months = useLastCycles().state;
   const [period, setPeriod] = useState<Period>('month');
   const today = istToday(now());
+
+  useEffect(() => {
+    track('bucket_opened', { bucket, period });
+  }, [bucket, period]);
 
   const data = summary.kind === 'ready' ? summary.data : null;
   const row = data?.buckets.find((b) => b.bucket === bucket) ?? null;
@@ -50,6 +62,15 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
   const total =
     period === 'week' ? inside.reduce((s, r) => s + r.paise, 0) : (row?.actualPaise ?? 0);
   const status = row && data ? l.status(bucketStatus(row, data.roll)) : null;
+  const usualOf = new Map((data?.usual ?? []).map((u) => [u.category, u.usualPaise]));
+  const usualLine = (category: Category, amount: number) => {
+    if (period !== 'month') return null;
+    const vs = vsUsual(amount, usualOf.get(category));
+    if (!vs) return null;
+    return vs.kind === 'same'
+      ? t('bucket.usualSame')
+      : t(vs.kind === 'more' ? 'bucket.usualMore' : 'bucket.usualLess', { pct: vs.pct });
+  };
 
   const bars =
     months.kind === 'ready'
@@ -83,16 +104,18 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         options={[
           { value: 'week', label: t('bucket.week') },
           { value: 'month', label: t('bucket.month') },
+          { value: 'year', label: t('bucket.year') },
         ]}
         value={period}
         onChange={setPeriod}
         testID="bucket-period"
       />
-      {summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}
-      {summary.kind === 'offline' || summary.kind === 'error' ? (
+      {period === 'year' ? <YearView bucket={bucket} /> : null}
+      {period !== 'year' && summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}
+      {period !== 'year' && (summary.kind === 'offline' || summary.kind === 'error') ? (
         <Text variant="body">{t(summary.kind === 'offline' ? 'offline' : 'error')}</Text>
       ) : null}
-      {data ? (
+      {period !== 'year' && data ? (
         <Card testID="bucket-card" style={styles.section}>
           <AmountText paise={paise(total)} variant="amountL" />
           {period === 'week' ? (
@@ -116,44 +139,49 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         </Card>
       ) : null}
 
-      <View style={styles.section}>
-        <Text variant="title3" accessibilityRole="header">
-          {t('bucket.inside')}
-        </Text>
-        <Text variant="footnote" color="text.2">
-          {t('bucket.wrongBucket')}
-        </Text>
-        {inside.length === 0 ? (
-          <Text variant="body" color="text.2">
-            {t('bucket.insideEmpty')}
+      {period !== 'year' ? (
+        <View style={styles.section}>
+          <Text variant="title3" accessibilityRole="header">
+            {t('bucket.inside')}
           </Text>
-        ) : (
-          inside.map((r) => {
-            const name = l.category(r.category);
-            const spends = t('bucket.spends', { count: r.count });
-            return (
-              <LinkRow
-                key={r.category}
-                label={name}
-                a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends })}. ${t('bucket.move')}`}
-                onPress={() =>
-                  router.push({ pathname: '/categories', params: { category: r.category } })
-                }
-                testID={`bucket-category-${r.category}`}
-              >
-                <View style={styles.amount}>
-                  <AmountText paise={paise(r.paise)} variant="amountM" />
-                  <Text variant="footnote" color="text.2">
-                    {spends}
-                  </Text>
-                </View>
-              </LinkRow>
-            );
-          })
-        )}
-      </View>
+          <Text variant="footnote" color="text.2">
+            {t('bucket.wrongBucket')}
+          </Text>
+          {inside.length === 0 ? (
+            <Text variant="body" color="text.2">
+              {t('bucket.insideEmpty')}
+            </Text>
+          ) : (
+            inside.map((r) => {
+              const name = l.category(r.category);
+              const count = t('bucket.spends', { count: r.count });
+              const usual = usualLine(r.category, r.paise);
+              const spends = usual ? t('bucket.withUsual', { usual, spends: count }) : count;
+              const spoken = usual ? t('bucket.withUsualA11y', { usual, spends: count }) : count;
+              return (
+                <LinkRow
+                  key={r.category}
+                  label={name}
+                  a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.move')}`}
+                  onPress={() =>
+                    router.push({ pathname: '/categories', params: { category: r.category } })
+                  }
+                  testID={`bucket-category-${r.category}`}
+                >
+                  <View style={styles.amount}>
+                    <AmountText paise={paise(r.paise)} variant="amountM" />
+                    <Text variant="footnote" color="text.2">
+                      {spends}
+                    </Text>
+                  </View>
+                </LinkRow>
+              );
+            })
+          )}
+        </View>
+      ) : null}
 
-      {bars.length > 0 && top ? (
+      {period !== 'year' && bars.length > 0 && top ? (
         <BarChart
           title={t('bucket.months')}
           summary={t('bucket.monthsSummary', { month: top.label, amount: l.words(top.value) })}
@@ -163,6 +191,52 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         />
       ) : null}
     </Screen>
+  );
+}
+
+/** Year (PRD §8.3): the total over the cycles listed and one bar per cycle, the open one so far. */
+function YearView({ bucket }: { bucket: Bucket }) {
+  const { t } = useTranslation(INSIGHTS);
+  const l = useInsightLabels();
+  const year = useBucketYear().state;
+  if (year.kind === 'loading') return <SkeletonBlock height={120} />;
+  if (year.kind === 'offline' || year.kind === 'error')
+    return <Text variant="body">{t(year.kind === 'offline' ? 'offline' : 'error')}</Text>;
+  if (year.kind !== 'ready') return null;
+  const bars = year.data.cycles.map(({ cycle, soFar, buckets }) => {
+    const value = buckets.find((b) => b.bucket === bucket)?.actualPaise ?? 0;
+    const month = l.month(cycle.start);
+    return {
+      label: month,
+      value,
+      valueText: l.inr(value),
+      a11y: `${month}, ${l.words(value)}`,
+      note: soFar ? t('bucket.soFar') : undefined,
+    };
+  });
+  const total = bars.reduce((s, b) => s + b.value, 0);
+  const top = bars.reduce<(typeof bars)[number] | null>(
+    (m, b) => (!m || b.value > m.value ? b : m),
+    null,
+  );
+  return (
+    <>
+      <Card testID="bucket-card" style={styles.section}>
+        <AmountText paise={paise(total)} variant="amountL" />
+        <Text variant="footnote" color="text.2">
+          {t('bucket.yearNote', { count: bars.length })}
+        </Text>
+      </Card>
+      {top ? (
+        <BarChart
+          title={t('bucket.yearTitle')}
+          summary={t('bucket.monthsSummary', { month: top.label, amount: l.words(top.value) })}
+          bars={bars}
+          highestWord={t('bucket.highest')}
+          testID="bucket-year"
+        />
+      ) : null}
+    </>
   );
 }
 
