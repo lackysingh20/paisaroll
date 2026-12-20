@@ -106,6 +106,34 @@ describe('authFetch', () => {
     expect(server.fetch.mock.calls[0]![0].headers.get('Authorization')).toBeNull();
   });
 
+  // POST /auth/otp/send has no `security` (a login code needs none), but the API needs the caller's
+  // token for every other purpose (export, delete, phone change: otp-service.ts sendOtp).
+  it('sends the token with a code request when signed in, so export and delete codes can be sent', async () => {
+    const server = fakeServer();
+    server.valid.add('access-0');
+    const { authFetch } = setup(fresh(), server);
+    const res = await authFetch(
+      new Request(`${BASE}/auth/otp/send`, {
+        method: 'POST',
+        body: JSON.stringify({ phone: '+919876543210', purpose: 'export' }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(server.fetch.mock.calls[0]![0].headers.get('Authorization')).toBe('Bearer access-0');
+  });
+
+  it('sends a login code request with no token when signed out', async () => {
+    const { authFetch, server } = setup(null);
+    await authFetch(
+      new Request(`${BASE}/auth/otp/send`, {
+        method: 'POST',
+        body: JSON.stringify({ phone: '+919876543210', purpose: 'login' }),
+      }),
+    );
+    expect(server.fetch.mock.calls[0]![0].headers.get('Authorization')).toBeNull();
+    expect(server.refreshCalls()).toBe(0);
+  });
+
   it('refreshes before the request when the access token has under a minute left', async () => {
     const now = 1_000_000;
     const { authFetch, server, store } = setup({ ...fresh(), accessExpiresAt: now + 30_000 });

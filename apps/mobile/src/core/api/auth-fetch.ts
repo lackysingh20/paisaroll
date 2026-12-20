@@ -54,6 +54,12 @@ export const PUBLIC_ROUTES: readonly string[] = [
   'POST /web/privacy/delete',
 ];
 
+/**
+ * Public routes that still take the token when there is one: a login code needs none, but the API
+ * sends export, delete and phone-change codes only to a signed-in caller (otp-service `sendOtp`).
+ */
+export const OPTIONAL_BEARER_ROUTES: readonly string[] = ['POST /auth/otp/send'];
+
 /** Refresh early when the access token has less than this left. */
 const REFRESH_MARGIN_MS = 60_000;
 
@@ -86,7 +92,8 @@ export function createAuthFetch(deps: AuthFetchDeps) {
 
   function isPublic(request: Request): boolean {
     const path = new URL(request.url).pathname.slice(basePath.length);
-    return PUBLIC_ROUTES.includes(`${request.method} ${path}`);
+    const route = `${request.method} ${path}`;
+    return PUBLIC_ROUTES.includes(route) && !OPTIONAL_BEARER_ROUTES.includes(route);
   }
 
   async function doRefresh(used: StoredSession): Promise<StoredSession | null> {
