@@ -18,6 +18,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
+| `rewards/` | Rewards: Home's coin pill → P-Rewards → How streaks work sheet → close → coin history → back. Runs after J4 | local Compose stack |
 
 `common/` holds subflows: `clean-launch.yaml`, `quiz.yaml` (synthetic answers; callers pass `FAMILY_HEALTH` and `EMERGENCY_FUND`), `quiz-next.yaml` (scroll to a step's Next and tap it; centred on iOS only), `phone-otp.yaml`, and `sign-in.yaml` (phone and code, then consent and name for a new account).
 
