@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { addDays, type LocalDate } from '@paisaroll/engine';
-import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { HOUR_MS, istDayStart, MINUTE_MS } from '../../core/clock';
 import type { AppDeps } from '../../core/deps';
 import { coinsExpiringOn, ledgerRows } from '../coins';
@@ -254,6 +254,48 @@ export async function scheduleSalaryDayPushes(deps: Deps) {
       kind,
       dedupeKey: `salary_day:${today}`,
       scheduledFor: istAt(today, 9),
+      at: now,
+    });
+    if (row) scheduled += 1;
+  }
+  return { scheduled };
+}
+
+/** N18 is announced only for friends who joined in the last day (Proposed: no late "just joined"). */
+const N18_LOOKBACK_MS = 24 * HOUR_MS;
+
+/**
+ * N18 (notifications §2.7): one push to the inviter for each friend who signed up with their
+ * code in the last day, due at once (the next allowed slot). Run by the dispatcher before it
+ * sends, so sign-up needs no hook. Idempotent: one per inviter and friend (`N18:<friend id>`).
+ */
+export async function scheduleFriendJoinedPushes(deps: Deps) {
+  const now = deps.clock.now();
+  const rows = await deps.db
+    .select({ userId: users.referredBy, friendId: users.id })
+    .from(users)
+    .leftJoin(
+      notifications,
+      and(
+        eq(notifications.userId, users.referredBy),
+        eq(notifications.dedupeKey, sql`'N18:' || ${users.id}::text`),
+      ),
+    )
+    .where(
+      and(
+        isNotNull(users.referredBy),
+        gte(users.createdAt, new Date(now.getTime() - N18_LOOKBACK_MS)),
+        isNull(notifications.id),
+      ),
+    )
+    .orderBy(asc(users.createdAt));
+  let scheduled = 0;
+  for (const { userId, friendId } of rows) {
+    const row = await scheduleNotification(deps.db, {
+      userId: userId!,
+      kind: 'N18',
+      dedupeKey: `N18:${friendId}`,
+      scheduledFor: now,
       at: now,
     });
     if (row) scheduled += 1;

@@ -9,6 +9,7 @@ import { deliverDeletionNotice } from './deletion-notice';
 import type { PushMessage, PushSender } from './push';
 import { removeDeadToken } from './receipts';
 import { fill, paramsFor } from './params';
+import { scheduleFriendJoinedPushes } from './producers';
 import { decide, deferralsOf, hasRupeeAmount, variantFor } from './rules';
 import {
   defer,
@@ -66,6 +67,8 @@ export async function dispatchDue(deps: DispatchDeps): Promise<DispatchSummary> 
     failed: 0,
     providerErrors: 0,
   };
+  // N18 has no job of its own: friends who just joined are planned here, then sent below.
+  await scheduleFriendJoinedPushes(deps);
   for (const userId of await dueUserIds(deps.db, now)) {
     await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, summary));
   }
