@@ -61,8 +61,7 @@ jobs:
         run: |
           rc=0
           node --test 'e2e/sweeps/*.test.mjs' || rc=1
-          for sweep in no-score copy-words flow-ids flow-order; do
-          for sweep in no-score copy-words flow-ids a11y; do
+          for sweep in no-score copy-words flow-ids flow-order a11y; do
             node "e2e/sweeps/$sweep.mjs" || rc=1
           done
           exit "$rc"

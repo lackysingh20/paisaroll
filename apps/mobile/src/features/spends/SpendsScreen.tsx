@@ -1,10 +1,8 @@
 /**
  * P-Spends, Activity view (PRD §6.6): header with the cycle chip, the balance card, the add bar,
  * and the last 5 entries with their sync state. Entries are read from the phone, so this works
- * offline. The Insights segment (P-Insights, PRD §8.2) switches the content below the header; the
- * goal card and upcoming bills arrive with M2.
- * offline. The goal card and upcoming bills come from the server, with the last copy kept for
- * offline. The Insights segment arrives with M3.
+ * offline. The Insights segment (P-Insights, PRD §8.2) switches the content below the header. The
+ * goal card and upcoming bills come from the server, with the last copy kept for offline.
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
 import { Button, EmptyState, Screen, Text, haptic } from '@paisaroll/ui';
@@ -134,24 +132,21 @@ export function SpendsScreen({
         {view === 'activity' ? (
           <MoneyCard state={state} entries={entries} today={today} now={nowMs} onRetry={refresh} />
         ) : null}
+        {view === 'activity' && setUp ? <GoalCard state={goals} today={today} /> : null}
         {view === 'activity' && setUp ? (
-        <MoneyCard state={state} entries={entries} today={today} now={nowMs} onRetry={refresh} />
-        {setUp ? <GoalCard state={goals} today={today} /> : null}
-        {setUp ? (
           <AddBar
             onSubmitText={(text) => router.push({ pathname: '/voice', params: { text } })}
             onAdd={() => setAdding(true)}
           />
         ) : null}
         {view === 'activity' && setUp ? (
-        {setUp ? (
           <UpcomingBills
             state={bills}
             nextSalaryDate={cycle?.nextSalaryDate ?? null}
             today={today}
           />
         ) : null}
-        {setUp ? (
+        {view === 'activity' && setUp ? (
           <View style={styles.section}>
             <View style={styles.header}>
               <Text variant="title3" accessibilityRole="header" style={styles.flex}>
