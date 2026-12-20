@@ -2,7 +2,8 @@
 /**
  * Accessibility sweep (design/accessibility.md §2.5.8 and §5; components.md rule 3).
  *
- * Reads every screen and component in apps/mobile/src and reports:
+ * Reads every screen and component in apps/mobile/src and the shared UI kit in packages/ui/src,
+ * and reports:
  * - `no-role`, `no-label`: a touchable (`Pressable`, `Touchable*`) without `accessibilityRole`
  *   (or `role`) or `accessibilityLabel` (or `aria-label`, `accessibilityLabelledBy`). Visible
  *   child text is not counted: the sweep can't see what it says at run time.
@@ -25,7 +26,8 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, stripComments } from './user-text.mjs';
 
 const MIN = 48;
-const APP = 'apps/mobile/src';
+/** The app, and `@paisaroll/ui`, whose components left the app's folder (WS3 request). */
+const ROOTS = ['apps/mobile/src', 'packages/ui/src'];
 const TOUCHABLE =
   /^(?:Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TouchableNativeFeedback)$/;
 /** `@paisaroll/ui` components that set their own role and 48 target; they need `label`. */
@@ -170,8 +172,9 @@ export function check(raw) {
   return found;
 }
 
-/** The feature folder a file belongs to, or its top folder under src. */
+/** The feature folder a file belongs to, or its top folder under src; `ui` for the UI kit. */
 export function feature(rel) {
+  if (rel.startsWith('packages/ui/')) return 'ui';
   const parts = rel.split('/');
   const at = parts.indexOf('src');
   return parts[at + 1] === 'features' ? parts[at + 2] : parts[at + 1];
@@ -188,15 +191,20 @@ function walk(dir) {
   return out;
 }
 
+/** Every swept file, relative to the repo root: `.tsx`, not tests or test helpers. */
+export function sweptFiles() {
+  return ROOTS.flatMap((root) => walk(join(ROOT, root)))
+    .map((file) => relative(ROOT, file))
+    .filter((rel) => /\.tsx$/.test(rel) && !/\.test\.tsx$|\/testing\//.test(rel));
+}
+
 function main() {
   const byFeature = new Map();
   let files = 0;
   let count = 0;
-  for (const file of walk(join(ROOT, APP))) {
-    const rel = relative(ROOT, file);
-    if (!/\.tsx$/.test(rel) || /\.test\.tsx$|\/testing\//.test(rel)) continue;
+  for (const rel of sweptFiles()) {
     files += 1;
-    for (const f of check(readFileSync(file, 'utf8'))) {
+    for (const f of check(readFileSync(join(ROOT, rel), 'utf8'))) {
       const key = feature(rel);
       if (!byFeature.has(key)) byFeature.set(key, []);
       byFeature.get(key).push(`${rel}:${f.line}  [${f.rule}]  <${f.tag}>`);
