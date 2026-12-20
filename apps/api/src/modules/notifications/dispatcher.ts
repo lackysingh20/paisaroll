@@ -19,6 +19,7 @@ import {
   markNotSent,
   markSent,
   postpone,
+  setKind,
   recipientOf,
   sentBefore,
   type NotificationRow,
@@ -136,18 +137,22 @@ async function dispatchUser(
         logProviderError(deps.logger, 'sms', delivery.error);
       }
     } else {
-      const params = await paramsFor(tx, row, now, istDate(now) as LocalDate);
-      if (params === null) {
+      const found = await paramsFor(tx, row, now, istDate(now) as LocalDate);
+      if (found === null) {
         await markNotSent(tx, row.id, 'skipped', 'not_relevant');
         summary.skipped += 1;
         continue;
       }
-      const picked = pickedThisRun.get(row.kind) ?? 0;
-      pickedThisRun.set(row.kind, picked + 1);
+      // The salary-day push is N09 or N10 as things stand at send time; the row follows.
+      const { kind: sendAs, ...params } = found;
+      const toSend = sendAs && isKind(sendAs) ? { ...row, kind: sendAs } : row;
+      if (toSend.kind !== row.kind) await setKind(tx, row.id, toSend.kind);
+      const picked = pickedThisRun.get(toSend.kind) ?? 0;
+      pickedThisRun.set(toSend.kind, picked + 1);
       const built = buildPush(
-        row,
+        toSend,
         device!,
-        (await sentBefore(tx, userId, row.kind)) + picked,
+        (await sentBefore(tx, userId, toSend.kind)) + picked,
         params,
       );
       if (built === 'missing_param') {
@@ -158,7 +163,7 @@ async function dispatchUser(
         await markNotSent(tx, row.id, 'failed', 'amount_in_text');
         summary.failed += 1;
         deps.logger.error(
-          { code: 'notification_amount_in_text', notification_id: row.kind },
+          { code: 'notification_amount_in_text', notification_id: toSend.kind },
           'push text with a rupee amount refused',
         );
       }

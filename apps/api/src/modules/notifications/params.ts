@@ -6,6 +6,7 @@ import { unpaidBillName } from '../bills';
 import { coinsExpiringOn, ledgerRows } from '../coins';
 import { loggedOn } from '../streaks';
 import type { Kind } from './catalogue';
+import { balanceNow, getTrackerRow } from '../tracker';
 import { shortDate } from './rules';
 import type { NotificationRow } from './store';
 
@@ -51,7 +52,8 @@ async function streakBefore(tx: Tx, userId: string, day: LocalDate): Promise<num
  * The values a push's placeholders need, read when it is sent from what its dedupe key names (for
  * example `N07:<bill id>:<due date>`), so nothing extra is stored. Null: the message is no longer
  * due and is skipped (G5), for example a bill marked paid or a day logged before the reminder.
- * `copy` picks one of the kind's alternate copies (§3).
+ * `copy` picks one of the kind's alternate copies (§3); `kind`, when it differs from the row's,
+ * is the kind actually sent (the salary-day push, N09 or N10).
  */
 export async function paramsFor(
   tx: Tx,
@@ -91,6 +93,14 @@ export async function paramsFor(
     case 'N10': {
       const day = parts[0] as LocalDate | undefined;
       if (!day) return null;
+      // N09 or N10 as the balance stands now, not as it stood at 00:10: a salary re-credited by a
+      // late entry, or a balance updated, before 9 am gets N09.
+      const tracker = await getTrackerRow(tx, row.userId);
+      const kind = tracker
+        ? (await balanceNow(tx, { clock: { now: () => now } }, tracker, today)).outdated
+          ? 'N10'
+          : 'N09'
+        : row.kind;
       const [read] = await tx
         .select()
         .from(monthlySummaries)
@@ -101,12 +111,13 @@ export async function paramsFor(
           ),
         )
         .limit(1);
-      if (!read) return {};
+      if (!read) return { kind };
       const from = read.identityBefore;
       const to = read.identityAfter;
       const rose = from && to && IDENTITY_KEYS.indexOf(to) > IDENTITY_KEYS.indexOf(from);
       return {
-        copy: row.kind === 'N09' && rose ? 'level_up' : 'read',
+        kind,
+        copy: kind === 'N09' && rose ? 'level_up' : 'read',
         month: cycleMonth(read.cycleStart as LocalDate, read.cycleEnd as LocalDate),
         cycle: read.cycleStart,
       };

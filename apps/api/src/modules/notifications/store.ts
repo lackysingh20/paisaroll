@@ -210,3 +210,8 @@ export async function defer(tx: Tx, row: NotificationRow, until: Date, at: Date)
     })
     .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] });
 }
+
+/** The salary-day push sent as the other of N09 and N10 (`params.ts`). */
+export async function setKind(tx: Tx, id: string, kind: Kind) {
+  await tx.update(notifications).set({ kind }).where(eq(notifications.id, id));
+}
