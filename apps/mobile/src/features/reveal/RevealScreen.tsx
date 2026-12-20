@@ -30,6 +30,7 @@ import {
 } from 'react-native';
 
 import { useSession } from '@/core/session/SessionProvider';
+import { useErrorShown } from '@/core/telemetry/screens';
 import type { QuizDraftAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft } from '@/features/quiz/model/draft-store';
 import { countFunnelStep, type FunnelStep } from '@/features/quiz/model/funnel';
@@ -84,6 +85,15 @@ export function RevealScreen() {
   }, [attempt]);
 
   const ok = loaded?.outcome.kind === 'ok';
+  // A local result, not a server one: no answers on the phone, or the engine couldn't run them.
+  useErrorShown(
+    loaded && !ok
+      ? {
+          code: loaded.outcome.kind === 'incomplete' ? 'quiz_incomplete' : 'unknown',
+          retryable: false,
+        }
+      : null,
+  );
   const showing = ok && !checking;
 
   // The identity appears: one success haptic on the fresh reveal, focus to the heading, count it once.

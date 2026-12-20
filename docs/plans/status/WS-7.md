@@ -253,3 +253,44 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 - **PROPOSED:** an outlined Card with `callout` text (screens.md names Card; no banner layout in `docs/design`). Screen-reader focus still moves to the promise heading on open; the banner sits before it in reading order.
 - Not built: the "logged out on another phone" and "session expired" banners (they need the server codes mapped to each).
 - Evidence: `features/intro/deleted-banner.test.tsx` (5 tests) failed first (module missing), then pass; intro 19/19; mobile 578/578 with the schema, migration and events checks; lint and typecheck clean; Prettier clean.
+
+## Welcome banners, Home add-sheet goal row, Home events (2026-12-20, branch `ws7/home-welcome-followups`, from `main`)
+
+Follow-ups from this file ("deleted-banner"), WS-8 ("spends-goals-bills") and WS-3 ("screen-events"). No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch).
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **The other two P-Welcome banners** (PRD §4.2; journeys J11 B, D): "You logged in on another phone." when the server ended the session with `session_revoked`; "You've been logged out. Log in to carry on." for any other server code (`refresh_invalid`, `refresh_reused`, `http_401`…). No banner after signing out on this phone. Screen-reader focus goes to the banner when there is one, else to the promise heading as before. Test IDs `welcome-elsewhere-banner`, `welcome-logged-out-banner` (with `welcome-deleted-banner`) | `intro/WelcomeScreen.tsx`, `intro/model/welcomeBanner.ts`, `intro/strings/en.ts` | `intro/welcome-banners.test.tsx` (9): the server refusing a refresh with each code, focus checked on the view that gets it. Mutations: focus left on the heading (3 fail); `session_revoked` read as logged out (3 fail) |
+| 2 | **"Add money to a goal" on Home's add sheet**: the same two optional props as P-Spends (`depositGoals`, P-Deposit) | `home/HomeScreen.tsx` | `home/add-sheet.test.tsx` (picker order, emergency fund first → `/goals/<id>/deposit`; no goals, no row) |
+| 3 | **`?from=`** for P-StmtUpload: Home's add sheet sends `from=add_sheet`, P-Setup's statement link `from=setup` (new test ID `setup-statement`) | `home/HomeScreen.tsx`, `home/SetupScreen.tsx` | `home/add-sheet.test.tsx` (2, `statement_upload_started` props) |
+| 4 | **`error_shown`** at WS-3's list: P-Home save-plan card, P-Setup and P-Setup edit (save failures), P-Plan and P-Level (load errors), P-PlanInputs (load and save), P-Reveal (`quiz_incomplete` with no answers on the phone, `unknown` if the engine fails; not retryable). Offline drawn as an error is `network`. New test IDs: `setup-error`, `salary-edit-error`, `plan-load-error`, `level-load-error`, `plan-inputs-load-error` | the screens above; `bridge/error-shown.ts` (`useRemote` state → event) | `home/error-shown.test.tsx` (7, including a form check sending nothing), `bridge/error-shown.test.tsx` (5). Mutations: each screen's call removed fails its tests (Home 2, Plan 1, PlanInputs 2, Reveal 1) |
+
+### PROPOSED
+
+- **`session_revoked` always reads as another phone.** The server's `reason` detail (`signed_in_elsewhere`, support, reuse) doesn't reach the app: `auth-fetch.ts` passes only the code to `onSignedOut`. Support revocations show "another phone" until it does.
+- **Reuse detection shows "You've been logged out".** Journeys J11 E has a fourth line ("For your safety, please log in again."); the PRD lists three variants, so I used the PRD's. Conflict to settle.
+- **Focus to the banner.** accessibility.md §3.4 says "new screen → its heading"; the banner is read first because it says why you're here. The banner is an outlined Card as before.
+- **`retryable` for `useRemote` errors** comes from the code (the state keeps no HTTP status): `timeout`, `rate_limited`, `internal_error`, `config_unavailable`, `http_5xx`.
+- **Reveal error codes** `quiz_incomplete` and `unknown` are local, not from the API catalogue (there is none yet).
+
+### Requests
+
+- **WS3:** pass the `session_revoked` `reason` to `onSignedOut` (or a second field), so Welcome can tell another phone from other revocations.
+- **WS3:** `pnpm test` in `apps/mobile` ends with "src/core/api/schema.d.ts is stale" on clean `main` too (25bfd6e); all Jest suites pass.
+- Not on WS3's list, so not wired: P-Setup's and P-Setup edit's **load** errors (`setup.loadError`).
+
+### Commands run after the last change (2026-12-20)
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ npx prettier --check src/features/{intro,home,bridge,reveal}  → All matched files use Prettier code style!
+$ pnpm test
+Test Suites: 91 passed, 91 total
+Tests:       817 passed, 817 total
+src/core/api/schema.d.ts is stale. Run: pnpm --filter @paisaroll/mobile api:generate   (same on origin/main)
+$ node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (77 client events)
+```
