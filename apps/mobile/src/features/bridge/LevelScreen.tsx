@@ -17,15 +17,18 @@ import { milestoneLines, missingLine, stepLines } from '@/features/reveal/model/
 import { REVEAL } from '@/features/reveal/strings';
 import { Ladder } from '@/features/reveal/ui/Ladder';
 import { ProvisionalChip } from '@/features/reveal/ui/ProvisionalChip';
+import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote } from '@/features/spends/data/remote';
 
 import { fromApi, loadAssessment } from './assessment';
 import { BridgeScene } from './BridgeScene';
+import { remoteErrorShown } from './error-shown';
 
 export function LevelScreen() {
   const { t } = useTranslation(HOME);
   const { t: tr } = useTranslation(REVEAL);
   const { state, refresh } = useRemote('level:assessment', loadAssessment);
+  useErrorShown(remoteErrorShown(state));
 
   if (state.kind === 'loading' || state.kind === 'signedOut')
     return (
@@ -36,7 +39,7 @@ export function LevelScreen() {
   if (state.kind !== 'ready')
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite">
+        <Text variant="body" accessibilityLiveRegion="polite" testID="level-load-error">
           {t('level.loadError')}
         </Text>
         <Button variant="secondary" label={t('setup.retry')} onPress={refresh} />

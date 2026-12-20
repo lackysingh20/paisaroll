@@ -20,6 +20,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { useOutbox } from '@/core/outbox';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
@@ -86,6 +87,8 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
   const [date, setDate] = useState<LocalDate>(today);
   const [submitted, setSubmitted] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
   const attempt = useRef<{ key: string; body: string } | null>(null);
@@ -135,6 +138,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       router.back();
     } catch (e) {
       const code = errorCode(e);
+      setFailure(errorShownOf(e));
       setProblem(
         code === 'network'
           ? t(take ? 'deposit.offlineTake' : 'deposit.offlineAdd')

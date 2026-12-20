@@ -4,7 +4,7 @@
  * read from the server and can't be changed (PRD §6.12).
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
-import { Button, ChipGroup, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Button, ChipGroup, Screen, SkeletonBlock, Text, showToast } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,8 +27,7 @@ import {
 import { istToday } from './model/dates';
 import { entryDeletedProps } from './model/events';
 import { SPENDS } from './strings';
-import { DayHeading, EntryRow } from './ui/EntryRow';
-import { ToastHost, showToast } from './ui/Toast';
+import { DayHeading, LocalEntryRow } from './ui/LocalEntryRow';
 
 type Filter = 'all' | 'expense' | 'income';
 type ServerEntry = components['schemas']['Entry'];
@@ -192,7 +191,7 @@ export function EntryListScreen({
             {shown
               .filter((e) => e.entryDate === day)
               .map((e) => (
-                <EntryRow
+                <LocalEntryRow
                   key={e.id}
                   entry={e}
                   onPress={
@@ -221,7 +220,6 @@ export function EntryListScreen({
         }}
         testID="delete"
       />
-      <ToastHost />
     </View>
   );
 }

@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 3, 2026-12-16 · Owner: WS9 (brief M1 item 5)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J7, J9, J10, J11, J12, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`; none has run on a device yet (ADR 0900's nightly job).
+> **Status:** draft 4, 2026-12-20 · Owner: WS9 (brief M1 item 5)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md) that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). J1, J2, J3, J4, J7, J9, J10, J11, J12, J15, J16, J17, J19 and J20 are written and pass `maestro check-syntax` and `flow-ids.mjs`. The screen flows that aren't one journey (Insights, Rewards, Spends and the You flows) are listed [below](#screen-flows-not-one-journey).
 
 **Drivable** means every screen in the journey is built on `main`:
 - **Yes:** a flow can be written now.
@@ -33,11 +33,28 @@
 
 **Totals:** 9 drivable now, 7 partly, 4 not yet; the 4 wait on WS8 screens.
 
+## Screen flows (not one journey)
+
+Flows for screens on `main` that no journey drives end to end. Each reuses J1's signed-in user and is named in `flowsOrder` in both `config.yaml` and `config-ios.yaml` (`flow-order.mjs` checks the names).
+
+| Flow (`name:`) | Screens (source) | File | What it checks |
+|---|---|---|---|
+| Insights | P-Insights, P-DayMap (screens.md) | `insights/flow.yaml` | Spends' Insights view from `paisaroll://spends?view=insights`, Day by day, Back |
+| Rewards | P-Rewards, How streaks work, coin history (screens.md §8) | `rewards/flow.yaml` | Home's coin pill → P-Rewards; the streak sheet and coin history open over it and close back to it |
+| Spends goal card and bills | P-Spends rows 3 and 5, P-AddSheet goal row (PRD §6.6, §6.7) | `spends/flow.yaml` | The goal card (J1's emergency fund) → P-GoalDetail → back; Upcoming bills' See all → P-Bills → back; + → Add money to a goal → picker → Back, then Trip → P-Deposit, ₹100 added, toast on P-Spends. Needs J16's Trip goal and J17's paid Rent bill (no Upcoming row, See all shown) |
+| You tab | P-You (PRD §10.2) | `you/01-you-tab.yaml` | Profile card, rows to Legal, haptics switch, Log out's sheet cancelled |
+| You profile edit | P-ProfileEdit (PRD §10.3) | `you/02-profile.yaml` | A bad email caught on Save, a good one saved, Back to P-You |
+| You reminders | P-Reminders (PRD §10.4) | `you/03-reminders.yaml` | Master switch on, daily time from the sheet, master off (toast). Fails until WS8's consent-row fix (WS-9.md) |
+| You privacy | P-Privacy (PRD §10.5) | `you/04-privacy.yaml` | The marketing consent on and off, each with its toast |
+| You help and FAQ | P-Help, P-FAQ (PRD §10.8) | `you/05-help-faq.yaml` | FAQ search, the coins article, back to Help |
+| You legal | P-Legal (PRD §10.9) | `you/06-legal.yaml` | The four page rows, DIS-1 and the version (pages aren't opened: no network) |
+| You invite | P-Referral from P-You (PRD §9.8) | `you/07-invite.yaml` | The code, both share buttons, the empty state (nothing shared) |
+
 ## Test IDs
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Order on one device:** J1 first (it creates the test user), then J15, J7 (after J15: it raises the level J15 leaves), J4, J10, J12, J16, J17, J19 and J11, which reuse that user. J3, J20, J2 and J9 start from a clear install and can run anywhere in the order; J2 and J9 have their own numbers.
+**Order on one device:** J1 first (it creates the test user), then J15, J7 (after J15: it raises the level J15 leaves), J4, Insights, Rewards, J10, J12, J16, J17, Spends (after J16 and J17: it uses their goal and bill), J19, the seven You flows and J11, which reuse that user. J3, J20, J2 and J9 start from a clear install and can run anywhere in the order; J2 and J9 have their own numbers.
 
 **journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flow corrects Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 

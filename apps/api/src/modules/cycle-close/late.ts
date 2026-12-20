@@ -1,13 +1,14 @@
 import { schema } from '@paisaroll/db';
-import type { LocalDate } from '@paisaroll/engine';
+import { cycleOf, type LocalDate } from '@paisaroll/engine';
 import { and, eq, gte, lte } from 'drizzle-orm';
 import type { Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { cycleFacts } from '../insights/facts';
 import { reattributeClosedPlan } from '../plan';
-import { getTrackerRow, istToday } from '../tracker';
+import { balanceNow, getTrackerRow, istToday, type TrackerRow } from '../tracker';
+import { creditSalary } from './service';
 
-const { monthlySummaries } = schema;
+const { monthlySummaries, trackerProfiles } = schema;
 
 /**
  * Entries accepted for the cycle that just closed (`late_closed`, CL 63; engine-spec §11.7 rules
@@ -15,7 +16,8 @@ const { monthlySummaries } = schema;
  * transaction. For each closed cycle a date falls in, the stored monthly read is marked "Updated
  * with late entries" and its actuals and Roll carried are worked out again; the closed plan's D5
  * and the next cycle's opening Roll follow (G27, PROPOSED). The money type, report card, identity
- * and cycle coins stay as they were on salary day.
+ * and cycle coins stay as they were on salary day. A salary credit skipped at 00:05 is checked
+ * again (rule 5, last bullet), as a late expense may have been logged in the 5 days before.
  */
 export async function applyLateEntries(
   tx: Tx,
@@ -27,6 +29,7 @@ export async function applyLateEntries(
   const tracker = await getTrackerRow(tx, userId);
   if (!tracker) return;
   const today = istToday(deps.clock);
+  await recheckSalaryCredit(tx, deps, tracker, today);
   const done = new Set<string>();
   for (const d of dates) {
     const [s] = await tx
@@ -65,4 +68,28 @@ export async function applyLateEntries(
       })
       .where(eq(monthlySummaries.id, s.id));
   }
+}
+
+/**
+ * Engine-spec §11.7 rule 5, last bullet (PROPOSED (engine) G27): the current cycle's salary day
+ * is checked again with what has been logged by now. When the credit is now due it is recorded as
+ * the 00:05 job would have (same entry id, so never twice), and the stored "salary not credited"
+ * mark is cleared unless another salary day is still skipped.
+ */
+async function recheckSalaryCredit(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  tracker: TrackerRow,
+  today: LocalDate,
+) {
+  if (tracker.outdatedReason !== 'salary_not_credited') return;
+  const salaryDate = cycleOf(today, tracker.salaryDay).start;
+  const outcome = await creditSalary(tx, deps, tracker, salaryDate);
+  if (outcome !== 'credited') return;
+  const { skipped } = await balanceNow(tx, deps, tracker, today);
+  if (skipped.length > 0) return;
+  await tx
+    .update(trackerProfiles)
+    .set({ outdatedReason: null })
+    .where(eq(trackerProfiles.userId, tracker.userId));
 }

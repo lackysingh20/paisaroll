@@ -5,6 +5,7 @@ import { Share } from 'react-native';
 import { createSecureTokenStore, type components } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import * as analytics from '@/core/telemetry/analytics';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
@@ -365,6 +366,132 @@ describe('P-Bucket (PRD §8.3)', () => {
     await user().press(await screen.findByTestId('bucket-category-eating_out'));
     expect(await screen.findByTestId('category-map')).toBeOnTheScreen();
     expect(screen.getByTestId('category-map-picker-eating_out')).toBeOnTheScreen();
+  });
+
+  /** Adds or replaces routes on top of this block's server. */
+  function alsoServe(extra: Record<string, Handler>) {
+    const base = (platformFetch as jest.Mock).getMockImplementation()!;
+    (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
+      const url = new URL(req.url);
+      const handler = extra[`${req.method} ${url.pathname}`];
+      if (!handler || url.searchParams.has('cycle')) return base(req);
+      const res = await handler(req);
+      if (res === 'network') throw new TransportError('network');
+      return res;
+    });
+  }
+
+  it('month: each category against its usual (3-cycle average), with its spends', async () => {
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 10_000,
+      category: 'shopping',
+      entryDate: '2026-12-05',
+      source: 'manual',
+    });
+    outbox.createEntry({
+      type: 'expense',
+      amountPaise: 5_000,
+      category: 'fun',
+      entryDate: '2026-12-05',
+      source: 'manual',
+    });
+    alsoServe({
+      'GET /insights/summary': () =>
+        json(200, {
+          ...SUMMARY,
+          usual: [
+            { category: 'eating_out', usualPaise: 50_000 },
+            { category: 'shopping', usualPaise: 20_000 },
+            { category: 'food', usualPaise: 10_000 },
+          ],
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    const eatingOut = await screen.findByTestId('bucket-category-eating_out');
+    expect(within(eatingOut).getByText('20% more than usual · 2 spends')).toBeOnTheScreen();
+    expect(eatingOut).toHaveAccessibleName(
+      'Eating out, six hundred rupees, 20% more than usual, 2 spends. Move to another bucket',
+    );
+    expect(
+      within(screen.getByTestId('bucket-category-shopping')).getByText(
+        '50% less than usual · 1 spend',
+      ),
+    ).toBeOnTheScreen();
+    // No usual for Fun: only its spends, never "0" or a made-up usual.
+    const fun = screen.getByTestId('bucket-category-fun');
+    expect(within(fun).getByText('1 spend')).toBeOnTheScreen();
+    expect(within(fun).queryByText(/usual/)).toBeNull();
+  });
+
+  it('usual not ready yet (null): says nothing about usual', async () => {
+    alsoServe({ 'GET /insights/summary': () => json(200, { ...SUMMARY, usual: null }) });
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    const row = await screen.findByTestId('bucket-category-eating_out');
+    expect(within(row).getByText('2 spends')).toBeOnTheScreen();
+    expect(screen.queryByText(/usual/)).toBeNull();
+  });
+
+  it('week: no usual line (usual is per cycle)', async () => {
+    alsoServe({
+      'GET /insights/summary': () =>
+        json(200, { ...SUMMARY, usual: [{ category: 'eating_out', usualPaise: 50_000 }] }),
+    });
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    expect(await screen.findByText('20% more than usual · 2 spends')).toBeOnTheScreen();
+    await user().press(screen.getByRole('tab', { name: 'Week' }));
+    expect(within(screen.getByTestId('bucket-category-eating_out')).getByText('1 spend'));
+    expect(screen.queryByText(/usual/)).toBeNull();
+  });
+
+  it('year: the last 12 cycles as bars, the open one so far; opening is counted', async () => {
+    const track = jest.spyOn(analytics, 'track').mockImplementation(() => undefined);
+    const cycle = (start: string, end: string, lifestyle: number, soFar = false) => ({
+      cycle: { start, end },
+      soFar,
+      buckets: [
+        { bucket: 'home_bills', actualPaise: 1_000_000 },
+        { bucket: 'lifestyle', actualPaise: lifestyle },
+      ],
+    });
+    alsoServe({
+      'GET /insights/year': () =>
+        json(200, {
+          cycles: [
+            cycle('2026-10-01', '2026-10-31', 300_000),
+            cycle('2026-11-01', '2026-11-30', 600_000),
+            cycle('2026-12-01', '2026-12-31', 450_000, true),
+          ],
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    await user().press(await screen.findByRole('tab', { name: 'Year' }));
+    const chart = await screen.findByTestId('bucket-year');
+    expect(within(chart).getByText('Month by month')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('Oct, three thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('Nov, six thousand rupees')).toBeOnTheScreen();
+    expect(
+      within(chart).getByLabelText('Dec, four thousand five hundred rupees'),
+    ).toBeOnTheScreen();
+    expect(within(chart).getByText('So far')).toBeOnTheScreen();
+    const card = screen.getByTestId('bucket-card');
+    expect(within(card).getByText('₹13,500')).toBeOnTheScreen();
+    expect(within(card).getByText('Over the last 3 months')).toBeOnTheScreen();
+    // A year of entries isn't kept on the phone, so What's inside and the 3-month bars give way.
+    expect(screen.queryByTestId('bucket-category-eating_out')).toBeNull();
+    expect(screen.queryByTestId('bucket-months')).toBeNull();
+    expect(track).toHaveBeenCalledWith('bucket_opened', { bucket: 'lifestyle', period: 'month' });
+    expect(track).toHaveBeenCalledWith('bucket_opened', { bucket: 'lifestyle', period: 'year' });
+    track.mockRestore();
+  });
+
+  it('year offline: says so', async () => {
+    alsoServe({ 'GET /insights/year': () => 'network' });
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    await user().press(await screen.findByRole('tab', { name: 'Year' }));
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to see your insights.'),
+    ).toBeOnTheScreen();
   });
 });
 

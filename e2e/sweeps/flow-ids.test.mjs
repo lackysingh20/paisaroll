@@ -8,6 +8,7 @@ const ids = appIds([
   '<ChipGroup testID="quiz-city" />',
   '<AmountInput testID={`quiz-${field}`} />',
   '<Card testID={`goal-${goal.id}`} />',
+  "<Switch testID={`privacy-consent-${type.replace(/_/g, '-')}-switch`} />",
 ]);
 
 test('exact IDs and component suffixes pass', () => {
@@ -34,6 +35,32 @@ test('templates match one word per gap, with no hyphens', () => {
   assert.equal(fitsTemplate(['plan-', '-', ''], 'plan-step-3'), true);
   assert.equal(fitsTemplate(['level-step-', ''], 'level-step-12'), true);
   assert.equal(fitsTemplate(['level-step-', ''], 'level-stop-1'), false);
+});
+
+test('a template gap filled by a hyphenating replace takes hyphenated values', () => {
+  assert.equal(known('privacy-consent-parser-improvement-switch', ids), true);
+  assert.equal(known('privacy-consent-marketing-switch', ids), true);
+  // Still whole words: no empty, leading, trailing or doubled hyphens, and the suffix must match.
+  assert.equal(known('privacy-consent--switch', ids), false);
+  assert.equal(known('privacy-consent-parser--improvement-switch', ids), false);
+  assert.equal(known('privacy-consent-parser-improvement', ids), false);
+  // Other gaps stay one word.
+  assert.equal(known('goal-trip-fund', ids), false);
+});
+
+test('only a replace that writes hyphens marks a gap', () => {
+  const t = appIds([
+    "<X testID={`a-${s.replace(/_/g, '-')}-b`} />",
+    '<X testID={`c-${s.replace(/_/g, "-")}`} />',
+    "<X testID={`d-${s.replace(/:/g, '')}`} />",
+  ]).templates;
+  assert.deepEqual(t[0], { parts: ['a-', '-b'], hyphens: [true] });
+  assert.deepEqual(t[1], { parts: ['c-', ''], hyphens: [true] });
+  assert.deepEqual(t[2], { parts: ['d-', ''], hyphens: [false] });
+  assert.equal(fitsTemplate(['a-', '-b'], 'a-x-y-b', [true]), true);
+  assert.equal(fitsTemplate(['a-', '-b'], 'a-x-y-b'), false);
+  assert.equal(fitsTemplate(['a', ''], 'a-x', [true]), false);
+  assert.equal(fitsTemplate(['a-', ''], 'a-x-', [true]), false);
 });
 
 test('reads id lines from a flow', () => {

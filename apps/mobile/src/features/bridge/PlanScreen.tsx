@@ -20,11 +20,13 @@ import { REVEAL } from '@/features/reveal/strings';
 import { BottomSheet } from '@/features/reveal/ui/BottomSheet';
 import { PlanBars } from '@/features/reveal/ui/PlanBars';
 import { ProvisionalChip } from '@/features/reveal/ui/ProvisionalChip';
+import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { fromApi, planFromApi } from './assessment';
+import { remoteErrorShown } from './error-shown';
 import { loadPlan, type FinancialAnswers, type MonthlyPlan } from './plan-data';
 
 type Sheet = 'essentials' | 'investing' | null;
@@ -34,6 +36,7 @@ export function PlanScreen({ now = Date.now }: { now?: () => number }) {
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
   const { state, refresh } = useRemote('plan:current', loadPlan);
+  useErrorShown(remoteErrorShown(state));
   const [sheet, setSheet] = useState<Sheet>(null);
 
   if (state.kind === 'loading' || state.kind === 'signedOut')
@@ -45,7 +48,7 @@ export function PlanScreen({ now = Date.now }: { now?: () => number }) {
   if (state.kind !== 'ready')
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite">
+        <Text variant="body" accessibilityLiveRegion="polite" testID="plan-load-error">
           {t('plan.loadError')}
         </Text>
         <Button variant="secondary" label={t('setup.retry')} onPress={refresh} />

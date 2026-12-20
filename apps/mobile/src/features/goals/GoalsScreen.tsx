@@ -9,10 +9,11 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 import { FocusedToastHost } from '@/features/spends/ui/Toast';
 
-import { useGoals } from './data/goals';
+import { remoteErrorShown, useGoals } from './data/goals';
 import { canAddCustomGoal, splitGoals, type Goal } from './model/goals';
 import { GOALS } from './strings';
 import { GoalProgress } from './ui/GoalProgress';
@@ -22,6 +23,7 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(GOALS);
   const labels = useGoalLabels();
   const { state, refresh } = useGoals();
+  useErrorShown(remoteErrorShown(state));
   const [showAchieved, setShowAchieved] = useState(false);
   const today = istToday(now());
 

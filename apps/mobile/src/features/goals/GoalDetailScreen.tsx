@@ -12,13 +12,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { ConfirmSheet } from '@/features/reveal/ui/ConfirmSheet';
 import { errorCode } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { FocusedToastHost, showToast } from '@/features/spends/ui/Toast';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
-import { useGoalDeposits, useGoals } from './data/goals';
+import { remoteErrorShown, useGoalDeposits, useGoals } from './data/goals';
 import { coinsMayBeTakenBack, type Goal, type GoalDeposit } from './model/goals';
 import { GOALS } from './strings';
 import { GoalProgress } from './ui/GoalProgress';
@@ -27,6 +28,7 @@ import { useGoalLabels } from './ui/labels';
 export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () => number }) {
   const { t } = useTranslation(GOALS);
   const { state } = useGoals();
+  useErrorShown(remoteErrorShown(state));
   const goal = state.kind === 'ready' ? state.data.find((g) => g.id === id) : undefined;
 
   return (
@@ -61,6 +63,8 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
   const today = istToday(now());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(problem ? failure : null);
   const achieved = goal.status === 'achieved';
   const pace =
     goal.kind === 'emergency'
@@ -81,6 +85,7 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
       router.dismissTo('/goals');
     } catch (e) {
       setProblem(errorCode(e) === 'network' ? t('detail.deleteOffline') : t('error'));
+      setFailure(errorShownOf(e));
     }
   }
 
@@ -169,6 +174,7 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
 function History({ goalId, today }: { goalId: string; today: ReturnType<typeof istToday> }) {
   const { t } = useTranslation(GOALS);
   const { state } = useGoalDeposits(goalId);
+  useErrorShown(remoteErrorShown(state));
   return (
     <View style={styles.section}>
       <Text variant="title3" accessibilityRole="header">
