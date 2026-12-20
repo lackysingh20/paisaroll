@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from 'react-native';
 
+import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
 
@@ -64,7 +65,7 @@ export function WelcomeScreen() {
         <Button
           label={t('haveAccount')}
           variant="secondary"
-          onPress={() => router.push('/phone')}
+          onPress={() => router.push(phoneHref('login'))}
           testID="welcome-login"
         />
         <Button
@@ -72,7 +73,7 @@ export function WelcomeScreen() {
           variant="text"
           onPress={() => {
             countFunnelStep(api, 'quiz_skipped');
-            router.push('/phone');
+            router.push(phoneHref('skip'));
           }}
           testID="welcome-later"
         />

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, BackHandler, findNodeHandle, StyleSheet, View } from 'react-native';
 
+import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { isStepComplete, isUnderAge, type QuizStep } from './model/answers';
@@ -102,7 +103,7 @@ export function QuizScreen() {
     count('quiz_skipped');
     // Answers so far stay in the draft and pre-fill later (plan §4 skip path).
     if (status === 'signedIn') leave();
-    else router.push('/phone');
+    else router.push(phoneHref('skip'));
   };
 
   const next = async () => {

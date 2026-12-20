@@ -34,6 +34,7 @@ import {
   View,
 } from 'react-native';
 
+import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import type { QuizDraftAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft } from '@/features/quiz/model/draft-store';
@@ -151,7 +152,7 @@ export function RevealScreen() {
       return;
     }
     count('reveal_cta_tapped_save_plan');
-    router.push('/phone');
+    router.push(phoneHref('save'));
   };
 
   const startAgain = async () => {

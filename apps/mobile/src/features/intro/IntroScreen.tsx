@@ -29,6 +29,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
+import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
 
@@ -102,7 +103,7 @@ export function IntroScreen() {
     }
     // "Do it later" at the intro is the skip path at step 0 (events.md §4; D2).
     if (exit === 'later') countFunnelStep(api, 'quiz_skipped');
-    router.push('/phone');
+    router.push(phoneHref(exit === 'later' ? 'skip' : 'login'));
   };
 
   const onRelease = (e: GestureResponderEvent) => {
