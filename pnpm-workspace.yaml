@@ -28,3 +28,9 @@ permissions:
     skills: false
   expo-sqlite:
     skills: false
+# One copy of react-native and its native peers for the app and @paisaroll/ui (WS3, 2026-12-20).
+# `debug` takes supports-color as an optional peer; the app resolved it to 10.x (openapi-typescript)
+# and packages/ui to 8.x (jest), which split react-native, expo and react-native-safe-area-context
+# into two peer variants. Dropping that optional peer leaves one variant of each.
+overrides:
+  'debug>supports-color': '-'
