@@ -43,6 +43,7 @@ export const MIN_ROLE: Readonly<Record<string, Role>> = {
   adminAddPrivacyNote: 'support',
   adminListConfigVersions: 'viewer',
   adminGetConfigSchema: 'viewer',
+  adminListConfigKeyHistory: 'viewer',
   adminPublishContent: 'admin',
   adminRollbackContent: 'admin',
   adminListContentVersions: 'viewer',

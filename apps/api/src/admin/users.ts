@@ -13,7 +13,7 @@ import {
 import { currentConsents } from '../modules/consents/consent-service';
 import { listDevices, revokeSessions } from '../modules/devices/device-service';
 import { istToday, lockUser } from '../modules/tracker';
-import { findUserByPhoneHmac } from '../modules/users/user-service';
+import { findReferrer, findUserByPhoneHmac } from '../modules/users/user-service';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
 import type { StaffContext } from './http';
@@ -73,6 +73,34 @@ function toSummary(deps: AdminDeps, user: UserRow) {
 /** A-01: exact match through the phone HMAC; there is no partial search (PRD §13.2). */
 export async function searchByPhone(deps: AdminDeps, phone: string) {
   const user = await findUserByPhoneHmac(deps.db, deps.phoneHash(phone));
+  return { users: user ? [toSummary(deps, user)] : [] };
+}
+
+/**
+ * "98765 43210", "+91 98765-43210" or "098765 43210" → "+919876543210" (E.164); anything that
+ * isn't a full Indian mobile number → null. The SPA's `normalisePhone` follows the same rule.
+ */
+export function normalisePhone(input: string): string | null {
+  const digits = input.replace(/[\s()-]/g, '').replace(/^(\+91|0)/, '');
+  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
+}
+
+/**
+ * A-01 (POST, CC-1 F): exactly one of a full phone number, a user ID or an invite code; the
+ * contract refuses anything else. Exact matches only, masked as the detail view is. Not audited
+ * (WS-10 open question 5: only writes and reveals are).
+ */
+export async function findUsers(
+  deps: AdminDeps,
+  query: { phone?: string | undefined; userId?: string | undefined; inviteCode?: string | undefined },
+) {
+  if (query.phone !== undefined) {
+    const phone = normalisePhone(query.phone);
+    if (!phone) throw errors.invalidRequest();
+    return searchByPhone(deps, phone);
+  }
+  const id = query.userId ?? (await findReferrer(deps.db, query.inviteCode));
+  const [user] = id ? await deps.db.select().from(users).where(eq(users.id, id)).limit(1) : [];
   return { users: user ? [toSummary(deps, user)] : [] };
 }
 

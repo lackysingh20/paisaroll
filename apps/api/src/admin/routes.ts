@@ -6,6 +6,7 @@ import {
   createStaff,
   decideReferral,
   exportAudit,
+  findUser,
   getAdminConfig,
   getStaffMe,
   getUser,
@@ -67,6 +68,10 @@ export function createAdminRoutes(deps: AdminDeps) {
   // Registered before `getUser`, whose `/admin/users/{id}` would otherwise match "search".
   app.openapi(searchUsers, async (c) => {
     return c.json(await usersService.searchByPhone(deps, c.req.valid('query').phone), 200);
+  });
+
+  app.openapi(findUser, async (c) => {
+    return c.json(await usersService.findUsers(deps, c.req.valid('json')), 200);
   });
 
   app.openapi(getUser, async (c) => {
