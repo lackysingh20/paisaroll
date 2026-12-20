@@ -320,6 +320,23 @@ describe('P-Reminders (PRD §10.4)', () => {
     expect(screen.getByTestId('reminders-checkin-switch')).toBeDisabled();
   });
 
+  it('turns reminders on when the user never gave the reminders consent ("Not now")', async () => {
+    serveReminders({
+      'GET /consents': () =>
+        json(200, { consents: CONSENTS.filter((c) => c.type !== 'reminders') }),
+      'PUT /consents/reminders': () => json(200, consent('reminders', 'granted')),
+    });
+    await renderRouter(APP, { initialUrl: '/you/reminders' });
+    const master = await screen.findByTestId('reminders-master-switch');
+    expect(master).not.toBeChecked();
+    await user().press(master);
+    await waitFor(() => expect(master).toBeChecked());
+    expect(writes('PUT /consents/reminders')).toEqual([
+      { status: 'granted', documentVersion: '1.0' },
+    ]);
+    expect(screen.getByTestId('reminders-checkin-switch')).toBeEnabled();
+  });
+
   it('the time picker offers only 8:00 am to 9:45 pm, and saves the chosen time', async () => {
     serveReminders();
     await renderRouter(APP, { initialUrl: '/you/reminders' });
