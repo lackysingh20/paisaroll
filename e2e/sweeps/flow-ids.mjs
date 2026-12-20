@@ -7,7 +7,10 @@
  * are given (`ChipGroup`: `-<value>`; the quiz's `AmountInput`: `-box`, `-slider`, `-chips-<value>`),
  * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only).
  * A subflow's `${NAME}` in an ID is checked with every value any flow passes for NAME (`env:`),
- * and fails when no flow sets it. Static only: it can't tell whether a screen shows the ID at
+ * and fails when no flow sets it. A pattern ID (Maestro reads `id` as a regular expression) picks
+ * a row keyed by a record id, such as `goal-[0-9a-f]{8}-[0-9a-f-]+`: it passes when it matches a
+ * template filled with a sample record id (a uuid or a date) and matches no exact ID, so it can't
+ * pick a fixed control by mistake. Static only: it can't tell whether a screen shows the ID at
  * that point in the flow.
  *
  * Run: node e2e/sweeps/flow-ids.mjs
@@ -101,7 +104,24 @@ export function expandId(id, vars) {
   return { ids, unset };
 }
 
+/** Sample record ids for a template's gaps: a uuid (server and outbox rows) and a date (cycles). */
+const RECORD_IDS = ['0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', '2026-12-01'];
+const PATTERN = /[.*+?^${}()|[\]\\]/;
+
+/** A pattern ID: valid, fits a template with a record id in its gaps, matches no exact ID. */
+function knownPattern(id, { exact, templates }) {
+  let re;
+  try {
+    re = new RegExp(`^(?:${id})$`);
+  } catch {
+    return false;
+  }
+  if ([...exact].some((x) => re.test(x))) return false;
+  return templates.some((parts) => RECORD_IDS.some((r) => re.test(parts.join(r))));
+}
+
 export function known(id, { exact, templates }) {
+  if (PATTERN.test(id)) return knownPattern(id, { exact, templates });
   const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t, x));
   if (direct(id)) return true;
   const amount = AMOUNT_SUFFIX.exec(id)?.[1];

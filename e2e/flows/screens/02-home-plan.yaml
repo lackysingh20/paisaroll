@@ -1,0 +1,72 @@
+# Screenshot pass: Home, the bridge and the plan (screens.md §3–4), then the quiz steps a signed-in
+# user reopens with "Change my numbers" (P-Quiz2–5; P-Quiz1 is taken signed out). Opening a quiz
+# step changes only this phone's draft, which is read at a signed-out launch: every later flow
+# that signs out starts from a clean install.
+appId: com.paisaroll.app
+name: Screens home and plan
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 20-P-Home
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://level
+      WAIT: 'level'
+      NAME: 21-P-Level
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://plan
+      WAIT: 'plan'
+      NAME: 22-P-Plan
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://plan/inputs
+      WAIT: 'plan-inputs'
+      NAME: 23-P-PlanInputs
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://plan/inputs/2
+      WAIT: 'plan-step-2'
+      NAME: 24-P-PlanInputs-step
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/salary
+      WAIT: 'salary-edit-salary'
+      NAME: 25-P-Setup-edit
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://quiz?step=2
+      WAIT: 'quiz-step-2'
+      NAME: 26-P-Quiz2
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://quiz?step=3
+      WAIT: 'quiz-step-3'
+      NAME: 27-P-Quiz3
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://quiz?step=4
+      WAIT: 'quiz-step-4'
+      NAME: 28-P-Quiz4
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://quiz?step=5
+      WAIT: 'quiz-step-5'
+      NAME: 29-P-Quiz5

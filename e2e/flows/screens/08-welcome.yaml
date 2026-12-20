@@ -1,0 +1,38 @@
+# Screenshot pass, last: log out from P-You, then P-Welcome. The next pass, and the nightly's
+# test-clock flows, start from a clean install and sign in again.
+appId: com.paisaroll.app
+name: Screens welcome
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you
+- extendedWaitUntil:
+    visible:
+      id: 'you-screen'
+    timeout: 10000
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-log-out
+- extendedWaitUntil:
+    visible:
+      id: 'you-log-out-sheet'
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 92-ConfirmSheet-log-out
+- tapOn:
+    id: you-log-out-confirm
+- extendedWaitUntil:
+    visible:
+      id: 'welcome'
+    timeout: 15000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 93-P-Welcome

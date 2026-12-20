@@ -1,0 +1,80 @@
+# Screenshot pass: You, help, legal and tools (screens.md §9). Screens are only opened: P-Export,
+# P-Delete and P-PhoneChange send no code until a number is entered.
+appId: com.paisaroll.app
+name: Screens you
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you
+      WAIT: 'you-screen'
+      NAME: 80-P-You
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/profile
+      WAIT: 'profile-screen'
+      NAME: 81-P-ProfileEdit
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/phone
+      WAIT: 'phone-screen'
+      NAME: 82-P-PhoneChange
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/reminders
+      WAIT: 'reminders-screen'
+      NAME: 83-P-Reminders
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/privacy
+      WAIT: 'privacy-screen'
+      NAME: 84-P-Privacy
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/privacy/export
+      WAIT: 'export-screen'
+      NAME: 85-P-Export
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/privacy/delete
+      WAIT: 'delete-screen'
+      NAME: 86-P-Delete
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/help
+      WAIT: 'help-screen'
+      NAME: 87-P-Help
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/help/coins
+      WAIT: 'faq-screen'
+      NAME: 88-P-FAQ
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/legal
+      WAIT: 'legal-screen'
+      NAME: 89-P-Legal
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://you/licences
+      WAIT: 'licences-screen'
+      NAME: 90-P-Licences
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://tools/emi
+      WAIT: 'emi-amount'
+      NAME: 91-P-EMI

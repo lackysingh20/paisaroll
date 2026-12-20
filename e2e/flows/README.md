@@ -20,9 +20,10 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
 | `insights/` | Insights: the Spends tab's Insights view from its link → Day by day → back. Runs after J4 | local Compose stack |
 | `rewards/` | Rewards: Home's coin pill → P-Rewards → How streaks work sheet → close → coin history → back. Runs after J4 | local Compose stack |
+| `screens/` | The screenshot pass, not a journey: every screen in screens.md that J1's signed-in user can reach, one `takeScreenshot` each, in eight flows by area (signed out → home and plan → spends → insights → goals → rewards → you → log out to P-Welcome). Tag `screens`, order in `config-screens.yaml`. Each nightly runs it twice, light then dark, and uploads `screens-android` / `screens-ios`. Saves nothing but J1's sign-in | local Compose stack |
 | `you/` | The You area (PRD §10, §9.8), one flow each: P-You (rows, haptics, Log out cancelled), P-ProfileEdit (bad then good email), P-Reminders (master switch on, daily time from the sheet, Close, switch off), P-Privacy (marketing consent on and off), P-Help → P-FAQ (search, coins article), P-Legal, P-Referral (code, share buttons, empty). Not journeys, so not named J*. Run after J1, before J11 | local Compose stack |
 
-`common/` holds subflows: `clean-launch.yaml`, `quiz.yaml` (synthetic answers; callers pass `FAMILY_HEALTH` and `EMERGENCY_FUND`), `quiz-next.yaml` (scroll to a step's Next and tap it; centred on iOS only), `phone-otp.yaml`, `sign-in.yaml` (phone and code, then consent and name for a new account), `open-you.yaml` (after the caller's `launchApp`: Home, then the You tab by its link, as there are no tab-bar testIDs) and `you-row.yaml` (scroll P-You to `ROW` and tap it).
+`common/` holds subflows: `clean-launch.yaml`, `quiz.yaml` (synthetic answers; callers pass `FAMILY_HEALTH` and `EMERGENCY_FUND`), `quiz-next.yaml` (scroll to a step's Next and tap it; centred on iOS only), `phone-otp.yaml`, `sign-in.yaml` (phone and code, then consent and name for a new account), `visit.yaml`, `shot.yaml`, `relaunch.yaml` and `scroll-tap.yaml` (the screenshot pass: open a link, wait for an id, save `shot-${THEME}-${NAME}.png`; restart on Home after a sheet or modal; scroll to an id and tap it), `open-you.yaml` (after the caller's `launchApp`: Home, then the You tab by its link, as there are no tab-bar testIDs) and `you-row.yaml` (scroll P-You to `ROW` and tap it).
 
 ## Rules
 
@@ -34,8 +35,10 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 ## Checks that run without a device
 
 ```bash
-maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml e2e/flows/you/*.yaml   # Maestro 2.14.0
+maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml e2e/flows/insights/*.yaml \
+  e2e/flows/rewards/*.yaml e2e/flows/you/*.yaml e2e/flows/screens/*.yaml   # Maestro 2.14.0
 node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes
+node e2e/sweeps/flow-order.mjs                                     # every name in a config's flowsOrder is a flow its globs pick up
 ```
 
 `flow-ids.mjs` fails when a flow selects an ID the app no longer has. It can't tell whether the screen shows that ID at that moment; only a device run can.
@@ -50,6 +53,8 @@ maestro test e2e/flows                               # config.yaml picks the j*/
 The app must point at the local api. `.github/workflows/e2e-nightly.yml` does all of this every night on an Android emulator: the Compose stack, a release build for x86_64 with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` and `E2E_CLEARTEXT=1` (plain HTTP to that host, in this build only), Maestro 2.14.0, then `maestro test e2e/flows --include-tags nightly`. `config.yaml` sets the order. A second phase then moves the api to J1's next salary day with the test clock (`TEST_CLOCK_OFFSET_DAYS`), runs the `salary-credit` job and runs the flows tagged `clock` (J8, J18); the phone keeps its real date. The job log ends with the api's log and the app's JS log; the report and screenshots are an artifact.
 
 `.github/workflows/e2e-nightly-ios.yml` runs the same flows on an iOS simulator (macOS runner, Xcode 26.4 or later), without the ones tagged `android-only` (J12's airplane mode) and without the test-clock phase. macOS runners have no Docker, so the api, its migrations and the statement parser run natively with the Compose file's local values, against Homebrew's Postgres 17. The app is a Release simulator build pointed at `http://localhost:8080`, which Expo's Info.plist already allows (local addresses only). It runs nightly and on demand, not on PRs. Its flow order is `config-ios.yaml` (the same list without J12): Maestro stops ordering at a named flow that isn't in the run.
+
+**The screenshot pass** (`screens/`, `config-screens.yaml`) runs in both nightlies after the flows (on Android, before the test clock moves): the workflow sets the phone to light (`adb shell cmd uimode night no`, `xcrun simctl ui … appearance light`), runs `maestro test e2e/flows --config e2e/flows/config-screens.yaml --include-tags screens -e THEME=light`, then the same in dark, and uploads the PNGs as `screens-android` and `screens-ios` (`light/` and `dark/`, named `shot-<theme>-<NN>-<screen id>.png`). This is the owner's device check (CLAUDE.md §7). Screens are opened by their links (`paisaroll://…`, Expo Router paths); rows keyed by a record id (a goal, an entry, a bill, a cycle) are picked by pattern, which `flow-ids.mjs` checks against the template. By hand: `maestro test e2e/flows --config e2e/flows/config-screens.yaml --include-tags screens -e THEME=light`. Not in it: P-Consent and P-Name (new accounts only), P-LevelUp (only right after a rise; J7), P-FirstSpend and P-NotifPrime (once, after setup), P-StmtPattern and P-StmtReview (after a statement is read; J10), P-GoalEdit edit mode (no testID on its button), P-Splash, P-SystemGate, P-RootWarning, P-Plus. See journey-coverage.md.
 
 **Writing a flow** (learned on the emulator):
 

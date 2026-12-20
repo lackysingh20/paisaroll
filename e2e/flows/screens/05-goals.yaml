@@ -1,0 +1,52 @@
+# Screenshot pass: Goals (screens.md §6), with J1's emergency-fund goal and J16's trip goal.
+# Nothing is saved: the deposit sheet is only opened. Not here: P-GoalEdit's edit mode (its button
+# on P-GoalDetail has no testID; a request to WS8).
+appId: com.paisaroll.app
+name: Screens goals
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://goals
+      WAIT: 'new-goal'
+      NAME: 60-P-Goals
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+- extendedWaitUntil:
+    visible:
+      id: 'goal-progress'
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 61-P-GoalDetail
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: 'goal-add-money'
+- extendedWaitUntil:
+    visible:
+      id: 'deposit-amount'
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 62-P-Deposit
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://goals/new
+      WAIT: 'goal-tile'
+      NAME: 63-P-GoalEdit
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      LINK: paisaroll://goals/new?suggested=emergency
+      WAIT: 'goal-tile'
+      NAME: 64-P-GoalEdit-suggested
