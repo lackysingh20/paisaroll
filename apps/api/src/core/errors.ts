@@ -9,6 +9,8 @@ export interface ErrorExtras {
   retryAfterSeconds?: number;
   /** With otp_invalid: wrong codes left before the number is locked. */
   attemptsLeft?: number;
+  /** With session_revoked: why the session ended (auth-sessions §10). */
+  reason?: string;
 }
 
 /**
@@ -34,6 +36,7 @@ export class AppError extends Error {
     this.extras = {
       ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
       ...(extras.attemptsLeft === undefined ? {} : { attemptsLeft: extras.attemptsLeft }),
+      ...(extras.reason === undefined ? {} : { reason: extras.reason }),
     };
     this.headers =
       retryAfterSeconds === undefined ? {} : { 'Retry-After': String(retryAfterSeconds) };
@@ -41,6 +44,9 @@ export class AppError extends Error {
 }
 
 const retryAfter = (seconds: number): ErrorExtras => ({ retryAfterSeconds: seconds });
+
+/** Session revoke reasons sent with `session_revoked` (auth-sessions §5, §6). */
+const SENT_REVOKE_REASONS = new Set(['signed_in_elsewhere', 'refresh_reused']);
 
 /** Wait in whole minutes, rounded up, for messages ("Try again in 4 minutes."). */
 function minutes(seconds: number): string {
@@ -53,8 +59,14 @@ export const errors = {
     new AppError(400, 'invalid_request', 'Some details are missing or not valid.'),
   unauthorized: () => new AppError(401, 'unauthorized', 'Please sign in to continue.'),
   tokenExpired: () => new AppError(401, 'token_expired', 'Your session has timed out.'),
-  sessionRevoked: () =>
-    new AppError(401, 'session_revoked', 'You have been signed out. Please sign in again.'),
+  /** `revokedReason` is the session row's; only the reasons the app words are sent on. */
+  sessionRevoked: (revokedReason?: string | null) =>
+    new AppError(
+      401,
+      'session_revoked',
+      'You have been signed out. Please sign in again.',
+      revokedReason && SENT_REVOKE_REASONS.has(revokedReason) ? { reason: revokedReason } : {},
+    ),
   refreshInvalid: () =>
     new AppError(401, 'refresh_invalid', 'Your session has ended. Please sign in again.'),
   refreshReused: () =>

@@ -1,6 +1,7 @@
 import { schema } from '@paisaroll/db';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { DbOrTx } from '../../core/db';
+import { scheduleNotification } from '../notifications/store';
 import type { AttestationResult } from './attestation';
 
 const { devices, sessions } = schema;
@@ -16,7 +17,8 @@ export interface DeviceInput {
 /**
  * Signing in makes this install the user's one active device (SH-BRD §4.4): every other device
  * goes inactive, and every live session of the user is revoked, including older ones on this
- * install. Returns the device row id.
+ * install. Each other device that had a live session gets N03, the new-phone security notice
+ * (notifications §2.1), once per revoked session. Returns the device row id.
  */
 export async function activateDevice(
   tx: DbOrTx,
@@ -37,7 +39,23 @@ export async function activateDevice(
     .returning({ id: devices.id });
 
   for (const other of others) {
-    await revokeSessions(tx, { userId, deviceRowId: other.id }, 'signed_in_elsewhere', at);
+    const revoked = await revokeSessions(
+      tx,
+      { userId, deviceRowId: other.id },
+      'signed_in_elsewhere',
+      at,
+    );
+    // The device's newest session names the notice; older rotated ones are the same sign-in.
+    const latest = revoked.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    if (latest) {
+      await scheduleNotification(tx, {
+        userId,
+        kind: 'N03',
+        dedupeKey: `N03:${latest.id}`,
+        scheduledFor: at,
+        at,
+      });
+    }
   }
   await revokeSessions(tx, { userId }, 'signed_in_again', at);
 
@@ -58,7 +76,10 @@ export async function activateDevice(
   return row.id;
 }
 
-/** Revokes live sessions of a user, optionally only one device's or all but one family. */
+/**
+ * Revokes live sessions of a user, optionally only one device's or all but one family. Returns the
+ * sessions it revoked.
+ */
 export async function revokeSessions(
   tx: DbOrTx,
   scope: { userId: string; deviceRowId?: string; exceptFamilyId?: string },
@@ -68,10 +89,11 @@ export async function revokeSessions(
   const conditions = [eq(sessions.userId, scope.userId), isNull(sessions.revokedAt)];
   if (scope.deviceRowId) conditions.push(eq(sessions.deviceId, scope.deviceRowId));
   if (scope.exceptFamilyId) conditions.push(ne(sessions.familyId, scope.exceptFamilyId));
-  await tx
+  return tx
     .update(sessions)
     .set({ revokedAt: at, revokedReason: reason })
-    .where(and(...conditions));
+    .where(and(...conditions))
+    .returning({ id: sessions.id, createdAt: sessions.createdAt });
 }
 
 export async function recordAttestation(

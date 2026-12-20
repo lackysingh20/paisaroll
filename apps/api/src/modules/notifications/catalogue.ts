@@ -1,7 +1,7 @@
 /**
  * The notifications the dispatcher handles, from docs/product/notifications.md: class (§1.1),
  * channel, the P-Reminders switch (§1.3), and for class N the priority rank and what happens when
- * it loses on the daily cap (§1.2). N01–N03 and N06 are sent by WS2 directly; N11 is left out
+ * it loses on the daily cap (§1.2). N01, N02 and N06 are sent by WS2 directly; N11 is left out
  * because §1.2 gives it no rank (open question).
  */
 
@@ -23,11 +23,25 @@ export interface KindDef {
   /** Class N only (§1.2), 1 highest. */
   rank: number | null;
   onLose: OnLose;
+  /**
+   * Who the push goes to: the active device (§4.4), or for N03 the device whose session the
+   * sign-in revoked, named by the session id in the dedupe key (auth-sessions §5).
+   */
+  to?: 'revoked_device';
 }
 
 const drop: OnLose = { kind: 'drop' };
 
 export const CATALOGUE = {
+  // G3: quiet hours are respected; the N03 exemption is Proposed and not signed off.
+  N03: {
+    class: 'T',
+    channel: 'push',
+    switch: null,
+    rank: null,
+    onLose: drop,
+    to: 'revoked_device',
+  },
   N04: { class: 'T', channel: 'push', switch: null, rank: null, onLose: drop },
   N05: { class: 'T', channel: 'sms', switch: null, rank: null, onLose: drop },
   N07: { class: 'T', channel: 'push', switch: 'bills', rank: null, onLose: drop },
@@ -103,6 +117,13 @@ export interface PushCopy {
  * when the push is sent (`params.ts`), in the text and the deep link.
  */
 export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
+  N03: {
+    title: 'Logged in on another phone',
+    variants: [
+      'Your PaisaRoll account was just opened on a new phone. Not you? Contact support from the app.',
+    ],
+    deepLink: 'paisaroll://you/help',
+  },
   N04: {
     title: 'Your data is ready',
     variants: ['Your PaisaRoll data export is ready to download for 7 days.'],
@@ -173,12 +194,26 @@ export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
     ],
     deepLink: 'paisaroll://check-in/{id}',
   },
+  N15: {
+    variants: ["You're {pct}% of the way to {goal}!", '{goal} is {pct}% done. Shabaash!'],
+    deepLink: 'paisaroll://goals/{id}',
+    alternates: {
+      achieved: {
+        variants: ['You did it: {goal} is fully saved.'],
+        deepLink: 'paisaroll://goals/{id}',
+      },
+    },
+  },
   N16: {
     variants: [
       'Your money type is ready. Want to see it?',
       "We've spotted your spending style. Tap to meet your money type.",
     ],
     deepLink: 'paisaroll://insights/money-type/reveal',
+  },
+  N20: {
+    variants: ['Good news about your money level. Tap to see.'],
+    deepLink: 'paisaroll://level-up',
   },
   N17: {
     variants: [

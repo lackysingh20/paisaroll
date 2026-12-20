@@ -2,6 +2,7 @@ import { schema } from '@paisaroll/db';
 import { addDays, type LocalDate } from '@paisaroll/engine';
 import { and, asc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { HOUR_MS, istDayStart, MINUTE_MS } from '../../core/clock';
+import type { DbOrTx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { coinsExpiringOn, ledgerRows } from '../coins';
 import { salaryDayUsers } from '../cycle-close';
@@ -301,4 +302,43 @@ export async function scheduleFriendJoinedPushes(deps: Deps) {
     if (row) scheduled += 1;
   }
   return { scheduled };
+}
+
+/**
+ * N15 (notifications §2.6): a goal crossed milestones from a background event. Only the highest
+ * percent crossed is announced, one push per goal and percent (PROPOSED). Due at once; the
+ * dispatcher holds it over quiet hours and drops it on the cap (rank 9). V1 has no background
+ * deposit (deposits are online only, offline-sync §1), so nothing calls this yet: an in-app
+ * crossing is celebrated in the app instead (G9).
+ */
+export async function planGoalMilestonePush(
+  db: DbOrTx,
+  input: { userId: string; goalId: string; percents: readonly number[]; at: Date },
+) {
+  if (input.percents.length === 0) return null;
+  const pct = Math.max(...input.percents);
+  return scheduleNotification(db, {
+    userId: input.userId,
+    kind: 'N15',
+    dedupeKey: `N15:${input.goalId}:${pct}`,
+    scheduledFor: input.at,
+    at: input.at,
+  });
+}
+
+/**
+ * N20 (notifications §2.6): the level rose outside the salary-day flow, from a background
+ * recalculation. One push per assessment. Like N15, no V1 route is background yet (PROPOSED).
+ */
+export async function planLevelUpPush(
+  db: DbOrTx,
+  input: { userId: string; assessmentId: string; at: Date },
+) {
+  return scheduleNotification(db, {
+    userId: input.userId,
+    kind: 'N20',
+    dedupeKey: `N20:${input.assessmentId}`,
+    scheduledFor: input.at,
+    at: input.at,
+  });
 }

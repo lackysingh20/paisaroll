@@ -1282,6 +1282,8 @@ export interface components {
         retryAfterSeconds?: number;
         /** @description With otp_invalid: wrong codes left before the number is locked. */
         attemptsLeft?: number;
+        /** @description With session_revoked: why the session ended. `signed_in_elsewhere` (the account was opened on another phone) or `refresh_reused` (a refresh token was used twice). Absent for other revocations; clients treat an unknown value as absent. */
+        reason?: string;
       };
     };
     /**
