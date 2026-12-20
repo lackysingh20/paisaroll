@@ -74,6 +74,14 @@ export const CoinBalance = z
       )
       .max(4)
       .openapi({ description: 'Up to 4 live ways to earn (prd-v1.md §9.2).' }),
+    pendingCoins: Coins.min(0)
+      .optional()
+      .openapi({
+        description:
+          'Coins earned but not yet credited: referral rewards held for review (prd-v1.md §9.8). ' +
+          'Left out when there are none. Never part of the balance. The phone adds its own prediction for unsynced entries ' +
+          '(offline-sync.md §10) to show "+N pending".',
+      }),
   })
   .openapi('CoinBalance');
 
