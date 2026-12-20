@@ -440,6 +440,31 @@ describe('statement upload (PRD §6.13–6.14; statement-parser.md)', () => {
     expect(nonsense.body.error.code).toBe('statement_parser_unavailable');
   });
 
+  it("reads the parser's answer with the shared contract (packages/contracts internal/parser)", async () => {
+    const u = await tracked();
+    // Eating out (CL 61) is a dictionary category the parser now sends.
+    reply = () => ({
+      status: 200,
+      body: parsed({
+        transactions: [txn('2026-12-02', 650, { category: 'eating_out' })],
+      }),
+    });
+    expectContract(await u.upload(), uploadStatement, 200);
+    // A kind outside the contract's list is an answer outside the contract.
+    reply = () => ({
+      status: 200,
+      body: parsed({ transactions: [txn('2026-12-02', 650, { kind: 'gift' })] }),
+    });
+    const odd = await u.upload();
+    expectContract(odd, uploadStatement, 503);
+    expect(odd.body.error.code).toBe('statement_parser_unavailable');
+    // The parser's own request and server errors are not the user's to fix.
+    reply = () => ({ status: 400, body: { code: 'invalid_request', message: 'x' } });
+    const bad = await u.upload();
+    expectContract(bad, uploadStatement, 503);
+    expect(bad.body.error.code).toBe('statement_parser_unavailable');
+  });
+
   it('allows 5 parse attempts a day, failures included; the next IST day starts again', async () => {
     const u = await tracked();
     reply = () => ({

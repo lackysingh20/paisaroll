@@ -1,0 +1,468 @@
+{
+  "components": {
+    "schemas": {
+      "Bill": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise",
+            "description": "The latest payment."
+          },
+          "day_of_month": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Day Of Month"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "food",
+              "eating_out",
+              "travel",
+              "shopping",
+              "bills",
+              "rent",
+              "family",
+              "emis",
+              "health",
+              "fun",
+              "other"
+            ],
+            "title": "Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "amount_paise",
+          "day_of_month",
+          "category"
+        ],
+        "title": "Bill"
+      },
+      "CategoryAmount": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "food",
+              "eating_out",
+              "travel",
+              "shopping",
+              "bills",
+              "rent",
+              "family",
+              "emis",
+              "health",
+              "fun",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise",
+            "description": "Monthly average, rounded up to ₹500."
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "amount_paise"
+        ],
+        "title": "CategoryAmount"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "not_pdf",
+              "unreadable",
+              "password_required",
+              "password_incorrect",
+              "too_large",
+              "too_short",
+              "no_transactions",
+              "unsupported_layout",
+              "internal_error"
+            ],
+            "title": "Code",
+            "description": "One of the codes in app/errors.py."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Plain, user-facing text."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "MonthlyTotal": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month"
+          },
+          "debit_paise": {
+            "type": "integer",
+            "title": "Debit Paise",
+            "description": "Spend debits in the calendar month."
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial",
+            "description": "The statement covers only part of this month."
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "debit_paise",
+          "partial"
+        ],
+        "title": "MonthlyTotal"
+      },
+      "ParseResult": {
+        "properties": {
+          "bank": {
+            "type": "string",
+            "enum": [
+              "HDFC",
+              "SBI",
+              "ICICI",
+              "AXIS",
+              "KOTAK",
+              "OTHER"
+            ],
+            "title": "Bank"
+          },
+          "period": {
+            "$ref": "#/components/schemas/StatementPeriod"
+          },
+          "months_covered": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 3.0,
+            "title": "Months Covered"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "type": "array",
+            "title": "Transactions"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Salary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bills": {
+            "items": {
+              "$ref": "#/components/schemas/Bill"
+            },
+            "type": "array",
+            "title": "Bills"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/Pattern"
+          },
+          "closing_balance_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Balance Paise",
+            "description": "Only if the statement ends 0–7 days before `today`."
+          },
+          "warnings": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "trimmed_to_6_months",
+                "balance_mismatch",
+                "rows_skipped"
+              ]
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bank",
+          "period",
+          "months_covered",
+          "transactions",
+          "salary",
+          "bills",
+          "pattern",
+          "closing_balance_paise",
+          "warnings"
+        ],
+        "title": "ParseResult"
+      },
+      "Pattern": {
+        "properties": {
+          "average_monthly_debit_paise": {
+            "type": "integer",
+            "title": "Average Monthly Debit Paise"
+          },
+          "monthly_totals": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyTotal"
+            },
+            "type": "array",
+            "title": "Monthly Totals"
+          },
+          "average_by_category": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAmount"
+            },
+            "type": "array",
+            "title": "Average By Category"
+          },
+          "top_categories": {
+            "items": {
+              "$ref": "#/components/schemas/TopCategory"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Top Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "average_monthly_debit_paise",
+          "monthly_totals",
+          "average_by_category",
+          "top_categories"
+        ],
+        "title": "Pattern"
+      },
+      "Salary": {
+        "properties": {
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise",
+            "description": "The latest salary credit."
+          },
+          "day_of_month": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Day Of Month",
+            "description": "Typical payday; 29–31 means month end, clamp to the month's length."
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_paise",
+          "day_of_month"
+        ],
+        "title": "Salary"
+      },
+      "StatementPeriod": {
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "title": "From",
+            "description": "First day covered (after trimming to 6 months)."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "title": "To",
+            "description": "Last day covered."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "StatementPeriod"
+      },
+      "TopCategory": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "food",
+              "eating_out",
+              "travel",
+              "shopping",
+              "bills",
+              "rent",
+              "family",
+              "emis",
+              "health",
+              "fun",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise",
+            "description": "Monthly average, to the paisa."
+          },
+          "percent": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percent",
+            "description": "Share of all spend, rounded."
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "amount_paise",
+          "percent"
+        ],
+        "title": "TopCategory"
+      },
+      "Transaction": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "description_masked": {
+            "type": "string",
+            "title": "Description Masked",
+            "description": "Narration with account/card/phone numbers and UPI handles cut to their last 4 characters."
+          },
+          "amount_paise": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount Paise"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "debit",
+              "credit"
+            ],
+            "title": "Direction"
+          },
+          "balance_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Paise",
+            "description": "Running balance after this row; negative if overdrawn; null if the row had none."
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "food",
+                  "eating_out",
+                  "travel",
+                  "shopping",
+                  "bills",
+                  "rent",
+                  "family",
+                  "emis",
+                  "health",
+                  "fun",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "Spend category for spend debits; null for credits and non-spend debits."
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "spend",
+                  "savings",
+                  "card_payment",
+                  "cash",
+                  "self_transfer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "Debits only: spend, or a non-spend kind left out of the pattern. Null for credits."
+          },
+          "is_salary": {
+            "type": "boolean",
+            "title": "Is Salary"
+          },
+          "bill_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bill Key",
+            "description": "The `key` of the bill this payment belongs to."
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "description_masked",
+          "amount_paise",
+          "direction",
+          "balance_paise",
+          "category",
+          "kind",
+          "is_salary",
+          "bill_key"
+        ],
+        "title": "Transaction"
+      }
+    }
+  }
+}
