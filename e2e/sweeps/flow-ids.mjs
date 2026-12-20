@@ -3,7 +3,9 @@
  * ID fails here, on the PR, rather than in the nightly run.
  *
  * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app. A template
- * part such as `${field}` matches one word without hyphens. Components add suffixes to the ID they
+ * part such as `${field}` matches one word without hyphens; a part that writes hyphens with
+ * `.replace(…, '-')` (`${type.replace(/_/g, '-')}`) matches words joined by single hyphens, so
+ * `privacy-consent-parser-improvement-switch` passes. Components add suffixes to the ID they
  * are given (`ChipGroup`: `-<value>`; the quiz's `AmountInput`: `-box`, `-slider`, `-chips-<value>`),
  * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only).
  * A subflow's `${NAME}` in an ID is checked with every value any flow passes for NAME (`env:`),
@@ -35,14 +37,24 @@ function walk(dir, match) {
   return out;
 }
 
-/** The app's test IDs: exact strings, and templates as their static parts. */
+/** A template part that turns characters into hyphens, such as `${type.replace(/_/g, '-')}`. */
+const HYPHENATING = /\.replace\([^)]*,\s*['"]-['"]\s*\)/;
+
+/**
+ * The app's test IDs: exact strings, and templates as their static `parts` with, per gap, whether
+ * it can hold hyphens (`hyphens`).
+ */
 export function appIds(files) {
   const exact = new Set();
   const templates = [];
   for (const src of files) {
     for (const m of src.matchAll(/testID=(?:"([^"]+)"|\{`([^`]+)`\})/g)) {
       if (m[1]) exact.add(m[1]);
-      else templates.push(m[2].split(/\$\{[^}]+\}/));
+      else
+        templates.push({
+          parts: m[2].split(/\$\{[^}]+\}/),
+          hyphens: [...m[2].matchAll(/\$\{([^}]+)\}/g)].map((g) => HYPHENATING.test(g[1])),
+        });
     }
   }
   return { exact, templates };
@@ -52,15 +64,19 @@ const isWordChar = (c) => /[A-Za-z0-9]/.test(c);
 
 /**
  * Whether `id` is the template's static parts with one or more word characters (no hyphens) in
- * each gap. Plain string matching: no RegExp is built from source text.
+ * each gap; a gap marked in `hyphens` may also hold single hyphens between words. Plain string
+ * matching: no RegExp is built from source text.
  */
-export function fitsTemplate(parts, id) {
+export function fitsTemplate(parts, id, hyphens = []) {
   const from = (k, pos) => {
     if (!id.startsWith(parts[k], pos)) return false;
     const at = pos + parts[k].length;
     if (k === parts.length - 1) return at === id.length;
-    for (let end = at + 1; end <= id.length && isWordChar(id[end - 1]); end++) {
-      if (from(k + 1, end)) return true;
+    // A hyphen only after a word character of this gap: none first, none doubled.
+    const fits = (i) =>
+      isWordChar(id[i]) || (hyphens[k] === true && id[i] === '-' && i > at && id[i - 1] !== '-');
+    for (let end = at + 1; end <= id.length && fits(end - 1); end++) {
+      if (id[end - 1] !== '-' && from(k + 1, end)) return true;
     }
     return false;
   };
@@ -102,7 +118,7 @@ export function expandId(id, vars) {
 }
 
 export function known(id, { exact, templates }) {
-  const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t, x));
+  const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t.parts, x, t.hyphens));
   if (direct(id)) return true;
   const amount = AMOUNT_SUFFIX.exec(id)?.[1];
   if (amount !== undefined && direct(amount)) return true;
