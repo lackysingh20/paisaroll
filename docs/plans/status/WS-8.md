@@ -132,3 +132,49 @@ To WS3:
 1. Owner OK to merge `ws8/mobile-features` into `main`.
 2. Device check (Android first, then iOS) on a new development build, light and dark.
 3. M3: insights, the weekly check-in and the monthly read, against WS6's M3 routes.
+
+## Parser-improvement prompt and entry events (2026-12-20, branch `ws8/parser-prompt-events`)
+
+Two items from "Not built in M1" above. No new dependency; nothing in `src/core`, `app/_layout.tsx`, `packages/ui` or other features changed.
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **Parser-improvement prompt** (consents §4.4; journeys J19 step 3). On P-VoiceText, changing a parsed item to a different category opens the prompt once per account, with the §4.4 text and the item's words. Shown only when the server can take the answer: `GET /me/moments` has loaded without `parser_prompt`, `GET /consents` has loaded without a grant, and `/config` has `consent.parser_improvement.version`. **Allow** → `PUT /consents/parser_improvement` (granted, that version) and `PUT /me/moments/parser_prompt`. **No thanks** → the moment only. Already granted (e.g. in P-Privacy) → no prompt | `voice/useParserImprovement.ts`, `voice/VoiceTextScreen.tsx`, `voice/strings/en.ts` | `parser-prompt.test.tsx` (4) |
+| 2 | **`POST /parser/corrections`**, with the consent only: on "Save N spends", one correction per kept item whose category the user changed: the words lower-cased, any word with a digit or `@` dropped, letters only, ≤ 60 characters, plus the category and `ENGINE_VERSION`. Nothing else, no user id in the body | `voice/model/correction.ts` | `correction.test.ts` (3), `parser-prompt.test.tsx` |
+| 3 | **Entry events** (events.md §4.4) through `track()` from `@/core/telemetry/analytics`: `entry_added` (P-Entry, each saved P-VoiceText item, and "No spend today" as `type: no_spend`), `no_spend_marked`, `entry_edited` (`fields`, `category_changed`), `entry_deleted` (P-Entry, P-Spends and P-EntryList), `text_parsed`, `parse_saved`, `balance_updated`, `balance_outdated_shown`, `cycle_viewed`. Amounts only as `amount_band` (reusing the EMI's `amountBand`); notes never sent | `spends/model/events.ts`, `EntryScreen.tsx`, `SpendsScreen.tsx`, `EntryListScreen.tsx`, `BalanceScreen.tsx`, `VoiceTextScreen.tsx` | `events.test.ts` (5), `analytics.test.tsx` (8), `parser-prompt.test.tsx` (2) |
+
+Mutation check (planted, failed, removed): corrections sent without the consent (2 fail); prompt shown though already seen (1); `backdated` always false (1).
+
+### PROPOSED (docs silent)
+
+- The prompt is a BottomSheet (as the category sheet), title, body, Allow, No thanks. Closing it (scrim, Android back) counts as No thanks.
+- Allow failing (offline or server error): the prompt closes, nothing is recorded, it isn't asked again on that visit, and comes back at the next correction on a later visit.
+- Corrections are sent once, at save, best effort: not queued offline, and lost if that request fails.
+- `text_parsed`: once per visit, for the last parse shown, when the screen is left (save, Close or unmount); typing re-parses on every key, so one event per key would flood. `items_parsed` counts what the parser read, before removals (removals are in `parse_saved.items_removed`).
+- `entry_edited.fields` names: `amount`, `note`, `category`, `source` (income kind), `date`.
+- `entry_deleted.age_days` bands (events.md names the band but not its values): days since the entry's date, `0`, `1_6`, `7_29`, `30_plus`.
+- `balance_outdated_shown`: once per P-Spends visit and reason; `salary_not_credited` → `salary_day`, `stale` → `eight_days`. `balance_updated.was_outdated` reads the saved tracker summary before the PUT.
+- "No spend today" sends both `no_spend_marked` and `entry_added` (`type: no_spend`, no amount band), since the "logging 3+ days" KPI counts no-spend markers through `entry_added`.
+
+### Not done here (outside this lane, or no trigger yet)
+
+- `statement_upload_started` (`from: add_sheet`): its trigger is P-StmtUpload opening, in `features/statements`.
+- `screen_viewed`, `error_shown`, `offline_banner_shown`, `sync_completed`: app-wide; better sent once from the router or core than per screen (request to WS3).
+- `voice_started`: no mic yet (Q15).
+- Per-user parser memory (categories §9.4 rule 1): Proposed, not signed off.
+- Device check of the prompt: not done (no emulator here). Opening a second Modal just as the category sheet closes may need a short delay on iOS.
+
+### Commands run after the last change (2026-12-20)
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 70 passed, 70 total
+Tests:       588 passed, 588 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (77 client events)
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```
