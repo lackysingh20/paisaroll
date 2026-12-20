@@ -42,6 +42,12 @@ describe('statement_upload_started', () => {
     await waitFor(() => expect(started()).toEqual([props]));
   });
 
+  it('from=you (P-You) is sent once', async () => {
+    await renderRouter(APP, { initialUrl: '/statement/upload?from=you' });
+    await screen.findByTestId('statement-choose');
+    await waitFor(() => expect(started()).toEqual([{ from: 'you' }]));
+  });
+
   it('an unknown or missing source is left out, never passed through', async () => {
     await renderRouter(APP, { initialUrl: '/statement/upload?from=ramesh%40okicici' });
     await screen.findByTestId('statement-choose');
