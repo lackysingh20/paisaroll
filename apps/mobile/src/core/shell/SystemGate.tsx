@@ -1,0 +1,69 @@
+/**
+ * P-SystemGate (PRD §12.1; screens.md): "Update PaisaRoll to keep going" with the store link, or
+ * the maintenance pause with Retry. Rendered by the root layout in place of every route, so
+ * nothing (not even Android's back button) gets past it.
+ */
+import { EmptyState, Screen } from '@paisaroll/ui';
+import { nativeApplicationVersion } from 'expo-application';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
+
+import { useAppConfig } from '@/core/config';
+import { SHELL } from '@/core/strings';
+
+import { storeUrl, systemGate, type GateKind } from './system-gate';
+
+export interface SystemGateProps {
+  kind: GateKind;
+  /** The store page to update from; null when it isn't known (no button then). */
+  url: string | null;
+  onRetry: () => void;
+}
+
+export function SystemGate({ kind, url, onRetry }: SystemGateProps) {
+  const { t } = useTranslation(SHELL);
+  const update = kind === 'update';
+  const action = update
+    ? url
+      ? {
+          label: t('gate.update'),
+          onPress: () => void Linking.openURL(url),
+          testID: 'system-gate-update',
+        }
+      : undefined
+    : { label: t('gate.retry'), onPress: onRetry, testID: 'system-gate-retry' };
+  return (
+    <Screen>
+      <View style={styles.center} testID="system-gate">
+        <EmptyState
+          title={update ? t('gate.updateTitle') : t('gate.pausedTitle')}
+          body={update ? t('gate.updateBody') : t('gate.pausedBody')}
+          action={action}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+/**
+ * Shows its children unless the config (fetched, or cached from an earlier launch) blocks this
+ * version or pauses the app; then only the gate. Retry fetches the config again.
+ */
+export function SystemGateBoundary({ children }: { children: ReactNode }) {
+  const { config, refresh } = useAppConfig();
+  const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+  const kind = systemGate(config, platform, nativeApplicationVersion ?? '0.0.0');
+  if (!kind) return children;
+  return (
+    <SystemGate
+      kind={kind}
+      url={storeUrl(config, platform)}
+      onRetry={() => void refresh().catch(() => undefined)}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, justifyContent: 'center' },
+});

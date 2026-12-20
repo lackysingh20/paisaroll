@@ -36,4 +36,13 @@ export const shellEn = {
     checkIn: 'Weekly check-in',
     stubBody: 'This screen is still being built.',
   },
+  // P-SystemGate (PRD §12.1). Admin-editable copy (A-09) isn't delivered to the app yet.
+  gate: {
+    updateTitle: 'Update PaisaRoll to keep going', // PRD §12.1
+    updateBody: 'This version can’t be used any more. The update keeps your data.', // PROPOSED
+    update: 'Update', // PROPOSED
+    pausedTitle: 'PaisaRoll is taking a short break. Your data is safe. Try again soon.', // PRD §12.1
+    pausedBody: 'We’ll be back shortly.', // PROPOSED
+    retry: 'Try again', // PROPOSED
+  },
 } as const;
