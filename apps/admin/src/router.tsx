@@ -124,8 +124,10 @@ const TABS: readonly DetailTab[] = [
   'profile',
   'devices',
   'consents',
+  'tracker',
   'coins',
   'referrals',
+  'notifications',
   'privacy',
 ];
 const userRoute = createRoute({

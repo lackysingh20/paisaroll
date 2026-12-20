@@ -23,7 +23,7 @@ describe('A-01 user search', () => {
   it('searches by the full number, shows the masked result and keeps the number out of the URL', async () => {
     const api = fakeApi({
       'GET /admin/me': me('viewer'),
-      'GET /admin/users/search': {
+      'POST /admin/users/search': {
         status: 200,
         body: {
           users: [
@@ -39,24 +39,26 @@ describe('A-01 user search', () => {
       },
     });
     const { history } = renderApp('/users');
-    fireEvent.change(await screen.findByLabelText('Full mobile number or user ID'), {
+    fireEvent.change(await screen.findByLabelText('Mobile number, user ID or invite code'), {
       target: { value: '98765 43210' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     const link = await screen.findByRole('link', { name: '+91 ••••• ••210' });
     expect(link.getAttribute('href')).toBe(`/users/${USER_ID}`);
     const search = api.calls.find((c) => c.path === '/admin/users/search')!;
-    expect(new URLSearchParams(search.search).get('phone')).toBe('+919876543210');
+    expect(search.method).toBe('POST');
+    expect(search.body).toEqual({ phone: '+919876543210' });
+    expect(search.search).toBe('');
     expect(history.location.href).not.toContain('98765');
   });
 
   it('says so when no user has the number', async () => {
     fakeApi({
       'GET /admin/me': me('viewer'),
-      'GET /admin/users/search': { status: 200, body: { users: [] } },
+      'POST /admin/users/search': { status: 200, body: { users: [] } },
     });
     renderApp('/users');
-    fireEvent.change(await screen.findByLabelText('Full mobile number or user ID'), {
+    fireEvent.change(await screen.findByLabelText('Mobile number, user ID or invite code'), {
       target: { value: '9000000000' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
@@ -66,12 +68,39 @@ describe('A-01 user search', () => {
   it('refuses a partial number without calling the api', async () => {
     const api = fakeApi({ 'GET /admin/me': me('viewer') });
     renderApp('/users');
-    const input = await screen.findByLabelText('Full mobile number or user ID');
+    const input = await screen.findByLabelText('Mobile number, user ID or invite code');
     fireEvent.change(input, { target: { value: '43210' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByText(/Enter all 10 digits/)).toBeDefined();
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(api.calls.filter((c) => c.path === '/admin/users/search')).toHaveLength(0);
+  });
+
+  it('searches by invite code in any case, and says so when no one has it', async () => {
+    const api = fakeApi({
+      'GET /admin/me': me('viewer'),
+      'POST /admin/users/search': { status: 200, body: { users: [] } },
+    });
+    renderApp('/users');
+    fireEvent.change(await screen.findByLabelText('Mobile number, user ID or invite code'), {
+      target: { value: ' k7m2p9qa ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('No user with that invite code.')).toBeDefined();
+    expect(api.writes()).toEqual([
+      expect.objectContaining({ path: '/admin/users/search', body: { inviteCode: 'K7M2P9QA' } }),
+    ]);
+  });
+
+  it('refuses something that is neither a number, a user ID nor an invite code', async () => {
+    const api = fakeApi({ 'GET /admin/me': me('viewer') });
+    renderApp('/users');
+    fireEvent.change(await screen.findByLabelText('Mobile number, user ID or invite code'), {
+      target: { value: 'asha rao' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText(/Enter all 10 digits/)).toBeDefined();
+    expect(api.writes()).toHaveLength(0);
   });
 
   it('opens a user directly by ID', async () => {
@@ -80,7 +109,7 @@ describe('A-01 user search', () => {
       'GET /admin/users/:id': { status: 200, body: userDetail() },
     });
     const { history } = renderApp('/users');
-    fireEvent.change(await screen.findByLabelText('Full mobile number or user ID'), {
+    fireEvent.change(await screen.findByLabelText('Mobile number, user ID or invite code'), {
       target: { value: USER_ID.toUpperCase() },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
@@ -97,7 +126,7 @@ describe('A-02 user detail is role-aware', () => {
     });
     renderApp(`/users/${USER_ID}`);
     expect(await screen.findByText('a•••@g•••.com')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Reveal contact details' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Reveal/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Sessions & devices' }));
     expect(await screen.findByText('Devices')).toBeDefined();
@@ -158,14 +187,11 @@ describe('A-03 reveal', () => {
     const api = fakeApi({
       'GET /admin/me': me('support'),
       'GET /admin/users/:id': { status: 200, body: userDetail() },
-      'POST /admin/users/:id/reveal': {
-        status: 200,
-        body: { phone: '+919876543210', email: 'asha.rao@gmail.com', name: 'Asha Rao' },
-      },
+      'POST /admin/users/:id/reveal': { status: 200, body: { phone: '+919876543210' } },
     });
     renderApp(`/users/${USER_ID}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Reveal contact details' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Reveal contact details' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Reveal mobile number' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reveal mobile number' });
     const confirm = within(dialog).getByRole('button', { name: 'Reveal' });
     expect((confirm as HTMLButtonElement).disabled).toBe(true);
 
@@ -174,11 +200,15 @@ describe('A-03 reveal', () => {
     fireEvent.click(confirm);
 
     expect(await screen.findByText('+919876543210')).toBeDefined();
-    expect(screen.getByText('Asha Rao')).toBeDefined();
+    expect(screen.getByText('AR')).toBeDefined();
     expect(api.writes()).toEqual([
       expect.objectContaining({
         path: `/admin/users/${USER_ID}/reveal`,
-        body: { reason: `Support request: ${TICKET}` },
+        body: {
+          field: 'phone',
+          reasonCode: 'support_request',
+          reason: `Support request: ${TICKET}`,
+        },
       }),
     ]);
 
@@ -199,13 +229,48 @@ describe('A-03 reveal', () => {
       },
     });
     renderApp(`/users/${USER_ID}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Reveal contact details' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reveal mobile number' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: TICKET } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reveal' }));
     expect(await within(dialog).findByRole('alert')).toBeDefined();
     expect(within(dialog).getByText("You don't have access to this.")).toBeDefined();
     expect(screen.queryByText('+919876543210')).toBeNull();
+  });
+});
+
+describe('A-03 reveal one field at a time', () => {
+  it('reveals only the field clicked, with the reason code, and masks it again after 5 minutes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = fakeApi({
+      'GET /admin/me': me('support'),
+      'GET /admin/users/:id': { status: 200, body: userDetail() },
+      'POST /admin/users/:id/reveal': { status: 200, body: { email: 'asha.rao@gmail.com' } },
+    });
+    renderApp(`/users/${USER_ID}`);
+    expect(await screen.findByRole('button', { name: 'Reveal name' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal email' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reveal email' });
+    fireEvent.change(within(dialog).getByLabelText('Why is this needed?'), {
+      target: { value: 'Fraud review' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: TICKET } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reveal' }));
+
+    expect(await screen.findByText('asha.rao@gmail.com')).toBeDefined();
+    expect(screen.getByText('+91 ••••• ••210')).toBeDefined();
+    expect(screen.getByText('AR')).toBeDefined();
+    expect(api.writes()[0]?.body).toEqual({
+      field: 'email',
+      reasonCode: 'fraud_review',
+      reason: `Fraud review: ${TICKET}`,
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(REVEAL_MS + 1000);
+    });
+    await waitFor(() => expect(screen.queryByText('asha.rao@gmail.com')).toBeNull());
+    expect(screen.getByText('a•••@g•••.com')).toBeDefined();
   });
 });
 

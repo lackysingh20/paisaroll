@@ -11,6 +11,7 @@ export {
   requireTracker,
   setBalance,
   setUpTracker,
+  trackerAdminSummary,
   trackerSummary,
   type TrackerRow,
 } from './service';

@@ -78,17 +78,45 @@ export const searchUsers = createRoute({
   },
 });
 
+export const FindUserRequest = z
+  .object({
+    phone: z
+      .string()
+      .min(1)
+      .max(32)
+      .optional()
+      .openapi({
+        description:
+          'A full Indian mobile number in any common form ("98765 43210", "+91 98765-43210", "098765 43210"). ' +
+          'The server normalises it to E.164 (+91…); anything else is 400.',
+      }),
+    userId: Uuid.optional(),
+    inviteCode: z
+      .string()
+      .min(1)
+      .max(32)
+      .optional()
+      .openapi({ description: "The member's own invite code, any case." }),
+  })
+  .refine((b) => [b.phone, b.userId, b.inviteCode].filter((v) => v !== undefined).length === 1, {
+    message: 'Give exactly one of phone, userId or inviteCode.',
+  })
+  .openapi('AdminFindUserRequest', {
+    description:
+      'Exactly one of `phone`, `userId` or `inviteCode`. Searches are not audited (WS-10 open question 5).',
+  });
+
 export const findUser = createRoute({
   method: 'post',
   path: '/admin/users/search',
   operationId: 'adminFindUser',
   tags: ['admin'],
-  summary: 'Find a user by full phone number (results masked)',
+  summary: 'Find a user by full phone number, user ID or invite code (results masked)',
   description:
     'The number travels in the body, so it never reaches request logs (WS-10 CC-1 F). Exact match only (PRD §13.2).',
   security: iapAuth,
   request: {
-    body: { content: json(z.object({ phone: PhoneNumber })), required: true },
+    body: { content: json(FindUserRequest), required: true },
   },
   responses: {
     200: { description: 'Matches (0 or 1).', content: json(SearchResult) },
@@ -443,6 +471,10 @@ export const ConfigKeySpec = z
       description:
         'Shown but not editable in A-08: it follows legal approval or forces every phone to resync.',
     }),
+    unit: z.string().optional().openapi({ description: 'What a number counts, such as `days`.' }),
+    editRole: StaffRole.nullable().openapi({
+      description: 'The lowest role that may change it; null for a locked key.',
+    }),
     description: z.string(),
   })
   .openapi('AdminConfigKeySpec');
@@ -458,6 +490,7 @@ export const CONFIG_KEY_SPECS: readonly z.infer<typeof ConfigKeySpec>[] = [
     type: 'boolean',
     default: false,
     locked: false,
+    editRole: 'admin',
     description: 'PaisaRoll Plus is switched on (master plan C5: off at launch).',
   },
   {
@@ -466,6 +499,7 @@ export const CONFIG_KEY_SPECS: readonly z.infer<typeof ConfigKeySpec>[] = [
     type: 'boolean',
     default: false,
     locked: false,
+    editRole: 'admin',
     description: 'Partner products are shown (Phase 2 only, master plan C6).',
   },
   ...(
@@ -485,6 +519,7 @@ export const CONFIG_KEY_SPECS: readonly z.infer<typeof ConfigKeySpec>[] = [
     default: '1.0',
     pattern: '^\\d+\\.\\d+$',
     locked: true,
+    editRole: null,
     description: `Published notice version for ${type} (MAJOR.MINOR, consents.md §5). Changes only after legal approval.`,
   })),
   {
@@ -494,6 +529,7 @@ export const CONFIG_KEY_SPECS: readonly z.infer<typeof ConfigKeySpec>[] = [
     default: 1,
     min: 1,
     locked: true,
+    editRole: null,
     description: 'Raising it makes every phone resync from scratch (offline-sync.md §13).',
   },
 ];
@@ -509,6 +545,42 @@ export const getConfigSchema = createRoute({
   responses: {
     200: { description: 'Key specs.', content: json(z.object({ keys: z.array(ConfigKeySpec) })) },
     ...errors(401, 403),
+  },
+});
+
+export const ConfigKeyChange = z
+  .object({
+    version: z.number().int().openapi({ description: 'The config version the change made.' }),
+    at: Timestamp,
+    by: z.string().openapi({ description: "The publishing staff member's email." }),
+    from: ConfigKeySpec.shape.default,
+    to: ConfigKeySpec.shape.default,
+    reason: z.string().nullable(),
+  })
+  .openapi('AdminConfigKeyChange', {
+    description: 'One change to one key, from its `config.key.change` audit row.',
+  });
+
+export const listConfigKeyHistory = createRoute({
+  method: 'get',
+  path: '/admin/config/keys/{key}/history',
+  operationId: 'adminListConfigKeyHistory',
+  tags: ['admin'],
+  summary: "One config key's change history, newest first",
+  description: 'From the audit log: who, when, old → new. 404 for a key not in `CONFIG_KEY_SPECS`.',
+  security: iapAuth,
+  request: {
+    params: z.object({
+      key: z
+        .string()
+        .regex(/^[A-Za-z0-9_.]+$/)
+        .max(100),
+    }),
+    query: Paging,
+  },
+  responses: {
+    200: { description: 'Changes.', content: json(page(ConfigKeyChange)) },
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -885,13 +957,30 @@ export const UserTracker = z
   .object({
     cycleStart: IsoDate.nullable().openapi({ description: 'Null before tracker setup.' }),
     cycleEnd: IsoDate.nullable(),
-    lastSyncAt: Timestamp.nullable(),
-    entryCounts: z.object({
-      total: z.number().int().nonnegative(),
-      last30Days: z.number().int().nonnegative(),
+    lastSyncAt: Timestamp.nullable().openapi({
+      description: 'When the phone last sent an entry change (sync events are kept 90 days).',
     }),
+    entryCounts: z.object({
+      total: z.number().int().nonnegative().openapi({ description: 'Entries not deleted.' }),
+      last30Days: z
+        .number()
+        .int()
+        .nonnegative()
+        .openapi({ description: 'Entries not deleted, dated in the last 30 IST days.' }),
+    }),
+    balanceUpdatedAt: Timestamp.nullable().openapi({
+      description: 'When the member last entered their balance. Null before tracker setup.',
+    }),
+    balanceOutdated: z.enum(['salary_not_credited', 'stale']).nullable().openapi({
+      description: 'Why the balance shows as outdated in the app today, or null when it is fresh.',
+    }),
+    streak: z.object({
+      current: z.number().int().nonnegative(),
+      best: z.number().int().nonnegative(),
+    }),
+    lastEntryOn: IsoDate.nullable().openapi({ description: 'The latest entry date, not deleted.' }),
   })
-  .openapi('AdminUserTracker');
+  .openapi('AdminUserTracker', { description: 'No amounts, notes or categories.' });
 
 export const getUserTracker = createRoute({
   method: 'get',
@@ -965,7 +1054,12 @@ export const UserNotification = z
     channel: z.enum(['push', 'sms', 'whatsapp']),
     status: z.enum(['scheduled', 'sent', 'skipped', 'failed']),
     createdAt: Timestamp,
+    scheduledFor: Timestamp.openapi({ description: 'When it was planned to go.' }),
     sentAt: Timestamp.nullable(),
+    skipReason: z.string().nullable().openapi({
+      description:
+        'Why a skipped or failed one did not go: a code such as `quiet_hours`, never text.',
+    }),
   })
   .openapi('AdminUserNotification');
 

@@ -6,10 +6,14 @@ import {
   createStaff,
   decideReferral,
   exportAudit,
+  findUser,
   getAdminConfig,
+  getConfigSchema,
   getStaffMe,
   getUser,
+  getUserTracker,
   listAudit,
+  listConfigKeyHistory,
   listContent,
   listContentVersions,
   listPrivacyNotes,
@@ -17,6 +21,7 @@ import {
   listReferralReviews,
   listStaff,
   listUserCoins,
+  listUserNotifications,
   listUserReferrals,
   publishConfig,
   publishContent,
@@ -69,6 +74,10 @@ export function createAdminRoutes(deps: AdminDeps) {
     return c.json(await usersService.searchByPhone(deps, c.req.valid('query').phone), 200);
   });
 
+  app.openapi(findUser, async (c) => {
+    return c.json(await usersService.findUsers(deps, c.req.valid('json')), 200);
+  });
+
   app.openapi(getUser, async (c) => {
     return c.json(await usersService.userDetail(deps, c.req.valid('param').id), 200);
   });
@@ -76,6 +85,15 @@ export function createAdminRoutes(deps: AdminDeps) {
   app.openapi(listUserCoins, async (c) => {
     const { id } = c.req.valid('param');
     return c.json(await userTabs.listUserCoins(deps, id, c.req.valid('query')), 200);
+  });
+
+  app.openapi(getUserTracker, async (c) => {
+    return c.json(await userTabs.userTracker(deps, c.req.valid('param').id), 200);
+  });
+
+  app.openapi(listUserNotifications, async (c) => {
+    const { id } = c.req.valid('param');
+    return c.json(await userTabs.listUserNotifications(deps, id, c.req.valid('query')), 200);
   });
 
   app.openapi(listUserReferrals, async (c) => {
@@ -90,8 +108,8 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(revealUser, async (c) => {
     const { id } = c.req.valid('param');
-    const { reason } = c.req.valid('json');
-    return c.json(await usersService.revealContact(deps, id, actionOf(c, reason)), 200);
+    const { reason, ...request } = c.req.valid('json');
+    return c.json(await usersService.revealContact(deps, id, request, actionOf(c, reason)), 200);
   });
 
   app.openapi(revokeSessions, async (c) => {
@@ -157,6 +175,13 @@ export function createAdminRoutes(deps: AdminDeps) {
   app.openapi(publishConfig, async (c) => {
     const { reason, ...draft } = c.req.valid('json');
     return c.json(await configService.publishConfig(deps, draft, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(getConfigSchema, (c) => c.json(configService.configSchema(), 200));
+
+  app.openapi(listConfigKeyHistory, async (c) => {
+    const { key } = c.req.valid('param');
+    return c.json(await configService.listConfigKeyHistory(deps, key, c.req.valid('query')), 200);
   });
 
   app.openapi(listContent, async (c) => {

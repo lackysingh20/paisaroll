@@ -13,7 +13,7 @@ import {
 import { currentConsents } from '../modules/consents/consent-service';
 import { listDevices, revokeSessions } from '../modules/devices/device-service';
 import { istToday, lockUser } from '../modules/tracker';
-import { findUserByPhoneHmac } from '../modules/users/user-service';
+import { findReferrer, findUserByPhoneHmac } from '../modules/users/user-service';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
 import type { StaffContext } from './http';
@@ -76,6 +76,38 @@ export async function searchByPhone(deps: AdminDeps, phone: string) {
   return { users: user ? [toSummary(deps, user)] : [] };
 }
 
+/**
+ * "98765 43210", "+91 98765-43210" or "098765 43210" → "+919876543210" (E.164); anything that
+ * isn't a full Indian mobile number → null. The SPA's `normalisePhone` follows the same rule.
+ */
+export function normalisePhone(input: string): string | null {
+  const digits = input.replace(/[\s()-]/g, '').replace(/^(\+91|0)/, '');
+  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
+}
+
+/**
+ * A-01 (POST, CC-1 F): exactly one of a full phone number, a user ID or an invite code; the
+ * contract refuses anything else. Exact matches only, masked as the detail view is. Not audited
+ * (WS-10 open question 5: only writes and reveals are).
+ */
+export async function findUsers(
+  deps: AdminDeps,
+  query: {
+    phone?: string | undefined;
+    userId?: string | undefined;
+    inviteCode?: string | undefined;
+  },
+) {
+  if (query.phone !== undefined) {
+    const phone = normalisePhone(query.phone);
+    if (!phone) throw errors.invalidRequest();
+    return searchByPhone(deps, phone);
+  }
+  const id = query.userId ?? (await findReferrer(deps.db, query.inviteCode));
+  const [user] = id ? await deps.db.select().from(users).where(eq(users.id, id)).limit(1) : [];
+  return { users: user ? [toSummary(deps, user)] : [] };
+}
+
 /** A-02: the masked support view. No money amounts, entries or assessment internals. */
 export async function userDetail(deps: AdminDeps, userId: string) {
   const user = await findUser(deps.db, userId);
@@ -117,24 +149,45 @@ export async function userDetail(deps: AdminDeps, userId: string) {
   };
 }
 
-/** A-03: decrypts the contact details and records the reveal in the same transaction. */
-export async function revealContact(deps: AdminDeps, userId: string, action: StaffAction) {
+type RevealField = 'phone' | 'email' | 'name';
+
+/**
+ * A-03: decrypts the contact details and records the reveal in the same transaction. With a
+ * `field`, only that one is decrypted and returned (data minimisation, CC-1 F); without one, all
+ * three, for callers that don't send a field yet. The audit row names the fields that had a value
+ * and the reason code, never a value.
+ */
+export async function revealContact(
+  deps: AdminDeps,
+  userId: string,
+  request: { field?: RevealField | undefined; reasonCode?: string | undefined },
+  action: StaffAction,
+) {
   return deps.db.transaction(async (tx) => {
     const user = await findUser(tx, userId);
     // A deleted account holds only pseudonyms (retention §7.3): nothing to reveal.
     if (user.status === 'deleted') throw errors.notFound();
-    const contact = {
-      phone: deps.phoneCipher.decrypt(user.phoneEnc),
-      email: user.email,
-      name: user.name,
+    const all = {
+      phone: () => deps.phoneCipher.decrypt(user.phoneEnc),
+      email: () => user.email,
+      name: () => user.name,
     };
-    const fields = ['phone', ...(user.email ? ['email'] : []), ...(user.name ? ['name'] : [])];
+    const asked: RevealField[] = request.field ? [request.field] : ['phone', 'email', 'name'];
+    const contact = Object.fromEntries(asked.map((f) => [f, all[f]()])) as {
+      phone?: string;
+      email?: string | null;
+      name?: string | null;
+    };
+    const fields = asked.filter((f) => contact[f] !== null);
     await writeAudit(tx, {
       ...action,
       action: 'user.reveal',
       at: deps.clock.now(),
       targetUserId: user.id,
-      details: { fields: fields.join(',') },
+      details: {
+        fields: fields.join(','),
+        ...(request.reasonCode ? { reasonCode: request.reasonCode } : {}),
+      },
     });
     return contact;
   });

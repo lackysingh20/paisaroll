@@ -1,8 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, useMe } from '../auth';
+import { LoadMore, nextCursor } from '../components/paging';
 import {
+  Empty,
   ErrorView,
   Loading,
   PageHeader,
@@ -10,10 +12,68 @@ import {
   reasonText,
   type ReasonValue,
 } from '../components/ui';
-import { formatDateTime } from '../format';
+import { formatCount, formatDateTime } from '../format';
 
 type Config = Schemas['AdminConfigVersion'];
+type Spec = Schemas['AdminConfigKeySpec'];
 type Value = string | number | boolean;
+
+const ROLE_PLURAL: Record<Schemas['StaffRole'], string> = {
+  viewer: 'Viewers',
+  support: 'Support staff',
+  admin: 'Admins',
+};
+
+/** A key's spec in words (PRD §13.8 "defaults, allowed ranges"): what it is, its range, who edits it. */
+export function specHelp(spec: Spec): string {
+  const unit = spec.unit ? ` ${spec.unit}` : '';
+  const { min, max } = spec;
+  const range =
+    spec.type !== 'integer'
+      ? null
+      : min !== undefined && max !== undefined
+        ? `Whole number, ${formatCount(min)} to ${formatCount(max)}${unit}.`
+        : min !== undefined
+          ? `Whole number, at least ${formatCount(min)}${unit}.`
+          : max !== undefined
+            ? `Whole number, at most ${formatCount(max)}${unit}.`
+            : `Whole number${unit ? ` of${unit}` : ''}.`;
+  const who =
+    spec.editRole === null
+      ? 'No one can change it here.'
+      : `${ROLE_PLURAL[spec.editRole]} can change it.`;
+  return [spec.description, range, who].filter(Boolean).join(' ');
+}
+
+/** Whether a typed value fits its spec's range or pattern (the server checks the same). */
+function fitsSpec(spec: Spec | undefined, value: Value): boolean {
+  if (!spec) return true;
+  if (spec.type === 'integer') {
+    return (
+      typeof value === 'number' &&
+      Number.isInteger(value) &&
+      (spec.min === undefined || value >= spec.min) &&
+      (spec.max === undefined || value <= spec.max)
+    );
+  }
+  if (spec.type === 'string' && spec.pattern) {
+    return typeof value === 'string' && new RegExp(spec.pattern).test(value);
+  }
+  return true;
+}
+
+const configSchemaQuery = {
+  queryKey: ['config', 'schema'],
+  queryFn: () => unwrap(api.GET('/admin/config/schema')),
+  retry: false,
+  staleTime: Infinity,
+};
+
+/** The specs by key, once loaded; the screen works without them (help text only appears). */
+function useSpecs(): Map<string, Spec> {
+  const schema = useQuery(configSchemaQuery);
+  return new Map((schema.data?.keys ?? []).map((k) => [k.key, k]));
+}
 
 /**
  * PROPOSED (WS-10 open question 8): keys this editor shows but won't change. Consent notice
@@ -53,8 +113,15 @@ export interface Change {
   to: string;
 }
 
-/** What publishing the draft would change, for the diff confirm (PRD §13.8). */
-export function diffConfig(live: Config, draft: Draft): { changes: Change[]; invalid: string[] } {
+/**
+ * What publishing the draft would change, for the diff confirm (PRD §13.8). With the key specs, a
+ * value outside its range or format is invalid too.
+ */
+export function diffConfig(
+  live: Config,
+  draft: Draft,
+  specs: readonly Spec[] = [],
+): { changes: Change[]; invalid: string[] } {
   const changes: Change[] = [];
   const invalid: string[] = [];
   for (const [key, on] of Object.entries(draft.flags)) {
@@ -64,7 +131,8 @@ export function diffConfig(live: Config, draft: Draft): { changes: Change[]; inv
   for (const [key, text] of Object.entries(draft.values)) {
     const before = live.values[key]!;
     const after = typed(before, text);
-    if (after === null) invalid.push(key);
+    const spec = specs.find((s) => s.key === key && s.section === 'values');
+    if (after === null || (after !== before && !fitsSpec(spec, after))) invalid.push(key);
     else if (after !== before) changes.push({ key, from: String(before), to: String(after) });
   }
   for (const platform of ['android', 'ios'] as const) {
@@ -134,7 +202,59 @@ export function ConfigScreen() {
   );
 }
 
+/** A key's help text and, when opened, its change history (PRD §13.8). */
+function About({ name, spec }: { name: string; spec: Spec | undefined }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {spec ? <p className="hint">{specHelp(spec)}</p> : null}
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>{`Change history: ${name}`}</summary>
+        {open ? <KeyHistory name={name} /> : null}
+      </details>
+    </>
+  );
+}
+
+/** One key's changes, newest first, from the audit log: who, when, old → new and why. */
+function KeyHistory({ name }: { name: string }) {
+  const history = useInfiniteQuery({
+    queryKey: ['config', 'history', name],
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/admin/config/keys/{key}/history', {
+          params: {
+            path: { key: name },
+            query: { limit: 10, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
+      ),
+  });
+  if (history.isPending) return <Loading />;
+  if (history.isError) {
+    return <ErrorView error={history.error} onRetry={() => void history.refetch()} />;
+  }
+  const items = history.data.pages.flatMap((p) => p.items);
+  if (items.length === 0) return <Empty>No changes since the first version.</Empty>;
+  return (
+    <>
+      <ul aria-label={`Changes to ${name}`} className="history">
+        {items.map((c) => (
+          <li key={c.version}>
+            {`${formatDateTime(c.at)} · ${c.by} · ${String(c.from)} → ${String(c.to)} · version ${c.version}`}
+            {c.reason ? <span className="muted">{` · ${c.reason}`}</span> : null}
+          </li>
+        ))}
+      </ul>
+      <LoadMore query={history} />
+    </>
+  );
+}
+
 function ConfigTables({ live }: { live: Config }) {
+  const specs = useSpecs();
   return (
     <>
       <table>
@@ -143,6 +263,7 @@ function ConfigTables({ live }: { live: Config }) {
           <tr>
             <th scope="col">Flag</th>
             <th scope="col">State</th>
+            <th scope="col">About</th>
           </tr>
         </thead>
         <tbody>
@@ -150,6 +271,9 @@ function ConfigTables({ live }: { live: Config }) {
             <tr key={key}>
               <td className="mono">{key}</td>
               <td>{on ? 'On' : 'Off'}</td>
+              <td>
+                <About name={key} spec={specs.get(key)} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -161,6 +285,7 @@ function ConfigTables({ live }: { live: Config }) {
             <th scope="col">Key</th>
             <th scope="col">Value</th>
             <th scope="col">Type</th>
+            <th scope="col">About</th>
           </tr>
         </thead>
         <tbody>
@@ -177,6 +302,9 @@ function ConfigTables({ live }: { live: Config }) {
               </td>
               <td>{String(value)}</td>
               <td>{typeof value}</td>
+              <td>
+                <About name={key} spec={specs.get(key)} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -206,7 +334,8 @@ function Editor({
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState<ReasonValue>({ kind: 'Other', note: '' });
-  const { changes, invalid } = diffConfig(live, draft);
+  const specs = useSpecs();
+  const { changes, invalid } = diffConfig(live, draft, [...specs.values()]);
   const text = reasonText(reason);
 
   const publish = useMutation({
@@ -306,6 +435,8 @@ function Editor({
         {Object.entries(draft.values).map(([key, text]) => {
           const original = live.values[key]!;
           const fieldId = `${id}-${key}`;
+          const spec = specs.get(key);
+          const helpId = spec ? `${fieldId}-help` : undefined;
           const set = (v: string) => onChange({ ...draft, values: { ...draft.values, [key]: v } });
           return (
             <div key={key} className="field">
@@ -317,7 +448,12 @@ function Editor({
                   {text} (locked)
                 </p>
               ) : typeof original === 'boolean' ? (
-                <select id={fieldId} value={text} onChange={(e) => set(e.target.value)}>
+                <select
+                  id={fieldId}
+                  value={text}
+                  aria-describedby={helpId}
+                  onChange={(e) => set(e.target.value)}
+                >
                   <option value="true">true</option>
                   <option value="false">false</option>
                 </select>
@@ -327,9 +463,15 @@ function Editor({
                   inputMode={typeof original === 'number' ? 'decimal' : 'text'}
                   value={text}
                   aria-invalid={invalid.includes(key)}
+                  aria-describedby={helpId}
                   onChange={(e) => set(e.target.value)}
                 />
               )}
+              {spec ? (
+                <p id={helpId} className="hint">
+                  {specHelp(spec)}
+                </p>
+              ) : null}
             </div>
           );
         })}

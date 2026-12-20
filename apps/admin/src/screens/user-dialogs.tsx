@@ -36,33 +36,60 @@ function Actions({
   );
 }
 
-/** A-03 (PRD §13.3): a reason first, then the contact details. The reveal is audited. */
+export type RevealField = Schemas['AdminRevealField'];
+
+export const REVEAL_FIELD_LABEL: Record<RevealField, string> = {
+  phone: 'mobile number',
+  email: 'email',
+  name: 'name',
+};
+
+/** The reason picker's words → the contract's `AdminRevealReasonCode` (PRD §13.3). */
+const REVEAL_REASON_CODE: Record<string, Schemas['AdminRevealReasonCode']> = {
+  'Support request': 'support_request',
+  'Privacy request': 'privacy_request',
+  'Fraud review': 'fraud_review',
+  Other: 'other',
+};
+
+/**
+ * A-03 (PRD §13.3): a reason first, then one contact field. Only that field is revealed (data
+ * minimisation); the reveal is audited with the field and the reason code.
+ */
 export function RevealDialog({
   userId,
-  open,
+  field,
   onClose,
   onRevealed,
 }: {
   userId: string;
-  open: boolean;
+  field: RevealField | null;
   onClose: () => void;
-  onRevealed: (contact: Contact) => void;
+  onRevealed: (field: RevealField, contact: Contact) => void;
 }) {
   return (
-    <Dialog open={open} title="Reveal contact details" onClose={onClose}>
-      <RevealForm userId={userId} onClose={onClose} onRevealed={onRevealed} />
+    <Dialog
+      open={field !== null}
+      title={`Reveal ${field ? REVEAL_FIELD_LABEL[field] : ''}`}
+      onClose={onClose}
+    >
+      {field ? (
+        <RevealForm userId={userId} field={field} onClose={onClose} onRevealed={onRevealed} />
+      ) : null}
     </Dialog>
   );
 }
 
 function RevealForm({
   userId,
+  field,
   onClose,
   onRevealed,
 }: {
   userId: string;
+  field: RevealField;
   onClose: () => void;
-  onRevealed: (contact: Contact) => void;
+  onRevealed: (field: RevealField, contact: Contact) => void;
 }) {
   const [reason, setReason] = useState<ReasonValue>({ kind: 'Support request', note: '' });
   const text = reasonText(reason);
@@ -71,13 +98,13 @@ function RevealForm({
       unwrap(
         api.POST('/admin/users/{id}/reveal', {
           params: { path: { id: userId } },
-          body: { reason: r },
+          body: { field, reasonCode: REVEAL_REASON_CODE[reason.kind] ?? 'other', reason: r },
         }),
       ),
     // Revealed values live only in the screen's state, never in the query cache.
     gcTime: 0,
     onSuccess: (contact) => {
-      onRevealed(contact);
+      onRevealed(field, contact);
       onClose();
     },
   });
@@ -89,8 +116,8 @@ function RevealForm({
       }}
     >
       <p>
-        The phone number, name and email are shown for 5 minutes. Your name and reason are recorded
-        in the audit log.
+        Only the {REVEAL_FIELD_LABEL[field]} is shown, for 5 minutes. Your name, the field and your
+        reason are recorded in the audit log.
       </p>
       <ReasonField value={reason} onChange={setReason} />
       {reveal.isError ? <ErrorView error={reveal.error} /> : null}

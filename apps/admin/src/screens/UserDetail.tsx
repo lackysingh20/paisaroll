@@ -18,13 +18,24 @@ import {
 import {
   CoinAdjustDialog,
   ReasonActionDialog,
+  REVEAL_FIELD_LABEL,
   RevealDialog,
   WithdrawConsentDialog,
+  type RevealField,
 } from './user-dialogs';
 
 type User = Schemas['AdminUserDetail'];
-type Contact = Schemas['AdminRevealedContact'];
-export type DetailTab = 'profile' | 'devices' | 'consents' | 'coins' | 'referrals' | 'privacy';
+/** Values revealed on this screen, each with the moment it is masked again. Never cached or stored. */
+type Revealed = Partial<Record<RevealField, { value: string | null; until: Date }>>;
+export type DetailTab =
+  | 'profile'
+  | 'devices'
+  | 'consents'
+  | 'tracker'
+  | 'coins'
+  | 'referrals'
+  | 'notifications'
+  | 'privacy';
 
 /** PROPOSED (PRD §13.3; WS-10 open question 3): how long revealed values stay on screen. */
 export const REVEAL_MS = 5 * 60_000;
@@ -33,12 +44,14 @@ const TABS: { id: DetailTab; label: string }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'devices', label: 'Sessions & devices' },
   { id: 'consents', label: 'Consents' },
+  { id: 'tracker', label: 'Tracker' },
   { id: 'coins', label: 'Coins' },
   { id: 'referrals', label: 'Referrals' },
+  { id: 'notifications', label: 'Notifications' },
   { id: 'privacy', label: 'Privacy requests' },
 ];
 
-type DialogName = 'reveal' | 'revoke' | 'unlock' | 'coins';
+type DialogName = 'revoke' | 'unlock' | 'coins';
 
 export const userQuery = (id: string) => ({
   queryKey: ['user', id],
@@ -46,20 +59,31 @@ export const userQuery = (id: string) => ({
 });
 
 /**
- * A-02 (PRD §13.3): the masked support view. The tracker summary, coin ledger, referrals and
- * notifications tabs wait for their routes (contract-change request CC-1 C).
+ * A-02 (PRD §13.3): the masked support view, with the tracker summary, coin ledger, referrals and
+ * notifications log tabs (CC-1 C). Nothing here shows an amount, an entry or a score.
  */
 export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
   const me = useMe();
   const queryClient = useQueryClient();
   const user = useQuery(userQuery(id));
   const [dialog, setDialog] = useState<DialogName | null>(null);
-  const [revealed, setRevealed] = useState<{ contact: Contact; until: Date } | null>(null);
+  const [revealing, setRevealing] = useState<RevealField | null>(null);
+  const [revealed, setRevealed] = useState<Revealed>({});
   const [notice, setNotice] = useState('');
 
+  // Each field is masked again REVEAL_MS after its own reveal.
   useEffect(() => {
-    if (!revealed) return;
-    const timer = setTimeout(() => setRevealed(null), revealed.until.getTime() - Date.now());
+    const times = Object.values(revealed).map((r) => r.until.getTime());
+    if (times.length === 0) return;
+    const timer = setTimeout(
+      () =>
+        setRevealed((current) =>
+          Object.fromEntries(
+            Object.entries(current).filter(([, r]) => r.until.getTime() > Date.now()),
+          ),
+        ),
+      Math.min(...times) - Date.now(),
+    );
     return () => clearTimeout(timer);
   }, [revealed]);
 
@@ -96,8 +120,8 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
           <Profile
             user={u}
             revealed={revealed}
-            onReveal={can(me.role, 'support') ? () => setDialog('reveal') : undefined}
-            onHide={() => setRevealed(null)}
+            onReveal={can(me.role, 'support') ? setRevealing : undefined}
+            onHide={() => setRevealed({})}
           />
         ) : tab === 'devices' ? (
           <Devices
@@ -117,6 +141,10 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
           <Coins user={u} onAdjust={() => setDialog('coins')} />
         ) : tab === 'referrals' ? (
           <Referrals userId={u.id} />
+        ) : tab === 'tracker' ? (
+          <Tracker userId={u.id} />
+        ) : tab === 'notifications' ? (
+          <Notifications userId={u.id} />
         ) : (
           <PrivacyRequests user={u} />
         )}
@@ -124,9 +152,14 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
 
       <RevealDialog
         userId={id}
-        open={dialog === 'reveal'}
-        onClose={close}
-        onRevealed={(contact) => setRevealed({ contact, until: new Date(Date.now() + REVEAL_MS) })}
+        field={revealing}
+        onClose={() => setRevealing(null)}
+        onRevealed={(field, contact) =>
+          setRevealed((current) => ({
+            ...current,
+            [field]: { value: contact[field] ?? null, until: new Date(Date.now() + REVEAL_MS) },
+          }))
+        }
       />
       <ReasonActionDialog
         title="Sign out everywhere"
@@ -235,36 +268,61 @@ function Profile({
   onHide,
 }: {
   user: User;
-  revealed: { contact: Contact; until: Date } | null;
-  onReveal: (() => void) | undefined;
+  revealed: Revealed;
+  onReveal: ((field: RevealField) => void) | undefined;
   onHide: () => void;
 }) {
-  const c = revealed?.contact;
+  const masked: Record<RevealField, string | null> = {
+    phone: user.phoneMasked,
+    name: user.nameInitials,
+    email: user.emailMasked,
+  };
+  const canReveal = onReveal && user.status !== 'deleted';
+  const shown = Object.values(revealed);
+  const row = (field: RevealField, label: string) => {
+    const r = revealed[field];
+    return (
+      <>
+        <dt>{label}</dt>
+        <dd>
+          {r ? (r.value ?? '—') : (masked[field] ?? '—')}
+          {!r && canReveal && masked[field] !== null ? (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="link"
+                aria-label={`Reveal ${REVEAL_FIELD_LABEL[field]}`}
+                onClick={() => onReveal(field)}
+              >
+                Reveal
+              </button>
+            </>
+          ) : null}
+        </dd>
+      </>
+    );
+  };
   return (
     <>
       <dl className="facts">
-        <dt>Mobile</dt>
-        <dd>{c ? c.phone : user.phoneMasked}</dd>
-        <dt>Name</dt>
-        <dd>{c ? (c.name ?? '—') : (user.nameInitials ?? '—')}</dd>
-        <dt>Email</dt>
-        <dd>{c ? (c.email ?? '—') : (user.emailMasked ?? '—')}</dd>
+        {row('phone', 'Mobile')}
+        {row('name', 'Name')}
+        {row('email', 'Email')}
         <dt>Status</dt>
         <dd>{STATUS_LABEL[user.status]}</dd>
         <dt>Joined</dt>
         <dd>{formatDateTime(user.createdAt)}</dd>
       </dl>
-      {revealed ? (
+      {shown.length > 0 ? (
         <p className="notice">
-          Shown until {formatDateTime(revealed.until.toISOString())}.{' '}
+          Shown until{' '}
+          {formatDateTime(new Date(Math.max(...shown.map((r) => r.until.getTime()))).toISOString())}
+          .{' '}
           <button type="button" onClick={onHide}>
             Hide now
           </button>
         </p>
-      ) : onReveal && user.status !== 'deleted' ? (
-        <button type="button" onClick={onReveal}>
-          Reveal contact details
-        </button>
       ) : null}
     </>
   );
@@ -506,6 +564,118 @@ function Referrals({ userId }: { userId: string }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+const OUTDATED_LABEL: Record<
+  NonNullable<Schemas['AdminUserTracker']['balanceOutdated']>,
+  string
+> = {
+  salary_not_credited: 'Outdated: salary not logged yet this cycle',
+  stale: 'Outdated: not updated for a while',
+};
+
+/** The tracker summary (PRD §13.3): cycle, freshness, streak and counts; never amounts or notes. */
+function Tracker({ userId }: { userId: string }) {
+  const tracker = useQuery({
+    queryKey: ['user', userId, 'tracker'],
+    queryFn: () =>
+      unwrap(api.GET('/admin/users/{id}/tracker', { params: { path: { id: userId } } })),
+  });
+  if (tracker.isPending) return <Loading />;
+  if (tracker.isError) {
+    return <ErrorView error={tracker.error} onRetry={() => void tracker.refetch()} />;
+  }
+  const t = tracker.data;
+  return (
+    <dl className="facts">
+      <dt>Current cycle</dt>
+      <dd>
+        {t.cycleStart && t.cycleEnd
+          ? `${formatDate(t.cycleStart)} – ${formatDate(t.cycleEnd)}`
+          : 'Tracker not set up yet.'}
+      </dd>
+      <dt>Balance</dt>
+      <dd>
+        {t.balanceUpdatedAt
+          ? `${t.balanceOutdated ? OUTDATED_LABEL[t.balanceOutdated] : 'Up to date'} · last entered ${formatDateTime(t.balanceUpdatedAt)}`
+          : '—'}
+      </dd>
+      <dt>Logging streak</dt>
+      <dd>{`${formatCount(t.streak.current)} days (best ${formatCount(t.streak.best)})`}</dd>
+      <dt>Last entry</dt>
+      <dd>{t.lastEntryOn ? formatDate(t.lastEntryOn) : 'No entries yet.'}</dd>
+      <dt>Entries</dt>
+      <dd>{`${formatCount(t.entryCounts.total)} in total, ${formatCount(t.entryCounts.last30Days)} in the last 30 days`}</dd>
+      <dt>Last sync</dt>
+      <dd>{t.lastSyncAt ? formatDateTime(t.lastSyncAt) : 'No sync in the last 90 days.'}</dd>
+    </dl>
+  );
+}
+
+const CHANNEL_LABEL: Record<Schemas['AdminUserNotification']['channel'], string> = {
+  push: 'Push',
+  sms: 'SMS',
+  whatsapp: 'WhatsApp',
+};
+const NOTIFICATION_STATUS_LABEL: Record<Schemas['AdminUserNotification']['status'], string> = {
+  scheduled: 'Planned',
+  sent: 'Sent',
+  skipped: 'Not sent',
+  failed: 'Failed',
+};
+
+/** The notifications log (PRD §13.3), newest first: catalogue code and outcome, never the text. */
+function Notifications({ userId }: { userId: string }) {
+  const log = useInfiniteQuery({
+    queryKey: ['user', userId, 'notifications'],
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/admin/users/{id}/notifications', {
+          params: {
+            path: { id: userId },
+            query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
+      ),
+  });
+  if (log.isPending) return <Loading />;
+  if (log.isError) return <ErrorView error={log.error} onRetry={() => void log.refetch()} />;
+  const items = log.data.pages.flatMap((p) => p.items);
+  if (items.length === 0) return <Empty>No notifications planned or sent.</Empty>;
+  return (
+    <>
+      <table>
+        <caption>Notifications, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col">Channel</th>
+            <th scope="col">Status</th>
+            <th scope="col">Planned for</th>
+            <th scope="col">Sent</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((n) => (
+            <tr key={n.id}>
+              <td>{n.kind}</td>
+              <td>{CHANNEL_LABEL[n.channel]}</td>
+              <td>
+                {n.skipReason
+                  ? `${NOTIFICATION_STATUS_LABEL[n.status]}: ${n.skipReason}`
+                  : NOTIFICATION_STATUS_LABEL[n.status]}
+              </td>
+              <td>{formatDateTime(n.scheduledFor)}</td>
+              <td>{n.sentAt ? formatDateTime(n.sentAt) : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <LoadMore query={log} />
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { and, asc, count, eq, gt, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import { DAY_MS, istDayStart } from '../../core/clock';
 import type { DbOrTx, Tx } from '../../core/db';
 import { currentConsents } from '../consents/consent-service';
@@ -27,6 +27,42 @@ export type NotSentReason =
   /** The SMS provider has no DLT template id for it yet (N05 inert, Q3). */
   | 'sms_not_configured'
   | 'provider_error';
+
+/**
+ * Admin A-02 notifications tab (WS-10 R-8; added by WS10 for the admin console, a read only): one
+ * user's rows newest first, keyset-paged on (created_at, id). `createdAtKey` is the timestamp as
+ * Postgres text, so the cursor keeps microseconds. No message text exists to leak: the table holds
+ * the catalogue kind, never the copy.
+ */
+export async function notificationRowsOf(
+  db: DbOrTx,
+  userId: string,
+  page: { limit: number; before?: { createdAtKey: string; id: string } },
+) {
+  return db
+    .select({
+      id: notifications.id,
+      kind: notifications.kind,
+      channel: notifications.channel,
+      status: notifications.status,
+      createdAt: notifications.createdAt,
+      createdAtKey: sql<string>`${notifications.createdAt}::text`,
+      scheduledFor: notifications.scheduledFor,
+      sentAt: notifications.sentAt,
+      skipReason: notifications.skipReason,
+    })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        page.before
+          ? sql`(${notifications.createdAt}, ${notifications.id}) < (${page.before.createdAtKey}::timestamptz, ${page.before.id}::uuid)`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(notifications.createdAt), desc(notifications.id))
+    .limit(page.limit);
+}
 
 const kindsWhere = (test: (k: Kind) => boolean) => (Object.keys(CATALOGUE) as Kind[]).filter(test);
 const CLASS_N = kindsWhere((k) => defOf(k).class === 'N');

@@ -55,7 +55,7 @@ export interface paths {
     get: operations['adminSearchUsers'];
     put?: never;
     /**
-     * Find a user by full phone number (results masked)
+     * Find a user by full phone number, user ID or invite code (results masked)
      * @description The number travels in the body, so it never reaches request logs (WS-10 CC-1 F). Exact match only (PRD §13.2).
      */
     post: operations['adminFindUser'];
@@ -388,6 +388,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/config/keys/{key}/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One config key's change history, newest first
+     * @description From the audit log: who, when, old → new. 404 for a key not in `CONFIG_KEY_SPECS`.
+     */
+    get: operations['adminListConfigKeyHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/content': {
     parameters: {
       query?: never;
@@ -672,6 +692,18 @@ export interface components {
       /** @enum {string} */
       status: 'active' | 'deletion_scheduled' | 'deleted';
     };
+    /** @description Exactly one of `phone`, `userId` or `inviteCode`. Searches are not audited (WS-10 open question 5). */
+    AdminFindUserRequest: {
+      /** @description A full Indian mobile number in any common form ("98765 43210", "+91 98765-43210", "098765 43210"). The server normalises it to E.164 (+91…); anything else is 400. */
+      phone?: string;
+      /**
+       * Format: uuid
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      userId?: string;
+      /** @description The member's own invite code, any case. */
+      inviteCode?: string;
+    };
     /** @description Support view. No money amounts, entries or assessment internals are shown here. */
     AdminUserDetail: components['schemas']['AdminUserSummary'] & {
       emailMasked: string | null;
@@ -745,6 +777,7 @@ export interface components {
      */
     AdminPrivacyRequestStatus:
       'queued' | 'processing' | 'ready' | 'expired' | 'scheduled' | 'cancelled' | 'completed';
+    /** @description No amounts, notes or categories. */
     AdminUserTracker: {
       /**
        * @description Null before tracker setup.
@@ -758,14 +791,36 @@ export interface components {
       cycleEnd: string | null;
       /**
        * Format: date-time
-       * @description ISO 8601 timestamp.
+       * @description When the phone last sent an entry change (sync events are kept 90 days).
        * @example 2026-12-05T18:30:00+05:30
        */
       lastSyncAt: string | null;
       entryCounts: {
+        /** @description Entries not deleted. */
         total: number;
+        /** @description Entries not deleted, dated in the last 30 IST days. */
         last30Days: number;
       };
+      /**
+       * Format: date-time
+       * @description When the member last entered their balance. Null before tracker setup.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      balanceUpdatedAt: string | null;
+      /**
+       * @description Why the balance shows as outdated in the app today, or null when it is fresh.
+       * @enum {string|null}
+       */
+      balanceOutdated: 'salary_not_credited' | 'stale' | null;
+      streak: {
+        current: number;
+        best: number;
+      };
+      /**
+       * @description The latest entry date, not deleted.
+       * @example 2026-12-05
+       */
+      lastEntryOn: string | null;
     };
     AdminUserCoinEntry: components['schemas']['CoinEntry'] & {
       /** @description `system` or `staff:<id>`. */
@@ -878,10 +933,18 @@ export interface components {
       createdAt: string;
       /**
        * Format: date-time
+       * @description When it was planned to go.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      scheduledFor: string;
+      /**
+       * Format: date-time
        * @description ISO 8601 timestamp.
        * @example 2026-12-05T18:30:00+05:30
        */
       sentAt: string | null;
+      /** @description Why a skipped or failed one did not go: a code such as `quiet_hours`, never text. */
+      skipReason: string | null;
     };
     /** @description Only the field asked for, or all three when no field was named. */
     AdminRevealedContact: {
@@ -1071,7 +1134,26 @@ export interface components {
       pattern?: string;
       /** @description Shown but not editable in A-08: it follows legal approval or forces every phone to resync. */
       locked: boolean;
+      /** @description What a number counts, such as `days`. */
+      unit?: string;
+      editRole: components['schemas']['StaffRole'] & (string | null);
       description: string;
+    };
+    /** @description One change to one key, from its `config.key.change` audit row. */
+    AdminConfigKeyChange: {
+      /** @description The config version the change made. */
+      version: number;
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      at: string;
+      /** @description The publishing staff member's email. */
+      by: string;
+      from: string | number | boolean;
+      to: string | number | boolean;
+      reason: string | null;
     };
     AdminContentItem: {
       key: string;
@@ -1280,9 +1362,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': {
-          phone: string;
-        };
+        'application/json': components['schemas']['AdminFindUserRequest'];
       };
     };
     responses: {
@@ -2493,6 +2573,70 @@ export interface operations {
       };
       /** @description Signed in, but not allowed to do this. */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  adminListConfigKeyHistory: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Changes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            items: components['schemas']['AdminConfigKeyChange'][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not signed in, or the token is invalid or expired. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Signed in, but not allowed to do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not found. */
+      404: {
         headers: {
           [name: string]: unknown;
         };

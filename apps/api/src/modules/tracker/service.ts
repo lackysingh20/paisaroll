@@ -17,7 +17,7 @@ import {
   type LocalDate,
   type Paise,
 } from '@paisaroll/engine';
-import { asc, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, lte, max, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
@@ -34,7 +34,7 @@ import { asDate, istDateOf, istToday } from './dates';
 import { trackerErrors } from './errors';
 import { lockUser } from './lock';
 
-const { trackerProfiles, balanceUpdates, monthlySummaries } = schema;
+const { trackerProfiles, balanceUpdates, monthlySummaries, entries, syncEvents, streaks } = schema;
 export type TrackerRow = typeof trackerProfiles.$inferSelect;
 type SaveRequest = z.infer<typeof SaveTrackerProfileRequest>;
 type TrackerProfileBody = z.infer<typeof TrackerProfileSchema>;
@@ -354,6 +354,62 @@ export async function trackerSummary(
     incomePaise: totals.incomePaise,
     lifestyleLeftPaise: lifestyleLeft,
     beyondRollPaise: beyondRoll,
+  };
+}
+
+/**
+ * Admin A-02 tracker tab (WS-10 R-8; added by WS10 for the admin console, a read only). The
+ * tracker's state without amounts, notes or categories. PROPOSED definitions:
+ * - `lastSyncAt`: the latest sync event the phone sent (kept 90 days, offline-sync §4).
+ * - Entry counts leave out deleted entries; "last 30 days" is by entry date, today and the 29
+ *   IST days before it.
+ * - The streak is as the nightly close left it (`streaks` row); today's tick isn't added.
+ * - `balanceOutdated` is what the money card shows today (`balanceNow`, SH §10.6).
+ */
+export async function trackerAdminSummary(
+  db: DbOrTx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+) {
+  const today = istToday(deps.clock);
+  const live = and(eq(entries.userId, userId), eq(entries.deleted, false));
+  const [row, [counts], [sync], [streak]] = await Promise.all([
+    getTrackerRow(db, userId),
+    db
+      .select({
+        total: count(),
+        last30Days: sql<number>`count(*) filter (where ${and(
+          gte(entries.entryDate, addDays(today, -29)),
+          lte(entries.entryDate, today),
+        )})`.mapWith(Number),
+        lastEntryOn: max(entries.entryDate),
+      })
+      .from(entries)
+      .where(live),
+    db
+      .select({ at: max(syncEvents.receivedAt) })
+      .from(syncEvents)
+      .where(eq(syncEvents.userId, userId)),
+    db
+      .select({ current: streaks.current, best: streaks.best })
+      .from(streaks)
+      .where(eq(streaks.userId, userId)),
+  ]);
+  const cycle = row ? cycleAt(row, today) : null;
+  const balance = row ? await balanceNow(db, deps, row, today) : null;
+  return {
+    cycleStart: cycle?.start ?? null,
+    cycleEnd: cycle?.end ?? null,
+    lastSyncAt: sync?.at?.toISOString() ?? null,
+    entryCounts: { total: counts?.total ?? 0, last30Days: counts?.last30Days ?? 0 },
+    balanceUpdatedAt: row?.balanceBaseAt.toISOString() ?? null,
+    balanceOutdated: !balance?.outdated
+      ? null
+      : balance.skipped.length > 0
+        ? ('salary_not_credited' as const)
+        : ('stale' as const),
+    streak: { current: streak?.current ?? 0, best: streak?.best ?? 0 },
+    lastEntryOn: counts?.lastEntryOn ?? null,
   };
 }
 

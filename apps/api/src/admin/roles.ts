@@ -6,7 +6,7 @@ type Role = StaffContext['role'];
 /** Roles are cumulative: support can do everything viewer can, admin everything support can. */
 const RANK: Record<Role, number> = { viewer: 0, support: 1, admin: 2 };
 
-export function hasRole(staff: StaffContext, needed: Role): boolean {
+export function hasRole(staff: Pick<StaffContext, 'role'>, needed: Role): boolean {
   return RANK[staff.role] >= RANK[needed];
 }
 
@@ -43,6 +43,7 @@ export const MIN_ROLE: Readonly<Record<string, Role>> = {
   adminAddPrivacyNote: 'support',
   adminListConfigVersions: 'viewer',
   adminGetConfigSchema: 'viewer',
+  adminListConfigKeyHistory: 'viewer',
   adminPublishContent: 'admin',
   adminRollbackContent: 'admin',
   adminListContentVersions: 'viewer',

@@ -6,7 +6,7 @@ export { sendExportReadyNotice } from './export-ready-notice';
 export { dispatchDue, type DispatchDeps, type DispatchSummary } from './dispatcher';
 export { checkReceipts } from './receipts';
 export { createPushSender, type PushSender } from './push';
-export { scheduleNotification } from './store';
+export { notificationRowsOf, scheduleNotification } from './store';
 export type { Kind } from './catalogue';
 export {
   scheduleCheckinPushes,

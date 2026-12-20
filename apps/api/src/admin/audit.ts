@@ -14,6 +14,7 @@ export type AuditAction =
   | 'user.sessions.revoke'
   | 'user.otp.unlock'
   | 'config.publish'
+  | 'config.key.change'
   | 'content.save'
   | 'coins.adjust'
   | 'referral.decide'
