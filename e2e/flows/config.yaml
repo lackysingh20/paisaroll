@@ -11,10 +11,11 @@ flows:
 # You flows (you/) reuse; J11 reinstalls, so it comes last of those. J3, J20, J2 and J9 start
 # from a clear install. Test number 2: the J20 consent check, then J2 makes the account, and the
 # returning-number, parser-prompt, freeze and salary flows reuse it. Test number 3: J9 makes the
-# account, J14 finishes it, J13 deletes it, last. No number gets more than 3 code sends in 10
+# account, J14 finishes it, the batch 3 and 4 Spends flows (J4 pending coins, preselected
+# category, investment, refund, delete) use it with no new code, and J13 deletes it, last. No number gets more than 3 code sends in 10
 # minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
 # config-ios.yaml is the same list without the android-only flows (J10 statement data delete, J12,
-# J13 unsynced warning): keep the two in step.
+# J13 unsynced warning, J4 pending coins offline): keep the two in step.
 # A failure doesn't stop the run, so one nightly report shows every broken flow.
 executionOrder:
   continueOnFailure: true
@@ -54,4 +55,9 @@ executionOrder:
     - J15 salary change
     - J9 referral (friend)
     - J14 data export
+    - J4 pending coins offline
+    - J4 preselected category
+    - J4 investment from Spends
+    - J4 refund category
+    - J4 delete an entry
     - J13 account deletion

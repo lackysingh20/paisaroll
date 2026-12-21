@@ -1,0 +1,22 @@
+# Opens P-Spends' add sheet and picks the row add-${CHOICE} (spend, income, investment, noSpend).
+appId: com.paisaroll.app
+---
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- tapOn:
+    id: add-button
+- extendedWaitUntil:
+    visible:
+      id: add-sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: add-${CHOICE}
+- tapOn:
+    id: add-${CHOICE}

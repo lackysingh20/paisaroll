@@ -233,6 +233,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
             options={INCOME_KINDS.map((k) => ({ value: k, label: t(`incomeKinds.${k}`) }))}
             value={incomeKind}
             onChange={setIncomeKind}
+            testID="entry-source"
           />
           {submitted && errors.incomeKind ? (
             <Text variant="footnote" color="error" accessibilityLiveRegion="polite">

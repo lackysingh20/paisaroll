@@ -1,0 +1,50 @@
+# J4, batch 3 (categories §8.3; PRD §6.8): income with source Refund asks "Which category was
+# this for?", and won't save without one. J9's user (number 3).
+appId: com.paisaroll.app
+name: J4 refund category
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: income
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '300'
+- runFlow: ../common/hide-keyboard.yaml
+# No category question for other sources.
+- assertNotVisible:
+    id: category-food
+- tapOn:
+    id: entry-source-refund
+- extendedWaitUntil:
+    visible:
+      text: 'Which category was this for\?'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      text: 'Pick the category it came back to'
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000

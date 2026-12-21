@@ -1,0 +1,47 @@
+# J4, batch 3 (components §12): a new spend starts on the most-used category. J9's user (number
+# 3) has no spends, so the first spend starts with none picked; after one Food spend, the next
+# starts on Food. After J4 pending coins; before J13 deletes the account.
+appId: com.paisaroll.app
+name: J4 preselected category
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- assertVisible:
+    id: category-food
+    checked: false
+- tapOn:
+    id: entry-amount
+- inputText: '120'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- assertVisible:
+    id: category-food
+    checked: true
