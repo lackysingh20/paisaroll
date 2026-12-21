@@ -15,9 +15,22 @@ tags:
     visible:
       id: entry-amount
     timeout: 10000
-- assertVisible:
-    id: category-food
-    checked: false
+# Android reads the chip's checked state; on iOS Maestro doesn't, and the radio's state is in its
+# value ("radio button, unchecked"; iOS run 50762286441).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: category-food
+          checked: false
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: category-food
+          text: 'radio button, unchecked'
 - tapOn:
     id: entry-amount
 - inputText: '120'
@@ -42,6 +55,19 @@ tags:
     visible:
       id: entry-amount
     timeout: 10000
-- assertVisible:
-    id: category-food
-    checked: true
+# Android reads the chip's checked state; on iOS Maestro doesn't, and the radio's state is in its
+# value ("radio button, checked"; iOS run 50762286441).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: category-food
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: category-food
+          text: 'radio button, checked'

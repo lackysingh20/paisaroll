@@ -36,10 +36,17 @@ tags:
     id: rewards-streak-sheet
 - assertVisible:
     id: rewards-how-streaks
+# Coin history is the last row: at the page's end it can't be centred, and the extra swipes ran
+# out the timeout with it fully on screen (iOS run 50762286441). Centre if possible, then plain.
 - scrollUntilVisible:
     element:
       id: rewards-open-history
     centerElement: true
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: rewards-open-history
 - tapOn:
     id: rewards-open-history
 - extendedWaitUntil:
