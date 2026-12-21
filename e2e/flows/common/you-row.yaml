@@ -12,6 +12,13 @@ appId: com.paisaroll.app
           element:
             id: ${ROW}
           centerElement: true
+          timeout: 10000
+          optional: true
+      # The last rows can't be centred on iOS either; at the page's end they sit above the tab bar
+      # (About & legal at y 581-629 of 761; iOS run 50806721594).
+      - scrollUntilVisible:
+          element:
+            id: ${ROW}
 - runFlow:
     when:
       platform: Android
