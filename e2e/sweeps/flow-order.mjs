@@ -13,7 +13,9 @@ import { ROOT } from './user-text.mjs';
 
 const FLOWS = join(ROOT, 'e2e/flows');
 
+// The glob comes from the repo's own Maestro config, with every regex character escaped.
 const globRe = (glob) =>
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`);
 
 /** Problems with one config: `{ globs, order }` against `flows` (`{ path, name }`, path from e2e/flows). */

@@ -63,6 +63,8 @@ export function checkAgainstSpecs(
             (spec.min === undefined || v >= spec.min) &&
             (spec.max === undefined || v <= spec.max)
           : typeof v === 'string' &&
+            // `spec.pattern` is a constant in the contract's key specs, never staff or user input.
+            // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
             (spec.pattern === undefined || new RegExp(spec.pattern).test(v));
     if (!fits) throw errors.invalidRequest();
   }

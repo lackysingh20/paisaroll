@@ -57,6 +57,8 @@ function fitsSpec(spec: Spec | undefined, value: Value): boolean {
     );
   }
   if (spec.type === 'string' && spec.pattern) {
+    // `spec.pattern` comes from the server's own key specs (a contract constant), not from staff input.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     return typeof value === 'string' && new RegExp(spec.pattern).test(value);
   }
   return true;

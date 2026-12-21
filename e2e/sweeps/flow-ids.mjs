@@ -136,7 +136,8 @@ const PATTERN = /[.*+?^${}()|[\]\\]/;
 function knownPattern(id, { exact, templates }) {
   let re;
   try {
-    re = new RegExp(`^(?:${id})$`);
+    // Maestro IDs are regexes by design; the input is the repo's own flow files, not user input.
+    re = new RegExp(`^(?:${id})$`); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   } catch {
     return false;
   }

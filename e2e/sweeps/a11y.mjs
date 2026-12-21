@@ -118,7 +118,15 @@ function slop(value) {
   if (/^\d+$/.test(value)) return { v: 2 * Number(value), h: 2 * Number(value) };
   const obj = /^\{([^{}]*)\}$/.exec(value);
   if (!obj) return null;
-  const n = (k) => Number(new RegExp(`\\b${k}\\s*:\\s*(\\d+)`).exec(obj[1])?.[1] ?? 0);
+  const KEYS = {
+    top: /\btop\s*:\s*(\d+)/,
+    bottom: /\bbottom\s*:\s*(\d+)/,
+    left: /\bleft\s*:\s*(\d+)/,
+    right: /\bright\s*:\s*(\d+)/,
+    vertical: /\bvertical\s*:\s*(\d+)/,
+    horizontal: /\bhorizontal\s*:\s*(\d+)/,
+  };
+  const n = (k) => Number(KEYS[k].exec(obj[1])?.[1] ?? 0);
   return {
     v: n('top') + n('bottom') + 2 * n('vertical'),
     h: n('left') + n('right') + 2 * n('horizontal'),
