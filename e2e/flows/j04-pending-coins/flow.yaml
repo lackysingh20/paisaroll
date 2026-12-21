@@ -46,9 +46,23 @@ onFlowComplete:
     file: ../common/open-link.yaml
     env:
       LINK: paisaroll://rewards
-- extendedWaitUntil:
-    visible:
-      id: rewards-balance
-    timeout: 10000
+# The network can take a few seconds to come back: P-Rewards then shows its offline state, and
+# Try again reloads it.
+- repeat:
+    while:
+      notVisible:
+        id: rewards-balance
+    times: 6
+    commands:
+      - tapOn:
+          id: rewards-retry
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: rewards-balance
+          timeout: 5000
+          optional: true
+- assertVisible:
+    id: rewards-balance
 - assertVisible:
     id: rewards-pending
