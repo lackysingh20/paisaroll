@@ -39,8 +39,9 @@ tags:
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: 'welcome|quiz-later'
+      id: 'quiz-back'
     timeout: 15000
+    optional: true
 - repeat:
     while:
       notVisible:

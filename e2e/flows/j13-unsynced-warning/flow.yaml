@@ -1,7 +1,7 @@
 # J13 step 2 (Android only: airplane mode): with a spend waiting to sync, P-Delete warns that
-# unsynced entries would be lost (offline-sync §12); back online, the spend syncs and the warning
-# goes. J1's user, after J12. A spend logged today doesn't change the test-clock flows (J8 and J18
-# move at least 6 days past today).
+# unsynced entries would be lost (offline-sync §12); back online, the spend syncs and, reopened,
+# P-Delete has no warning. J1's user, after J12. A spend logged today doesn't change the test-clock
+# flows (J8 and J18 move at least 6 days past today).
 appId: com.paisaroll.app
 name: J13 unsynced warning
 tags:
@@ -63,7 +63,29 @@ onFlowComplete:
       id: delete-unsynced-warning
     timeout: 10000
 - setAirplaneMode: disabled
+# P-Delete reads the outbox count when it renders and doesn't follow it (request to WS8 in WS-9.md),
+# so the sync is checked on Spends, where the row's "Waiting to sync" goes, and P-Delete reopened.
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- scrollUntilVisible:
+    element:
+      id: waiting-to-sync
+    direction: DOWN
+    timeout: 10000
+    optional: true
 - extendedWaitUntil:
     notVisible:
-      id: delete-unsynced-warning
+      id: waiting-to-sync
     timeout: 30000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/delete
+- extendedWaitUntil:
+    visible:
+      id: delete-screen
+    timeout: 10000
+- assertNotVisible:
+    id: delete-unsynced-warning
