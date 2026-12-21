@@ -204,7 +204,7 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 **testID added to app code:** `apps/mobile/src/features/spends/EntryScreen.tsx`: `testID="entry-source"` on the existing income-source `ChipGroup` (chips render as `entry-source-<kind>`), for J4 refund category.
 
 **PROPOSED (docs silent):**
-- J4 pending coins offline checks "+N pending" on Home while offline and on Rewards once back online (P-Rewards shows an offline state with no balance).
+- J4 pending coins offline opens P-Rewards once online before going offline: with no copy in memory, P-Rewards offline shows only "You're offline" (50729449781), so the pending line can be checked offline only after a first load.
 - J4 delete an entry checks the confirm sheet's copy and takes a screenshot (`j04-delete-confirm`); the red colour itself isn't machine-checked.
 - `common/relaunch.yaml` answers P-NotifPrime ("Not now") when it covers Home: it shows after a user's first entry until answered.
 
@@ -219,3 +219,4 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 | Commit | Android `e2e-nightly` | iOS `e2e-nightly-ios` |
 |---|---|---|
 | 1728204 | 50729449781: failed. 53 passed. All 8 screenshot flows pass, 65 + 65 shots. Failed: J4 pending coins offline (P-Rewards opened before the network was back), then the other new J4 flows and J13 deletion (P-NotifPrime covered Home after number 3's first entry) | 50729451734: failed. 48 passed, incl. J1 quiz branches, J3 other city, J3 provisional result, You reminders. All 8 screenshot flows pass, 65 + 65 shots. Failed: the four new J4 flows and J13 deletion (P-NotifPrime, as on Android) |
+| 7b8cfa9 | 50745794608: failed. 57 passed. All 8 screenshot flows pass, 65 + 65 shots. Failed: J4 pending coins offline (back online the mark synced and became "Earned 5", so no pending line: right for the app, wrong for the flow), J4 delete an entry (waited for Delete before scrolling to it) | 50745797485: failed. 39 passed. J1 first open failed at P-Name: Continue on P-Consent was tapped at 07:22:25 and `POST /auth/otp/verify` answered 200 at 07:22:36, after the flow's 10 s wait; J1's user then wasn't set up, so the flows after it that need Home failed (screenshot pass: 49 + 49 shots). J4 delete an entry as on Android |

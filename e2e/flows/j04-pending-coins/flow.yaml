@@ -1,8 +1,8 @@
 # J4, batch 4 (PRD §9.2; components §25; offline-sync §10): a no-spend day marked offline shows
 # "+N pending" on Home's coin pill, never in the balance; P-Rewards shows it too. Android only
 # (airplane mode). J9's user (number 3), who has no spend today, after J14 and before J13.
-# PROPOSED: P-Rewards is checked once the phone is back online, because it loads the balance
-# from the server when it opens; the mark was still made offline.
+# P-Rewards keeps its last copy in memory for offline reads, so it is opened once online first
+# (no relaunch after that); back online, the mark syncs and the pending coins become earned.
 appId: com.paisaroll.app
 name: J4 pending coins offline
 tags:
@@ -14,6 +14,22 @@ onFlowComplete:
 - runFlow: ../common/relaunch.yaml
 - assertNotVisible:
     id: home-coins-pending
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 15000
+- assertNotVisible:
+    id: rewards-pending
+- tapOn:
+    id: rewards-close
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
 - setAirplaneMode: enabled
 - scrollUntilVisible:
     element:
@@ -41,28 +57,14 @@ onFlowComplete:
     timeout: 10000
 - assertVisible:
     id: home-coins
-- setAirplaneMode: disabled
 - runFlow:
     file: ../common/open-link.yaml
     env:
       LINK: paisaroll://rewards
-# The network can take a few seconds to come back: P-Rewards then shows its offline state, and
-# Try again reloads it.
-- repeat:
-    while:
-      notVisible:
-        id: rewards-balance
-    times: 6
-    commands:
-      - tapOn:
-          id: rewards-retry
-          optional: true
-      - extendedWaitUntil:
-          visible:
-            id: rewards-balance
-          timeout: 5000
-          optional: true
-- assertVisible:
-    id: rewards-balance
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
 - assertVisible:
     id: rewards-pending
+- setAirplaneMode: disabled

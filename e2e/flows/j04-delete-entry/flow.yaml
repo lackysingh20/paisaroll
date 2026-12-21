@@ -16,9 +16,10 @@ tags:
     file: ../common/scroll-tap.yaml
     env:
       ID: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+# Delete sits below Save, off screen on a long form.
 - extendedWaitUntil:
     visible:
-      id: entry-delete
+      id: entry-amount
     timeout: 10000
 - scrollUntilVisible:
     element:

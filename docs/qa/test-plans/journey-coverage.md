@@ -24,7 +24,7 @@
 | J4 | Batch 3: income with source Refund asks "Which category was this for?" and won't save without it | `j04-refund/` (**batch 5**) | Needs `entry-source` on the source chips (added) |
 | J4 | Batch 3: a new spend starts on the most-used category; none for a user with no spends | `j04-preselect/` (**batch 5**) | |
 | J4 | Batch 3: deleting an entry asks first in a red ConfirmSheet | `j04-delete-entry/` (**batch 5**) | The sheet and its title are checked; the colour can't be read by Maestro, so the screenshot `j04-delete-confirm` is kept in the run output |
-| J4 | Batch 4: "+N pending" on Home's coin pill and on P-Rewards after a no-spend mark offline | `j04-pending-coins/` (**batch 5**, Android only) | Airplane mode is Android only. P-Rewards is checked back online (PROPOSED): it loads the balance when it opens |
+| J4 | Batch 4: "+N pending" on Home's coin pill and on P-Rewards after a no-spend mark offline | `j04-pending-coins/` (**batch 5**, Android only) | Airplane mode is Android only. P-Rewards is opened once online first: it keeps its last copy in memory for offline reads |
 | J4 | Batch 4: P-CoinHistory shows held referral coins as "Pending" | Can't yet | The test seed has no held referral: J9's code `ASHA2345` belongs to no account, and a held one needs a new number signing up with a real member's code (a fourth test number). The row is covered by `rewards.test.tsx` |
 | J4 | Steps 1, 4–7 on a second day ("what changed", No spend today, 9 pm push) | Can't | The phone's date doesn't move with the test clock, and "No spend today" is keyed to the phone's day; a push can't be tapped |
 | J5 | Step 5: Get a freeze → Use 50 coins | `j05-freeze/` (**new**) | J2's user; the sheet is opened by its link |
