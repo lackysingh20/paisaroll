@@ -186,3 +186,36 @@ $ pnpm exec eslint e2e/sweeps                 → 0 errors, 2 warnings (no-conso
 - You reminders: the known consent-row bug (WS8). The iOS run after J20 consent without the 18+ tick looks like a dropped simulator driver; J3 provisional result failed once on iOS on 3853a5a and passed on 1f3bce6.
 
 **Concern:** flow-ids accepted `spends-segment`, `goal-tile` and `emi-amount`, but those components render the ID with a suffix (`-activity`, `-box`, `-<value>`), so a wait on the bare ID never ends. Proposed (own, later): flow-ids reports an ID that is only ever passed to a component known to add a suffix.
+
+## Lane E: device journeys and a stricter flow-ID check (`ws9/e2e-batch5`, from `fb0831b`, 2026-12-21)
+
+Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 50656893182 (38 passed).
+
+| # | Item | Finding (evidence) | What changed |
+|---|---|---|---|
+| 1 | Screens welcome (Android) | **The flow.** The failure hierarchy in 50656891375 (step-030) shows `quiz-step-5`, not a blank screen: Home and plan's `quiz?step=` links leave a quiz draft, and a signed-out launch resumes it over P-Welcome (WS3's batch 4 launch path). Do it later goes to P-Phone when signed out | `screens/08-welcome.yaml` taps `quiz-back` until P-Welcome shows (third and last attempt). Passes on both platforms since 1728204 |
+| 2 | J13 unsynced warning (Android) | **The sync ran; P-Delete doesn't refresh.** The Spends row's `waiting-to-sync` mark clears after the network returns (passes on 1728204). `DeleteScreen.tsx` reads `outbox?.status().pending` at render and doesn't subscribe, so an open P-Delete keeps the count it opened with. The app doesn't log syncs and the API log for that window is cut by the test-clock restart, so the Spends row is the evidence | The flow waits for the row to sync, then reopens P-Delete and checks the warning is gone |
+| 3 | iOS quiz Next not found | **The flow.** iOS 50656893182 step-124: `quiz-next` fully visible (y 745–793 of 844) on a screen already scrolled to its end; `scrollUntilVisible … centerElement: true` kept swiping because it can't be centred | `common/quiz-next.yaml` tries centring with `optional: true`, then a plain scroll. J1 quiz branches, J3 other city, J3 provisional result pass on iOS since 1728204 |
+| 4 | iOS You reminders | **The flow, not WS8's consent-row bug.** The sheet is 5 pages; each swipe takes about 4.5 s, and `reminders-time-close` came into view just after the 20 s default | `timeout: 60000` on that scroll. Passes on iOS since 1728204 |
+| 5 | Stricter flow-ids | An ID given to a component defined in the app passes only in the forms that component renders: its own testID, `${testID}<suffix>` templates, `const id = (s) => …` helpers, forwarding to another component, `{...props}` spreads. The old loose suffix rules apply only to IDs on elements with no definition. Bare `spends-segment`, `emi-amount`, `quiz-salary` now fail; `spends-segment-activity`, `emi-amount-box`, `category-eating_out`, `you-log-out-sheet` pass. Self-tests: snippet cases and repo cases | `e2e/sweeps/flow-ids.mjs`, `flow-ids.test.mjs` |
+| 6 | New journeys | Five flows, both configs except where noted: J4 pending coins offline (Android only, airplane mode), J4 preselected category, J4 investment from Spends, J4 refund category, J4 delete an entry. **P-CoinHistory "Pending": can't be automated yet** (see requests) | `e2e/flows/j04-*/`, `common/spends-add.yaml`, configs, README, journey-coverage.md |
+| 7 | Screenshot pass | All 8 flows pass in both themes on both platforms since 1728204: 65 + 65 shots each. Artifacts: `screens-android`, `screens-ios` (folders `light/`, `dark/`); flow results and failure screenshots in `e2e-android`, `e2e-ios` | — |
+
+**testID added to app code:** `apps/mobile/src/features/spends/EntryScreen.tsx`: `testID="entry-source"` on the existing income-source `ChipGroup` (chips render as `entry-source-<kind>`), for J4 refund category.
+
+**PROPOSED (docs silent):**
+- J4 pending coins offline checks "+N pending" on Home while offline and on Rewards once back online (P-Rewards shows an offline state with no balance).
+- J4 delete an entry checks the confirm sheet's copy and takes a screenshot (`j04-delete-confirm`); the red colour itself isn't machine-checked.
+- `common/relaunch.yaml` answers P-NotifPrime ("Not now") when it covers Home: it shows after a user's first entry until answered.
+
+**flow-ids limits (listed, not solved):** a generic template such as `goal-${goal.id}` still admits `goal-tile`; helpers other than the `const id = (s) => …` form count as rendering the testID as given.
+
+**Requests:**
+- **WS8:** P-Delete's unsynced warning should follow the outbox live (`DeleteScreen.tsx` reads `outbox?.status().pending` once per render, with no subscription). Answers lane F's open question.
+- **WS2/WS4 (seed):** P-CoinHistory's held-referral "Pending" needs a held referral for a test user. J9's code ASHA2345 belongs to no account, and redeeming a real one in a flow needs a fourth OTP test number. Covered for now by `rewards.test.tsx`.
+
+**Nightly runs on this branch:**
+
+| Commit | Android `e2e-nightly` | iOS `e2e-nightly-ios` |
+|---|---|---|
+| 1728204 | 50729449781: failed. 53 passed. All 8 screenshot flows pass, 65 + 65 shots. Failed: J4 pending coins offline (P-Rewards opened before the network was back), then the other new J4 flows and J13 deletion (P-NotifPrime covered Home after number 3's first entry) | 50729451734: failed. 48 passed, incl. J1 quiz branches, J3 other city, J3 provisional result, You reminders. All 8 screenshot flows pass, 65 + 65 shots. Failed: the four new J4 flows and J13 deletion (P-NotifPrime, as on Android) |
