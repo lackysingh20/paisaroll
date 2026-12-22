@@ -93,6 +93,62 @@ describe('weekly check-in (PRD §9.6)', () => {
     expect(rows).toHaveLength(1);
   });
 
+  it('carries the week day by day and Lifestyle planned, for the check-in pictures (CI1)', async () => {
+    const u = await weekStreak();
+    const c = (await current(u)) as unknown as {
+      weekDays: { date: string; state: string }[];
+      cards: { kind: string; [k: string]: unknown }[];
+    };
+    expect(c.weekDays).toEqual(
+      ['04', '05', '06', '07', '08', '09', '10'].map((d) => ({
+        date: `2027-01-${d}`,
+        state: 'logged',
+      })),
+    );
+    const plan = await u.as('GET', '/plan/current');
+    const { planned, roll } = plan.body as {
+      planned: { lifestylePaise: number };
+      roll: { openingPaise: number; contributionPaise: number };
+    };
+    const spending = c.cards.find((k) => k.kind === 'spending')!;
+    expect(spending.lifestylePlannedPaise).toBe(
+      planned.lifestylePaise + roll.openingPaise + roll.contributionPaise,
+    );
+    expect(spending.lifestylePlannedPaise).toBeGreaterThanOrEqual(
+      spending.lifestyleLeftPaise as number,
+    );
+  });
+
+  it('a later week: a no-spend mark counts as logged, days with nothing are "none"', async () => {
+    const u = await weekStreak();
+    await current(u); // the first check-in, so the job makes the next
+    await at('2027-01-11', '10:00', u);
+    await logToday(u);
+    await at('2027-01-12', '10:00', u);
+    expectContract(await push(h, u, [ev.noSpend(h)]), pushEntries, 200);
+    await at('2027-01-17', '10:00', u);
+    await logToday(u);
+    await at('2027-01-17', '19:00', u);
+    await generateCheckins(h.deps);
+    const c = (await current(u)) as unknown as {
+      weekEnding: string;
+      weekDays: { date: string; state: string }[];
+      cards: { kind: string; [k: string]: unknown }[];
+    };
+    expect(c.weekEnding).toBe('2027-01-17');
+    expect(c.weekDays.map((d) => [d.date.slice(-2), d.state])).toEqual([
+      ['11', 'logged'],
+      ['12', 'logged'],
+      ['13', 'none'],
+      ['14', 'none'],
+      ['15', 'none'],
+      ['16', 'none'],
+      ['17', 'logged'],
+    ]);
+    // The strip and "You logged N days" always agree.
+    expect(c.cards.find((k) => k.kind === 'your_week')).toMatchObject({ daysLogged: 3 });
+  });
+
   it('shows a bill due before salary in "Coming up"', async () => {
     const u = await weekStreak();
     const bill = await u.as('POST', '/bills', {

@@ -14,10 +14,12 @@ import {
   showToast,
   SkeletonBlock,
   Text,
+  useTheme,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { radii } from '@paisaroll/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
@@ -34,6 +36,7 @@ import { StatTiles } from '@/features/insights/ui/StatTile';
 import { StoryCards, type Story, type StoryView } from '@/features/insights/ui/StoryCards';
 import { stepAction } from '@/features/reveal/model/step-action';
 import { REVEAL } from '@/features/reveal/strings';
+import { StreakStrip } from '@/features/rewards/ui/StreakStrip';
 import { errorCode, memoryCache, useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 
@@ -262,23 +265,33 @@ function useStory(checkin: Checkin): (card: CheckinCard) => Story {
                 ? line(plain(t('yourWeek.logged', { count: card.daysLogged })))
                 : null}
               {card.streak > 0 ? line(plain(t('yourWeek.streak', { count: card.streak }))) : null}
+              {/* CI1: the week's days. A week with nothing logged has no strip. */}
+              {checkin.weekDays && card.daysLogged > 0 ? (
+                <StreakStrip days={checkin.weekDays} endsToday={false} />
+              ) : null}
             </>
           ),
         };
       case 'spending': {
         const left = card.lifestyleLeftPaise;
+        const planned = card.lifestylePlannedPaise ?? null;
         return {
           code: card.kind,
           heading: plain(t('spending.title')),
           body: (
-            <StatTiles
-              tiles={[
-                { label: t('spending.spent'), value: l.both((f) => f(card.spentThisWeekPaise)) },
-                ...(left === null
-                  ? []
-                  : [{ label: t('spending.lifestyle'), value: l.both((f) => f(left)) }]),
-              ]}
-            />
+            <>
+              <StatTiles
+                tiles={[
+                  { label: t('spending.spent'), value: l.both((f) => f(card.spentThisWeekPaise)) },
+                  ...(left === null
+                    ? []
+                    : [{ label: t('spending.lifestyle'), value: l.both((f) => f(left)) }]),
+                ]}
+              />
+              {left !== null && planned !== null && planned > 0 ? (
+                <LifestyleBar planned={planned} left={left} />
+              ) : null}
+            </>
           ),
         };
       }
@@ -344,7 +357,43 @@ function useStory(checkin: Checkin): (card: CheckinCard) => Story {
   };
 }
 
+/**
+ * PlanBar, summary variant (components.md §17; interaction-pass CI1): what Lifestyle has used of
+ * this cycle's Lifestyle and Roll, with the numbers printed under it. Static. `left` comes clamped
+ * at 0 from the server, so all used says so instead of a spent figure it can't know.
+ */
+function LifestyleBar({ planned, left }: { planned: number; left: number }) {
+  const { t } = useTranslation(CHECKIN);
+  const { colors } = useTheme();
+  const l = useInsightLabels();
+  const spent = planned - left;
+  const line = (f: (paise: number) => string, spoken = false) =>
+    left === 0
+      ? t(spoken ? 'spending.barAllUsedA11y' : 'spending.barAllUsed', { planned: f(planned) })
+      : t(spoken ? 'spending.barA11y' : 'spending.bar', { planned: f(planned), spent: f(spent) });
+  return (
+    <View accessible accessibilityLabel={line(l.words, true)} testID="check-in-lifestyle-bar">
+      <View style={[styles.track, { backgroundColor: colors.tint }]}>
+        <View
+          style={[
+            styles.fill,
+            {
+              width: `${Math.min(100, (spent / planned) * 100)}%`,
+              backgroundColor: colors.primary,
+            },
+          ]}
+        />
+      </View>
+      <Text variant="footnote" color="text.2">
+        {line(l.inr)}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  track: { height: 8, borderRadius: radii.pill, overflow: 'hidden', marginVertical: 8 },
+  fill: { height: '100%', borderRadius: radii.pill },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   section: { gap: 8 },

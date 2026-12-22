@@ -4,7 +4,7 @@ import type {
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { addDays, cycleOf, dayOfWeek, type LocalDate, type SalaryDay } from '@paisaroll/engine';
-import { and, asc, desc, eq, gt, lte } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gt, lte } from 'drizzle-orm';
 import type { z } from 'zod';
 import { HOUR_MS } from '../../core/clock';
 import type { DbOrTx, Tx } from '../../core/db';
@@ -14,8 +14,10 @@ import { getAssessment, isQuizTaken } from '../assessment';
 import { unpaidBillsList } from '../bills';
 import { award, coinsNow } from '../coins';
 import { cycleExpenses, cycleFacts, depositsIn, noSpendDaysIn } from '../insights/facts';
+import { planRowForCycle } from '../plan';
 import { streakNow } from '../streaks';
 import {
+  cycleAt,
   getTrackerRow,
   istMidnight,
   istToday,
@@ -25,12 +27,18 @@ import {
 } from '../tracker';
 import { checkinErrors } from './errors';
 
-const { weeklyCheckins, trackerProfiles, users } = schema;
+const { streakDays, weeklyCheckins, trackerProfiles, users } = schema;
 
 type Deps = Pick<AppDeps, 'db' | 'clock'>;
 type CheckinBody = z.infer<typeof CheckinSchema>;
 type Card = z.infer<typeof CheckinCardSchema>;
 type CheckinRow = typeof weeklyCheckins.$inferSelect;
+type WeekDay = NonNullable<CheckinBody['weekDays']>[number];
+/**
+ * As stored: the "Your week" card keeps its 7 days with it, worked out with the cards, and the
+ * response lifts them to `weekDays` (CI1). A stored column would need a migration; this doesn't.
+ */
+type StoredCard = Card | (Extract<Card, { kind: 'your_week' }> & { days: WeekDay[] });
 
 /** PRD §9.6 rule 1: the first check-in comes on reaching a 7-day streak. */
 const FIRST_AT_STREAK = 7;
@@ -61,26 +69,55 @@ async function buildCards(
   deps: Deps,
   tracker: TrackerRow,
   weekEnding: LocalDate,
-): Promise<Card[]> {
+): Promise<StoredCard[]> {
   const userId = tracker.userId;
   const week = { start: addDays(weekEnding, -6), end: weekEnding };
   const expenses = await cycleExpenses(tx, userId, week);
   const noSpend = await noSpendDaysIn(tx, userId, week);
-  const cards: Card[] = [];
+  const cards: StoredCard[] = [];
 
-  // 1. Your week: days logged and streak.
-  const daysLogged = new Set([...expenses.map((e) => e.on), ...noSpend]).size;
-  const streak = (await streakNow(tx, deps, userId)).current;
-  if (daysLogged > 0 || streak > 0) cards.push({ kind: 'your_week', daysLogged, streak });
+  // 1. Your week: days logged and streak, and the days themselves for the strip (CI1).
+  const logged = new Set<string>([...expenses.map((e) => e.on), ...noSpend]);
+  const daysLogged = logged.size;
+  const streak = (await streakNow(tx, deps, userId)).current; // closes the days before today first
+  if (daysLogged > 0 || streak > 0) {
+    const frozen = new Set(
+      (
+        await tx
+          .select({ day: streakDays.day })
+          .from(streakDays)
+          .where(
+            and(
+              eq(streakDays.userId, userId),
+              between(streakDays.day, week.start, week.end),
+              eq(streakDays.outcome, 'frozen'),
+            ),
+          )
+      ).map((r) => r.day),
+    );
+    const days = Array.from({ length: 7 }, (_, i): WeekDay => {
+      const date = addDays(week.start, i);
+      return {
+        date,
+        state: logged.has(date) ? 'logged' : frozen.has(date) ? 'frozen' : 'none',
+      };
+    });
+    cards.push({ kind: 'your_week', daysLogged, streak, days });
+  }
 
   // 2. Spent this week and Lifestyle left this cycle.
   const summary = await trackerSummary(deps, tx, userId);
   const spentThisWeekPaise = expenses.reduce((s, e) => s + e.amount, 0);
+  // CI1: the Lifestyle bar's whole, from the same plan row the money card's "left" uses.
+  const plan = await planRowForCycle(tx, userId, cycleAt(tracker, istToday(deps.clock)).start);
   cards.push({
     kind: 'spending',
     spentThisWeekPaise,
     lifestyleLeftPaise:
       summary.lifestyleLeftPaise === null ? null : Math.max(0, summary.lifestyleLeftPaise),
+    lifestylePlannedPaise: plan
+      ? plan.lifestylePaise + plan.rollOpeningPaise + plan.rollContributionPaise
+      : null,
   });
 
   // 3. One win: a goal deposit, then no-spend days, then a bucket within plan.
@@ -142,13 +179,21 @@ async function insertCheckin(
 }
 
 function toBody(row: CheckinRow): CheckinBody {
+  let weekDays: WeekDay[] | undefined;
+  const cards = (row.cards as StoredCard[]).map((card): Card => {
+    if (card.kind !== 'your_week' || !('days' in card)) return card;
+    const { days, ...shown } = card;
+    weekDays = days;
+    return shown;
+  });
   return {
     id: row.id,
     weekEnding: row.weekEnding,
     availableUntil: row.availableUntil.toISOString(),
     first: row.first,
     completedAt: row.completedAt?.toISOString() ?? null,
-    cards: row.cards as Card[],
+    ...(weekDays ? { weekDays } : {}),
+    cards,
   };
 }
 
