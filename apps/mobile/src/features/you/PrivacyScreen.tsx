@@ -14,13 +14,14 @@ import {
   Disclaimer,
   ConfirmSheet,
   showToast,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { unwrap } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
@@ -165,7 +166,9 @@ export function PrivacyScreen() {
       {consents.state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}
       {consents.state.kind === 'offline' || consents.state.kind === 'error' ? (
         <>
-          <StateIcon name={consents.state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject
+            source={consents.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
+          />
           <Text variant="body">
             {t(consents.state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
           </Text>

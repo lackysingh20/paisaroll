@@ -3,6 +3,7 @@ import { screen, userEvent, waitFor, within } from '@testing-library/react-nativ
 import { renderRouter } from 'expo-router/testing-library';
 
 import { platformFetch } from '@/core/api/platform-fetch';
+import { artIn } from '@/features/art/testing/art-in';
 import type { QuizDraftAnswers } from '@/features/quiz/model/answers';
 import { loadDraft, resetDraftStoreForTests, saveDraft } from '@/features/quiz/model/draft-store';
 import { PARITY } from '@/features/quiz/model/fixtures';
@@ -219,4 +220,13 @@ describe('P-Reveal', () => {
     expect(words).not.toMatch(/\b\d+\s*(\/|out of)\s*\d+\b/);
     expect(words).not.toMatch(/\b\d+\s+of\s+\d+\b/);
   });
+});
+
+it('shows the identity’s own art under the heading, once the checks are done', async () => {
+  recordCounters();
+  await openReveal(PARITY, true);
+  // The tabs stay mounted behind this screen, with art of their own.
+  expect(artIn()).not.toContain('brick');
+  await identity('The Grinder', 2000);
+  await waitFor(() => expect(artIn(screen.getByTestId('reveal'))).toEqual(['brick']));
 });

@@ -13,13 +13,14 @@ import {
   Disclaimer,
   BottomSheet,
   showToast,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
@@ -106,7 +107,7 @@ export function ThemesScreen() {
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
             <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button
               variant="secondary"

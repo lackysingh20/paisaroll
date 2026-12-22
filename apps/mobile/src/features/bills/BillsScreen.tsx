@@ -19,13 +19,14 @@ import {
   showToast,
   categoryIcons,
   IconTile,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
@@ -101,7 +102,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
             <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
@@ -109,6 +110,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'ready' && bills.length === 0 && !offline ? (
           <EmptyState
             icon="event"
+            art={emptyArt.bills}
             title={t('emptyTitle')}
             body={t('emptyBody')}
             action={{ label: t('add'), onPress: () => router.push('/bills/new') }}

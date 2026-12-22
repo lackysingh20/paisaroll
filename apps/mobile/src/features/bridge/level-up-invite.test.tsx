@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
+import { artIn } from '@/features/art/testing/art-in';
 import { PARITY } from '@/features/quiz/model/fixtures';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 
@@ -49,4 +50,15 @@ it('Done shows the sheet the first time; Not now then closes the level-up', asyn
   await user.press(await screen.findByTestId('invite-sheet-not-now'));
   await waitFor(() => expect(screen).toHavePathname('/'));
   expect(puts).toContain('/me/moments/invite_prompt');
+});
+
+it('shows the new identity’s art', async () => {
+  (platformFetch as jest.Mock).mockImplementation(async (req: Request) =>
+    new URL(req.url).pathname === '/assessment'
+      ? Response.json(ROSE)
+      : new Response(null, { status: 404 }),
+  );
+  await renderRouter('./src/app', { initialUrl: '/level-up' });
+  await screen.findByTestId('level-up-title');
+  await waitFor(() => expect(artIn(screen.getByTestId('level-up'))).toEqual(['world-map']));
 });

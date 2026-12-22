@@ -3,21 +3,14 @@
  * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Online only:
  * offline shows the saved list and disables New goal with "Needs internet" (PRD §7.7).
  */
-import {
-  AnimatedRows,
-  Button,
-  Card,
-  EmptyState,
-  Screen,
-  SkeletonBlock,
-  StateIcon,
-  Text,
-} from '@paisaroll/ui';
+import { AnimatedRows, Button, Card, EmptyState, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 
@@ -53,12 +46,17 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
           {t('title')}
         </Text>
         {state.kind === 'signedOut' ? (
-          <EmptyState icon="flag" title={t('list.emptyTitle')} body={t('list.emptyBody')} />
+          <EmptyState
+            icon="flag"
+            art={emptyArt.goals}
+            title={t('list.emptyTitle')}
+            body={t('list.emptyBody')}
+          />
         ) : null}
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
             <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
@@ -117,6 +115,7 @@ function Ready({
       {active.length === 0 && achieved.length === 0 && !offline ? (
         <EmptyState
           icon="flag"
+          art={emptyArt.goals}
           title={t('list.emptyTitle')}
           body={t('list.emptyBody')}
           action={{ label: t('list.newGoal'), onPress: newGoal, testID: 'new-goal' }}

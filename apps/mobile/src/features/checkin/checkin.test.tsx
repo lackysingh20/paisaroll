@@ -8,6 +8,7 @@ import { platformFetch } from '@/core/api/platform-fetch';
 import * as analytics from '@/core/telemetry/analytics';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
 import { declineReminders, promptDue } from '@/features/home/model/prompts';
+import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -407,4 +408,23 @@ describe('P-CheckIn: states and events', () => {
     await screen.findByTestId('check-in-card-your_week');
     expect(sent('checkin_opened')).toEqual([{ source: 'push' }]);
   });
+});
+
+it('every card has its own picture, hidden from screen readers', async () => {
+  serveCheckin();
+  await open();
+  const shown: Record<string, string[]> = {};
+  for (const kind of ['your_week', 'spending', 'win', 'try_next', 'coming_up'] as const) {
+    const card = await goTo(kind);
+    await waitFor(() => expect(artIn(card)).not.toContain('?'));
+    shown[kind] = artIn(card);
+  }
+  expect(shown).toEqual({
+    your_week: ['spiral-calendar'],
+    spending: ['shopping-bags'],
+    win: ['star'],
+    try_next: ['light-bulb'],
+    coming_up: ['bell'],
+  });
+  expect(screen.queryByTestId('art')).toBeNull();
 });

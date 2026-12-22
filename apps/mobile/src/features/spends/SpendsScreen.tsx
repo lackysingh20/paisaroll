@@ -37,6 +37,7 @@ import { entryDeletedProps, outdatedReason } from './model/events';
 import { SPENDS } from './strings';
 import { AddSheet, type AddChoice } from './ui/AddSheet';
 import { LocalEntryRow } from './ui/LocalEntryRow';
+import { emptyArt } from '@/features/art/sources';
 import { GoalCard } from './ui/GoalCard';
 import { MoneyCard } from './ui/MoneyCard';
 import { UpcomingBills } from './ui/UpcomingBills';
@@ -175,6 +176,7 @@ export function SpendsScreen({
             {entries.length === 0 ? (
               <EmptyState
                 icon="receipt_long"
+                art={emptyArt.spends}
                 title={t('recent.emptyTitle')}
                 body={t('recent.emptyBody')}
                 action={{

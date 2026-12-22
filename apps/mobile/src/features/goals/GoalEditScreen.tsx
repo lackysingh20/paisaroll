@@ -26,13 +26,14 @@ import {
   haptic,
   AmountInput,
   showToast,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
@@ -355,7 +356,7 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
   if (state.kind === 'offline' || state.kind === 'error' || state.kind === 'signedOut') {
     return (
       <View style={styles.section}>
-        <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+        <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
         <Text variant="body">
           {state.kind === 'error' && state.message
             ? state.message

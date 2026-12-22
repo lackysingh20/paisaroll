@@ -3,12 +3,14 @@
  * one opens its entries read-only. Needs internet.
  */
 import { localDate } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, useTheme, StateIcon } from '@paisaroll/ui';
+import { Button, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import {
@@ -74,7 +76,7 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
       {state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}
       {state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
           <Text variant="body">
             {t(state.kind === 'offline' ? 'cycles.offline' : 'cycles.error')}
           </Text>

@@ -12,13 +12,14 @@ import {
   Text,
   useTheme,
   Disclaimer,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorCode } from '@/features/spends/data/remote';
@@ -68,7 +69,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
       {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
       {state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
           <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
           <Button
             variant="secondary"
@@ -79,7 +80,12 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
         </View>
       ) : null}
       {state.kind === 'ready' && state.data.entries.length === 0 && held.length === 0 ? (
-        <EmptyState icon="history" title={t('history.emptyTitle')} body={t('history.emptyBody')} />
+        <EmptyState
+          icon="history"
+          art={emptyArt.coins}
+          title={t('history.emptyTitle')}
+          body={t('history.emptyBody')}
+        />
       ) : null}
       {state.kind === 'ready' && (state.data.entries.length > 0 || held.length > 0) ? (
         <View style={styles.section}>

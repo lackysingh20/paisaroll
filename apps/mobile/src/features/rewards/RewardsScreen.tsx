@@ -16,13 +16,14 @@ import {
   useTheme,
   Disclaimer,
   Icon,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { istToday } from '@/features/spends/model/dates';
 
 import { usePendingCoins } from './data/pending';
@@ -59,7 +60,7 @@ export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
             <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button
               variant="secondary"
@@ -227,6 +228,8 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
       <Text variant="title3" accessibilityRole="header">
         {t('badges.title')}
       </Text>
+      {/* PROPOSED: only while none is earned; the locked badges below stay. */}
+      {earned.length === 0 ? <ArtObject source={emptyArt.badges} /> : null}
       <View style={styles.grid}>
         {sortBadges(data.badges).map((b) => {
           const badge = labels.badge(b);

@@ -9,12 +9,14 @@
  * (P-Share has no identity card yet).
  */
 import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt, monthlyReadArt } from '@/features/art/sources';
 import type { components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
@@ -80,7 +82,7 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
         <SkeletonBlock height={320} />
       ) : state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
           <Text variant="body">{t(state.kind === 'offline' ? 'read.offline' : 'error')}</Text>
           <Button
             variant="secondary"
@@ -180,7 +182,7 @@ function Read({
       ) : (
         <StoryCards
           testID="monthly-read"
-          cards={cards.map(story)}
+          cards={cards.map((c) => ({ ...story(c), art: monthlyReadArt[c.kind] }))}
           onView={onView}
           footer={
             <>

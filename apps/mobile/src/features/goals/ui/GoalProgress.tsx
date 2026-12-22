@@ -8,6 +8,9 @@ import { Card, ProgressFill, Text, useTheme } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { goalArt } from '@/features/art/sources';
+
 import { progressPercent, type Goal } from '../model/goals';
 import { GOALS } from '../strings';
 import type { Spoken } from './labels';
@@ -41,6 +44,7 @@ export function GoalProgress({
   const content = (
     <>
       <View style={styles.row}>
+        {onPress ? <ArtObject source={goalArt[goal.tile]} size="tile" /> : null}
         <Text variant="headline" style={styles.flex}>
           {goal.name}
         </Text>

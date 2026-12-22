@@ -6,20 +6,13 @@
  */
 import { radii } from '@paisaroll/design-tokens';
 import { paise } from '@paisaroll/engine';
-import {
-  AmountText,
-  Button,
-  Card,
-  SkeletonBlock,
-  Text,
-  useTheme,
-  Disclaimer,
-  StateIcon,
-} from '@paisaroll/ui';
+import { AmountText, Button, Card, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { insightText } from '@/features/home/model/insight';
 import { HOME } from '@/features/home/strings';
 
@@ -39,7 +32,7 @@ export function InsightsView() {
         <SkeletonBlock height={240} />
       ) : state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
           <Text variant="body">{state.kind === 'offline' ? t('offline') : t('error')}</Text>
           <Button variant="secondary" label={t('retry')} onPress={refresh} />
         </View>
@@ -231,7 +224,7 @@ function Ready({ summary }: { summary: Summary }) {
         </Text>
         {tiles.length === 0 ? (
           <Card>
-            <StateIcon name="insights" />
+            <ArtObject source={emptyArt.insights} />
             <Text variant="body">{t('tiles.locked')}</Text>
           </Card>
         ) : (
