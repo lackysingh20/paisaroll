@@ -47,6 +47,14 @@ export function addMonths(d: LocalDate, n: number): LocalDate {
   return localDate(`${year}-${pad(month)}-${pad(day)}`);
 }
 
+/** How far the date slider reaches, from next month (interaction-pass.md GD1, Proposed there). */
+export const SLIDE_MONTHS = 24;
+
+/** Calendar months from this month to the date's: 3 from any day in December to any day in March. */
+export function monthsAhead(today: LocalDate, by: LocalDate): number {
+  return (+by.slice(0, 4) - +today.slice(0, 4)) * 12 + (+by.slice(5, 7) - +today.slice(5, 7));
+}
+
 /** "Save every month" and "That's about ₹X a day" (PRD §7.4), from the engine. */
 export function goalPlan(g: { target: number; saved: number; today: LocalDate; by: LocalDate }): {
   monthly: number;

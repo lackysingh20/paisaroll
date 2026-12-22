@@ -126,6 +126,14 @@ export const goalsEn = {
     deleteOffline: 'You’re offline. Connect to the internet to delete this goal.',
     deleted: 'Goal deleted', // PROPOSED toast
   },
+  // interaction-pass.md GD1 has the title and "Use this date"; the rest is PROPOSED.
+  date: {
+    title: 'By when?',
+    earlier: 'One month earlier',
+    later: 'One month later',
+    hint: 'Slide to see the monthly amount for another date',
+    use: 'Use this date',
+  },
   deposit: {
     // PRD §7.5.
     addTitle: 'Add money',

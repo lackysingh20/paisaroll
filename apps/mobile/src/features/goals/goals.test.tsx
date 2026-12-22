@@ -1,5 +1,5 @@
 import { haptic } from '@paisaroll/ui';
-import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
@@ -430,6 +430,97 @@ describe('P-GoalDetail (PRD §7.3)', () => {
     expect(screen.getByText('Goal Achiever')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Start a new goal' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Add money' })).toBeNull();
+  });
+});
+
+describe('P-GoalDetail: slide the goal date (interaction-pass.md GD1)', () => {
+  const open = async (goal: Goal, more: Record<string, Handler> = {}) => {
+    serve({
+      'GET /goals': () => json(200, { goals: [goal] }),
+      [`GET /goals/${goal.id}/deposits`]: () => json(200, { deposits: [] }),
+      ...more,
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${goal.id}` });
+    await screen.findByTestId('goal-progress');
+  };
+  const later = () => screen.getByRole('button', { name: 'One month later' });
+  const earlier = () => screen.getByRole('button', { name: 'One month earlier' });
+
+  it('− and + move a month, the amounts follow, and only Use this date saves', async () => {
+    let goal = PHONE;
+    const sent: unknown[] = [];
+    await open(PHONE, {
+      'GET /goals': () => json(200, { goals: [goal] }),
+      [`PATCH /goals/${PHONE.id}`]: async (req) => {
+        const body = (await req.json()) as { targetDate: string };
+        sent.push(body);
+        goal = { ...PHONE, ...body, monthlyTargetPaise: 225_000, dailyTargetPaise: 7_500 };
+        return json(200, goal);
+      },
+    });
+    expect(screen.queryByTestId('goal-date-use')).toBeNull();
+    await user().press(later());
+    expect(screen.getByText('Apr 2027')).toBeOnTheScreen();
+    expect(screen.getByText('Save ₹2,250 a month (about ₹75 a day)')).toBeOnTheScreen();
+    await user().press(earlier());
+    await user().press(earlier());
+    expect(screen.getByText('Feb 2027')).toBeOnTheScreen();
+    expect(screen.getByText('Save ₹4,500 a month (about ₹150 a day)')).toBeOnTheScreen();
+    await user().press(later());
+    // Back on the saved date there is nothing to use.
+    expect(screen.queryByTestId('goal-date-use')).toBeNull();
+    await user().press(later());
+    expect(sent).toEqual([]);
+    await user().press(screen.getByRole('button', { name: 'Use this date' }));
+    await waitFor(() => expect(sent).toEqual([{ targetDate: '2027-04-10' }]));
+    expect(await screen.findByText('Save ₹2,250 a month (about ₹75 a day)')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByTestId('goal-date-use')).toBeNull());
+    expect(screen.getByText('Apr 2027')).toBeOnTheScreen();
+  });
+
+  it('the slider steps by month, says the date and amount in words, and stops at 24 months', async () => {
+    await open(PHONE);
+    const slider = () => screen.getByTestId('goal-date-slider');
+    const step = (actionName: string) =>
+      fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName } });
+    expect(slider()).toHaveAccessibilityValue({ text: 'Mar 2027' });
+    await step('increment');
+    expect(slider()).toHaveAccessibilityValue({
+      text: 'Apr 2027. Save two thousand two hundred fifty rupees a month (about seventy-five rupees a day)',
+    });
+    for (let i = 0; i < 25; i++) await step('increment');
+    expect(screen.getByText('Dec 2028')).toBeOnTheScreen();
+    expect(later()).toBeDisabled();
+  });
+
+  it('a date past 24 months keeps its place until moved, and never jumps nearer on a step later', async () => {
+    await open({ ...PHONE, targetDate: '2030-03-10' });
+    expect(screen.getByText('Mar 2030')).toBeOnTheScreen();
+    expect(later()).toBeDisabled();
+    await fireEvent(screen.getByTestId('goal-date-slider'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    expect(screen.getByText('Mar 2030')).toBeOnTheScreen();
+    await user().press(earlier());
+    expect(screen.getByText('Dec 2028')).toBeOnTheScreen();
+  });
+
+  it('a save that fails keeps the chosen date and says so', async () => {
+    await open(PHONE, { [`PATCH /goals/${PHONE.id}`]: () => 'network' });
+    await user().press(later());
+    await user().press(screen.getByRole('button', { name: 'Use this date' }));
+    expect(
+      await screen.findByText('You’re offline. Connect to the internet to save your goal.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Apr 2027')).toBeOnTheScreen();
+  });
+
+  it('not for the emergency fund or a finished goal', async () => {
+    await open(EF);
+    expect(screen.queryByTestId('goal-date-slider')).toBeNull();
+    await screen.unmount();
+    await open({ ...PHONE, status: 'achieved', savedPaise: 1_500_000 });
+    expect(screen.queryByTestId('goal-date-slider')).toBeNull();
   });
 });
 

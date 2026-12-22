@@ -34,12 +34,13 @@ import { useDateLabels } from '@/features/spends/ui/labels';
 import { remoteErrorShown, useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
 import { coinsMayBeTakenBack, type Goal, type GoalDeposit } from './model/goals';
 import { GOALS } from './strings';
+import { GoalDateCard } from './ui/GoalDateCard';
 import { GoalProgress } from './ui/GoalProgress';
 import { useGoalLabels } from './ui/labels';
 
 export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () => number }) {
   const { t } = useTranslation(GOALS);
-  const { state } = useGoals();
+  const { state, set } = useGoals();
   useErrorShown(remoteErrorShown(state));
   const goal = state.kind === 'ready' ? state.data.find((g) => g.id === id) : undefined;
 
@@ -65,7 +66,12 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
             <Text variant="body">{t('detail.notFound')}</Text>
           ) : null}
           {goal && state.kind === 'ready' ? (
-            <Detail goal={goal} offline={state.offline} now={now} />
+            <Detail
+              goal={goal}
+              offline={state.offline}
+              now={now}
+              onChanged={(next) => set(state.data.map((g) => (g.id === next.id ? next : g)))}
+            />
           ) : null}
         </Loaded>
       </Screen>
@@ -73,7 +79,17 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
   );
 }
 
-function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () => number }) {
+function Detail({
+  goal,
+  offline,
+  now,
+  onChanged,
+}: {
+  goal: Goal;
+  offline: boolean;
+  now: () => number;
+  onChanged: (goal: Goal) => void;
+}) {
   const { t } = useTranslation(GOALS);
   const labels = useGoalLabels();
   const { api } = useSession();
@@ -147,6 +163,15 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
             disabled={offline || goal.savedPaise <= 0}
             onPress={() => router.push(`/goals/${goal.id}/deposit?mode=withdrawal`)}
           />
+          {goal.kind === 'custom' && goal.targetDate ? (
+            <GoalDateCard
+              key={goal.targetDate}
+              goal={{ ...goal, targetDate: goal.targetDate }}
+              today={today}
+              offline={offline}
+              onSaved={onChanged}
+            />
+          ) : null}
         </>
       )}
       <View style={styles.actions}>
