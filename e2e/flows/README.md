@@ -14,7 +14,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j07-level-up-clock/` | J7 step 8 on the test clock: a rise → P-LevelUp → See what's next → P-Level. J1's user, signed in by J18. Tag `clock` | local stack, test clock |
 | `j10-suggestion/` | J10 steps 1–2: Home's I05 card on tracker day 10 → Upload statement → P-StmtUpload; not shown on the next visit. J2's user. Tag `aged` | local stack, aged account |
 | `j05-checkin-offline/` | J5 step 6 offline (Android only): P-CheckIn with no saved copy, Try again, then Done offline. Tag `aged` | local stack, aged account |
-| `j05-checkin/` | J5 steps 4–7: Home's card → every card → freeze intro → Done → finished. Tag `aged` | local stack, aged account |
+| `j05-checkin/` | J5 steps 4–7: Home's card → the week's strip (CI1) → Try next's button when its step has one, then the check-in again by its link (CI2) → every card → freeze intro → Done → finished. Tag `aged` | local stack, aged account |
 | `j07-monthly-read/` | J7 steps 6–9: Home's card → the closed cycle's read → Done → the invite sheet → Home. Tag `aged` | local stack, aged account |
 | `j07-late-entries/` | J7, late entries: an investment dated yesterday → "Updated with late entries", listed but not in Spent. Tag `aged` | local stack, aged account |
 | `j09-referral/` | J9 friend side: an invite link (`paisaroll://r/ASHA2345`) → intro → sign in → P-Consent shows the invite field open → P-Name. Uses test number 3 | local Compose stack |

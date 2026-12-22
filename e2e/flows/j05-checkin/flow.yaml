@@ -1,4 +1,5 @@
-# J5 steps 4–7: Home's check-in card → P-CheckIn's cards → the first check-in's freeze intro (I04) →
+# J5 steps 4–7: Home's check-in card → P-CheckIn's cards (with the week's strip, CI1, and Try next's
+# button, CI2) → the first check-in's freeze intro (I04) →
 # Done → toast and Home, with the card gone and the check-in finished. Aged-account phase, after
 # age-account.mjs `week-logged` (7 logged days before today); number 2 signed in by "J10 statement
 # suggestion". The day-7 push and the badge sheet aren't covered.
@@ -15,6 +16,48 @@ tags:
     file: ../common/scroll-tap.yaml
     env:
       ID: home-checkin-start
+# CI1: "Your week" shows that week's seven-day strip (the aged account logged all seven days).
+- extendedWaitUntil:
+    visible:
+      id: check-in-card-your_week
+    timeout: 15000
+- assertVisible:
+    id: streak-strip
+# CI2: "One thing to try" opens the place where the step is done, when its step has one (investing
+# has none). It leaves the check-in unfinished, so the check-in opens again from its link.
+- repeat:
+    while:
+      notVisible:
+        id: check-in-card-try_next
+    times: 4
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: check-in-next
+      - tapOn:
+          id: check-in-next
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: check-in-try-next-action
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: check-in-try-next-action
+    commands:
+      - tapOn:
+          id: check-in-try-next-action
+      - extendedWaitUntil:
+          notVisible:
+            id: check-in-card-try_next
+          timeout: 10000
+      - runFlow: ../common/relaunch.yaml
+      - runFlow:
+          file: ../common/open-link.yaml
+          env:
+            LINK: paisaroll://check-in
 - runFlow: ../common/checkin-cards.yaml
 - scrollUntilVisible:
     element:
