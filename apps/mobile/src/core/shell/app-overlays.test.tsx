@@ -1,6 +1,7 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { resetToastForTests, showToast } from '@paisaroll/ui';
+import { AccessibilityInfo } from 'react-native';
 
 const APP = './src/app';
 
@@ -44,5 +45,15 @@ describe('the app-wide ToastHost', () => {
     await act(async () => showToast('Saved ₹250', 'Saved two hundred fifty rupees'));
     expect(screen.getAllByTestId('toast')).toHaveLength(1);
     expect(screen.getByLabelText('Saved two hundred fifty rupees')).toBeOnTheScreen();
+  });
+
+  it('with a screen reader on, a toast with an action can be closed', async () => {
+    const reader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    const action = { label: 'Undo', onPress: jest.fn(), onClose: jest.fn() };
+    await renderRouter(APP, { initialUrl: '/balance' });
+    await act(async () => showToast('Deleted ₹250', undefined, action));
+    fireEvent.press(within(screen.getByTestId('toast')).getByRole('button', { name: 'Close' }));
+    expect(action.onClose).toHaveBeenCalledTimes(1);
+    reader.mockRestore();
   });
 });

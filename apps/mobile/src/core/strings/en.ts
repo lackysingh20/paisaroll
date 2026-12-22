@@ -1,7 +1,8 @@
-/** App-shell strings: the tabs and P-SystemGate. */
+/** App-shell strings: the tabs, the toast's Close and P-SystemGate. */
 export const shellEn = {
   common: {
     loading: 'Loading',
+    close: 'Close',
   },
   tabs: {
     home: 'Home',
