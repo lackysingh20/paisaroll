@@ -1,12 +1,22 @@
 /**
  * GoalProgress (components.md §21): name, percent, a bar with ticks at 25, 50 and 75% (shape, not
- * colour), "₹6,000 of ₹15,000 · by Mar" and the pace. Compact (a list row that opens the goal) or
- * full (P-GoalDetail). Read as one element with the amounts in words. Candidate for packages/ui.
+ * colour), "₹6,000 of ₹15,000 · by Mar" and the pace. Compact (a card that opens the goal, with "Add
+ * money" while the goal is active) or full (P-GoalDetail). Read as one element with the amounts in
+ * words; "Add money" is its own. Candidate for packages/ui.
  */
 import { radii } from '@paisaroll/design-tokens';
-import { Card, ProgressFill, Text, useTheme } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  ProgressFill,
+  Text,
+  useMotionValue,
+  useReduceMotion,
+  useTheme,
+} from '@paisaroll/ui';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { goalArt } from '@/features/art/sources';
@@ -21,8 +31,10 @@ export interface GoalProgressProps {
   goal: Goal;
   savedOf: Spoken;
   pace?: Spoken | null;
+  /** Opens the goal: the compact card. */
   onPress?: () => void;
-  disabled?: boolean;
+  /** "Add money" on an active goal's compact card (interaction-pass GL1). Needs internet. */
+  addMoney?: { onPress: () => void; offline: boolean; testID: string };
   testID?: string;
 }
 
@@ -31,7 +43,7 @@ export function GoalProgress({
   savedOf,
   pace,
   onPress,
-  disabled,
+  addMoney,
   testID,
 }: GoalProgressProps) {
   const { t } = useTranslation(GOALS);
@@ -82,16 +94,15 @@ export function GoalProgress({
   );
   if (onPress) {
     return (
-      <Card
-        variant="outlined"
-        accessibilityLabel={label}
-        disabled={disabled}
+      <CompactCard
+        label={label}
+        name={goal.name}
         onPress={onPress}
-        style={styles.card}
+        addMoney={goal.status === 'active' ? addMoney : undefined}
         testID={testID}
       >
         {content}
-      </Card>
+      </CompactCard>
     );
   }
   return (
@@ -108,8 +119,88 @@ export function GoalProgress({
   );
 }
 
+/** As a pressed Card (packages/ui). */
+const PRESSED_SCALE = 0.97;
+
+/**
+ * The card's own press target and "Add money" sit side by side, never one inside the other, so a
+ * screen reader gets both. Pressing anywhere but the button opens the goal.
+ */
+function CompactCard({
+  label,
+  name,
+  onPress,
+  addMoney,
+  testID,
+  children,
+}: Required<Pick<GoalProgressProps, 'onPress'>> &
+  Pick<GoalProgressProps, 'addMoney' | 'testID'> & {
+    label: string;
+    name: string;
+    children: ReactNode;
+  }) {
+  const { t } = useTranslation(GOALS);
+  const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
+  const [pressed, setPressed] = useState(false);
+  const scale = useMotionValue(pressed ? PRESSED_SCALE : 1, {
+    duration: 'micro',
+    easing: 'standard',
+  });
+  const press = {
+    onPress,
+    onPressIn: () => setPressed(true),
+    onPressOut: () => setPressed(false),
+  };
+  // PROPOSED: the reason joins the label, so it's visible next to each disabled button.
+  const add = addMoney?.offline
+    ? `${t('detail.addMoney')} · ${t('needsInternet')}`
+    : t('detail.addMoney');
+  return (
+    <Animated.View style={reduceMotion ? null : { transform: [{ scale }] }}>
+      <Card variant="outlined" style={[styles.card, pressed && { backgroundColor: colors.tint }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          {...press}
+          style={[styles.open, addMoney ? null : styles.openAlone]}
+          testID={testID}
+        >
+          {children}
+        </Pressable>
+        {addMoney ? (
+          <View style={styles.actions}>
+            <Pressable
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              {...press}
+              style={styles.rest}
+              testID={testID ? `${testID}-rest` : undefined}
+            />
+            <Button
+              variant="secondary"
+              label={add}
+              accessibilityLabel={`${add}, ${name}`}
+              disabled={addMoney.offline}
+              onPress={addMoney.onPress}
+              style={styles.add}
+              testID={addMoney.testID}
+            />
+          </View>
+        ) : null}
+      </Card>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { borderRadius: radii.lg, gap: 8, minHeight: 48 },
+  card: { borderRadius: radii.lg, padding: 0 },
+  open: { gap: 8, minHeight: 48, padding: 16, paddingBottom: 12 },
+  openAlone: { paddingBottom: 16 },
+  actions: { flexDirection: 'row' },
+  rest: { flexGrow: 1, minWidth: 16 },
+  add: { flexShrink: 1, marginRight: 16, marginBottom: 16 },
   full: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },

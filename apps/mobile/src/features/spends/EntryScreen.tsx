@@ -31,7 +31,7 @@ import { StyleSheet, View } from 'react-native';
 import { track } from '@/core/telemetry/analytics';
 
 import successTick from '../../../assets/art/lottie/success-tick.json';
-import { useTrackerSummary } from './data/hooks';
+import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import type { IncomeKind } from '@/core/db/schema';
 import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
@@ -44,9 +44,11 @@ import {
   suggestCategory,
   topCategories,
 } from './model/form';
+import { leftAfterSpend } from './model/left-after';
 import { SPENDS } from './strings';
 import { CategoryPicker } from './ui/CategoryPicker';
 import { DateField } from './ui/DateField';
+import { LeftAfter } from './ui/LeftAfter';
 
 const INCOME_KINDS: readonly IncomeKind[] = ['bonus', 'freelance', 'gift', 'refund', 'other'];
 /** Entries kept on the phone: this cycle and the one before (offline-sync §3). */
@@ -66,6 +68,7 @@ export interface EntryScreenProps {
 export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScreenProps) {
   const { t } = useTranslation(SPENDS);
   const outbox = useOutbox();
+  const live = useLiveOutbox(outbox);
   const { state } = useTrackerSummary(outbox);
   const today = istToday(now());
   const existing = id ? outbox?.getEntry(id) : undefined;
@@ -119,6 +122,18 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
               ? 'form.amountTooSmall'
               : 'form.amountTooLarge',
         )
+      : null;
+
+  // EN1: income and investments don't come out of what's left until salary (summary.ts).
+  const leftAfter =
+    kind === 'expense' && amount !== null && !errors.amount && state.kind === 'ready'
+      ? leftAfterSpend({
+          summary: state.summary,
+          entries: live?.listEntries({ from: state.summary.cycle.start, to: today }) ?? [],
+          today,
+          amountPaise: amount,
+          existing,
+        })
       : null;
 
   function onNote(text: string) {
@@ -227,6 +242,13 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         autoFocus={!existing}
         testID="entry-amount"
       />
+      {leftAfter !== null ? (
+        <LeftAfter
+          leftPaise={leftAfter}
+          changed={amount !== (existing?.amountPaise ?? null)}
+          testID="entry-left-after"
+        />
+      ) : null}
       {kind === 'income' ? (
         <View style={styles.group}>
           <Text variant="subhead">{t('form.source')}</Text>

@@ -5,29 +5,25 @@
  * your money level. Before tracker setup the bars come from the assessment and the Roll card is a
  * setup prompt (PROPOSED). Amounts are read as words.
  */
-import { amountToWords, closeRoll, localDate, paise, type Paise } from '@paisaroll/engine';
+import { closeRoll, localDate, paise, type Paise } from '@paisaroll/engine';
 import {
   Loaded,
-  AmountText,
   Button,
   Card,
   Screen,
   SkeletonBlock,
   Text,
   Disclaimer,
-  BottomSheet,
   ProvisionalChip,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { HOME } from '@/features/home/strings';
-import { QUIZ } from '@/features/quiz/strings';
 import { planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
-import { PlanBars } from '@/features/reveal/ui/PlanBars';
+import { AmountRow, PlanBreakdown } from '@/features/reveal/ui/PlanBreakdown';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
@@ -35,9 +31,7 @@ import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { fromApi, planFromApi } from './assessment';
 import { remoteErrorShown } from './error-shown';
-import { loadPlan, type FinancialAnswers, type MonthlyPlan, type PlanData } from './plan-data';
-
-type Sheet = 'essentials' | 'investing' | null;
+import { loadPlan, type MonthlyPlan, type PlanData } from './plan-data';
 
 export function PlanScreen({ now = Date.now }: { now?: () => number }) {
   const { state, refresh } = useRemote('plan:current', loadPlan);
@@ -71,7 +65,6 @@ function Plan({
   const { t } = useTranslation(HOME);
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
-  const [sheet, setSheet] = useState<Sheet>(null);
   if (state.kind !== 'ready')
     return (
       <Screen>
@@ -133,16 +126,7 @@ function Plan({
       ) : null}
 
       {rows ? (
-        <PlanBars
-          rows={rows}
-          wipe={false}
-          actions={{
-            essentials: answers
-              ? { onPress: () => setSheet('essentials'), hint: t('plan.essentialsHint') }
-              : undefined,
-            investment: { onPress: () => setSheet('investing'), hint: t('plan.investingHint') },
-          }}
-        />
+        <PlanBreakdown rows={rows} wipe={false} answers={answers} />
       ) : (
         <Text variant="body">{tr('plan.noSalary')}</Text>
       )}
@@ -168,44 +152,7 @@ function Plan({
       {provisional ? <Disclaimer text={tr('disclaimers.provisional')} /> : null}
       <Disclaimer text={tr('disclaimers.estimates')} testID="plan-dis-2" />
       <Disclaimer text={tr('disclaimers.general')} testID="plan-dis-1" />
-
-      <BottomSheet
-        visible={sheet === 'essentials'}
-        onClose={() => setSheet(null)}
-        testID="plan-essentials-sheet"
-      >
-        {answers ? <EssentialsBreakdown answers={answers} /> : null}
-        <Button variant="secondary" label={t('plan.close')} onPress={() => setSheet(null)} />
-      </BottomSheet>
-      <BottomSheet
-        visible={sheet === 'investing'}
-        onClose={() => setSheet(null)}
-        testID="plan-investing-sheet"
-      >
-        <Text variant="title3" accessibilityRole="header">
-          {t('plan.investingTitle')}
-        </Text>
-        <Disclaimer text={tr('disclaimers.investing')} />
-        <Button variant="secondary" label={t('plan.close')} onPress={() => setSheet(null)} />
-      </BottomSheet>
     </Screen>
-  );
-}
-
-function AmountRow({ label, amount, testID }: { label: string; amount: Paise; testID?: string }) {
-  const { t } = useTranslation(HOME);
-  return (
-    <View
-      accessible
-      accessibilityLabel={t('plan.rowA11y', { label, amount: amountToWords(amount) })}
-      style={styles.row}
-      testID={testID}
-    >
-      <Text variant="body" style={styles.label}>
-        {label}
-      </Text>
-      <AmountText paise={amount} variant="amountM" />
-    </View>
   );
 }
 
@@ -252,52 +199,6 @@ function RollCard({
   );
 }
 
-const BUCKETS = ['homeBills', 'dailyNeeds', 'family', 'emis'] as const;
-
-function EssentialsBreakdown({ answers }: { answers: FinancialAnswers }) {
-  const { t } = useTranslation(HOME);
-  const { t: tq } = useTranslation(QUIZ);
-  const rows = [
-    ...BUCKETS.map((k) => ({ key: k, label: tq(`step2.${k}.label`), answer: answers.expenses[k] })),
-    { key: 'premium', label: t('plan.premium'), answer: answers.insurance.premium },
-  ];
-  return (
-    <View style={styles.section}>
-      <Text variant="title3" accessibilityRole="header">
-        {t('plan.essentialsTitle')}
-      </Text>
-      {rows.map(({ key, label, answer }) =>
-        answer.status === 'unknown' ? (
-          <View key={key} accessible style={styles.row} testID={`plan-bucket-${key}`}>
-            <Text variant="body" style={styles.label}>
-              {label}
-            </Text>
-            <Text variant="body" color="text.2">
-              {tq('notSure')}
-            </Text>
-          </View>
-        ) : (
-          <AmountRow
-            key={key}
-            label={label}
-            amount={paise(answer.status === 'known' ? answer.value : 0)}
-            testID={`plan-bucket-${key}`}
-          />
-        ),
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    columnGap: 12,
-    minHeight: 48,
-    alignItems: 'center',
-  },
-  label: { flexShrink: 1 },
 });

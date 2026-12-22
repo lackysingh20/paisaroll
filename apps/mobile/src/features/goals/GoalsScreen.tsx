@@ -1,7 +1,8 @@
 /**
  * P-Goals (PRD §7.2): the emergency fund on top (or "Start your emergency fund"), custom goals,
- * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Online only:
- * offline shows the saved list and disables New goal with "Needs internet" (PRD §7.7).
+ * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Each active goal
+ * has Add money (interaction-pass GL1). Online only: offline shows the saved list and disables New
+ * goal and Add money with "Needs internet" (PRD §7.7).
  */
 import {
   Loaded,
@@ -44,6 +45,11 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
       savedOf={labels.savedOf(goal, today)}
       pace={withPace && goal.status === 'active' ? labels.pace(goal) : null}
       onPress={() => router.push(`/goals/${goal.id}`)}
+      addMoney={{
+        onPress: () => router.push(`/goals/${goal.id}/deposit`),
+        offline: state.kind === 'ready' && state.offline,
+        testID: `goal-add-${goal.id}`,
+      }}
       testID={`goal-${goal.id}`}
     />
   );

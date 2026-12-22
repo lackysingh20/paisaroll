@@ -1,7 +1,8 @@
 /**
  * P-Spends goal card (PRD §6.6 row 3): the emergency fund or the goal nearest its date, as
- * GoalProgress → P-GoalDetail. No active goal: a "Set a goal" card → P-GoalEdit, which needs
- * internet (PRD §7.7). Shows nothing while goals load or when none could be read.
+ * GoalProgress → P-GoalDetail, with Add money → P-Deposit (interaction-pass GL1). No active goal: a
+ * "Set a goal" card → P-GoalEdit, which needs internet (PRD §7.7). Shows nothing while goals load or
+ * when none could be read.
  */
 import type { LocalDate } from '@paisaroll/engine';
 import { Button, Card, Text } from '@paisaroll/ui';
@@ -27,6 +28,11 @@ export function GoalCard({ state, today }: { state: RemoteState<Goal[]>; today: 
         goal={goal}
         savedOf={labels.savedOf(goal, today)}
         onPress={() => router.push(`/goals/${goal.id}`)}
+        addMoney={{
+          onPress: () => router.push(`/goals/${goal.id}/deposit`),
+          offline: state.offline,
+          testID: 'spends-goal-add',
+        }}
         testID="spends-goal-card"
       />
     );
