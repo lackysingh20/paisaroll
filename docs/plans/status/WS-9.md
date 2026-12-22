@@ -408,22 +408,29 @@ None yet.
 
 ### Triage for the builder
 
-None yet.
+| # | State | What | Evidence | Suggested fix |
+|---|---|---|---|---|
+| T1 | sent to builder | CL 105's two strings changed in the app (`ws7/bridge-copy`), but three product docs still quote the old ones | `docs/product/copy-style.md:77`, `docs/product/prd-v1.md:282` and `:855` | Change the three quotes to "You're at the top level. Keep it this way." and "Something changed in your money level…" (docs only) |
 
 ### Builder branches merged
 
-None yet.
+| Branch | Head | Gate before merge | Notes |
+|---|---|---|---|
+| `docs/owner-decisions-1223` | b637a96 | docs only; author, AI-mention and `1c76b2a` checks clean | conflict-log 105 |
+| `ws7/bridge-copy` | 7cde61d | as below | Changes two exact-string assertions (`monthly-read.test.tsx:332`, `reveal/model/copy.test.ts:144`) to CL 105's decided copy: a copy change, not a weakened test |
+
+Gate on a8f8834 (both merged): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` → Tests: 2 failed, 1424 passed, 1426 total (the known two only); no-score 8977 strings 0 findings; copy-words 2280 strings 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; a11y 218 files 0 findings; `pnpm format:check` clean. No flow file changed.
 
 ### Owner questions (open; nothing built for them)
 
-1. No-quiz rings: empty, or 8 filled pieces (`home.test.tsx:404`, `bridge/level.test.tsx:95`).
+1. No-quiz rings: empty, or 8 filled pieces (`home.test.tsx:404`, `bridge/level.test.tsx:95`). Still open.
 2. Locked badge tile: grey needs a new colour token; the tile is pale blue now.
 3. The "New" tag on badges: build it, or drop it?
 4. Wording for a short first month on the monthly read.
 5. A milestone from a queued deposit that syncs within 5 minutes is never announced.
 6. Deposits that cross salary day are refused: same 7-day allowance as entries?
-7. The two strings that name the bridge.
-8. Trimming the artist brief.
-9. Interaction-pass items 11–27.
-10. **New:** allow this session to download `maestro`, `actionlint` and `gitleaks` from GitHub releases, so the gate runs them.
+7. ~~The two strings that name the bridge.~~ Decided (CL 105), built in `ws7/bridge-copy`, merged.
+8. ~~Trimming the artist brief.~~ Decided (CL 105): A1–A4 and A10 dropped.
+9. Interaction-pass items 11–27: 11–18, 21, 23, 26, 27 approved (CL 105); 19, 20, 24, 25 not approved.
+10. ~~Allow this session to download `maestro`, `actionlint` and `gitleaks`.~~ **Closed:** the orchestrator ran them on 9b63e96: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from the known SC2337; gitleaks over `origin/main..HEAD` no leaks. They are re-run on the final head in the morning.
 11. **New (docs):** lane D's components.md §33 still lists CL 102 under "Not in the code yet", and lane D's concern 1 says the same; lane H built it, and both are now in this branch. One line for the docs owner to update.
