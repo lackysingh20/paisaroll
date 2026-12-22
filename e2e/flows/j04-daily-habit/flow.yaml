@@ -45,3 +45,4 @@ tags:
     timeout: 5000
 - assertVisible:
     id: home-streak-open
+    text: '(Start a streak|[0-9]+-day streak.*)'

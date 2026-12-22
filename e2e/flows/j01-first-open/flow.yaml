@@ -98,3 +98,4 @@ env:
 # The streak pill. Its text (`home-streak`) is inside a button, so iOS doesn't show it separately.
 - assertVisible:
     id: home-streak-open
+    text: '(Start a streak|[0-9]+-day streak.*)'

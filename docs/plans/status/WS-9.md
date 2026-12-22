@@ -291,10 +291,12 @@ On `ws9/batch-7`: Android 51027810127 (3d3cb04) was cancelled during the main fl
 
 | Failed | Cause | State |
 |---|---|---|
-| J1 first open, J4 daily habit, J11 returning user | `home-streak` is now text inside the streak pill's button, which iOS shows as one element | Flows check `home-streak-open`, the pill itself |
+| J1 first open, J4 daily habit, J11 returning user | `home-streak` is now text inside the streak pill's button, which iOS shows as one element | Flows check `home-streak-open`, the pill itself, and its label ("Start a streak" or "N-day streak"). Not run on a device yet |
 | Screens spends (light and dark), J7 late entries | P-Spends' add bar starts behind the tab bar now that the cards above it are taller, so the tap opened You | Flows scroll to it first |
 | J4 swipe delete and Undo | Family is behind More, as on Android | Fixed (f3ecb15) |
 | Rewards, J13 account deletion, Screens rewards (light and dark) | **App bug:** the sheet's dim backdrop shows but the sheet never comes up | Request to WS3 below; the flows are right |
+
+**Fix for the sheets:** `ws3/ios-sheets-fix` (WS-3.md, "iOS sheets"), not run on a device yet. iOS 51062297016, meant to narrow it down on `ws9/batch-6`, got no macOS runner, so it ran nothing.
 
 **Request to WS3: a bottom sheet that stays below the screen on iOS.** In 4 of the run's sheet openings (P-StreakSheet from P-Rewards, the "needed for your account" sheet on P-Privacy, P-FreezeSheet from a link, twice) the backdrop was there and the sheet wasn't, for at least 5 s. The person sees a dimmed screen with no sheet. The same sheets opened in other flows, so it's a race. `ws9/batch-5` had none of these on iOS; 51ad532 (batch 6) then gave `BottomSheet` its slide. Likely cause, not reproduced: `onLayout` calls `setHeight` while the slide is running on the native driver, which rebuilds the `translateY` interpolation; React Native can then leave the view at the new interpolation's start, one sheet height down. The backdrop's interpolation never changes, and it does show. Suggested: keep the interpolation fixed (animate a 0–1 value over a distance set once, before the slide starts). The Android nightly can't see this: it turns animations off, so sheets only fade.
 
