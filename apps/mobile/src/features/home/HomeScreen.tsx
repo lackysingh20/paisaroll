@@ -150,6 +150,9 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const outbox = useLiveOutbox(stableOutbox);
   const { state: summary, refresh } = useTrackerSummary(stableOutbox);
   const [adding, setAdding] = useState(false);
+  // A sheet is a native modal, so it would cover a screen opened over Home by a link. The user opened
+  // this one, so it closes for good; Home's own prompts below come back instead.
+  useFocusEffect(useCallback(() => () => setAdding(false), []));
   const goals = useGoals().state;
   // The tabs stay mounted: the money card and add bar render only while Home is on screen, so
   // P-Spends' copy of the card is the only one there.
@@ -295,6 +298,13 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     inviteDue: !!seen?.includes('invite_prompt') && shownInvite === false,
     statementDue: higherCardsKnown && suggestion.due,
   });
+  // Once per visit: the day is recorded just below, so from then on it differs from the one this
+  // visit started with. Before that effect, which records it.
+  useEffect(() => {
+    if (context?.kind !== 'statement' || !focused || !userId) return;
+    if ((statementSuggestionShown(userId) ?? null) === suggestion.lastShown)
+      track('statement_suggestion_shown');
+  }, [context?.kind, focused, userId, suggestion.lastShown]);
   // Seen once: recorded while shown; this visit keeps showing it.
   useEffect(() => {
     if (context?.kind === 'levelDown' && userId && latest) markLevelDownSeen(userId, latest.id);
@@ -541,13 +551,19 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                 <Button
                   variant="secondary"
                   label={t('context.uploadStatement')}
-                  onPress={() => router.push('/statement/upload?from=suggestion')}
+                  onPress={() => {
+                    track('statement_suggestion_tapped');
+                    router.push('/statement/upload?from=suggestion');
+                  }}
                   testID="home-statement-upload"
                 />
                 <Button
                   variant="text"
                   label={t('context.notNow')}
-                  onPress={suggestion.dismiss}
+                  onPress={() => {
+                    track('statement_suggestion_dismissed');
+                    suggestion.dismiss();
+                  }}
                   testID="home-statement-not-now"
                 />
               </>
@@ -835,7 +851,7 @@ function useStatementSuggestion(userId: string | null, outbox: Outbox | null, to
     !outbox ||
     outbox.status().lastSyncedAt === null
   )
-    return { due: false, dismiss };
+    return { due: false, dismiss, lastShown };
 
   const days = Array.from({ length: LOOKBACK_DAYS }, (_, i) => addDays(today, -i));
   const loggedDays = days.filter(
@@ -847,7 +863,7 @@ function useStatementSuggestion(userId: string | null, outbox: Outbox | null, to
     loggedDays,
     lastShown: lastShown === null ? null : localDate(lastShown),
   });
-  return { due, dismiss };
+  return { due, dismiss, lastShown };
 }
 
 /** Records a one-time moment for the account; best effort (the phone's own flag already holds it). */
