@@ -10,6 +10,66 @@ _Branch `ws3/ui-swap` · updated 2026-12-20_
 
 _Branch `ws3/foundation-complete` · updated 2026-12-20_
 
+## Lane D: interim art (2026-12-22, branch `design/interim-art`, from `ws9/batch-6` c4051dc, with `ws3/art-runtime` 47b0d66 merged in)
+
+What was picked, why, and the sizes: `docs/design/interim-art.md`. 30 pictures, 90 files, 0.45 MB; the whole art folder with the animations and credits is 492 KB of 4096 KB.
+
+| # | What | Where |
+|---|---|---|
+| 1 | 29 Fluent Emoji 3D objects (MIT) and the paisaroll.com town, WebP at 1x, 2x and 3x, each credited | `apps/mobile/assets/art/`, `credits.json` |
+| 2 | `EmptyState` takes `art` (an `ArtImage` source); without it, the icon as before | `packages/ui/src/EmptyState.tsx` |
+| 3 | Art on every `EmptyState` in `features/`, and in place of every `StateIcon` there (offline, error, statement upload, insights not ready) | `features/art/`, 20 screens and views |
+| 4 | Goal type on goal cards; identity on P-Reveal and P-LevelUp; one object per P-CheckIn and P-MonthlyRead card; the town on P-Welcome | `GoalProgress`, `RevealScreen`, `LevelUpScreen`, `StoryCards`, `WelcomeScreen` |
+| 5 | With the owner's OK (2026-12-22), in lane A's files: one credit covers a picture's three sizes, and Fluent Emoji's MIT text is in the licences list | `scripts/art-credits.mjs`, `scripts/licences.mjs`, `licences.json` |
+| 6 | With the owner's OK (2026-12-22): the 6 empty, offline and error cases in `icons.test.tsx` expect the art instead of the icon it replaced | `features/spends/icons.test.tsx` |
+
+### PROPOSED
+
+- Every object except the five identity ones, which the owner named.
+- Sizes: 28 on a 40 disc (goal cards), 80 on 112 (states, story cards), 120 on 168 (identities). The disc is `tint`, in both themes.
+- P-Rewards shows the medal above the locked badges only until one is earned. interaction-pass.md §3 preferred the grid alone; the grid stays.
+- P-CoinHistory's empty state gets a star. The town sits under the promise on P-Welcome.
+- Offline and error states get a cloud and a toolbox, where interaction-pass.md §3 suggested keeping the icons.
+
+### Concerns
+
+1. **The small icons on paisaroll.com are Microsoft's Fluent Emoji 3D**, not the owner's own art. The app credits Microsoft; the website should keep Microsoft's notice too.
+2. **Not seen on a device.** Objects were checked on both theme colours as images only. P-Welcome is about 210 points taller, so very short phones scroll to reach the last button.
+3. Fluent Emoji 3D stops at 256 px, so identity objects are slightly soft on 3x phones.
+4. **The goal picker still shows plain chips.** `ChipGroup` takes an icon name only, and picking a goal by tile is GL2, which isn't in this batch. `goalArt` has all seven, ready for it.
+
+### Requests
+
+- **Orchestrator:** `core/shell/SystemGate.tsx` (update, maintenance) uses `EmptyState` without art; it is outside this lane's paths. `emptyArt.error` would fit maintenance.
+- **Orchestrator:** components.md §31 still says `EmptyState` has no illustration slot.
+- **WS3:** `StateIcon` has no app users left except through `EmptyState`'s icon. Keep it?
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint / typecheck   → exit 0
+$ pnpm --filter @paisaroll/ui lint / typecheck       → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 129 passed, 129 total
+Tests:       1200 passed, 1200 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (81 client events)
+Art credits match assets/art (33 files)
+$ pnpm --filter @paisaroll/ui test
+Test Suites: 34 passed, 34 total
+Tests:       367 passed, 367 total
+$ expo export (Android, iOS), then
+$ node scripts/licences.mjs --check dist  → match the build (88 packages)
+$ node e2e/sweeps/bundle-size.mjs         → ios 6.5 MB, android 7.5 MB of 10.0 MB; art 492 KB of 4096 KB
+$ node e2e/sweeps/no-score.mjs    → 203 files, 8622 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 203 files, 2244 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 76 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 203 files, 0 findings
+$ pnpm format:check               → exit 0
+```
+
 ## Lane E: motion and touch feedback (2026-12-22, branch `ws3/motion-pass`, from `ws9/batch-5` 7e2e1bc)
 
 motion-haptics.md §5, one row per interaction, before and after. "App" is `apps/mobile/src/features`.
