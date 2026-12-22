@@ -21,7 +21,7 @@ tags:
     file: ../common/set-health-cover.yaml
     env:
       COVER: 'yes'
-# P-LevelUp: the planks build to the new stage (Reduce Motion: a fade), with the new identity.
+# P-LevelUp: the rings fill to the new stage (Reduce Motion: a fade), with the new identity.
 - extendedWaitUntil:
     visible:
       id: level-up

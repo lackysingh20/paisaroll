@@ -153,7 +153,11 @@ function LevelUp({
       </View>
       {/* Done is there from the start, so there is always a way out. */}
       <Animated.View style={{ opacity: after }}>
-        <Button label={t('levelUp.seeNext')} onPress={() => router.replace('/level')} />
+        <Button
+          label={t('levelUp.seeNext')}
+          onPress={() => router.replace('/level')}
+          testID="level-up-next"
+        />
       </Animated.View>
       <Button
         variant="secondary"

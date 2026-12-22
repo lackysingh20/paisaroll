@@ -12,10 +12,10 @@ tags:
     file: ../common/shot.yaml
     env:
       NAME: 20-P-Home
-# The money level card is below the fold.
+# The money level card is below the fold; its "Next step" row is right under it.
 - scrollUntilVisible:
     element:
-      id: home-bridge
+      id: home-next-step
     visibilityPercentage: 100
 - runFlow:
     file: ../common/shot.yaml

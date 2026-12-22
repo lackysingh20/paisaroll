@@ -302,7 +302,7 @@ No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`add
 
 ## Lane K, batch 8: device journeys for the rings and tiles (`ws9/e2e-batch8`, from `design/direction-ac` 676a7cb, 2026-12-22)
 
-**Waiting for `ws7/rings` (lane B) and `ws8/coin-tiles` (lane C):** neither is pushed yet.
+**Lanes B and C are in.** The branch was fast-forwarded to `ws9/batch-8` (f05c072), which holds both with their conflicts resolved, and the flows below were finished on it. Every kept testID survived.
 
 ### testIDs, for lanes B and C
 
@@ -317,17 +317,17 @@ No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`add
 | `home-coins-open`, `home-coins`, `home-coins-pending`, `coin-mark` | Coin pill | **Keep** |
 | `ladder-name-<identity>`, `ladder-sheet`, `ladder-sheet-close` | The tappable ladder on `ws8/coin-badges-ladder` | **Carry over** with the logic: `ladder-name-<identity>` on the row |
 | `home-next-step` | Home's "Next step" row | **New** |
-| `level-up-next` | "See what's next" | **New**: selected by its text until then |
-| `level-up-tick` | The tick in the rings | **New** |
+| `level-up-next` | "See what's next" | **New**: added by this lane (`LevelUpScreen.tsx`, no change in behaviour) |
+| ~~`level-up-tick`~~ | The tick in the rings | Not needed: the rings are one image to a phone, so a flow can't see inside. The flows wait for "See what's next", which comes in once the tick is drawn; the tick itself is in the screenshots |
 
 A new ID goes on the pressable element itself: iOS shows a button as one element and hides the IDs inside it (`home-streak`, iOS 51034253077).
 
-### Built now, on today's IDs
+### Built
 
 | # | Item | Where |
 |---|---|---|
-| 1 | The level card's label is words only (no counts, no "ring", "arc" or "plank"); it opens P-Level | `home/02-money-level.yaml` |
-| 2 | Level-up on the test clock → See what's next → P-Level | `j07-level-up-clock/`, `e2e-nightly.yml` |
+| 1 | The level card's label is words only (no counts, no "ring", "arc" or "plank"); the card and the "Next step" row each open P-Level; a ladder row opens a sheet with that level's name and tagline | `home/02-money-level.yaml` |
+| 2 | Level-up on the test clock: the rings, the tick (by waiting for what follows it) → See what's next → P-Level | `j07-level-up-clock/`, `e2e-nightly.yml` |
 | 3 | A badge in the grid opens P-BadgeSheet (the flow from `ws9/e2e-batch7`) | `rewards/02-badges.yaml` |
 | 4 | Screenshots, light and dark: `18-P-Home-level`, `19-P-LevelUp`, `77-P-Rewards-badges`. P-Level (`21`) and P-Rewards (`70`) were already in the pass | `screens/` |
 | 5 | iOS swipe: the opened row is kept as `j04-swipe-open-ios.png` | `j04-delete-undo/` |
@@ -335,17 +335,17 @@ A new ID goes on the pressable element itself: iOS shows a button as one element
 
 **Undo:** no change needed. `j04-delete-undo/` uses Undo inside its 5 s, and fails if the toast is still there 10 s after it opens.
 
-**To write once B and C push:** the "Next step" row, the ladder row's sheet, the tick, the coin pill's leaf.
+**Coin pill:** `home/01-pills-money-card.yaml` checks its label ("N coins … Opens rewards."). The leaf is hidden from screen readers, so it is only in the shot `20-P-Home`.
 
 ### Findings
 
-- **Lane H: `expo-symbols` can't just be removed.** No code of ours imports it, but `expo-router` does, for the Android tab bar: `md="home"` calls `requireExpoSymbols`, which throws when the package is missing (it is an optional peer dependency there). iOS's `sf` names don't use it. Keep the package, or first give the four Android tabs a `src` or `drawable`. The shots `20-P-Home` show the tab bar on both platforms, in both themes.
+- **`expo-symbols` can't just be removed** (lane H kept it). No code of ours imports it, but `expo-router` does, for the Android tab bar: `md="home"` calls `requireExpoSymbols`, which throws when the package is missing (it is an optional peer dependency there). iOS's `sf` names don't use it. Keep the package, or first give the four Android tabs a `src` or `drawable`. The shots `20-P-Home` show the tab bar on both platforms, in both themes.
 - **iOS swipe: not checked on a simulator.** This lane has none; the screenshot in item 5 needs an iOS run and someone to look at it.
 - **iOS sheets** (51034253077): fix on `ws3/ios-sheets-fix`. Rewards badges opens a sheet too, so it can fail on iOS without that branch.
 
 **PROPOSED (docs silent):** P-LevelUp in the screenshot pass, and the test-clock level-up, both change J1's health cover to No and back to Yes, so the level ends where it was.
 
-**Device runs:** none yet on this branch.
+**Device runs:** none yet with the flows finished on 2026-12-22 at about 16:40 UTC. 51100438307 (Android) and 51100444821 (iOS) are on `ws9/batch-8` 52b7428, which has this lane's first half.
 
 ## Overnight 2026-12-22/23 (integrator)
 
