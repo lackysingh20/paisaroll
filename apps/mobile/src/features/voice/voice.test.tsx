@@ -145,6 +145,46 @@ describe('P-VoiceText (PRD §6.9)', () => {
     expect(screen.queryByLabelText(/voice|microphone/i)).toBeNull();
   });
 
+  // interaction-pass.md VO2.
+  it('a part with no amount is a row with an empty box: fill it and both are saved', async () => {
+    await renderRouter(APP, { initialUrl: '/voice?text=auto%2080%2C%20lunch' });
+    const box = await screen.findByLabelText('Add an amount for lunch');
+    // Unknown is not zero: nothing is filled in, and Save waits.
+    expect(box).toHaveDisplayValue('');
+    expect(screen.queryByText('₹0')).toBeNull();
+    await user().press(screen.getByRole('button', { name: 'Change category for lunch' }));
+    await user().press(
+      within(await screen.findByTestId('category-sheet')).getByRole('radio', {
+        name: 'Eating out',
+      }),
+    );
+    expect(screen.getByRole('button', { name: 'Save 1 spend' })).toBeDisabled();
+    await user().type(box, '250');
+    expect(screen.queryByText(/We couldn’t find an amount/)).toBeNull();
+    // ₹9,000 − ₹330.
+    expect(await screen.findByText('₹8,670')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Save 2 spends' }));
+    await waitFor(() => expect(all()).toHaveLength(2));
+    expect(all().map((e) => [e.amountPaise, e.category, e.note])).toEqual(
+      expect.arrayContaining([
+        [8_000, 'travel', 'auto'],
+        [25_000, 'eating_out', 'lunch'],
+      ]),
+    );
+  });
+
+  it('a part with no amount can be removed; ₹0 or too much is not an amount', async () => {
+    await renderRouter(APP, { initialUrl: '/voice?text=auto%2080%2C%20lunch' });
+    const box = await screen.findByLabelText('Add an amount for lunch');
+    await user().type(box, '0');
+    expect(screen.getByText('Enter at least ₹1')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Save 1 spend' })).toBeDisabled();
+    await user().press(screen.getByRole('button', { name: 'Remove lunch' }));
+    await user().press(screen.getByRole('button', { name: 'Save 1 spend' }));
+    await waitFor(() => expect(all()).toHaveLength(1));
+    expect(all()[0]).toMatchObject({ amountPaise: 8_000, category: 'travel' });
+  });
+
   // interaction-pass.md VO1.
   it('an empty field offers examples; a tap fills the field and saves nothing', async () => {
     await renderRouter(APP, { initialUrl: '/voice' });

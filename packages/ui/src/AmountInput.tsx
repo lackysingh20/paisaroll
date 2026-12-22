@@ -4,7 +4,7 @@
  * decides when to show an error (when the field is left or Save is pressed). Promoted from WS8's
  * `AmountField`.
  */
-import { radii, typeScale } from '@paisaroll/design-tokens';
+import { radii, touchTarget, typeScale } from '@paisaroll/design-tokens';
 import { amountToWords, formatInr, paise } from '@paisaroll/engine';
 import { StyleSheet, TextInput, View } from 'react-native';
 
@@ -33,6 +33,11 @@ export interface AmountInputProps {
   error?: string | null;
   onBlur?: () => void;
   autoFocus?: boolean;
+  /**
+   * For a list row (P-VoiceText): a 48-high box alone. The label is only spoken, and the row shows the
+   * error or helper under itself.
+   */
+  compact?: boolean;
   testID?: string;
 }
 
@@ -45,18 +50,21 @@ export function AmountInput({
   error,
   onBlur,
   autoFocus,
+  compact,
   testID,
 }: AmountInputProps) {
   const { colors, scheme } = useTheme();
   const shown = value === null ? '' : formatInr(paise(value)).replace('₹', '');
+  const size = compact ? 'amountM' : 'amountL';
   const words = value === null ? '' : amountToWords(paise(value));
   return (
     <View style={styles.root}>
-      <Text variant="subhead">{label}</Text>
+      {compact ? null : <Text variant="subhead">{label}</Text>}
       <View
         testID={testID ? `${testID}-box` : undefined}
         style={[
           styles.box,
+          compact && styles.compact,
           {
             backgroundColor: scheme === 'dark' ? colors['surface.cool'] : colors.bg,
             borderColor: error ? colors.error : colors['border.control'],
@@ -65,7 +73,7 @@ export function AmountInput({
         ]}
       >
         {error ? <FieldErrorBorder /> : null}
-        <Text variant="amountL" color="text.2" importantForAccessibility="no">
+        <Text variant={size} color="text.2" importantForAccessibility="no">
           ₹
         </Text>
         <TextInput
@@ -83,13 +91,13 @@ export function AmountInput({
             styles.input,
             {
               color: colors.ink,
-              fontSize: typeScale.amountL.fontSize,
-              ...fontFor(typeScale.amountL.fontWeight),
+              fontSize: typeScale[size].fontSize,
+              ...fontFor(typeScale[size].fontWeight),
             },
           ]}
         />
       </View>
-      {error ? (
+      {compact ? null : error ? (
         <FieldErrorMessage>
           <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
             {error}
@@ -114,5 +122,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  input: { flex: 1, paddingVertical: 12, fontVariant: ['tabular-nums'] },
+  compact: { minHeight: touchTarget, borderRadius: radii.md, paddingHorizontal: 12, gap: 4 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 12, fontVariant: ['tabular-nums'] },
 });

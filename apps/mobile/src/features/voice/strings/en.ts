@@ -9,6 +9,10 @@ export const voiceEn = {
   understood: 'PaisaRoll understood',
   // PRD §6.9 "Errors".
   noAmount: 'We couldn’t find an amount in ‘{{part}}’. Try ‘Lunch 250’.',
+  // PRD §6.9 "Add an amount" inline (interaction-pass.md VO2). PROPOSED spoken forms.
+  addAmount: 'Add an amount for {{label}}',
+  amountFor: 'Amount for {{label}}, {{amount}}',
+  itemNoAmount: '{{label}}, {{category}}, {{day}}',
   nothing: 'We couldn’t find an amount. Try ‘Lunch 250’.',
   // categories §9.3.
   tooOld: 'That’s before your last salary cycle. Remove it or change the words.',

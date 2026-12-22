@@ -42,4 +42,27 @@ describe('parseMessage (PRD §6.9)', () => {
     expect(r.items).toHaveLength(MAX_ITEMS_PER_MESSAGE);
     expect(r.overLimit).toBe(true);
   });
+
+  it('a part with no amount keeps its words, category and date, and never an amount', () => {
+    const r = parseMessage('auto 80, kal lunch, chai 0', { today, salaryDay: 1 });
+    expect(r.unparsed).toEqual(['kal lunch', 'chai 0']);
+    expect(r.missing).toMatchObject([
+      {
+        part: 'kal lunch',
+        label: 'lunch',
+        category: 'food',
+        entryDate: '2026-12-09',
+        dateOk: true,
+      },
+      // The day carries on to the next part, as it does for parts with an amount.
+      { part: 'chai 0', label: 'chai', entryDate: '2026-12-09', dateOk: true },
+    ]);
+    expect(r.missing.every((m) => !('amountPaise' in m))).toBe(true);
+  });
+
+  it('the limit counts parts with no amount too', () => {
+    const text = [...Array.from({ length: 9 }, () => 'chai 10'), 'lunch', 'dinner'].join(', ');
+    const r = parseMessage(text, { today, salaryDay: 1 });
+    expect([r.items.length, r.missing.length, r.overLimit]).toEqual([9, 1, true]);
+  });
 });

@@ -28,6 +28,17 @@ function Field(
 }
 
 describe('AmountInput (keypad)', () => {
+  it('compact: the box alone; the label and the error are spoken, not drawn', async () => {
+    await renderThemed(<Field compact error="Enter an amount" />);
+    const input = screen.getByLabelText('Amount');
+    expect(screen.queryByText('Amount')).toBeNull();
+    expect(screen.queryByText('Enter an amount')).toBeNull();
+    expect(input).toHaveProp('accessibilityHint', 'Enter an amount');
+    expect(input).toHaveDisplayValue('');
+    await userEvent.setup().type(input, '250');
+    expect(screen.getByLabelText('Amount, two hundred fifty rupees')).toBeOnTheScreen();
+  });
+
   it('starts empty, formats typed rupees with Indian grouping and reports paise', async () => {
     await renderThemed(<Field helper="What you spent" />);
     const input = screen.getByTestId('amount');
