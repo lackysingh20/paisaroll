@@ -1,7 +1,7 @@
 import { disabledOpacity, radii, touchTarget } from '@paisaroll/design-tokens';
-import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
@@ -40,15 +40,7 @@ export function Checkbox({ label, checked, onChange, error, disabled, testID }: 
             : { borderColor: error ? colors.error : colors['border.control'] },
         ]}
       >
-        {checked && (
-          <SymbolView
-            name={{ ios: 'checkmark', android: 'check' }}
-            size={16}
-            tintColor={colors.onPrimary}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          />
-        )}
+        {checked && <Icon name="check" size={16} color="onPrimary" />}
       </View>
       <Text variant="body" style={styles.label}>
         {label}

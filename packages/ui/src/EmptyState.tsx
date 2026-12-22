@@ -1,9 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from './Button';
+import type { IconName } from './Icon';
+import { StateIcon } from './StateIcon';
 import { Text } from './Text';
 
 export interface EmptyStateProps {
+  /** Shown until the art (A5) arrives. */
+  icon?: IconName;
   /** What will appear here. */
   title: string;
   /** One line on how to get there. */
@@ -12,9 +16,10 @@ export interface EmptyStateProps {
   action?: { label: string; onPress: () => void; testID?: string };
 }
 
-export function EmptyState({ title, body, action }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
   return (
     <View style={styles.root}>
+      {icon ? <StateIcon name={icon} /> : null}
       <Text variant="title3" accessibilityRole="header" style={styles.center}>
         {title}
       </Text>

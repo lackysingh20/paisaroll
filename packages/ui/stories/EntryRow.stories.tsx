@@ -1,6 +1,6 @@
 import { paise } from '@paisaroll/engine';
 
-import { EntryRow } from '../src';
+import { categoryIcons, EntryRow } from '../src';
 import { noop, type Story, type StoryMeta } from './csf';
 
 export default { title: 'Components/EntryRow', component: EntryRow } satisfies StoryMeta;
@@ -8,6 +8,7 @@ export default { title: 'Components/EntryRow', component: EntryRow } satisfies S
 export const Spend: Story = {
   render: () => (
     <EntryRow
+      icon={categoryIcons.food}
       title="Lunch"
       subtitle="Food · 1:15 pm"
       amount={paise(25_000)}

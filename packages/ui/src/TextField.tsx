@@ -1,9 +1,9 @@
 import { disabledOpacity, radii, typeScale } from '@paisaroll/design-tokens';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { fontFor } from './fonts';
+import { Icon } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useAnnounce } from './useAnnounce';
@@ -98,13 +98,7 @@ export function TextField({
       </View>
       {error ? (
         <View style={styles.message} accessibilityLiveRegion="polite">
-          <SymbolView
-            name={{ ios: 'exclamationmark.circle.fill', android: 'error' }}
-            size={16}
-            tintColor={colors.error}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          />
+          <Icon name="error" size={16} color="error" />
           <Text variant="footnote" color="error" style={styles.flex}>
             {error}
           </Text>
