@@ -1,5 +1,7 @@
 # WS-3 status: Mobile foundation + design system
 
+_Branch `ws3/motion-pass` · updated 2026-12-22_
+
 _Branch `ws3/system-gate` · updated 2026-12-20_
 
 _Branch `ws3/shell-requests` · updated 2026-12-20_
@@ -7,6 +9,59 @@ _Branch `ws3/shell-requests` · updated 2026-12-20_
 _Branch `ws3/ui-swap` · updated 2026-12-20_
 
 _Branch `ws3/foundation-complete` · updated 2026-12-20_
+
+## Lane E: motion and touch feedback (2026-12-22, branch `ws3/motion-pass`, from `ws9/batch-5` 7e2e1bc)
+
+motion-haptics.md §5, one row per interaction, before and after. "App" is `apps/mobile/src/features`.
+
+| Interaction | Before | After | Where |
+|---|---|---|---|
+| Button | Built | Built | `Button` (the scale moved to `usePressScale`, unchanged) |
+| IconButton | Partly: jumped to 0.97, no timing | Built | `IconButton` |
+| Pressable Card | Missing: cards sat in a bare Pressable | Built | `Card onPress`; App: Home bridge and insight, Insights tiles and money type, goal rows |
+| Chip select | Partly: fill switched at once; haptic built | Built | `Chip` |
+| SegmentedControl | Partly: two app copies, no slide; haptic built | Built | `SegmentedControl`; replaces EMI's copy and Insights' `ViewSwitcher` (both removed) |
+| Tab change, screen push, keyboard, focus ring | Built (system) | Built (system) | not touched |
+| Quiz step | Missing | Built | `useStepMotion`; App: `QuizScreen` |
+| BottomSheet, ConfirmSheet | Partly: the system's modal slide, scrim slid too, no tokens | Built | `BottomSheet` (ConfirmSheet uses it) |
+| Toast | Missing | Built | `Toast` |
+| Skeleton | Partly: pulse built; no crossfade when content replaces it | **Partly**, see Concerns 1 | not touched |
+| Row added after a save | Missing | Built | `AnimatedRows`; App: Spends recent, Entries, Bills, Goals |
+| Row deleted | Missing | Built, except the Undo toast (Concerns 2) | as above |
+| Number changes | Missing | Built | `Crossfade`; App: ₹ a day (`MoneyCard`), coins and streak (Home, P-Rewards) |
+| Goal bar after a deposit | Missing | Built | `ProgressFill`; App: `GoalProgress` |
+| PlanBar on P-Reveal | Built | Built | not touched |
+| Field error | Partly: no fade; the haptic was missing on 3 submits | Built | `FieldError` in `TextField`, `AmountInput`, `QuizAmountInput`, `EmiAmountInput`; App: goal delete, plan answers save and category map save now play `error` once |
+| Mic listening | Missing | Component built, **not on a screen**: there is no mic yet (conflict-log 96) | `ListeningRing` |
+| Badge earned | Missing | Built | App: `Medallion`, Toast in `RewardsScreen` |
+| Story card change | Built | Built | not touched |
+| StepProgress | Missing | Built | `StepProgress` (`from`) |
+| Coins earned | Partly: a Toast with no motion | Built, through Toast | `Toast` |
+| Streak extended | Missing | Built | `Crossfade` on the streak |
+
+Shared pieces: `useMotionValue` (one value, one token, one Reduce Motion column; a change of the setting mid-run jumps to the end, §8.3), `usePressScale`, `useStepMotion`, `useSheetExit`. All on RN `Animated`; no new dependency. Tests: `packages/ui/test/motion.test.tsx` (both modes per component), `apps/mobile/src/features/motion.test.tsx` (screens).
+
+### PROPOSED
+- Pressed hero Card: a `tint` overlay at 12%; components.md §10 gives a pressed fill only for light cards.
+- ListeningRing: grows to 1.15 and fades to 40% at the peak. The doc says only "soft".
+- Badge Toast words: "New badge: {badge}", from notifications.md I02. That is the one new string. It shows when P-Rewards learns of a badge earned since it last had them; several at once are joined with commas.
+- Opacity easing where §5 names only a duration: `standard` for number, segment fill and border fades; `emphasizedDecelerate` in and `emphasizedAccelerate` out for rows and error text.
+- A list animates only what changes while it is up. Its first rows, a new filter and a new cycle just appear.
+- Screens and sheets that a sheet's button opens, open once the sheet has gone (200 ms). iOS refuses to present over a sheet that is still leaving. Used in the add sheet, the invite sheet, the streak, freeze and badge sheets, the milestone sheet and "what changed".
+
+### Concerns
+1. **Skeleton → content crossfade is not built.** The brief lists Skeleton as already built, but §5 also asks for this fade, and it needs a change at about 40 loading sites. Owner to say whether it's wanted.
+2. **No Undo toast for a deleted row.** §5 names one; the app asks first (ConfirmSheet) and then says "deleted". Undo is a feature, not motion.
+3. **Row height runs on the JS thread** (one row at a time, as §11 rule 2 allows); everything else uses the native driver. Check on the low-end Android device.
+4. **Some motion may be out of sight.** A spend saved in the entry sheet expands its row while that sheet is still closing; Home unmounts its money card when it loses focus, so ₹ a day crossfades on Spends but not on coming back to Home.
+5. **Jest setup changed** in `packages/ui` and `apps/mobile`: React Native's own no-animations mode is on, so a test sees the settled screen. The existing sheet test checks a settled scrim, which a timed entrance can't show at once. No existing test was edited.
+6. P-FreezeSheet and P-CheckIn say "No haptic" in their files, and theme purchase follows the same sheet pattern, so a failure there still plays none. §7.2 could be read to include them.
+7. No device check here; both themes and iOS sheet-to-screen hand-offs need the nightlies.
+
+### Requests
+- **Voice (the lane that adds the mic):** wrap the mic button in `ListeningRing` and show "Listening…" in words.
+- **WS9:** the header comment of `e2e/sweeps/flow-ids.mjs` names `ViewSwitcher`; it is `SegmentedControl` now. The sweep itself passes.
+- **WS7, WS8:** your screens now use the shared pieces above; please review.
 
 ## Lane C: dedupe, launch warning, sync tick, Storybook (2026-12-20, branch `ws3/foundation-complete`, from `ws9/batch-3` f1f1f17)
 
