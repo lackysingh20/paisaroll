@@ -1,4 +1,4 @@
-import type { Streak as StreakSchema } from '@paisaroll/contracts';
+import type { Streak as StreakSchema, StreakWeek as StreakWeekSchema } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { addDays, closeDay, FREEZE, type LocalDate, type StreakState } from '@paisaroll/engine';
 import { and, asc, between, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
@@ -13,6 +13,7 @@ import { lockUser } from '../tracker/lock';
 
 const { streaks, streakDays, streakFreezes, entries, noSpendDays, trackerProfiles, users } = schema;
 type StreakBody = z.infer<typeof StreakSchema>;
+type StreakWeekBody = z.infer<typeof StreakWeekSchema>;
 type Outcome = (typeof schema.streakDayOutcome.enumValues)[number];
 
 /** offline-sync.md §10 (Proposed): the last 3 closed IST days are closed again on every push. */
@@ -210,6 +211,30 @@ export async function streakNow(
     todayLogged,
     lastLoggedDay: todayLogged ? today : (last?.day ?? null),
   };
+}
+
+/** GET /streak (Q37): the streak with its last 7 IST days, oldest first. The caller holds the user lock. */
+export async function streakWeek(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+): Promise<StreakWeekBody> {
+  const streak = await streakNow(tx, deps, userId); // closes every day before today first
+  const today = istToday(deps.clock);
+  const from = addDays(today, -6);
+  const closed = await tx
+    .select({ day: streakDays.day, outcome: streakDays.outcome })
+    .from(streakDays)
+    .where(and(eq(streakDays.userId, userId), between(streakDays.day, from, today)));
+  const outcomes = new Map(closed.map((r) => [r.day, r.outcome]));
+  const days = Array.from({ length: 7 }, (_, i): StreakWeekBody['days'][number] => {
+    const date = addDays(from, i);
+    if (date === today) return { date, state: streak.todayLogged ? 'logged' : 'today' };
+    const outcome = outcomes.get(date);
+    if (outcome === undefined || outcome === 'missed') return { date, state: 'none' };
+    return { date, state: outcome === 'frozen' ? 'frozen' : 'logged' };
+  });
+  return { ...streak, days };
 }
 
 /**

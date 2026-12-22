@@ -1,5 +1,5 @@
 /**
- * P-Rewards (PRD §9.2): coin balance and next expiry, the streak with freezes held, up to 4 earn
+ * P-Rewards (PRD §9.2): coin balance and next expiry, the streak with its last 7 days and freezes held, up to 4 earn
  * tasks and all ways to earn, ways to use coins, the 6 badges, coin history and DIS-8. Offline
  * shows the last copy and disables buying. "+N pending" adds the server's held coins and the
  * phone's guess for today (offline-sync §10). Invite friends opens P-Referral.
@@ -40,6 +40,7 @@ import {
 import { REWARDS } from './strings';
 import { useRewardsLabels } from './ui/labels';
 import { Medallion } from './ui/Medallion';
+import { StreakStrip } from './ui/StreakStrip';
 
 export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(REWARDS);
@@ -146,6 +147,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
             {streak.current > 0 ? t('streak.days', { count: streak.current }) : t('streak.start')}
           </Text>
         </Crossfade>
+        {streak.days ? <StreakStrip days={streak.days} /> : null}
         <Text variant="subhead" color="text.2">
           {streak.freezesHeld > 0
             ? t('streak.freezes', { count: streak.freezesHeld })

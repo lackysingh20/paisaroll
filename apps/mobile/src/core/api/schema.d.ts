@@ -1034,7 +1034,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** The streak and freezes held */
+    /** The streak, freezes held and the last 7 days */
     get: operations['getStreak'];
     put?: never;
     post?: never;
@@ -3375,6 +3375,12 @@ export interface components {
       updatedWithLateEntries: boolean;
       /** @description Days this read covers, from the tracker's start to the cycle's end, both included. Sent only when that is fewer than the days in the cycle (a short first cycle). */
       coveredDays?: number;
+      /**
+       * Format: uuid
+       * @description The assessment whose level rise this read reports (the next-month card's `levelChange`). Left out when the level did not rise.
+       * @example 0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f
+       */
+      levelRiseAssessmentId?: string;
       theme: components['schemas']['ThemeKey'];
       /** @description A card appears only with enough data. */
       cards: components['schemas']['MonthlyReadCard'][];
@@ -3452,6 +3458,23 @@ export interface components {
             to: components['schemas']['Identity'];
           } | null;
         };
+    /** @description The streak with its last 7 days (Q37). */
+    StreakWeek: components['schemas']['Streak'] & {
+      /** @description The last 7 IST days, oldest first. The last one is always today. */
+      days: components['schemas']['StreakDay'][];
+    };
+    StreakDay: {
+      /**
+       * @description Calendar date in Asia/Kolkata (YYYY-MM-DD).
+       * @example 2026-12-05
+       */
+      date: string;
+      /**
+       * @description `logged`: an entry or a "No spend today" mark counted. `frozen`: a streak freeze covered the day. `none`: nothing logged, or before the account. `today`: today, with nothing logged so far; once something is, today is `logged`.
+       * @enum {string}
+       */
+      state: 'logged' | 'frozen' | 'none' | 'today';
+    };
     CoinEntry: {
       /**
        * Format: uuid
@@ -7283,7 +7306,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Streak'];
+          'application/json': components['schemas']['StreakWeek'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */

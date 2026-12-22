@@ -30,15 +30,34 @@ export const Streak = z
   })
   .openapi('Streak', { description: 'Strict daily streak with coin-bought freezes (D6).' });
 
+export const StreakDay = z
+  .object({
+    date: IsoDate,
+    state: z.enum(['logged', 'frozen', 'none', 'today']).openapi({
+      description:
+        '`logged`: an entry or a "No spend today" mark counted. `frozen`: a streak freeze covered ' +
+        'the day. `none`: nothing logged, or before the account. `today`: today, with nothing ' +
+        'logged so far; once something is, today is `logged`.',
+    }),
+  })
+  .openapi('StreakDay');
+
+export const StreakWeek = Streak.extend({
+  days: z
+    .array(StreakDay)
+    .length(7)
+    .openapi({ description: 'The last 7 IST days, oldest first. The last one is always today.' }),
+}).openapi('StreakWeek', { description: 'The streak with its last 7 days (Q37).' });
+
 export const getStreak = createRoute({
   method: 'get',
   path: '/streak',
   operationId: 'getStreak',
   tags: ['rewards'],
-  summary: 'The streak and freezes held',
+  summary: 'The streak, freezes held and the last 7 days',
   security: bearerAuth,
   responses: {
-    200: { description: 'The streak.', content: json(Streak) },
+    200: { description: 'The streak.', content: json(StreakWeek) },
     ...errors(401, 403),
   },
 });

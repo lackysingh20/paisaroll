@@ -254,3 +254,52 @@ describe('"No spend today" (CL 33; engine-spec §12.3)', () => {
     ]);
   });
 });
+
+describe('the last 7 days on GET /streak (Q37)', () => {
+  const states = (body: { days: { state: string }[] }) => body.days.map((d) => d.state);
+
+  it('mixes logged, frozen, none and today, oldest first, for the 7 IST days to today', async () => {
+    const u = await trackedUser(); // 6 Dec
+    await logDays(u, 2); // 6 and 7 Dec; now 8 Dec
+    await giveFreeze(u);
+    await nextDay(u, 2); // 8 Dec frozen, 9 Dec missed; now 10 Dec
+    await pushOk(u, [ev.noSpend(h)]); // a "No spend today" mark is a logged day
+    await nextDay(u); // 11 Dec, nothing logged yet
+    expect((await streakOf(u)).days).toEqual([
+      { date: '2026-12-05', state: 'none' },
+      { date: '2026-12-06', state: 'logged' },
+      { date: '2026-12-07', state: 'logged' },
+      { date: '2026-12-08', state: 'frozen' },
+      { date: '2026-12-09', state: 'none' },
+      { date: '2026-12-10', state: 'logged' },
+      { date: '2026-12-11', state: 'today' },
+    ]);
+  });
+
+  it('a new user: days before the account are none; today turns logged once it is', async () => {
+    const u = await trackedUser();
+    const before = await streakOf(u);
+    expect(before.days[0].date).toBe('2026-11-30');
+    expect(states(before)).toEqual(['none', 'none', 'none', 'none', 'none', 'none', 'today']);
+    await pushOk(u, [ev.create(h, expense(h, rs(10)))]);
+    expect((await streakOf(u)).days.at(-1)).toEqual({ date: '2026-12-06', state: 'logged' });
+  });
+
+  it('a frozen day turns logged when its entry arrives late, and the day turns at IST midnight', async () => {
+    const u = await trackedUser();
+    await logDays(u, 1); // 6 Dec; now 7 Dec
+    await giveFreeze(u);
+    const offline = savedOffline('2026-12-07T15:30:00.000Z'); // 21:00 IST on 7 Dec
+    h.clock.set('2026-12-07T18:20:00.000Z');
+    await u.renew(); // signing in moves the clock on
+    h.clock.set('2026-12-07T18:29:59.000Z'); // 23:59:59 IST
+    expect((await streakOf(u)).days.at(-1)).toEqual({ date: '2026-12-07', state: 'today' });
+    h.clock.set('2026-12-07T18:30:00.000Z'); // 00:00 IST on 8 Dec
+    expect((await streakOf(u)).days.slice(-2)).toEqual([
+      { date: '2026-12-07', state: 'frozen' },
+      { date: '2026-12-08', state: 'today' },
+    ]);
+    await pushOk(u, [offline]);
+    expect((await streakOf(u)).days.at(-2)).toEqual({ date: '2026-12-07', state: 'logged' });
+  });
+});

@@ -762,3 +762,20 @@ Cut from `origin/ws9/batch-5` at `7e2e1bc`. Item 1 (admin retry) is in WS-2.md.
 - **WS8:** show "this read covers {n} days" from `coveredDays` when it is present.
 - **WS8 / WS3:** no push goes out until the app sends `recordedAt` and `clientTime` with a deposit. `recordedAt` must be the time of the first save and stay the same on retries.
 - **Orchestrator:** contracts changed additively (`MonthlyRead.coveredDays`, `CreateDepositRequest.recordedAt` and `clientTime`); `openapi.json` and the mobile `schema.d.ts` regenerated. `docs/product/notifications.md` §2.6 note updated.
+
+## Lane `ws6/streak-strip` (2026-12-23): last 7 days, and whose level rise a read reports
+
+Cut from `origin/ws9/batch-6` at `1014d0e`. The app half is in WS-8.md.
+
+- **`GET /streak` sends `days`** (Q37): the last 7 IST days, oldest first, each `{ date, state }`. `none` covers missed days and days before the account. A "No spend today" mark is `logged`. Code: `streakWeek` in `streaks/service.ts`. Tests: `streaks.test.ts` +3.
+- **`GET /insights/monthly-read` sends `levelRiseAssessmentId`** when the level rose: the salary-day (`cycle_close`) assessment stored with that read, whatever was assessed later. No migration: it's found from the stored rows. Tests: `monthly-read-level-rise.test.ts` (2).
+
+**PROPOSED:**
+
+- `today` means today with nothing logged so far. Once something is logged, the last day is `logged`; it is always today by position.
+- "The user's time zone" is IST, as everywhere else on the server (api.md rule 7). No time zone is stored per user.
+- `days` is only on `GET /streak` (new schema `StreakWeek`). The streak in `POST /entries` and `POST /streak/freezes` is unchanged, because existing tests check its exact fields.
+
+**Requests:**
+
+- **Orchestrator:** contracts changed additively (`StreakDay`, `StreakWeek`, `MonthlyRead.levelRiseAssessmentId`); `openapi.json` and the mobile `schema.d.ts` regenerated. The admin API is unchanged.
