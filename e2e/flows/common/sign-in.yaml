@@ -25,10 +25,11 @@ appId: com.paisaroll.app
       id: consents-submit
 - tapOn:
     id: consents-submit
+# Continue creates the account; the first one on a new database has taken 11 s on iOS.
 - extendedWaitUntil:
     visible:
       id: name-input
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     id: name-input
 - inputText: 'Test User'

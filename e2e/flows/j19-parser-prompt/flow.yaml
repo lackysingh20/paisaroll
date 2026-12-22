@@ -14,12 +14,10 @@ tags:
     visible:
       id: add-bar-input
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: add-bar-input
-    centerElement: true
-- tapOn:
-    id: add-bar-input
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: add-bar-input
 - inputText: 'Lunch 250, auto 80'
 - pressKey: Enter
 - extendedWaitUntil:

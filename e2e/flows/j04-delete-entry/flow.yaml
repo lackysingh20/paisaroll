@@ -1,0 +1,41 @@
+# J4, batch 3 (PRD §6.8; components ConfirmSheet, destructive): deleting an entry asks first in a
+# red confirm ("Delete this spend?"), then removes it. Maestro can't read a colour: the sheet's
+# screenshot is kept in the run's output for review. J9's user (number 3), after J4 preselected
+# category left a Food spend.
+appId: com.paisaroll.app
+name: J4 delete an entry
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+# Delete sits below Save, off screen on a long form.
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: entry-delete
+- tapOn:
+    id: entry-delete
+- extendedWaitUntil:
+    visible:
+      id: delete-sheet
+    timeout: 5000
+- assertVisible:
+    text: 'Delete this (spend|income|investment)\?'
+- takeScreenshot: j04-delete-confirm
+- tapOn:
+    id: delete-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: delete-sheet
+    timeout: 10000

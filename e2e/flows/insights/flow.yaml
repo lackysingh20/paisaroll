@@ -18,12 +18,10 @@ tags:
     visible:
       id: insights
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: insights-daymap-open
-    centerElement: true
-- tapOn:
-    id: insights-daymap-open
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: insights-daymap-open
 - extendedWaitUntil:
     visible:
       id: daymap

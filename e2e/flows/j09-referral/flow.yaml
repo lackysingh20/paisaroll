@@ -23,6 +23,26 @@ env:
     timeout: 10000
 - tapOn:
     id: intro-skip
+# A tap while the link's screen was still settling did nothing: P-Intro stayed on card 1 and the
+# Skip sheet never opened (iOS run 50784459054). Tap Skip again until the sheet shows.
+- repeat:
+    while:
+      notVisible:
+        id: intro-later
+    times: 3
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: intro-later
+          timeout: 5000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: intro-later
+          commands:
+            - tapOn:
+                id: intro-skip
 - tapOn:
     id: intro-later
 - runFlow: ../common/phone-otp.yaml

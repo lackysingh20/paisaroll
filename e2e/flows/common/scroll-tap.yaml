@@ -1,6 +1,7 @@
 # Scrolls to ${ID} and taps it (as you-row.yaml, for any screen). ${ID} may be a pattern that
 # picks a row by its record id (flow-ids.mjs); Maestro taps the first match.
-# iOS: centred, so the element isn't under the translucent tab bar. Android: a plain scroll.
+# iOS: centred if it can be, so the element isn't under the translucent tab bar; an element at the
+# page's end can't be centred, so a plain scroll follows. Android: a plain scroll.
 appId: com.paisaroll.app
 ---
 - runFlow:
@@ -11,6 +12,11 @@ appId: com.paisaroll.app
           element:
             id: ${ID}
           centerElement: true
+          timeout: 10000
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: ${ID}
 - runFlow:
     when:
       platform: Android

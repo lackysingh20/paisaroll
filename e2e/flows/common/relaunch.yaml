@@ -1,11 +1,19 @@
 # Screenshot pass: restarts the app on Home for the signed-in user, so the next link opens from
-# Home rather than on top of a modal or sheet. A new install shows the analytics card once.
+# Home rather than on top of a modal or sheet. A new install shows the analytics card once, and
+# P-NotifPrime ("Want a 9pm nudge?") shows on Home after a user's first entry until it's answered.
 appId: com.paisaroll.app
 ---
 - launchApp
 - tapOn:
     id: home-analytics-not-now
     optional: true
+- runFlow:
+    when:
+      visible:
+        id: home-reminders-sheet
+    commands:
+      - tapOn:
+          id: home-reminders-not-now
 - extendedWaitUntil:
     visible:
       id: home-greeting

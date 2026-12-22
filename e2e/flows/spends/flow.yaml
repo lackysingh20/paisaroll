@@ -34,11 +34,17 @@ tags:
     visible:
       id: spends-goal-card
     timeout: 10000
-# Centred, so it isn't under iOS's translucent tab bar, where a tap lands on a tab.
+# Centred if it can be, so it isn't under iOS's translucent tab bar, where a tap lands on a tab;
+# then a plain scroll (as rewards).
 - scrollUntilVisible:
     element:
       id: upcoming-bills-see-all
     centerElement: true
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: upcoming-bills-see-all
 - assertVisible:
     id: upcoming-bills
 - tapOn:
@@ -57,6 +63,12 @@ tags:
       id: add-button
     direction: UP
     centerElement: true
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: add-button
+    direction: UP
 - tapOn:
     id: add-button
 - extendedWaitUntil:

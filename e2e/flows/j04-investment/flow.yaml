@@ -1,0 +1,40 @@
+# J4, batch 3 (categories §8.4; PRD §6.7–§6.8): "Add an investment" from P-Spends saves an
+# entry with no category, and its row reads "… invested". J9's user (number 3).
+appId: com.paisaroll.app
+name: J4 investment from Spends
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: investment
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- assertNotVisible:
+    id: category-food
+- tapOn:
+    id: entry-amount
+- inputText: '1000'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: entry-note
+- inputText: 'SIP'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      text: '.*one thousand rupees invested.*'
+    direction: DOWN
+    timeout: 15000

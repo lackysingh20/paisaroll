@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appIds, check, envValues, expandId, fitsTemplate, flowIds, known } from './flow-ids.mjs';
+import {
+  appIds,
+  check,
+  envValues,
+  expandId,
+  fitsTemplate,
+  flowIds,
+  known,
+  repoIds,
+} from './flow-ids.mjs';
 
 const ids = appIds([
   '<Card testID="home-first-spend">',
@@ -85,6 +94,84 @@ test("a template that is the component's own testID plus a suffix takes any exac
   assert.equal(known('faq-screen-back', own), true);
   assert.equal(known('export-oops-send-code', own), false);
   assert.equal(known('-send-code', own), false);
+});
+
+const defined = appIds([
+  [
+    'export function Seg({ testID }: P) {',
+    '  return (',
+    '    <View>',
+    '      {options.map((o) => (',
+    '        <Pressable key={o.value} testID={testID ? `${testID}-${o.value}` : undefined} />',
+    '      ))}',
+    '    </View>',
+    '  );',
+    '}',
+    'export function Amount(props: P) {',
+    '  return (',
+    '    <View>',
+    '      <TextInput testID={`${props.testID}-box`} />',
+    '      <Slider testID={`${props.testID}-slider`} />',
+    '    </View>',
+    '  );',
+    '}',
+    'export function Wrap({ testID }: P) {',
+    '  return <Seg<string> options={o} testID={testID} />;',
+    '}',
+    'export function Panel({ testID }: P) {',
+    '  return <View testID={testID} />;',
+    '}',
+  ].join('\n'),
+  [
+    'function Screen() {',
+    '  return (',
+    '    <View>',
+    '      <Seg testID="spends-segment" />',
+    '      <Amount testID="emi-amount" />',
+    '      <Wrap testID="goal-tile" />',
+    '      <Panel testID="home-card" />',
+    '      <Amount testID={`quiz-${field}`} />',
+    '    </View>',
+    '  );',
+    '}',
+  ].join('\n'),
+]);
+
+test('an ID given to a defined component passes only in the forms it renders', () => {
+  // Seg renders `<id>-<value>` only: the bare ID is never on screen.
+  assert.equal(known('spends-segment', defined), false);
+  assert.equal(known('spends-segment-activity', defined), true);
+  // Amount renders `<id>-box` and `<id>-slider` only, not the loose `-chips-<value>`.
+  assert.equal(known('emi-amount', defined), false);
+  assert.equal(known('emi-amount-box', defined), true);
+  assert.equal(known('emi-amount-slider', defined), true);
+  assert.equal(known('emi-amount-chips-zero', defined), false);
+  // A template ID on a defined component takes the same suffixes.
+  assert.equal(known('quiz-salary', defined), false);
+  assert.equal(known('quiz-salary-box', defined), true);
+});
+
+test('a component that forwards its testID renders the forms of the one it forwards to', () => {
+  assert.equal(known('goal-tile', defined), false);
+  assert.equal(known('goal-tile-trip', defined), true);
+});
+
+test('a component that renders its testID as given passes the bare ID, and no loose suffix', () => {
+  assert.equal(known('home-card', defined), true);
+  assert.equal(known('home-card-extra', defined), false);
+});
+
+test("the app's own components: the IDs the screenshot pass tripped on", () => {
+  const app = repoIds();
+  assert.equal(known('spends-segment', app), false);
+  assert.equal(known('spends-segment-activity', app), true);
+  assert.equal(known('emi-amount', app), false);
+  assert.equal(known('emi-amount-box', app), true);
+  // goal-tile (ChipGroup) is rendered only as goal-tile-<value>, but `goal-${goal.id}` elsewhere
+  // could show "goal-tile", so only the suffixed form is checked here.
+  assert.equal(known('goal-tile-trip', app), true);
+  assert.equal(known('category-eating_out', app), true);
+  assert.equal(known('you-log-out-sheet', app), true);
 });
 
 test('reads id lines from a flow', () => {

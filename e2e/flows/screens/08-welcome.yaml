@@ -29,12 +29,27 @@ tags:
 - tapOn:
     id: you-log-out-confirm
 # Signed out, the You tab stays open without its Log out button; P-Welcome is where a signed-out
-# launch lands (the quiz draft was cleared when the plan was saved).
+# launch lands. Home and plan's quiz?step= links leave an unfinished quiz on the phone, which a
+# launch resumes over P-Welcome (launch.ts). Back steps to step 1 and then closes it onto P-Welcome
+# (Do it later, signed out, goes to P-Phone).
 - extendedWaitUntil:
     notVisible:
       id: 'you-log-out'
     timeout: 15000
 - launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'quiz-back'
+    timeout: 15000
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: 'welcome'
+    times: 5
+    commands:
+      - tapOn:
+          id: quiz-back
 - extendedWaitUntil:
     visible:
       id: 'welcome'

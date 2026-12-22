@@ -53,9 +53,12 @@ tags:
     visible:
       id: reminders-time-sheet
     timeout: 5000
+# The sheet lists every quarter hour (5 screens): at about 4.5 s a swipe on the iOS simulator, the
+# default 20 s ended one swipe before Close (iOS run 50656893182).
 - scrollUntilVisible:
     element:
       id: reminders-time-close
+    timeout: 60000
 - tapOn:
     id: reminders-time-close
 - extendedWaitUntil:

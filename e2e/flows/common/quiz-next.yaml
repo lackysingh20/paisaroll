@@ -14,6 +14,13 @@ appId: com.paisaroll.app
           element:
             id: quiz-next
           centerElement: true
+          timeout: 10000
+          optional: true
+      # A step already scrolled to its end (back from the next step, J1 quiz branches; iOS run
+      # 50656893182) can't centre Next, which then sits fully on screen above the inset.
+      - scrollUntilVisible:
+          element:
+            id: quiz-next
 - runFlow:
     when:
       platform: Android

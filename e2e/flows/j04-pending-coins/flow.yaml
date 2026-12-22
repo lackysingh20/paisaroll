@@ -1,0 +1,68 @@
+# J4, batch 4 (PRD §9.2; components §25; offline-sync §10): a no-spend day marked offline shows
+# "+N pending" on Home's coin pill, never in the balance; P-Rewards shows it too. Android only
+# (airplane mode). J9's user (number 3), who has no spend today, after J14 and before J13.
+# P-Rewards keeps its last copy in memory for offline reads, so it is opened once online first
+# (no relaunch after that); back online, the mark syncs and the pending coins become earned.
+appId: com.paisaroll.app
+name: J4 pending coins offline
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- assertNotVisible:
+    id: home-coins-pending
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 15000
+- assertNotVisible:
+    id: rewards-pending
+- tapOn:
+    id: rewards-close
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: add-button
+- extendedWaitUntil:
+    visible:
+      id: add-sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: add-noSpend
+- tapOn:
+    id: add-noSpend
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home-coins-pending
+    direction: UP
+    timeout: 10000
+- assertVisible:
+    id: home-coins
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- assertVisible:
+    id: rewards-pending
+- setAirplaneMode: disabled

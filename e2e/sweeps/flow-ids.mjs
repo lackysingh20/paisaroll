@@ -5,9 +5,16 @@
  * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app. A template
  * part such as `${field}` matches one word without hyphens; a part that writes hyphens with
  * `.replace(…, '-')` (`${type.replace(/_/g, '-')}`) matches words joined by single hyphens, so
- * `privacy-consent-parser-improvement-switch` passes. Components add suffixes to the ID they
- * are given (`ChipGroup`: `-<value>`; the quiz's `AmountInput`: `-box`, `-slider`, `-chips-<value>`),
- * so an ID also passes when it is a known ID plus one such suffix (`-<value>` on exact IDs only).
+ * `privacy-consent-parser-improvement-switch` passes. A component defined in the app or in
+ * packages/ui renders the ID it is given only in the forms its own `testID=` uses give it,
+ * followed through the components it hands the ID to: `ChipGroup` and `ViewSwitcher` as
+ * `<id>-<value>`, `ConfirmSheet` as `<id>-sheet`/`-cancel`/`-confirm`, `EmiAmountInput` as
+ * `<id>-box` and so on. An ID given to such a component passes only in those forms: a bare
+ * `spends-segment` fails. An ID on an element with no definition in the sources keeps the old,
+ * looser rule: it also passes with one `-<value>` or an `AmountInput`-style suffix. Limits: a
+ * generic template (`goal-${goal.id}`) can still admit a word it never renders (`goal-tile`), and
+ * a component that builds its ID through anything but a `const id = (s) => `${testID}-${s}``
+ * helper is taken to render it bare.
  * A subflow's `${NAME}` in an ID is checked with every value any flow passes for NAME (`env:`),
  * and fails when no flow sets it. A template that is the component's own ID plus a suffix
  * (`${props.testID}-send-code`, `${testID}-back`) passes for any exact ID plus that suffix. A
@@ -47,31 +54,209 @@ const HYPHENATING = /\.replace\([^)]*,\s*['"]-['"]\s*\)/;
 
 /** A template that is the component's own testID prop plus a suffix: `${props.testID}-code`. */
 const OWN_ID = /^\$\{(?:props\.)?testID\}([^$]*)$/;
+/** The same, with any suffix (gaps included), for a component's own uses. */
+const OWN_TEMPLATE = /^\$\{(?:props\.)?testID\}(.*)$/s;
+/** A component's own testID given on as it is: `testID={testID}`, `testID={props.testID}`. */
+const OWN_BARE = /^\s*(?:props\.)?testID\s*(?:\?\?.*)?$/s;
+/** React Native's own elements: an ID on one is on screen as it is, with no suffix. */
+const HOST = new Set([
+  'View',
+  'Text',
+  'Pressable',
+  'ScrollView',
+  'TextInput',
+  'Image',
+  'Switch',
+  'FlatList',
+  'SectionList',
+  'TouchableOpacity',
+  'KeyboardAvoidingView',
+  'Modal',
+  'ActivityIndicator',
+  'SafeAreaView',
+  'Animated.View',
+  'Animated.Text',
+]);
+/** Where a component definition starts: `function Name(`, `const Name = (` at the line start. */
+const DEFINITION = /^(?:export\s+)?(?:default\s+)?(?:function\s+([A-Z]\w*)|const\s+([A-Z]\w*)\s*=)/;
+/** A JSX opener, with its type arguments (`<ChipGroup<GoalTile>`) read as part of it. */
+const OPENER = /<([A-Za-z][\w.]*)(?:<[^<>]*>)?/g;
 
-/**
- * The app's test IDs: exact strings; templates as their static `parts` with, per gap, whether it
- * can hold hyphens (`hyphens`); and the `suffixes` components add to the ID they are given.
- */
-export function appIds(files) {
-  const exact = new Set();
-  const templates = [];
-  const suffixes = new Set();
-  for (const src of files) {
-    for (const m of src.matchAll(/testID=(?:"([^"]+)"|\{`([^`]+)`\})/g)) {
-      const own = m[2] && OWN_ID.exec(m[2]);
-      if (m[1]) exact.add(m[1]);
-      else if (own) suffixes.add(own[1]);
-      else
-        templates.push({
-          parts: m[2].split(/\$\{[^}]+\}/),
-          hyphens: [...m[2].matchAll(/\$\{([^}]+)\}/g)].map((g) => HYPHENATING.test(g[1])),
-        });
+/** Each `testID=` in `src`: its value (a literal, or the expression in braces) and the element. */
+function testIdAttributes(src) {
+  const openers = [...src.matchAll(OPENER)].map((m) => ({ at: m.index, name: m[1] }));
+  const out = [];
+  for (const m of src.matchAll(/testID=(?:"([^"]+)"|\{)/g)) {
+    let expr = null;
+    if (m[1] === undefined) {
+      let depth = 1;
+      let i = m.index + m[0].length;
+      for (; i < src.length && depth > 0; i++) {
+        if (src[i] === '{') depth++;
+        else if (src[i] === '}') depth--;
+      }
+      expr = src.slice(m.index + m[0].length, i - 1);
     }
+    const element = openers.filter((o) => o.at < m.index).at(-1)?.name ?? null;
+    out.push({ at: m.index, literal: m[1] ?? null, expr, element });
   }
-  return { exact, templates, suffixes };
+  return out;
 }
 
-const isWordChar = (c) => /[A-Za-z0-9]/.test(c);
+/** The template literals in an expression: `a ? `${testID}-${v}` : undefined` → ['${testID}-${v}']. */
+const templatesIn = (expr) => [...expr.matchAll(/`([^`]*)`/g)].map((t) => t[1]);
+
+/** A source split into its top-level component definitions; text outside any is `null`. */
+function definitions(src) {
+  const out = [];
+  let current = { name: null, lines: [] };
+  for (const line of src.split('\n')) {
+    const d = DEFINITION.exec(line);
+    if (d) {
+      out.push(current);
+      current = { name: d[1] ?? d[2], lines: [] };
+    }
+    current.lines.push(line);
+  }
+  out.push(current);
+  return out.map((d) => ({ name: d.name, body: d.lines.join('\n') }));
+}
+
+/**
+ * A component's helper that builds IDs from its own: `const id = (suffix: string) => (testID ?
+ * `${testID}-${suffix}` : undefined)`, used as `testID={id('sheet')}` (ConfirmSheet).
+ */
+function ownHelpers(body) {
+  const out = new Map();
+  const re = /const\s+(\w+)\s*=\s*\(\s*(\w+)[^)]*\)\s*=>[^`;]*`\$\{(?:props\.)?testID\}([^`]*)`/g;
+  for (const m of body.matchAll(re)) out.set(m[1], { param: m[2], rest: m[3] });
+  return out;
+}
+
+function toTemplate(raw) {
+  return {
+    parts: raw.split(/\$\{[^}]+\}/),
+    hyphens: [...raw.matchAll(/\$\{([^}]+)\}/g)].map((g) => HYPHENATING.test(g[1])),
+  };
+}
+
+/**
+ * The app's test IDs. A component defined in the sources renders the ID it is given in the forms
+ * its own `testID=` uses give it, followed through the components it hands the ID to: bare
+ * (`testID={testID}`, or a `{...props}` spread), or with suffixes only (`${testID}-${o.value}`,
+ * `${props.testID}-box`). An ID given to it passes only in those forms, so a bare `spends-segment`
+ * fails while `spends-segment-activity` passes. An ID on an element with no definition in the
+ * sources (a library's, or a test's snippet) also takes the loose suffixes below (`loose`).
+ *
+ * Returns exact strings; templates as their static `parts` with, per gap, whether it can hold
+ * hyphens (`hyphens`); the exact IDs and templates (by index) the loose suffixes apply to; and
+ * `suffixes`, own-ID templates found outside any component definition.
+ */
+export function appIds(files) {
+  const defs = new Map();
+  const outside = [];
+  for (const src of files) {
+    for (const d of definitions(src)) {
+      if (d.name === null) outside.push(d.body);
+      else defs.set(d.name, [...(defs.get(d.name) ?? []), d.body]);
+    }
+  }
+
+  // forms(name): the suffixes (raw template text, '' for bare) the component's ID is shown with.
+  const memo = new Map();
+  const forms = (name, seen = new Set()) => {
+    if (!defs.has(name) || seen.has(name)) return [''];
+    if (memo.has(name)) return memo.get(name);
+    seen.add(name);
+    const out = new Set();
+    let own = false;
+    for (const body of defs.get(name)) {
+      if (/<[A-Za-z][\w.]*[^>]*\{\.\.\.(?:props|rest|others)\}/.test(body)) {
+        own = true;
+        out.add('');
+      }
+      const helpers = ownHelpers(body);
+      for (const a of testIdAttributes(body)) {
+        if (a.expr === null) continue;
+        const inner = a.element ? forms(a.element, seen) : [''];
+        const call = /^\s*(\w+)\(\s*['"]([^'"]*)['"]\s*\)\s*$/.exec(a.expr);
+        if (call && helpers.has(call[1])) {
+          own = true;
+          const { param, rest } = helpers.get(call[1]);
+          for (const f of inner) out.add(rest.split(`\${${param}}`).join(call[2]) + f);
+          continue;
+        }
+        if (OWN_BARE.test(a.expr)) {
+          own = true;
+          for (const f of inner) out.add(f);
+          continue;
+        }
+        for (const t of templatesIn(a.expr)) {
+          const m = OWN_TEMPLATE.exec(t);
+          if (!m) continue;
+          own = true;
+          for (const f of inner) out.add(m[1] + f);
+        }
+      }
+    }
+    seen.delete(name);
+    const result = own ? [...out] : [''];
+    memo.set(name, result);
+    return result;
+  };
+
+  const exact = new Set();
+  const loose = new Set();
+  const templates = [];
+  const looseTemplates = new Set();
+  const suffixes = new Set();
+  const add = (raw, isLoose) => {
+    if (raw.includes('${')) {
+      if (isLoose) looseTemplates.add(templates.length);
+      templates.push(toTemplate(raw));
+    } else {
+      exact.add(raw);
+      if (isLoose) loose.add(raw);
+    }
+  };
+  const read = (body, insideDefinition) => {
+    for (const a of testIdAttributes(body)) {
+      let raws;
+      if (a.literal !== null) raws = [a.literal];
+      else {
+        raws = [];
+        for (const t of templatesIn(a.expr)) {
+          const own = OWN_ID.exec(t);
+          if (OWN_TEMPLATE.test(t)) {
+            // A component's own uses are read by forms(); outside one, the old rule stands.
+            if (!insideDefinition && own) suffixes.add(own[1]);
+            continue;
+          }
+          raws.push(t);
+        }
+      }
+      const defined = a.element !== null && defs.has(a.element);
+      const isLoose = !defined && !HOST.has(a.element ?? '');
+      for (const raw of raws) {
+        for (const f of defined ? forms(a.element) : ['']) add(raw + f, isLoose);
+      }
+    }
+  };
+  for (const bodies of defs.values()) for (const body of bodies) read(body, true);
+  for (const body of outside) read(body, false);
+  return { exact, templates, suffixes, loose, looseTemplates };
+}
+
+/** The IDs the repo's app sources render. */
+export function repoIds() {
+  const sources = APP_SOURCES.flatMap((d) =>
+    walk(join(ROOT, d), /\.tsx$/).filter((p) => !/\.test\.tsx$|\/testing\//.test(p)),
+  ).map((p) => readFileSync(p, 'utf8'));
+  return appIds(sources);
+}
+
+/** Values can be snake_case ids (category eating_out, goal tile new_phone). */
+const isWordChar = (c) => /\w/.test(c);
 
 /**
  * Whether `id` is the template's static parts with one or more word characters (no hyphens) in
@@ -145,24 +330,31 @@ function knownPattern(id, { exact, templates }) {
   return templates.some(({ parts }) => RECORD_IDS.some((r) => re.test(parts.join(r))));
 }
 
-export function known(id, { exact, templates, suffixes = new Set() }) {
+export function known(
+  id,
+  { exact, templates, suffixes = new Set(), loose = exact, looseTemplates = null },
+) {
   if (PATTERN.test(id)) return knownPattern(id, { exact, templates });
   for (const suffix of suffixes) {
-    if (suffix && id.endsWith(suffix) && exact.has(id.slice(0, -suffix.length))) return true;
+    if (suffix && id.endsWith(suffix) && loose.has(id.slice(0, -suffix.length))) return true;
   }
   const direct = (x) => exact.has(x) || templates.some((t) => fitsTemplate(t.parts, x, t.hyphens));
   if (direct(id)) return true;
+  // The loose suffixes, only on IDs whose element has no definition in the sources.
+  const looseDirect = (x) =>
+    loose.has(x) ||
+    templates.some(
+      (t, i) =>
+        (looseTemplates === null || looseTemplates.has(i)) && fitsTemplate(t.parts, x, t.hyphens),
+    );
   const amount = AMOUNT_SUFFIX.exec(id)?.[1];
-  if (amount !== undefined && direct(amount)) return true;
+  if (amount !== undefined && looseDirect(amount)) return true;
   const chip = CHIP_SUFFIX.exec(id)?.[1];
-  return chip !== undefined && exact.has(chip);
+  return chip !== undefined && loose.has(chip);
 }
 
 export function check() {
-  const sources = APP_SOURCES.flatMap((d) =>
-    walk(join(ROOT, d), /\.tsx$/).filter((p) => !/\.test\.tsx$|\/testing\//.test(p)),
-  ).map((p) => readFileSync(p, 'utf8'));
-  const ids = appIds(sources);
+  const ids = repoIds();
   const findings = [];
   const flows = walk(join(ROOT, FLOWS), /\.ya?ml$/);
   const yamls = flows.map((f) => readFileSync(f, 'utf8'));

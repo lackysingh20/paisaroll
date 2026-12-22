@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 4, 2026-12-20 · Owner: WS9 (brief M1 item 5; batch 3 lane F)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`; their first device results are in [WS-9.md](../../plans/status/WS-9.md).
+> **Status:** draft 5, 2026-12-21 · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md).
 
 **Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs time to pass that the test clock can't give without signing the phone out (30 days or more) or moving the phone's own date.
 
@@ -20,6 +20,12 @@
 | J3 | Step 6: "Other city" → provisional | `j03-other-city/` (**new**) | |
 | J3 | Steps 4–5: unknown salary; the Provisional chip opens P-PlanInputs at the unknown step | Not yet | Needs a signed-in user with an unknown answer; J1's and J2's users are reused by later flows. A candidate for a fourth test number |
 | J4 | Step 3: + → Add a spend → save → toast | `j04-daily-habit/` | |
+| J4 | Batch 3: Add an investment from P-Spends; the row reads "… invested" | `j04-investment/` (**batch 5**) | J9's friend (test number 3) |
+| J4 | Batch 3: income with source Refund asks "Which category was this for?" and won't save without it | `j04-refund/` (**batch 5**) | Needs `entry-source` on the source chips (added) |
+| J4 | Batch 3: a new spend starts on the most-used category; none for a user with no spends | `j04-preselect/` (**batch 5**) | |
+| J4 | Batch 3: deleting an entry asks first in a red ConfirmSheet | `j04-delete-entry/` (**batch 5**) | The sheet and its title are checked; the colour can't be read by Maestro, so the screenshot `j04-delete-confirm` is kept in the run output |
+| J4 | Batch 4: "+N pending" on Home's coin pill and on P-Rewards after a no-spend mark offline | `j04-pending-coins/` (**batch 5**, Android only) | Airplane mode is Android only. P-Rewards is opened once online first: it keeps its last copy in memory for offline reads |
+| J4 | Batch 4: P-CoinHistory shows held referral coins as "Pending" | Can't yet | The test seed has no held referral: J9's code `ASHA2345` belongs to no account, and a held one needs a new number signing up with a real member's code (a fourth test number). The row is covered by `rewards.test.tsx` |
 | J4 | Steps 1, 4–7 on a second day ("what changed", No spend today, 9 pm push) | Can't | The phone's date doesn't move with the test clock, and "No spend today" is keyed to the phone's day; a push can't be tapped |
 | J5 | Step 5: Get a freeze → Use 50 coins | `j05-freeze/` (**new**) | J2's user; the sheet is opened by its link |
 | J5 | Steps 1–4, 6–8: day-7 trigger, badge sheet, check-in | Can't yet | P-CheckIn is a placeholder; seven streak days need seven test-clock steps (each an api restart) |
@@ -65,7 +71,7 @@
 
 **Totals (51 rows above):** 30 with a flow (11 of them new flows on this branch), 21 without: 4 can't be automated (outside the app or a second phone), 6 can't yet (a placeholder or unbuilt screen, or a push), 9 not yet (a missing testID or test number, or a longer test-clock phase), 2 left to the api's integration tests.
 
-**Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, and number 1 at 4 (J1, J11 and the screenshot pass twice).
+**Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, the batch 5 J4 flows (no new code), J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, and number 1 at 4 (J1, J11 and the screenshot pass twice).
 
 **journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flows correct Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 
