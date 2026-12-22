@@ -1,9 +1,9 @@
 /**
  * P-MonthlyRead, "Your month" (PRD §8.9; engine-spec §13.7): up to 5 story cards from
  * `GET /insights/monthly-read`, each only with data, ending on next month's milestone. Late entries
- * add a note (conflict-log 63, 83); the server keeps the grade and money type locked. Done opens
- * P-LevelUp when the newest read's level rose and that wasn't shown yet, else offers the I09 invite
- * sheet (conflict-log 90) and goes Home.
+ * add a note (conflict-log 63, 83), and so does a short first cycle (journeys J7); the server keeps
+ * the grade and money type locked. Done opens P-LevelUp when the newest read's level rose and that
+ * wasn't shown yet, else offers the I09 invite sheet (conflict-log 90) and goes Home.
  *
  * Not built: the Wrap theme art (A6, not drawn yet), so every theme uses the token colours; Share
  * (P-Share has no identity card yet).
@@ -162,6 +162,11 @@ function Read({
         {soFar ? (
           <Text variant="footnote" color="text.2">
             {t('read.soFar')}
+          </Text>
+        ) : null}
+        {read.coveredDays !== undefined ? (
+          <Text variant="footnote" color="text.2">
+            {t('read.covered', { count: read.coveredDays })}
           </Text>
         ) : null}
         {read.updatedWithLateEntries ? (
