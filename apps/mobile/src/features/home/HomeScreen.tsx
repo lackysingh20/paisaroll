@@ -9,6 +9,7 @@ import {
   FREEZE,
   IDENTITIES,
   IDENTITY_KEYS,
+  addDays,
   formatInr,
   localDate,
   paise,
@@ -68,9 +69,11 @@ import {
   markInviteCardSeen,
   markLevelDownSeen,
   markReadOpened,
+  markStatementSuggestionShown,
   promptDue,
   readOpened,
   remindersMoment,
+  statementSuggestionShown,
   type Moment,
 } from './model/prompts';
 import { turnOnReminders } from './model/reminders';
@@ -78,6 +81,7 @@ import { loadVisit, saveVisit, whatChanged, type Visit } from './model/what-chan
 import { insightText } from './model/insight';
 import { isOffline, keepSavedPlan, savePendingPlan } from './model/save-plan';
 import { firstName, greetingPart } from './model/setup';
+import { LOOKBACK_DAYS, statementSuggestionDue } from './model/statement-suggestion';
 import { HOME } from './strings';
 import { AnalyticsSheet } from './ui/AnalyticsSheet';
 import { RemindersSheet } from './ui/RemindersSheet';
@@ -268,6 +272,12 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const latestRead = reads.kind === 'ready' ? (reads.data.reads[0] ?? null) : null;
   const shownLevelDown = useFocusSnapshot(() => (userId ? levelDownSeen(userId) : undefined));
   const shownInvite = useFocusSnapshot(() => (userId ? inviteCardSeen(userId) : undefined));
+  // Everything above the statement suggestion has answered (or failed), so the suggestion never
+  // flashes up, and uses its 30 days, before a higher card arrives.
+  const higherCardsKnown = [reads, checkin, streak, moments, assessment.state].every(
+    (s) => s.kind !== 'loading',
+  );
+  const suggestion = useStatementSuggestion(userId, outbox, today);
   const context = pickContextCard({
     nowMs,
     latestRead: latestRead && {
@@ -283,13 +293,15 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
       shownLevelDown !== latest.id,
     freezeIntroSeen: seen ? seen.includes('freeze_intro') : null,
     inviteDue: !!seen?.includes('invite_prompt') && shownInvite === false,
+    statementDue: higherCardsKnown && suggestion.due,
   });
   // Seen once: recorded while shown; this visit keeps showing it.
   useEffect(() => {
     if (context?.kind === 'levelDown' && userId && latest) markLevelDownSeen(userId, latest.id);
     if (context?.kind === 'freezeIntro') recordMoment(api, 'freeze_intro');
     if (context?.kind === 'invite' && userId) markInviteCardSeen(userId);
-  }, [context?.kind, userId, latest, api]);
+    if (context?.kind === 'statement' && userId) markStatementSuggestionShown(userId, today);
+  }, [context?.kind, userId, latest, api, today]);
 
   const bridge = assessment.state.kind === 'ready' ? bridgeCard(tr, assessment.state.data) : null;
 
@@ -523,6 +535,22 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                   testID="home-invite"
                 />
               </>
+            ) : context.kind === 'statement' ? (
+              <>
+                <Text variant="body">{t('context.statement')}</Text>
+                <Button
+                  variant="secondary"
+                  label={t('context.uploadStatement')}
+                  onPress={() => router.push('/statement/upload?from=suggestion')}
+                  testID="home-statement-upload"
+                />
+                <Button
+                  variant="text"
+                  label={t('context.notNow')}
+                  onPress={suggestion.dismiss}
+                  testID="home-statement-not-now"
+                />
+              </>
             ) : (
               <>
                 <Text variant="body">{t('context.freezeIntro', { count: FREEZE.costCoins })}</Text>
@@ -565,14 +593,16 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           router.push(`/goals/${id}/deposit`);
         }}
       />
+      {/* Only while Home is on screen: a sheet is a native modal, so it would cover a screen opened
+          over Home by a link. It's back when Home is. */}
       <AnalyticsSheet
-        visible={analytics.open && plan.state.kind !== 'confirm'}
+        visible={focused && analytics.open && plan.state.kind !== 'confirm'}
         busy={analytics.busy}
         onAllow={() => void analytics.allow(() => showToast(t('analytics.offline')))}
         onNotNow={analytics.notNow}
       />
       <RemindersSheet
-        visible={reminders.open && !analytics.open && plan.state.kind !== 'confirm'}
+        visible={focused && reminders.open && !analytics.open && plan.state.kind !== 'confirm'}
         busy={reminders.busy}
         onTurnOn={() =>
           void reminders.turnOn((offline) =>
@@ -582,7 +612,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         onNotNow={reminders.notNow}
       />
       <ConfirmSheet
-        visible={plan.state.kind === 'confirm'}
+        visible={focused && plan.state.kind === 'confirm'}
         title={t('savePlan.confirmTitle')}
         body={t('savePlan.confirmBody')}
         cancelLabel={t('savePlan.confirmKeep')}
@@ -776,6 +806,48 @@ function useRemindersPrime(userId: string | null, seen: readonly string[] | null
     setOpen(false);
   };
   return { open: open && !seenElsewhere, busy, turnOn, notNow };
+}
+
+/**
+ * I05: whether the statement suggestion is due (conflict-log 89), judged against the day it was last
+ * shown when Home came into view, so it stays for the visit it first shows in.
+ *
+ * PROPOSED: a "No spend today" mark counts as an entry, as it does for the streak (engine-spec §12);
+ * a statement already uploaded hides the card (journeys NR3), unless reading it failed; and it isn't
+ * shown until the tracker's start, the uploads and a first sync of the entries are known.
+ */
+function useStatementSuggestion(userId: string | null, outbox: Outbox | null, today: LocalDate) {
+  const tracker = useRemote('home:tracker', (c) => unwrap(c.GET('/tracker/profile'))).state;
+  const uploads = useRemote('home:statements', (c) => unwrap(c.GET('/statements'))).state;
+  // Undefined until Home has come into view; null when never shown.
+  const lastShown = useFocusSnapshot(() =>
+    userId ? (statementSuggestionShown(userId) ?? null) : undefined,
+  );
+  const [dismissed, setDismissed] = useState(false);
+  const dismiss = () => setDismissed(true);
+
+  if (
+    dismissed ||
+    lastShown === undefined ||
+    tracker.kind !== 'ready' ||
+    uploads.kind !== 'ready' ||
+    uploads.data.statements.some((s) => s.status !== 'failed') ||
+    !outbox ||
+    outbox.status().lastSyncedAt === null
+  )
+    return { due: false, dismiss };
+
+  const days = Array.from({ length: LOOKBACK_DAYS }, (_, i) => addDays(today, -i));
+  const loggedDays = days.filter(
+    (day) => outbox.isNoSpendMarked(day) || outbox.listEntries({ from: day, to: day }).length > 0,
+  ).length;
+  const due = statementSuggestionDue({
+    today,
+    trackingSince: localDate(tracker.data.trackingSince),
+    loggedDays,
+    lastShown: lastShown === null ? null : localDate(lastShown),
+  });
+  return { due, dismiss };
 }
 
 /** Records a one-time moment for the account; best effort (the phone's own flag already holds it). */

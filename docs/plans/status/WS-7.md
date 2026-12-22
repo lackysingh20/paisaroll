@@ -116,7 +116,7 @@ Mutation checks: the draft not cleared after a save (2 fail); a status-0 error n
 
 **PROPOSED (salary edit):** the title, Save, "Change your salary?", Keep my salary / Change salary, the next-cycle line and the offline line.
 
-**PROPOSED (contextual cards):** the order (journeys §4 already marks it Proposed); the monthly-read line is N11 v1 without the month; "Open" and "Start"; I08 split into a title and "Here's the way back." because the reason is a full sentence; "until opened" kept on the phone (the API has no opened flag). Not built: 6 invite (needs the I09 sheet) and 7 statement suggestion ("sparse logging" needs a definition: see questions).
+**PROPOSED (contextual cards):** the order (journeys §4 already marks it Proposed); the monthly-read line is N11 v1 without the month; "Open" and "Start"; I08 split into a title and "Here's the way back." because the reason is a full sentence; "until opened" kept on the phone (the API has no opened flag). 6 invite and 7 statement suggestion came later (lanes `ws7/home-welcome-batch4` and `ws7/i05-card` below).
 
 **PROPOSED (reminders):** a bottom sheet on Home rather than the `/notifications-prime` route; the Android channel "reminders" named "Reminders"; the offline and error lines.
 
@@ -229,7 +229,6 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 
 ## Open questions and concerns
 
-- **Q (statement suggestion, I05):** "Weeks 2–3, sparse logging" has no threshold. Recommendation: show it on tracker days 8–21 when fewer than 4 of the last 7 days have an entry, at most once per 30 days. Not built until confirmed.
 - **For WS8:** P-You's "Salary and salary date" row should open `/you/salary`.
 - **For the check-in owner:** call `offerRemindersAgain(userId)` (`features/home/model/prompts.ts`) when the first weekly check-in finishes, so a "Not now" gets its one re-offer (journeys §2 step 7).
 - **Reminders can't arrive yet:** the Expo push token needs the EAS project id in `app.json` and the token registration wired (WS3 stub). Owner/WS3 item.
@@ -245,7 +244,7 @@ Other PROPOSED values: draft life 30 days; age maximum 100; typed-box maximums �
 
 ## Next
 
-- M2 part 2 is built except: the contextual slot's invite and statement-suggestion cards once defined.
+- M2 part 2 is built. The invite card stays dormant until the I09 sheet records `invite_prompt` (WS8, conflict-log 90).
 
 ## P-Welcome account-deleted banner (2026-12-20, branch `ws7/deleted-banner`, from `ws3/shell-requests`)
 
@@ -306,7 +305,7 @@ Lane E. No new dependency, no contract change, no new or renamed testID used by 
 | 3 | **Home add sheet: Add an investment** (WS8 request). `canAddInvestment` on Home's `AddSheet`; `investment` → `/entry/new?type=investment`, as on P-Spends | `home/HomeScreen.tsx` | `home/add-sheet.test.tsx` +1 (row → `/entry/new`, `type=investment`, "Add an investment" header). Red first (no `add-investment`) |
 | 4 | **P-StmtUpload `from`**: already on the base (follow-ups lane): Home's add sheet sends `from=add_sheet`, P-Setup `from=setup` | — | Existing `home/add-sheet.test.tsx` rows pass |
 | 5a | **Invite card** in Home's contextual slot (journeys §4 row 6, below the freeze intro). **PROPOSED** trigger, seen flag and copy (below). "Invite friends" opens `/invite` (P-Referral). Test IDs `home-context-invite`, `home-invite` | `home/model/context-card.ts`, `home/model/prompts.ts`, `home/HomeScreen.tsx`, `home/strings/en.ts` | `home/context-invite.test.ts` (2: due/not due, priority), `home/invite-card.test.tsx` (4: shows and opens `/invite`; showing records it; already shown → none; `invite_prompt` not seen → none). Red first; mutation: Home change removed fails 2 |
-| 5b | **I05 statement suggestion:** not built; waits for the owner's approval of the recommendation (tracker days 8–21, fewer than 4 of the last 7 days with an entry, at most once per 30 days) | — | — |
+| 5b | **I05 statement suggestion:** built in `ws7/i05-card` (conflict-log 89), below | — | — |
 
 ### PROPOSED
 
@@ -322,7 +321,6 @@ Lane E. No new dependency, no contract change, no new or renamed testID used by 
 
 ### Requests
 
-- **Owner / orchestrator:** approve or change the I05 threshold above.
 - **Whoever builds the I09 sheet (P-LevelUp / P-MonthlyRead Done):** record `PUT /me/moments/invite_prompt` when it's shown; that turns the Home invite card on.
 
 ### Commands run after the last change (2026-12-20, Node 24.24.0)
@@ -343,3 +341,59 @@ $ node e2e/sweeps/flow-order.mjs  → 2 configs, 0 problems
 $ node e2e/sweeps/a11y.mjs        → 159 files, 0 findings
 $ pnpm format:check               → All matched files use Prettier code style!
 ```
+
+## I05 statement suggestion and the dropped link (2026-12-22, branch `ws7/i05-card`, from `main` fb0831b)
+
+Lane D. No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch).
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **I05 card** (conflict-log 89) in Home's contextual slot, below the invite card (journeys §4 row 7): tracker days 8–21, fewer than 4 of the last 7 days with an entry, at most once per 30 days. "Upload statement" opens `/statement/upload?from=suggestion`; "Not now" hides it. Copy is notifications.md I05 word for word. Test IDs `home-context-statement`, `home-statement-upload`, `home-statement-not-now` | `home/model/statement-suggestion.ts`, `home/model/context-card.ts`, `home/model/prompts.ts`, `home/HomeScreen.tsx`, `home/strings/en.ts` | `home/statement-suggestion.test.ts` (13: days 7, 8, 21, 22; 0, 3, 4, 7 logged days; 0, 29, 30 days since shown; priority), `home/statement-card.test.tsx` (13). Red first. Mutations: 4 guards removed one at a time, each fails its test |
+| 2 | **Home's sheets covered a screen opened by a link.** The analytics card, the reminders pre-prompt and "Use these new answers?" stayed open over P-Plan, because a sheet is a native modal. They now show only while Home is on screen, and come back with it | `home/HomeScreen.tsx` | `home/link-arrival.test.tsx` (8). The two prompt sheets were red first; for the plan question, removing the fix fails its test |
+
+### The dropped link (nightly 50833591918, J15 plan inputs)
+
+**Not reproduced.** Through Expo Router's own link listener, `paisaroll://plan` opens P-Plan and stays there while "Since your last visit" shows and a moment is still being recorded, and before `/me/moments`, `/coins` or `/streak` answers (kept in `link-arrival.test.tsx`). A one-off sweep sent the link at 40 successive moments from launch, with iOS's inactive → active change around it: 40 of 40 opened. Jest doesn't run iOS's own link delivery or native screens.
+
+Item 2 is **not that failure**: the run's log shows no sheet on Home when the check failed. What the log does show:
+
+- iOS's "Open in PaisaRoll?" prompt came up and `common/open-link.yaml` tapped "Open" within half a second. The prompt was gone at the end, so it wasn't missed.
+- P-Plan then never appeared in about 11 seconds. Home was idle, with "Since your last visit: 1-day streak" and the insight card (no contextual card, so no moment was being recorded by one).
+- In the parts of the log that were kept (failed flows only), it's the only link that went through the prompt; the later ones opened without it. So the first link after the prompt is the suspect, in iOS or the native link delivery. **Not proven:** the log has no app-side record of whether the link arrived.
+- It's intermittent: in the 7 iOS nightlies before run 50961822356, this check failed once (50745797485 failed later in the flow, on `plan-roll-card`).
+
+### PROPOSED
+
+- **Tracker day 1** is `trackingSince` (the day setup was saved); "the last 7 days" includes today; days are IST.
+- **What counts as an entry:** anything in the phone's entry list for that date (the server's salary credit and bills too), and a "No spend today" mark, as for the streak.
+- **"Shown" starts the 30 days**, not only a tap or "Not now". The card stays for the visit it first shows in and is gone on the next, like the invite card. journeys §4 row 7 says "Tapped or dismissed; then 30 days".
+- **Kept per phone** (`seen.statementSuggestion.<user>`), like the invite card; per account would need a contract change.
+- **Hidden after an upload** (journeys NR3), unless every upload failed.
+- **Not shown until it's sure:** the tracker's start, past uploads, the cards above it and a first sync of entries must be known. So it doesn't show offline.
+
+### Requests
+
+- **WS3 / orchestrator:** `statement_suggestion_shown`, `_tapped` and `_dismissed` are in events.md §4.4, but `events-catalogue.mjs` skips rows that name several events, so they aren't in `events.ts` and the card can't send them. `statement_upload_started` with `from: suggestion` does work. Splitting the row in three and running `events:generate` fixes it; the card then needs three `track()` calls.
+- **Docs owner:** bring these in line with conflict-log 89 (4 days, not 3; tracker day, not account age): journeys J10 step 1 and §4 row 7, prd-v1 PQ-27 and `statement.suggestion_sparse_days`.
+- **WS9:** journey-coverage J10 says the I05 card isn't built. It is now; the nightly still needs an account 8–21 days old.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 113 passed, 113 total
+Tests:       968 passed, 968 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (78 client events)
+$ node e2e/sweeps/no-score.mjs    → 194 files, 8113 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 194 files, 2144 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 62 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 185 files, 0 findings
+$ pnpm format:check               → All matched files use Prettier code style!
+```
+
+An earlier full run, on Node 22 with lint, typecheck and the sweeps running beside it, had 6 timeouts (15 s) in `voice/voice.test.tsx`. That file passes alone (6 of 6 in 5 s) and in the run above.

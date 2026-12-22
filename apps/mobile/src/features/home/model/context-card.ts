@@ -1,7 +1,6 @@
 /**
  * Home's contextual card slot (PRD §6.2 row 8; journeys.md §4, order Proposed there): one card at a
- * time, the highest that's due; nothing due → today's micro-insight shows instead. The statement
- * suggestion (7, I05) waits for the owner to define "sparse logging".
+ * time, the highest that's due; nothing due → today's micro-insight shows instead.
  *
  * PROPOSED (6, invite): due once the account's `invite_prompt` moment is seen (the I09 sheet was
  * shown and dismissed), until the card has been shown once on this phone.
@@ -16,7 +15,8 @@ export type ContextCard =
   | { kind: 'freshStart' }
   | { kind: 'levelDown' }
   | { kind: 'freezeIntro' }
-  | { kind: 'invite' };
+  | { kind: 'invite' }
+  | { kind: 'statement' };
 
 export interface ContextInput {
   nowMs: number;
@@ -32,6 +32,8 @@ export interface ContextInput {
   freezeIntroSeen: boolean | null;
   /** After a peak the I09 sheet was dismissed, and this card hasn't been shown yet. */
   inviteDue?: boolean;
+  /** I05: sparse logging in the tracker's weeks 2–3 (`statement-suggestion.ts`). */
+  statementDue?: boolean;
 }
 
 export function pickContextCard(x: ContextInput): ContextCard | null {
@@ -45,5 +47,6 @@ export function pickContextCard(x: ContextInput): ContextCard | null {
   if (s && s.current >= FREEZE_INTRO_STREAK && x.freezeIntroSeen === false)
     return { kind: 'freezeIntro' };
   if (x.inviteDue) return { kind: 'invite' };
+  if (x.statementDue) return { kind: 'statement' };
   return null;
 }
