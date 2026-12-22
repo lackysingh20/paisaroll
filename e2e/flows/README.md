@@ -21,7 +21,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j10-statement/` | J10 steps 3–7: P-StmtUpload keeps Show my pattern off until there's a PDF and the tick; on Android it then picks a synthetic statement in the system picker by its text, parses it, and goes through the pattern and review to Apply. Runs after J1 | local Compose stack; the nightly pushes `e2e/fixtures/make-statement.py`'s PDF to the emulator |
 | `j12-offline/` | J12 (Android only): airplane mode → add a spend → Waiting to sync → network back → synced. Runs after J1 | local Compose stack |
 | `j15-plan-inputs/` | J15: change home bills in plan inputs and see what changed (the Essentials line). Runs after J1 on the same device | local Compose stack |
-| `j16-goals/` | J16: new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
+| `j16-goals/` | J16: the Trip tile on P-Goals → new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |

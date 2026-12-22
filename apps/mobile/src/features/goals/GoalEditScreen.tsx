@@ -74,10 +74,12 @@ export interface GoalEditScreenProps {
   id?: string;
   /** Open on the suggested emergency fund. */
   suggested?: boolean;
+  /** A new goal with this tile selected (P-Goals' tiles). */
+  tile?: CustomTile;
   now?: () => number;
 }
 
-export function GoalEditScreen({ id, suggested, now = Date.now }: GoalEditScreenProps) {
+export function GoalEditScreen({ id, suggested, tile, now = Date.now }: GoalEditScreenProps) {
   const { t } = useTranslation(GOALS);
   const { state } = useGoals();
   const goals = state.kind === 'ready' ? state.data : [];
@@ -104,6 +106,7 @@ export function GoalEditScreen({ id, suggested, now = Date.now }: GoalEditScreen
             existing={existing}
             hasEmergency={goals.some((g) => g.kind === 'emergency')}
             suggested={suggested === true}
+            startTile={tile ?? null}
             now={now}
           />
         )}
@@ -116,11 +119,13 @@ function Form({
   existing,
   hasEmergency,
   suggested,
+  startTile,
   now,
 }: {
   existing?: Goal;
   hasEmergency: boolean;
   suggested: boolean;
+  startTile: CustomTile | null;
   now: () => number;
 }) {
   const { t } = useTranslation(GOALS);
@@ -128,7 +133,7 @@ function Form({
   const { api } = useSession();
   const today = istToday(now());
   const [tile, setTile] = useState<GoalTile | null>(
-    existing?.tile ?? (suggested ? 'emergency_fund' : null),
+    existing?.tile ?? (suggested ? 'emergency_fund' : startTile),
   );
   const [name, setName] = useState(existing?.tile === 'other' ? existing.name : '');
   const [target, setTarget] = useState<number | null>(existing?.targetPaise ?? null);

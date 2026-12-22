@@ -1,6 +1,7 @@
 /**
  * P-Goals (PRD §7.2): the emergency fund on top (or "Start your emergency fund"), custom goals,
- * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Each active goal
+ * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state, whose tiles start
+ * a goal (interaction-pass GL2). Each active goal
  * has Add money (interaction-pass GL1), which also works offline (conflict-log 103). Offline shows the
  * saved list and disables New goal with "Needs internet" (PRD §7.7).
  */
@@ -20,12 +21,12 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
-import { emptyArt } from '@/features/art/sources';
+import { emptyArt, goalArt } from '@/features/art/sources';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 
 import { remoteErrorShown, useGoals, useQueuedDeposits } from './data/goals';
-import { canAddCustomGoal, splitGoals, type Goal } from './model/goals';
+import { canAddCustomGoal, CUSTOM_TILES, splitGoals, type Goal } from './model/goals';
 import { GOALS } from './strings';
 import { GoalProgress } from './ui/GoalProgress';
 import { useGoalLabels } from './ui/labels';
@@ -130,13 +131,7 @@ function Ready({
         </Card>
       )}
       {active.length === 0 && achieved.length === 0 && !offline ? (
-        <EmptyState
-          icon="flag"
-          art={emptyArt.goals}
-          title={t('list.emptyTitle')}
-          body={t('list.emptyBody')}
-          action={{ label: t('list.newGoal'), onPress: newGoal, testID: 'new-goal' }}
-        />
+        <FirstGoal onNew={newGoal} />
       ) : (
         <>
           <AnimatedRows gap={12}>{active.map((g) => row(g, true))}</AnimatedRows>
@@ -172,7 +167,50 @@ function Ready({
   );
 }
 
+/**
+ * No custom goals yet (interaction-pass GL2): the goal tiles in place of a paragraph. Neutral: no
+ * price, brand or amount on a tile. The emergency fund has its own card above.
+ */
+function FirstGoal({ onNew }: { onNew: () => void }) {
+  const { t } = useTranslation(GOALS);
+  return (
+    <View style={styles.first}>
+      {/* Small: the tiles below have their own pictures. */}
+      <ArtObject source={emptyArt.goals} size="tile" />
+      <Text variant="title3" accessibilityRole="header" style={styles.center}>
+        {t('list.emptyTitle')}
+      </Text>
+      <Text variant="body" color="text.2" style={styles.center}>
+        {t('edit.tiles')}
+      </Text>
+      <View style={styles.tiles}>
+        {CUSTOM_TILES.map((tile) => (
+          <Card
+            key={tile}
+            variant="outlined"
+            accessibilityLabel={t(`tiles.${tile}`)}
+            onPress={() => router.push(`/goals/new?tile=${tile}`)}
+            style={styles.tile}
+            testID={`goal-start-${tile}`}
+          >
+            <ArtObject source={goalArt[tile]} size="tile" />
+            <Text variant="callout" style={styles.center}>
+              {t(`tiles.${tile}`)}
+            </Text>
+          </Card>
+        ))}
+      </View>
+      <Button label={t('list.newGoal')} onPress={onNew} testID="new-goal" />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   section: { gap: 12 },
+  first: { alignItems: 'center', gap: 12, paddingVertical: 24 },
+  center: { textAlign: 'center' },
+  // Three to a row; fewer when large text needs the room.
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' },
+  tile: { flexGrow: 1, flexBasis: '30%', minWidth: 96, alignItems: 'center', gap: 8, padding: 12 },
 });
