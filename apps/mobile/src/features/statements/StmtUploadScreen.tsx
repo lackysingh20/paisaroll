@@ -4,7 +4,17 @@
  * logged, the checklist, the statement tick on every upload, and Show my pattern once there's a
  * file and the tick. The server's and the parser's messages are shown as given. DIS-9 is visible.
  */
-import { Button, Card, Checkbox, Screen, Text, TextField, haptic, Disclaimer } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Screen,
+  Text,
+  TextField,
+  haptic,
+  Disclaimer,
+  StateIcon,
+} from '@paisaroll/ui';
 import { getDocumentAsync } from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -142,7 +152,9 @@ export function StmtUploadScreen() {
                 </Text>
               ) : null}
             </View>
-          ) : null}
+          ) : (
+            <StateIcon name="upload_file" />
+          )}
           <Button
             variant={file ? 'text' : 'secondary'}
             label={file ? t('upload.change') : t('upload.choose')}

@@ -6,7 +6,15 @@
  * 12 tracked cycles from `/insights/year` (the phone doesn't keep a year of entries).
  */
 import { paise } from '@paisaroll/engine';
-import { AmountText, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  AmountText,
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  categoryIcons,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -161,6 +169,7 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
               return (
                 <LinkRow
                   key={r.category}
+                  icon={categoryIcons[r.category]}
                   label={name}
                   a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.move')}`}
                   onPress={() =>

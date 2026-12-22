@@ -5,9 +5,18 @@
  * phone's guess for today (offline-sync §10). Invite friends opens P-Referral.
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Card, Screen, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  Disclaimer,
+  Icon,
+  StateIcon,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -48,6 +57,7 @@ export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
+            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
             <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button
               variant="secondary"
@@ -289,15 +299,7 @@ function Row({
           {trailing}
         </Text>
       ) : null}
-      {onPress ? (
-        <SymbolView
-          name={{ ios: 'chevron.right', android: 'chevron_right' }}
-          size={16}
-          tintColor={colors['text.3']}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
-      ) : null}
+      {onPress ? <Icon name="chevron_right" size={16} color="text.3" /> : null}
     </>
   );
   if (!onPress)

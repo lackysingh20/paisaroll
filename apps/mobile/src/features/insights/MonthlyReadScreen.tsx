@@ -8,7 +8,7 @@
  * (P-Share has no identity card yet); the I09 invite sheet (conflict-log 90, next batch).
  */
 import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Button, Screen, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -76,6 +76,7 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
         <SkeletonBlock height={320} />
       ) : state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
+          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
           <Text variant="body">{t(state.kind === 'offline' ? 'read.offline' : 'error')}</Text>
           <Button
             variant="secondary"

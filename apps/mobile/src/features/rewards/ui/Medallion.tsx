@@ -3,11 +3,10 @@
  * token resolves to `surface.raised`, with a `primary` ring); locked `tint` with a `text.3` lock.
  * The badge art is not drawn yet (art-direction.md), so earned badges carry a generic medal symbol.
  */
-import { useTheme } from '@paisaroll/ui';
-import { SymbolView } from 'expo-symbols';
+import { useTheme, Icon } from '@paisaroll/ui';
 import { StyleSheet, View } from 'react-native';
 
-export function Medallion({ earned, size = 56 }: { earned: boolean; size?: number }) {
+export function Medallion({ earned, size = 56 }: { earned: boolean; size?: 56 | 96 }) {
   const { colors, scheme } = useTheme();
   return (
     <View
@@ -24,14 +23,11 @@ export function Medallion({ earned, size = 56 }: { earned: boolean; size?: numbe
         },
       ]}
     >
-      <SymbolView
-        name={
-          earned
-            ? { ios: 'medal.fill', android: 'military_tech' }
-            : { ios: 'lock.fill', android: 'lock' }
-        }
-        size={size / 2}
-        tintColor={earned ? colors.ink : colors['text.3']}
+      <Icon
+        name={earned ? 'military_tech' : 'lock'}
+        size={size === 96 ? 48 : 24}
+        color={earned ? 'ink' : 'text.3'}
+        filled={earned}
       />
     </View>
   );

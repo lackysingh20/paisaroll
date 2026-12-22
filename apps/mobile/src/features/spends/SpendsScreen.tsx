@@ -172,6 +172,7 @@ export function SpendsScreen({
             </View>
             {entries.length === 0 ? (
               <EmptyState
+                icon="receipt_long"
                 title={t('recent.emptyTitle')}
                 body={t('recent.emptyBody')}
                 action={{

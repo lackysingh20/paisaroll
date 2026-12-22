@@ -26,6 +26,7 @@ import {
   haptic,
   AmountInput,
   showToast,
+  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -354,6 +355,7 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
   if (state.kind === 'offline' || state.kind === 'error' || state.kind === 'signedOut') {
     return (
       <View style={styles.section}>
+        <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
         <Text variant="body">
           {state.kind === 'error' && state.message
             ? state.message

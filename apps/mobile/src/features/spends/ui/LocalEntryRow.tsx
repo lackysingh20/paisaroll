@@ -4,7 +4,7 @@
  * string-free.
  */
 import { amountToWords, paise, type LocalDate } from '@paisaroll/engine';
-import { EntryRow, Text } from '@paisaroll/ui';
+import { EntryRow, Text, categoryIcons } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalEntry } from '@/core/outbox';
@@ -40,6 +40,12 @@ export function LocalEntryRow({ entry, onPress, onDelete }: LocalEntryRowProps) 
     : invested
       ? t('entry.investment')
       : t(`categories.${entry.category ?? 'other'}`);
+  // PROPOSED: income and investments have no category, so no icon in categories.md §2.
+  const icon = income
+    ? 'payments'
+    : invested
+      ? 'savings'
+      : categoryIcons[entry.category ?? 'other'];
   const title = entry.note ?? what;
   const time = labels.time(entry.occurredAt);
   const words = amountToWords(paise(entry.amountPaise));
@@ -62,6 +68,7 @@ export function LocalEntryRow({ entry, onPress, onDelete }: LocalEntryRowProps) 
 
   return (
     <EntryRow
+      icon={icon}
       title={title}
       subtitle={entry.note ? `${what} · ${time}` : time}
       amount={paise(entry.amountPaise)}

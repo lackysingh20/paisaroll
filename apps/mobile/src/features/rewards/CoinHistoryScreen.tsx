@@ -12,6 +12,7 @@ import {
   Text,
   useTheme,
   Disclaimer,
+  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -67,6 +68,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
       {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
       {state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
+          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
           <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
           <Button
             variant="secondary"
@@ -77,7 +79,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
         </View>
       ) : null}
       {state.kind === 'ready' && state.data.entries.length === 0 && held.length === 0 ? (
-        <EmptyState title={t('history.emptyTitle')} body={t('history.emptyBody')} />
+        <EmptyState icon="history" title={t('history.emptyTitle')} body={t('history.emptyBody')} />
       ) : null}
       {state.kind === 'ready' && (state.data.entries.length > 0 || held.length > 0) ? (
         <View style={styles.section}>

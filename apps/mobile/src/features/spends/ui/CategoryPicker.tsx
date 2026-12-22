@@ -1,6 +1,6 @@
 /** Category chips: the user's 5 most-used first, then "More" for all 11 (PRD §6.8; CL 61). */
 import type { CategoryId } from '@paisaroll/engine';
-import { Button, ChipGroup, Text } from '@paisaroll/ui';
+import { Button, ChipGroup, Text, categoryIcons } from '@paisaroll/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -28,7 +28,11 @@ export function CategoryPicker({ top, more, value, onChange, error, label }: Cat
       <Text variant="subhead">{heading}</Text>
       <ChipGroup<CategoryId>
         label={heading}
-        options={shown.map((c) => ({ value: c, label: t(`categories.${c}`) }))}
+        options={shown.map((c) => ({
+          value: c,
+          label: t(`categories.${c}`),
+          icon: categoryIcons[c],
+        }))}
         value={value}
         onChange={onChange}
         testID="category"

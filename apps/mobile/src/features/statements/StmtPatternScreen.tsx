@@ -5,7 +5,16 @@
  * bills and EMIs); the balance-mismatch warning; and Use this to set up my tracker.
  */
 import { amountToWords, formatInr, formatInrCompact, paise } from '@paisaroll/engine';
-import { AmountText, Button, Card, Screen, Text } from '@paisaroll/ui';
+import {
+  AmountText,
+  Button,
+  Card,
+  Screen,
+  Text,
+  categoryIcons,
+  IconTile,
+  type IconName,
+} from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -101,6 +110,7 @@ export function StmtPatternScreen() {
           {pattern.topCategories.map((c) => (
             <Row
               key={c.category}
+              icon={categoryIcons[c.category]}
               title={ts(`categories.${c.category}`)}
               trailing={`${inr(c.amountPaise)} · ${c.percent}%`}
               a11y={`${ts(`categories.${c.category}`)}, ${amountToWords(paise(c.amountPaise))}, ${c.percent}%`}
@@ -111,6 +121,7 @@ export function StmtPatternScreen() {
           {pattern.usualByCategory.map((c) => (
             <Row
               key={c.category}
+              icon={categoryIcons[c.category]}
               title={ts(`categories.${c.category}`)}
               trailing={inr(c.amountPaise)}
               a11y={`${ts(`categories.${c.category}`)}, ${amountToWords(paise(c.amountPaise))}`}
@@ -187,13 +198,14 @@ function Section(props: { title: string; helper?: string; children: React.ReactN
 }
 
 /** ListRow, plain variant (components.md §11): one element for screen readers. */
-function Row(props: { title: string; trailing: string; a11y?: string }) {
+function Row(props: { icon?: IconName; title: string; trailing: string; a11y?: string }) {
   return (
     <View
       style={styles.row}
       accessible
       accessibilityLabel={props.a11y ?? `${props.title}, ${props.trailing}`}
     >
+      {props.icon ? <IconTile name={props.icon} /> : null}
       <Text variant="headline" style={styles.flex}>
         {props.title}
       </Text>

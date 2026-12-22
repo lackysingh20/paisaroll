@@ -14,6 +14,7 @@ import {
   Disclaimer,
   ConfirmSheet,
   showToast,
+  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -164,6 +165,7 @@ export function PrivacyScreen() {
       {consents.state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}
       {consents.state.kind === 'offline' || consents.state.kind === 'error' ? (
         <>
+          <StateIcon name={consents.state.kind === 'offline' ? 'cloud_off' : 'error'} />
           <Text variant="body">
             {t(consents.state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
           </Text>

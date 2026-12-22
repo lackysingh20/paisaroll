@@ -1,9 +1,9 @@
 /** ListRow, navigation variant (components.md §11): a title and a chevron; the whole row is one button. */
-import { Text, useTheme } from '@paisaroll/ui';
-import { SymbolView } from 'expo-symbols';
+import { Text, useTheme, Icon, IconTile, type IconName } from '@paisaroll/ui';
 import { Pressable, StyleSheet } from 'react-native';
 
 export function LinkRow({
+  icon,
   label,
   a11y,
   hint,
@@ -11,6 +11,8 @@ export function LinkRow({
   testID,
   children,
 }: {
+  /** Leading tile, e.g. the category's icon. */
+  icon?: IconName;
   label: string;
   a11y?: string;
   hint?: string;
@@ -32,17 +34,12 @@ export function LinkRow({
       ]}
       testID={testID}
     >
+      {icon ? <IconTile name={icon} /> : null}
       <Text variant="headline" style={styles.flex}>
         {label}
       </Text>
       {children}
-      <SymbolView
-        name={{ ios: 'chevron.right', android: 'chevron_right' }}
-        size={20}
-        tintColor={colors['text.3']}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
+      <Icon name="chevron_right" size={20} color="text.3" />
     </Pressable>
   );
 }

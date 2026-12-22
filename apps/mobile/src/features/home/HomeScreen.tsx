@@ -23,11 +23,10 @@ import {
   haptic,
   ConfirmSheet,
   showToast,
-  useTheme,
   VoiceInputBar,
+  Icon,
 } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
@@ -144,7 +143,6 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const { t: ts } = useTranslation(SPENDS);
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
-  const { colors } = useTheme();
   const { api, userId } = useSession();
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
@@ -376,11 +374,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                     importantForAccessibility="no-hide-descendants"
                     testID="home-streak-syncing"
                   >
-                    <SymbolView
-                      name={{ ios: 'clock', android: 'schedule' }}
-                      size={14}
-                      tintColor={colors['text.2']}
-                    />
+                    <Icon name="schedule" size={16} color="text.2" />
                   </View>
                 ) : null}
               </View>
