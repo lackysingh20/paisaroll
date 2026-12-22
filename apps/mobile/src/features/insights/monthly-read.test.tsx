@@ -474,6 +474,57 @@ describe('P-MonthlyRead: investments (categories §8.4)', () => {
   });
 });
 
+// interaction-pass.md MR1.
+describe('P-MonthlyRead: tiles that open the entries behind them', () => {
+  const tile = async (name: string) =>
+    within(await goTo('numbers')).getByTestId(`monthly-read-${name}`);
+
+  it('Biggest day opens that day of that month, and Back returns to the same card', async () => {
+    serveRead({}, { 'GET /cycles/2026-11-01/entries': () => json(200, { entries: [] }) });
+    await open('/monthly-read?cycle=2026-11-01');
+    await user().press(await tile('biggest-day'));
+    expect(screen).toHavePathname('/entries');
+    expect(screen).toHaveSearchParams({ day: '2026-11-07', cycle: '2026-11-01' });
+    await user().press(await screen.findByRole('button', { name: 'Back' }));
+    expect(screen).toHavePathname('/monthly-read');
+    expect(screen.getByTestId('monthly-read-card-numbers')).toBeOnTheScreen();
+  });
+
+  it('Top category opens that category; the month so far has no cycle in the link', async () => {
+    serveRead({ soFar: true, cycle: { start: '2026-11-01', end: '2026-11-30' } });
+    await open('/monthly-read?from=insights');
+    await user().press(await tile('top-category'));
+    expect(screen).toHavePathname('/entries');
+    expect(screen).toHaveSearchParams({ category: 'eating_out' });
+  });
+
+  it('only those two are buttons with a chevron', async () => {
+    serveRead();
+    await open();
+    const card = await goTo('numbers');
+    expect(within(card).getByRole('button', { name: /^Biggest day, / })).toBeOnTheScreen();
+    expect(within(card).getByRole('button', { name: /^Top category, / })).toBeOnTheScreen();
+    expect(within(card).queryByRole('button', { name: /^(Spent|No-spend days), / })).toBeNull();
+    const chevron = String.fromCodePoint(0xe5cc);
+    expect(within(card).getAllByText(chevron, { includeHiddenElements: true })).toHaveLength(2);
+  });
+
+  it('a swipe that starts on a tile turns the card and doesn’t press the tile', async () => {
+    serveRead();
+    await open();
+    const card = await goTo('numbers');
+    const at = (pageX: number) => ({ nativeEvent: { pageX, locationX: 5 } });
+    // The tile takes the touch; the card only notes where it began.
+    expect(card.props.onStartShouldSetResponderCapture(at(300))).toBe(false);
+    // A small move is still a press; a swipe is the card's.
+    expect(card.props.onMoveShouldSetResponderCapture(at(280))).toBe(false);
+    expect(card.props.onMoveShouldSetResponderCapture(at(255))).toBe(true);
+    await fireEvent(card, 'responderGrant', at(255));
+    await fireEvent(card, 'responderRelease', at(200));
+    expect(screen.getByTestId('monthly-read-card-report_card')).toBeOnTheScreen();
+  });
+});
+
 describe('P-MonthlyRead: moving between cards (components.md §28)', () => {
   const touch = (pageX: number) => ({ nativeEvent: { pageX, locationX: 5 } });
 

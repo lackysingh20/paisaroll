@@ -849,7 +849,7 @@ Created at cycle close for the cycle that just ended; also "Your month so far" f
 | # | Card | Content | Source |
 |---|---|---|---|
 | 1 | Headline | Saving first: "You saved ₹2,500 for your phone" / emergency-fund progress. Nothing saved: the habit ("You logged on 18 days this month"), never shame | SH §12.9; plan §5.2 kind voice |
-| 2 | Your month in numbers | Spent, biggest day, top category, no-spend days; plan check in words ("3 of 5 buckets within plan"); Roll carried forward ("₹1,500 of your Roll carries into December") | SH §12.9; D5 |
+| 2 | Your month in numbers | Spent, biggest day (opens that day’s entries), top category (opens that category for the month), no-spend days; plan check in words ("3 of 5 buckets within plan"); Roll carried forward ("₹1,500 of your Roll carries into December") | SH §12.9; D5 |
 | 3 | Report card | Grade, vs last month, fix one thing; before the 4th salary day: "Building your baseline" | SH §12.8–12.9; conflict-log 32 |
 | 4 | Money type | Type, proof, "also" | SH §12.9 |
 | 5 | Next month | Next milestone and ETA; level-up teaser when the level rose ("Something changed on your bridge…" → P-LevelUp) | plan §5.2 "ends on next month's milestone" |

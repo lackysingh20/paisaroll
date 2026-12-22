@@ -72,6 +72,8 @@ export function StoryCards({
   const heading = useRef<HeadingRef>(null);
   const viewed = useRef(new Set<string>());
   const touchStart = useRef(0);
+  /** A swipe that began on a button or a tile, which had the touch until then. */
+  const takenOver = useRef(false);
   const last = cards.length - 1;
   // A refresh can bring fewer cards than before.
   const index = Math.min(nav.index, last);
@@ -127,7 +129,8 @@ export function StoryCards({
     const x = e.nativeEvent.pageX;
     const dx = x - touchStart.current;
     if (Math.abs(dx) >= SWIPE) go(dx < 0 ? index + 1 : index - 1);
-    else go(x < width / 2 ? index - 1 : index + 1);
+    // Back where it began, on something with its own tap: neither.
+    else if (!takenOver.current) go(x < width / 2 ? index - 1 : index + 1);
   };
 
   const slide = reduceMotion ? 0 : SLIDE * nav.dir;
@@ -149,8 +152,17 @@ export function StoryCards({
             },
           ]}
           onStartShouldSetResponder={() => true}
-          onResponderGrant={(e) => {
+          onStartShouldSetResponderCapture={(e) => {
             touchStart.current = e.nativeEvent.pageX;
+            takenOver.current = false;
+            return false;
+          }}
+          onMoveShouldSetResponderCapture={(e) => {
+            takenOver.current = Math.abs(e.nativeEvent.pageX - touchStart.current) >= SWIPE;
+            return takenOver.current;
+          }}
+          onResponderGrant={(e) => {
+            if (!takenOver.current) touchStart.current = e.nativeEvent.pageX;
           }}
           onResponderRelease={onRelease}
           testID={`${testID}-card-${card.code}`}
