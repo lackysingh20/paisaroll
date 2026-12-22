@@ -37,6 +37,8 @@ import {
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import { useErrorShown } from '@/core/telemetry/screens';
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt, identityArt } from '@/features/art/sources';
 import type { QuizDraftAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft } from '@/features/quiz/model/draft-store';
 import { countFunnelStep, type FunnelStep } from '@/features/quiz/model/funnel';
@@ -128,6 +130,7 @@ export function RevealScreen() {
       <Screen edges={['top', 'bottom', 'left', 'right']} testID="reveal-error">
         <EmptyState
           icon="error"
+          art={emptyArt.error}
           title={missing ? t('error.missingTitle') : t('error.title')}
           body={missing ? t('error.missingBody') : t('error.body')}
         />
@@ -184,6 +187,9 @@ export function RevealScreen() {
         <Text variant="title3" color="text.2">
           {identity.line}
         </Text>
+        <View style={styles.art}>
+          <ArtObject source={identityArt[result.identity]} size="identity" />
+        </View>
         {result.provisional ? (
           <ProvisionalChip label={t('identity.provisional')} testID="reveal-provisional" />
         ) : null}
@@ -318,5 +324,6 @@ const styles = StyleSheet.create({
   noPad: { padding: 0 },
   section: { gap: 12 },
   step: { gap: 8 },
+  art: { alignItems: 'center' },
   actions: { gap: 12 },
 });

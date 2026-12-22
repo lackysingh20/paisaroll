@@ -5,7 +5,8 @@
  * phone, a banner says why (another phone, logged out, or when a deleted account will be erased) and
  * takes screen-reader focus.
  */
-import { Button, Card, Screen, Text, Heading, type HeadingRef } from '@paisaroll/ui';
+import { radii } from '@paisaroll/design-tokens';
+import { ArtImage, Button, Card, Screen, Text, Heading, type HeadingRef } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { type Ref, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from 'react-nativ
 
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
+import { welcomeTown } from '@/features/art/sources';
 import { countFunnelStep } from '@/features/quiz/model/funnel';
 
 import { deletionDateParts } from './model/deletionDate';
@@ -83,6 +85,10 @@ export function WelcomeScreen() {
           {t('welcome.brand')}
         </Text>
         <Heading ref={heading} variant="display" text={t('welcome.promise')} />
+        {/* paisaroll.com's town, as decoration. PROPOSED: its place, under the promise. */}
+        <View style={styles.town}>
+          <ArtImage source={welcomeTown} aspectRatio={16 / 9} testID="art" />
+        </View>
       </View>
       <View style={styles.footer}>
         <Button label={t('findLevel')} onPress={() => router.push('/quiz')} testID="welcome-find" />
@@ -108,5 +114,6 @@ export function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   hero: { flex: 1, justifyContent: 'center', gap: 12, paddingVertical: 24 },
+  town: { borderRadius: radii.xl, overflow: 'hidden' },
   footer: { gap: 12 },
 });

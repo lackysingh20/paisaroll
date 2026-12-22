@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -531,4 +532,30 @@ describe('P-Themes (PRD §9.4)', () => {
     expect(await screen.findByText('20 more coins needed')).toBeOnTheScreen();
     expect(screen.getByTestId('rewards-theme-buy-sunset')).toBeDisabled();
   });
+});
+
+it('a medal stands over the badges only until the first one is earned', async () => {
+  serve({
+    ...BASE,
+    'GET /badges': {
+      status: 200,
+      body: { badges: BADGES.badges.map((b) => ({ ...b, earnedAt: null })) },
+    },
+  });
+  const first = await renderRouter(APP, { initialUrl: '/rewards' });
+  await screen.findByTestId('rewards-badge-streak_7');
+  await waitFor(() => expect(artIn()).toContain('sports-medal'));
+  await first.unmount();
+  resetMemoryCacheForTests();
+  serve(BASE);
+  await renderRouter(APP, { initialUrl: '/rewards' });
+  await screen.findByTestId('rewards-badge-streak_7');
+  await waitFor(() => expect(artIn()).not.toContain('?'));
+  expect(artIn()).not.toContain('sports-medal');
+});
+
+it('no coins yet: the history shows its art', async () => {
+  serve({ 'GET /coins/history': { status: 200, body: { entries: [], nextCursor: null } } });
+  await renderRouter(APP, { initialUrl: '/rewards/history' });
+  await waitFor(() => expect(artIn()).toContain('star'));
 });

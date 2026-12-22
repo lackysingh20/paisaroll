@@ -12,6 +12,7 @@ import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
 import { levelUpSeen, markLevelUpSeen, readOpened } from '@/features/home/model/prompts';
 import { PARITY } from '@/features/quiz/model/fixtures';
+import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -650,4 +651,23 @@ describe('P-MonthlyRead: Done (conflict-log 90; journeys J7 steps 8–9)', () =>
     expect(await screen.findByTestId('invite-sheet')).toBeOnTheScreen();
     expect(screen).toHavePathname('/monthly-read');
   });
+});
+
+it('every card has its own picture, hidden from screen readers', async () => {
+  serveRead();
+  await open();
+  const shown: Record<string, string[]> = {};
+  for (const kind of ['headline', 'numbers', 'report_card', 'money_type', 'next_month'] as const) {
+    const card = await goTo(kind);
+    await waitFor(() => expect(artIn(card)).not.toContain('?'));
+    shown[kind] = artIn(card);
+  }
+  expect(shown).toEqual({
+    headline: ['seedling'],
+    numbers: ['bar-chart'],
+    report_card: ['clipboard'],
+    money_type: ['mirror'],
+    next_month: ['compass'],
+  });
+  expect(screen.queryByTestId('art')).toBeNull();
 });

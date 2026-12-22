@@ -5,12 +5,14 @@
  * (motion-haptics.md §6.5).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Card, Screen, showToast, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Button, Card, Screen, showToast, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { checkinArt, emptyArt } from '@/features/art/sources';
 import { unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
@@ -70,7 +72,7 @@ export function CheckInScreen({ from }: { from?: string }) {
         <SkeletonBlock height={320} />
       ) : state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
           <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
           <Button
             variant="secondary"
@@ -204,7 +206,12 @@ function Cards({
       {cards.length === 0 ? (
         <View style={styles.section}>{footer}</View>
       ) : (
-        <StoryCards testID="check-in" cards={cards.map(story)} onView={onView} footer={footer} />
+        <StoryCards
+          testID="check-in"
+          cards={cards.map((c) => ({ ...story(c), art: checkinArt[c.kind] }))}
+          onView={onView}
+          footer={footer}
+        />
       )}
     </>
   );

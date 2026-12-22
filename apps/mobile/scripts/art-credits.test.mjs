@@ -56,3 +56,13 @@ test('the doc has a row per file, with its source and licence linked', () => {
     /\| `lottie\/tick\.json` \| \[Tick\]\(https:\/\/example\.com\/tick\) \| A\. Artist \| \[MIT\]\(https:\/\/example\.com\/licence\) \| None\. \|/,
   );
 });
+
+test('one entry covers a picture’s 1x, 2x and 3x files', () => {
+  const dir = artDir(['credits.json', 'bell.webp', 'bell@2x.webp', 'bell@3x.webp']);
+  assert.deepEqual(problems(dir, [credit('bell.webp')]), []);
+});
+
+test('a 2x file without its 1x still needs an entry', () => {
+  const dir = artDir(['credits.json', 'bell@2x.webp']);
+  assert.deepEqual(problems(dir, []), ['bell@2x.webp has no entry in credits.json']);
+});

@@ -13,7 +13,6 @@ import {
   useTheme,
   BottomSheet,
   showToast,
-  StateIcon,
 } from '@paisaroll/ui';
 import {
   AndroidImportance,
@@ -26,6 +25,8 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { unwrap } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
@@ -171,11 +172,11 @@ export function RemindersScreen() {
       {loading ? <SkeletonBlock height={240} /> : null}
       {failed ? (
         <>
-          <StateIcon
-            name={
+          <ArtObject
+            source={
               consents.state.kind === 'offline' || prefs.state.kind === 'offline'
-                ? 'cloud_off'
-                : 'error'
+                ? emptyArt.offline
+                : emptyArt.error
             }
           />
           <Text variant="body">

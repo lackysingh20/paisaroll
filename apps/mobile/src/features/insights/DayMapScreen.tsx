@@ -3,12 +3,14 @@
  * facts as text (no-spend days vs last cycle, biggest day, biggest weekday average), weekday
  * average bars, and a list view with the same days. A day with spends opens that day's entries.
  */
-import { Button, Screen, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import type { components } from '@/core/api';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
@@ -44,7 +46,7 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
       ) : null}
       {state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
           <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
           <Button variant="secondary" label={t('retry')} onPress={refresh} />
         </View>

@@ -1,16 +1,17 @@
 /**
  * Icons where the docs place them (brand-and-tokens.md §7; categories.md §2): category chips, rows
- * and lists, empty, offline and error states. The icon is never alone: its label is beside it.
+ * and lists; and the art on empty, offline and error states. The icon is never alone: its label is beside it.
  */
 import { categoryIcons, type IconName } from '@paisaroll/ui';
 import { iconGlyphs } from '@paisaroll/ui/src/iconGlyphs';
 import { CATEGORY_IDS } from '@paisaroll/engine';
-import { screen, userEvent, within } from '@testing-library/react-native';
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import { artIn } from '@/features/art/testing/art-in';
 import {
   createMemoryOutbox,
   resetEntriesOutboxForTests,
@@ -184,19 +185,18 @@ describe('category icons', () => {
   });
 });
 
-describe('icons on empty, offline and error states (PROPOSED names)', () => {
-  it.each<[string, string, IconName, Record<string, unknown>]>([
-    ['no spends', '/spends', 'receipt_long', {}],
-    ['no goals', '/goals', 'flag', { '/goals': { goals: [] } }],
-    ['no bills', '/bills', 'event', { '/bills': { bills: [] } }],
-    ['no statement picked', '/statement/upload', 'upload_file', {}],
-    ['offline', '/bills', 'cloud_off', { '/bills': 'network' }],
-    ['error', '/bills', 'error', {}],
-  ])('%s', async (_, url, icon, routes) => {
+describe('art on empty, offline and error states (PROPOSED choices)', () => {
+  it.each<[string, string, string, Record<string, unknown>]>([
+    ['no spends', '/spends', 'spiral-notepad', {}],
+    ['no goals', '/goals', 'bullseye', { '/goals': { goals: [] } }],
+    ['no bills', '/bills', 'bell', { '/bills': { bills: [] } }],
+    ['no statement picked', '/statement/upload', 'open-file-folder', {}],
+    ['offline', '/bills', 'cloud', { '/bills': 'network' }],
+    ['error', '/bills', 'toolbox', {}],
+  ])('%s', async (_, url, art, routes) => {
     serve(routes);
     await open(url);
-    const states = await screen.findAllByTestId('state-icon', HIDDEN);
-    expect(states.some((s) => within(s).queryByText(glyph(icon), HIDDEN))).toBe(true);
+    await waitFor(() => expect(artIn()).toContain(art));
   });
 });
 

@@ -25,5 +25,275 @@
     "licence": "Lottie Simple License (FL 9.13.21)",
     "licenceUrl": "https://lottiefiles.com/page/license",
     "changes": "None. The JSON file as downloaded from LottieFiles, renamed."
+  },
+  {
+    "file": "backpack.webp",
+    "title": "Backpack",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Backpack/3D/backpack_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 120, 240 and 256 px (256 is the original; there is no larger one); PNG to WebP."
+  },
+  {
+    "file": "bar-chart.webp",
+    "title": "Bar chart",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bar%20chart/3D/bar_chart_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "bell.webp",
+    "title": "Bell",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bell/3D/bell_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "books.webp",
+    "title": "Books",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Books/3D/books_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 28, 56 and 84 px; PNG to WebP."
+  },
+  {
+    "file": "bouquet.webp",
+    "title": "Bouquet",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bouquet/3D/bouquet_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 28, 56 and 84 px; PNG to WebP."
+  },
+  {
+    "file": "brick.webp",
+    "title": "Brick",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Brick/3D/brick_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 120, 240 and 256 px (256 is the original; there is no larger one); PNG to WebP."
+  },
+  {
+    "file": "bullseye.webp",
+    "title": "Bullseye",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bullseye/3D/bullseye_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "clipboard.webp",
+    "title": "Clipboard",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Clipboard/3D/clipboard_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "cloud.webp",
+    "title": "Cloud",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cloud/3D/cloud_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "compass.webp",
+    "title": "Compass",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Compass/3D/compass_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "light-bulb.webp",
+    "title": "Light bulb",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Light%20bulb/3D/light_bulb_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "luggage.webp",
+    "title": "Luggage",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Luggage/3D/luggage_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 28, 56 and 84 px; PNG to WebP."
+  },
+  {
+    "file": "magnifying-glass-tilted-left.webp",
+    "title": "Magnifying glass tilted left",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Magnifying%20glass%20tilted%20left/3D/magnifying_glass_tilted_left_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "mirror.webp",
+    "title": "Mirror",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Mirror/3D/mirror_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "mobile-phone.webp",
+    "title": "Mobile phone",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Mobile%20phone/3D/mobile_phone_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 28, 56 and 84 px; PNG to WebP."
+  },
+  {
+    "file": "motor-scooter.webp",
+    "title": "Motor scooter",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Motor%20scooter/3D/motor_scooter_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 28, 56 and 84 px; PNG to WebP."
+  },
+  {
+    "file": "mountain.webp",
+    "title": "Mountain",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Mountain/3D/mountain_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 120, 240 and 256 px (256 is the original; there is no larger one); PNG to WebP."
+  },
+  {
+    "file": "open-file-folder.webp",
+    "title": "Open file folder",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Open%20file%20folder/3D/open_file_folder_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "potted-plant.webp",
+    "title": "Potted plant",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Potted%20plant/3D/potted_plant_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 120, 240 and 256 px (256 is the original; there is no larger one); PNG to WebP."
+  },
+  {
+    "file": "ring-buoy.webp",
+    "title": "Ring buoy",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Ring%20buoy/3D/ring_buoy_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 28, 56 and 84 px; PNG to WebP."
+  },
+  {
+    "file": "seedling.webp",
+    "title": "Seedling",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Seedling/3D/seedling_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "shopping-bags.webp",
+    "title": "Shopping bags",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Shopping%20bags/3D/shopping_bags_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "spiral-calendar.webp",
+    "title": "Spiral calendar",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Spiral%20calendar/3D/spiral_calendar_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "spiral-notepad.webp",
+    "title": "Spiral notepad",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Spiral%20notepad/3D/spiral_notepad_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "sports-medal.webp",
+    "title": "Sports medal",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Sports%20medal/3D/sports_medal_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "star.webp",
+    "title": "Star",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Star/3D/star_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "toolbox.webp",
+    "title": "Toolbox",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Toolbox/3D/toolbox_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 80, 160 and 240 px; PNG to WebP."
+  },
+  {
+    "file": "welcome-town.webp",
+    "title": "PaisaRoll town",
+    "author": "PaisaRoll",
+    "sourceUrl": "https://paisaroll.com/assets/hero/city-d.webp",
+    "licence": "Owned by PaisaRoll",
+    "licenceUrl": "https://paisaroll.com",
+    "changes": "Resized from 1920 × 1080 to 361, 722 and 1083 px wide; re-encoded as WebP."
+  },
+  {
+    "file": "world-map.webp",
+    "title": "World map",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/World%20map/3D/world_map_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 120, 240 and 256 px (256 is the original; there is no larger one); PNG to WebP."
+  },
+  {
+    "file": "wrapped-gift.webp",
+    "title": "Wrapped gift",
+    "author": "Microsoft Corporation",
+    "sourceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/assets/Wrapped%20gift/3D/wrapped_gift_3d.png",
+    "licence": "MIT",
+    "licenceUrl": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE",
+    "changes": "Resized to 28, 56 and 84 px; PNG to WebP."
   }
 ]

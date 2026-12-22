@@ -6,6 +6,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 
 import {
@@ -519,4 +520,14 @@ describe('P-Deposit (PRD §7.5)', () => {
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
   });
+});
+
+it('each goal card shows its type’s art, and the card still reads as one button', async () => {
+  serve({ 'GET /goals': () => json(200, { goals: [EF, PHONE] }) });
+  await renderRouter(APP, { initialUrl: '/goals' });
+  const ef = await screen.findByTestId(`goal-${EF.id}`);
+  await waitFor(() => expect(artIn(ef)).toEqual(['ring-buoy']));
+  const phone = screen.getByTestId(`goal-${PHONE.id}`);
+  expect(artIn(phone)).toEqual(['mobile-phone']);
+  expect(phone).toHaveAccessibleName(/^New phone/);
 });

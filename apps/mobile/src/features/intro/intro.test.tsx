@@ -1,6 +1,7 @@
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
+import { artIn } from '@/features/art/testing/art-in';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { resetLaunchForTests } from '@/features/home/launch';
 import { resetDraftStoreForTests, saveDraft } from '@/features/quiz/model/draft-store';
@@ -173,4 +174,11 @@ describe('P-Welcome', () => {
     if (label === 'Do it later') await waitFor(() => expect(steps).toContain('quiz_skipped'));
     else expect(steps).not.toContain('quiz_skipped');
   });
+});
+
+it('P-Welcome shows the town, as decoration', async () => {
+  await renderRouter(APP, { initialUrl: '/welcome' });
+  const welcome = await screen.findByTestId('welcome');
+  await waitFor(() => expect(artIn(welcome)).toEqual(['welcome-town']));
+  expect(screen.queryByTestId('art')).toBeNull();
 });

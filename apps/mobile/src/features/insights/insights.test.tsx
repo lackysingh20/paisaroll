@@ -7,6 +7,7 @@ import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 import * as analytics from '@/core/telemetry/analytics';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
+import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -729,4 +730,9 @@ describe('P-Share (PRD §8.10)', () => {
     });
     share.mockRestore();
   });
+});
+
+it('insights not ready: the locked tiles show their art', async () => {
+  const view = await openInsights({ ...SUMMARY, tiles: [] });
+  await waitFor(() => expect(artIn(view)).toEqual(['magnifying-glass-tilted-left']));
 });

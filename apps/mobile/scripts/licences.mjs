@@ -1,7 +1,7 @@
 // Writes src/features/you/data/licences.json for the open-source licences screen (PRD §10.9): the
 // packages the app ships, with version, licence and licence text. "Ships" means every package with
 // code in the exported JS bundles (from their source maps), plus the app's own dependencies, which
-// covers native-only modules, plus the icon fonts in assets/fonts (ADR 0311). Workspace packages (@paisaroll/*) are ours and not listed.
+// covers native-only modules, plus the icon fonts in assets/fonts (ADR 0311) and the 3D emoji in assets/art. Workspace packages (@paisaroll/*) are ours and not listed.
 //   node scripts/licences.mjs <export dir>          write the file (run by `licences:generate`)
 //   node scripts/licences.mjs --check <export dir>  fail if the file is out of date (run by `build`)
 // The export dir comes from `expo export --source-maps`.
@@ -82,6 +82,13 @@ packages.set('material-symbols-rounded', {
   version: '2.978',
   licence: 'Apache-2.0',
   text: readFileSync(join(app, 'assets/fonts/MaterialSymbols-LICENSE.txt'), 'utf8').trim(),
+});
+// Not an npm package either: Microsoft's 3D emoji in assets/art (conflict-log 97). It has no version.
+packages.set('fluent-emoji', {
+  name: 'Fluent Emoji',
+  version: '3D',
+  licence: 'MIT',
+  text: readFileSync(join(app, 'scripts/FluentEmoji-LICENSE.txt'), 'utf8').trim(),
 });
 const list = [...packages.values()].sort((a, b) =>
   a.name === b.name ? a.version.localeCompare(b.version) : a.name.localeCompare(b.name),

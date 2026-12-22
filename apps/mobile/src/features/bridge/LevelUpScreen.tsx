@@ -12,6 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/core/session/SessionProvider';
+import { ArtObject } from '@/features/art/ArtObject';
+import { identityArt } from '@/features/art/sources';
 import { levelUpSeen, markLevelUpSeen } from '@/features/home/model/prompts';
 import { HOME } from '@/features/home/strings';
 import { useRemote } from '@/features/spends/data/remote';
@@ -85,6 +87,9 @@ function LevelUp({
         <Text variant="title3" color="text.2">
           {identity.line}
         </Text>
+        <View style={styles.art}>
+          <ArtObject source={identityArt[to]} size="identity" />
+        </View>
       </View>
       <Button label={t('levelUp.seeNext')} onPress={() => router.replace('/level')} />
       <Button
@@ -100,4 +105,5 @@ function LevelUp({
 
 const styles = StyleSheet.create({
   body: { flex: 1, gap: 16, justifyContent: 'center' },
+  art: { alignItems: 'center' },
 });

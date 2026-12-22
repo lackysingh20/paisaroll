@@ -3,10 +3,13 @@
  * type, "So far this month" mid-cycle, how the type is decided in words, and the last 6 months.
  * Locked until 10 spends (PRD §8.2 row 4).
  */
-import { Button, Card, Screen, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 
 import { useMoneyType } from './data/insights';
 import { INSIGHTS } from './strings';
@@ -30,7 +33,7 @@ export function MoneyTypeScreen() {
       ) : null}
       {state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
           <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
           <Button variant="secondary" label={t('retry')} onPress={refresh} />
         </View>
