@@ -44,4 +44,4 @@ tags:
       id: toast
     timeout: 5000
 - assertVisible:
-    id: home-streak
+    id: home-streak-open

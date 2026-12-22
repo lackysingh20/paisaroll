@@ -1,4 +1,6 @@
 # Opens P-Spends' add sheet and picks the row add-${CHOICE} (spend, income, investment, noSpend).
+# The add bar scrolls with the page and can start under the iOS tab bar, where a tap opens You, so it
+# is scrolled to first (iOS run 51034253077).
 appId: com.paisaroll.app
 ---
 - runFlow:
@@ -7,10 +9,12 @@ appId: com.paisaroll.app
       LINK: paisaroll://spends
 - extendedWaitUntil:
     visible:
-      id: add-button
+      id: spends-segment-activity
     timeout: 10000
-- tapOn:
-    id: add-button
+- runFlow:
+    file: scroll-tap.yaml
+    env:
+      ID: add-button
 - extendedWaitUntil:
     visible:
       id: add-sheet
