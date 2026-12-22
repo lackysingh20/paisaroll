@@ -112,6 +112,10 @@ export const homeEn = {
     invite:
       'Know someone whose salary disappears by the 20th? Invite them and earn 100 coins when they set up.',
     inviteFriends: 'Invite friends', // P-You row (PRD §10.1)
+    // I05 (notifications.md §2.8), word for word.
+    statement: "Missed a few days? Upload a bank statement and we'll fill in the picture.",
+    uploadStatement: 'Upload statement',
+    notNow: 'Not now',
   },
   // P-Level (PRD §4.8). "What's stopping you" is the PRD's; the button labels are PROPOSED except
   // "Change my numbers" (screens.md) and "Find my money level" (D2).

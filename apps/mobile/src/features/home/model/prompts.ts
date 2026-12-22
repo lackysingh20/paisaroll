@@ -75,6 +75,14 @@ export function markInviteCardSeen(userId: string): void {
   store().set(`seen.inviteCard.${userId}`, true);
 }
 
+/** I05 "at most once per 30 days": the IST day the card was last shown (PROPOSED: per phone). */
+export function statementSuggestionShown(userId: string): string | undefined {
+  return store().getString(`seen.statementSuggestion.${userId}`);
+}
+export function markStatementSuggestionShown(userId: string, day: string): void {
+  store().set(`seen.statementSuggestion.${userId}`, day);
+}
+
 /** I08 "once": the assessment whose level-down card was shown. */
 export function levelDownSeen(userId: string): string | undefined {
   return store().getString(`seen.levelDown.${userId}`);
