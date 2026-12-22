@@ -1,0 +1,301 @@
+/**
+ * P-CheckIn, the weekly check-in (PRD §9.6; journeys J5 steps 4–7): up to 5 story cards from
+ * `GET /checkins/current`, each only with data. The first check-in ends with the freeze intro (I04).
+ * Done finishes it on the server (online only), says the coins earned and goes Home. No haptic
+ * (motion-haptics.md §6.5).
+ */
+import { FREEZE } from '@paisaroll/engine';
+import { Button, Card, Screen, showToast, SkeletonBlock, Text } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { unwrap, type components } from '@/core/api';
+import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry/analytics';
+import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
+import { remoteErrorShown } from '@/features/goals/data/goals';
+import { HOME } from '@/features/home/strings';
+import { daysBetweenIso } from '@/features/insights/model/insights';
+import { useInsightLabels, type Spoken } from '@/features/insights/ui/labels';
+import { StatTiles } from '@/features/insights/ui/StatTile';
+import { StoryCards, type Story, type StoryView } from '@/features/insights/ui/StoryCards';
+import { REVEAL } from '@/features/reveal/strings';
+import { errorCode, memoryCache, useRemote } from '@/features/spends/data/remote';
+import { istToday } from '@/features/spends/model/dates';
+
+import { finishCheckin } from './data/complete';
+import { CHECKIN } from './strings';
+
+type Checkin = NonNullable<components['schemas']['Checkin']>;
+type CheckinCard = Checkin['cards'][number];
+
+const KINDS: readonly string[] = [
+  'your_week',
+  'spending',
+  'win',
+  'try_next',
+  'coming_up',
+] satisfies CheckinCard['kind'][];
+
+function leave() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+const plain = (text: string): Spoken => ({ text, a11y: text });
+
+export function CheckInScreen({ from }: { from?: string }) {
+  const { t } = useTranslation(CHECKIN);
+  const { userId } = useSession();
+  const key = `checkin:${userId}`;
+  const { state, refresh } = useRemote<{ checkin: Checkin | null }>(
+    key,
+    (api) => unwrap(api.GET('/checkins/current')),
+    memoryCache(key),
+  );
+  useErrorShown(remoteErrorShown(state));
+  const checkin = state.kind === 'ready' ? state.data.checkin : null;
+
+  return (
+    <Screen scroll={false} edges={['top', 'left', 'right', 'bottom']} testID="check-in">
+      <View style={styles.header}>
+        <Text variant="title3" accessibilityRole="header" style={styles.flex}>
+          {t('title')}
+        </Text>
+        <Button variant="text" label={t('close')} onPress={leave} />
+      </View>
+      {state.kind === 'loading' || state.kind === 'signedOut' ? (
+        <SkeletonBlock height={320} />
+      ) : state.kind === 'offline' || state.kind === 'error' ? (
+        <View style={styles.section}>
+          <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+          <Button
+            variant="secondary"
+            label={t('retry')}
+            onPress={refresh}
+            testID="check-in-retry"
+          />
+        </View>
+      ) : !checkin ? (
+        <Text variant="body" testID="check-in-none">
+          {t('none')}
+        </Text>
+      ) : checkin.completedAt ? (
+        <Text variant="body">{t('finished')}</Text>
+      ) : (
+        // A new week's check-in starts again at its first card.
+        <Cards
+          key={checkin.id}
+          checkin={checkin}
+          offline={state.offline}
+          source={from === 'push' ? 'push' : 'home_card'}
+          onEnded={refresh}
+        />
+      )}
+    </Screen>
+  );
+}
+
+function Cards({
+  checkin,
+  offline,
+  source,
+  onEnded,
+}: {
+  checkin: Checkin;
+  offline: boolean;
+  source: 'push' | 'home_card';
+  onEnded: () => void;
+}) {
+  const { t } = useTranslation(CHECKIN);
+  const { t: th } = useTranslation(HOME);
+  const { api, userId } = useSession();
+  const l = useInsightLabels();
+  const story = useStory(checkin);
+  const seen = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<{ text: string; failure: ErrorShown } | null>(null);
+  useErrorShown(problem?.failure ?? null);
+
+  useEffect(() => {
+    track('checkin_opened', { source });
+  }, [source]);
+
+  const onView = (card: StoryView) => {
+    seen.current = card.seen;
+    track('checkin_card_viewed', { card_index: card.index, card_code: card.code });
+  };
+
+  async function done() {
+    if (!userId) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const coins = await finishCheckin(api, checkin, userId);
+      track('checkin_completed', { cards_seen: seen.current });
+      showToast(coins > 0 ? t('toast.coins', { count: coins }) : t('toast.done'));
+      leave();
+    } catch (e) {
+      const code = errorCode(e);
+      if (code === 'not_found') {
+        // Left open past its week: trying again can't work, so load the one available now.
+        showToast(t('ended'));
+        onEnded();
+      } else {
+        setProblem({
+          text: t(code === 'network' ? 'offlineDone' : 'error'),
+          failure: errorShownOf(e),
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // None when this version knows none of them; Done still finishes the check-in.
+  const cards = checkin.cards.filter((c) => KINDS.includes(c.kind));
+  const footer = (
+    <>
+      {checkin.first ? (
+        <Card style={styles.section}>
+          <Text variant="body">{th('context.freezeIntro', { count: FREEZE.costCoins })}</Text>
+          <Button
+            variant="secondary"
+            label={th('context.getFreeze')}
+            onPress={() => router.push('/rewards/freeze?from=checkin')}
+            testID="check-in-freeze"
+          />
+        </Card>
+      ) : null}
+      {problem ? (
+        <Text variant="body" color="error" accessibilityLiveRegion="polite">
+          {problem.text}
+        </Text>
+      ) : null}
+      <Button
+        label={t('done')}
+        disabled={busy}
+        onPress={() => void done()}
+        testID="check-in-done"
+      />
+    </>
+  );
+
+  return (
+    <>
+      <View>
+        <Text variant="subhead" color="text.2">
+          {t('week', { day: l.shortDay(checkin.weekEnding) })}
+        </Text>
+        {offline ? (
+          <Text variant="footnote" color="text.2" accessibilityLiveRegion="polite">
+            {t('offlineCached')}
+          </Text>
+        ) : null}
+      </View>
+      {cards.length === 0 ? (
+        <View style={styles.section}>{footer}</View>
+      ) : (
+        <StoryCards testID="check-in" cards={cards.map(story)} onView={onView} footer={footer} />
+      )}
+    </>
+  );
+}
+
+/** Each card's heading and content. */
+function useStory(checkin: Checkin): (card: CheckinCard) => Story {
+  const { t } = useTranslation(CHECKIN);
+  const { t: tr } = useTranslation(REVEAL);
+  const l = useInsightLabels();
+  const [today] = useState(() => istToday(Date.now()));
+  const line = (s: Spoken, key?: number) => (
+    <Text key={key} variant="title3" color="text.2" accessibilityLabel={s.a11y}>
+      {s.text}
+    </Text>
+  );
+
+  return (card) => {
+    switch (card.kind) {
+      case 'your_week':
+        return {
+          code: card.kind,
+          heading: plain(t('yourWeek.title')),
+          body: (
+            <>
+              {card.daysLogged > 0
+                ? line(plain(t('yourWeek.logged', { count: card.daysLogged })))
+                : null}
+              {card.streak > 0 ? line(plain(t('yourWeek.streak', { count: card.streak }))) : null}
+            </>
+          ),
+        };
+      case 'spending': {
+        const left = card.lifestyleLeftPaise;
+        return {
+          code: card.kind,
+          heading: plain(t('spending.title')),
+          body: (
+            <StatTiles
+              tiles={[
+                { label: t('spending.spent'), value: l.both((f) => f(card.spentThisWeekPaise)) },
+                ...(left === null
+                  ? []
+                  : [{ label: t('spending.lifestyle'), value: l.both((f) => f(left)) }]),
+              ]}
+            />
+          ),
+        };
+      }
+      case 'win': {
+        const saved = card.amountPaise;
+        const win =
+          card.win === 'goal_deposit'
+            ? saved === null
+              ? plain(t('win.goal_deposit_plain'))
+              : l.both((f) => t('win.goal_deposit', { amount: f(saved) }))
+            : card.win === 'no_spend_days'
+              ? plain(t('win.no_spend_days', { count: card.days ?? 1 }))
+              : plain(t('win.bucket_within_plan'));
+        return { code: card.kind, heading: plain(t('win.title')), body: line(win) };
+      }
+      case 'try_next':
+        // Never null in the contract; the generated type borrows NextMilestone's nullable step.
+        return {
+          code: card.kind,
+          heading: plain(t('tryNext')),
+          body: line(plain(tr(`steps.${card.step!}.title`))),
+        };
+      case 'coming_up': {
+        // The server counts from the day it made the check-in, which stays open for a week.
+        const days = card.daysToSalary - daysBetweenIso(checkin.weekEnding, today);
+        return {
+          code: card.kind,
+          heading: plain(t('comingUp.title')),
+          body: (
+            <>
+              {card.bills.length === 0 ? line(plain(t('comingUp.noBills'))) : null}
+              {card.bills.map((b, i) =>
+                line(
+                  {
+                    text: `${b.name} · ${l.inr(b.amountPaise)} · ${t('comingUp.due', { day: l.shortDay(b.dueDate) })}`,
+                    a11y: `${b.name}, ${l.words(b.amountPaise)}, ${t('comingUp.due', { day: l.longDay(b.dueDate) })}`,
+                  },
+                  i,
+                ),
+              )}
+              {days > 0 ? line(plain(t('comingUp.toSalary', { count: days }))) : null}
+            </>
+          ),
+        };
+      }
+    }
+  };
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  section: { gap: 8 },
+});

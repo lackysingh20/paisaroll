@@ -1,9 +1,8 @@
-import { useTranslation } from 'react-i18next';
+import { useLocalSearchParams } from 'expo-router';
 
-import { FlowPlaceholder } from '@/core/shell/FlowPlaceholder';
-import { SHELL } from '@/core/strings';
+import { CheckInScreen } from '@/features/checkin/CheckInScreen';
 
-export default function CheckInScreen() {
-  const { t } = useTranslation(SHELL);
-  return <FlowPlaceholder title={t('flows.checkIn')} />;
+export default function CheckInRoute() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return <CheckInScreen from={from} />;
 }

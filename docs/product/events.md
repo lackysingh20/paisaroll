@@ -178,7 +178,7 @@
 | `badge_earned` | s | Badge awarded (SH) | `badge_code` |
 | `checkin_available` | s | Weekly check-in generated | `is_first` bool |
 | `checkin_opened` | c | Check-in opened | `source` (`push`, `home_card`) |
-| `checkin_card_viewed` | c | Each card shown | `card_index`, `card_code` |
+| `checkin_card_viewed` | c | Each card shown, once per visit | `card_index` (1–5), `card_code` (`your_week`, `spending`, `win`, `try_next`, `coming_up`) |
 | `checkin_completed` | c | "Done" on the last card | `cards_seen` |
 | `notification_permission_prompted` | c | OS prompt shown | `context` (`first_spend`, `day7`, `settings`) |
 | `notification_permission_result` | c | OS prompt answered | `granted` bool |
@@ -208,8 +208,8 @@
 | `money_type_viewed` | c | Money type card or sheet opened | `type_code`, `so_far` bool |
 | `grade_viewed` | c | Report card opened | `grade` (`a`, `a_minus`, `b_plus`, `b`, `b_minus`, `c_plus`, `c`, `d`) |
 | `monthly_read_generated` | s | Cycle close produced the read | `cards_n`, `has_grade` bool, `level_changed` bool |
-| `monthly_read_opened` | c | Read opened (SH `wrap_opened`) | `source` (`push`, `home_card`, `insights`), `cycle_age_days` |
-| `monthly_read_card_viewed` | c | Each card shown | `card_index`, `card_code` |
+| `monthly_read_opened` | c | Read opened (SH `wrap_opened`) | `source` (`push`, `home_card`, `insights`), `cycle_age_days` (whole days since salary day closed the cycle; 0 while it is open) |
+| `monthly_read_card_viewed` | c | Each card shown, once per visit | `card_index` (1–5), `card_code` (`headline`, `numbers`, `report_card`, `money_type`, `next_month`) |
 | `monthly_read_completed` | c | Last card reached | `cards_seen`, `theme_code` |
 
 ### 4.8 G–H. You, privacy, help, tools
