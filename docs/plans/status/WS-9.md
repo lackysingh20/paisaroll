@@ -250,5 +250,8 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 
 **PROPOSED: the aged-account phase.** The phone works out the I05 card, the late-entry dates and the read's cycle from its own date, and the test clock moves only the server. So `e2e/fixtures/age-account.mjs` ages J2's account in the nightly's throwaway database instead: tracking start 9 days back; 7 spends on the 7 days before today; then today as salary day. The streak, the check-in, the cycle close and the read are the api's and jobs' own work. It runs on both platforms. Not covered by it: the days in between as a user lives them (daily logging, the day-7 push).
 
-**Requests:**
-- **WS8:** P-MonthlyRead's Done doesn't offer the I09 sheet yet (`useInviteSheet('monthly_read')`, WS-8.md request 1), so only the level-up path is driven.
+**Device runs**
+
+| Run | Branch | Result |
+|---|---|---|
+| Android 51010077941 | `ws9/batch-6` 1014d0e (includes this lane) | Nightly flows 42/42, screens 8/8 twice, test clock 2/2, aged account 4/5. `J7 monthly read` failed at Home after Done: batch 6 made Done offer the I09 sheet, and the flow, written on batch 5, didn't expect it. Flow updated to check the sheet; not yet re-run |
