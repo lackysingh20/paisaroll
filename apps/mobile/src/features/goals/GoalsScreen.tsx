@@ -3,7 +3,16 @@
  * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Online only:
  * offline shows the saved list and disables New goal with "Needs internet" (PRD §7.7).
  */
-import { AnimatedRows, Button, Card, EmptyState, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  Loaded,
+  AnimatedRows,
+  Button,
+  Card,
+  EmptyState,
+  Screen,
+  SkeletonBlock,
+  Text,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,23 +62,24 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
             body={t('list.emptyBody')}
           />
         ) : null}
-        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <View style={styles.section}>
-            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-            <Button variant="secondary" label={t('retry')} onPress={refresh} />
-          </View>
-        ) : null}
-        {state.kind === 'ready' ? (
-          <Ready
-            goals={state.data}
-            offline={state.offline}
-            row={row}
-            showAchieved={showAchieved}
-            onToggleAchieved={() => setShowAchieved((v) => !v)}
-          />
-        ) : null}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <View style={styles.section}>
+              <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <Button variant="secondary" label={t('retry')} onPress={refresh} />
+            </View>
+          ) : null}
+          {state.kind === 'ready' ? (
+            <Ready
+              goals={state.data}
+              offline={state.offline}
+              row={row}
+              showAchieved={showAchieved}
+              onToggleAchieved={() => setShowAchieved((v) => !v)}
+            />
+          ) : null}
+        </Loaded>
       </Screen>
     </View>
   );

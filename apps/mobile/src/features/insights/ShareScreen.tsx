@@ -5,7 +5,7 @@
  * capture library the app doesn't have (ADR needed). The identity variant (P-Reveal, P-MonthlyRead,
  * P-LevelUp) isn't built here (report).
  */
-import { Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Share, StyleSheet, View } from 'react-native';
@@ -29,52 +29,57 @@ export function ShareScreen({ kind }: { kind: string }) {
         </Text>
         <Button variant="text" label={t('close')} onPress={() => router.back()} />
       </View>
-      {kind === 'money-type' && state.kind === 'loading' ? <SkeletonBlock height={320} /> : null}
-      {!ready && !(kind === 'money-type' && state.kind === 'loading') ? (
-        <Text variant="body">{t('share.unknown')}</Text>
-      ) : null}
-      {ready ? (
-        <>
-          <Card
-            variant="hero"
-            style={styles.card}
-            accessible
-            accessibilityLabel={t('share.previewA11y', {
-              text: `${t('share.moneyTypeLabel')}: ${l.type(ready.type)}. ${l.describe(ready.type)} ${t('share.footer')}`,
-            })}
-            testID="share-card"
-          >
-            <Text variant="subhead" color="accent.onInverse" maxFontSizeMultiplier={1.3}>
-              {t('share.brand')}
-            </Text>
-            <Text variant="footnote" color="onDark.muted" maxFontSizeMultiplier={1.3}>
-              {t('share.moneyTypeLabel')}
-            </Text>
-            <Text variant="display" color="text.onInverse" maxFontSizeMultiplier={1.3}>
-              {l.type(ready.type)}
-            </Text>
-            <Text variant="body" color="text.onInverse" maxFontSizeMultiplier={1.3}>
-              {l.describe(ready.type)}
-            </Text>
-            <Text variant="caption" color="onDark.muted" maxFontSizeMultiplier={1.3}>
-              {t('share.footer')}
-            </Text>
-          </Card>
-          <Button
-            label={t('share.send')}
-            onPress={() =>
-              void Share.share({
-                message: t('share.message', {
-                  type: l.type(ready.type),
-                  line: l.describe(ready.type),
-                  footer: t('share.footer'),
-                }),
-              })
-            }
-            testID="share-send"
-          />
-        </>
-      ) : null}
+      <Loaded
+        skeleton={
+          kind === 'money-type' && state.kind === 'loading' ? <SkeletonBlock height={320} /> : null
+        }
+      >
+        {!ready && !(kind === 'money-type' && state.kind === 'loading') ? (
+          <Text variant="body">{t('share.unknown')}</Text>
+        ) : null}
+        {ready ? (
+          <>
+            <Card
+              variant="hero"
+              style={styles.card}
+              accessible
+              accessibilityLabel={t('share.previewA11y', {
+                text: `${t('share.moneyTypeLabel')}: ${l.type(ready.type)}. ${l.describe(ready.type)} ${t('share.footer')}`,
+              })}
+              testID="share-card"
+            >
+              <Text variant="subhead" color="accent.onInverse" maxFontSizeMultiplier={1.3}>
+                {t('share.brand')}
+              </Text>
+              <Text variant="footnote" color="onDark.muted" maxFontSizeMultiplier={1.3}>
+                {t('share.moneyTypeLabel')}
+              </Text>
+              <Text variant="display" color="text.onInverse" maxFontSizeMultiplier={1.3}>
+                {l.type(ready.type)}
+              </Text>
+              <Text variant="body" color="text.onInverse" maxFontSizeMultiplier={1.3}>
+                {l.describe(ready.type)}
+              </Text>
+              <Text variant="caption" color="onDark.muted" maxFontSizeMultiplier={1.3}>
+                {t('share.footer')}
+              </Text>
+            </Card>
+            <Button
+              label={t('share.send')}
+              onPress={() =>
+                void Share.share({
+                  message: t('share.message', {
+                    type: l.type(ready.type),
+                    line: l.describe(ready.type),
+                    footer: t('share.footer'),
+                  }),
+                })
+              }
+              testID="share-send"
+            />
+          </>
+        ) : null}
+      </Loaded>
     </Screen>
   );
 }

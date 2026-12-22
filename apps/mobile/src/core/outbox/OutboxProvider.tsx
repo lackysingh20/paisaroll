@@ -140,6 +140,8 @@ export function OutboxProvider({
     return () => {
       cancelled = true;
       running?.stop();
+      // Closed now: the same user signing back in must wait for the new one.
+      setOpen(null);
     };
   }, [status, userId, api]);
 

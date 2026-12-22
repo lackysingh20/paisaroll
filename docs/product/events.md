@@ -185,7 +185,7 @@
 | `notification_permission_prompted` | c | OS prompt shown | `context` (`first_spend`, `day7`, `settings`) |
 | `notification_permission_result` | c | OS prompt answered | `granted` bool |
 | `notification_sent` | s | Dispatcher sent a push/SMS | `notification_id` (N01–N20), `class` (`t`, `n`), `variant`, `deferred` bool |
-| `notification_opened` | c | App opened from a notification | `notification_id`, `variant` |
+| `notification_opened` | c | App opened from a notification: once per tap, when its link opens (a tap that waited for sign-in counts then) | `notification_id` (N01–N20), `variant` |
 | `reminder_changed` | c | A reminder setting changed | `reminder` (`daily`, `checkin`, `bills`, `salary_day`, `goals_levels`, `coins_invites`; the switches in notifications.md §1.3), `enabled` bool, `time_slot` (for daily) |
 | `referral_prompt_shown` | c | Invite prompt after a peak moment (plan §4 stage 10) | `trigger` (`level_up`, `monthly_read`) |
 | `referral_screen_viewed` | c | P-Referral shown | `from` |

@@ -6,7 +6,16 @@
  * with a toast. The plan isn't changed. Needs internet.
  */
 import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, TextField, haptic, showToast } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  Screen,
+  SkeletonBlock,
+  Text,
+  TextField,
+  haptic,
+  showToast,
+} from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,16 +68,16 @@ export function StmtReviewScreen({ now = Date.now }: { now?: () => number }) {
         </Text>
         <Button variant="text" label={t('back')} onPress={() => router.back()} />
       </View>
-      {!preview ? (
-        <View style={styles.body}>
-          <Text variant="body">{t('gone')}</Text>
-          <Button label={t('upload.title')} onPress={() => router.replace('/statement/upload')} />
-        </View>
-      ) : !ready ? (
-        <SkeletonBlock height={160} />
-      ) : (
-        <Review preview={preview} ctx={ctx} />
-      )}
+      <Loaded skeleton={preview && !ready ? <SkeletonBlock height={160} /> : null}>
+        {!preview ? (
+          <View style={styles.body}>
+            <Text variant="body">{t('gone')}</Text>
+            <Button label={t('upload.title')} onPress={() => router.replace('/statement/upload')} />
+          </View>
+        ) : (
+          <Review preview={preview} ctx={ctx} />
+        )}
+      </Loaded>
     </Screen>
   );
 }

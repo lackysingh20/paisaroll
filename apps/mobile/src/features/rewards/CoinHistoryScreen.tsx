@@ -5,6 +5,7 @@
  * expected date; the friend is never named. If they can't load, the ledger shows without them.
  */
 import {
+  Loaded,
   Button,
   EmptyState,
   Screen,
@@ -66,61 +67,62 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
           testID="rewards-history-close"
         />
       </View>
-      {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-      {state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-          <Button
-            variant="secondary"
-            label={t('retry')}
-            onPress={refresh}
-            testID="rewards-history-retry"
-          />
-        </View>
-      ) : null}
-      {state.kind === 'ready' && state.data.entries.length === 0 && held.length === 0 ? (
-        <EmptyState
-          icon="history"
-          art={emptyArt.coins}
-          title={t('history.emptyTitle')}
-          body={t('history.emptyBody')}
-        />
-      ) : null}
-      {state.kind === 'ready' && (state.data.entries.length > 0 || held.length > 0) ? (
-        <View style={styles.section}>
-          {state.offline ? (
-            <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-              {t('offlineList')}
-            </Text>
-          ) : null}
-          <View>
-            {held.map((p) => (
-              <PendingRow key={p.id} item={p} today={today} />
-            ))}
-            {state.data.entries.map((e) => (
-              <EntryRow key={e.id} entry={e} today={today} />
-            ))}
-          </View>
-          {problem ? (
-            <Text variant="body" color="error" accessibilityLiveRegion="polite">
-              {problem}
-            </Text>
-          ) : null}
-          {state.data.nextCursor ? (
+      <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button
               variant="secondary"
-              label={t('history.more')}
-              disabled={loadingMore}
-              onPress={() => {
-                if (state.data.nextCursor) void more(state.data.entries, state.data.nextCursor);
-              }}
-              testID="rewards-history-more"
+              label={t('retry')}
+              onPress={refresh}
+              testID="rewards-history-retry"
             />
-          ) : null}
-        </View>
-      ) : null}
-      {state.kind === 'ready' ? <Disclaimer text={t('disclaimer')} /> : null}
+          </View>
+        ) : null}
+        {state.kind === 'ready' && state.data.entries.length === 0 && held.length === 0 ? (
+          <EmptyState
+            icon="history"
+            art={emptyArt.coins}
+            title={t('history.emptyTitle')}
+            body={t('history.emptyBody')}
+          />
+        ) : null}
+        {state.kind === 'ready' && (state.data.entries.length > 0 || held.length > 0) ? (
+          <View style={styles.section}>
+            {state.offline ? (
+              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+                {t('offlineList')}
+              </Text>
+            ) : null}
+            <View>
+              {held.map((p) => (
+                <PendingRow key={p.id} item={p} today={today} />
+              ))}
+              {state.data.entries.map((e) => (
+                <EntryRow key={e.id} entry={e} today={today} />
+              ))}
+            </View>
+            {problem ? (
+              <Text variant="body" color="error" accessibilityLiveRegion="polite">
+                {problem}
+              </Text>
+            ) : null}
+            {state.data.nextCursor ? (
+              <Button
+                variant="secondary"
+                label={t('history.more')}
+                disabled={loadingMore}
+                onPress={() => {
+                  if (state.data.nextCursor) void more(state.data.entries, state.data.nextCursor);
+                }}
+                testID="rewards-history-more"
+              />
+            ) : null}
+          </View>
+        ) : null}
+        {state.kind === 'ready' ? <Disclaimer text={t('disclaimer')} /> : null}
+      </Loaded>
     </Screen>
   );
 }

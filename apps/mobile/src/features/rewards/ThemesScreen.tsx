@@ -5,6 +5,7 @@
  * A6, isn't drawn yet).
  */
 import {
+  Loaded,
   Button,
   Card,
   Screen,
@@ -104,95 +105,96 @@ export function ThemesScreen() {
             testID="rewards-themes-close"
           />
         </View>
-        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <View style={styles.section}>
-            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-            <Button
-              variant="secondary"
-              label={t('retry')}
-              onPress={refresh}
-              testID="rewards-themes-retry"
-            />
-          </View>
-        ) : null}
-        {data ? (
-          <View style={styles.section}>
-            <Text variant="body" color="text.2">
-              {t('themes.body')}
-            </Text>
-            {offline ? (
-              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-                {t('offlineList')}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <View style={styles.section}>
+              <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <Button
+                variant="secondary"
+                label={t('retry')}
+                onPress={refresh}
+                testID="rewards-themes-retry"
+              />
+            </View>
+          ) : null}
+          {data ? (
+            <View style={styles.section}>
+              <Text variant="body" color="text.2">
+                {t('themes.body')}
               </Text>
-            ) : null}
-            {problem && !buying ? (
-              <Text variant="body" color="error" accessibilityLiveRegion="polite">
-                {problem}
-              </Text>
-            ) : null}
-            {data.themes.map((theme) => {
-              const status = theme.selected
-                ? t('themes.inUse')
-                : theme.owned
-                  ? t('themes.owned')
-                  : theme.priceCoins === 0
-                    ? t('themes.free')
-                    : t('use.cost', { count: theme.priceCoins });
-              const more = theme.owned ? 0 : coinsNeeded(theme.priceCoins, data.coins.balance);
-              return (
-                <Card key={theme.theme} style={styles.card}>
-                  <View
-                    accessible
-                    accessibilityLabel={t('themes.rowA11y', {
-                      name: name(theme.theme),
-                      state: status,
-                    })}
-                    testID={`rewards-theme-${theme.theme}`}
-                  >
-                    <Text variant="headline">{name(theme.theme)}</Text>
-                    <Text variant="subhead" color="text.2">
-                      {status}
-                    </Text>
-                  </View>
-                  {more > 0 ? (
-                    <Text variant="subhead" color="text.2">
-                      {t('use.needMore', { count: more })}
-                    </Text>
-                  ) : null}
-                  {theme.owned && !theme.selected ? (
-                    <Button
-                      variant="secondary"
-                      label={t('themes.use')}
-                      disabled={offline}
-                      onPress={() => void use(theme)}
-                      testID={`rewards-theme-use-${theme.theme}`}
-                    />
-                  ) : null}
-                  {!theme.owned ? (
-                    <Button
-                      variant="secondary"
-                      label={t('themes.buy')}
-                      disabled={offline || more > 0}
-                      onPress={() => {
-                        setProblem(null);
-                        setBuying(theme);
-                      }}
-                      testID={`rewards-theme-buy-${theme.theme}`}
-                    />
-                  ) : null}
-                </Card>
-              );
-            })}
-            {offline ? (
-              <Text variant="footnote" color="text.3">
-                {t('needsInternet')}
-              </Text>
-            ) : null}
-            <Disclaimer text={t('disclaimer')} />
-          </View>
-        ) : null}
+              {offline ? (
+                <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+                  {t('offlineList')}
+                </Text>
+              ) : null}
+              {problem && !buying ? (
+                <Text variant="body" color="error" accessibilityLiveRegion="polite">
+                  {problem}
+                </Text>
+              ) : null}
+              {data.themes.map((theme) => {
+                const status = theme.selected
+                  ? t('themes.inUse')
+                  : theme.owned
+                    ? t('themes.owned')
+                    : theme.priceCoins === 0
+                      ? t('themes.free')
+                      : t('use.cost', { count: theme.priceCoins });
+                const more = theme.owned ? 0 : coinsNeeded(theme.priceCoins, data.coins.balance);
+                return (
+                  <Card key={theme.theme} style={styles.card}>
+                    <View
+                      accessible
+                      accessibilityLabel={t('themes.rowA11y', {
+                        name: name(theme.theme),
+                        state: status,
+                      })}
+                      testID={`rewards-theme-${theme.theme}`}
+                    >
+                      <Text variant="headline">{name(theme.theme)}</Text>
+                      <Text variant="subhead" color="text.2">
+                        {status}
+                      </Text>
+                    </View>
+                    {more > 0 ? (
+                      <Text variant="subhead" color="text.2">
+                        {t('use.needMore', { count: more })}
+                      </Text>
+                    ) : null}
+                    {theme.owned && !theme.selected ? (
+                      <Button
+                        variant="secondary"
+                        label={t('themes.use')}
+                        disabled={offline}
+                        onPress={() => void use(theme)}
+                        testID={`rewards-theme-use-${theme.theme}`}
+                      />
+                    ) : null}
+                    {!theme.owned ? (
+                      <Button
+                        variant="secondary"
+                        label={t('themes.buy')}
+                        disabled={offline || more > 0}
+                        onPress={() => {
+                          setProblem(null);
+                          setBuying(theme);
+                        }}
+                        testID={`rewards-theme-buy-${theme.theme}`}
+                      />
+                    ) : null}
+                  </Card>
+                );
+              })}
+              {offline ? (
+                <Text variant="footnote" color="text.3">
+                  {t('needsInternet')}
+                </Text>
+              ) : null}
+              <Disclaimer text={t('disclaimer')} />
+            </View>
+          ) : null}
+        </Loaded>
       </Screen>
       <BottomSheet
         visible={buying !== null}

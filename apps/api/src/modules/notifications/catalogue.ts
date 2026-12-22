@@ -135,11 +135,11 @@ export const PUSH_COPY: Partial<Record<Kind, PushCopy>> = {
       'Heads-up: {bill} is due on {date}.',
       '{bill} is due in 2 days. Keep the money ready.',
     ],
-    deepLink: 'paisaroll://bills/{id}',
+    deepLink: 'paisaroll://bills',
   },
   N08: {
     variants: ['{bill} is due today.', "Today's the day for {bill}. Tap to mark it paid."],
-    deepLink: 'paisaroll://bills/{id}',
+    deepLink: 'paisaroll://bills',
   },
   N09: {
     variants: [

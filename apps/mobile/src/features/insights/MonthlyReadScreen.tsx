@@ -9,7 +9,7 @@
  * (P-Share has no identity card yet).
  */
 import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -78,27 +78,35 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
         </Text>
         <Button variant="text" label={t('close')} onPress={leave} />
       </View>
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={320} />
-      ) : state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'read.offline' : 'error')}</Text>
-          <Button
-            variant="secondary"
-            label={t('retry')}
-            onPress={refresh}
-            testID="monthly-read-retry"
+      <Loaded
+        fill
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={320} />
+          ) : null
+        }
+      >
+        {state.kind === 'loading' || state.kind === 'signedOut' ? null : state.kind === 'offline' ||
+          state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'read.offline' : 'error')}</Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={refresh}
+              testID="monthly-read-retry"
+            />
+          </View>
+        ) : (
+          <Read
+            read={state.data.read}
+            offline={state.offline}
+            source={from === 'push' || from === 'insights' ? from : 'home_card'}
+            newest={state.data.newest}
           />
-        </View>
-      ) : (
-        <Read
-          read={state.data.read}
-          offline={state.offline}
-          source={from === 'push' || from === 'insights' ? from : 'home_card'}
-          newest={state.data.newest}
-        />
-      )}
+        )}
+      </Loaded>
     </Screen>
   );
 }

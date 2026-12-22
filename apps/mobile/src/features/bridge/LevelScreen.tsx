@@ -6,6 +6,7 @@
  */
 import { IDENTITIES } from '@paisaroll/engine';
 import {
+  Loaded,
   AmountText,
   Button,
   Card,
@@ -25,24 +26,41 @@ import { milestoneLines, missingLine, stepLines } from '@/features/reveal/model/
 import { REVEAL } from '@/features/reveal/strings';
 import { Ladder } from '@/features/reveal/ui/Ladder';
 import { useErrorShown } from '@/core/telemetry/screens';
-import { useRemote } from '@/features/spends/data/remote';
+import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 
-import { fromApi, loadAssessment } from './assessment';
+import { fromApi, loadAssessment, type ApiAssessment } from './assessment';
 import { BridgeScene } from './BridgeScene';
 import { remoteErrorShown } from './error-shown';
 
 export function LevelScreen() {
-  const { t } = useTranslation(HOME);
-  const { t: tr } = useTranslation(REVEAL);
   const { state, refresh } = useRemote('level:assessment', loadAssessment);
   useErrorShown(remoteErrorShown(state));
 
-  if (state.kind === 'loading' || state.kind === 'signedOut')
-    return (
-      <Screen>
-        <SkeletonBlock height={320} />
-      </Screen>
-    );
+  return (
+    <Loaded
+      fill
+      skeleton={
+        state.kind === 'loading' || state.kind === 'signedOut' ? (
+          <Screen>
+            <SkeletonBlock height={320} />
+          </Screen>
+        ) : null
+      }
+    >
+      <Level state={state} refresh={refresh} />
+    </Loaded>
+  );
+}
+
+function Level({
+  state,
+  refresh,
+}: {
+  state: RemoteState<ApiAssessment | null>;
+  refresh: () => void;
+}) {
+  const { t } = useTranslation(HOME);
+  const { t: tr } = useTranslation(REVEAL);
   if (state.kind !== 'ready')
     return (
       <Screen>

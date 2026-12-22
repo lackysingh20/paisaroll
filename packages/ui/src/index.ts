@@ -13,6 +13,7 @@ export { Screen, type ScreenProps } from './Screen';
 export { ChipGroup, type ChipGroupProps, type ChipOption } from './Chip';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Skeleton, SkeletonBlock, type SkeletonProps, type SkeletonBlockProps } from './Skeleton';
+export { Loaded, type LoadedProps } from './Loaded';
 export { haptic, setHapticsEnabled, isHapticsEnabled, type HapticEvent } from './haptics';
 export { useReduceMotion } from './useReduceMotion';
 export { useMotionValue, type Motion, type MotionOptions } from './useMotionValue';

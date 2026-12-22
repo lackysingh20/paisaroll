@@ -110,6 +110,45 @@ describe('OutboxProvider', () => {
     expect(testing.exists(FILE)).toBe(false);
   });
 
+  it('signing back in as the same account never serves the closed outbox', async () => {
+    server();
+    const statuses: string[] = [];
+    // Like Home: reads the outbox while rendering.
+    function Reader() {
+      const current = useOutbox();
+      const s = useSession();
+      useEffect(() => keep(current, s), [current, s]);
+      const text = current ? `${current.status().pending} pending` : 'no outbox';
+      useEffect(() => void statuses.push(`${s.status}: ${text}`));
+      return <Text>{text}</Text>;
+    }
+    await render(
+      <SessionProvider store={memoryStore(signedIn())}>
+        <OutboxProvider>
+          <Reader />
+        </OutboxProvider>
+      </SessionProvider>,
+    );
+    expect(await screen.findByText('0 pending')).toBeOnTheScreen();
+    await act(() => session.signOut());
+    expect(screen.getByText('no outbox')).toBeOnTheScreen();
+    statuses.length = 0;
+    await act(() =>
+      session.signIn(
+        {
+          accessToken: 'access-2',
+          accessTokenExpiresInSeconds: 900,
+          refreshToken: 'refresh-2',
+          refreshTokenExpiresInSeconds: 86_400,
+        },
+        USER,
+      ),
+    );
+    expect(await screen.findByText('0 pending')).toBeOnTheScreen();
+    // Nothing to read until the new database is open.
+    expect(statuses[0]).toBe('signedIn: no outbox');
+  });
+
   it('a forced sign-out keeps the encrypted database for the same user (offline-sync §12)', async () => {
     // Sync finds the access token rejected, and the refresh says the session was revoked.
     const paths: string[] = [];

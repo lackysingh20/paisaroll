@@ -6,6 +6,7 @@
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
 import {
+  Loaded,
   Button,
   haptic,
   SkeletonBlock,
@@ -169,82 +170,83 @@ export function RemindersScreen() {
         ) : null
       }
     >
-      {loading ? <SkeletonBlock height={240} /> : null}
-      {failed ? (
-        <>
-          <ArtObject
-            source={
-              consents.state.kind === 'offline' || prefs.state.kind === 'offline'
-                ? emptyArt.offline
-                : emptyArt.error
-            }
-          />
-          <Text variant="body">
-            {t(
-              consents.state.kind === 'offline' || prefs.state.kind === 'offline'
-                ? 'offlineNoCopy'
-                : 'error',
-            )}
-          </Text>
-          <Button
-            variant="secondary"
-            label={t('retry')}
-            onPress={() => {
-              consents.refresh();
-              prefs.refresh();
-            }}
-            testID="reminders-retry"
-          />
-        </>
-      ) : null}
-      {consentList && current ? (
-        <>
-          {!osAllowed && masterOn ? <OsOffBanner /> : null}
-          {offline ? (
-            <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-              {`${t('offlineSaved')} ${t('needsInternet')}`}
-            </Text>
-          ) : null}
-          <Problem text={problem} testID="reminders-error" />
-          <View>
-            <SwitchRow
-              label={t('reminders.master')}
-              helper={t('reminders.masterHelper')}
-              value={masterOn}
-              onChange={(on) => void setMaster(on)}
-              disabled={busy || offline}
-              testID="reminders-master-switch"
+      <Loaded skeleton={loading ? <SkeletonBlock height={240} /> : null}>
+        {failed ? (
+          <>
+            <ArtObject
+              source={
+                consents.state.kind === 'offline' || prefs.state.kind === 'offline'
+                  ? emptyArt.offline
+                  : emptyArt.error
+              }
             />
-            {SWITCHES.map((s) => (
-              <View key={s.key}>
-                <SwitchRow
-                  label={t(s.label as 'reminders.daily')}
-                  helper={s.key === 'bills' ? t('reminders.billsHelper') : undefined}
-                  value={current[s.key]}
-                  onChange={(on) => void update({ [s.key]: on }, s.event, on)}
-                  disabled={busy || offline || !masterOn}
-                  testID={testIdOf(s.key)}
-                />
-                {s.key === 'daily' && current.daily ? (
-                  <NavRow
-                    label={t('reminders.dailyTime')}
-                    value={formatSlot(current.dailyTime)}
-                    onPress={() => setPicking(true)}
+            <Text variant="body">
+              {t(
+                consents.state.kind === 'offline' || prefs.state.kind === 'offline'
+                  ? 'offlineNoCopy'
+                  : 'error',
+              )}
+            </Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={() => {
+                consents.refresh();
+                prefs.refresh();
+              }}
+              testID="reminders-retry"
+            />
+          </>
+        ) : null}
+        {consentList && current ? (
+          <>
+            {!osAllowed && masterOn ? <OsOffBanner /> : null}
+            {offline ? (
+              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+                {`${t('offlineSaved')} ${t('needsInternet')}`}
+              </Text>
+            ) : null}
+            <Problem text={problem} testID="reminders-error" />
+            <View>
+              <SwitchRow
+                label={t('reminders.master')}
+                helper={t('reminders.masterHelper')}
+                value={masterOn}
+                onChange={(on) => void setMaster(on)}
+                disabled={busy || offline}
+                testID="reminders-master-switch"
+              />
+              {SWITCHES.map((s) => (
+                <View key={s.key}>
+                  <SwitchRow
+                    label={t(s.label as 'reminders.daily')}
+                    helper={s.key === 'bills' ? t('reminders.billsHelper') : undefined}
+                    value={current[s.key]}
+                    onChange={(on) => void update({ [s.key]: on }, s.event, on)}
                     disabled={busy || offline || !masterOn}
-                    testID="reminders-daily-time"
+                    testID={testIdOf(s.key)}
                   />
-                ) : null}
-              </View>
-            ))}
-          </View>
-          <Text variant="footnote" color="text.2">
-            {t('reminders.alwaysOn')}
-          </Text>
-          <Text variant="footnote" color="text.2">
-            {t('reminders.footnote')}
-          </Text>
-        </>
-      ) : null}
+                  {s.key === 'daily' && current.daily ? (
+                    <NavRow
+                      label={t('reminders.dailyTime')}
+                      value={formatSlot(current.dailyTime)}
+                      onPress={() => setPicking(true)}
+                      disabled={busy || offline || !masterOn}
+                      testID="reminders-daily-time"
+                    />
+                  ) : null}
+                </View>
+              ))}
+            </View>
+            <Text variant="footnote" color="text.2">
+              {t('reminders.alwaysOn')}
+            </Text>
+            <Text variant="footnote" color="text.2">
+              {t('reminders.footnote')}
+            </Text>
+          </>
+        ) : null}
+      </Loaded>
     </SubScreen>
   );
 }

@@ -5,7 +5,7 @@
  * the assessment it was shown for is remembered on this phone, and a second visit goes home.
  */
 import { IDENTITIES, IDENTITY_KEYS } from '@paisaroll/engine';
-import { Button, haptic, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, Button, haptic, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,14 +41,24 @@ export function LevelUpScreen() {
     : ((a?.previousIdentity as Identity | null | undefined) ?? null);
   const rose = a && from ? IDENTITY_KEYS.indexOf(a.identity) > IDENTITY_KEYS.indexOf(from) : false;
 
-  if (state.kind === 'loading' || state.kind === 'signedOut')
-    return (
-      <Screen edges={['top', 'bottom', 'left', 'right']}>
-        <SkeletonBlock height={320} />
-      </Screen>
-    );
-  if (!a || !from || !rose) return <Redirect href="/" />;
-  return <LevelUp from={from} to={a.identity} assessmentId={a.id} />;
+  return (
+    <Loaded
+      fill
+      skeleton={
+        state.kind === 'loading' || state.kind === 'signedOut' ? (
+          <Screen edges={['top', 'bottom', 'left', 'right']}>
+            <SkeletonBlock height={320} />
+          </Screen>
+        ) : null
+      }
+    >
+      {!a || !from || !rose ? (
+        <Redirect href="/" />
+      ) : (
+        <LevelUp from={from} to={a.identity} assessmentId={a.id} />
+      )}
+    </Loaded>
+  );
 }
 
 function LevelUp({

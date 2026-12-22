@@ -6,7 +6,16 @@
  */
 import { radii } from '@paisaroll/design-tokens';
 import { paise } from '@paisaroll/engine';
-import { AmountText, Button, Card, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
+import {
+  Loaded,
+  AmountText,
+  Button,
+  Card,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  Disclaimer,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -28,24 +37,31 @@ export function InsightsView() {
 
   return (
     <View style={styles.root} testID="insights">
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={240} />
-      ) : state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-          <Text variant="body">{state.kind === 'offline' ? t('offline') : t('error')}</Text>
-          <Button variant="secondary" label={t('retry')} onPress={refresh} />
-        </View>
-      ) : (
-        <>
-          {state.offline ? (
-            <Text variant="body" color="text.2">
-              {t('offlineCached')}
-            </Text>
-          ) : null}
-          <Ready summary={state.data} />
-        </>
-      )}
+      <Loaded
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={240} />
+          ) : null
+        }
+      >
+        {state.kind === 'loading' || state.kind === 'signedOut' ? null : state.kind === 'offline' ||
+          state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{state.kind === 'offline' ? t('offline') : t('error')}</Text>
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : (
+          <>
+            {state.offline ? (
+              <Text variant="body" color="text.2">
+                {t('offlineCached')}
+              </Text>
+            ) : null}
+            <Ready summary={state.data} />
+          </>
+        )}
+      </Loaded>
     </View>
   );
 }

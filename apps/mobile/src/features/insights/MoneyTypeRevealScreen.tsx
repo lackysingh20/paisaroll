@@ -4,7 +4,7 @@
  * (art-direction.md) isn't in the app yet, so the card is the hero surface. "Shown once" (journeys
  * AR8) belongs to whatever opens it (first unlock, N16).
  */
-import { Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -31,43 +31,48 @@ export function MoneyTypeRevealScreen() {
         </Text>
         <Button variant="text" label={t('close')} onPress={() => router.back()} />
       </View>
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={320} />
-      ) : null}
-      {state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
-          <Button variant="secondary" label={t('retry')} onPress={refresh} />
-        </View>
-      ) : null}
-      {current?.status === 'locked' ? <Text variant="body">{t('moneyType.locked')}</Text> : null}
-      {current?.status === 'ready' ? (
-        <>
-          <Card variant="hero" style={styles.card} testID="money-type-reveal">
-            <Text variant="display" color="text.onInverse" accessibilityRole="header">
-              {l.type(current.type)}
-            </Text>
-            <ProofLine line={l.proof(current.type, current.proof)} color="text.onInverse" />
-            {current.also ? (
-              <Text variant="body" color="accent.onInverse">
-                {t('moneyType.also', { type: l.type(current.also) })}
+      <Loaded
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={320} />
+          ) : null
+        }
+      >
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : null}
+        {current?.status === 'locked' ? <Text variant="body">{t('moneyType.locked')}</Text> : null}
+        {current?.status === 'ready' ? (
+          <>
+            <Card variant="hero" style={styles.card} testID="money-type-reveal">
+              <Text variant="display" color="text.onInverse" accessibilityRole="header">
+                {l.type(current.type)}
               </Text>
-            ) : null}
-          </Card>
-          <Button
-            label={t('reveal.share')}
-            onPress={() => router.push('/share/money-type')}
-            testID="money-type-reveal-share"
-          />
-          <Button
-            variant="secondary"
-            label={t('reveal.seeInsights')}
-            onPress={() => router.replace('/spends?view=insights')}
-            testID="money-type-reveal-insights"
-          />
-        </>
-      ) : null}
+              <ProofLine line={l.proof(current.type, current.proof)} color="text.onInverse" />
+              {current.also ? (
+                <Text variant="body" color="accent.onInverse">
+                  {t('moneyType.also', { type: l.type(current.also) })}
+                </Text>
+              ) : null}
+            </Card>
+            <Button
+              label={t('reveal.share')}
+              onPress={() => router.push('/share/money-type')}
+              testID="money-type-reveal-share"
+            />
+            <Button
+              variant="secondary"
+              label={t('reveal.seeInsights')}
+              onPress={() => router.replace('/spends?view=insights')}
+              testID="money-type-reveal-insights"
+            />
+          </>
+        ) : null}
+      </Loaded>
     </Screen>
   );
 }

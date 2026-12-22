@@ -4,6 +4,7 @@
  * salary date applies from the next cycle, and the current cycle keeps its end date.
  */
 import {
+  Loaded,
   Button,
   ChipGroup,
   Screen,
@@ -26,7 +27,7 @@ import {
   useErrorShown,
   type ErrorShown,
 } from '@/core/telemetry/screens';
-import { useRemote } from '@/features/spends/data/remote';
+import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 
 import { isOffline } from './model/save-plan';
 import { ordinal, salaryEdit } from './model/setup';
@@ -43,7 +44,6 @@ interface Saved {
 }
 
 export function SalaryEditScreen() {
-  const { t } = useTranslation(HOME);
   const { state, refresh } = useRemote('salary-edit', async (api): Promise<Saved> => {
     const tracker = await unwrap(api.GET('/tracker/profile'));
     let salary: number | null = null;
@@ -56,12 +56,24 @@ export function SalaryEditScreen() {
     return { salary, salaryDay: tracker.salaryDay, nextSalaryDay: tracker.nextSalaryDay };
   });
 
-  if (state.kind === 'loading' || state.kind === 'signedOut')
-    return (
-      <Screen>
-        <SkeletonBlock height={200} />
-      </Screen>
-    );
+  return (
+    <Loaded
+      fill
+      skeleton={
+        state.kind === 'loading' || state.kind === 'signedOut' ? (
+          <Screen>
+            <SkeletonBlock height={200} />
+          </Screen>
+        ) : null
+      }
+    >
+      <Edit state={state} refresh={refresh} />
+    </Loaded>
+  );
+}
+
+function Edit({ state, refresh }: { state: RemoteState<Saved>; refresh: () => void }) {
+  const { t } = useTranslation(HOME);
   if (state.kind !== 'ready')
     return (
       <Screen>
