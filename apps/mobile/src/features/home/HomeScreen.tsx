@@ -42,7 +42,6 @@ import {
   type ErrorShown,
 } from '@/core/telemetry/screens';
 import { fromApi, loadAssessment } from '@/features/bridge/assessment';
-import { BridgeScene } from '@/features/bridge/BridgeScene';
 import { useGoals } from '@/features/goals/data/goals';
 import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
@@ -83,6 +82,7 @@ import { LOOKBACK_DAYS, statementSuggestionDue } from './model/statement-suggest
 import { HOME } from './strings';
 import { AnalyticsSheet } from './ui/AnalyticsSheet';
 import { CoinPill } from './ui/CoinPill';
+import { LevelCard } from './ui/LevelCard';
 import { NoSpendChip } from './ui/NoSpendChip';
 import { RemindersSheet } from './ui/RemindersSheet';
 import { StreakChip } from './ui/StreakChip';
@@ -426,34 +426,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         {setUp && focused && todayEmpty ? <NoSpendChip onPress={() => choose('noSpend')} /> : null}
 
         {bridge ? (
-          <Card
-            accessibilityLabel={bridge.a11yLabel}
-            accessibilityHint={t('level.openHint')}
-            onPress={() => router.push('/level')}
-            testID="home-bridge-open"
-          >
-            <View testID="home-bridge">
-              <BridgeScene
-                stage={bridge.stage}
-                highlightNext={bridge.next !== null}
-                a11yLabel={bridge.a11yLabel}
-                testID="home-bridge-scene"
-              />
-              {bridge.identity ? (
-                <Text variant="title3">
-                  {tr('identity.heading', { identity: bridge.identity })}
-                </Text>
-              ) : null}
-              <Text variant="body" color="text.2">
-                {bridge.obstacle}
-              </Text>
-              {bridge.next ? (
-                <Text variant="body" accessibilityLabel={bridge.next.label}>
-                  {bridge.next.text}
-                </Text>
-              ) : null}
-            </View>
-          </Card>
+          <LevelCard card={bridge} paused={!focused} onOpen={() => router.push('/level')} />
         ) : null}
 
         {quiz.state.kind === 'ready' && !quiz.state.data ? (

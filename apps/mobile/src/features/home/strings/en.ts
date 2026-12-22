@@ -125,6 +125,8 @@ export const homeEn = {
   level: {
     title: 'Your level',
     openHint: 'Opens your level', // PROPOSED
+    overline: 'Your money level',
+    nextStep: 'Next step',
     stopping: "What's stopping you",
     seePlan: 'See your plan',
     changeNumbers: 'Change my numbers',
@@ -191,6 +193,7 @@ export const homeEn = {
   },
   // P-LevelUp (PRD §4.9).
   levelUp: {
+    overline: 'New money level',
     title: "You're now {{identity}}",
     seeNext: "See what's next",
     done: 'Done',
