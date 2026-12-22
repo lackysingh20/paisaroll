@@ -208,6 +208,13 @@ describe('the plan and next steps on the reveal (RE1)', () => {
     expect(screen.getByRole('button', { name: 'Save my plan' })).toBeOnTheScreen();
   });
 
+  it('numbers the steps in order, for the eye only', async () => {
+    await openReveal(NO_HEALTH);
+    for (const n of [1, 2, 3])
+      expect(within(header('reveal', n)).getByText(String(n))).toBeOnTheScreen();
+    expect(header('reveal', 1)).toHaveAccessibleName('Protect your health');
+  });
+
   it('the order holds, and DIS-1 is visible without opening anything', async () => {
     await openReveal(PARITY);
     const tree = JSON.stringify(screen.toJSON());

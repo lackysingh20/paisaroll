@@ -232,6 +232,7 @@ export function RevealScreen() {
         steps={result.steps}
         onAct={signedIn ? act : undefined}
         busy={acting}
+        numbered
         testID="reveal"
       />
 

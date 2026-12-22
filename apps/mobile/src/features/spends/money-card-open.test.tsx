@@ -78,6 +78,22 @@ describe('the money card (HM2)', () => {
     await waitFor(() => expect(screen).toHavePathname('/insights/bucket/lifestyle'));
   });
 
+  it('each area says what it is, with amounts in words', async () => {
+    await open('/');
+    expect(screen.getByTestId('card-open')).toHaveProp(
+      'accessibilityLabel',
+      'Left until salary, nine thousand rupees. four hundred nine rupees a day · 22 days to salary',
+    );
+    expect(screen.getByTestId('card-spent')).toHaveProp(
+      'accessibilityLabel',
+      'Spent, one thousand three hundred rupees',
+    );
+    expect(screen.getByTestId('card-lifestyle')).toHaveProp(
+      'accessibilityLabel',
+      'Lifestyle left, three thousand rupees',
+    );
+  });
+
   it('Edit still opens the balance, on its own', async () => {
     const card = await open('/');
     expect(within(screen.getByTestId('card-open')).queryByTestId('card-edit')).toBeNull();

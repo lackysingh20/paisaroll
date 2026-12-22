@@ -20,6 +20,7 @@ export function StepCards({
   steps,
   onAct,
   busy = false,
+  numbered = false,
   testID,
 }: {
   steps: readonly Step[];
@@ -27,6 +28,8 @@ export function StepCards({
   onAct?: (href: Href) => void;
   /** A button was tapped and is still being handled. */
   busy?: boolean;
+  /** The reveal's 1, 2, 3 (RE1): the order only, never a level. Not read out. */
+  numbered?: boolean;
   /** Cards are `<testID>-step-1` to `-3`. */
   testID: string;
 }) {
@@ -44,6 +47,7 @@ export function StepCards({
           key={`${step.key}-${i}`}
           step={step}
           first={i === 0}
+          number={numbered ? i + 1 : null}
           open={open === i}
           onToggle={() => setOpen(open === i ? null : i)}
           action={onAct ? stepAction(step, goals) : null}
@@ -59,6 +63,7 @@ export function StepCards({
 function StepCard({
   step,
   first,
+  number,
   open,
   onToggle,
   action,
@@ -68,6 +73,7 @@ function StepCard({
 }: {
   step: Step;
   first: boolean;
+  number: number | null;
   open: boolean;
   onToggle: () => void;
   action: ReturnType<typeof stepAction>;
@@ -89,6 +95,11 @@ function StepCard({
         style={styles.header}
         testID={`${testID}-header`}
       >
+        {number !== null ? (
+          <Text variant="headline" color="text.2" style={styles.number}>
+            {number}
+          </Text>
+        ) : null}
         <View style={styles.title}>
           <Text variant="headline" style={styles.shrink}>
             {lines.title}
@@ -136,5 +147,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: 12,
   },
+  number: { fontVariant: ['tabular-nums'] },
   shrink: { flexShrink: 1 },
 });

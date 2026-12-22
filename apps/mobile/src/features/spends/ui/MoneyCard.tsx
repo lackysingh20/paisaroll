@@ -4,7 +4,7 @@
  * journeys J10) and "Update your balance" replace it.
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
-import { paise, type LocalDate } from '@paisaroll/engine';
+import { amountToWords, paise, type LocalDate } from '@paisaroll/engine';
 import {
   AmountText,
   Button,
@@ -97,6 +97,11 @@ export function MoneyCard({ state, entries, today, now, onRetry, onOpen }: Money
       </Card>
     );
 
+  const perDay =
+    s.leftPaise > 0
+      ? `${amountToWords(paise(s.perDayPaise))} ${t('card.perDay')} · ${t('card.daysToSalary', { count: s.daysToSalary })}`
+      : t('card.zeroPerDay');
+  const mainLabel = `${t('card.left')}, ${amountToWords(paise(Math.max(s.leftPaise, 0)))}. ${perDay}`;
   const main = (
     <>
       <Text variant="subhead" color="onDark.muted">
@@ -127,7 +132,7 @@ export function MoneyCard({ state, entries, today, now, onRetry, onOpen }: Money
   return (
     <Card variant="hero" style={styles.hero} testID="card-balance">
       {onOpen ? (
-        <Area onPress={onOpen} style={styles.main} testID="card-open">
+        <Area label={mainLabel} onPress={onOpen} style={styles.main} testID="card-open">
           <View style={[styles.flex, styles.hero]}>{main}</View>
           <Chevron />
         </Area>
@@ -191,11 +196,13 @@ const PRESSED_TINT = 0.12;
 
 /** One press area of the card. Each is its own button, side by side, never one inside another. */
 function Area({
+  label,
   onPress,
   style,
   testID,
   children,
 }: {
+  label: string;
   onPress: () => void;
   style: ViewStyle;
   testID: string;
@@ -203,7 +210,13 @@ function Area({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={style} testID={testID}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={style}
+      testID={testID}
+    >
       {({ pressed }) => (
         <>
           {pressed ? (
@@ -248,7 +261,12 @@ function Stat({
   );
   if (onPress && testID)
     return (
-      <Area onPress={onPress} style={styles.stat} testID={testID}>
+      <Area
+        label={`${label}, ${amountToWords(paise(amount))}`}
+        onPress={onPress}
+        style={styles.stat}
+        testID={testID}
+      >
         {body}
       </Area>
     );
