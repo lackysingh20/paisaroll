@@ -82,7 +82,7 @@ Curves are from [Material's easing set][flutter-easing] (standard and emphasized
 | Field error | Border colour and error text fade in. No shake (**Proposed**: shaking is motion-only meaning) | `micro` / `short` | `error`, once per failed submit | Instant |
 | Keyboard focus ring | Appears at once | — | None | Same |
 | Mic listening | Soft pulse ring until listening stops | `xlong` each way, `standard` | None | Still ring + "Listening…" |
-| Badge earned | Medallion scales from 0.8 to 1 and fades in, with a Toast | `medium`, `emphasizedDecelerate` | None under the plan's map (§7.2) | Fade, `short` |
+| Badge earned | Badge tile (direction-ac.md §3.7) scales from 0.8 to 1 and fades in, with a Toast | `medium`, `emphasizedDecelerate` | None under the plan's map (§7.2) | Fade, `short` |
 | Story card change | Slides in the direction of travel | `medium`, `emphasizedDecelerate`; first card `long` | None | Crossfade, `short` |
 | StepProgress | Segment fills | `short` | None | Instant |
 | Coins earned | Toast only. No coin-burst or shower (**Proposed**: avoids casino-like imagery, research.md §F #13) | As Toast | None | As Toast |
@@ -250,7 +250,7 @@ When the setting changes while the app is open, running animations jump to their
 
 ## 10. Lottie
 
-No Lottie file is commissioned for V1 (art-direction.md §4). If one is added later:
+No Lottie file is commissioned for V1 (art-direction.md §4). Three free LottieFiles animations are in the app under conflict-log 97 and 100, credited in [asset-credits.md](asset-credits.md); only the saved-entry tick (§5) is used today. Every Lottie file follows these rules:
 
 - No masks or mattes: they are Lottie's biggest performance cost on Android ([Lottie performance][lottie-perf]; Plan §5.5).
 - Few layers, no embedded images, no endless loops; a still frame under Reduce Motion.

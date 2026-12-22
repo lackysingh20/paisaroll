@@ -165,7 +165,7 @@
 | 5 | 01:00 | Coins job | Cycle coins: +50 if lifestyle stayed within plan without using the Roll (plan §2.3, replacing SH "wants within 30%"); +20 if the balance was never outdated in the cycle (SH §13.3) | `coins_earned` |
 | 6 | 9:00 am | Dispatcher | One merged push for salary added + monthly read (+ level-up when it happened): notifications.md §3 merge rule. Push text has no amounts (G1, G2) | **N09 + N11** merged |
 | 7 | On open | P-MonthlyRead | 5 story cards: headline → stats → plan check and Roll → report card (or "building your baseline" before the 4th salary day, conflict-log 32) → money type → ends on next month's milestone (plan §5.2; SH §12.9). Cards appear only with enough data (plan §5.2 Spotify Wrapped rule) | `monthly_read_opened`, `monthly_read_card_viewed`, `monthly_read_completed` |
-| 8 | After the read | P-LevelUp | Only if the identity went up: planks animate to the new count; one success haptic; Reduce Motion → fade (plan §5.5) | `level_up_viewed` |
+| 8 | After the read | P-LevelUp | Only if the identity went up: the new arcs of the money rings fill (direction-ac.md §3.4, conflict-log 104); one success haptic; Reduce Motion → fade (plan §5.5) | `level_up_viewed` |
 | 9 | After Done | I09 sheet | Done on the monthly read, when there is no level-up to show, or Done on P-LevelUp: the invite sheet can show, once per account (plan §4 stage 10; conflict-log 90). **Not now** closes it and carries on to step 10; the invite button → J9. When it isn't due, Done goes straight on | `referral_prompt_shown` |
 | 10 | Done | P-Home | New cycle: ₹ a day, left until salary, cycle chip shows the new dates | — |
 
@@ -247,7 +247,7 @@
 **Goal:** logging never waits for the network (SH §18.3; offline-sync §1).
 
 1. **Works offline:** the quiz and reveal (engine on the phone), adding, editing and deleting spends and income, the "No spend today" marker (**Proposed**: offline-sync §1 lists entries only; the marker needs the same outbox, logged as a contract change), and reading cached Home, Spends, plan, goals, coins and streak (offline-sync §1).
-2. **Needs the network:** OTP, consents, profile, quiz save, setup, goals and deposits, bills, balance updates, statement upload, coin redemption and freeze purchase, referrals, export and delete (offline-sync §1). These show "Needs internet" with the action disabled, never a silent failure.
+2. **Needs the network:** OTP, consents, profile, quiz save, setup, creating, editing and deleting goals, taking money out of a goal, bills, balance updates, statement upload, coin redemption and freeze purchase, referrals, export and delete (offline-sync §1). These show "Needs internet" with the action disabled, never a silent failure. Adding money to a goal works offline: the deposit waits in the outbox and the goal shows "+₹500 · Waiting to sync" beside the saved amount until it syncs (conflict-log 103; offline-sync §1).
 3. **Offline banner:** shown at the top of tab screens while offline (SH §18.3). `offline_banner_shown`.
 4. **Add a spend offline:** saved to the encrypted outbox; the row shows "Waiting to sync"; ₹ a day and left until salary update locally (offline-sync §3, §10).
 5. **Pending values:** coins show a separate "+N pending" chip; today's streak tick shows "saved on this phone, syncing"; a streak is never shown as broken while that day's entries are unsynced (offline-sync §10).
@@ -304,7 +304,7 @@
 ## J16. Goal: deposits, milestones, achieved, reversal
 
 1. **Create:** P-Goals → **New goal** → P-GoalEdit: tile (New phone, Trip, Emergency fund, Bike, Wedding, Education, SH §10.2; plus Custom, **Proposed**), target ₹500–₹50,00,000, by when 3 / 6 / 12 months or a date, "Save every month" card ((target − saved) ÷ months left; "about ₹X a day" = monthly ÷ 30) (SH §10.2). Up to 5 custom goals plus the emergency fund (SH §11.3 Plus limit, free while Plus is off, plan §2.3). `goal_created`.
-2. **Deposit:** P-GoalDetail → **Add money** → P-Deposit (online only). Goal deposits move money out of the spending balance (PRD §6.2). `goal_deposit_added`.
+2. **Deposit:** P-GoalDetail → **Add money** → P-Deposit. Offline, the deposit waits in the outbox and syncs later (conflict-log 103; offline-sync §1); taking money out still needs internet. Goal deposits move money out of the spending balance (PRD §6.2). `goal_deposit_added`.
 3. **Milestones** 25 / 50 / 75 / 100 % (plan §3 D): in-app celebration sheet; +25 coins each at 25/50/75 (SH §13.3) if the target is ≥ ₹2,000 (**Proposed**, extending SH §13.4's target rule to milestone coins). Background milestone (e.g. a synced deposit) → N15.
 4. **Achieved (100 %):** +250 coins only if: goal ≥ 30 days old, target ≥ ₹2,000, ≥ 4 separate deposits, balance updated in the last 7 days (SH §13.4; "and ≥ goal amount" dropped because deposits leave the spending balance, **Proposed**); at most one achieved-goal reward a month (SH §13.3). Goal Achiever badge (plan §3 E).
 5. **Reversal:** goal deleted or target lowered within 30 days after a reward → the coins still unspent are reversed (SH §13.4); coins already spent aren't taken back and the balance never goes below zero (conflict-log 34). Coin history shows a plain note: "Reversed: goal target lowered". `coins_reversed`.

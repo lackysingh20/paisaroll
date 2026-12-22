@@ -563,7 +563,7 @@ Text per consents §4.2 ("Want a 9pm nudge?"). **Turn on reminders** → records
 
 ### 6.7 P-AddSheet
 
-Options, no PLUS tags (plan §2.3): **Add a spend** → P-Entry · **Say or type many at once** → P-VoiceText · **Add income** → P-Entry (income) · **Add an investment** → P-Entry (investment) (**Proposed**, categories §8) · **Add money to a goal** → goal picker → P-Deposit · **Update bank balance** → P-Balance · **Upload bank statement** → P-StmtUpload · **No spend today** (only while today has no entries; saves a marker; conflict-log 33). Offline: statement, balance and goal rows show "Needs internet" (sync §1).
+Options, no PLUS tags (plan §2.3): **Add a spend** → P-Entry · **Say or type many at once** → P-VoiceText · **Add income** → P-Entry (income) · **Add an investment** → P-Entry (investment) (**Proposed**, categories §8) · **Add money to a goal** → goal picker → P-Deposit · **Update bank balance** → P-Balance · **Upload bank statement** → P-StmtUpload · **No spend today** (only while today has no entries; saves a marker; conflict-log 33). Offline: statement and balance rows show "Needs internet" (sync §1); the goal row works, and the deposit waits to sync (conflict-log 103).
 
 ### 6.8 P-Entry (spend, income, investment)
 
@@ -741,7 +741,7 @@ GoalProgress with 25/50/75/100% markers; saved, target, by date; "Save ₹X a mo
 
 ### 7.5 P-Deposit
 
-Amount (₹1 upwards; deposits above the target are allowed and progress stops at 100%, **Proposed**), date (today by default, current cycle), **Save**. "Take money out" mode: amount up to the saved amount; neutral copy, no warning tone (R5). Online only (sync §1). After save: toast, or the milestone sheet when a milestone is crossed, then P-LevelUp if an emergency-fund deposit raised the level.
+Amount (₹1 upwards; deposits above the target are allowed and progress stops at 100%, **Proposed**), date (today by default, current cycle), **Save**. "Take money out" mode: amount up to the saved amount; neutral copy, no warning tone (R5). Taking money out is online only; a deposit made offline waits in the outbox and shows "+₹500 · Waiting to sync" on the goal until it syncs (sync §1, §11; conflict-log 103). After save: toast, or the milestone sheet when a milestone is crossed, then P-LevelUp if an emergency-fund deposit raised the level.
 
 ### 7.6 Rules
 
@@ -758,7 +758,7 @@ Amount (₹1 upwards; deposits above the target are allowed and progress stops a
 
 ### 7.7 States, events, acceptance, dependencies
 
-**States:** loading skeleton; empty; offline (cached list; create, deposit and edit disabled with "Needs internet"); limit reached; achieved; provisional (emergency-fund suggestion built on a provisional result shows the chip).
+**States:** loading skeleton; empty; offline (cached list; create, edit and take money out disabled with "Needs internet"; deposits wait to sync, conflict-log 103); limit reached; achieved; provisional (emergency-fund suggestion built on a provisional result shows the chip).
 
 **Events:** `goal_suggestion_shown`, `goal_created`, `goal_deposit_added`, `goal_withdrawal_added`, `goal_milestone_reached`, `goal_edited`, `goal_deleted`, `goal_tip_tapped` (events.md §4.5).
 

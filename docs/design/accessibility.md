@@ -49,7 +49,7 @@
 | [2.1.1 Keyboard][sc-211] | A | Every action works with an external keyboard and switch access, without gestures | All interactive | P-Quiz1–5, P-OTP, P-Entry, P-You | Keyboard and Switch Access pass (§14) |
 | [2.1.2 No keyboard trap][sc-212] | A | Focus can always leave a component; sheets close with Escape / Back | BottomSheet, ConfirmSheet | P-Entry, P-FreezeSheet | Keyboard pass |
 | 2.1.4 Character key shortcuts | A | Not applicable: no single-key shortcuts | — | — | — |
-| [2.2.1 Timing adjustable][sc-221] | A | Story cards never auto-advance (**Proposed**). Toasts stay at least 4s, pause while touched and last longer with a screen reader on (**Proposed**); nothing important lives only in a toast. The 5-minute OTP is a security limit with Resend available | StoryCard, Toast, OTPField | P-MonthlyRead, P-Intro, P-OTP | Screen reader pass; timer review |
+| [2.2.1 Timing adjustable][sc-221] | A | Story cards never auto-advance (**Proposed**). Toasts stay at least 4s, pause while touched and last longer with a screen reader on (**Proposed**); a toast with an action ("Undo") stays 5s without a screen reader and, while one is on, stays until it is used or closed (conflict-log 102); nothing important lives only in a toast. The 5-minute OTP is a security limit with Resend available | StoryCard, Toast, OTPField | P-MonthlyRead, P-Intro, P-OTP | Screen reader pass; timer review |
 | [2.2.2 Pause, stop, hide][sc-222] | A | Rive scenes settle within 5s, so no pause control is needed; the skeleton pulse is a loading indicator and stops under Reduce Motion | BridgeScene, Skeleton, VoiceInputBar | P-Home, P-Level | Watch each scene; time it |
 | [2.3.1 Three flashes][sc-231] | A | Nothing flashes more than three times a second, including celebrations | Rive art, Lottie | P-LevelUp, P-Reveal | Art review at R4 (art-direction.md §12) |
 | 2.4.1 Bypass blocks | A | Native screens: headings let screen-reader users jump; no repeated web-style blocks | Header | — | Heading navigation |
@@ -342,7 +342,7 @@ G3 = all flows plus an accessibility audit in both themes (Plan §5.8). WS9 runs
 |---|---|---|
 | 1 | Portrait lock vs WCAG 1.3.4 | Decided (owner, 2026-12-07): support landscape; WS3 removes the lock (conflict-log 65) |
 | 2 | Amount words with or without "and"; "minus" vs "spent"/"received" in lists (§4; components.md §0.6 S7) | Engine (WS1) and copy owners |
-| 3 | Toast timing (≥ 4s, pause on touch, longer with a screen reader) | **Proposed** |
+| 3 | Toast timing (≥ 4s, pause on touch, longer with a screen reader) | **Proposed**; the action-toast rule with a screen reader is decided (conflict-log 102) |
 | 4 | Story cards never auto-advance | **Proposed** |
 | 5 | Hinglish pronunciation check with TalkBack and VoiceOver; language tagging when Hindi arrives | **Proposed** |
 | 6 | Defect severities and the device models | **Proposed**; WS9 |

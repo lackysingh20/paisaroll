@@ -58,7 +58,7 @@ Defined in `packages/db/src/schema/{assessment,tracking,engagement}.ts`. Each ta
 | `no_spend_days` | "No spend today" markers | One per IST day, today only |
 | `category_remaps` | Categories moved to another bucket | Absent means the default map (D4) |
 | `goals` | Emergency fund and up to 5 custom goals | Partial unique index: one emergency goal per user |
-| `goal_deposits` | Deposits (+) and withdrawals (−) | Online only, with an idempotency key. `level_change` keeps the first answer's level change, so a retry with the same key returns it again (migration `0003`) |
+| `goal_deposits` | Deposits (+) and withdrawals (−) | Sent with an idempotency key. A deposit made offline reaches the server later from the phone's outbox with the same key (conflict-log 103); withdrawals are online only. `level_change` keeps the first answer's level change, so a retry with the same key returns it again (migration `0003`) |
 | `goal_milestones` | First crossing of 25/50/75/100% | One row per goal and milestone |
 | `bills` | Bills and EMIs with reminders | |
 | `bill_occurrences` | Each due date: paid, skipped or unpaid | Reminder jobs read this |
