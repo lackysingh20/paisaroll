@@ -17,8 +17,8 @@ import {
   showToast,
   VoiceInputBar,
 } from '@paisaroll/ui';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -64,6 +64,8 @@ export function SpendsScreen({
   const goals = useGoals().state;
   const bills = useBills().state;
   const [adding, setAdding] = useState(false);
+  // As on Home: a sheet is a native modal, so it would cover a screen opened over this one by a link.
+  useFocusEffect(useCallback(() => () => setAdding(false), []));
   const [deleting, setDeleting] = useState<LocalEntry | null>(null);
 
   const nowMs = now();
