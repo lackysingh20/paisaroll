@@ -575,7 +575,8 @@ Options, no PLUS tags (plan §2.3): **Add a spend** → P-Entry · **Say or type
 | Income source | Bonus, Freelance, Gift, Refund, Other; Refund asks "Which category was this for?" (**Proposed**) | categories §8 |
 | Date | Default today; any date in the current cycle; the previous cycle within 7 days of its close; never in the future | SH §10.5; sync §9; conflict-log 63 |
 | **Save** | Saves to the outbox, updates balance and ₹ a day locally, returns with toast "Saved ₹250"; light haptic; ≤ 400 ms | SH §10.5; plan §5.2, §5.5 |
-| Delete (edit mode) | ConfirmSheet "Delete this spend? It comes off your totals." Reverses its effect | SH §10.7 edge cases |
+| Delete (edit mode, or a row's swipe) | No question first: the entry goes at once, its effect is reversed, and a toast shows "Deleted ₹250 · Undo" for 5 seconds. Undo puts it back and nothing is sent; the delete goes to the outbox only when the toast closes without Undo | conflict-log 98 (Q33); SH §10.7 edge cases |
+| Row swipe (P-Spends, P-EntryList) | Swiping an entry to the left shows **Edit** and **Delete**; the swipe alone does neither. Screen readers get both as actions on the row, and the edit form has Delete. Closed cycles have no swipe | conflict-log 98; interaction-pass.md SP1 |
 
 A spend larger than the balance is allowed; the balance goes negative and the money card shows "Update your balance" (SH §10.7 edge cases).
 
@@ -811,7 +812,7 @@ Shugyo's 50·30·20 "ideal" lines and Healthy/Okay/Low labels are replaced by pl
 
 ### 8.3 P-Bucket
 
-Week / Month / Year segment (free, plan §2.3); bucket card with total, planned and status in words; **What's inside**: each category with amount and, once enough cycles have closed, "18% more than usual · 14 spends" (vs own 3-cycle average, SH §12.6; how many closed cycles are needed is open question Q9 WS1-22); last 3 months bars; "Wrong bucket? Tap any category to move it" → P-CategoryMap sheet (SH §12.4).
+Week / Month / Year segment (free, plan §2.3); bucket card with total, planned and status in words; **What's inside**: each category with amount and, once enough cycles have closed, "18% more than usual · 14 spends" (vs own 3-cycle average, SH §12.6; how many closed cycles are needed is open question Q9 WS1-22); last 3 months bars. Tapping a category opens P-EntryList with that category's entries for this cycle; the button **Move a category to another bucket**, under the list, opens P-CategoryMap (conflict-log 98, Q34; replaces SH §12.4's "Tap any category to move it").
 
 ### 8.4 P-CategoryMap
 
