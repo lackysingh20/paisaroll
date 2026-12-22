@@ -476,3 +476,5 @@ Gate after merging `ws7/ix-ci1`: contracts, api, mobile and admin typecheck 0; c
 Gate after merging `ws9/e2e-overnight`: flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; no-score and copy-words 0 findings; sweep tests 52 pass; `pnpm format:check` clean. `maestro check-syntax` was not run here; the orchestrator runs it.
 
 Gate on 10da08b (`ws8/ix-in2`, `ix-gd1`, `ix-mr1`, `ix-vo2`, `ix-gd2` merged; only conflicts were `WS-8.md` sections, all kept): ui and mobile lint 0, typecheck 0; ui Tests: 471 passed; mobile Tests: 2 failed, 1465 passed, 1467 total (the known two only); API types, migrations, events (83) and art credits (33) match; no-score 9201 strings, copy-words 2324 strings, a11y 221 files, all 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; `pnpm format:check` clean. No flow file changed. All 12 approved interaction items are now merged except PL2 (blocked, question 17).
+
+Orchestrator binary checks on fbe8f0e: `maestro check-syntax` 85 files, 0 errors (including `j05-checkin` and `you/01-you-tab`); gitleaks no leaks; authors and commit messages clean.
