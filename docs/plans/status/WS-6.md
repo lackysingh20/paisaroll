@@ -735,3 +735,30 @@ Skipped: there's no owner decision in the repo (conflict log, open questions, ST
 - **Orchestrator / owner:** item 5 still needs the decision (Instamart, Domino's, McDonald's, KFC, Starbucks; CL 61).
 - **Orchestrator:** contracts changed additively (`ErrorResponse.error.reason`); `openapi.json`, `admin-openapi.json` (same shared schema) and `apps/mobile/src/core/api/schema.d.ts` regenerated.
 - **Owner:** the N03 quiet-hours exemption (G3) is still Proposed; today an 11 pm sign-in alerts the old phone at 8 am.
+
+## Lane `ws6/batch6-server` (2026-12-22)
+
+Cut from `origin/ws9/batch-5` at `7e2e1bc`. Item 1 (admin retry) is in WS-2.md.
+
+### Item 2: days a short first read covers
+
+`GET /insights/monthly-read` sends `coveredDays` (optional integer) when the tracker started after the cycle did: the days from the tracker's start to the cycle's end, both included. Absent for a full cycle. The same rule holds for "your month so far". `monthly-read-covered-days.test.ts` (3): full cycle and later cycle, short first cycle, last day (1).
+
+### Item 3: N15 and N20 from background deposits (CL 95)
+
+- **Where:** `goals/service.ts` `createDeposit`, not the entries sync. Deposits never go through `POST /entries` (offline-sync §1), and carried no recorded time. The owner chose (2026-12-22, in this lane) an additive `recordedAt` and `clientTime` on `POST /goals/{id}/deposits`.
+- **Rule:** background when received more than 5 minutes after `recordedAt`, with the phone's clock error taken out as for entries (offline-sync §9). Withdrawals, and deposits without both times, are never background.
+- **N15:** the highest milestone crossed. A higher one marks the goal's unsent lower N15 skipped (`not_relevant`), so 25% then 50% in one sync leaves only 50%.
+- **N20:** planned when the level rises; never on a fall.
+- **Tests:** `background-deposits.test.ts` (10). The retry of a deposit with the same key plans nothing more.
+
+**PROPOSED:**
+
+- A deposit without `recordedAt` or `clientTime` counts as made in the app.
+- An unsent N20 moves to the newest assessment when a later background deposit leaves the level unchanged. Otherwise a second deposit in the same sync would drop it as replaced.
+
+**Requests:**
+
+- **WS8:** show "this read covers {n} days" from `coveredDays` when it is present.
+- **WS8 / WS3:** no push goes out until the app sends `recordedAt` and `clientTime` with a deposit. `recordedAt` must be the time of the first save and stay the same on retries.
+- **Orchestrator:** contracts changed additively (`MonthlyRead.coveredDays`, `CreateDepositRequest.recordedAt` and `clientTime`); `openapi.json` and the mobile `schema.d.ts` regenerated. `docs/product/notifications.md` §2.6 note updated.
