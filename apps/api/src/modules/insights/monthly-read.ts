@@ -198,10 +198,8 @@ export async function monthlyReadFor(
     cycle: { start: span.start, end: span.end },
     soFar: !closed,
     updatedWithLateEntries: summary?.updatedWithLateEntries ?? false,
-    // A short first cycle: the tracker started after the cycle did.
-    ...(trackingSince > span.start
-      ? { coveredDays: daysBetween(trackingSince, span.end) + 1 }
-      : {}),
+    // A short first cycle: the tracker started after the cycle did. An open one counts up to today.
+    ...(trackingSince > span.start ? { coveredDays: daysBetween(trackingSince, f.asOf) + 1 } : {}),
     ...(levelRiseAssessmentId ? { levelRiseAssessmentId } : {}),
     theme: summary?.theme ?? (await selectedTheme(deps.db, userId)),
     cards,
