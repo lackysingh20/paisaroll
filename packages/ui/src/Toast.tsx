@@ -4,7 +4,7 @@
  * `ToastHost` for the whole app.
  */
 import { radii } from '@paisaroll/design-tokens';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { Text } from './Text';
@@ -19,14 +19,18 @@ interface ToastItem {
   id: number;
   text: string;
   spoken: string;
+  icon?: ReactNode;
 }
 let current: ToastItem | null = null;
 const listeners = new Set<() => void>();
 let nextId = 1;
 
-/** `spoken` replaces `text` for screen readers, e.g. with the amount in words (accessibility §3.3). */
-export function showToast(text: string, spoken: string = text): void {
-  current = { id: nextId++, text, spoken };
+/**
+ * `spoken` replaces `text` for screen readers, e.g. with the amount in words (accessibility §3.3).
+ * `icon` is decorative, 24 high, and sits before the text (components.md §33).
+ */
+export function showToast(text: string, spoken: string = text, icon?: ReactNode): void {
+  current = { id: nextId++, text, spoken, icon };
   listeners.forEach((l) => l());
   // VoiceOver has no live regions; TalkBack reads the region below.
   if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(spoken);
@@ -112,7 +116,8 @@ function ToastCard({
         style={[styles.toast, { backgroundColor: colors['surface.inverse'] }]}
         testID="toast"
       >
-        <Text variant="callout" color="text.onInverse">
+        {toast.icon}
+        <Text variant="callout" color="text.onInverse" style={styles.text}>
           {toast.text}
         </Text>
       </View>
@@ -122,5 +127,13 @@ function ToastCard({
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16 },
-  toast: { borderRadius: radii.lg, paddingHorizontal: 16, paddingVertical: 12 },
+  toast: {
+    borderRadius: radii.lg,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  text: { flexShrink: 1 },
 });

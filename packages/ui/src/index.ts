@@ -46,3 +46,5 @@ export { ProgressFill } from './ProgressFill';
 export { FieldErrorMessage } from './FieldError';
 export { ListeningRing } from './ListeningRing';
 export { ProvisionalChip } from './ProvisionalChip';
+export { Lottie, type LottieProps, type LottieSource } from './Lottie';
+export { ArtImage, type ArtImageProps } from './ArtImage';
