@@ -109,6 +109,7 @@ export const rewardsEn = {
     a11yEarned: '{{name}} badge, earned {{date}}',
     a11yLocked: '{{name}} badge, locked. {{how}}',
   },
+  invite: 'Invite friends', // PRD §9.2
   history: {
     open: 'Coin history', // screens.md P-CoinHistory
     title: 'Coin history',

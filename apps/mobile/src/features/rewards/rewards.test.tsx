@@ -177,6 +177,16 @@ describe('P-Rewards (PRD §9.2)', () => {
     await waitFor(() => expect(screen).toHavePathname('/rewards/history'));
   });
 
+  it('Invite friends opens P-Referral', async () => {
+    serve(BASE);
+    await renderRouter(APP, { initialUrl: '/rewards' });
+    const row = await screen.findByTestId('rewards-open-invite');
+    expect(row).toHaveAccessibleName('Invite friends');
+    await user().press(row);
+    await waitFor(() => expect(screen).toHavePathname('/invite'));
+    expect(screen).toHaveSearchParams({ from: 'rewards' });
+  });
+
   it('offline with nothing saved: says so with a retry', async () => {
     serve({ 'GET /coins': 'network', 'GET /streak': 'network', 'GET /badges': 'network' });
     await renderRouter(APP, { initialUrl: '/rewards' });

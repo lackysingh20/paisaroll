@@ -2,8 +2,7 @@
  * P-Rewards (PRD §9.2): coin balance and next expiry, the streak with freezes held, up to 4 earn
  * tasks and all ways to earn, ways to use coins, the 6 badges, coin history and DIS-8. Offline
  * shows the last copy and disables buying. "+N pending" adds the server's held coins and the
- * phone's guess for today (offline-sync §10). Not built here: Invite friends (P-Referral has no
- * route yet).
+ * phone's guess for today (offline-sync §10). Invite friends opens P-Referral.
  */
 import { FREEZE } from '@paisaroll/engine';
 import { Button, Card, Screen, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
@@ -225,6 +224,11 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
         })}
       </View>
 
+      <Row
+        title={t('invite')}
+        onPress={() => router.push('/invite?from=rewards')}
+        testID="rewards-open-invite"
+      />
       <Row
         title={t('history.open')}
         onPress={() => router.push('/rewards/history')}
