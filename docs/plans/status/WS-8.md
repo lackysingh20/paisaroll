@@ -701,3 +701,41 @@ Test IDs: `toast-action`, `entry-<id>-actions`, `-edit`, `-delete`, `bucket-move
 3. **Owner:** nothing in the app opens `/categories?category=` any more. Remove the parameter?
 
 **Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,167 passed in 128 suites, and the API types, migrations and events checks match; `packages/ui` 345 passed; the bundle builds within budget (Android 8.0 MB, iOS 7.0 MB of 10) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean.
+
+## Batch 8, lane I: deposit offline queue and cleanups (2026-12-23, branch `ws8/followups-b8` from `origin/design/direction-ac` 676a7cb)
+
+Both items are built. No new dependency, no contract change, no database migration, no art added. Not checked on a device (the orchestrator runs the batch's nightlies).
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **Deposit offline queue (CL 103).** P-Deposit still tries the server first, so an online deposit gets its milestone sheet. If the server can't be reached, the deposit goes to the outbox with the same idempotency key and `recordedAt`. Sync sends deposits oldest first, one request each, after the entries and before the pull, with `clientTime` at send (CL 95) | `goals/DepositScreen.tsx`, `core/outbox/{store,sync,types,OutboxProvider}.ts(x)`, `core/db/schema.ts` (type only) | `core/outbox/deposits.test.ts` (13): queued offline and after a relaunch, order, retry, lost answer and killed app (same key, one deposit), refused, set aside after repeated 5xx, 401 and 403 |
+| 1 | **Pending on the goal** (components.md §21): "+₹500 · Waiting to sync" on the goal's card (P-Goals, P-Spends) and P-GoalDetail, and a row in "Money in and out". Once synced, the line goes and the saved amount moves together | `goals/ui/GoalProgress.tsx`, `ui/labels.ts`, `GoalDetailScreen.tsx`, `data/goals.ts`, `spends/ui/GoalCard.tsx` | `goals/deposit-queue.test.tsx` (9), on the real store and sync engine |
+| 1 | **Add money works offline** on P-Goals, P-GoalDetail, P-Spends and the add sheet (also Home's and `/add`) | as above, `spends/ui/AddSheet.tsx` | as above |
+| 2 | **`?category=` removed from `/categories`.** No flow used it | `app/categories.tsx`, `insights/CategoryMapScreen.tsx` | `insights/insights.test.tsx` +1 (red first) |
+
+New test IDs: `queued-deposit`, `queued-deposit-remove`. No flow uses them yet.
+
+**Seven existing tests updated, with the owner's approval (2026-12-23):** they checked that deposits are blocked offline, which CL 103 replaced. `goals.test.tsx` (1), `deposit-times.test.tsx` (2), `error-shown.test.tsx` (1), `add-money.test.tsx` (2), `spends/goals-bills.test.tsx` (1). The "keeps the input, same key on a retry" checks now use a server error or taking money out.
+
+**PROPOSED:**
+- Waiting money is shown beside the saved amount and never counted in it or in the bar, like "+N pending" coins (offline-sync §10).
+- Words: "+₹500 · Waiting to sync", "₹500 · Not added", "Not added", "Remove", and the three reasons a deposit was refused.
+- A refused deposit (for example its month has closed) stays on the goal with the reason and Remove. Nothing is dropped silently (offline-sync §6). There's no Fix: the user adds it again.
+- A deposit that gets five 5xx answers in a row is set aside and tried at the next launch, as for entries (§11). Later deposits to the same goal wait behind it.
+- Taking money out still needs internet: the limit is the server's saved amount.
+
+**Concerns:**
+- **A milestone can go unannounced.** A deposit queued offline that syncs within 5 minutes isn't background (CL 95), so no N15 or N20 goes out, and the milestone sheet isn't shown because P-Deposit has closed. The coins are still credited.
+- **A deposit saved offline before salary day and synced after it is refused** (`cycle_closed`): the server takes deposits in the current cycle only, while entries get 7 days (CL 63).
+- Balance and "left until salary" don't move for a waiting deposit; they do once it has synced and the summary is fetched again.
+- The log-out and delete-account warnings count waiting deposits as "entries".
+- If a goal is deleted while a deposit to it waits, the server refuses the deposit and no screen shows it, since the goal is gone.
+- `art/art.test.tsx` "no goals shows its art" hung in three runs in a row, then passed in 8 of 8, as did the untouched base. It looks like the random Jest hang noted under batch 6, but the cause isn't known.
+
+**Outside this lane's paths, because the work needed them:** `core/outbox/**` and `core/db/schema.ts` (WS3), `app/categories.tsx`, `insights/CategoryMapScreen.tsx`, `insights/insights.test.tsx`.
+
+**Requests:**
+1. **WS3:** review the outbox change. `rewards/data/prediction.ts` can now use `noSpendSyncState`; until then a waiting deposit also keeps a synced "No spend today" mark "syncing".
+2. **WS6:** accept a deposit dated in the cycle that just closed for 7 days, as for entries.
+3. **Owner:** how should a milestone be announced when a queued deposit syncs within 5 minutes?
+4. **Docs owner:** these still say deposits need internet: offline-sync §1, §3 (`op`) and §11; PRD §7.5 and §7.7; journeys J12 step 2 and J16 step 2; screens.md P-AddSheet and P-Deposit; interaction-pass GL1; data-model `goal_deposits`; and conflict-log 103 ("Deferred to batch 8").
