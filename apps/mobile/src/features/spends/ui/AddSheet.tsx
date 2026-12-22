@@ -28,6 +28,8 @@ export interface AddSheetProps {
   onChooseGoal?: (id: string) => void;
   /** Show "Add an investment" (works offline); the screen must handle the `investment` choice. */
   canAddInvestment?: boolean;
+  /** The sheet has gone without a choice (a dismiss). A route that is only this sheet leaves here. */
+  onDismissed?: () => void;
 }
 
 export function AddSheet({
@@ -39,6 +41,7 @@ export function AddSheet({
   goals = [],
   onChooseGoal,
   canAddInvestment = false,
+  onDismissed,
 }: AddSheetProps) {
   const { t } = useTranslation(SPENDS);
   const { colors } = useTheme();
@@ -55,8 +58,10 @@ export function AddSheet({
     close();
   };
   const onClosed = () => {
-    chosen.current?.();
+    const run = chosen.current;
     chosen.current = null;
+    if (run) run();
+    else onDismissed?.();
   };
   if (picking && (!visible || offline || !canAddToGoal)) setPicking(false);
   const rows: {

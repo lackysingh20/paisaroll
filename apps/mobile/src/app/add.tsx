@@ -38,6 +38,9 @@ export default function Add() {
   const { state } = useTrackerSummary(stableOutbox);
   const goals = useGoals().state;
   const [today] = useState(() => istToday(Date.now()));
+  // The sheet animates out first; the route leaves only once it has gone (AddSheet runs the choice
+  // then, or calls onDismissed), so a choice isn't lost when the route closes.
+  const [visible, setVisible] = useState(true);
 
   if (state.kind === 'notSetUp') return <Redirect href="/home" />;
   // The tabs show underneath meanwhile.
@@ -65,8 +68,9 @@ export default function Add() {
 
   return (
     <AddSheet
-      visible
-      onClose={close}
+      visible={visible}
+      onClose={() => setVisible(false)}
+      onDismissed={close}
       onChoose={choose}
       canMarkNoSpend={todayEmpty}
       canAddInvestment
