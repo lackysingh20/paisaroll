@@ -433,6 +433,7 @@ None yet.
 | `ws8/ix-mr1` | f7ef1fc | as below (10da08b) | MR1 (CL 105): the monthly read's biggest day and top category open their entries. Adds tests only |
 | `ws8/ix-vo2` | 77196e5 | as below (10da08b) | VO2 (CL 105): fill a missing amount in the message's list (`AmountInput` change in `packages/ui`). Adds tests only |
 | `ws8/ix-gd2` | 386dc8b | as below (10da08b) | GD2 (CL 105): this month's amount and the last deposit offered when adding money. Adds tests only |
+| `ws8/ix-review-fixes` | 7a68aa5 | as below (1d63da7) | The builder's review of the lane's branches. Adds GD1's specified "Pick a date" link on the slider card, which opens P-GoalEdit and is off when offline, with test ID `goal-date-pick`. Adds 1 test. The IN2 finding is owner question 18; the VO1 finding was withdrawn |
 
 Gate on a8f8834 (both merged): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` → Tests: 2 failed, 1424 passed, 1426 total (the known two only); no-score 8977 strings 0 findings; copy-words 2280 strings 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; a11y 218 files 0 findings; `pnpm format:check` clean. No flow file changed.
 
@@ -478,3 +479,5 @@ Gate after merging `ws9/e2e-overnight`: flow-ids 88 files 0 unknown; flow-order 
 Gate on 10da08b (`ws8/ix-in2`, `ix-gd1`, `ix-mr1`, `ix-vo2`, `ix-gd2` merged; only conflicts were `WS-8.md` sections, all kept): ui and mobile lint 0, typecheck 0; ui Tests: 471 passed; mobile Tests: 2 failed, 1465 passed, 1467 total (the known two only); API types, migrations, events (83) and art credits (33) match; no-score 9201 strings, copy-words 2324 strings, a11y 221 files, all 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; `pnpm format:check` clean. No flow file changed. All 12 approved interaction items are now merged except PL2 (blocked, question 17).
 
 Orchestrator binary checks on fbe8f0e: `maestro check-syntax` 85 files, 0 errors (including `j05-checkin` and `you/01-you-tab`); gitleaks no leaks; authors and commit messages clean.
+
+Gate on 1d63da7 (`ws8/ix-review-fixes` merged): mobile lint 0, typecheck 0; mobile Tests: 2 failed, 1466 passed, 1468 total (the known two only); API types and events match; no-score 9207 strings, copy-words 2325 strings, a11y 221 files, all 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; `pnpm format:check` clean.
