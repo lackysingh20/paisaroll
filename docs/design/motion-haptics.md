@@ -72,6 +72,7 @@ Curves are from [Material's easing set][flutter-easing] (standard and emphasized
 | BottomSheet and ConfirmSheet | Slide up with a scrim fade; slide down on exit | Enter `medium` `emphasizedDecelerate`; exit `short` `emphasizedAccelerate` | None on open | Fade in place, `short` |
 | Keyboard | Sheet content follows the system keyboard animation | System | — | System |
 | Toast | Rises 8dp and fades in; fades out | In `short` `emphasizedDecelerate`; out `short` `emphasizedAccelerate` | None of its own | Fade only |
+| New entry saved (spend, income or investment) | The "Saved ₹250" Toast carries a Lottie tick, 24dp wide, that plays once and rests on its last frame. This is an exception to §1 rules 1 and 3 (**Proposed**; Lottie itself is allowed by conflict-log 97). No tick on "Saved. Waiting to sync", because the entry isn't on the server yet, nor on "Changes saved" (**Proposed**) | The file's own length, about 1.4s; the Toast as above | The save already had one (`spendSaved`) | Still: the finished tick, the animation's last frame |
 | Skeleton | Opacity pulse 1 ↔ 0.5 (as built in WS3's `SkeletonBlock`); content replaces it with a crossfade | `xlong` each way, `standard`; crossfade `short` | None | Still block |
 | Row added after a save | Fades in, height expands | `short` | The save already had one | Appears |
 | Row deleted | Collapses; Undo toast | `short` | None | Removed at once |

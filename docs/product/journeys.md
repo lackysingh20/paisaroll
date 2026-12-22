@@ -166,7 +166,7 @@
 | 6 | 9:00 am | Dispatcher | One merged push for salary added + monthly read (+ level-up when it happened): notifications.md §3 merge rule. Push text has no amounts (G1, G2) | **N09 + N11** merged |
 | 7 | On open | P-MonthlyRead | 5 story cards: headline → stats → plan check and Roll → report card (or "building your baseline" before the 4th salary day, conflict-log 32) → money type → ends on next month's milestone (plan §5.2; SH §12.9). Cards appear only with enough data (plan §5.2 Spotify Wrapped rule) | `monthly_read_opened`, `monthly_read_card_viewed`, `monthly_read_completed` |
 | 8 | After the read | P-LevelUp | Only if the identity went up: planks animate to the new count; one success haptic; Reduce Motion → fade (plan §5.5) | `level_up_viewed` |
-| 9 | After the peak | I09 sheet | First level-up or first monthly read only: invite prompt (plan §4 stage 10) → J9 | `referral_prompt_shown` |
+| 9 | After Done | I09 sheet | Done on the monthly read, when there is no level-up to show, or Done on P-LevelUp: the invite sheet can show, once per account (plan §4 stage 10; conflict-log 90). **Not now** closes it and carries on to step 10; the invite button → J9. When it isn't due, Done goes straight on | `referral_prompt_shown` |
 | 10 | Done | P-Home | New cycle: ₹ a day, left until salary, cycle chip shows the new dates | — |
 
 **Branches**

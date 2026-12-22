@@ -172,9 +172,9 @@ Names may change after the G2 user test (D11; names live in config), so no scene
 
 A small coin for the coin balance pill, coin history and rewards (components.md §25). Lavender coin with a simple emblem (a star, or the speed-line motif). **Never ₹ or any currency sign**, so coins can't be mistaken for money (BRD §13.1; Plan §3 rule 7; [PRS: Online Gaming Act][prs]). Readable at 16 and 24 points. SVG master + WebP.
 
-### 4.4 Badge medallions (A12, Proposed)
+### 4.4 Badges (A12): icon tiles, no art needed
 
-Six medallions: Goal Achiever (its icon follows the goal type), 7-Day Streak, No-Spend Hero, ₹10K Saver, A Grade, Squad Builder (PRD §9.7). Earned: full colour with a lavender ring (the site maps its "gold" variable to #C5BAFF). Locked: drawn by the app in grey with a lock icon, so no extra art. The ₹10K Saver medallion carries no number or ₹: the name is app text. SVG masters + WebP.
+The medallions are replaced by icon tiles that the app draws: a rounded square with a Material Symbols icon, earned or locked, for the six badges of PRD §9.7. The tile, its colours and the icon for each badge are in [direction-ac.md](direction-ac.md) §2 rule 7 and §3.7 (conflict-log 104). Nothing is commissioned for A12. As before, the ₹10K Saver tile carries no number or ₹: the name is app text.
 
 ### 4.5 Category icons (A13, Proposed)
 
@@ -326,18 +326,20 @@ Timing against the plan's gates (**Proposed**): G1 and G2 use placeholders; R3 b
 
 ## 13. What engineering does until the art arrives
 
-Engineering builds against placeholders behind the same interfaces (Plan §5.8; D15).
+Since 2026-12-23 the money level, coin and badges are no longer placeholders waiting for art: they are the A + C components of [direction-ac.md](direction-ac.md) §3 (conflict-log 104), drawn in code. The rest still stands in behind the same interfaces (Plan §5.8; D15).
 
-| Asset | Placeholder |
+| Asset | What the app uses |
 |---|---|
-| Bridge (A2) | Flat token shapes: planks as rounded bars (`surface.lavender`, built; `tint`, not built; `primary` outline for the next plank), a simple figure, the obstacle as an icon; same `BridgeScene` props; the static path doubles as the fallback |
-| Identity scenes (A3) | An icon tile per identity in tokens |
-| Ladder (A4) | The native token ladder (components.md §19), which stays as the fallback |
-| Empty states (A5) | Title, line and button only (WS3's `EmptyState` has no illustration slot yet) |
+| Bridge (A2) | `MoneyRings` (direction-ac.md §3.1), with the same props as `BridgeScene` plus `size` |
+| Identity scenes (A3) | The interim picture for each identity ([interim-art.md](interim-art.md)) |
+| Ladder (A4) | The five-row ladder with ring glyphs (direction-ac.md §3.5) |
+| Coin glyph (A11) | `CoinGlyph`, the flat leaf coin (direction-ac.md §3.6) |
+| Badges (A12) | `BadgeArt`, the icon tiles (direction-ac.md §3.7) |
+| Empty states (A5) | The interim pictures, in `EmptyState`'s art slot (components.md §31) |
 | Wrap backgrounds (A6) | Solid token colours |
 | Icon and splash (A7, A8) | The current WS3 placeholders built from the site mark (`app.json` already points at them) |
 
-**Contract checks:** a development-only screen loads each `.riv`, binds every property in §6 and reports any missing name or wrong type; it runs in Maestro on Android and iOS at R3 and R4 and whenever a `.riv` changes (**Proposed**). A CI check fails the build if any art file exceeds its §9 budget (Plan §8 risks: size budget enforced in CI).
+**Contract checks** (only if the owner reopens the Rive art; there is no `.riv` file today): a development-only screen loads each `.riv`, binds every property in §6 and reports any missing name or wrong type; it runs in Maestro on Android and iOS at R3 and R4 and whenever a `.riv` changes (**Proposed**). A CI check fails the build if any art file exceeds its §9 budget (Plan §8 risks: size budget enforced in CI).
 
 ## 14. Commercial and legal (Proposed — needs sign-off)
 

@@ -71,6 +71,51 @@ $ node apps/admin/scripts/check-api-schema.mjs → match
 $ pnpm format:check               → exit 0
 ```
 
+## Batch 8, lane D: design and product docs catch-up (2026-12-22, branch `docs/batch8`, from `design/direction-ac` 676a7cb)
+
+Docs only: no code, contract, dependency, test ID or art file changed (0 KB added).
+
+| # | What | Where |
+|---|---|---|
+| 1 | The Lottie tick on a saved entry, with its Reduce Motion form | motion-haptics.md §5 |
+| 2 | Entry swipe and its screen-reader actions; where bucket categories and earn tasks lead | components.md §11 |
+| 3 | Delete with Undo instead of a question; "Left until salary after this" | components.md §12 |
+| 4 | EmptyState's art slot, and `ArtObject` | components.md §31 |
+| 5 | Toast: icon slot, action, queue, the CL 102 screen-reader rule, and what the code doesn't do yet | components.md §33 |
+| 6 | Badges are icon tiles; the placeholders are now the A + C components | art-direction.md §4.4, §13 |
+| 7 | J7 step 9: the invite sheet after Done, and "Not now" | journeys.md |
+
+### PROPOSED (in the code, but no doc had approved it)
+
+- The tick as an exception to motion-haptics.md §1 rules 1 and 3, and none on an offline save or an edit.
+- Toast: an icon or an action, never both; the whole queue (plain toasts wait behind an action toast, a second action toast closes the first, anything else replaces the open toast).
+- Art sizes and the art's one fade. The cases that hide "Left until salary after this", and its 1 s typing pause. Earn-task routes and dots; the category as P-EntryList's title.
+
+### Concerns
+
+1. **CL 102 isn't in the code on this base**: the Undo toast closes after 5 s for everyone, and there is no way to dismiss it, which CL 102 needs. §33 says so; the lane that builds it should remove that from its "Not in the code yet" row.
+2. art-direction.md §13 names `MoneyRings`, `CoinGlyph` and `BadgeArt`, which lanes B and C are building. It is true once they merge.
+3. The tick came from batch 7 lane A (`ws3/art-runtime`), not lane F as the brief says.
+
+### Requests (outside this lane's sections, not changed)
+
+- **Orchestrator:** components.md §0.5 row W8 still says EmptyState has no illustration slot, and W13 lists Toast and others as not built.
+- **Orchestrator:** accessibility.md 2.2.1 and its open item 3 don't have the CL 102 rule yet.
+- **Orchestrator:** motion-haptics.md §5 "Badge earned" says medallion (now a tile), and §10 says no Lottie file is commissioned for V1, though three free ones ship.
+- **Orchestrator:** art-direction.md §4.3 still describes a lavender coin with a star, and the A11–A13 row of §1 still says medallions; both now differ from direction-ac.md.
+- **Owner:** journeys J7 still says planks in step 8 (now rings, CL 104). Its branch says "Your first month was short, so this read covers {n} days."; the app says "This read covers {n} days." Which wording stays?
+
+### Commands run after the last change (2026-12-22, Node 24.24.0)
+
+```
+$ node e2e/sweeps/no-score.mjs    → 214 files, 8904 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 214 files, 2274 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 84 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 215 files, 0 findings
+$ pnpm format:check               → All matched files use Prettier code style!
+```
+
 ## Lane D: interim art (2026-12-22, branch `design/interim-art`, from `ws9/batch-6` c4051dc, with `ws3/art-runtime` 47b0d66 merged in)
 
 What was picked, why, and the sizes: `docs/design/interim-art.md`. 30 pictures, 90 files, 0.45 MB; the whole art folder with the animations and credits is 492 KB of 4096 KB.
