@@ -1,6 +1,6 @@
-# Screenshot pass: Insights and the monthly read (screens.md §7). P-Share, the locked money-type
-# reveal, P-MonthlyRead and P-CheckIn have no screen-level testID yet (a request to WS8), so they
-# are taken once the link's animation ends.
+# Screenshot pass: Insights, the monthly read and the check-in (screens.md §7). P-Share and the locked
+# money-type reveal have no screen-level testID yet (a request to WS8), so they are taken once the
+# link's animation ends. J1's user has no 7-day streak, so P-CheckIn shows its "none yet" state.
 appId: com.paisaroll.app
 name: Screens insights
 tags:
@@ -61,19 +61,15 @@ tags:
       NAME: 57-P-Share
 - runFlow: ../common/relaunch.yaml
 - runFlow:
-    file: ../common/open-link.yaml
+    file: ../common/visit.yaml
     env:
       LINK: paisaroll://monthly-read
-- runFlow:
-    file: ../common/shot.yaml
-    env:
+      WAIT: 'monthly-read-next'
       NAME: 58-P-MonthlyRead
 - runFlow: ../common/relaunch.yaml
 - runFlow:
-    file: ../common/open-link.yaml
+    file: ../common/visit.yaml
     env:
       LINK: paisaroll://check-in
-- runFlow:
-    file: ../common/shot.yaml
-    env:
+      WAIT: 'check-in-none'
       NAME: 59-P-CheckIn
