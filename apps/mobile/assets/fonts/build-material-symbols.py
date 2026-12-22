@@ -14,9 +14,11 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ICONS = """
-add arrow_back celebration check check_circle chevron_right close cloud_off directions_bus error
-event event_repeat family_restroom flag grocery history home info insights lock medical_services mic
-military_tech more_horiz payments receipt_long restaurant savings schedule shopping_bag upload_file
+add arrow_back calculate category celebration check check_circle chevron_right close cloud_off
+contrast directions_bus donut_large error event event_repeat family_restroom flag gavel grocery
+group_add help history home info insights lock medical_services mic military_tech more_horiz
+notifications payments privacy_tip receipt_long restaurant savings schedule shopping_bag tune
+upload_file vibration
 """.split()
 
 HERE = Path(__file__).resolve().parent

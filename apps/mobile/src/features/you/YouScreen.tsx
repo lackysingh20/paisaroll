@@ -29,7 +29,7 @@ import { track } from '@/core/telemetry';
 import { useMe, type Me } from './data/account';
 import { initialOf, spellOut, supportId } from './model/rules';
 import { YOU } from './strings';
-import { InfoRow, NavRow, SwitchRow } from './ui/rows';
+import { GroupHeader, InfoRow, NavRow, SwitchRow, type RowIcon } from './ui/rows';
 
 /**
  * Rows whose screens other WS8 lanes are building in parallel (rewards: `/rewards`; insights:
@@ -57,6 +57,10 @@ export function YouScreen() {
   const unsynced = confirmLogOut && outbox ? outbox.status().pending : 0;
 
   const go = (href: Href) => () => router.push(href);
+  const icon = (name: RowIcon['name'], key: string): RowIcon => ({
+    name,
+    testID: `you-icon-${key}`,
+  });
 
   return (
     <View style={styles.fill}>
@@ -73,38 +77,72 @@ export function YouScreen() {
             </Text>
           )}
         </Loaded>
-        <View>
-          <NavRow label={t('you.rows.level')} onPress={go('/level')} testID="you-row-level" />
+        {/* interaction-pass YO1: the PRD's order, in three groups (PROPOSED groups and icons). */}
+        <View testID="you-group-money">
+          <GroupHeader title={t('you.groups.money')} />
+          <NavRow
+            label={t('you.rows.level')}
+            icon={icon('donut_large', 'level')}
+            onPress={go('/level')}
+            testID="you-row-level"
+          />
           <NavRow
             label={t('you.rows.planInputs')}
+            icon={icon('tune', 'plan-inputs')}
             onPress={go('/plan/inputs')}
             testID="you-row-plan-inputs"
           />
           <NavRow
             label={t('you.rows.salary')}
+            icon={icon('payments', 'salary')}
             onPress={go('/you/salary')}
             testID="you-row-salary"
           />
-          <NavRow label={t('you.rows.goals')} onPress={go('/goals')} testID="you-row-goals" />
-          <NavRow label={t('you.rows.bills')} onPress={go('/bills')} testID="you-row-bills" />
+          <NavRow
+            label={t('you.rows.goals')}
+            icon={icon('flag', 'goals')}
+            onPress={go('/goals')}
+            testID="you-row-goals"
+          />
+          <NavRow
+            label={t('you.rows.bills')}
+            icon={icon('receipt_long', 'bills')}
+            onPress={go('/bills')}
+            testID="you-row-bills"
+          />
           <NavRow
             label={t('you.rows.categories')}
+            icon={icon('category', 'categories')}
             onPress={go(CATEGORIES)}
             testID="you-row-categories"
           />
-          <NavRow label={t('you.rows.rewards')} onPress={go(REWARDS)} testID="you-row-rewards" />
+        </View>
+        <View testID="you-group-habits">
+          <GroupHeader title={t('you.groups.habits')} />
+          <NavRow
+            label={t('you.rows.rewards')}
+            icon={icon('military_tech', 'rewards')}
+            onPress={go(REWARDS)}
+            testID="you-row-rewards"
+          />
           <NavRow
             label={t('you.rows.invite')}
+            icon={icon('group_add', 'invite')}
             onPress={go('/invite?from=you')}
             testID="you-row-invite"
           />
           <NavRow
             label={t('you.rows.reminders')}
+            icon={icon('notifications', 'reminders')}
             onPress={go('/you/reminders')}
             testID="you-row-reminders"
           />
+        </View>
+        <View testID="you-group-app">
+          <GroupHeader title={t('you.groups.app')} />
           <SwitchRow
             label={t('you.rows.haptics')}
+            icon={icon('vibration', 'haptics')}
             value={haptics}
             onChange={(value) => {
               setHaptics(value);
@@ -116,16 +154,33 @@ export function YouScreen() {
           <InfoRow
             label={t('you.rows.appearance')}
             value={t('you.rows.appearanceValue')}
+            icon={icon('contrast', 'appearance')}
             testID="you-row-appearance"
           />
           <NavRow
             label={t('you.rows.privacy')}
+            icon={icon('privacy_tip', 'privacy')}
             onPress={go('/you/privacy')}
             testID="you-row-privacy"
           />
-          <NavRow label={t('you.rows.help')} onPress={go('/you/help')} testID="you-row-help" />
-          <NavRow label={t('you.rows.emi')} onPress={go('/tools/emi')} testID="you-row-emi" />
-          <NavRow label={t('you.rows.legal')} onPress={go('/you/legal')} testID="you-row-legal" />
+          <NavRow
+            label={t('you.rows.help')}
+            icon={icon('help', 'help')}
+            onPress={go('/you/help')}
+            testID="you-row-help"
+          />
+          <NavRow
+            label={t('you.rows.emi')}
+            icon={icon('calculate', 'emi')}
+            onPress={go('/tools/emi')}
+            testID="you-row-emi"
+          />
+          <NavRow
+            label={t('you.rows.legal')}
+            icon={icon('gavel', 'legal')}
+            onPress={go('/you/legal')}
+            testID="you-row-legal"
+          />
         </View>
         {state.kind === 'signedOut' ? null : (
           <Button
