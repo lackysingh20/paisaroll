@@ -107,3 +107,19 @@ jest.mock('posthog-react-native', () => ({
     flush: jest.fn(async () => undefined),
   })),
 }));
+
+// renderRouter loads the layouts, the tabs and the opened screen inside the first test that renders.
+// With a cold Jest cache on a busy machine, compiling them takes longer than that test's timeout; it
+// then failed and left its app mounted for the next test. Load the routes before the first test
+// instead: in a hook, so the file's own mocks are in place, and only in files that use the router's
+// test library. All of them, so whichever screens a file's tests open are ready.
+jest.mock('expo-router/testing-library', () => {
+  const library = jest.requireActual<typeof import('expo-router/testing-library')>(
+    'expo-router/testing-library',
+  );
+  globalThis.beforeAll(() => {
+    const routes = library.getMockContext('./src/app');
+    routes.keys().forEach((file: string) => routes(file));
+  });
+  return library;
+});

@@ -25,8 +25,8 @@ module.exports = {
     ],
   },
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
-  // A file's first render compiles every route with the React Compiler; on CI's cold cache that
-  // took longer than Jest's 5 s default (P-Home's first test). Same value as sign-in.test.tsx.
+  // On CI's cold cache a file's first render took longer than Jest's 5 s default (P-Home's first
+  // test). Same value as sign-in.test.tsx. jest.setup.ts now loads the routes before the first test.
   testTimeout: 15_000,
   testMatch: ['<rootDir>/src/**/*.test.ts?(x)', '<rootDir>/modules/**/*.test.ts'],
   moduleNameMapper: {
