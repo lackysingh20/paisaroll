@@ -90,6 +90,8 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 |---|---|---|---|
 | Insights | P-Insights, P-DayMap (screens.md) | `insights/flow.yaml` | Spends' Insights view from `paisaroll://spends?view=insights`, Day by day, Back |
 | Home pills and money card | P-Home, P-Rewards, P-StreakSheet, P-EntryList, P-Bucket, P-Spends (interaction-pass HM1, HM2) | `home/01-pills-money-card.yaml` | Both pills and the money card's three press areas (**batch 7**) |
+| Bridge and ladder | P-Home, P-Level (Q38) | `home/02-bridge-ladder.yaml` | The bridge card opens P-Level with the drawn scene; a ladder name opens its name and tagline (**batch 7**) |
+| Rewards badges | P-Rewards, P-BadgeSheet (PRD §9.7) | `rewards/02-badges.yaml` | ₹10K Saver, locked, opens its sheet and closes back (**batch 7**). Earned: Storybook screenshot only |
 | Bucket category to entries | P-Bucket, P-EntryList, P-CategoryMap (IN1, Q34) | `insights/02-bucket-entries.yaml` | Food in Daily needs opens its entries; the Move button opens P-CategoryMap (**batch 7**) |
 | Notification links | P-Home, P-AddSheet, P-CheckIn, P-StreakSheet (notifications.md N09, N12, N14, N13) | `links/01-notification-links.yaml` | Five of the 14 links in WS-3.md's table, opened as links (a push can't be tapped): `home`, `add` and `check-in/{weekId}` with the app open, `rewards/streak` with it killed (**batch 7**) |
 | Notification link to a monthly read | P-MonthlyRead (N11) | `links/02-monthly-read-link.yaml` | The fifth: `monthly-read/{cycleId}` opens the closed cycle, not the month so far. Aged account (**batch 7**) |

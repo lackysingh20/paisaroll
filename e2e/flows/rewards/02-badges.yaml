@@ -1,0 +1,39 @@
+# The drawn badges, batch 7 (lane C; PRD §9.7): a badge on P-Rewards opens
+# P-BadgeSheet, and Close returns to P-Rewards. J1's user, after Rewards. ₹10,000 saved is never
+# reached by these flows, so that badge is locked.
+appId: com.paisaroll.app
+name: Rewards badges
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: rewards-badge-saver_10k
+- extendedWaitUntil:
+    visible:
+      id: rewards-badge-sheet
+    timeout: 5000
+- assertVisible:
+    text: '.*[Ll]ocked.*'
+    childOf:
+      id: rewards-badge-sheet
+- waitForAnimationToEnd
+- takeScreenshot: badge-sheet-locked
+- tapOn:
+    id: rewards-badge-close
+- extendedWaitUntil:
+    notVisible:
+      id: rewards-badge-sheet
+    timeout: 5000
+- assertVisible:
+    id: rewards-badge-saver_10k

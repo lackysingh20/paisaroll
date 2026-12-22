@@ -261,19 +261,24 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 | 2 | **Notification links**, a sample of 5 of the 14 in WS-3.md's table: `home`, `add`, `check-in/{weekId}` with the app open, `rewards/streak` with it killed, `monthly-read/{cycleId}` for a closed cycle (aged phase) | Built: `e2e/flows/links/` |
 | 3 | **I05 card analytics** | `j10-suggestion/` already shows the card and taps Upload, the two calls that matter to the flow; no new flow |
 | 4 | **Batch 7 journeys**, on `ws9/batch-7` (3d3cb04) merged in: swipe delete with Undo (`j04-delete-undo/`), Add money on a goal card (`j16-card-add-money/`), Home pills and the money card (`home/`), the streak strip (`rewards/`, extended), a bucket's category → its entries (`insights/02-bucket-entries.yaml`), the "No spend today" chip (`j04-no-spend-chip/`) | Written; not run on a device yet |
-| 5 | Storybook screenshots of the bridge and badges | Waits for lanes B and C: neither has stories yet |
+| 5 | **Bridge, ladder and badges**, on `ws7/bridge-v2` (2d59021) and `ws8/coin-badges-ladder` (cc16945) merged in: `home/02-bridge-ladder.yaml`, `rewards/02-badges.yaml`. J2's tap on Find your money level now centres on iOS, as lane B asked (Home's bridge is taller) | Written; not run on a device yet |
+| 6 | **Storybook screenshots** of the bridge, character, badges and coin: `storybook/`, the last step of the Android nightly, in `screens-android/storybook/` | Written; not run yet. The Storybook JS bundle builds |
 
 No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`addMoney={{ testID: 'spends-goal-add' }}`), test first.
 
 **PROPOSED:**
 - The link sample is the four routes batch 6 added plus one link that starts a killed app.
 - **Swipe on iOS:** the buttons behind a swiped row are hidden from screen readers on purpose (the row has actions instead), and Maestro on iOS sees only what a screen reader does. The flow swipes on Android and deletes from the edit form on iOS; Undo is checked on both. The swipe on iOS needs a check by hand.
+- **Storybook screenshots on Android only:** they need a second app build, and macOS runners are scarce. The drawings are the same code on both.
+- The Storybook step adds the character and coin stories to the bridge and badges.
 
 **Nightly runs on this branch:**
 
 | Commit | Android `e2e-nightly` | iOS `e2e-nightly-ios` |
 |---|---|---|
-| 51022bd (before the batch 7 journeys) | 51016296439: failed, 66 passed, 1 failed. Both notification link flows pass; `link received:` shows each link. Failed: J7 monthly read (Home doesn't show after Done), as on `ws9/batch-6` (51010077941). The batch 6 session has the fix: 41e486f on `ws9/e2e-batch6` | 51016301239: no runner was free, nothing ran |
+| 51022bd (before the batch 7 journeys) | 51016296439: failed, 66 passed, 1 failed. Both notification link flows pass; `link received:` shows each link. Failed: J7 monthly read (Home doesn't show after Done), as on `ws9/batch-6` (51010077941). Fixed by the batch 6 session (41e486f), now merged in | 51016301239: no runner was free, nothing ran |
+
+On `ws9/batch-7`: Android 51027810127 (3d3cb04) was cancelled during the main flows, after 26 had passed and none had failed.
 
 ## Lane J, batch 7: test reliability (`ws9/test-reliability`, from `ws9/batch-6` 1014d0e, 2026-12-22)
 

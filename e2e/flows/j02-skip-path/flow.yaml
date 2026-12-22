@@ -48,11 +48,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home-bridge
-- scrollUntilVisible:
-    element:
-      id: home-find-level-start
-- tapOn:
-    id: home-find-level-start
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-find-level-start
 - runFlow:
     file: ../common/quiz.yaml
     env:

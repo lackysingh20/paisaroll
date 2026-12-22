@@ -1,0 +1,41 @@
+# The drawn bridge and ladder, batch 7 (lanes B and C; conflict-log 98, Q38): Home's bridge card opens
+# P-Level, with the scene and the ladder; a name on the ladder opens that identity's name and tagline
+# only. J1's user, at Grinder since "J7 invite once": the Strategist's tagline is only in the sheet.
+appId: com.paisaroll.app
+name: Bridge and ladder
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-bridge-open
+- extendedWaitUntil:
+    visible:
+      id: level-scene
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: reveal-ladder
+- assertNotVisible: 'Making smarter moves with your money\.'
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: ladder-name-strategist
+- extendedWaitUntil:
+    visible:
+      id: ladder-sheet
+    timeout: 5000
+- assertVisible: 'Making smarter moves with your money\.'
+# The sheet slides up; a tap while it moves misses the button.
+- waitForAnimationToEnd
+- takeScreenshot: ladder-sheet
+- tapOn:
+    id: ladder-sheet-close
+- extendedWaitUntil:
+    notVisible:
+      id: ladder-sheet
+    timeout: 5000
+- assertVisible:
+    id: ladder-name-strategist
