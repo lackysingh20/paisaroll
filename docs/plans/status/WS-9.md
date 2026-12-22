@@ -346,3 +346,84 @@ A new ID goes on the pressable element itself: iOS shows a button as one element
 **PROPOSED (docs silent):** P-LevelUp in the screenshot pass, and the test-clock level-up, both change J1's health cover to No and back to Yes, so the level ends where it was.
 
 **Device runs:** none yet on this branch.
+
+## Overnight 2026-12-22/23 (integrator)
+
+_Branch `ws9/batch-8` from `design/direction-ac` 676a7cb. Updated each hour; newest wake-up last._
+
+### Merged into `ws9/batch-8` (in order, `--no-ff`)
+
+| # | Branch | Head | Conflicts and how they were resolved |
+|---|---|---|---|
+| 1 | `ws3/ios-sheets-fix` | e8476bd | none |
+| 2 | `ws3/followups-b8` (lane H) | 4401936 | none |
+| 3 | `ws6/covered-days` (lane G) | 5d258fb | none |
+| 4 | `docs/batch8` (lane D) | 284a52d | `WS-3.md`: both sections kept (H, then D), shared code fence closed once |
+| 5 | `ws8/followups-b8` (lane I) | 0a84537 | none |
+| 6 | `ws7/rings` (lane B) | 6c24572 | none |
+| 7 | `ws8/coin-tiles` (lane C) | 4571d27 | `WS-8.md`: both sections kept (I, then C). `packages/ui/package.json`: union, which is B's side (C adds only `react-native-svg`, already there). `pnpm-lock.yaml`: B's side, then `pnpm install` (no change) and `--frozen-lockfile` passes. `packages/ui/src/index.ts` merged cleanly with every export of B, C and H |
+| 8 | `ws9/e2e-batch8` (lane K) | 876e3dd | none (`jest.resolver.js` was identical) |
+
+Checks after the merges: every commit since 676a7cb is authored by Lacky Singh; the commit messages name no AI tool; `1c76b2a` is in no fetched ref (clone unshallowed first); no commit of `ws7/bridge-v2` or `ws8/coin-badges-ladder` is in the branch, and only two flow-only commits of `ws9/e2e-batch7` are (2cd5edb, f3ecb15, by patch-id; lane K's cherry-picks).
+
+### Gate on 52b7428 (Node 24.24.0, pnpm 12.26.0)
+
+```
+$ pnpm turbo run lint typecheck build --continue   → Tasks: 19 successful, 19 total
+$ pnpm --filter @paisaroll/ui test                 → Test Suites: 40 passed; Tests: 461 passed
+$ pnpm --filter @paisaroll/contracts test          → Test Files 5 passed; Tests 41 passed
+$ pnpm --filter @paisaroll/mobile test             → Test Suites: 2 failed, 148 passed, 150 total
+                                                     Tests: 2 failed, 1424 passed, 1426 total
+    known: home.test.tsx:404 and bridge/level.test.tsx:95 (no-quiz rings, owner question 1)
+  then, run by hand because jest's exit stops the chain:
+    API types match openapi.json · Database migrations match drizzle/ ·
+    Analytics events match docs/product/events.md (83 client events) ·
+    art-credits.test.mjs 7 passed · Art credits match assets/art (33 files)
+$ apps/api: vitest run --project unit              → Test Files 22 passed; Tests 187 passed
+$ apps/api: integration                            → not run: no container runtime here
+$ node e2e/sweeps/no-score.mjs    → 214 files, 8977 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 214 files, 2280 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 88 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 218 files, 0 findings
+$ node --test e2e/sweeps/*.test.mjs → 52 pass, 0 fail
+$ node apps/admin/scripts/check-api-schema.mjs → Admin API types match admin-openapi.json
+$ pnpm format:check               → All matched files use Prettier code style!
+$ node e2e/sweeps/bundle-size.mjs apps/mobile/dist → ios 7.5 MB, android 8.6 MB of 10.0; art 492 KB of 4096
+$ (apps/mobile) node scripts/licences.mjs --check dist → match the build (90 packages)
+```
+
+**Not run:** `maestro check-syntax`, `actionlint`, `gitleaks`. Downloading the three binaries was refused by this session's permission policy; it needs the owner's OK. CI's own lint jobs cover actionlint and gitleaks on the PR.
+
+### Device runs
+
+| Run | Platform | Commit | Result |
+|---|---|---|---|
+| 51100438307 | Android (`e2e-nightly.yml`) | 52b7428 | in progress |
+| 51100444821 | iOS (`e2e-nightly-ios.yml`) | 52b7428 | in progress |
+
+### Failures and verdicts
+
+None yet.
+
+### Triage for the builder
+
+None yet.
+
+### Builder branches merged
+
+None yet.
+
+### Owner questions (open; nothing built for them)
+
+1. No-quiz rings: empty, or 8 filled pieces (`home.test.tsx:404`, `bridge/level.test.tsx:95`).
+2. Locked badge tile: grey needs a new colour token; the tile is pale blue now.
+3. The "New" tag on badges: build it, or drop it?
+4. Wording for a short first month on the monthly read.
+5. A milestone from a queued deposit that syncs within 5 minutes is never announced.
+6. Deposits that cross salary day are refused: same 7-day allowance as entries?
+7. The two strings that name the bridge.
+8. Trimming the artist brief.
+9. Interaction-pass items 11–27.
+10. **New:** allow this session to download `maestro`, `actionlint` and `gitleaks` from GitHub releases, so the gate runs them.
+11. **New (docs):** lane D's components.md §33 still lists CL 102 under "Not in the code yet", and lane D's concern 1 says the same; lane H built it, and both are now in this branch. One line for the docs owner to update.
