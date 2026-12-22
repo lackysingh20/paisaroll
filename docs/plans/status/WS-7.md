@@ -397,3 +397,54 @@ $ pnpm format:check               → All matched files use Prettier code style!
 ```
 
 An earlier full run, on Node 22 with lint, typecheck and the sweeps running beside it, had 6 timeouts (15 s) in `voice/voice.test.tsx`. That file passes alone (6 of 6 in 5 s) and in the run above.
+
+## Batch 6 follow-ups (2026-12-22, branch `ws7/batch6-followups`, from `ws9/batch-5` 7e2e1bc)
+
+Lane B. No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch).
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **I05 card analytics.** events.md §4.4 has one row per event, so `statement_suggestion_shown`, `_tapped` and `_dismissed` are in `events.ts` (generated). The card sends them: shown once per visit, Upload statement, Not now. None has properties, as before | `docs/product/events.md`, `core/telemetry/events.ts`, `home/HomeScreen.tsx` | `home/statement-card-events.test.tsx` (7). Red first (5 failed; the other 2 check that nothing is sent). Mutations: the once-per-visit guard and the on-screen guard, each removed, fail a test |
+| 2 | **Docs match conflict-log 89:** tracker days 8–21, fewer than 4 of the last 7 days logged, at most once per 30 days | journeys J10 step 1; prd-v1 PQ-27, `statement.suggestion_account_age_days`, `statement.suggestion_sparse_days` | — |
+| 3 | **Level-down test** that sees P-LevelUp's route waiting for its assessment, then checks it never opens and Home shows I08. A control takes a rise through the same steps | `bridge/level-down.test.tsx` | 2 tests. Letting any level change open P-LevelUp fails it |
+| 4 | **Home's add sheet closes when a link opens another screen** or tab, the goal picker included | `home/HomeScreen.tsx` | `home/add-sheet-link.test.tsx` (3). Red first |
+
+### The old level-down test is vacuous (owner to decide)
+
+WS8 was right about `bridge/plan-inputs.test.tsx`, "never shows for a level-down". With `LevelUpScreen` changed to open for any level change, it still passes when the whole file runs, and fails when run alone.
+
+- **Cause:** the test before it ("plays once per change") calls `screen.unmount()` without `await`, and unmount is async in this version of the testing library. The next `/level-up` render then lands on Home without mounting P-LevelUp.
+- **Proposed fix, not made:** `await screen.unmount();` at line 219. Tried and reverted: all 8 tests pass on the real code, and the level-down test fails on the broken code.
+- `statements/statements.test.tsx` lines 356 and 361 (WS8) have the same unawaited call. Not investigated.
+
+### PROPOSED
+
+- **The add sheet stays closed** on coming back to Home, unlike Home's own prompts: the user opened it, and can again.
+- **"Shown" is sent only while Home is on screen.**
+
+### Requests and concerns
+
+- **Owner / orchestrator:** if the I05 card first comes due just after the user leaves Home, its 30 days start though nobody saw it (behaviour from `ws7/i05-card`, unchanged). No "shown" event is sent then. Recording the day only while Home is on screen would fix it.
+- **WS8:** P-Spends uses the same add sheet; a link opened over it probably has the same problem. Not tested.
+- **Docs owner:** journeys §4 row 7 still says "Tapped or dismissed; then 30 days", but the 30 days start when the card is shown. The key `statement.suggestion_account_age_days` keeps its name, though it now means tracker days; no code reads it.
+- **Docs owner:** events.md's `bill_skipped` / `bill_deleted` row names two events, so the generator skips it too.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 121 passed, 121 total
+Tests:       1045 passed, 1045 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (81 client events)
+$ node e2e/sweeps/no-score.mjs    → 201 files, 8511 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 201 files, 2237 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 68 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 190 files, 0 findings
+$ node apps/admin/scripts/check-api-schema.mjs → Admin API types match admin-openapi.json
+$ pnpm format:check               → All matched files use Prettier code style!
+```

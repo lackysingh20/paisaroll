@@ -217,7 +217,7 @@
 
 **Goal:** fill gaps for users who log sparsely, without storing more than needed (plan §4 stage 11; SH §11.5–§11.7; Q6).
 
-1. **Trigger (Home card I05):** account age 8–21 days (weeks 2–3) and spends logged on fewer than 3 of the last 7 days (**Proposed** definition of "sparse"), and the card wasn't shown in the last 30 days (plan §4 stage 11). Lower priority than the monthly read, check-in and fresh start (§4 of this doc). `statement_suggestion_shown`.
+1. **Trigger (Home card I05):** tracker days 8–21 (weeks 2–3) and fewer than 4 of the last 7 days logged, at most once per 30 days (plan §4 stage 11; conflict-log 89). Lower priority than the monthly read, check-in and fresh start (§4 of this doc). `statement_suggestion_shown`.
 2. **"Not now"** hides it for 30 days. **"Upload statement"** → **P-StmtUpload**. Also reachable from P-AddSheet any time (free while Plus is off, plan §2.3).
 3. **P-StmtUpload:** pick a PDF with the system document picker (no photo-library access, plan §3 rule 8); optional PDF password ("Usually your customer ID or date of birth", SH §11.5); checklist; **statement tick**, required on every upload (consents.md §4.5). **Show my pattern**. `statement_upload_started`, `consent_given` (`statement_processing`).
 4. **Parsing** (≤ 30 s target; WS5 limits, Q10): errors use the parser's own messages (`engineering/statement-parser.md` errors): wrong password, too short ("Upload at least 3 months"), not a PDF, too large, unreadable, unsupported layout. The file is never stored (SH §11.6; statement-parser.md "Memory only"). `statement_parsed` / `statement_failed`.

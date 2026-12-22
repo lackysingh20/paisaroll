@@ -137,7 +137,9 @@
 | `balance_outdated_shown` | c | Outdated state shown | `reason` (`salary_day`, `eight_days`) |
 | `salary_credited` | s | Salary credit job ran for the user | `added` bool |
 | `cycle_viewed` | c | A past cycle opened | — |
-| `statement_suggestion_shown` / `_tapped` / `_dismissed` | c | Home card events (plan §4 stage 11) | — |
+| `statement_suggestion_shown` | c | Home card I05 shown, once per visit (plan §4 stage 11) | — |
+| `statement_suggestion_tapped` | c | Upload statement tapped on the Home card I05 | — |
+| `statement_suggestion_dismissed` | c | Not now tapped on the Home card I05 | — |
 | `statement_upload_started` | c | P-StmtUpload opened | `from` (`add_sheet`, `suggestion`, `setup`, `you`) |
 | `statement_uploaded` | s | File received (SH) | `size_band`, `password_used` bool |
 | `statement_parsed` | s | Parse succeeded (SH) | `bank` (`hdfc`, `sbi`, `icici`, `axis`, `kotak`, `generic`), `months`, `txn_band`, `salary_found` bool, `bills_found_n` |
