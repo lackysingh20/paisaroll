@@ -12,6 +12,9 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 | 2 | `ws7/bridge-copy` | 7cde61d | `ws9/batch-8` 52b7428 | DONE |
 | 3 | `docs/batch9-catchup` | cfd1bc7 | `ws9/batch-8` 52b7428 | DONE |
 | 4 | `ws3/outbox-review` | e79d174 | `ws9/batch-8` 9b63e96 | DONE_WITH_CONCERNS |
+| 5.1 | `ws7/ix-ci2` | 3c971f1 | `ws9/batch-8` 7d7ee1d | DONE |
+| T1 | `docs/t1-bridge-copy` | 21c3e81 | `ws9/batch-8` 7d7ee1d | DONE |
+| 5.2 | IN3 | — | — | SKIPPED: `ws8/ix-in3` was built by another session and is merged (d451bf4). GL2 and VO1 likewise have branches from another session |
 
 ## What was built
 
@@ -41,6 +44,13 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 - Fixed: `rewards/data/prediction.ts` read "anything waiting" for the no-spend mark, so a waiting deposit kept a synced mark "syncing". It now reads `noSpendSyncState(today)`. Red: `prediction.test.ts` +2 (1 failed first). The memory fake's `noSpendSyncState` now derives the state from its own `status()`; the two existing tests that fake a synced mark (`pending-coins`, `pending-streak`) pass unchanged.
 - Fixed: log-out and delete-account warnings counted deposits (and no-spend marks) as "entries". They now say "change(s)" (**PROPOSED**). Red: `you.test.tsx` +2 (both failed first). The existing delete test's expected string changed to the new copy (owner-asked wording fix). offline-sync §12 and journeys J12 step 8 quote the new copy.
 - Concerns (not fixed, outside the brief or needing a decision): stuck events aren't counted in either warning (`status().pending` is queued + in flight), so a stuck change is removed at log-out without a word; a deposit to a goal deleted meanwhile is refused and shown nowhere (lane I noted it).
+
+### 5.1 CI2 "Try next" button (`ws7/ix-ci2`)
+
+- P-CheckIn's `try_next` card gets one secondary button from LV1's table (`reveal/model/step-action.ts`), e.g. "Start your emergency fund" → P-GoalEdit (suggested), "Add money" → P-Deposit, "I have cover now" → P-PlanInputs step 3. Investing steps get none (rule 6). Next and Done unchanged; the button doesn't finish the check-in.
+- `stepAction` now takes `key` and `confirm` only; the card carries the key alone, so it is never a "Confirm…" step.
+- Tests: `checkin.test.tsx` +2 (1 failed first). New test ID `check-in-try-next-action`; no flow uses it. PRD §9.6 card 4 updated.
+- No browser render: P-CheckIn has no Storybook story, so it wasn't cheap.
 
 ## PROPOSED choices
 
@@ -98,9 +108,13 @@ $ five sweeps → 0 findings each (88 flow files, 0 unknown IDs)
 $ pnpm format:check → All matched files use Prettier code style!
 ```
 
+CI2 (`ws7/ix-ci2`, 3c971f1): mobile lint 0, typecheck 0; jest 1429 passed, 2 failed (the known two); chained checks pass; sweeps 0 findings (no-score 9000 strings); format clean.
+
+T1 (`docs/t1-bridge-copy`, 21c3e81): `pnpm format:check` clean; no-score and copy-words sweeps 0 findings.
+
 ## T-items handled
 
-None yet.
+- **T1** (three docs still quoted the old bridge copy): `copy-style.md` §3.1 High Roller app line, `prd-v1.md` P-Reveal row 5 and monthly-read card 5. The "PR-BR original" column keeps the source quote. Branch `docs/t1-bridge-copy`.
 
 ## Owner questions (not built; my recommendation in brackets)
 
