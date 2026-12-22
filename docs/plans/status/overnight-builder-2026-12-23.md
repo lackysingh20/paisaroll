@@ -14,10 +14,12 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 | 4 | `ws3/outbox-review` | e79d174 | `ws9/batch-8` 9b63e96 | DONE_WITH_CONCERNS |
 | 5.1 | `ws7/ix-ci2` | 3c971f1 | `ws9/batch-8` 7d7ee1d | DONE |
 | T1 | `docs/t1-bridge-copy` | 21c3e81 | `ws9/batch-8` 7d7ee1d | DONE |
-| 5.2 | IN3 | — | — | SKIPPED: `ws8/ix-in3` was built by another session and is merged (d451bf4). GL2 and VO1 likewise have branches from another session |
-| 5.3 | CI1 | — | — | BLOCKED: needs a contract change (below) |
+| 5.2 | IN3 | — | — | Not mine: the orchestrator gave IN3, VO1, GL2, MR1, GD1, IN2, VO2 and GD2 to the owner's lane session |
+| 5.3 | `ws7/ix-ci1` | 0e39479 | `ws9/batch-8` 519a3b1 | DONE (unblocked by the orchestrator's contract authorisation) |
 | 5.4 | PL2 | — | — | BLOCKED: needs the owner's OK to change an existing test (below) |
 | 5.5 | `ws3/ix-yo1` | 2cefc87 | `ws9/batch-8` d6f5c05 | DONE |
+| 6 | `ws9/e2e-overnight` | 5f71002 | `ws9/batch-8` f05c072 | DONE (merge after `ws7/ix-ci1`) |
+| 7 | Review of the lane's `ws8/ix-*` branches | — | — | DONE (findings below) |
 
 ## What was built
 
@@ -55,12 +57,14 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 - Tests: `checkin.test.tsx` +2 (1 failed first). New test ID `check-in-try-next-action`; no flow uses it. PRD §9.6 card 4 updated.
 - No browser render: P-CheckIn has no Storybook story, so it wasn't cheap.
 
-### 5.3 CI1 pictures on the check-in: BLOCKED
+### 5.3 CI1 pictures on the check-in (`ws7/ix-ci1`)
 
-- The 7-day strip needs each day's state for the check-in's own week. The `your_week` card carries `daysLogged` and `streak` only, and `GET /streak` gives the 7 days ending today; a check-in stays open a week, so opened on a later day the strip and "You logged N days" would disagree.
-- The Lifestyle bar needs the planned amount. The `spending` card carries `lifestyleLeftPaise` only; `GET /plan/current` gives today's numbers, not the card's.
-- **Proposal (contract change, orchestrator):** `your_week.days` (7 × `{date, state: logged | frozen | none}`, oldest first, ending `weekEnding`) and `spending.lifestylePlannedPaise` (integer paise, nullable like `lifestyleLeftPaise`). Then CI1 is `StreakStrip` (with a "last day is today" flag turned off) and a summary `PlanBar`. The owner's A + C note fits: both are drawn in code, no cartoon art.
-- Separate question: should the per-card Fluent Emoji 3D objects on P-CheckIn (`checkinArt`, CL 97 interim art) become icon tiles too? I read "icon tiles, Material Symbols, no cartoon art" as possibly meaning that, but it removes approved interim art, so I left it.
+- First write-up: blocked, the cards lacked the data. The orchestrator (owner of `packages/contracts`) then authorised an additive change.
+- **Contract:** `Checkin.weekDays` (optional; 7 `StreakDay`, oldest first, ending `weekEnding`; never `today`) and `CheckinCard` spending `lifestylePlannedPaise` (optional, nullable).
+- **Deviation from the orchestrator's spec:** the days are top-level `weekDays`, not `your_week.days`. The existing integration test asserts the `your_week` card with an exact `toEqual`, so a field inside it would have meant editing that test. The orchestrator was told.
+- **API:** both worked out when the check-in is made. A day is `logged` when it has a spend or a no-spend mark (the same set `daysLogged` counts, so the strip and "You logged N days" always agree), `frozen` when `streak_days` says so, else `none`. The days are stored with the `your_week` card JSON and lifted to `weekDays` in the response, so no migration. Planned = plan Lifestyle + Roll opening + Roll added, the whole that `lifestyleLeftPaise` is left of.
+- **App:** `StreakStrip endsToday={false}` (no today outline or caption for a past week) on Your week, hidden when nothing was logged or on an older check-in without the days. On Spending, a static summary bar with "Lifestyle this cycle: planned ₹5,000 · spent ₹3,200" printed under it (**PROPOSED** words). Because the server clamps "left" at 0, a used-up Lifestyle says "all used" rather than a spent figure the app can't know.
+- **Tests:** API integration +2 (red first, Postgres 17 in Docker); app +6 (3 failed first). PRD §9.6 cards 1–2 updated. The 3D object on each card is unchanged.
 
 ### 5.4 PL2 roll as a bar: BLOCKED
 
@@ -72,6 +76,24 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 - **PROPOSED:** the group names (from interaction-pass YO1), the heading style (`subhead`, `text.2`, header role) and the icons: Your level `donut_large`, Plan inputs `tune`, Salary `payments`, My goals `flag`, Bills `receipt_long`, Categories `category`, Rewards `military_tech`, Invite `group_add`, Reminders `notifications`, Haptics `vibration`, Appearance `contrast`, Privacy `privacy_tip`, Help `help`, EMI calculator `calculate`, About & legal `gavel`.
 - Icon fonts rebuilt with `build-material-symbols.py` from the pinned commit (10ecc14). 11 icons added (the commit message says 13 by mistake). A rebuild with the old list reproduced both fonts byte for byte first. Size: 7.4 KB → 10.0 KB and 10.4 KB. fontTools ran from a scratch venv, as the script documents; nothing was added to the repo's dependencies.
 - Tests: `you.test.tsx` +1 (red first); the existing order test passes unchanged. PRD §10.2 notes the groups.
+
+### 6. Maestro flows (`ws9/e2e-overnight`)
+
+- `j05-checkin` (aged phase): asserts the strip on Your week (CI1). Then it walks to One thing to try; if the step has a button (CI2), it taps it, sees the check-in close, relaunches and reopens the check-in by its link. The rest of the flow is unchanged. The Lifestyle bar isn't asserted: it needs a plan, which the aged account may not have.
+- `you/01-you-tab`: the three group headings by text (YO1).
+- A new aged flow would have needed the nightly workflows' aged list (CI config, orchestrator's), so the existing J5 flow was extended instead. `e2e/flows/README.md` row updated.
+
+### 7. Review of the lane's `ws8/ix-*` branches (report only; nothing edited)
+
+Read against interaction-pass.md §2 and the product rules: GD1 a96bc5a, GD2 386dc8b, IN2 2c3c250, MR1 f7ef1fc, VO2 77196e5 (not merged when read), and GL2, IN3, VO1 (merged). No score, level or step count; money stays in paise; no urgency or shame words; unknown amounts are never shown as ₹0 (VO2 keeps the box empty and blocks Save; IN3 never folds an unknown plan).
+
+| Item | Finding | Weight |
+|---|---|---|
+| IN2 | "See entries" under a bucket's amount ("Dec: ₹12,000") opens all of that cycle's entries, not the bucket's, so the list doesn't add up to the amount above it. Either filter `/entries` by bucket (needs a `bucket` param) or word the link as the month's entries | Medium |
+| GD1 | The spec shows "Pick a date" on the slider card beside Use this date; the card has only the slider, − / + and Use this date. Pick a date is still in P-GoalEdit, so nothing is lost, but it's a tap further | Low |
+| VO1 | The example chips ("Lunch 250", "Auto 80, chai 20") have no spoken label with amounts in words. They are examples, not amounts, so this may be fine; worth an a11y check on device | Low |
+| GL2 | The start tiles use the Fluent 3D goal objects (CL 97 interim art). Fine under CL 97; if the owner moves check-in art to icon tiles (my CI1 question), these would follow | Question |
+| GD2, MR1, VO2, IN3 | No defect found. MR1's swipe guard records the start in the capture phase, so a tile tap doesn't also turn the card. GD2 shows only the goal's own monthly pace and the last deposit, and prefills nothing. VO2 re-reads a part where it stands, so day words carry over | — |
 
 ## PROPOSED choices
 
@@ -135,6 +157,22 @@ T1 (`docs/t1-bridge-copy`, 21c3e81): `pnpm format:check` clean; no-score and cop
 
 YO1 (`ws3/ix-yo1`, 2cefc87): mobile and ui lint 0, typecheck 0; `@paisaroll/ui` test 461 passed; mobile jest 1432 passed, 2 failed (the known two); chained checks pass; sweeps 0 findings; format clean.
 
+CI1 (`ws7/ix-ci1`, 0e39479), Node 24.24.0:
+
+```
+$ pnpm --filter @paisaroll/{contracts,api,mobile} lint      → 0 / 0 / 0
+$ pnpm --filter @paisaroll/{contracts,api,mobile,admin} typecheck → 0 / 0 / 0 / 0
+$ pnpm --filter @paisaroll/contracts test        → Tests 41 passed
+$ apps/api: vitest run (unit + integration, Postgres in Docker) → Test Files 95 passed; Tests 1110 passed
+$ pnpm openapi; mobile + admin api:generate
+$ node apps/admin/scripts/check-api-schema.mjs   → Admin API types match admin-openapi.json
+$ pnpm --filter @paisaroll/mobile test           → Tests: 2 failed (the known two), 1444 passed
+  then by hand: API types match · migrations match · 83 events · art-credits 7 pass · 33 files
+$ five sweeps → 0 findings each; format:check clean
+```
+
+`ws9/e2e-overnight` (5f71002): flow-ids 88 files, 0 unknown IDs; flow-order 3 configs, 0 problems; `node --test e2e/sweeps/*.test.mjs` 52 pass; both YAML files parse; format clean. Maestro itself isn't installed here: the integrator runs check-syntax.
+
 ## T-items handled
 
 - **T1** (three docs still quoted the old bridge copy): `copy-style.md` §3.1 High Roller app line, `prd-v1.md` P-Reveal row 5 and monthly-read card 5. The "PR-BR original" column keeps the source quote. Branch `docs/t1-bridge-copy`.
@@ -142,7 +180,7 @@ YO1 (`ws3/ix-yo1`, 2cefc87): mobile and ui lint 0, typecheck 0; `@paisaroll/ui` 
 ## Owner questions (not built; my recommendation in brackets)
 
 - **PL2:** may `plan.test.tsx` open the Roll card before reading "At the start" and "Added"? [Yes: all four amounts are still asserted, and screen readers hear all four on the closed card.]
-- **CI1:** the contract change above, and whether the check-in's 3D objects become icon tiles. [Add the two fields; keep the 3D objects until the owner reviews A + C on device.]
+- **CI1 art:** should the check-in's 3D objects become icon tiles ("icon tiles, Material Symbols, no cartoon art")? [Keep them until the owner reviews A + C on device; CL 97 allows them.]
 
 - No-quiz rings: empty, or 8 filled pieces. [Empty rings with the "take the quiz" line: unknown is not zero, and filled pieces would show a level the user hasn't earned.]
 - The locked badge tile colour (grey needs a new token). [Use the existing muted `ink` at low opacity; no new token.]
