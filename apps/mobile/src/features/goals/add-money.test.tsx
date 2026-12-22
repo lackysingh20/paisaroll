@@ -174,7 +174,13 @@ describe('P-Goals: Add money on the card (GL1)', () => {
     await waitFor(() => expect(screen).toHavePathname('/goals'));
     // Money goes to the server as whole paise.
     expect(sent).toEqual([
-      { direction: 'deposit', amountPaise: 150_000, depositDate: '2026-12-10' },
+      {
+        direction: 'deposit',
+        amountPaise: 150_000,
+        depositDate: '2026-12-10',
+        recordedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+        clientTime: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+      },
     ]);
     expect(await within(card()).findByText('50%')).toBeOnTheScreen();
     expect(within(card()).getByTestId('progress-fill')).toHaveStyle({ width: '50%' });
