@@ -55,6 +55,7 @@ export { Crossfade, type CrossfadeProps } from './Crossfade';
 export { ProgressFill } from './ProgressFill';
 export { FieldErrorMessage } from './FieldError';
 export { ListeningRing } from './ListeningRing';
+export { MoneyRings, type MoneyRingsProps } from './MoneyRings';
 export { ProvisionalChip } from './ProvisionalChip';
 export { Lottie, type LottieProps, type LottieSource } from './Lottie';
 export { ArtImage, type ArtImageProps } from './ArtImage';
