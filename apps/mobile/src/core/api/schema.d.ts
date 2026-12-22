@@ -2815,6 +2815,18 @@ export interface components {
        * @example 2026-12-05
        */
       depositDate: string;
+      /**
+       * Format: date-time
+       * @description Device clock when the user saved it. Send it with clientTime: a deposit that arrives more than 5 minutes later is a background one, so a milestone or level rise is announced by push. Without both, the deposit counts as made in the app.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      recordedAt?: string;
+      /**
+       * Format: date-time
+       * @description Device clock at send.
+       * @example 2026-12-05T18:30:00+05:30
+       */
+      clientTime?: string;
     };
     Bill: {
       /**
@@ -3361,6 +3373,8 @@ export interface components {
       cycle: components['schemas']['CycleSpan'];
       soFar: boolean;
       updatedWithLateEntries: boolean;
+      /** @description Days this read covers, from the tracker's start to the cycle's end, both included. Sent only when that is fewer than the days in the cycle (a short first cycle). */
+      coveredDays?: number;
       theme: components['schemas']['ThemeKey'];
       /** @description A card appears only with enough data. */
       cards: components['schemas']['MonthlyReadCard'][];

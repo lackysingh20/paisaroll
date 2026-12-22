@@ -14,3 +14,4 @@ export {
 export { toEntryBody } from './pull';
 export { registerEntryRoutes } from './routes';
 export { clearNoSpendMark } from './sync';
+export { correctedSaveTime } from './time';

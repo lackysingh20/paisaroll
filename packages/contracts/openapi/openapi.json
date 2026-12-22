@@ -3498,6 +3498,18 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "description": "Today by default; within the current cycle.",
             "example": "2026-12-05"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Device clock when the user saved it. Send it with clientTime: a deposit that arrives more than 5 minutes later is a background one, so a milestone or level rise is announced by push. Without both, the deposit counts as made in the app.",
+            "example": "2026-12-05T18:30:00+05:30"
+          },
+          "clientTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Device clock at send.",
+            "example": "2026-12-05T18:30:00+05:30"
           }
         },
         "required": [
@@ -4870,6 +4882,11 @@
           },
           "updatedWithLateEntries": {
             "type": "boolean"
+          },
+          "coveredDays": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Days this read covers, from the tracker's start to the cycle's end, both included. Sent only when that is fewer than the days in the cycle (a short first cycle)."
           },
           "theme": {
             "$ref": "#/components/schemas/ThemeKey"

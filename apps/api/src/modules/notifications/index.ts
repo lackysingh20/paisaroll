@@ -15,6 +15,7 @@ export {
   scheduleFreezePushes,
   scheduleMoneyTypePushes,
   scheduleSalaryDayPushes,
+  moveLevelUpPush,
   planGoalMilestonePush,
   planLevelUpPush,
 } from './producers';

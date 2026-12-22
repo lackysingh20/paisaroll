@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { addDays, type LocalDate } from '@paisaroll/engine';
-import { and, asc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNotNull, isNull, like, lte, ne, sql } from 'drizzle-orm';
 import { HOUR_MS, istDayStart, MINUTE_MS } from '../../core/clock';
 import type { DbOrTx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
@@ -307,20 +307,31 @@ export async function scheduleFriendJoinedPushes(deps: Deps) {
 /**
  * N15 (notifications §2.6): a goal crossed milestones from a background event. Only the highest
  * percent crossed is announced, one push per goal and percent (PROPOSED). Due at once; the
- * dispatcher holds it over quiet hours and drops it on the cap (rank 9). V1 has no background
- * deposit (deposits are online only, offline-sync §1), so nothing calls this yet: an in-app
- * crossing is celebrated in the app instead (G9).
+ * dispatcher holds it over quiet hours and drops it on the cap (rank 9). It takes the place of the
+ * goal's earlier N15 if that hasn't gone yet, so deposits synced together send only the highest.
+ * Called for background deposits only (conflict log 95); the app celebrates the others (G9).
  */
 export async function planGoalMilestonePush(
   db: DbOrTx,
   input: { userId: string; goalId: string; percents: readonly number[]; at: Date },
 ) {
   if (input.percents.length === 0) return null;
-  const pct = Math.max(...input.percents);
+  const dedupeKey = `N15:${input.goalId}:${Math.max(...input.percents)}`;
+  await db
+    .update(notifications)
+    .set({ status: 'skipped', skipReason: 'not_relevant' })
+    .where(
+      and(
+        eq(notifications.userId, input.userId),
+        eq(notifications.status, 'scheduled'),
+        like(notifications.dedupeKey, `N15:${input.goalId}:%`),
+        ne(notifications.dedupeKey, dedupeKey),
+      ),
+    );
   return scheduleNotification(db, {
     userId: input.userId,
     kind: 'N15',
-    dedupeKey: `N15:${input.goalId}:${pct}`,
+    dedupeKey,
     scheduledFor: input.at,
     at: input.at,
   });
@@ -328,7 +339,7 @@ export async function planGoalMilestonePush(
 
 /**
  * N20 (notifications §2.6): the level rose outside the salary-day flow, from a background
- * recalculation. One push per assessment. Like N15, no V1 route is background yet (PROPOSED).
+ * recalculation (conflict log 95: a background deposit). One push per assessment.
  */
 export async function planLevelUpPush(
   db: DbOrTx,
@@ -341,4 +352,25 @@ export async function planLevelUpPush(
     scheduledFor: input.at,
     at: input.at,
   });
+}
+
+/**
+ * PROPOSED: a background deposit that re-ran the assessment without changing the level. An N20 still
+ * waiting for the assessment before moves to the new one; otherwise it would be skipped as replaced
+ * (`params.ts`), and deposits synced together would lose the rise.
+ */
+export async function moveLevelUpPush(
+  db: DbOrTx,
+  input: { userId: string; from: string; to: string },
+) {
+  await db
+    .update(notifications)
+    .set({ dedupeKey: `N20:${input.to}` })
+    .where(
+      and(
+        eq(notifications.userId, input.userId),
+        eq(notifications.status, 'scheduled'),
+        eq(notifications.dedupeKey, `N20:${input.from}`),
+      ),
+    );
 }
