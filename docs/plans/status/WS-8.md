@@ -496,13 +496,14 @@ $ pnpm format:check (repo root)         → All matched files use Prettier code 
 
 ## Invite sheet, Rewards' invite row, streak fix (2026-12-22, branch `ws8/invite-sheet` from `main` fb0831b)
 
-**Built and tested, but the invite sheet isn't reachable yet:** no peak screen calls it (requests 1 and 2). Until one does, Home's invite card stays off too. No new dependency, no contract change.
+**Built and tested.** P-LevelUp's Done opens the invite sheet; the monthly read can't yet, because it's still a placeholder (request 1). No new dependency, no contract change.
 
 | # | Item | Where | Tests |
 |---|---|---|---|
 | 1 | **I09 invite sheet** (notifications.md I09; journeys J7 step 9; CL 90). `useInviteSheet(trigger)` returns `offer(next)` for a peak screen's Done, and the `sheet` to render. Due only when `GET /me/moments` has loaded without `invite_prompt`. Showing it records `PUT /me/moments/invite_prompt` and sends `referral_prompt_shown`. **Invite friends** → `/invite`; **Not now**, the scrim and Android back → `next` | `you/InviteSheet.tsx`, `you/strings/en.ts` | `you/invite-sheet.test.tsx` (5), on a stand-in peak screen: shown and recorded; Not now → Home shows the invite card; Invite friends → `/invite` and no Home card; already seen → none; moments unknown → none |
 | 2 | **P-Rewards "Invite friends"** (PRD §9.2) → `/invite?from=rewards`, between Badges and Coin history | `rewards/RewardsScreen.tsx`, `rewards/strings/en.ts` | `rewards.test.tsx` +1 |
 | 3 | **`usePendingStreak`** counts only today's `pending` entries and an unsynced "No spend today" mark (J18). After a sync it uses the streak that sync saved, if that one counts today and the loaded `/streak` doesn't yet, so the chip doesn't drop back while Home stays open | `rewards/data/pending.ts` | `rewards/pending-streak.test.tsx` (5; 4 red first, the stuck-mark case guards existing behaviour) |
+| 4 | **P-LevelUp wiring** (WS7's file, changed with the owner's approval, 2026-12-22): Done offers the sheet, then closes. "See what's next" doesn't offer it | `bridge/LevelUpScreen.tsx` | `bridge/level-up-invite.test.tsx` (1) |
 
 Test IDs: `invite-sheet`, `invite-sheet-invite`, `invite-sheet-not-now`, `rewards-open-invite`. No flow uses them yet.
 
@@ -511,16 +512,15 @@ Test IDs: `invite-sheet`, `invite-sheet-invite`, `invite-sheet-not-now`, `reward
 - Moments not loaded (offline): no sheet, so a later peak can still show it.
 - Invite friends on the sheet also marks Home's invite card as seen, since journeys §4 row 6 is for a dismissed sheet.
 - `referral_screen_viewed.from` gains `level_up`, `monthly_read` and `rewards` (events.md lists no values).
-- A "No spend today" mark counts as unsynced while anything in the outbox waits or is stuck: the outbox doesn't give one mark's state (request 3).
+- A "No spend today" mark counts as unsynced while anything in the outbox waits or is stuck: the outbox doesn't give one mark's state (request 2).
 
 **Requests:**
-1. **WS7, P-LevelUp** (`bridge/LevelUpScreen.tsx`): `const invite = useInviteSheet('level_up');`, Done → `invite.offer(close)`, and render `{invite.sheet}` inside the screen. Tried locally with a test, then reverted because the file is WS7's.
-2. **Whoever builds P-MonthlyRead** (still the placeholder): the same with `useInviteSheet('monthly_read')`, after P-LevelUp if the level rose.
-3. **WS3, outbox:** a per-day sync state for the "No spend today" mark.
+1. **Whoever builds P-MonthlyRead** (still the placeholder): `const invite = useInviteSheet('monthly_read');`, Done → `invite.offer(next)`, and render `{invite.sheet}`; after P-LevelUp if the level rose.
+2. **WS3, outbox:** a per-day sync state for the "No spend today" mark.
 
 **Concerns:**
 - `usePendingCoins` still counts synced entries and marks while the server hasn't counted today, so "+N pending" can be wrong in the same J18 case. Not changed: the brief names the streak only, and `sync_prediction_mismatch` shares that guess.
 - If recording the moment fails after the sheet is shown, a later peak shows it again.
 - `bridge/plan-inputs.test.tsx`: after "plays once per change", a further `/level-up` render in that file lands on Home without mounting the screen, so "never shows for a level-down" may pass without testing anything (WS7).
 
-**Gate:** lint and typecheck exit 0; Jest 945 passed (112 suites, run as two shards); API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
+**Gate:** lint and typecheck exit 0; Jest 946 passed (113 suites, run as two shards); API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
