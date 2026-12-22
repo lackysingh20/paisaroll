@@ -242,6 +242,13 @@ function useStory(read: MonthlyRead): (card: ReadCard) => Story {
     a11y: t(key, { grade: t(`grade.spoken.${g}`) }),
   });
 
+  /** This month's entries come from the phone; a closed month's from the server, by its cycle. */
+  const openEntries = (filter: { day?: string; category?: string }) =>
+    router.push({
+      pathname: '/entries',
+      params: read.soFar ? filter : { ...filter, cycle: read.cycle.start },
+    });
+
   return (card) => {
     switch (card.kind) {
       case 'headline': {
@@ -278,11 +285,26 @@ function useStory(read: MonthlyRead): (card: ReadCard) => Story {
                             text: `${l.shortDay(biggestDay.date)} · ${l.inr(biggestDay.spentPaise)}`,
                             a11y: `${l.longDay(biggestDay.date)}, ${l.words(biggestDay.spentPaise)}`,
                           },
+                          opens: {
+                            onPress: () => openEntries({ day: biggestDay.date }),
+                            hint: t('dayMap.opens'),
+                            testID: 'monthly-read-biggest-day',
+                          },
                         },
                       ]
                     : []),
                   ...(topCategory
-                    ? [{ label: t('read.topCategory'), value: plain(l.category(topCategory)) }]
+                    ? [
+                        {
+                          label: t('read.topCategory'),
+                          value: plain(l.category(topCategory)),
+                          opens: {
+                            onPress: () => openEntries({ category: topCategory }),
+                            hint: t('tiles.open'),
+                            testID: 'monthly-read-top-category',
+                          },
+                        },
+                      ]
                     : []),
                   { label: t('read.noSpendDays'), value: plain(String(card.noSpendDays)) },
                 ]}
