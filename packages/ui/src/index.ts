@@ -15,7 +15,7 @@ export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Skeleton, SkeletonBlock, type SkeletonProps, type SkeletonBlockProps } from './Skeleton';
 export { Loaded, type LoadedProps } from './Loaded';
 export { haptic, setHapticsEnabled, isHapticsEnabled, type HapticEvent } from './haptics';
-export { useReduceMotion } from './useReduceMotion';
+export { useMotionSetting, useReduceMotion } from './useReduceMotion';
 export { useMotionValue, type Motion, type MotionOptions } from './useMotionValue';
 export { useStepMotion } from './useStepMotion';
 export { useSheetExit } from './useSheetExit';
