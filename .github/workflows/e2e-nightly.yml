@@ -7,7 +7,8 @@
 #   maestro:  2.14.0. Maestro publishes no checksum, so the zip's SHA-256 is pinned from the
 #             release asset as downloaded on 2026-12-17.
 #   screens:  a screenshot of every screen J1's user can reach, light then dark (e2e/flows/screens),
-#             as the artifact screens-android: the owner's device check (CLAUDE.md §7).
+#             as the artifact screens-android: the owner's device check (CLAUDE.md §7). Then, last,
+#             Storybook's bridge and badges from a second JS bundle (e2e/flows/storybook).
 #   output:   Maestro's report, screenshots and logs as an artifact. Synthetic data only.
 name: e2e-nightly
 
@@ -317,6 +318,38 @@ jobs:
           node e2e/sweeps/android-manifest.mjs "$manifest" --e2e 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+
+      # Storybook's screenshots of the bridge and badges (e2e/flows/storybook): the stages, obstacles
+      # and badge states no test user reaches. Storybook is only in a bundle built with its flag, so
+      # this rebuilds the JS (`--rerun`: Gradle doesn't see the variable change) on the same native
+      # build. Last, because it replaces the app and the APK that the steps above measure and check.
+      - name: Storybook screenshots (bridge and badges)
+        if: ${{ !cancelled() }}
+        env:
+          EXPO_PUBLIC_STORYBOOK_ENABLED: 'true'
+          EXPO_PUBLIC_API_URL: http://10.0.2.2:8080
+          EXPO_PUBLIC_APP_ENV: local
+          EXPO_NO_TELEMETRY: '1'
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+        run: |
+          (cd apps/mobile/android && JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew \
+            :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease \
+            -PreactNativeArchitectures=x86_64 --no-daemon)
+          "$ANDROID_HOME/platform-tools/adb" install -r \
+            apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          rc=0
+          mkdir -p "$RUNNER_TEMP/screens-run/storybook" "$RUNNER_TEMP/screens/storybook"
+          (cd "$RUNNER_TEMP/screens-run/storybook" &&
+            maestro test "$GITHUB_WORKSPACE/e2e/flows/storybook/01-bridge-badges.yaml" --format junit \
+              --output "$RUNNER_TEMP/maestro/report-screens-storybook.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/storybook") || rc=1
+          find "$RUNNER_TEMP/screens-run/storybook" "$RUNNER_TEMP/maestro-out/storybook" \
+            -name 'shot-storybook-*.png' -exec cp {} "$RUNNER_TEMP/screens/storybook/" \;
+          echo "- storybook: $(find "$RUNNER_TEMP/screens/storybook" -name '*.png' | wc -l | tr -d ' ')" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
       - name: Diagnostics (the api's log and the app's JS log; synthetic data only)
         if: always()
         run: |

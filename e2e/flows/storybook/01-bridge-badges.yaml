@@ -1,0 +1,88 @@
+# Storybook screenshots of the bridge (lane B) and of the badges and coin (lane C), batch 7: every
+# stage, every obstacle and both badge states, which no test user reaches. Each story shows light and
+# dark, one above the other. Needs the Storybook build (EXPO_PUBLIC_STORYBOOK_ENABLED=true), so it is
+# in no config: e2e-nightly.yml runs it by its path, last, on Android only.
+appId: com.paisaroll.app
+name: Storybook bridge and badges
+tags:
+  - storybook
+---
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-bridgescene--no-quiz
+      TITLE: Bridge/BridgeScene/No Quiz
+      NAME: 01-bridge-no-quiz
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-bridgescene--rookie
+      TITLE: Bridge/BridgeScene/Rookie
+      NAME: 02-bridge-rookie
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-bridgescene--grinder
+      TITLE: Bridge/BridgeScene/Grinder
+      NAME: 03-bridge-grinder
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-bridgescene--strategist
+      TITLE: Bridge/BridgeScene/Strategist
+      NAME: 04-bridge-strategist
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-bridgescene--money-master
+      TITLE: Bridge/BridgeScene/Money Master
+      NAME: 05-bridge-money-master
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-bridgescene--high-roller
+      TITLE: Bridge/BridgeScene/High Roller
+      NAME: 06-bridge-high-roller
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-character--moods
+      TITLE: Bridge/Character/Moods
+      NAME: 07-character-moods
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: components-badgeart--earned
+      TITLE: Components/BadgeArt/Earned
+      NAME: 08-badges-earned
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: components-badgeart--locked
+      TITLE: Components/BadgeArt/Locked
+      NAME: 09-badges-locked
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: components-coinglyph--sizes
+      TITLE: Components/CoinGlyph/Sizes
+      NAME: 10-coin-sizes
+# The nine obstacles in light, then dark: about six screens tall, so it is taken while scrolling.
+- runFlow:
+    file: ../common/story.yaml
+    env:
+      STORY: bridge-bridgescene--obstacles
+      TITLE: Bridge/BridgeScene/Obstacles
+      NAME: 11-obstacles-1
+- evalScript: ${output.part = 1}
+- repeat:
+    times: 8
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 20%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - evalScript: ${output.part = output.part + 1}
+      - takeScreenshot: shot-storybook-11-obstacles-${output.part}

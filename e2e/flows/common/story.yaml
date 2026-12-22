@@ -1,0 +1,16 @@
+# Storybook screenshots (storybook/): opens the story ${STORY} (its Storybook id) on a fresh start of
+# the Storybook build and saves shot-storybook-${NAME}.png. ${TITLE} is what Storybook's bottom bar
+# shows for it, so a story that was renamed or didn't open fails here, not as a wrong picture.
+appId: com.paisaroll.app
+---
+- stopApp
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: paisaroll://storybook?STORYBOOK_STORY_ID=${STORY}
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: shot-storybook-${NAME}
