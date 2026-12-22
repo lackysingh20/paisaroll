@@ -287,6 +287,19 @@ On `ws9/batch-7`: Android 51027810127 (3d3cb04) was cancelled during the main fl
 | J4 swipe delete and Undo | The flow's own mistake: it picked Family, which is behind More. The swipe and Undo weren't reached | Fixed: it uses Travel. Not run again yet |
 | Screens spends (light) | The app crashed 2 s after a relaunch (SIGSEGV), 1 of 124 app starts in the run. Not a flow problem; the dark pass was fine | Request to WS3 below |
 
+**iOS 51034253077 (0cf9d36), the first iOS run of the batch 7 journeys: 54 passed, 11 failed.** `app-ios.log` works: 124 `link received:` lines, so WS3's request (item 1) is proven. Passed: Home pills and money card, bucket category to entries, Add money from a goal card, the no-spend chip, both notification link flows and J7 monthly read.
+
+| Failed | Cause | State |
+|---|---|---|
+| J1 first open, J4 daily habit, J11 returning user | `home-streak` is now text inside the streak pill's button, which iOS shows as one element | Flows check `home-streak-open`, the pill itself |
+| Screens spends (light and dark), J7 late entries | P-Spends' add bar starts behind the tab bar now that the cards above it are taller, so the tap opened You | Flows scroll to it first |
+| J4 swipe delete and Undo | Family is behind More, as on Android | Fixed (f3ecb15) |
+| Rewards, J13 account deletion, Screens rewards (light and dark) | **App bug:** the sheet's dim backdrop shows but the sheet never comes up | Request to WS3 below; the flows are right |
+
+**Request to WS3: a bottom sheet that stays below the screen on iOS.** In 4 of the run's sheet openings (P-StreakSheet from P-Rewards, the "needed for your account" sheet on P-Privacy, P-FreezeSheet from a link, twice) the backdrop was there and the sheet wasn't, for at least 5 s. The person sees a dimmed screen with no sheet. The same sheets opened in other flows, so it's a race. `ws9/batch-5` had none of these on iOS; 51ad532 (batch 6) then gave `BottomSheet` its slide. Likely cause, not reproduced: `onLayout` calls `setHeight` while the slide is running on the native driver, which rebuilds the `translateY` interpolation; React Native can then leave the view at the new interpolation's start, one sheet height down. The backdrop's interpolation never changes, and it does show. Suggested: keep the interpolation fixed (animate a 0–1 value over a distance set once, before the slide starts). The Android nightly can't see this: it turns animations off, so sheets only fade.
+
+**For WS8 and the owner:** on an iPhone of this size, P-Spends' add bar is wholly or partly behind the tab bar when the page opens (`shot-light-30-P-Spends`).
+
 **Request to WS3: a native crash at launch.** The stack is Android's sampled memory checker (`gwp_asan … RecordBacktrace` → `android_unsafe_frame_pointer_chase`) called from a free inside `libhermesvm.so`, ending at `hoost_make_fcontext`. It matches the open Hermes issue [#2225](https://github.com/facebook/hermes/issues/2225), which has a report on our versions (React Native 0.88.1, Hermes 260318099.0.5). Android 14 and later turn the checker on for about 1% of launches unless the app sets `android:gwpAsanMode`. Every report there is from an x86_64 emulator, and one says it wasn't reproduced on an arm64 phone; nobody has shown that arm64 is safe. Suggested: `android:gwpAsanMode="never"` on `<application>`, by a config plugin (**PROPOSED**; the cost is losing that checker's memory-bug reports). Until then, about one nightly flow in a run can fail this way.
 
 ## Lane J, batch 7: test reliability (`ws9/test-reliability`, from `ws9/batch-6` 1014d0e, 2026-12-22)
