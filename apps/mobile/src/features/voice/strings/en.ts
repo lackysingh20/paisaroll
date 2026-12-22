@@ -3,7 +3,9 @@ export const voiceEn = {
   title: 'Type it like a message',
   close: 'Close',
   field: 'Your spends',
-  helper: 'Like ‘Lunch 250, auto 80’ or ‘Aaj 240 ka lunch’',
+  // interaction-pass.md VO1. At most one Hinglish example (copy-style §5 rule 2).
+  tryOne: 'Try one:',
+  examples: { one: 'Lunch 250', several: 'Auto 80, chai 20', hinglish: 'Aaj 240 ka lunch' },
   understood: 'PaisaRoll understood',
   // PRD §6.9 "Errors".
   noAmount: 'We couldn’t find an amount in ‘{{part}}’. Try ‘Lunch 250’.',
