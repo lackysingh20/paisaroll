@@ -91,7 +91,7 @@ Read against interaction-pass.md §2 and the product rules: GD1 a96bc5a, GD2 386
 |---|---|---|
 | IN2 | "See entries" under a bucket's amount ("Dec: ₹12,000") opens all of that cycle's entries, not the bucket's, so the list doesn't add up to the amount above it. Either filter `/entries` by bucket (needs a `bucket` param) or word the link as the month's entries | Medium |
 | GD1 | The spec shows "Pick a date" on the slider card beside Use this date; the card has only the slider, − / + and Use this date. Pick a date is still in P-GoalEdit, so nothing is lost, but it's a tap further | Low |
-| VO1 | The example chips ("Lunch 250", "Auto 80, chai 20") have no spoken label with amounts in words. They are examples, not amounts, so this may be fine; worth an a11y check on device | Low |
+| VO1 | Withdrawn on a second look: the chips' labels ("Lunch 250") have no ₹ or Indian grouping, so screen readers already say the number; the words rule is for formatted ₹ amounts. Changing them would also mean editing the lane's test, which finds the chips by those exact names | — |
 | GL2 | The start tiles use the Fluent 3D goal objects (CL 97 interim art). Fine under CL 97; if the owner moves check-in art to icon tiles (my CI1 question), these would follow | Question |
 | GD2, MR1, VO2, IN3 | No defect found. MR1's swipe guard records the start in the capture phase, so a tile tap doesn't also turn the card. GD2 shows only the goal's own monthly pace and the last deposit, and prefills nothing. VO2 re-reads a part where it stands, so day words carry over | — |
 
@@ -179,6 +179,7 @@ $ five sweeps → 0 findings each; format:check clean
 
 ## Owner questions (not built; my recommendation in brackets)
 
+- **IN2 "See entries":** under a bucket's amount it opens the whole cycle's entries, as interaction-pass IN2 says, so the list doesn't add up to the amount above it. Options: (a) a `bucket` filter on `/entries` (the bucket's categories; title = bucket name), a new link parameter; (b) keep it and word the link "See this month's entries". [(a).] The orchestrator ruled it a product decision; nothing built.
 - **PL2:** may `plan.test.tsx` open the Roll card before reading "At the start" and "Added"? [Yes: all four amounts are still asserted, and screen readers hear all four on the closed card.]
 - **CI1 art:** should the check-in's 3D objects become icon tiles ("icon tiles, Material Symbols, no cartoon art")? [Keep them until the owner reviews A + C on device; CL 97 allows them.]
 
