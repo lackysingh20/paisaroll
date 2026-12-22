@@ -399,17 +399,21 @@ $ (apps/mobile) node scripts/licences.mjs --check dist → match the build (90 p
 
 | Run | Platform | Commit | Result |
 |---|---|---|---|
-| 51100438307 | Android (`e2e-nightly.yml`) | 52b7428 | in progress |
+| 51100438307 | Android (`e2e-nightly.yml`) | 52b7428 | **75 of 76 passed** (batch 7: 70 of 72). Main flows 50/50; screenshots light 9/9, dark 8/9; aged-account flows 7/7, then the clock flows 2/2 and 1/1. The one failure is T2 (app) |
+| 51119287908 | Android (`e2e-nightly.yml`) | 9245d37 (all of tonight's merges) | in progress |
 | 51100444821 | iOS (`e2e-nightly-ios.yml`) | 52b7428 | in progress |
 
 ### Failures and verdicts
 
-None yet.
+| Run | Flow | What the log shows | Verdict | Action |
+|---|---|---|---|---|
+| 51100438307 | Screens insights (dark pass) | `relaunch.yaml`: `home-greeting` not visible; the hierarchy is the launcher. Logcat at 16:57:19: `Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR)` in `com.paisaroll.app`, process uptime 2 s; backtrace `android_unsafe_frame_pointer_chase` ← `gwp_asan::…RecordBacktrace` ← `GuardedPoolAllocator::deallocate` ← `libhermesvm.so` … `hoost_make_fcontext`. The same screens passed in the light pass | **App** (native, intermittent: 1 of about 76 launches) | T2 |
 
 ### Triage for the builder
 
 | # | State | What | Evidence | Suggested fix |
 |---|---|---|---|---|
+| T2 | sent to builder | Native crash at launch, about 1 launch in 100 on the Android 14 x86_64 emulator: Android's sampled memory checker (GWP-ASan) trips on a free inside Hermes. The same stack as batch 7's run 51034247387, reported then only on `ws9/e2e-batch7` (held out), so the request to WS3 never reached a merged branch. Matches Hermes issue #2225 (React Native 0.88.1) | Run 51100438307, logcat 16:57:19 (above); `git grep -i gwpAsan` finds nothing | **PROPOSED:** a config plugin in `apps/mobile/plugins/` (like `with-e2e-cleartext.js`) that sets `android:gwpAsanMode="never"` on `<application>`, for all builds, since phones on Android 14+ sample about 1% of launches too. The cost is losing GWP-ASan's memory-bug reports. Needs WS3's agreement; owner question 21 |
 | T1 | **done**, `docs/t1-bridge-copy` 21c3e81 merged | CL 105's two strings changed in the app (`ws7/bridge-copy`), but three product docs still quote the old ones | `docs/product/copy-style.md:77`, `docs/product/prd-v1.md:282` and `:855` | Change the three quotes to "You're at the top level. Keep it this way." and "Something changed in your money level…" (docs only) |
 
 ### Builder branches merged
@@ -458,6 +462,7 @@ Gate on a8f8834 (both merged): mobile lint and typecheck exit 0; `pnpm --filter 
 18. **New (from IN2):** **See entries** opens all of that cycle's entries, not only the bucket's. PRD §6.11's bucket filter on P-EntryList isn't built. Build it? **Recommendation:** yes, as a small follow-up.
 19. **New (from GD1):** should P-GoalEdit get a date picker? Without one a goal can't finish more than 24 months out (12 at creation). **Recommendation:** keep the slider for V1 and revisit if users ask.
 20. **New (from VO2):** with the amount box there, should the line under it be only "Add an amount"? It needs two existing tests changed. **Recommendation:** yes.
+21. **New (T2):** turn off Android's sampled memory checker (GWP-ASan) for the app, to stop a rare Hermes crash at launch? It loses that checker's memory-bug reports. **Recommendation:** yes for all builds until Hermes fixes #2225; revisit on the next React Native upgrade.
 11. **New (docs):** lane D's components.md §33 still lists CL 102 under "Not in the code yet", and lane D's concern 1 says the same; lane H built it, and both are now in this branch. One line for the docs owner to update.
 
 Gate on d451bf4 (`docs/batch9-catchup` and `ws8/ix-in3` merged): contracts 41 passed; `pnpm openapi` → no diff; mobile lint 0, typecheck 0; `pnpm --filter @paisaroll/mobile test` → Tests: 2 failed, 1427 passed, 1429 total (the known two only); API types match openapi.json; Admin API types match; no-score 8996 strings 0 findings; copy-words 2283 strings 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; a11y 218 files 0 findings; `pnpm format:check` clean. No flow file changed.
