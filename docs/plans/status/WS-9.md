@@ -514,3 +514,5 @@ Gate on 079c508 (`ws2/t3-request-log-code` merged): api lint 0, typecheck 0, bui
 **Wake-up 04:07 IST (23 Dec).** Nothing new to merge apart from the builder's running report. iOS 51164687421: its main-flows step passed (the run before had 15 failures there, J2 and its cascade), so T3 is intermittent; the run is in the screenshot pass.
 
 **05:00 IST (23 Dec): morning report** written (`docs/plans/status/overnight-2026-12-23.md`). Merged `ws9/overnight-builder-report`. iOS 51164687421 passed 69 of 69. Full gate on d10be2f clean apart from the known two. Runs 51198346893 (iOS) and 51198351802 (Android) are going on 3897c13.
+
+**Wake-up 05:07 IST (23 Dec).** Nothing new to merge. Runs 51198346893 (iOS) and 51198351802 (Android) on 3897c13 are still building the app. The orchestrator's final checks on 2251d61 passed (recorded in the overnight report).
