@@ -167,6 +167,8 @@ export const spendsEn = {
     add: 'Add a bill', // as P-Bills
   },
   form: {
+    leftAfter: 'Left until salary after this',
+    leftAfterA11y: 'Left until salary after this: {{amount}}',
     newSpend: 'Add a spend',
     newIncome: 'Add income',
     editSpend: 'Edit spend',
