@@ -476,3 +476,82 @@ $ pnpm format:check (repo root)         → All matched files use Prettier code 
 - **WS7:** build Welcome's "You logged in on another phone" banner on `endedOnAnotherPhone(useSession())`; decide whether P-Phone acts on `from`.
 - **WS9:** extend `e2e/sweeps/a11y.mjs` to `packages/ui/src`.
 - **Orchestrator:** dedupe react-native-safe-area-context (root config); move `SCRIM_OPACITY` into design-tokens once signed off.
+
+## Lane C: notification links, taps, link log, no-spend mark state (2026-12-22, branch `ws3/links-and-taps`, from `ws9/batch-5` 7e2e1bc)
+
+No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch).
+
+### Every link in notifications.md
+
+`core/shell/notification-links.test.tsx` opens each one from a cold start and over an open screen, and fails if notifications.md gains a link that isn't in its table.
+
+| Link (`paisaroll://`) | Notification | Screen (screens.md) | Route file (`src/app/`) |
+|---|---|---|---|
+| `add` | N12 | P-AddSheet | `add.tsx` (**new**) |
+| `balance` | N10 | P-Balance | `balance.tsx` |
+| `bills/{id}` | N07, N08 | P-BillEdit (see Docs conflict) | `bills/[id].tsx` |
+| `check-in/{weekId}` | N14 | P-CheckIn, the current week | `(flows)/check-in/[weekId].tsx` (**new**) → `(flows)/check-in.tsx` |
+| `goals/{id}` | N15 | P-GoalDetail | `goals/[id]/index.tsx` |
+| `home` | N09 | P-Home | `home.tsx` (**new**) → `(tabs)/index.tsx` |
+| `insights/money-type/reveal` | N16 | P-MoneyTypeReveal | `insights/money-type/reveal.tsx` |
+| `invite` | N18 | P-Referral | `invite.tsx` |
+| `level-up` | N20 | P-LevelUp (Home if the level didn't rise, or it was already shown) | `(flows)/level-up.tsx` |
+| `monthly-read/{cycleId}` | N11, and N09/N10 merged | P-MonthlyRead for that cycle (the API sends its start date) | `(flows)/monthly-read/[cycleId].tsx` (**new**) → `(flows)/monthly-read.tsx?cycle=` |
+| `rewards` | N17, N19 | P-Rewards | `rewards/index.tsx` |
+| `rewards/streak` | N13 | P-StreakSheet | `rewards/streak.tsx` |
+| `you/help` | N03 | P-Help | `you/help/index.tsx` |
+| `you/privacy/export` | N04 | P-Export | `you/privacy/export.tsx` |
+
+### Built
+
+| # | What | Where | Evidence |
+|---|---|---|---|
+| 1 | The four missing routes. `check-in` and `monthly-read` pass `from=push`, which both screens already read. `home` goes back to the Home already open (a redirect stacked a second copy of the tabs). `add` is the sheet itself, since it was only state inside Home and P-Spends: same component, rows and events as P-Spends; without a tracker it goes Home | `app/add.tsx`, `app/home.tsx`, `app/(flows)/*/[…].tsx`, `core/telemetry/screens.ts` | `notification-links.test.tsx` (42; the new routes red first) |
+| 2 | `useNotificationTaps()` in the root layout: cold start and warm taps, `paisaroll://` only, through the router, once per tap. Anything else is ignored with `notification_link_ignored <kind>` | `core/push/notification-taps.ts`, `notification-responses.ts` | `notification-taps.test.tsx` (11). Mutations: 7 guards removed one at a time, each fails a test |
+| 3 | `link received: <path>` for each link, the launch link included, only when `EXPO_PUBLIC_APP_ENV` is `local`, the name both nightlies set (there is no `EXPO_PUBLIC_E2E`). Uses `console.warn`, as `sync_failed` does: the app has no other logger | `core/telemetry/received-links.ts` | `received-links.test.tsx` (5) |
+| 4 | `FlowPlaceholder.tsx` deleted; it had no test. Its two strings (`common.close`, `flows.stubBody`) went with it | `core/shell/`, `core/strings/en.ts` | typecheck |
+| 5 | `storybook.requires.ts` ignored by Prettier | `.prettierignore` | `format:check` |
+| 6 | `outbox.noSpendSyncState(day)`: `pending` (also when stuck, like an entry), `synced`, `rejected`, or null when never marked on this phone | `core/outbox/{types,store,OutboxProvider}` | `store.test.ts` +2, `sync.test.ts` +1, red first |
+
+Outside the lane's paths, because the above needs it: one line in `features/spends/testing/memory-outbox.tsx` (the fake must implement the new `Outbox` method) and a stub in `jest.setup.ts` (`home.test.tsx` and `you.test.tsx` replace `expo-notifications` without the hooks the root layout now calls).
+
+### PROPOSED
+
+- **A tap while signed out** waits until sign-in and its screens are done, then opens only if the account last signed in on this phone comes back. Another account, or none known, drops it. The last account's id (nothing else) is kept in MMKV `paisaroll.push`, through sign-out.
+- **`/add` replaces itself** with the chosen screen, so closing that screen goes to Home, not back to the sheet.
+
+### Docs conflict
+
+- **N07/N08:** screens.md lists them as an entry to P-Bills, but `paisaroll://bills/{id}` is P-BillEdit's route, which has no "Mark paid", while N08 v2 says "Tap to mark it paid". The link opens P-BillEdit, as the route table says. The owner to choose: keep it, or send `paisaroll://bills`.
+
+### Requests
+
+- **WS9:** the iOS nightly doesn't capture the app's own log (Android's logcat step does), so item 3 can't settle the iOS case until it does, e.g. `xcrun simctl spawn <udid> log stream` for the app's process, kept with the other logs.
+- **WS8:** `usePendingStreak` can use `outbox.noSpendSyncState(today) === 'pending'`.
+- **WS8:** P-MonthlyRead marks the read as opened only when it has no `cycle`, so Home's card stays after the N11 push opened the newest read.
+- **Owner / WS2:** N03 goes to a phone that was just signed out, so its link to Help waits for sign-in. Should Help open signed out?
+- **WS6:** the push has no account id, so a notification left in the tray by an earlier account opens in the account signed in now (its bill or goal is then not found).
+- **Orchestrator:** `notification_opened` (events.md) is still not sent; the tap handler has its `kind` and `variant`. `core/shell/TabPlaceholder.tsx` and the shell strings for it have no users left either. Delete them?
+
+### Found, not fixed: signing back in can crash Home
+
+Signing out and back in as the **same account** without restarting the app can throw "Access to closed resource" from Home. `OutboxProvider` keeps the closed outbox in state, and its `userId` matches again at sign-in, so screens read the closed database until the new one opens. Reproduced in Jest with the real outbox and the tap handler stubbed out, so it isn't from this lane; not tried on a device. It is on the path of item 2's "opens after sign-in". Likely fix: clear `open` in the effect's cleanup in `core/outbox/OutboxProvider.tsx`. `notification-taps.test.tsx` uses the in-memory outbox, so it doesn't cover this.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 121 passed, 121 total
+Tests:       1094 passed, 1094 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (78 client events)
+$ node e2e/sweeps/no-score.mjs    → 204 files, 8539 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 204 files, 2237 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 68 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 193 files, 0 findings
+$ pnpm format:check               → exit 0
+```

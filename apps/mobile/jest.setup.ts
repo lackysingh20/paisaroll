@@ -78,6 +78,13 @@ jest.mock('expo-network', () => ({
   addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
 
+// Notification taps: none, unless a test makes one (core/push/notification-taps.test.tsx).
+jest.mock('@/core/push/notification-responses', () => ({
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  clearLastNotificationResponse: jest.fn(),
+  useLastNotificationResponse: jest.fn(() => null),
+}));
+
 // Telemetry SDKs (native, and ESM inside): stubs, so screens and layouts render in tests. Tests
 // that check telemetry mock them with their own fakes.
 jest.mock('@sentry/react-native', () => ({

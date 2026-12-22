@@ -243,6 +243,23 @@ export function createOutboxStore(db: LocalDb, deps: OutboxStoreDeps): OutboxSto
 
     isNoSpendMarked: (day) => isMarked(db, day),
 
+    noSpendSyncState(day) {
+      const mark = db
+        .select({ status: outbox.status })
+        .from(outbox)
+        .where(
+          and(
+            eq(outbox.op, 'day.no_spend'),
+            sql`json_extract(${outbox.payload}, '$.day') = ${day}`,
+          ),
+        )
+        .orderBy(desc(outbox.seq))
+        .get();
+      if (!mark) return null;
+      if (mark.status === 'acked') return 'synced';
+      return mark.status === 'rejected' ? 'rejected' : 'pending';
+    },
+
     getEntry(id) {
       const row = findLive(db, id);
       return row ? toLocal(row) : undefined;

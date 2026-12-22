@@ -7,6 +7,7 @@ packages/contracts/openapi/
 packages/db/migrations/
 apps/mobile/ios/
 apps/mobile/android/
+apps/mobile/.rnstorybook/storybook.requires.ts
 *.md
 
 # Generated or vendored: must stay byte-identical

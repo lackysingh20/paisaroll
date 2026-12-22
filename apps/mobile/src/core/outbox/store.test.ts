@@ -5,6 +5,7 @@ import * as ExpoSQLite from 'expo-sqlite';
 import type { SqliteMock } from '../../../__mocks__/expo-sqlite';
 
 import { DB_KEY, entries, openUserDatabase, outbox, type LocalDb } from '@/core/db';
+import type { OutboxStatus } from '@/core/db/schema';
 
 import { createOutboxStore } from './store';
 import { OutboxError, type NewEntry } from './types';
@@ -156,6 +157,34 @@ describe('outbox store', () => {
     expect(() => store.updateEntry('missing', { amountPaise: 1 })).toThrow(
       new OutboxError('not_found'),
     );
+  });
+
+  it('a "No spend today" mark\'s state: none, pending while it waits or is stuck, synced, rejected', () => {
+    const store = setup();
+    const day = '2026-12-05';
+    const mark = (status: OutboxStatus) => db.update(outbox).set({ status }).run();
+    expect(store.noSpendSyncState(day)).toBeNull();
+    store.markNoSpend(day);
+    expect(store.noSpendSyncState(day)).toBe('pending');
+    expect(store.noSpendSyncState('2026-12-04')).toBeNull();
+    mark('inflight');
+    expect(store.noSpendSyncState(day)).toBe('pending');
+    mark('stuck');
+    expect(store.noSpendSyncState(day)).toBe('pending');
+    mark('acked');
+    expect(store.noSpendSyncState(day)).toBe('synced');
+    // Another change waiting doesn't make the mark wait again.
+    store.createEntry({ ...lunch, entryDate: '2026-12-04' });
+    expect(store.noSpendSyncState(day)).toBe('synced');
+  });
+
+  it('a rejected mark says so, and marking the day again goes by the new one', () => {
+    const store = setup();
+    store.markNoSpend('2026-12-05');
+    db.update(outbox).set({ status: 'rejected' }).run();
+    expect(store.noSpendSyncState('2026-12-05')).toBe('rejected');
+    store.markNoSpend('2026-12-05');
+    expect(store.noSpendSyncState('2026-12-05')).toBe('pending');
   });
 
   it('"No spend today": queued once, only while the day has no entry', () => {

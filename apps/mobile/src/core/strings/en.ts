@@ -5,7 +5,6 @@
 export const shellEn = {
   common: {
     loading: 'Loading',
-    close: 'Close',
   },
   tabs: {
     home: 'Home',
@@ -34,7 +33,6 @@ export const shellEn = {
     reveal: 'Your money level',
     monthlyRead: 'Your month',
     checkIn: 'Weekly check-in',
-    stubBody: 'This screen is still being built.',
   },
   // P-SystemGate (PRD §12.1). Admin-editable copy (A-09) isn't delivered to the app yet.
   gate: {

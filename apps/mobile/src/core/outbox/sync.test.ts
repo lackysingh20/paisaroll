@@ -266,6 +266,16 @@ describe('sync engine: push', () => {
     expect(store.snapshot('coins')!.value).toEqual({ balance: 40, nextExpiry: null });
   });
 
+  it('a "No spend today" mark is pending until the server has it, also after a lost answer', async () => {
+    store.markNoSpend('2026-12-05');
+    server.next(() => 'commit-then-drop');
+    await engine.sync();
+    expect(store.noSpendSyncState('2026-12-05')).toBe('pending');
+    clock += BACKOFF_CAP_MS;
+    await engine.sync();
+    expect(store.noSpendSyncState('2026-12-05')).toBe('synced');
+  });
+
   it('response lost after the server committed: the retry is a duplicate, one row (scenario 1)', async () => {
     const { id } = store.createEntry(spend(24000));
     server.next(() => 'commit-then-drop');

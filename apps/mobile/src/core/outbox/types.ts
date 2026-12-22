@@ -78,6 +78,11 @@ export interface Outbox {
   /** "No spend today" (conflict-log 33): only while `day` has no entry, once a day. */
   markNoSpend(day: string): void;
   isNoSpendMarked(day: string): boolean;
+  /**
+   * Where `day`'s "No spend today" mark stands, as an entry's `syncState`: `pending` until the server
+   * has it. Null when the day was never marked on this phone.
+   */
+  noSpendSyncState(day: string): EntrySyncState | null;
   getEntry(id: string): LocalEntry | undefined;
   /** Live entries with `from <= entryDate <= to`, newest first. */
   listEntries(range: { from: string; to: string }): LocalEntry[];

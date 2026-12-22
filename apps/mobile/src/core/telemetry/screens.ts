@@ -30,6 +30,11 @@ export const SCREEN_IDS: Record<string, string | null> = {
   '(flows)/level-up': 'P-LevelUp',
   '(flows)/monthly-read': 'P-MonthlyRead',
   '(flows)/check-in': 'P-CheckIn',
+  // Notification links that redirect to their screen.
+  '(flows)/monthly-read/[cycleId]': null,
+  '(flows)/check-in/[weekId]': null,
+  home: null,
+  add: 'P-AddSheet',
   setup: 'P-Setup',
   'you/salary': 'P-Setup',
   level: 'P-Level',
