@@ -244,3 +244,17 @@ Apple also asks for an Increase Contrast variant of every custom colour ([Apple 
 **Search-only (not fetched):** Android 14 support for 200% font scaling; the endowed-progress car-wash figures (34% vs 19%); Fi's March 2026 banking wind-down (TechCrunch).
 
 **Gaps:** Page Flows, Screenlane, UI Sources, Dribbble and Behance turned up no usable pages. I found no first-party design write-ups for INDmoney, PhonePe/Paytm, Revolut, Rocket Money, Headspace or Finch (Finch appears only in secondary reviews). Copilot Money's Apple Design Award finalist status (2024) also came only from search, so I left it out.
+
+## H. Interaction sources added 2026-12-22
+
+Added for [interaction-pass.md](interaction-pass.md). Every page below was fetched on 2026-12-22; Apple pages were read through their JSON endpoints.
+
+- **Swipes on list rows are familiar but easy to miss and easy to trigger by accident.** "it's important to always ask for confirmation or provide an easy way to undo the swipe"; keep the item in view, and keep the swipe's meaning the same across the app ([NN/g](https://www.nngroup.com/articles/contextual-swipe/)).
+- **Platform support for swipes.** Apple lists swipe as "Reveal actions and controls; dismiss views; scroll" ([Apple gestures](https://developer.apple.com/design/human-interface-guidelines/gestures)). Android's component lets a user "dismiss or update an item by swiping it to the left or right" ([Android](https://developer.android.com/develop/ui/compose/touch-input/user-interactions/swipe-to-dismiss)).
+- **Undo after a delete.** Android's snackbar guide gives confirming a deleted message, with an Undo option, as a use case ([Android](https://developer.android.com/develop/ui/compose/components/snackbar)).
+- **A swipe needs another way.** Path-based gestures are fine "so long as the functionality can also be operated by another method, such as a tap" ([WCAG 2.5.1](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html)).
+- **Direct manipulation.** People act on visible objects with "physical, incremental, and reversible actions whose effects are immediately visible on the screen" ([NN/g](https://www.nngroup.com/articles/direct-manipulation/)).
+- **Interactive charts.** "Let people interact with the data when it makes sense, but don't require interaction to reveal critical information"; when marks are too small to hit, make the target bigger ([Apple charts](https://developer.apple.com/design/human-interface-guidelines/charts)).
+- **Sliders.** Consider adding a text field and stepper to a slider. Its advice on live feedback is in the macOS section ([Apple sliders](https://developer.apple.com/design/human-interface-guidelines/sliders)).
+- **Lists.** iOS's grouped style uses headers, footers and extra space to separate groups; a row can lead with a small image and a short label ([Apple lists](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)).
+- **Not readable:** m3.material.io list guidelines (page shell only), so the Android developer pages stand in for Material 3.
