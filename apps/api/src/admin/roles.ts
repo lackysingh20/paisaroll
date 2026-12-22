@@ -12,8 +12,8 @@ export function hasRole(staff: Pick<StaffContext, 'role'>, needed: Role): boolea
 
 /**
  * The lowest role each admin operation needs (auth-sessions §8 split, PRD §13.1; PROPOSED, WS10
- * owns the final mapping). Coins and config publish are admin-only until the owner decides (WS-10
- * status, open question 1). A content save is a draft since CC-1 D, which support may edit (PRD
+ * owns the final mapping). Coins are admin-only in V1 (conflict log 87), and so is config publish
+ * (PROPOSED). A content save is a draft since CC-1 D, which support may edit (PRD
  * §13.1 "edit drafts"; the contract's "support or admin"); publishing and roll back stay admin.
  */
 export const MIN_ROLE: Readonly<Record<string, Role>> = {

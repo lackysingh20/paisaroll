@@ -44,6 +44,12 @@ export const adminErrors = {
     new AppError(409, 'staff_exists', 'Someone with this email is already on the staff list.'),
   lastAdmin: () =>
     new AppError(409, 'last_admin', 'This would leave no active admin. Add another admin first.'),
+  privacyRequestNotRetryable: () =>
+    new AppError(
+      409,
+      'privacy_request_not_retryable',
+      'Only an export that is past its due time and not ready yet can be retried.',
+    ),
 };
 
 /** The caller on an admin route. The middleware guarantees it is set. */

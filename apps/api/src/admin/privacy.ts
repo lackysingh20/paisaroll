@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { DbOrTx } from '../core/db';
 import { errors } from '../core/errors';
 import {
@@ -10,7 +10,7 @@ import {
 import { currentConsents, recordConsents } from '../modules/consents/consent-service';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
-import type { StaffContext } from './http';
+import { adminErrors, type StaffContext } from './http';
 import { decodeCursor, pageOf, PG_TIMESTAMP, UUID } from './paging';
 import type { StaffAction } from './users';
 
@@ -26,6 +26,30 @@ export const OPEN_STATUSES: readonly Status[] = ['queued', 'processing', 'schedu
 
 const isStatus = (s: string): s is Status =>
   (schema.privacyRequestStatus.enumValues as readonly string[]).includes(s);
+
+/** The contract's `AdminPrivacyRequest`. */
+const toItem = (
+  r: Pick<
+    typeof privacyRequests.$inferSelect,
+    | 'id'
+    | 'userId'
+    | 'kind'
+    | 'status'
+    | 'requestedAt'
+    | 'dueAt'
+    | 'completedAt'
+    | 'downloadExpiresAt'
+  >,
+) => ({
+  id: r.id,
+  userId: r.userId,
+  kind: r.kind,
+  status: r.status,
+  requestedAt: r.requestedAt.toISOString(),
+  dueBy: r.dueAt.toISOString(),
+  completedAt: r.completedAt?.toISOString() ?? null,
+  downloadExpiresAt: r.downloadExpiresAt?.toISOString() ?? null,
+});
 
 /** A-05: oldest due first (PRD §13.5). */
 export async function listPrivacyRequests(
@@ -61,21 +85,58 @@ export async function listPrivacyRequests(
     .where(and(...where))
     .orderBy(asc(privacyRequests.dueAt), asc(privacyRequests.id))
     .limit(query.limit + 1);
-  return pageOf(
-    rows,
-    query.limit,
-    (r) => ({
-      id: r.id,
-      userId: r.userId,
-      kind: r.kind,
-      status: r.status,
-      requestedAt: r.requestedAt.toISOString(),
-      dueBy: r.dueAt.toISOString(),
-      completedAt: r.completedAt?.toISOString() ?? null,
-      downloadExpiresAt: r.downloadExpiresAt?.toISOString() ?? null,
-    }),
-    (r) => [r.dueKey, r.id],
-  );
+  return pageOf(rows, query.limit, toItem, (r) => [r.dueKey, r.id]);
+}
+
+/**
+ * A-05 retry (conflict log 88): puts an export that is past its due time, and still `queued` or
+ * `processing`, back in the queue for the hourly `privacy-requests` job. The due time stays: it is
+ * the limit promised to the user. Anything else is 409 `privacy_request_not_retryable`.
+ *
+ * The row lock makes a double click, or a build finishing at the same moment, take turns.
+ * PROPOSED: a repeat of the latest retry (same staff, same reason) while the export is still queued
+ * changes nothing, so it returns the same answer without a second audit row.
+ */
+export async function retryPrivacyRequest(deps: AdminDeps, id: string, action: StaffAction) {
+  return deps.db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(privacyRequests)
+      .where(eq(privacyRequests.id, id))
+      .for('update')
+      .limit(1);
+    if (!row) throw errors.notFound();
+    const at = deps.clock.now();
+    const waiting = row.status === 'queued' || row.status === 'processing';
+    if (row.kind !== 'export' || !waiting || row.dueAt >= at) {
+      throw adminErrors.privacyRequestNotRetryable();
+    }
+    if (row.status === 'queued') {
+      const [last] = await tx
+        .select({ actor: auditLog.actor, reason: auditLog.reason })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.targetUserId, row.userId),
+            eq(auditLog.action, 'privacy_request.retry'),
+            sql`${auditLog.details}->>'privacyRequestId' = ${id}`,
+          ),
+        )
+        .orderBy(desc(auditLog.at), desc(auditLog.id))
+        .limit(1);
+      if (last?.actor === action.staff.id && last.reason === action.reason) return toItem(row);
+    } else {
+      await tx.update(privacyRequests).set({ status: 'queued' }).where(eq(privacyRequests.id, id));
+    }
+    await writeAudit(tx, {
+      ...action,
+      action: 'privacy_request.retry',
+      at,
+      targetUserId: row.userId,
+      details: { privacyRequestId: id, from: row.status },
+    });
+    return toItem({ ...row, status: 'queued' });
+  });
 }
 
 async function requestOf(db: DbOrTx, id: string) {
