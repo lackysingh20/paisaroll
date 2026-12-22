@@ -508,3 +508,5 @@ Gate on 5f3f28e (`ws3/t2-gwpasan` merged): mobile lint 0, typecheck 0; mobile Te
 Gate on 079c508 (`ws2/t3-request-log-code` merged): api lint 0, typecheck 0, build 0; api unit Test Files 22 passed, Tests 187 passed; `pnpm format:check` clean. iOS 51164687421, already running on 7407455, doesn't have this; the iOS run after it will.
 
 **Wake-up 03:07 IST (23 Dec).** Setup fine; nothing new to merge apart from the builder's running report (it goes in with the morning report). Android 51164682285: its main-flows step passed, and it is in the screenshot pass. iOS 51164687421 is in its main flows.
+
+**Wake-up 04:07 IST (23 Dec).** Nothing new to merge apart from the builder's running report. iOS 51164687421: its main-flows step passed (the run before had 15 failures there, J2 and its cascade), so T3 is intermittent; the run is in the screenshot pass.
