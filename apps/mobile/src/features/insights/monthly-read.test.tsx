@@ -1,7 +1,8 @@
 /** P-MonthlyRead (PRD §8.9; engine-spec §13.7; conflict-log 32, 63, 83). */
-import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { BackHandler } from 'react-native';
+import { createMMKV } from 'react-native-mmkv';
 
 import { createSecureTokenStore, type components } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
@@ -9,7 +10,7 @@ import { platformFetch } from '@/core/api/platform-fetch';
 import * as analytics from '@/core/telemetry/analytics';
 import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
-import { readOpened } from '@/features/home/model/prompts';
+import { levelUpSeen, markLevelUpSeen, readOpened } from '@/features/home/model/prompts';
 import { PARITY } from '@/features/quiz/model/fixtures';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
@@ -555,5 +556,98 @@ describe('P-MonthlyRead: states and events', () => {
       READ.cards.map((c, i) => ({ card_index: i + 1, card_code: c.kind })),
     );
     expect(sent('monthly_read_completed')).toEqual([{ cards_seen: 5, theme_code: 'classic' }]);
+  });
+});
+
+describe('P-MonthlyRead: Done (conflict-log 90; journeys J7 steps 8–9)', () => {
+  const ROSE = { ...NEXT, levelChange: { from: 'rookie', to: 'grinder' } } as Card;
+  const GRINDER = apiAssessmentFor(PARITY);
+  /** The account's moments, as the server keeps them. */
+  let seen: string[];
+  const moments = (): Record<string, Handler> => ({
+    'GET /me/moments': () => json(200, { seen }),
+    'PUT /me/moments/invite_prompt': () => {
+      seen.push('invite_prompt');
+      return new Response(null, { status: 204 });
+    },
+    'GET /assessment': () => json(200, GRINDER),
+  });
+  const shown = () => sent('referral_prompt_shown');
+
+  /** Opens a read at its last card with everything loaded, then taps Done. */
+  async function finish(url?: string) {
+    const app = await open(url);
+    await goTo('next_month');
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    await user().press(screen.getByTestId('monthly-read-done'));
+    return app;
+  }
+
+  beforeEach(() => {
+    seen = [];
+    createMMKV({ id: 'paisaroll.home' }).clearAll();
+  });
+
+  it('no level rise: the invite sheet once, then Home; a second read doesn’t show it', async () => {
+    serveRead({}, moments());
+    const first = await finish();
+    expect(await screen.findByTestId('invite-sheet')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/monthly-read');
+    expect(seen).toEqual(['invite_prompt']);
+    expect(shown()).toEqual([{ trigger: 'monthly_read' }]);
+    await user().press(screen.getByTestId('invite-sheet-not-now'));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+
+    await first.unmount();
+    await finish('/monthly-read?cycle=2026-10-01');
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(screen.queryByTestId('invite-sheet')).toBeNull();
+    expect(shown()).toHaveLength(1);
+  });
+
+  it('level rose: P-LevelUp and not the sheet, which its own Done offers', async () => {
+    serveRead({ cards: [ROSE] }, moments());
+    await finish();
+    expect(await screen.findByTestId('level-up-title')).toBeOnTheScreen();
+    expect(screen.queryByTestId('invite-sheet')).toBeNull();
+    expect(shown()).toEqual([]);
+  });
+
+  it('moments not loaded (offline): Home, with no sheet', async () => {
+    serveRead({}, { ...moments(), 'GET /me/moments': () => 'network' });
+    await finish();
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(shown()).toEqual([]);
+    expect(seen).toEqual([]);
+  });
+
+  it('an older read whose level rose: never P-LevelUp', async () => {
+    seen = ['invite_prompt'];
+    serveRead({ cycle: { start: '2026-10-01', end: '2026-10-31' }, cards: [ROSE] }, moments());
+    await finish('/monthly-read?cycle=2026-10-01');
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(levelUpSeen(USER)).toBeUndefined();
+  });
+
+  it('the newest read named by its cycle (a push link): P-LevelUp', async () => {
+    serveRead({ cards: [ROSE] }, moments());
+    await finish('/monthly-read?cycle=2026-11-01');
+    expect(await screen.findByTestId('level-up-title')).toBeOnTheScreen();
+  });
+
+  it('a named read still opens when the list of reads fails', async () => {
+    serveRead({}, { 'GET /insights/monthly-reads': () => json(500, { error: { code: 'x' } }) });
+    await open('/monthly-read?cycle=2026-11-01');
+    expect(await screen.findByTestId('monthly-read-card-headline')).toBeOnTheScreen();
+  });
+
+  it('the newest read, its level-up already seen: the sheet instead of P-LevelUp', async () => {
+    markLevelUpSeen(USER, GRINDER.id);
+    serveRead({ cards: [ROSE] }, moments());
+    await finish();
+    expect(await screen.findByTestId('invite-sheet')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/monthly-read');
   });
 });

@@ -15,6 +15,28 @@ import { istToday } from '@/features/spends/model/dates';
 import { guessToday, predictionMismatches, type TodayGuess } from '../model/pending';
 import type { CoinBalance, Streak } from '../model/rewards';
 
+/**
+ * What the phone has for today that the server doesn't yet: only this is guessed (journeys J18).
+ * `spentToday` counts any spend, since one that has synced also rules out the no-spend coins.
+ */
+export function unsyncedToday(outbox: Outbox, today: string) {
+  const entries = outbox.listEntries({ from: today, to: today });
+  return {
+    loggedToday: entries.some((e) => e.syncState === 'pending'),
+    spentToday: entries.some((e) => e.type === 'expense'),
+    noSpendToday: outbox.isNoSpendMarked(today) && hasUnsynced(outbox),
+  };
+}
+
+/**
+ * PROPOSED: the outbox doesn't say whether one mark has synced, only whether anything still waits,
+ * so another unsynced change keeps a synced mark "syncing" until it goes too (request to WS3).
+ */
+function hasUnsynced(outbox: Outbox): boolean {
+  const { pending, stuck } = outbox.status();
+  return pending + stuck > 0;
+}
+
 export function createPredictionWatcher(outbox: Outbox, now: () => number = Date.now) {
   let base: { key: string; streak: Streak; coins: CoinBalance } | undefined;
   let guess: { day: string; value: TodayGuess } | undefined;
@@ -38,14 +60,11 @@ export function createPredictionWatcher(outbox: Outbox, now: () => number = Date
       base = { key, streak: streak.value, coins: coins.value };
       guess = undefined;
     }
-    const entries = outbox.listEntries({ from: today, to: today });
     // The same guess as "+N pending" (`usePendingCoins`); nothing guessed, nothing compared.
     const value = guessToday({
       streak: base.streak,
       tasks: base.coins.tasks,
-      loggedToday: entries.length > 0,
-      spentToday: entries.some((e) => e.type === 'expense'),
-      noSpendToday: outbox.isNoSpendMarked(today),
+      ...unsyncedToday(outbox, today),
     });
     guess =
       value.coins > 0 || value.streak !== base.streak.current ? { day: today, value } : undefined;

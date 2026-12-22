@@ -2,10 +2,11 @@
  * P-MonthlyRead, "Your month" (PRD §8.9; engine-spec §13.7): up to 5 story cards from
  * `GET /insights/monthly-read`, each only with data, ending on next month's milestone. Late entries
  * add a note (conflict-log 63, 83); the server keeps the grade and money type locked. Done opens
- * P-LevelUp when the level rose, else Home.
+ * P-LevelUp when the newest read's level rose and that wasn't shown yet, else offers the I09 invite
+ * sheet (conflict-log 90) and goes Home.
  *
  * Not built: the Wrap theme art (A6, not drawn yet), so every theme uses the token colours; Share
- * (P-Share has no identity card yet); the I09 invite sheet (conflict-log 90, next batch).
+ * (P-Share has no identity card yet).
  */
 import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
 import { Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
@@ -19,11 +20,14 @@ import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { remoteErrorShown } from '@/features/goals/data/goals';
-import { markReadOpened } from '@/features/home/model/prompts';
+import { loadAssessment } from '@/features/bridge/assessment';
+import { levelUpSeen, markReadOpened } from '@/features/home/model/prompts';
 import { milestoneLines } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
+import { useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
+import { useInviteSheet } from '@/features/you/InviteSheet';
 
 import { useMonthlyRead } from './data/insights';
 import { addDaysIso } from './model/insights';
@@ -86,10 +90,10 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
         </View>
       ) : (
         <Read
-          read={state.data}
+          read={state.data.read}
           offline={state.offline}
           source={from === 'push' || from === 'insights' ? from : 'home_card'}
-          newest={cycle === undefined}
+          newest={state.data.newest}
         />
       )}
     </Screen>
@@ -105,6 +109,7 @@ function Read({
   read: MonthlyRead;
   offline: boolean;
   source: 'push' | 'home_card' | 'insights';
+  /** The newest closed read. */
   newest: boolean;
 }) {
   const { t } = useTranslation(INSIGHTS);
@@ -116,7 +121,19 @@ function Read({
   const total = cards.length;
   const { theme, soFar } = read;
   const age = cycleAgeDays(read, today);
-  const levelChange = cards.find((c) => c.kind === 'next_month')?.levelChange ?? null;
+  const levelChange = (newest && cards.find((c) => c.kind === 'next_month')?.levelChange) || null;
+  // Which assessment P-LevelUp would show, to know if it already was; it checks again itself.
+  const assessment = useRemote(`monthly-read:assessment:${levelChange !== null}`, async (api) =>
+    levelChange ? loadAssessment(api) : null,
+  ).state;
+  const invite = useInviteSheet('monthly_read');
+
+  function done() {
+    const latest = assessment.kind === 'ready' ? assessment.data : null;
+    const shown = !!userId && !!latest && levelUpSeen(userId) === latest.id;
+    if (levelChange && !shown) router.replace(`/level-up?from=${levelChange.from}`);
+    else invite.offer(leave);
+  }
 
   const opened = useRef(false);
   useEffect(() => {
@@ -127,8 +144,8 @@ function Read({
 
   // Journeys §4: Home's card shows "until opened", whichever way the newest read was opened.
   useEffect(() => {
-    if (userId && newest && !soFar) markReadOpened(userId, read.cycle.start);
-  }, [userId, newest, soFar, read.cycle.start]);
+    if (userId && newest) markReadOpened(userId, read.cycle.start);
+  }, [userId, newest, read.cycle.start]);
 
   const onView = (card: StoryView) => {
     track('monthly_read_card_viewed', { card_index: card.index, card_code: card.code });
@@ -171,17 +188,12 @@ function Read({
                   {t('read.short')}
                 </Text>
               ) : null}
-              <Button
-                label={t('read.done')}
-                onPress={() =>
-                  levelChange ? router.replace(`/level-up?from=${levelChange.from}`) : leave()
-                }
-                testID="monthly-read-done"
-              />
+              <Button label={t('read.done')} onPress={done} testID="monthly-read-done" />
             </>
           }
         />
       )}
+      {invite.sheet}
     </>
   );
 }

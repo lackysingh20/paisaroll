@@ -228,3 +228,72 @@ describe('sync_prediction_mismatch while Home is open (offline-sync.md §10)', (
     track.mockRestore();
   });
 });
+
+// offline-sync.md §10 row 2: only what the server doesn't have yet is pending (J18), as the streak.
+describe('"+N pending" once today has synced', () => {
+  const LUNCH = {
+    type: 'expense',
+    amountPaise: 24_000,
+    category: 'food',
+    entryDate: '2026-12-10',
+    source: 'manual',
+  } as const;
+  /** The phone's date is ahead: the server is still on 9 Dec, so it hasn't counted "today". */
+  const BEHIND: Record<string, Reply> = {
+    ...BASE,
+    'GET /streak': { status: 200, body: NOT_TODAY },
+  };
+  const openRewards = async () => {
+    await renderRouter(APP, { initialUrl: '/rewards' });
+    await screen.findByTestId('rewards-balance');
+  };
+  const pending = () => screen.queryByTestId('rewards-pending');
+
+  it('an unsynced entry counts: the 7th day of the streak', async () => {
+    serve(BEHIND);
+    outbox.createEntry(LUNCH);
+    await openRewards();
+    expect(pending()).toHaveTextContent('+20 pending');
+  });
+
+  it.each(['synced', 'rejected'] as const)('a %s entry does not', async (syncState) => {
+    serve(BEHIND);
+    Object.assign(outbox.createEntry(LUNCH), { syncState });
+    await openRewards();
+    expect(pending()).toBeNull();
+  });
+
+  it('a synced "No spend today" mark does not', async () => {
+    serve(BEHIND);
+    outbox.markNoSpend('2026-12-10');
+    const status = outbox.status;
+    outbox.status = () => ({ ...status(), pending: 0 });
+    await openRewards();
+    expect(pending()).toBeNull();
+  });
+
+  it('synced while open: what the sync brought back, even with another change waiting', async () => {
+    const task = { reason: 'no_spend_day', coins: 5, progress: { done: 2, total: 8 } } as const;
+    serve({
+      ...BEHIND,
+      'GET /coins': {
+        status: 200,
+        body: { ...COINS, tasks: [{ ...task, state: 'available' }] },
+      },
+    });
+    outbox.markNoSpend('2026-12-10');
+    await openRewards();
+    expect(pending()).toHaveTextContent('+25 pending');
+    await act(async () => {
+      outbox.saveSnapshot('streak', { ...STREAK, current: 7 });
+      outbox.saveSnapshot('coins', {
+        ...COINS,
+        balance: 125,
+        pendingCoins: 100,
+        tasks: [{ ...task, state: 'earned' }],
+      });
+      outbox.createEntry({ ...LUNCH, entryDate: '2026-12-09' });
+    });
+    expect(pending()).toHaveTextContent('+100 pending');
+  });
+});
