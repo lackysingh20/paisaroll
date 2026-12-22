@@ -5,7 +5,16 @@
  * (motion-haptics.md §6.5).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Card, Screen, showToast, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  Card,
+  Screen,
+  showToast,
+  SkeletonBlock,
+  Text,
+  StateIcon,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,35 +75,43 @@ export function CheckInScreen({ from }: { from?: string }) {
         </Text>
         <Button variant="text" label={t('close')} onPress={leave} />
       </View>
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={320} />
-      ) : state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
-          <Button
-            variant="secondary"
-            label={t('retry')}
-            onPress={refresh}
-            testID="check-in-retry"
+      <Loaded
+        fill
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={320} />
+          ) : null
+        }
+      >
+        {state.kind === 'loading' || state.kind === 'signedOut' ? null : state.kind === 'offline' ||
+          state.kind === 'error' ? (
+          <View style={styles.section}>
+            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={refresh}
+              testID="check-in-retry"
+            />
+          </View>
+        ) : !checkin ? (
+          <Text variant="body" testID="check-in-none">
+            {t('none')}
+          </Text>
+        ) : checkin.completedAt ? (
+          <Text variant="body">{t('finished')}</Text>
+        ) : (
+          // A new week's check-in starts again at its first card.
+          <Cards
+            key={checkin.id}
+            checkin={checkin}
+            offline={state.offline}
+            source={from === 'push' ? 'push' : 'home_card'}
+            onEnded={refresh}
           />
-        </View>
-      ) : !checkin ? (
-        <Text variant="body" testID="check-in-none">
-          {t('none')}
-        </Text>
-      ) : checkin.completedAt ? (
-        <Text variant="body">{t('finished')}</Text>
-      ) : (
-        // A new week's check-in starts again at its first card.
-        <Cards
-          key={checkin.id}
-          checkin={checkin}
-          offline={state.offline}
-          source={from === 'push' ? 'push' : 'home_card'}
-          onEnded={refresh}
-        />
-      )}
+        )}
+      </Loaded>
     </Screen>
   );
 }

@@ -7,6 +7,7 @@
 import { radii } from '@paisaroll/design-tokens';
 import { paise } from '@paisaroll/engine';
 import {
+  Loaded,
   AmountText,
   Button,
   Card,
@@ -35,24 +36,31 @@ export function InsightsView() {
 
   return (
     <View style={styles.root} testID="insights">
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={240} />
-      ) : state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">{state.kind === 'offline' ? t('offline') : t('error')}</Text>
-          <Button variant="secondary" label={t('retry')} onPress={refresh} />
-        </View>
-      ) : (
-        <>
-          {state.offline ? (
-            <Text variant="body" color="text.2">
-              {t('offlineCached')}
-            </Text>
-          ) : null}
-          <Ready summary={state.data} />
-        </>
-      )}
+      <Loaded
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={240} />
+          ) : null
+        }
+      >
+        {state.kind === 'loading' || state.kind === 'signedOut' ? null : state.kind === 'offline' ||
+          state.kind === 'error' ? (
+          <View style={styles.section}>
+            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+            <Text variant="body">{state.kind === 'offline' ? t('offline') : t('error')}</Text>
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : (
+          <>
+            {state.offline ? (
+              <Text variant="body" color="text.2">
+                {t('offlineCached')}
+              </Text>
+            ) : null}
+            <Ready summary={state.data} />
+          </>
+        )}
+      </Loaded>
     </View>
   );
 }

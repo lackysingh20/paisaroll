@@ -5,6 +5,7 @@
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
 import {
+  Loaded,
   AnimatedRows,
   Button,
   ChipGroup,
@@ -180,47 +181,52 @@ export function EntryListScreen({
           value={filter}
           onChange={setFilter}
         />
-        {readOnly && past.state.kind === 'loading' ? <SkeletonBlock height={240} /> : null}
-        {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
-          <View style={styles.section}>
-            <StateIcon name={past.state.kind === 'offline' ? 'cloud_off' : 'error'} />
-            <Text variant="body">
-              {t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
+        <Loaded
+          skeleton={
+            readOnly && past.state.kind === 'loading' ? <SkeletonBlock height={240} /> : null
+          }
+        >
+          {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
+            <View style={styles.section}>
+              <StateIcon name={past.state.kind === 'offline' ? 'cloud_off' : 'error'} />
+              <Text variant="body">
+                {t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
+              </Text>
+              <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
+            </View>
+          ) : null}
+          {source && shown.length === 0 ? (
+            <Text variant="body" color="text.2">
+              {t('list.empty')}
             </Text>
-            <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
-          </View>
-        ) : null}
-        {source && shown.length === 0 ? (
-          <Text variant="body" color="text.2">
-            {t('list.empty')}
-          </Text>
-        ) : null}
-        {(readOnly ? source : outbox) ? (
-          // A new filter or range is a new list: only saves and deletes animate.
-          <AnimatedRows key={`${filter}-${from}`} gap={24}>
-            {days.map((day) => (
-              <View key={day} style={styles.section}>
-                <DayHeading day={day} today={today} />
-                <AnimatedRows gap={4}>
-                  {shown
-                    .filter((e) => e.entryDate === day)
-                    .map((e) => (
-                      <LocalEntryRow
-                        key={e.id}
-                        entry={e}
-                        onPress={
-                          !readOnly && isEditable(e)
-                            ? () => router.push(`/entry/${e.id}`)
-                            : undefined
-                        }
-                        onDelete={!readOnly && isEditable(e) ? () => setDeleting(e) : undefined}
-                      />
-                    ))}
-                </AnimatedRows>
-              </View>
-            ))}
-          </AnimatedRows>
-        ) : null}
+          ) : null}
+          {(readOnly ? source : outbox) ? (
+            // A new filter or range is a new list: only saves and deletes animate.
+            <AnimatedRows key={`${filter}-${from}`} gap={24}>
+              {days.map((day) => (
+                <View key={day} style={styles.section}>
+                  <DayHeading day={day} today={today} />
+                  <AnimatedRows gap={4}>
+                    {shown
+                      .filter((e) => e.entryDate === day)
+                      .map((e) => (
+                        <LocalEntryRow
+                          key={e.id}
+                          entry={e}
+                          onPress={
+                            !readOnly && isEditable(e)
+                              ? () => router.push(`/entry/${e.id}`)
+                              : undefined
+                          }
+                          onDelete={!readOnly && isEditable(e) ? () => setDeleting(e) : undefined}
+                        />
+                      ))}
+                  </AnimatedRows>
+                </View>
+              ))}
+            </AnimatedRows>
+          ) : null}
+        </Loaded>
       </Screen>
       <ConfirmSheet
         destructive

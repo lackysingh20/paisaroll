@@ -2,7 +2,7 @@
  * P-ProfileEdit (PRD §10.3): name (contract UpdateMeRequest rule) and optional email, checked on
  * Save; Mobile number → P-PhoneChange. Saving needs internet.
  */
-import { Button, haptic, SkeletonBlock, Text, TextField, showToast } from '@paisaroll/ui';
+import { Loaded, Button, haptic, SkeletonBlock, Text, TextField, showToast } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,16 +21,21 @@ export function ProfileEditScreen() {
   const { state, refresh } = useMe();
   return (
     <SubScreen title={t('profile.title')} testID="profile-screen">
-      {state.kind === 'ready' ? (
-        <ProfileForm me={state.data} />
-      ) : state.kind === 'loading' ? (
-        <SkeletonBlock height={200} />
-      ) : (
-        <>
-          <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-          <Button variant="secondary" label={t('retry')} onPress={refresh} testID="profile-retry" />
-        </>
-      )}
+      <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}>
+        {state.kind === 'ready' ? (
+          <ProfileForm me={state.data} />
+        ) : (
+          <>
+            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={refresh}
+              testID="profile-retry"
+            />
+          </>
+        )}
+      </Loaded>
     </SubScreen>
   );
 }

@@ -7,6 +7,7 @@
  */
 import { paise } from '@paisaroll/engine';
 import {
+  Loaded,
   AmountText,
   Button,
   Card,
@@ -119,34 +120,38 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         onChange={setPeriod}
         testID="bucket-period"
       />
-      {period === 'year' ? <YearView bucket={bucket} /> : null}
-      {period !== 'year' && summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}
-      {period !== 'year' && (summary.kind === 'offline' || summary.kind === 'error') ? (
-        <Text variant="body">{t(summary.kind === 'offline' ? 'offline' : 'error')}</Text>
-      ) : null}
-      {period !== 'year' && data ? (
-        <Card testID="bucket-card" style={styles.section}>
-          <AmountText paise={paise(total)} variant="amountL" />
-          {period === 'week' ? (
-            <Text variant="footnote" color="text.2">
-              {t('bucket.weekNote')}
-            </Text>
-          ) : (
-            <>
-              {row?.plannedPaise != null ? (
-                <Spoken
-                  line={l.both((f) => t('bucket.planned', { amount: f(row.plannedPaise!) }))}
-                />
-              ) : null}
-              {status ? (
-                <Text variant="body" accessibilityLabel={status.a11y}>
-                  {status.text}
+      {period === 'year' ? (
+        <YearView bucket={bucket} />
+      ) : (
+        <Loaded skeleton={summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
+          {summary.kind === 'offline' || summary.kind === 'error' ? (
+            <Text variant="body">{t(summary.kind === 'offline' ? 'offline' : 'error')}</Text>
+          ) : null}
+          {data ? (
+            <Card testID="bucket-card" style={styles.section}>
+              <AmountText paise={paise(total)} variant="amountL" />
+              {period === 'week' ? (
+                <Text variant="footnote" color="text.2">
+                  {t('bucket.weekNote')}
                 </Text>
-              ) : null}
-            </>
-          )}
-        </Card>
-      ) : null}
+              ) : (
+                <>
+                  {row?.plannedPaise != null ? (
+                    <Spoken
+                      line={l.both((f) => t('bucket.planned', { amount: f(row.plannedPaise!) }))}
+                    />
+                  ) : null}
+                  {status ? (
+                    <Text variant="body" accessibilityLabel={status.a11y}>
+                      {status.text}
+                    </Text>
+                  ) : null}
+                </>
+              )}
+            </Card>
+          ) : null}
+        </Loaded>
+      )}
 
       {period !== 'year' ? (
         <View style={styles.section}>
@@ -206,10 +211,23 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
 
 /** Year (PRD §8.3): the total over the cycles listed and one bar per cycle, the open one so far. */
 function YearView({ bucket }: { bucket: Bucket }) {
+  const year = useBucketYear().state;
+  return (
+    <Loaded skeleton={year.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
+      <Year bucket={bucket} year={year} />
+    </Loaded>
+  );
+}
+
+function Year({
+  bucket,
+  year,
+}: {
+  bucket: Bucket;
+  year: ReturnType<typeof useBucketYear>['state'];
+}) {
   const { t } = useTranslation(INSIGHTS);
   const l = useInsightLabels();
-  const year = useBucketYear().state;
-  if (year.kind === 'loading') return <SkeletonBlock height={120} />;
   if (year.kind === 'offline' || year.kind === 'error')
     return <Text variant="body">{t(year.kind === 'offline' ? 'offline' : 'error')}</Text>;
   if (year.kind !== 'ready') return null;

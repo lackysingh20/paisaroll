@@ -6,6 +6,7 @@
  */
 import { amountToWords, formatInr, IDENTITIES, IDENTITY_KEYS, paise } from '@paisaroll/engine';
 import {
+  Loaded,
   Button,
   Screen,
   SkeletonBlock,
@@ -59,17 +60,12 @@ type Load = 'loading' | 'ready' | 'error';
 type SaveError = 'offline' | 'stale' | 'underAge' | 'other' | null;
 
 export function PlanInputsScreen() {
-  const { t } = useTranslation(HOME);
-  const { t: tq } = useTranslation(QUIZ);
   const { api } = useSession();
   const edit = usePlanEdit();
   const [load, setLoad] = useState<Load>('loading');
   const [attempt, setAttempt] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<SaveError>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
-  useErrorShown(load === 'error' || error ? failure : null);
-  const [after, setAfter] = useState<ApiAssessment | null>(null);
+  useErrorShown(load === 'error' ? failure : null);
 
   // Seed the working copy from the saved answers; drop it when the list closes.
   useEffect(() => {
@@ -96,26 +92,52 @@ export function PlanInputsScreen() {
     };
   }, [api, attempt]);
 
-  if (load === 'loading' || (load === 'ready' && !edit))
-    return (
-      <Screen>
-        <SkeletonBlock height={320} />
-      </Screen>
-    );
-  if (load === 'error' || !edit)
+  return (
+    <Loaded
+      fill
+      skeleton={
+        load === 'loading' || (load === 'ready' && !edit) ? (
+          <Screen>
+            <SkeletonBlock height={320} />
+          </Screen>
+        ) : null
+      }
+    >
+      <PlanInputs
+        edit={load === 'error' ? null : edit}
+        onRetry={() => {
+          setLoad('loading');
+          setAttempt((n) => n + 1);
+        }}
+      />
+    </Loaded>
+  );
+}
+
+function PlanInputs({
+  edit,
+  onRetry,
+}: {
+  /** Null when the saved answers couldn't be loaded. */
+  edit: ReturnType<typeof usePlanEdit>;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation(HOME);
+  const { t: tq } = useTranslation(QUIZ);
+  const { api } = useSession();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<SaveError>(null);
+  const [failure, setFailure] = useState<ErrorShown | null>(null);
+  useErrorShown(error ? failure : null);
+  const [after, setAfter] = useState<ApiAssessment | null>(null);
+
+  if (!edit)
     return (
       <Screen>
         <Text variant="body" accessibilityLiveRegion="polite" testID="plan-inputs-load-error">
           {t('inputs.loadError')}
         </Text>
-        <Button
-          variant="secondary"
-          label={t('setup.retry')}
-          onPress={() => {
-            setLoad('loading');
-            setAttempt((n) => n + 1);
-          }}
-        />
+        <Button variant="secondary" label={t('setup.retry')} onPress={onRetry} />
       </Screen>
     );
 

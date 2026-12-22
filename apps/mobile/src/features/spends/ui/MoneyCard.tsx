@@ -4,7 +4,7 @@
  * journeys J10) and "Update your balance" replace it.
  */
 import { paise, type LocalDate } from '@paisaroll/engine';
-import { AmountText, Button, Card, Crossfade, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, AmountText, Button, Card, Crossfade, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -24,14 +24,23 @@ export interface MoneyCardProps {
   onRetry: () => void;
 }
 
-export function MoneyCard({ state, entries, today, now, onRetry }: MoneyCardProps) {
-  const { t } = useTranslation(SPENDS);
-  const labels = useDateLabels();
+export function MoneyCard(props: MoneyCardProps) {
+  const { state } = props;
   useErrorShown(
     state.kind === 'offline' ? NETWORK_ERROR : state.kind === 'error' ? state.failure : null,
   );
 
-  if (state.kind === 'loading') return <SkeletonBlock height={180} />;
+  return (
+    <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={180} /> : null}>
+      <Content {...props} />
+    </Loaded>
+  );
+}
+
+function Content({ state, entries, today, now, onRetry }: MoneyCardProps) {
+  const { t } = useTranslation(SPENDS);
+  const labels = useDateLabels();
+
   if (state.kind === 'notSetUp')
     return (
       <Card testID="card-not-set-up">

@@ -13,6 +13,7 @@ import {
   type LocalDate,
 } from '@paisaroll/engine';
 import {
+  Loaded,
   Button,
   Screen,
   SkeletonBlock,
@@ -62,15 +63,15 @@ export function DepositScreen({ id, mode, now = Date.now }: DepositScreenProps) 
         </Text>
         <Button variant="text" label={t('close')} onPress={() => router.back()} />
       </View>
-      {goal ? (
-        <Form goal={goal} mode={mode} now={now} />
-      ) : state.kind === 'loading' ? (
-        <SkeletonBlock height={120} />
-      ) : (
-        <Text variant="body">
-          {t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
-        </Text>
-      )}
+      <Loaded skeleton={!goal && state.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
+        {goal ? (
+          <Form goal={goal} mode={mode} now={now} />
+        ) : (
+          <Text variant="body">
+            {t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
+          </Text>
+        )}
+      </Loaded>
     </Screen>
   );
 }

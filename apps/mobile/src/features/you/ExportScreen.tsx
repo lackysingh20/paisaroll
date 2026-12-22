@@ -3,7 +3,7 @@
  * → ready → Download (in-app browser, from the short-lived link) → expired. One request at a time.
  * The phone keeps the last request's id, because the contract can't list requests (data/account).
  */
-import { Button, haptic, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded as LoadedContent, Button, haptic, SkeletonBlock, Text } from '@paisaroll/ui';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -65,63 +65,64 @@ export function ExportScreen() {
   return (
     <SubScreen title={t('export.title')} testID="export-screen">
       <Text variant="body">{t('export.body')}</Text>
-      {loaded.kind === 'loading' ? <SkeletonBlock height={80} /> : null}
-      {loaded.kind === 'failed' ? (
-        <>
-          <Problem text={loaded.message} />
-          <Button variant="secondary" label={t('retry')} onPress={load} testID="export-retry" />
-        </>
-      ) : null}
-      {current && (current.status === 'queued' || current.status === 'processing') ? (
-        <>
-          <Text variant="headline" accessibilityLiveRegion="polite" testID="export-status">
-            {t('export.requested')}
-          </Text>
-          <Text variant="body" color="text.2">
-            {t('export.readyBy', { date: dateLabel(current.readyBy) })}
-          </Text>
-        </>
-      ) : null}
-      {current?.status === 'ready' && current.downloadUrl ? (
-        <>
-          <Text variant="headline" testID="export-status">
-            {t('export.ready')}
-          </Text>
-          {current.downloadExpiresAt ? (
-            <Text variant="body" color="text.2">
-              {t('export.downloadUntil', { date: dateLabel(current.downloadExpiresAt) })}
+      <LoadedContent skeleton={loaded.kind === 'loading' ? <SkeletonBlock height={80} /> : null}>
+        {loaded.kind === 'failed' ? (
+          <>
+            <Problem text={loaded.message} />
+            <Button variant="secondary" label={t('retry')} onPress={load} testID="export-retry" />
+          </>
+        ) : null}
+        {current && (current.status === 'queued' || current.status === 'processing') ? (
+          <>
+            <Text variant="headline" accessibilityLiveRegion="polite" testID="export-status">
+              {t('export.requested')}
             </Text>
-          ) : null}
+            <Text variant="body" color="text.2">
+              {t('export.readyBy', { date: dateLabel(current.readyBy) })}
+            </Text>
+          </>
+        ) : null}
+        {current?.status === 'ready' && current.downloadUrl ? (
+          <>
+            <Text variant="headline" testID="export-status">
+              {t('export.ready')}
+            </Text>
+            {current.downloadExpiresAt ? (
+              <Text variant="body" color="text.2">
+                {t('export.downloadUntil', { date: dateLabel(current.downloadExpiresAt) })}
+              </Text>
+            ) : null}
+            <Button
+              label={t('export.download')}
+              onPress={() => void openBrowserAsync(current.downloadUrl!)}
+              testID="export-download"
+            />
+          </>
+        ) : null}
+        {current?.status === 'expired' ? (
+          <Text variant="body" testID="export-status">
+            {t('export.expired')}
+          </Text>
+        ) : null}
+        {canRequest && !asking ? (
           <Button
-            label={t('export.download')}
-            onPress={() => void openBrowserAsync(current.downloadUrl!)}
-            testID="export-download"
+            label={current ? t('export.requestAgain') : t('export.request')}
+            onPress={() => setAsking(true)}
+            testID="export-request"
           />
-        </>
-      ) : null}
-      {current?.status === 'expired' ? (
-        <Text variant="body" testID="export-status">
-          {t('export.expired')}
-        </Text>
-      ) : null}
-      {canRequest && !asking ? (
-        <Button
-          label={current ? t('export.requestAgain') : t('export.request')}
-          onPress={() => setAsking(true)}
-          testID="export-request"
-        />
-      ) : null}
-      {canRequest && asking ? (
-        <OtpForm
-          purpose="export"
-          testID="export-otp"
-          phoneLabel={t('otp.confirmNumber')}
-          phoneHelper={masked ? t('otp.confirmHelper', { masked }) : undefined}
-          submitLabel={t('export.confirm')}
-          onSubmit={request}
-          submitError={problem}
-        />
-      ) : null}
+        ) : null}
+        {canRequest && asking ? (
+          <OtpForm
+            purpose="export"
+            testID="export-otp"
+            phoneLabel={t('otp.confirmNumber')}
+            phoneHelper={masked ? t('otp.confirmHelper', { masked }) : undefined}
+            submitLabel={t('export.confirm')}
+            onSubmit={request}
+            submitError={problem}
+          />
+        ) : null}
+      </LoadedContent>
     </SubScreen>
   );
 }

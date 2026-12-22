@@ -4,6 +4,7 @@
  * offline shows the saved list and disables New goal with "Needs internet" (PRD §7.7).
  */
 import {
+  Loaded,
   AnimatedRows,
   Button,
   Card,
@@ -55,23 +56,24 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'signedOut' ? (
           <EmptyState icon="flag" title={t('list.emptyTitle')} body={t('list.emptyBody')} />
         ) : null}
-        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-            <Button variant="secondary" label={t('retry')} onPress={refresh} />
-          </View>
-        ) : null}
-        {state.kind === 'ready' ? (
-          <Ready
-            goals={state.data}
-            offline={state.offline}
-            row={row}
-            showAchieved={showAchieved}
-            onToggleAchieved={() => setShowAchieved((v) => !v)}
-          />
-        ) : null}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <View style={styles.section}>
+              <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <Button variant="secondary" label={t('retry')} onPress={refresh} />
+            </View>
+          ) : null}
+          {state.kind === 'ready' ? (
+            <Ready
+              goals={state.data}
+              offline={state.offline}
+              row={row}
+              showAchieved={showAchieved}
+              onToggleAchieved={() => setShowAchieved((v) => !v)}
+            />
+          ) : null}
+        </Loaded>
       </Screen>
     </View>
   );

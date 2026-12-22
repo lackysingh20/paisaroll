@@ -6,6 +6,7 @@
  */
 import { FREEZE } from '@paisaroll/engine';
 import {
+  Loaded,
   Button,
   Card,
   Crossfade,
@@ -56,22 +57,23 @@ export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
             testID="rewards-close"
           />
         </View>
-        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-            <Button
-              variant="secondary"
-              label={t('retry')}
-              onPress={refresh}
-              testID="rewards-retry"
-            />
-          </View>
-        ) : null}
-        {state.kind === 'ready' ? (
-          <Content data={state.data} offline={state.offline} today={istToday(now())} />
-        ) : null}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <View style={styles.section}>
+              <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <Button
+                variant="secondary"
+                label={t('retry')}
+                onPress={refresh}
+                testID="rewards-retry"
+              />
+            </View>
+          ) : null}
+          {state.kind === 'ready' ? (
+            <Content data={state.data} offline={state.offline} today={istToday(now())} />
+          ) : null}
+        </Loaded>
       </Screen>
     </View>
   );

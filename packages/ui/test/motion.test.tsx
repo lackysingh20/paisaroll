@@ -13,11 +13,13 @@ import {
   Crossfade,
   IconButton,
   ListeningRing,
+  Loaded,
   ProgressFill,
   resetToastForTests,
   SegmentedControl,
   setHapticsEnabled,
   showToast,
+  SkeletonBlock,
   StepProgress,
   Text,
   TextField,
@@ -451,6 +453,67 @@ describe('Crossfade (number changes)', () => {
     expect(runs()).toEqual([]);
     expect(screen.queryByText('20 coins', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByText('40 coins')).toBeOnTheScreen();
+  });
+});
+
+describe('Loaded (skeleton to content)', () => {
+  const page = (loading: boolean) => (
+    <Loaded skeleton={loading ? <SkeletonBlock height={160} /> : null}>
+      <Text>Rent</Text>
+    </Loaded>
+  );
+  const hidden = { includeHiddenElements: true };
+
+  it('shows only the skeleton while loading', async () => {
+    mockReduceMotion(false);
+    await renderThemed(page(true));
+    expect(screen.getByTestId('skeleton-block')).toBeOnTheScreen();
+    expect(screen.queryByText('Rent', hidden)).toBeNull();
+  });
+
+  it('content already there just appears', async () => {
+    mockReduceMotion(false);
+    await renderThemed(page(false));
+    expect(runs()).toEqual([]);
+    expect(screen.getByText('Rent')).toBeOnTheScreen();
+  });
+
+  it('crossfades over short: the skeleton leaves on top, out of the layout and unread', async () => {
+    mockReduceMotion(false);
+    const view = await renderThemed(page(true));
+    timing.mockImplementation(() => ({ start: jest.fn(), stop: jest.fn() }));
+    runs();
+    await view.rerender(themed(page(false)));
+    expect(runs()).toEqual([[1, durations.short, 'standard']]);
+    expect(styleOf('loaded-content').opacity).toBe(0);
+    expect(styleOf('loaded-skeleton')).toMatchObject({ position: 'absolute', opacity: 1 });
+    expect(screen.queryByTestId('skeleton-block')).toBeNull();
+    expect(screen.getByTestId('skeleton-block', hidden)).toBeOnTheScreen();
+    expect(screen.getByText('Rent')).toBeOnTheScreen();
+  });
+
+  it('drops the skeleton at the end, and fades again after another load', async () => {
+    mockReduceMotion(false);
+    const view = await renderThemed(page(true));
+    for (const turn of [1, 2]) {
+      runs();
+      await view.rerender(themed(page(false)));
+      expect(runs()).toEqual([[turn, durations.short, 'standard']]);
+      expect(screen.queryByTestId('skeleton-block', hidden)).toBeNull();
+      expect(styleOf('loaded-content').opacity).toBe(1);
+      await view.rerender(themed(page(true)));
+      expect(screen.getByTestId('skeleton-block')).toBeOnTheScreen();
+      expect(screen.queryByText('Rent', hidden)).toBeNull();
+    }
+  });
+
+  it('is instant under Reduce Motion', async () => {
+    mockReduceMotion(true);
+    const view = await renderThemed(page(true));
+    await view.rerender(themed(page(false)));
+    expect(runs()).toEqual([]);
+    expect(screen.queryByTestId('skeleton-block', hidden)).toBeNull();
+    expect(styleOf('loaded-content').opacity).toBe(1);
   });
 });
 

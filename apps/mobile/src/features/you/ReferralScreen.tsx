@@ -4,7 +4,7 @@
  * status: no names or numbers and no ranking (R5). Sharing and Copy work offline from the saved
  * copy. Copy uses expo-clipboard (ADR 0801).
  */
-import { Button, Card, haptic, SkeletonBlock, Text, showToast } from '@paisaroll/ui';
+import { Loaded, Button, Card, haptic, SkeletonBlock, Text, showToast } from '@paisaroll/ui';
 import { setStringAsync } from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
@@ -35,14 +35,20 @@ export function ReferralScreen() {
 
   return (
     <SubScreen title={t('invite.title')} testID="invite-screen">
-      {state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}
-      {state.kind === 'offline' || state.kind === 'error' ? (
-        <>
-          <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-          <Button variant="secondary" label={t('retry')} onPress={refresh} testID="invite-retry" />
-        </>
-      ) : null}
-      {state.kind === 'ready' ? <Invite data={state.data} offline={state.offline} /> : null}
+      <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}>
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <>
+            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={refresh}
+              testID="invite-retry"
+            />
+          </>
+        ) : null}
+        {state.kind === 'ready' ? <Invite data={state.data} offline={state.offline} /> : null}
+      </Loaded>
     </SubScreen>
   );
 }

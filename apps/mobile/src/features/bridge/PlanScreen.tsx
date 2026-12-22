@@ -7,6 +7,7 @@
  */
 import { amountToWords, closeRoll, localDate, paise, type Paise } from '@paisaroll/engine';
 import {
+  Loaded,
   AmountText,
   Button,
   Card,
@@ -28,30 +29,49 @@ import { planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { PlanBars } from '@/features/reveal/ui/PlanBars';
 import { useErrorShown } from '@/core/telemetry/screens';
-import { useRemote } from '@/features/spends/data/remote';
+import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { fromApi, planFromApi } from './assessment';
 import { remoteErrorShown } from './error-shown';
-import { loadPlan, type FinancialAnswers, type MonthlyPlan } from './plan-data';
+import { loadPlan, type FinancialAnswers, type MonthlyPlan, type PlanData } from './plan-data';
 
 type Sheet = 'essentials' | 'investing' | null;
 
 export function PlanScreen({ now = Date.now }: { now?: () => number }) {
+  const { state, refresh } = useRemote('plan:current', loadPlan);
+  useErrorShown(remoteErrorShown(state));
+
+  return (
+    <Loaded
+      fill
+      skeleton={
+        state.kind === 'loading' || state.kind === 'signedOut' ? (
+          <Screen>
+            <SkeletonBlock height={320} />
+          </Screen>
+        ) : null
+      }
+    >
+      <Plan state={state} refresh={refresh} now={now} />
+    </Loaded>
+  );
+}
+
+function Plan({
+  state,
+  refresh,
+  now,
+}: {
+  state: RemoteState<PlanData | null>;
+  refresh: () => void;
+  now: () => number;
+}) {
   const { t } = useTranslation(HOME);
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
-  const { state, refresh } = useRemote('plan:current', loadPlan);
-  useErrorShown(remoteErrorShown(state));
   const [sheet, setSheet] = useState<Sheet>(null);
-
-  if (state.kind === 'loading' || state.kind === 'signedOut')
-    return (
-      <Screen>
-        <SkeletonBlock height={320} />
-      </Screen>
-    );
   if (state.kind !== 'ready')
     return (
       <Screen>
