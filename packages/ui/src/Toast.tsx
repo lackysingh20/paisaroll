@@ -1,12 +1,14 @@
 /**
  * Toast (components.md §33): one at a time, announced politely, never the only place information
  * lives. Shown for at least 4 s (PROPOSED there), or 5 s with an action such as Undo (CL 98, Q33).
+ * With a screen reader on, one with an action stays until it is used or closed (CL 102).
  * Promoted from WS8's Spends folder; mount one `ToastHost` for the whole app.
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
 import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useMotionValue } from './useMotionValue';
@@ -21,7 +23,7 @@ export interface ToastAction {
   /** "Undo". */
   label: string;
   onPress: () => void;
-  /** The toast closed without the action: its time passed, or another action toast replaced it. */
+  /** The toast closed without the action: its time passed, it was closed, or another replaced it. */
   onClose: () => void;
 }
 
@@ -96,12 +98,33 @@ export function resetToastForTests(): void {
 export interface ToastHostProps {
   /** Distance from the bottom of the window, so the toast sits above the tab bar. */
   bottomOffset?: number;
+  /** "Close": the button's name, shown with an action while a screen reader is on. */
+  closeLabel?: string;
+}
+
+/** Whether a screen reader is on, followed live; off until the first read resolves. */
+function useScreenReader(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isScreenReaderEnabled().then((value) => {
+      if (active) setOn(value);
+    });
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+  return on;
 }
 
 /** Place once, last, so it sits above the content. Shows a toast fired before it mounted. */
-export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
+export function ToastHost({ bottomOffset = 16, closeLabel }: ToastHostProps) {
   /** `leaving`: closed, and fading out. */
   const [{ toast, leaving }, setShown] = useState({ toast: current, leaving: false });
+  const screenReader = useScreenReader();
+  const stays = screenReader && toast?.action !== undefined;
 
   useEffect(() => {
     const listener = () =>
@@ -111,13 +134,14 @@ export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || stays) return;
+    // PROPOSED: turning the screen reader off while it's open starts the 5 s afresh.
     const timer = setTimeout(
       () => close(toast, 'onClose'),
       toast.action ? ACTION_TOAST_MS : TOAST_MS,
     );
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, stays]);
 
   if (!toast) return null;
   return (
@@ -129,6 +153,7 @@ export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
         setShown((s) => (s.toast?.id === toast.id ? { toast: null, leaving: false } : s))
       }
       bottomOffset={bottomOffset}
+      closeLabel={stays ? closeLabel : undefined}
     />
   );
 }
@@ -139,11 +164,14 @@ function ToastCard({
   leaving,
   onGone,
   bottomOffset,
+  closeLabel,
 }: {
   toast: ToastItem;
   leaving: boolean;
   onGone: () => void;
   bottomOffset: number;
+  /** Shows the Close button. */
+  closeLabel?: string;
 }) {
   const { colors } = useTheme();
   const fade = { duration: 'short', easing: 'emphasizedDecelerate' } as const;
@@ -185,6 +213,18 @@ function ToastCard({
             <Text variant="headline" color="accent.onInverse">
               {toast.action.label}
             </Text>
+          </Pressable>
+        ) : null}
+        {/* PROPOSED: Close (components.md §33) shows only when the toast won't close by itself. */}
+        {closeLabel ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={closeLabel}
+            onPress={() => close(toast, 'onClose')}
+            style={styles.action}
+            testID="toast-close"
+          >
+            <Icon name="close" color="text.onInverse" />
           </Pressable>
         ) : null}
       </View>
