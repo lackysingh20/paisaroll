@@ -260,10 +260,14 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 | 1 | **iOS app log** (WS3's request). `log stream` on the simulator for the whole run, kept as `app-ios.log` in `e2e-ios`; the JS lines are also printed in Diagnostics. Streamed at info level because React Native 0.88 logs JS warnings (`link received:`) there, which the simulator doesn't keep for a later read | Built |
 | 2 | **Notification links**, a sample of 5 of the 14 in WS-3.md's table: `home`, `add`, `check-in/{weekId}` with the app open, `rewards/streak` with it killed, `monthly-read/{cycleId}` for a closed cycle (aged phase) | Built: `e2e/flows/links/` |
 | 3 | **I05 card analytics** | `j10-suggestion/` already shows the card and taps Upload, the two calls that matter to the flow; no new flow |
-| 4 | Swipe delete with Undo, Add money from a goal card, streak strip, category → entries, "No spend today" chip | Waits for the lanes' branches to be merged on one base |
+| 4 | **Batch 7 journeys**, on `ws9/batch-7` (3d3cb04) merged in: swipe delete with Undo (`j04-delete-undo/`), Add money on a goal card (`j16-card-add-money/`), Home pills and the money card (`home/`), the streak strip (`rewards/`, extended), a bucket's category → its entries (`insights/02-bucket-entries.yaml`), the "No spend today" chip (`j04-no-spend-chip/`) | Written; not run on a device yet |
 | 5 | Storybook screenshots of the bridge and badges | Waits for lanes B and C: neither has stories yet |
 
-No app code changed. **PROPOSED:** the sample is the four routes batch 6 added plus one link that starts a killed app.
+No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`addMoney={{ testID: 'spends-goal-add' }}`), test first.
+
+**PROPOSED:**
+- The link sample is the four routes batch 6 added plus one link that starts a killed app.
+- **Swipe on iOS:** the buttons behind a swiped row are hidden from screen readers on purpose (the row has actions instead), and Maestro on iOS sees only what a screen reader does. The flow swipes on Android and deletes from the edit form on iOS; Undo is checked on both. The swipe on iOS needs a check by hand.
 
 ## Lane J, batch 7: test reliability (`ws9/test-reliability`, from `ws9/batch-6` 1014d0e, 2026-12-22)
 

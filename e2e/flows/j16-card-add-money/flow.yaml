@@ -1,0 +1,58 @@
+# J16, batch 7 (interaction-pass.md GL1): Add money on a goal's own card, without opening the goal.
+# P-Goals: the Trip card's button → P-Deposit → ₹50 → toast → P-Goals. P-Spends: the goal card's
+# button opens P-Deposit too (closed unsaved). After "Spends goal card and bills" (Trip at ₹1,600 of
+# ₹6,000), so ₹50 crosses no milestone.
+appId: com.paisaroll.app
+name: J16 add money from a goal card
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+    timeout: 10000
+# Goal IDs are the server's: the card is picked by the button's spoken label, "Add money, Trip".
+- scrollUntilVisible:
+    element:
+      text: 'Add money, Trip'
+- tapOn:
+    id: 'goal-add-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Add money, Trip'
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '50'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: spends-goal-add
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000

@@ -7,6 +7,7 @@ flows:
   - 'j*/*'
   # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
   # isn't ends the ordering, and the rest then run in any order (run 50576280358: J16 ran signed out).
+  - 'home/*'
   - 'insights/*'
   - 'links/*'
   - 'rewards/*'
@@ -20,13 +21,16 @@ executionOrder:
     - J7 level-up
     - J7 invite once
     - J4 daily habit
+    - Home pills and money card
     - Insights
+    - Bucket category to entries
     - Rewards
     - Notification links
     - J10 statement upload
     - J16 goals
     - J17 bills
     - Spends goal card and bills
+    - J16 add money from a goal card
     - J19 voice or text entry
     - You tab
     - You profile edit
@@ -44,6 +48,7 @@ executionOrder:
     - J20 under 18
     - J2 skip path
     - J1 returning number
+    - J4 no-spend chip
     - J19 parser-improvement prompt
     - J5 streak freeze
     - J15 salary change
@@ -53,4 +58,5 @@ executionOrder:
     - J4 investment from Spends
     - J4 refund category
     - J4 delete an entry
+    - J4 swipe delete and Undo
     - J13 account deletion

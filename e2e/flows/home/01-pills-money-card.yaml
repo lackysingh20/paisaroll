@@ -1,0 +1,72 @@
+# Home, batch 7 (interaction-pass.md HM1, HM2): the coin pill opens P-Rewards and the streak pill
+# P-StreakSheet; on the money card, the main amount opens P-Spends, Spent this cycle's entries and
+# Lifestyle left its bucket. Starts from J1's state, after J4: a signed-in user with spends today.
+appId: com.paisaroll.app
+name: Home pills and money card
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-coins-open
+    timeout: 10000
+- tapOn:
+    id: home-coins-open
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- tapOn:
+    id: rewards-close
+- extendedWaitUntil:
+    visible:
+      id: home-streak-open
+    timeout: 10000
+- tapOn:
+    id: home-streak-open
+- extendedWaitUntil:
+    visible:
+      id: rewards-streak-sheet
+    timeout: 5000
+# The sheet slides up; a tap while it moves misses the button.
+- waitForAnimationToEnd
+- tapOn:
+    id: rewards-streak-close
+- extendedWaitUntil:
+    notVisible:
+      id: rewards-streak-sheet
+    timeout: 5000
+# The money card: its three press areas.
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: card-spent
+- extendedWaitUntil:
+    visible: 'All entries'
+    timeout: 10000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: card-lifestyle
+    timeout: 10000
+- tapOn:
+    id: card-lifestyle
+- extendedWaitUntil:
+    visible:
+      id: bucket-screen
+    timeout: 10000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: card-open
+    timeout: 10000
+- tapOn:
+    id: card-open
+# P-Spends: its own card doesn't open it again.
+- extendedWaitUntil:
+    visible:
+      id: spends-segment-activity
+    timeout: 10000
+- assertNotVisible:
+    id: card-open
