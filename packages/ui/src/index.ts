@@ -11,6 +11,7 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './Icon
 export { Card, type CardProps, type CardVariant } from './Card';
 export { Screen, type ScreenProps } from './Screen';
 export { ChipGroup, type ChipGroupProps, type ChipOption } from './Chip';
+export { ActionChip, type ActionChipProps } from './ActionChip';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Skeleton, SkeletonBlock, type SkeletonProps, type SkeletonBlockProps } from './Skeleton';
 export { Loaded, type LoadedProps } from './Loaded';
