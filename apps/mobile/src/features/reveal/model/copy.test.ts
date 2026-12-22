@@ -125,7 +125,7 @@ describe('reveal copy: other cases', () => {
     });
   });
 
-  it('The High Roller keeps the plan steady and has crossed the bridge', () => {
+  it('The High Roller keeps the plan steady and is at the top level', () => {
     const r = resultOf({
       ...PARITY,
       age: { kind: 'years', years: 30 },
@@ -141,7 +141,7 @@ describe('reveal copy: other cases', () => {
     });
     expect(r.identity).toBe('high_roller');
     expect(milestoneLines(t, r).line.text).toBe('Keep your plan steady.');
-    expect(missingLine(t, r)).toBe("You've crossed the bridge. Keep it this way.");
+    expect(missingLine(t, r)).toBe("You're at the top level. Keep it this way.");
   });
 
   it('an unfinished draft gives no result', () => {

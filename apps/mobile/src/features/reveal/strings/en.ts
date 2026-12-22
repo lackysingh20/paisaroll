@@ -85,7 +85,7 @@ export const revealEn = {
     investing: "Your money isn't growing as fast as it could.",
     lifestyle: 'Unplanned purchases are using up your spare money.',
     unplanned: 'Spends money without a clear monthly plan.',
-    crossed: "You've crossed the bridge. Keep it this way.",
+    crossed: "You're at the top level. Keep it this way.",
   },
   steps: {
     // PROPOSED
