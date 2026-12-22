@@ -1,5 +1,6 @@
-# J7 step 8 only: P-LevelUp, reached by raising the level through P-PlanInputs, since the salary
-# day itself (steps 1–7) needs the test clock (WS2). P-MonthlyRead's cards are in insights/.
+# J7 steps 8–9: P-LevelUp, then the invite sheet (I09) and Home's invite card (conflict-log 90).
+# Reached by raising the level through P-PlanInputs: salary day's own steps are in
+# j07-monthly-read/ and j07-late-entries/ (aged-account phase).
 # With J1's quiz answers the engine places the user at Rookie, capped by having no health cover
 # (the bridge says "protect your health"); answering Yes to health cover places them at Grinder.
 # The emergency-fund answer can't do it: once J1's setup has made the emergency-fund goal, the
@@ -17,42 +18,9 @@ tags:
       id: home-greeting
     timeout: 15000
 - runFlow:
-    file: ../common/open-link.yaml
+    file: ../common/set-health-cover.yaml
     env:
-      LINK: paisaroll://plan
-- extendedWaitUntil:
-    visible:
-      id: plan
-    timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: plan-update
-- tapOn:
-    id: plan-update
-- tapOn:
-    id: plan-inputs-step-3
-- extendedWaitUntil:
-    visible:
-      id: quiz-selfHealth-yes
-    timeout: 10000
-- tapOn:
-    id: quiz-selfHealth-yes
-- scrollUntilVisible:
-    element:
-      id: plan-step-done
-- tapOn:
-    id: plan-step-done
-- scrollUntilVisible:
-    element:
-      id: plan-inputs-save
-- tapOn:
-    id: plan-inputs-save
-- extendedWaitUntil:
-    visible:
-      id: plan-inputs-changed
-    timeout: 10000
-- tapOn:
-    id: plan-inputs-done
+      COVER: 'yes'
 # P-LevelUp: the planks build to the new stage (Reduce Motion: a fade), with the new identity.
 - extendedWaitUntil:
     visible:
@@ -62,3 +30,30 @@ tags:
     id: level-up-scene
 - assertVisible:
     id: level-up-title
+# Step 9: Done offers the invite sheet once per account; Not now closes it and P-LevelUp.
+- tapOn:
+    id: level-up-done
+- extendedWaitUntil:
+    visible:
+      id: invite-sheet-not-now
+    timeout: 5000
+- assertVisible:
+    id: invite-sheet-invite
+- tapOn:
+    id: invite-sheet-not-now
+- extendedWaitUntil:
+    notVisible:
+      id: level-up
+    timeout: 5000
+# The dismissed sheet leaves Home's invite card, for one visit.
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-context-invite
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-bridge
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: home-context-invite

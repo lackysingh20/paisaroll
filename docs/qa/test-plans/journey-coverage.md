@@ -28,16 +28,20 @@
 | J4 | Batch 4: P-CoinHistory shows held referral coins as "Pending" | Can't yet | The test seed has no held referral: J9's code `ASHA2345` belongs to no account, and a held one needs a new number signing up with a real member's code (a fourth test number). The row is covered by `rewards.test.tsx` |
 | J4 | Steps 1, 4–7 on a second day ("what changed", No spend today, 9 pm push) | Can't | The phone's date doesn't move with the test clock, and "No spend today" is keyed to the phone's day; a push can't be tapped |
 | J5 | Step 5: Get a freeze → Use 50 coins | `j05-freeze/` (**new**) | J2's user; the sheet is opened by its link |
-| J5 | Steps 1–4, 6–8: day-7 trigger, badge sheet, check-in | Can't yet | P-CheckIn is a placeholder; seven streak days need seven test-clock steps (each an api restart) |
+| J5 | Steps 4–7: check-in card → cards → Done | `j05-checkin/` (**batch 6**, aged account) | The 7 days before today are seeded; the api closes the streak from them |
+| J5 | Step 6 offline: no saved copy, Try again, Done refused | `j05-checkin-offline/` (**batch 6**, Android only, aged account) | |
+| J5 | Steps 1–3, 8: day-7 trigger and badge sheet | Not yet | The push can't be tapped |
 | J6 | Money type unlocks | Not yet | Needs 10 spends over 15+ days: a test-clock phase that logs spends, moves 15 days and runs the job. P-MoneyTypeReveal is built; the screenshot pass shows its locked state |
-| J7 | Step 8: P-LevelUp | `j07-salary-day/` | |
-| J7 | Steps 1–7, 9–10: salary added, monthly read, I09 | Can't yet | P-MonthlyRead is a placeholder; the 9 am push can't be tapped |
+| J7 | Steps 8–9: P-LevelUp, the I09 invite sheet, Home's invite card | `j07-salary-day/`, `j07-invite-once/` (**batch 6**) | |
+| J7 | Steps 6–7: monthly read from Home's card | `j07-monthly-read/` (**batch 6**, aged account) | The cycle is closed by the real job |
+| J7 | Late entries: "Updated with late entries", an investment listed but not counted | `j07-late-entries/` (**batch 6**, aged account) | |
+| J7 | Steps 1–5, 10: salary added, push | Can't yet | The 9 am push can't be tapped |
 | J8 | Steps 1, 3, 4: outdated balance → P-Balance | `j08-balance-outdated/` (test clock) | Steps 2, 5, 6: push, coins job, monthly read placeholder |
 | J9 | Friend: link → P-Consent invite field → P-Name | `j09-referral/` | |
 | J9 | Inviter: P-Referral code and share buttons | `you/07-invite.yaml` | Status list and rewards need a qualified friend (Play Integrity / App Attest); the store and install referrer are outside the app |
 | J10 | Step 3's gate; steps 4–7 on Android | `j10-statement/` | |
 | J10 | Step 8: delete data from this statement | `j10-statement-delete/` (**new**, Android only) | iOS can't pick a statement (system picker) |
-| J10 | Steps 1–2: the I05 suggestion card | Can't yet | Needs an account 8–21 days old (test clock plus sign-in at each step) and the card isn't built (WS7, threshold question) |
+| J10 | Steps 1–2: the I05 suggestion card | `j10-suggestion/` (**batch 6**, aged account) | Tracker day 10, one logged day |
 | J11 | Case C: new install, returning user | `j11-returning/` | |
 | J11 | Case A: reopen with a valid session | Every flow that starts with `launchApp` | |
 | J11 | Case B: refresh token expired (30 days) | Not yet | Possible on Android with a second test-clock jump of 31 days after J8 and J18; P-Welcome's banner IDs come from a lookup table that `flow-ids.mjs` can't check (request to WS7: literal testIDs) |
@@ -69,7 +73,7 @@
 
 **Not journeys, also run nightly:** the screen flows below (`insights/`, `rewards/`, `spends/`, `you/`, the last now with the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
 
-**Totals (51 rows above):** 30 with a flow (11 of them new flows on this branch), 21 without: 4 can't be automated (outside the app or a second phone), 6 can't yet (a placeholder or unbuilt screen, or a push), 9 not yet (a missing testID or test number, or a longer test-clock phase), 2 left to the api's integration tests.
+**Totals (as of batch 5; batch 6 adds 5 rows with a flow and turns 3 from "can't yet"):** 30 with a flow, 21 without: 4 can't be automated (outside the app or a second phone), 6 can't yet (a placeholder or unbuilt screen, or a push), 9 not yet (a missing testID or test number, or a longer test-clock phase), 2 left to the api's integration tests.
 
 **Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, the batch 5 J4 flows (no new code), J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, and number 1 at 4 (J1, J11 and the screenshot pass twice).
 
@@ -82,7 +86,7 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | Flow (`name:`) | Screens (source) | File | What it checks |
 |---|---|---|---|
 | Insights | P-Insights, P-DayMap (screens.md) | `insights/flow.yaml` | Spends' Insights view from `paisaroll://spends?view=insights`, Day by day, Back |
-| Rewards | P-Rewards, How streaks work, coin history (screens.md §8) | `rewards/flow.yaml` | Home's coin pill → P-Rewards; the streak sheet and coin history open over it and close back to it |
+| Rewards | P-Rewards, How streaks work, coin history (screens.md §8) | `rewards/flow.yaml` | Home's coin pill → P-Rewards; the streak sheet, Invite friends and coin history open over it and close back to it |
 | Spends goal card and bills | P-Spends rows 3 and 5, P-AddSheet goal row (PRD §6.6, §6.7) | `spends/flow.yaml` | The goal card (J1's emergency fund) → P-GoalDetail → back; Upcoming bills' See all → P-Bills → back; + → Add money to a goal → picker → Back, then Trip → P-Deposit, ₹100 added, toast on P-Spends. Needs J16's Trip goal and J17's paid Rent bill (no Upcoming row, See all shown) |
 | You tab | P-You (PRD §10.2) | `you/01-you-tab.yaml` | Profile card, rows to Legal, haptics switch, Log out's sheet cancelled |
 | You profile edit | P-ProfileEdit (PRD §10.3) | `you/02-profile.yaml` | A bad email caught on Save, a good one saved, Back to P-You |

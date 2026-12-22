@@ -35,7 +35,7 @@ jobs:
     name: Maestro flows (iOS simulator)
     # Xcode 26.3, the newest on macos-15, can't compile expo-modules-jsi (Swift data-race error).
     runs-on: macos-26
-    # The flows and the screenshot pass twice (light, dark).
+    # The flows, the screenshot pass twice (light, dark) and the aged-account phase.
     timeout-minutes: 210
     permissions:
       contents: read
@@ -209,6 +209,37 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
+      # Journeys that need days to have passed (tag `aged`), as in e2e-nightly.yml, without the
+      # android-only offline check-in. The jobs run natively, like the api.
+      - name: Flows on an aged account (statement card, check-in, monthly read)
+        if: ${{ !cancelled() }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+        run: |
+          psql="$(brew --prefix postgresql@17)/bin/psql"
+          age() {
+            node e2e/fixtures/age-account.mjs "$1" +919000000002 |
+              "$psql" -h 127.0.0.1 -U paisaroll -d paisaroll -v ON_ERROR_STOP=1
+          }
+          rc=0
+          flows() {
+            maestro --udid "$SIM_UDID" test "e2e/flows/$2" --format junit \
+              --output "$RUNNER_TEMP/maestro/report-aged-$1.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || rc=1
+          }
+          age tracker-day-10
+          flows suggestion j10-suggestion
+          age week-logged
+          flows checkin j05-checkin
+          age salary-day
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows monthly-read j07-monthly-read
+          flows late-entries j07-late-entries
+          exit "$rc"
+
       # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the built app's
       # Info.plist against store-policies §8 (usage strings) and ATS. iOS has no manifest merging,
       # but the build can still add keys, so the built file is checked, not the prebuild.
@@ -276,6 +307,7 @@ jobs:
           path: |
             ${{ runner.temp }}/maestro/report.xml
             ${{ runner.temp }}/maestro/report-screens-*.xml
+            ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/api.log
             ${{ runner.temp }}/parser.log

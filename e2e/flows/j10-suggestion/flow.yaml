@@ -1,0 +1,42 @@
+# J10 steps 1–2: the I05 statement-suggestion card (conflict-log 89) on tracker day 10 with one logged
+# day in the last 7, then P-StmtUpload from it. A second visit doesn't show it: at most once in 30
+# days. Runs in the nightly's aged-account phase only (tag `aged`, not `nightly`), after
+# e2e/fixtures/age-account.mjs `tracker-day-10`. J2's user (number 2): a clean install, as J11, so the
+# aged flows after it find that user signed in.
+appId: com.paisaroll.app
+name: J10 statement suggestion
+tags:
+  - aged
+env:
+  TEST_PHONE: '9000000002'
+  OTP_CODE: '246810'
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- runFlow: ../common/phone-otp.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: home-context-statement
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-statement-upload
+- extendedWaitUntil:
+    visible:
+      id: statement-choose
+    timeout: 10000
+- runFlow: ../common/relaunch.yaml
+# The card sits below the bridge; wait for the bridge, so Home's cards have loaded.
+- scrollUntilVisible:
+    element:
+      id: home-bridge
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: home-context-statement

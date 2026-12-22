@@ -1,0 +1,32 @@
+# J7 step 9, "once per account" (I09; conflict-log 90): after the sheet was dismissed in "J7
+# level-up", a second level-up's Done closes with no sheet. Health cover No takes J1's user back to
+# Rookie, Yes to Grinder again, so the flow ends on the level it started from.
+appId: com.paisaroll.app
+name: J7 invite once
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/set-health-cover.yaml
+    env:
+      COVER: 'no'
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/set-health-cover.yaml
+    env:
+      COVER: 'yes'
+- extendedWaitUntil:
+    visible:
+      id: level-up-title
+    timeout: 10000
+# The account's moments load with the screen; the sheet can only show once they have.
+- waitForAnimationToEnd
+- tapOn:
+    id: level-up-done
+- extendedWaitUntil:
+    notVisible:
+      id: level-up
+    timeout: 5000
+- assertNotVisible:
+    id: invite-sheet
