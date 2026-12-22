@@ -396,6 +396,30 @@ describe('P-MonthlyRead: late entries (conflict-log 63, 83)', () => {
   });
 });
 
+describe('P-MonthlyRead: a short first cycle (journeys J7, coveredDays)', () => {
+  it('says how many days the read covers, on every card', async () => {
+    serveRead({ coveredDays: 12 });
+    await open();
+    await goTo('headline');
+    expect(screen.getByText('This read covers 12 days.')).toBeOnTheScreen();
+    await goTo('report_card');
+    expect(screen.getByText('This read covers 12 days.')).toBeOnTheScreen();
+  });
+
+  it('one day', async () => {
+    serveRead({ coveredDays: 1 });
+    await open();
+    expect(await screen.findByText('This read covers 1 day.')).toBeOnTheScreen();
+  });
+
+  it('says nothing for a full cycle', async () => {
+    serveRead();
+    await open();
+    await goTo('headline');
+    expect(screen.queryByText(/This read covers/)).toBeNull();
+  });
+});
+
 describe('P-MonthlyRead: investments (categories §8.4)', () => {
   const entry = (id: string, over: object) => ({
     id: `0193a1b2-0000-7000-8000-0000000000${id}`,

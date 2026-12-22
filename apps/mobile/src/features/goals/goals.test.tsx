@@ -461,6 +461,8 @@ describe('P-Deposit (PRD §7.5)', () => {
       direction: 'deposit',
       amountPaise: 200_000,
       depositDate: '2026-12-10',
+      recordedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+      clientTime: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
     });
     expect(haptic).not.toHaveBeenCalledWith('celebrate');
   });

@@ -30,6 +30,7 @@ import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
@@ -74,6 +75,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
     setProblem(null);
     try {
       replace(await unwrap(api.POST('/bills/{id}/skip', { params: { path: { id: bill.id } } })));
+      track('bill_skipped');
       showToast(t('skipped'));
     } catch (e) {
       fail(e);

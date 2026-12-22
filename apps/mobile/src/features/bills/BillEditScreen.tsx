@@ -169,6 +169,7 @@ function Form({
     setProblem(null);
     try {
       await unwrap(api.DELETE('/bills/{id}', { params: { path: { id: existing.id } } }));
+      track('bill_deleted');
       showToast(t('edit.deleted'));
       router.back();
     } catch (e) {
