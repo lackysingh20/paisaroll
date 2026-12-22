@@ -1,7 +1,8 @@
 # J4, batch 7 (interaction-pass.md SP1; conflict-log 98, Q33): deleting an entry from its row, with
 # Undo. Undo brings it back; without Undo it is gone, also after a restart. Swiped on Android, from
-# the edit form on iOS (common/delete-first-entry.yaml). Adds its own ₹45 Family spend, the only one,
-# so the list for that category holds one row. J9's user (number 3), before J13 deletes the account.
+# the edit form on iOS (common/delete-first-entry.yaml). Adds its own ₹45 Travel spend, the only one,
+# so the list for that category holds one row (Travel is one of the five chips shown before More).
+# J9's user (number 3), before J13 deletes the account.
 appId: com.paisaroll.app
 name: J4 swipe delete and Undo
 tags:
@@ -22,9 +23,9 @@ tags:
 - runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
-      id: category-family
+      id: category-travel
 - tapOn:
-    id: category-family
+    id: category-travel
 - scrollUntilVisible:
     element:
       id: entry-save
@@ -37,7 +38,7 @@ tags:
 - runFlow:
     file: ../common/open-link.yaml
     env:
-      LINK: paisaroll://entries?category=family
+      LINK: paisaroll://entries?category=travel
 - extendedWaitUntil:
     visible: '.*forty-five rupees spent.*'
     timeout: 10000
@@ -69,7 +70,7 @@ tags:
 - runFlow:
     file: ../common/open-link.yaml
     env:
-      LINK: paisaroll://entries?category=family
+      LINK: paisaroll://entries?category=travel
 - extendedWaitUntil:
     visible: 'No spends here this cycle\.'
     timeout: 10000
