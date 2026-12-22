@@ -1,7 +1,7 @@
 import { disabledOpacity, touchTarget, type ThemeColors } from '@paisaroll/design-tokens';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
+import { Icon, type IconName } from './Icon';
 import { useTheme } from './theme';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -9,14 +9,12 @@ import { useReduceMotion } from './useReduceMotion';
 export type IconButtonVariant = 'standard' | 'tonal' | 'filled';
 
 export interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
-  /** SF Symbol on iOS, Material Symbol on Android. */
-  icon: SymbolViewProps['name'];
+  icon: IconName;
   /** The accessible name, e.g. "Back", "Close", "Add a spend". Required: there is no visible text. */
   label: string;
   variant?: IconButtonVariant;
 }
 
-const ICON = 24;
 const CIRCLE = 40;
 
 function circleFill(variant: IconButtonVariant, pressed: boolean, c: ThemeColors) {
@@ -60,13 +58,10 @@ export function IconButton({
           testID="icon-button-circle"
           style={[styles.circle, { backgroundColor: circleFill(variant, pressed, colors) }]}
         >
-          <SymbolView
+          <Icon
             testID="icon-button-icon"
             name={icon}
-            size={ICON}
-            tintColor={variant === 'filled' ? colors.onPrimary : colors.ink}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
+            color={variant === 'filled' ? 'onPrimary' : 'ink'}
           />
         </View>
       )}

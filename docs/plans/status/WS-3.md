@@ -12,10 +12,10 @@ _Branch `ws3/foundation-complete` · updated 2026-12-20_
 
 | # | What | Where |
 |---|---|---|
-| 1 | **`Icon`**: Material Symbols Rounded on both platforms (owner decision D2, conflict-log 93). Two embedded fonts, outlined and filled, holding only the 28 icons the app uses: 14,280 bytes together. ADR 0311; font licence in the app's licences list | `packages/ui/src/Icon.tsx`, `iconGlyphs.ts` (generated), `apps/mobile/assets/fonts/`, `app.json`, `scripts/licences.mjs`, `licences.json` |
+| 1 | **`Icon`**: Material Symbols Rounded on both platforms (owner decision D2, conflict-log 93). Two embedded fonts, outlined and filled, holding only the 31 icons `packages/ui` and the app use: 15,128 bytes together. ADR 0311; font licence in the app's licences list | `packages/ui/src/Icon.tsx`, `iconGlyphs.ts` (generated), `apps/mobile/assets/fonts/`, `app.json`, `scripts/licences.mjs`, `licences.json` |
 | 2 | **`categoryIcons`**: one map for the 11 categories. Used on the category chips (add screen, voice, bill edit), entry rows (P-Spends, P-EntryList), the voice review list, P-Bucket's category rows, P-CategoryMap, the report card, the statement pattern and P-Bills | `packages/ui/src/categoryIcons.ts` and those screens |
 | 3 | **`IconTile`**: 40 × 40, `md`, `tint` + `primary` (dark: `surface.raised` + `primary`), on the rows above | `packages/ui/src/IconTile.tsx` |
-| 4 | **`expo-symbols` replaced** by `Icon` everywhere except the iOS tab bar and `IconButton` (see Open) | table below |
+| 4 | **`expo-symbols` replaced** by `Icon` everywhere except the iOS tab bar. `IconButton`'s `icon` is now an `IconName`; the owner approved updating its test (2026-12-22) | table below |
 | 5 | **Empty, offline and error states** show a 48 icon in a circle: `EmptyState` takes `icon`; `StateIcon` is the same picture for screens that show plain text instead of an `EmptyState` | `packages/ui/src/EmptyState.tsx`, `StateIcon.tsx`, 20 screens and views |
 
 ### Old SF Symbol → Material Symbol
@@ -30,7 +30,10 @@ _Branch `ws3/foundation-complete` · updated 2026-12-20_
 | `info.circle` | `info` | Disclaimer |
 | `lock.fill` | `lock` | Medallion, locked |
 | `medal.fill` | `military_tech`, filled | Medallion, earned |
-| `plus` | `add` | VoiceInputBar |
+| `plus` | `add` | VoiceInputBar, IconButton (stories) |
+| `chevron.left` | `arrow_back` | IconButton (test) |
+| `xmark` | `close` | IconButton (stories) |
+| `mic` | `mic` | IconButton (stories) |
 
 ### PROPOSED
 - State icons: no spends `receipt_long`, no goals `flag`, no bills `event`, insights not ready `insights`, statement upload before a file is picked `upload_file`, offline `cloud_off`, error `error` (names from the brief); no coin history `history` (mine).
@@ -41,7 +44,7 @@ _Branch `ws3/foundation-complete` · updated 2026-12-20_
 - The selected chip's check is 20 when the chip has an icon (components.md §3), so the chip keeps its width; chips without icons keep 16.
 
 ### Open
-- **`IconButton` still uses `expo-symbols`.** `packages/ui/test/IconButton.test.tsx` passes `{ ios, android }` names and reads the native `tintColor` prop, so it can't pass with `Icon`, and lane rules forbid editing a test to make it pass. No app screen uses `IconButton`, so users see no SF Symbol. Needs the owner's OK to update that test; `arrow_back`, `close` and `mic` then join the font.
+- **`expo-symbols`** is no longer imported by our code but is still listed in both `package.json` files: `expo-router` depends on it, so removing our entries needs a tab-bar check on a device.
 - **"What goes here?" sheet** (categories.md §2) isn't built in the app, so it has no icons.
 - **"No badges yet"**: P-Rewards always shows all six badges, so there is no such state. `workspace_premium` isn't in the font.
 - **Rows with no icon named in the docs:** add sheet, settings, rewards tasks, insight facts, goal cards (components.md §11, §21, §28 give them an icon but no name). Left as they are.
@@ -56,7 +59,7 @@ _Branch `ws3/foundation-complete` · updated 2026-12-20_
 - **Docs owner:** components.md §0.5 (W3, W8, W11, W14) and brand-and-tokens.md §7's "Tab bar on iOS" row still describe `expo-symbols` or "Proposed". The ADR index has no rows for 0305–0310.
 
 ### Evidence (2026-12-22, Node 24.24.0)
-- Red first: `packages/ui/test/Icon.test.tsx` and `icon-slots.test.tsx` (12 of 14 failed), `features/spends/icons.test.tsx` (13 of 13 failed). No existing test changed.
+- Red first: `packages/ui/test/Icon.test.tsx` and `icon-slots.test.tsx` (12 of 14 failed), `features/spends/icons.test.tsx` (13 of 13 failed). The only existing test changed is `IconButton.test.tsx`, with the owner's OK (2 of 6 red, then green).
 - ui 281/281; mobile 1046/1046 with API types, migrations and events; lint, typecheck, `format:check` and the five sweeps clean. `licences.mjs --check` matches a fresh export; bundle 7.0 MB Android, 6.0 MB iOS of 10 MB.
 - `expo prebuild` puts both fonts in Android's `assets/fonts` and in iOS `UIAppFonts` (generated folders deleted afterwards).
 - Two earlier mobile runs, on Node 22 with cold caches, hit the 15 s test timeout in `ui-swap.test.tsx` and then `emi.test.tsx`. Both pass alone and in the full Node 24 run.
