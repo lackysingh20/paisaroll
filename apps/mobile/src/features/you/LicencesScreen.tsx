@@ -1,15 +1,19 @@
 /**
  * Open-source licences (PRD §10.9, from P-Legal): every package the app ships, with its version and
  * licence; a row opens its licence text in place. The list is made at build time by
- * scripts/licences.mjs and bundled, so it works offline.
+ * scripts/licences.mjs and bundled, so it works offline. Above it, the credits for outside art and
+ * animation (conflict-log 97), from assets/art/credits.json; a row opens the source's page.
  */
-import { Text, useTheme } from '@paisaroll/ui';
+import { haptic, Text, useTheme } from '@paisaroll/ui';
+import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import credits from '../../../assets/art/credits.json';
 import licences from './data/licences.json';
 import { YOU } from './strings';
+import { NavRow, SectionHeader } from './ui/rows';
 import { SubScreen } from './ui/SubScreen';
 
 type Licence = (typeof licences)[number];
@@ -19,6 +23,19 @@ export function LicencesScreen() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <SubScreen title={t('licences.title')} testID="licences-screen">
+      {/* PROPOSED: first, because the package list is long. */}
+      <SectionHeader title={t('licences.art')} />
+      <View>
+        {credits.map((c) => (
+          <NavRow
+            key={c.file}
+            label={c.title}
+            value={`${c.author} · ${c.licence}`}
+            onPress={() => void openBrowserAsync(c.sourceUrl).catch(() => haptic('error'))}
+            testID={`art-credit-${c.file}`}
+          />
+        ))}
+      </View>
       <Text variant="body" color="text.2">
         {t('licences.intro')}
       </Text>

@@ -293,6 +293,7 @@ export const youEn = {
   // PRD §10.9 "open-source licences": the list made by scripts/licences.mjs.
   licences: {
     title: 'Open-source licences',
+    art: 'Art and animation', // the batch 7 brief, lane A
     intro: 'PaisaRoll is built with these open-source packages. Tap one to read its licence.', // PROPOSED
     noText: 'This package doesn’t include its licence text. Its licence is {{licence}}.', // PROPOSED
   },

@@ -18,7 +18,9 @@
   },
   "peerDependencies": {
     "expo-haptics": "*",
+    "expo-image": "*",
     "expo-symbols": "*",
+    "lottie-react-native": "*",
     "react": "*",
     "react-native": "*",
     "react-native-safe-area-context": "*"
@@ -31,9 +33,11 @@
     "eslint-config-expo": "^58.0.4",
     "expo": "~58.1.1",
     "expo-haptics": "~58.0.8",
+    "expo-image": "~58.0.19",
     "expo-symbols": "~58.0.5",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.16",
+    "lottie-react-native": "~7.5.2",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",

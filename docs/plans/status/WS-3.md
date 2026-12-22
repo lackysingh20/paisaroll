@@ -663,3 +663,65 @@ $ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
 $ node e2e/sweeps/a11y.mjs        → 193 files, 0 findings
 $ pnpm format:check               → exit 0
 ```
+
+## Batch 7, lane A: art runtime, credits and Lottie (2026-12-22, branch `ws3/art-runtime`)
+
+Base: `origin/ws9/batch-6`. Dependency commit for lanes B and C: `d86733ab3939a4d398530cfed6b2bed79f66e846`.
+
+### Built
+
+| # | What | Where | Evidence |
+|---|---|---|---|
+| 1 | `react-native-svg` 15.16.0 and `lottie-react-native` ~7.5.2, at the versions in Expo SDK 58's list | ADR 0312, 0313 | lockfile, `licences.json` |
+| 2 | `<Lottie>`: plays once; `plays` repeats it but never past 5 s; Reduce Motion shows the last frame or `stillFrame`; pauses in the background and while `paused`, then carries on; decorative without a label | `packages/ui/src/Lottie.tsx` | `Lottie.test.tsx` (11), red first |
+| 3 | `<ArtImage>`: light and dark sources, fixed shape, fade of `short`, instant under Reduce Motion, decorative without a label | `packages/ui/src/ArtImage.tsx` | `ArtImage.test.tsx` (6), red first |
+| 4 | Credits: `credits.json`, `art-credits.mjs --check` in the mobile `test` script, `credits:generate` for `docs/design/asset-credits.md`, "Art and animation" on Licences | `apps/mobile/{assets/art,scripts}`, `LicencesScreen.tsx` | `art-credits.test.mjs` (5), `you-followups.test.tsx` (+1), red first |
+| 5 | Three animations: success tick (2.0 KB, 1.4 s), loading dots (2.0 KB, 1.4 s), listening pulse (12.4 KB, 4.7 s). No masks, mattes, images, text or expressions. The tick is in the toast for a saved entry, 24 wide, once. The other two aren't placed | `assets/art/lottie/`, `Toast.tsx`, `EntryScreen.tsx` | `saved-tick.test.tsx` (2), `Toast.test.tsx` (+1), red first |
+| 6 | `bundle-size.mjs` totals `assets/art/` and fails above 4 MB | `e2e/sweeps/` | `bundle-size.test.mjs` (+2), red first |
+
+**Art size:** 18 KB of 4,096 KB, credits file included.
+
+**Licence:** the Lottie Simple License (FL 9.13.21) was read at lottiefiles.com/page/license, and each file's own page says "Free to use under the Lottie Simple License". It allows commercial use and changes. Changed files must keep the same licence. The files are used unchanged.
+
+Outside the lane's paths, because the items need it: `features/spends/EntryScreen.tsx` (passes the tick to the toast) and its test; `e2e/sweeps/bundle-size*` (item 6); one line in `.prettierignore` (formatting would multiply the Lottie files' size); `packages/ui/package.json` and `packages/ui/{stories,test}`.
+
+### PROPOSED
+
+- **`paused` is set by the screen**, as `SkeletonBlock`'s is: `packages/ui` doesn't know about navigation or scrolling. The background is handled inside `<Lottie>`.
+- **No tick on "Saved. Waiting to sync"**: the entry isn't on the server yet.
+- **"Art and animation" comes first** on Licences, above the long package list.
+
+### Requests
+
+- **Orchestrator:** motion-haptics.md §2 rule 1 and §3 (no decorative motion when a spend is saved) and §10 ("No Lottie file is commissioned") now disagree with conflict-log 97 and this lane's brief. The brief was followed; the doc needs a line.
+- **Orchestrator:** conflict-log rows 97–100, which the ADRs cite, aren't on this branch's base.
+- **Voice's lane:** "Saved 2 spends" (`VoiceTextScreen.tsx`) has no tick; pass the same `<Lottie>` as `showToast`'s third argument if it should.
+
+### Not checked
+
+Playback on a phone. The tests use a stand-in for the native player, and the files were looked at in lottie-web. The app needs a new development build for the two native modules.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/ui test             → 366 passed, 366 total
+$ pnpm --filter @paisaroll/ui lint, typecheck  → exit 0
+$ pnpm --filter @paisaroll/mobile lint, typecheck → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 128 passed, 128 total
+Tests:       1152 passed, 1152 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (81 client events)
+Art credits match assets/art (3 files)
+$ node e2e/sweeps/no-score.mjs    → 202 files, 8596 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 202 files, 2244 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 76 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 202 files, 0 findings
+$ node --test 'e2e/sweeps/*.test.mjs' → 51 passed, 0 failed
+$ node e2e/sweeps/bundle-size.mjs apps/mobile/dist → android 7.1 MB, ios 6.0 MB of 10.0 MB; art 18 KB of 4096 KB
+$ node scripts/licences.mjs --check dist → match the build (87 packages)
+$ node apps/admin/scripts/check-api-schema.mjs → match
+$ pnpm format:check               → exit 0
+```
