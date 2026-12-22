@@ -792,3 +792,19 @@ Files: `insights/InsightsView.tsx`, `insights/strings/en.ts`, `components.md` §
 **Gate:** mobile lint and typecheck exit 0; `pnpm format:check` clean; the five sweeps have 0 findings; API types, migrations, events and art credits checks match (run on their own, because Jest's failures stop the script before them). `pnpm --filter @paisaroll/mobile test`: 1,426 of 1,429 passed. The 3 failures are not from this branch:
 - `home.test.tsx:404` and `level.test.tsx:95`, which wait for the owner.
 - `art/art.test.tsx` "no goals shows its art" timed out. It did the same on the untouched base here, and WS-8 noted this hang in batch 8, lane I.
+
+### IN2, bars you can tap (branch `ws8/ix-in2` from `origin/ws9/batch-8` d6f5c05, code at `bf8fbde`)
+
+**Built** (interaction-pass.md IN2; conflict-log 105): in P-Bucket's 3-month and Year charts, tapping a column selects it. The selected bar is the `primary` one. Its full amount shows below ("Dec: ₹12,000 so far") with **See entries** for that cycle. A closed cycle opens the server's read-only list; this cycle opens the entries on the phone. Each column is a button for screen readers. The statement and day-map charts don't change.
+
+Files: `statements/ui/BarChart.tsx` (optional `selected`, `onSelect`, `children`), `insights/ui/CycleBars.tsx` (new; replaces two copies of the same code in `BucketScreen.tsx`), `insights/strings/en.ts`, `prd-v1.md` §8.3, `components.md` §18. Tests: `insights/insights.test.tsx` +3, red first. No existing test changed. New test IDs: `bucket-months-entries`, `bucket-year-entries`. No Maestro flow changed. Browser renders: `apps/mobile/screenshots/ws8-ix-in2/`. In them the last bar sits a little higher than the others because the browser collapses the blank note line under the bars.
+
+**PROPOSED:**
+- The newest cycle starts selected, as in the design doc's sketch.
+- Each column is at least 60 wide so five-digit amounts aren't cut. A year is therefore wider than a phone and scrolls sideways, opening at the newest month.
+
+**Design doc differs:** the sketch shows ₹9.8K. The engine's compact format shows amounts under ₹1 lakh in full (₹9,800) and larger ones as ₹1.2L, so the bars do too.
+
+**Owner question:** **See entries** opens all of that cycle's entries, not only this bucket's. PRD §6.11 lists a bucket filter for P-EntryList, but it isn't built. Build it?
+
+**Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,434 of 1,436 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
