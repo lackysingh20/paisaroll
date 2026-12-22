@@ -1,5 +1,5 @@
 /** P-BadgeSheet (PRD §9.7): art, name, how it is earned, and the date or "Locked". */
-import { Button, Text, BottomSheet } from '@paisaroll/ui';
+import { Button, Text, BottomSheet, useSheetExit } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -14,6 +14,8 @@ import { Medallion } from './ui/Medallion';
 
 export function BadgeSheet({ code, now = Date.now }: { code: string; now?: () => number }) {
   const { t } = useTranslation(REWARDS);
+  const exit = useSheetExit();
+  const close = () => exit.leave(() => router.back());
   const { state } = useRewards();
   const labels = useRewardsLabels(istToday(now()));
   const item =
@@ -22,7 +24,12 @@ export function BadgeSheet({ code, now = Date.now }: { code: string; now?: () =>
       : null;
   const badge = item ? labels.badge(item) : null;
   return (
-    <BottomSheet visible onClose={() => router.back()} testID="rewards-badge-sheet">
+    <BottomSheet
+      visible={exit.visible}
+      onClose={close}
+      onClosed={exit.onClosed}
+      testID="rewards-badge-sheet"
+    >
       {item && badge ? (
         <View style={styles.top} accessible accessibilityLabel={badge.a11y}>
           <Medallion earned={item.earnedAt !== null} size={96} />
@@ -39,12 +46,7 @@ export function BadgeSheet({ code, now = Date.now }: { code: string; now?: () =>
       ) : state.kind === 'offline' || state.kind === 'error' ? (
         <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
       ) : null}
-      <Button
-        variant="text"
-        label={t('close')}
-        onPress={() => router.back()}
-        testID="rewards-badge-close"
-      />
+      <Button variant="text" label={t('close')} onPress={close} testID="rewards-badge-close" />
     </BottomSheet>
   );
 }

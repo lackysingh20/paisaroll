@@ -85,6 +85,7 @@ export const rewardsEn = {
   },
   badges: {
     title: 'Badges', // PRD §9.2
+    new: 'New badge: {{badge}}', // notifications.md I02
     // PRD §9.7 names.
     names: {
       goal_achiever: 'Goal Achiever',

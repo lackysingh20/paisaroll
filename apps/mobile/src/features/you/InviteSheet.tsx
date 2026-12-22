@@ -10,7 +10,7 @@
 import { COIN_RULES } from '@paisaroll/engine';
 import { BottomSheet, Button, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { unwrap } from '@/core/api';
@@ -32,6 +32,8 @@ export function useInviteSheet(trigger: 'level_up' | 'monthly_read'): {
   const moments = useRemote('invite:moments', (c) => unwrap(c.GET('/me/moments'))).state;
   /** What to do after "Not now"; set while the sheet is open. */
   const [next, setNext] = useState<{ run: () => void } | null>(null);
+  /** Runs once the sheet has left the screen. */
+  const after = useRef<(() => void) | null>(null);
   const due = moments.kind === 'ready' && !moments.data.seen.includes(MOMENT);
 
   function offer(run: () => void) {
@@ -42,19 +44,24 @@ export function useInviteSheet(trigger: 'level_up' | 'monthly_read'): {
   }
 
   function notNow() {
+    after.current = next?.run ?? null;
     setNext(null);
-    next?.run();
   }
 
   function invite() {
     // Home's card is for a dismissed sheet only (journeys §4 row 6).
     if (userId) markInviteCardSeen(userId);
+    after.current = () => router.replace({ pathname: '/invite', params: { from: trigger } });
     setNext(null);
-    router.replace({ pathname: '/invite', params: { from: trigger } });
   }
 
   const sheet = (
-    <BottomSheet visible={next !== null} onClose={notNow} testID="invite-sheet">
+    <BottomSheet
+      visible={next !== null}
+      onClose={notNow}
+      onClosed={() => after.current?.()}
+      testID="invite-sheet"
+    >
       <Text variant="title2" accessibilityRole="header">
         {t('invite.sheet.title')}
       </Text>

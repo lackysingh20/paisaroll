@@ -11,6 +11,7 @@ import {
   Screen,
   SkeletonBlock,
   Text,
+  haptic,
   ConfirmSheet,
   showToast,
 } from '@paisaroll/ui';
@@ -61,6 +62,7 @@ export function CategoryMapScreen({ focus }: { focus?: Category }) {
       showToast(t('map.saved'));
     } catch (e) {
       setProblem(errorCode(e) === 'network' ? 'offline' : 'error');
+      haptic('error');
     } finally {
       setBusy(false);
     }

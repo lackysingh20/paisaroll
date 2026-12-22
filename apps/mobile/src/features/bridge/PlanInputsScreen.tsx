@@ -5,7 +5,16 @@
  * lines, milestone) → P-Plan, or P-LevelUp when the level rose (never for a level-down, §4.9).
  */
 import { amountToWords, formatInr, IDENTITIES, IDENTITY_KEYS, paise } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, useTheme, BottomSheet } from '@paisaroll/ui';
+import {
+  Button,
+  Screen,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  BottomSheet,
+  haptic,
+  useSheetExit,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -133,6 +142,7 @@ export function PlanInputsScreen() {
               ? 'underAge'
               : 'other',
       );
+      haptic('error');
     } finally {
       setSaving(false);
     }
@@ -291,6 +301,8 @@ function ChangedSheet({
 }) {
   const { t } = useTranslation(HOME);
   const { t: tr } = useTranslation(REVEAL);
+  const exit = useSheetExit();
+  const close = () => exit.leave(onDone);
   const from = IDENTITY_KEYS.indexOf(before.identity);
   const to = IDENTITY_KEYS.indexOf(after.identity);
   const identity = IDENTITIES[after.identity].name;
@@ -303,7 +315,12 @@ function ChangedSheet({
   });
   const milestone = milestoneLines(tr, result);
   return (
-    <BottomSheet visible onClose={onDone} testID="plan-inputs-changed">
+    <BottomSheet
+      visible={exit.visible}
+      onClose={close}
+      onClosed={exit.onClosed}
+      testID="plan-inputs-changed"
+    >
       <Text variant="title3" accessibilityRole="header">
         {t('inputs.changedTitle')}
       </Text>

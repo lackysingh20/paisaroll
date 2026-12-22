@@ -6,6 +6,7 @@
  */
 import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
 import {
+  AnimatedRows,
   Button,
   EmptyState,
   Screen,
@@ -120,19 +121,21 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
                 {problem}
               </Text>
             ) : null}
-            {unpaid.map((b) => (
-              <BillRow
-                key={b.id}
-                bill={b}
-                today={today}
-                offline={offline}
-                onMarkPaid={() => {
-                  setProblem(null);
-                  setPaying(b);
-                }}
-                onSkip={() => skip(b)}
-              />
-            ))}
+            <AnimatedRows gap={12}>
+              {unpaid.map((b) => (
+                <BillRow
+                  key={b.id}
+                  bill={b}
+                  today={today}
+                  offline={offline}
+                  onMarkPaid={() => {
+                    setProblem(null);
+                    setPaying(b);
+                  }}
+                  onSkip={() => skip(b)}
+                />
+              ))}
+            </AnimatedRows>
             <Button
               variant="secondary"
               label={t('add')}
@@ -149,9 +152,11 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
                 <Text variant="title3" accessibilityRole="header">
                   {t('paidGroup')}
                 </Text>
-                {settled.map((b) => (
-                  <BillRow key={b.id} bill={b} today={today} offline={offline} />
-                ))}
+                <AnimatedRows gap={12}>
+                  {settled.map((b) => (
+                    <BillRow key={b.id} bill={b} today={today} offline={offline} />
+                  ))}
+                </AnimatedRows>
               </>
             ) : null}
           </View>

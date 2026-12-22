@@ -17,6 +17,7 @@ import {
   Card,
   ChipGroup,
   Screen,
+  SegmentedControl,
   Text,
   nearestIndex,
   Disclaimer,
@@ -46,7 +47,6 @@ import {
   type LoanType,
 } from './model/calculator';
 import { EMI } from './strings';
-import { SegmentedControl } from './ui/SegmentedControl';
 
 /** PRD §11 rule 7: `emi_calculated` once the inputs have settled for 1 s. */
 export const EMI_SETTLE_MS = 1_000;

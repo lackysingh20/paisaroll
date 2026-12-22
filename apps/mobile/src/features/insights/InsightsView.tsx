@@ -232,16 +232,15 @@ function Ready({ summary }: { summary: Summary }) {
               </Text>
             );
             return filter ? (
-              <Pressable
+              <Card
                 key={tile.key}
-                accessibilityRole="button"
                 accessibilityLabel={a11y}
                 accessibilityHint={t('tiles.open')}
                 onPress={() => router.push({ pathname: '/entries', params: { category: filter } })}
                 testID={`insights-tile-${tile.key}`}
               >
-                <Card>{body}</Card>
-              </Pressable>
+                {body}
+              </Card>
             ) : (
               <Card
                 key={tile.key}
@@ -326,37 +325,36 @@ function MoneyTypeCard({ summary }: { summary: Summary }) {
     .filter(Boolean)
     .join('. ');
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Card
+      variant="hero"
+      style={styles.section}
       accessibilityLabel={a11y}
       accessibilityHint={t('moneyType.open')}
       onPress={() => router.push('/insights/money-type')}
       testID="insights-money-type-open"
     >
-      <Card variant="hero" style={styles.section}>
-        <Text variant="subhead" color="onDark.muted">
-          {t('moneyType.title')}
+      <Text variant="subhead" color="onDark.muted">
+        {t('moneyType.title')}
+      </Text>
+      <Text variant="title2" color="text.onInverse">
+        {name}
+      </Text>
+      <Text variant="body" color="text.onInverse">
+        {proof.text}
+      </Text>
+      {mt.soFar ? (
+        <Text variant="footnote" color="onDark.muted">
+          {t('moneyType.soFar')}
         </Text>
-        <Text variant="title2" color="text.onInverse">
-          {name}
-        </Text>
-        <Text variant="body" color="text.onInverse">
-          {proof.text}
-        </Text>
-        {mt.soFar ? (
-          <Text variant="footnote" color="onDark.muted">
-            {t('moneyType.soFar')}
+      ) : null}
+      {grade ? (
+        <View style={[styles.chip, { borderColor: colors['accent.onInverse'] }]}>
+          <Text variant="callout" color="accent.onInverse">
+            {grade}
           </Text>
-        ) : null}
-        {grade ? (
-          <View style={[styles.chip, { borderColor: colors['accent.onInverse'] }]}>
-            <Text variant="callout" color="accent.onInverse">
-              {grade}
-            </Text>
-          </View>
-        ) : null}
-      </Card>
-    </Pressable>
+        </View>
+      ) : null}
+    </Card>
   );
 }
 

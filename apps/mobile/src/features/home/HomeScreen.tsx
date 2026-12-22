@@ -18,6 +18,7 @@ import {
 import {
   Button,
   Card,
+  Crossfade,
   Screen,
   Text,
   haptic,
@@ -339,9 +340,11 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
               style={styles.chip}
               testID="home-coins-open"
             >
-              <Text variant="subhead" testID="home-coins">
-                {t('home.coins', { count: coins.data.balance })}
-              </Text>
+              <Crossfade value={coins.data.balance}>
+                <Text variant="subhead" testID="home-coins">
+                  {t('home.coins', { count: coins.data.balance })}
+                </Text>
+              </Crossfade>
               {pendingCoins > 0 ? (
                 <Text variant="subhead" color="text.2" testID="home-coins-pending">
                   {t('home.coinsPending', { count: pendingCoins })}
@@ -364,11 +367,13 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
               testID="home-streak-open"
             >
               <View style={styles.streakRow}>
-                <Text variant="subhead" testID="home-streak">
-                  {shownStreak.current > 0
-                    ? t('home.streak', { count: shownStreak.current })
-                    : t('home.streakStart')}
-                </Text>
+                <Crossfade value={shownStreak.current}>
+                  <Text variant="subhead" testID="home-streak">
+                    {shownStreak.current > 0
+                      ? t('home.streak', { count: shownStreak.current })
+                      : t('home.streakStart')}
+                  </Text>
+                </Crossfade>
                 {shownStreak.syncing ? (
                   // PROPOSED: the clock EntryRow uses for "Waiting to sync", in `text.2`.
                   <View
@@ -450,14 +455,13 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         ) : null}
 
         {bridge ? (
-          <Pressable
-            accessibilityRole="button"
+          <Card
             accessibilityLabel={bridge.a11yLabel}
             accessibilityHint={t('level.openHint')}
             onPress={() => router.push('/level')}
             testID="home-bridge-open"
           >
-            <Card testID="home-bridge">
+            <View testID="home-bridge">
               <BridgeScene
                 stage={bridge.stage}
                 highlightNext={bridge.next !== null}
@@ -477,8 +481,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                   {bridge.next.text}
                 </Text>
               ) : null}
-            </Card>
-          </Pressable>
+            </View>
+          </Card>
         ) : null}
 
         {quiz.state.kind === 'ready' && !quiz.state.data ? (
@@ -565,19 +569,16 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           </Card>
         ) : line ? (
           // screens.md P-Insights: entered from the Home insight card.
-          <Pressable
-            accessibilityRole="button"
+          <Card
             accessibilityLabel={`${t('home.insightTitle')}. ${line}`}
             onPress={() => router.push('/spends?view=insights')}
             testID="home-insight"
           >
-            <Card>
-              <Text variant="subhead" color="text.2">
-                {t('home.insightTitle')}
-              </Text>
-              <Text variant="body">{line}</Text>
-            </Card>
-          </Pressable>
+            <Text variant="subhead" color="text.2">
+              {t('home.insightTitle')}
+            </Text>
+            <Text variant="body">{line}</Text>
+          </Card>
         ) : null}
       </Screen>
       <AddSheet
