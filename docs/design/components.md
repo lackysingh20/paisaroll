@@ -388,7 +388,8 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | Anatomy | Title · bars (`sm` top corners) · value printed above each bar (`caption`, `ink`) · axis labels (`caption`, `text.3`) · optional "Highest" label. |
 | States | Default · loading · not enough data (EmptyState line). |
 | Tokens | Bars `tint` or `surface.blue`; highlighted bar `primary` + the word "Highest". Dark: `surface.raised` bars, `primary` highlight. Gridlines none or `border.subtle`. |
-| Accessibility | Title + summary label ("Average spend by weekday. Highest on Saturday: one thousand one hundred fifty rupees"); the bars are also exposed as a list in reading order. |
+| Accessibility | Title + summary label ("Average spend by weekday. Highest on Saturday: one thousand one hundred fifty rupees"); the bars are also exposed as a list in reading order. When tappable, each bar is a button that says whether it's selected. |
+| Tappable (P-Bucket) | Interaction-pass.md IN2; CL 105. The whole column is the target. The selected bar is the `primary` one; "Highest" stays as a word. Below the bars: "Dec: ₹12,000 so far" and **See entries**. The newest cycle starts selected, and columns are at least 60 wide so amounts aren't cut; a year scrolls sideways, opening at the newest (**Proposed**). |
 | Motion and haptics | None; bars appear in place. |
 | Research | [NN/g chart types][nng-charts] · [Apple charting][apple-charts] · [Copilot Money][copilot] |
 | Screens | P-StmtPattern (6 months), P-Bucket (last 3 months), P-DayMap (weekday averages), P-Insights, P-MonthlyRead. |

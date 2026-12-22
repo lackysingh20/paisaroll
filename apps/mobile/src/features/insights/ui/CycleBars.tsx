@@ -1,0 +1,81 @@
+/**
+ * One bucket's spending by cycle as bars (PRD §8.3). A tap on a column selects it: its full amount is
+ * printed below with **See entries** for that cycle (interaction-pass.md IN2). The newest cycle starts
+ * selected. A closed cycle's entries come from the server; this cycle's are on the phone.
+ */
+import { formatInrCompact, paise } from '@paisaroll/engine';
+import { Text } from '@paisaroll/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { BarChart } from '@/features/statements/ui/BarChart';
+
+import { INSIGHTS } from '../strings';
+import { useInsightLabels } from './labels';
+import { LinkRow } from './LinkRow';
+
+export interface CycleBar {
+  /** The cycle's start date. */
+  start: string;
+  soFar: boolean;
+  paise: number;
+}
+
+/** `cycles` is oldest first. */
+export function CycleBars({
+  title,
+  cycles,
+  testID,
+}: {
+  title: string;
+  cycles: readonly CycleBar[];
+  testID: string;
+}) {
+  const { t } = useTranslation(INSIGHTS);
+  const l = useInsightLabels();
+  const [picked, setPicked] = useState<string | null>(null);
+  if (cycles.length === 0) return null;
+
+  const found = cycles.findIndex((c) => c.start === picked);
+  const selected = found === -1 ? cycles.length - 1 : found;
+  const shown = cycles[selected]!;
+  const top = cycles.reduce((m, c) => (c.paise > m.paise ? c : m));
+  const line = l.both((f) =>
+    t(shown.soFar ? 'bucket.selectedSoFar' : 'bucket.selected', {
+      month: l.month(shown.start),
+      amount: f(shown.paise),
+    }),
+  );
+
+  return (
+    <BarChart
+      title={title}
+      summary={t('bucket.monthsSummary', { month: l.month(top.start), amount: l.words(top.paise) })}
+      bars={cycles.map((c) => ({
+        label: l.month(c.start),
+        value: c.paise,
+        valueText: formatInrCompact(paise(c.paise)),
+        a11y: `${l.month(c.start)}, ${l.words(c.paise)}`,
+        note: c.soFar ? t('bucket.soFar') : undefined,
+      }))}
+      highestWord={t('bucket.highest')}
+      selected={selected}
+      onSelect={(i) => setPicked(cycles[i]!.start)}
+      testID={testID}
+    >
+      <LinkRow
+        label={line.text}
+        a11y={`${line.a11y}. ${t('bucket.seeEntries')}`}
+        onPress={() =>
+          router.push({ pathname: '/entries', params: shown.soFar ? {} : { cycle: shown.start } })
+        }
+        testID={`${testID}-entries`}
+      >
+        <Text variant="subhead" color="primary">
+          {t('bucket.seeEntries')}
+        </Text>
+      </LinkRow>
+    </BarChart>
+  );
+}

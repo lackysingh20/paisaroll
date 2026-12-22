@@ -27,7 +27,6 @@ import { useOutbox } from '@/core/outbox';
 import { track } from '@/core/telemetry/analytics';
 import { useLiveOutbox } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
-import { BarChart } from '@/features/statements/ui/BarChart';
 
 import { useBucketYear, useCategoryMap, useInsightsSummary, useLastCycles } from './data/insights';
 import {
@@ -39,6 +38,7 @@ import {
   type Category,
 } from './model/insights';
 import { INSIGHTS } from './strings';
+import { CycleBars } from './ui/CycleBars';
 import { useInsightLabels } from './ui/labels';
 import { LinkRow } from './ui/LinkRow';
 
@@ -84,22 +84,12 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
 
   const bars =
     months.kind === 'ready'
-      ? months.data.map(({ cycle, summary: s }) => {
-          const paise = s.buckets.find((b) => b.bucket === bucket)?.actualPaise ?? 0;
-          const month = l.month(cycle.start);
-          return {
-            label: month,
-            value: paise,
-            valueText: l.inr(paise),
-            a11y: `${month}, ${l.words(paise)}`,
-            note: cycle.status === 'open' ? t('bucket.soFar') : undefined,
-          };
-        })
+      ? months.data.map(({ cycle, summary: s }) => ({
+          start: cycle.start,
+          soFar: cycle.status === 'open',
+          paise: s.buckets.find((b) => b.bucket === bucket)?.actualPaise ?? 0,
+        }))
       : [];
-  const top = bars.reduce<(typeof bars)[number] | null>(
-    (m, b) => (!m || b.value > m.value ? b : m),
-    null,
-  );
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']} testID="bucket-screen">
@@ -200,14 +190,8 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         </View>
       ) : null}
 
-      {period !== 'year' && bars.length > 0 && top ? (
-        <BarChart
-          title={t('bucket.months')}
-          summary={t('bucket.monthsSummary', { month: top.label, amount: l.words(top.value) })}
-          bars={bars}
-          highestWord={t('bucket.highest')}
-          testID="bucket-months"
-        />
+      {period !== 'year' ? (
+        <CycleBars title={t('bucket.months')} cycles={bars} testID="bucket-months" />
       ) : null}
     </Screen>
   );
@@ -231,26 +215,15 @@ function Year({
   year: ReturnType<typeof useBucketYear>['state'];
 }) {
   const { t } = useTranslation(INSIGHTS);
-  const l = useInsightLabels();
   if (year.kind === 'offline' || year.kind === 'error')
     return <Text variant="body">{t(year.kind === 'offline' ? 'offline' : 'error')}</Text>;
   if (year.kind !== 'ready') return null;
-  const bars = year.data.cycles.map(({ cycle, soFar, buckets }) => {
-    const value = buckets.find((b) => b.bucket === bucket)?.actualPaise ?? 0;
-    const month = l.month(cycle.start);
-    return {
-      label: month,
-      value,
-      valueText: l.inr(value),
-      a11y: `${month}, ${l.words(value)}`,
-      note: soFar ? t('bucket.soFar') : undefined,
-    };
-  });
-  const total = bars.reduce((s, b) => s + b.value, 0);
-  const top = bars.reduce<(typeof bars)[number] | null>(
-    (m, b) => (!m || b.value > m.value ? b : m),
-    null,
-  );
+  const bars = year.data.cycles.map(({ cycle, soFar, buckets }) => ({
+    start: cycle.start,
+    soFar,
+    paise: buckets.find((b) => b.bucket === bucket)?.actualPaise ?? 0,
+  }));
+  const total = bars.reduce((s, b) => s + b.paise, 0);
   return (
     <>
       <Card testID="bucket-card" style={styles.section}>
@@ -259,15 +232,7 @@ function Year({
           {t('bucket.yearNote', { count: bars.length })}
         </Text>
       </Card>
-      {top ? (
-        <BarChart
-          title={t('bucket.yearTitle')}
-          summary={t('bucket.monthsSummary', { month: top.label, amount: l.words(top.value) })}
-          bars={bars}
-          highestWord={t('bucket.highest')}
-          testID="bucket-year"
-        />
-      ) : null}
+      <CycleBars title={t('bucket.yearTitle')} cycles={bars} testID="bucket-year" />
     </>
   );
 }
