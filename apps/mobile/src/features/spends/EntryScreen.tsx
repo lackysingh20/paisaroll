@@ -18,6 +18,7 @@ import {
   Text,
   TextField,
   haptic,
+  Lottie,
   ConfirmSheet,
   AmountInput,
   showToast,
@@ -29,6 +30,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
 
+import successTick from '../../../assets/art/lottie/success-tick.json';
 import { useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import type { IncomeKind } from '@/core/db/schema';
@@ -301,7 +303,10 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   );
 }
 
-/** "Saved ₹250", read as "Saved two hundred fifty rupees"; offline: "Saved. Waiting to sync". */
+/**
+ * "Saved ₹250" with the success tick, read as "Saved two hundred fifty rupees"; offline: "Saved.
+ * Waiting to sync". PROPOSED: no tick offline, since the entry isn't on the server yet.
+ */
 export function announceSaved(
   t: ReturnType<typeof useTranslation<typeof SPENDS>>['t'],
   amountPaise: number,
@@ -311,6 +316,7 @@ export function announceSaved(
   showToast(
     t('form.saved', { amount: formatInr(paise(amountPaise)) }),
     t('form.saved', { amount: amountToWords(paise(amountPaise)) }),
+    <Lottie source={successTick} size={24} testID="toast-tick" />,
   );
 }
 

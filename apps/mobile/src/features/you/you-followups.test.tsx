@@ -2,6 +2,7 @@
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { setStringAsync } from 'expo-clipboard';
 import { renderRouter } from 'expo-router/testing-library';
+import { openBrowserAsync } from 'expo-web-browser';
 
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
@@ -11,6 +12,7 @@ import {
   resetEntriesOutboxForTests,
 } from '@/features/spends/testing/memory-outbox';
 
+import credits from '../../../assets/art/credits.json';
 import appPackage from '../../../package.json';
 import { resetMemoryCacheForTests } from '../spends/data/remote';
 import { resetToastForTests } from '../spends/ui/Toast';
@@ -123,6 +125,21 @@ describe('Open-source licences (PRD §10.9)', () => {
     expect(screen.getByTestId(`licence-${bare.name}-text`)).toHaveTextContent(
       `This package doesn’t include its licence text. Its licence is ${bare.licence}.`,
     );
+  });
+});
+
+describe('Art and animation credits (conflict-log 97)', () => {
+  it('lists each credit with its title, author and licence; a row opens its source', async () => {
+    serve({});
+    await renderRouter(APP, { initialUrl: '/you/licences' });
+    expect(await screen.findByRole('header', { name: 'Art and animation' })).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^art-credit-/)).toHaveLength(credits.length);
+    for (const c of credits) {
+      const row = screen.getByTestId(`art-credit-${c.file}`);
+      expect(row).toHaveAccessibleName(`${c.title}, ${c.author} · ${c.licence}`);
+      await user().press(row);
+      expect(openBrowserAsync).toHaveBeenLastCalledWith(c.sourceUrl);
+    }
   });
 });
 
