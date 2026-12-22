@@ -177,8 +177,8 @@ export const insightsEn = {
     usualSame: 'About usual', // PROPOSED: under half a percent either way
     withUsual: '{{usual}} · {{spends}}',
     withUsualA11y: '{{usual}}, {{spends}}', // PROPOSED spoken form
-    move: 'Move to another bucket', // PROPOSED hint
-    wrongBucket: 'Wrong bucket? Tap any category to move it', // SH §12.4
+    seeEntries: 'See entries', // PROPOSED hint
+    move: 'Move a category to another bucket', // interaction-pass.md IN1
     months: 'Last 3 months', // PROPOSED chart title
     monthsSummary: 'Highest in {{month}}: {{amount}}', // components.md §18 pattern
     highest: 'Highest', // components.md §18
