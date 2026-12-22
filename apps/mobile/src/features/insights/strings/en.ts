@@ -311,4 +311,41 @@ export const insightsEn = {
     message: 'My money type on PaisaRoll: {{type}}. {{line}} {{footer}}', // PROPOSED
     unknown: 'This card isn’t ready yet.', // PROPOSED: identity card not built
   },
+  story: {
+    // components.md §28 "Card 2 of 5" and its Next and Back buttons.
+    next: 'Next',
+    back: 'Back',
+    headingA11y: 'Card {{index}} of {{total}}. {{title}}',
+  },
+  read: {
+    // PRD §8.9; the name is a placeholder (Q4).
+    title: 'Your month',
+    soFar: 'So far this month',
+    lateEntries: 'Updated with late entries', // conflict-log 63
+    offline: 'You’re offline. Connect to the internet to see your month.', // PROPOSED
+    empty: 'Your month will fill in as you log spends.', // PROPOSED
+    // Card 1. PRD: "You saved ₹2,500 for your phone"; the goal's own name is used as typed.
+    savedFor: 'You saved {{amount}} for {{goal}}',
+    saved: 'You saved {{amount}}', // PROPOSED: no goal named
+    logged_one: 'You logged on {{count}} day this month',
+    logged_other: 'You logged on {{count}} days this month',
+    // Card 2.
+    numbers: 'Your month in numbers',
+    spent: 'Spent',
+    biggestDay: 'Biggest day',
+    topCategory: 'Top category',
+    noSpendDays: 'No-spend days',
+    withinPlan: '{{within}} of {{planned}} buckets within plan',
+    rollCarried: '{{amount}} of your Roll carries into {{month}}',
+    investments: 'Investments aren’t counted as spends. They’re in your entries.', // PROPOSED
+    entries: 'See all entries', // PROPOSED
+    // Card 3.
+    lastMonth: 'Last month: {{grade}}', // PROPOSED
+    // Card 5.
+    nextMonth: 'Next month',
+    levelTeaser: 'Something changed on your bridge…',
+    // Journeys J7 "not enough data for a full read".
+    short: 'Log a few more spends next month for a fuller read',
+    done: 'Done',
+  },
 } as const;

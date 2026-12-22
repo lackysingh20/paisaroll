@@ -279,7 +279,7 @@ function Ready({ summary }: { summary: Summary }) {
         />
         <LinkRow
           label={t('links.yourMonth')}
-          onPress={() => router.push('/monthly-read')}
+          onPress={() => router.push('/monthly-read?from=insights')}
           testID="insights-monthly-read-open"
         />
         <LinkRow

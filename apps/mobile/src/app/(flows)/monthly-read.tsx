@@ -1,9 +1,8 @@
-import { useTranslation } from 'react-i18next';
+import { useLocalSearchParams } from 'expo-router';
 
-import { FlowPlaceholder } from '@/core/shell/FlowPlaceholder';
-import { SHELL } from '@/core/strings';
+import { MonthlyReadScreen } from '@/features/insights/MonthlyReadScreen';
 
-export default function MonthlyReadScreen() {
-  const { t } = useTranslation(SHELL);
-  return <FlowPlaceholder title={t('flows.monthlyRead')} />;
+export default function MonthlyReadRoute() {
+  const { cycle, from } = useLocalSearchParams<{ cycle?: string; from?: string }>();
+  return <MonthlyReadScreen cycle={cycle} from={from} />;
 }

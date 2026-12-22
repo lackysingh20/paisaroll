@@ -82,3 +82,28 @@ export function useBucketYear() {
     memoryCache('insights:year'),
   );
 }
+
+/**
+ * P-MonthlyRead's read (`/insights/monthly-read`): a closed cycle by its start date, `now` for the
+ * month so far, or `latest`. PROPOSED: `latest` is the newest closed read (Home's "your monthly read
+ * is ready" card opens the screen without naming a month), else the month so far. The saved copy is
+ * kept per user.
+ */
+export function useMonthlyRead(userId: string | null, which: string) {
+  const key = `insights:monthly-read:${userId}:${which}`;
+  return useRemote<S['MonthlyRead']>(
+    key,
+    async (api) => {
+      const cycle =
+        which === 'now'
+          ? undefined
+          : which === 'latest'
+            ? (await unwrap(api.GET('/insights/monthly-reads'))).reads[0]?.cycle.start
+            : which;
+      return unwrap(
+        api.GET('/insights/monthly-read', { params: { query: cycle ? { cycle } : {} } }),
+      );
+    },
+    memoryCache(key),
+  );
+}
