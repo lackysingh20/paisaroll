@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ChipGroup } from './Chip';
+import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { nearestIndex } from './nearestIndex';
 import { Slider } from './Slider';
@@ -137,6 +138,7 @@ export function QuizAmountInput({
           { backgroundColor: scheme === 'dark' ? colors['surface.cool'] : colors.bg },
         ]}
       >
+        {shownError ? <FieldErrorBorder /> : null}
         <Text variant="amountM" color="text.2" importantForAccessibility="no">
           ₹
         </Text>
@@ -187,7 +189,7 @@ export function QuizAmountInput({
         onChange={(v) => onChange(v === 'unknown' ? { kind: 'unknown' } : { kind: 'none' })}
       />
       {shownError ? (
-        <View style={styles.message} accessibilityLiveRegion="polite">
+        <FieldErrorMessage style={styles.message} accessibilityLiveRegion="polite">
           <SymbolView
             name={{ ios: 'exclamationmark.circle.fill', android: 'error' }}
             size={16}
@@ -198,7 +200,7 @@ export function QuizAmountInput({
           <Text variant="footnote" color="error" style={styles.flex}>
             {shownError}
           </Text>
-        </View>
+        </FieldErrorMessage>
       ) : null}
     </View>
   );

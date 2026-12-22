@@ -8,6 +8,7 @@ import { radii, typeScale } from '@paisaroll/design-tokens';
 import { amountToWords, formatInr, paise } from '@paisaroll/engine';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { Text } from './Text';
 import { useTheme } from './theme';
@@ -63,6 +64,7 @@ export function AmountInput({
           },
         ]}
       >
+        {error ? <FieldErrorBorder /> : null}
         <Text variant="amountL" color="text.2" importantForAccessibility="no">
           ₹
         </Text>
@@ -88,9 +90,11 @@ export function AmountInput({
         />
       </View>
       {error ? (
-        <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <FieldErrorMessage>
+          <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        </FieldErrorMessage>
       ) : helper ? (
         <Text variant="footnote" color="text.3">
           {helper}

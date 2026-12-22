@@ -10,6 +10,7 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { Slider } from './Slider';
 import { Text } from './Text';
@@ -66,6 +67,7 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
           { backgroundColor: scheme === 'dark' ? colors['surface.cool'] : colors.bg },
         ]}
       >
+        {shownError ? <FieldErrorBorder /> : null}
         {props.prefix ? (
           <Text variant="amountM" color="text.2" importantForAccessibility="no">
             {props.prefix}
@@ -113,7 +115,7 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
         </Text>
       </View>
       {shownError ? (
-        <View style={styles.message} accessibilityLiveRegion="polite">
+        <FieldErrorMessage style={styles.message} accessibilityLiveRegion="polite">
           <SymbolView
             name={{ ios: 'exclamationmark.circle.fill', android: 'error' }}
             size={16}
@@ -124,7 +126,7 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
           <Text variant="footnote" color="error" style={styles.flex}>
             {shownError}
           </Text>
-        </View>
+        </FieldErrorMessage>
       ) : null}
     </View>
   );

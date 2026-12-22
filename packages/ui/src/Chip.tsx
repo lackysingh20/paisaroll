@@ -1,10 +1,11 @@
 import { disabledOpacity, radii, touchTarget } from '@paisaroll/design-tokens';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { haptic } from './haptics';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useMotionValue } from './useMotionValue';
 
 export interface ChipOption<T extends string> {
   value: T;
@@ -66,6 +67,8 @@ interface ChipProps {
 function Chip({ label, selected, onPress, disabled, testID }: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDisabled = disabled === true;
+  // Fill crossfade, `micro`; instant under Reduce Motion (motion-haptics.md §5).
+  const fill = useMotionValue(selected ? 1 : 0, { duration: 'micro', easing: 'standard' });
   const restFill = scheme === 'dark' ? colors['surface.cool'] : colors.bg;
   return (
     <Pressable
@@ -87,6 +90,29 @@ function Chip({ label, selected, onPress, disabled, testID }: ChipProps) {
         isDisabled && styles.disabled,
       ]}
     >
+      {/* The selected fill, over the style above, which holds the state's final colours. Gone at 0,
+          so no edge of it shows around an unselected chip. */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.fill,
+          {
+            backgroundColor: colors.primary,
+            opacity: fill.interpolate({ inputRange: [0, 0.01, 1], outputRange: [0, 1, 1] }),
+          },
+        ]}
+      />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.fill,
+          {
+            backgroundColor: restFill,
+            // At rest an unselected chip's own (pressed) fill shows.
+            opacity: fill.interpolate({ inputRange: [0, 0.01, 1], outputRange: [0, 1, 0] }),
+          },
+        ]}
+      />
       {selected && (
         // A check, so the selected state isn't shown by fill colour alone (WCAG 1.4.1).
         <SymbolView
@@ -115,5 +141,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
+  fill: { ...StyleSheet.absoluteFill, borderRadius: radii.pill },
   disabled: { opacity: disabledOpacity },
 });

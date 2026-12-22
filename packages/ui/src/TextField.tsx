@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { Text } from './Text';
 import { useTheme } from './theme';
@@ -64,6 +65,7 @@ export function TextField({
           editable === false && styles.readOnly,
         ]}
       >
+        {error ? <FieldErrorBorder /> : null}
         {prefix ? (
           <Text variant="body" color="text.2" importantForAccessibility="no">
             {prefix}
@@ -97,7 +99,7 @@ export function TextField({
         />
       </View>
       {error ? (
-        <View style={styles.message} accessibilityLiveRegion="polite">
+        <FieldErrorMessage style={styles.message} accessibilityLiveRegion="polite">
           <SymbolView
             name={{ ios: 'exclamationmark.circle.fill', android: 'error' }}
             size={16}
@@ -108,7 +110,7 @@ export function TextField({
           <Text variant="footnote" color="error" style={styles.flex}>
             {error}
           </Text>
-        </View>
+        </FieldErrorMessage>
       ) : helper ? (
         <Text variant="footnote" color="text.3">
           {helper}

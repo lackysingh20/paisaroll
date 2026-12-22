@@ -1,7 +1,17 @@
-import { boxShadow, radii } from '@paisaroll/design-tokens';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { boxShadow, radii, type ThemeColors } from '@paisaroll/design-tokens';
+import { useState } from 'react';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
 
 import { useTheme } from './theme';
+import { usePressScale } from './usePressScale';
 
 export type CardVariant = 'default' | 'outlined' | 'hero';
 
@@ -11,23 +21,76 @@ export interface CardProps extends ViewProps {
    * hero: `surface.inverse`; put `text.onInverse` / `onDark.muted` text on it.
    */
   variant?: CardVariant;
+  /** Makes the whole card one button. Give it an `accessibilityLabel` (components.md §10). */
+  onPress?: () => void;
+  disabled?: boolean;
 }
 
-export function Card({ variant = 'default', style, ...rest }: CardProps) {
+/** PROPOSED: how strongly `tint` covers a pressed hero card, whose text must stay readable. */
+const HERO_PRESSED_TINT = 0.12;
+
+function look(variant: CardVariant, c: ThemeColors, light: boolean): ViewStyle {
+  if (variant === 'hero') return { backgroundColor: c['surface.inverse'], padding: 20 };
+  if (variant === 'outlined')
+    return { backgroundColor: c.bg, borderWidth: 1, borderColor: c['border.subtle'] };
+  return {
+    backgroundColor: c['surface.cool'],
+    // Dark mode shows elevation with lighter surfaces, never shadows.
+    boxShadow: light ? boxShadow('level1') : undefined,
+  };
+}
+
+export function Card({ variant = 'default', onPress, disabled, style, ...rest }: CardProps) {
   const { colors, scheme } = useTheme();
-  const look =
-    variant === 'hero'
-      ? { backgroundColor: colors['surface.inverse'], padding: 20 }
-      : variant === 'outlined'
-        ? { backgroundColor: colors.bg, borderWidth: 1, borderColor: colors['border.subtle'] }
-        : {
-            backgroundColor: colors['surface.cool'],
-            // Dark mode shows elevation with lighter surfaces, never shadows.
-            boxShadow: scheme === 'light' ? boxShadow('level1') : undefined,
-          };
-  return <View {...rest} style={[styles.base, look, style]} />;
+  const base = [styles.base, look(variant, colors, scheme === 'light'), style];
+  if (!onPress) return <View {...rest} style={base} />;
+  return (
+    <PressableCard
+      {...rest}
+      onPress={onPress}
+      disabled={disabled}
+      hero={variant === 'hero'}
+      base={base}
+    />
+  );
+}
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Press feedback as Button (components.md §10): scale, and a `tint` overlay. */
+function PressableCard({
+  hero,
+  base,
+  disabled,
+  children,
+  ...rest
+}: Omit<CardProps, 'variant' | 'style'> & { hero: boolean; base: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  const [pressed, setPressed] = useState(false);
+  const pressScale = usePressScale(pressed);
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled === true }}
+      {...rest}
+      disabled={disabled}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[base, pressed && !hero && { backgroundColor: colors.tint }, pressScale]}
+    >
+      {pressed && hero ? (
+        <View pointerEvents="none" style={[styles.heroPressed, { backgroundColor: colors.tint }]} />
+      ) : null}
+      {children}
+    </AnimatedPressable>
+  );
 }
 
 const styles = StyleSheet.create({
   base: { borderRadius: radii.xl, padding: 16 },
+  heroPressed: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radii.xl,
+    opacity: HERO_PRESSED_TINT,
+  },
 });
