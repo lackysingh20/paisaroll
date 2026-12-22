@@ -83,6 +83,7 @@ import { LOOKBACK_DAYS, statementSuggestionDue } from './model/statement-suggest
 import { HOME } from './strings';
 import { AnalyticsSheet } from './ui/AnalyticsSheet';
 import { CoinPill } from './ui/CoinPill';
+import { NoSpendChip } from './ui/NoSpendChip';
 import { RemindersSheet } from './ui/RemindersSheet';
 import { StreakChip } from './ui/StreakChip';
 
@@ -322,8 +323,17 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     else if (choice === 'many') router.push('/voice');
     else if (choice === 'balance') router.push('/balance');
     else if (choice === 'statement') router.push('/statement/upload?from=add_sheet');
-    else if (choice === 'noSpend' && outbox) {
+    // A second quick tap finds the day already marked.
+    else if (choice === 'noSpend' && outbox && !outbox.isNoSpendMarked(today)) {
       outbox.markNoSpend(today);
+      track('no_spend_marked');
+      track('entry_added', {
+        type: 'no_spend',
+        category: null,
+        source: 'manual',
+        offline,
+        backdated: false,
+      });
       haptic('spendSaved');
       showToast(ts('addSheet.noSpendSaved'));
     }
@@ -413,6 +423,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             onAdd={() => setAdding(true)}
           />
         ) : null}
+        {setUp && focused && todayEmpty ? <NoSpendChip onPress={() => choose('noSpend')} /> : null}
 
         {bridge ? (
           <Card
