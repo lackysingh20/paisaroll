@@ -1286,8 +1286,8 @@ Allow-list entries (Google account email) with a role; changes audited (D18).
 | `entries.closed_cycle_grace_days` | 7 | sync §9 (**Proposed**) |
 | `voice.max_items_per_message` | 10 | **Proposed** |
 | `statement.max_mb`, `statement.months_min`, `statement.months_max`, `statement.uploads_per_day` | 10; 3; 6; 5 | SH §11.6, §18.2; parser |
-| `statement.suggestion_account_age_days` | 8–21 | plan §4 stage 11; **Proposed** range |
-| `statement.suggestion_sparse_days` | fewer than 3 logging days in the last 7 | **Proposed** |
+| `statement.suggestion_account_age_days` | tracker days 8–21 | plan §4 stage 11; conflict-log 89 |
+| `statement.suggestion_sparse_days` | fewer than 4 of the last 7 days logged | conflict-log 89 |
 | `statement.suggestion_cooldown_days` | 30 | plan §4 stage 11 |
 | `streak.late_sync_hours` | 48 | sync §9 |
 | `freeze.price_coins`, `freeze.max_held` | 50; 2 | D6 |
@@ -1399,7 +1399,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-24 | C | Credit-card bill "mark paid" | Ask; record payment (no balance change) or add one spend | §6.16; P14 |
 | PQ-25 | C | Salary-date change timing | From the next cycle | §6.3 |
 | PQ-26 | C | Can users add spends before setup? | No; setup first | §6.19 |
-| PQ-27 | C | Statement suggestion trigger | Account age 8–21 days, fewer than 3 logging days in the last 7, 30-day cooldown | journeys J10 |
+| PQ-27 | C | Statement suggestion trigger | **Decided** (owner, 2026-12-20; conflict-log 89): tracker days 8–21, fewer than 4 of the last 7 days logged, at most once per 30 days | journeys J10 |
 | PQ-28 | C | Statement data kept | **Decided** (owner, 2026-12-12; conflict-log 47): applied items + pattern summary only; current-cycle import optional, off by default | §6.15; P13 |
 | PQ-29 | C | Bills: paid status reset; reminder switch per bill; quiz-EMI prompt | Paid status **Decided** (owner, 2026-12-11), replacing "reset at next due date": a bill shows its next due date and can be marked paid early (from N07); paid shows until that date passes, then next month's appears; a missed date shows "Not marked paid yet" until the next one arrives. Per-bill switch on; prompt shown | §6.16–6.17 |
 | PQ-30 | C | Voice/text items per message | 10 | §6.9 |
