@@ -113,13 +113,13 @@ The logic in those branches is kept and moved onto the new components:
 - the tappable ladder;
 - the Jest resolver for Reanimated.
 
-## 5. Copy that names the bridge (Proposed: needs owner sign-off)
+## 5. Copy that names the bridge (Decided: conflict-log 105)
 
 Two strings name the bridge, which is no longer drawn:
 
-| File | Today | Proposed |
+| File | Before | Decided |
 |---|---|---|
 | `reveal/strings/en.ts` `crossed` | "You've crossed the bridge. Keep it this way." | "You're at the top level. Keep it this way." |
 | `insights/strings/en.ts` `levelTeaser` | "Something changed on your bridge…" | "Something changed in your money level…" |
 
-Until the owner signs off, lanes leave both strings as they are.
+The owner approved both strings on 2026-12-23 (conflict-log 105).
