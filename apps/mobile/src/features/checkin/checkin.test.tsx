@@ -270,6 +270,54 @@ describe('P-CheckIn: Done', () => {
     expect(promptDue(USER, 'notifPrime')).toBe(true);
   });
 
+  describe('the first_checkin moment', () => {
+    const MOMENT = 'PUT /me/moments/first_checkin';
+    const recorded = () =>
+      (platformFetch as jest.Mock).mock.calls.filter(
+        ([req]: [Request]) => `${req.method} ${new URL(req.url).pathname}` === MOMENT,
+      ).length;
+    beforeEach(() => (platformFetch as jest.Mock).mockClear());
+
+    it('recorded once, when the first one is finished', async () => {
+      let up = false;
+      serveCheckin(
+        { first: true },
+        {
+          [COMPLETE]: () => (up ? json(200, DONE) : 'network'),
+          [MOMENT]: () => new Response(null, { status: 204 }),
+        },
+      );
+      await open();
+      await finish();
+      await screen.findByText(/^You’re offline\. Connect to the internet to finish/);
+      expect(recorded()).toBe(0);
+      up = true;
+      await user().press(screen.getByTestId('check-in-done'));
+      await waitFor(() => expect(screen).toHavePathname('/'));
+      await waitFor(() => expect(recorded()).toBe(1));
+    });
+
+    it.each([
+      ['no internet', () => 'network' as const],
+      ['a server error', () => fault(500, 'internal_error')],
+    ])('failing to save it (%s) doesn’t block Done', async (_, reply) => {
+      serveCheckin({ first: true }, { [MOMENT]: reply });
+      await open();
+      await finish();
+      await waitFor(() => expect(screen).toHavePathname('/'));
+      expect(await screen.findByText('+10 coins for your weekly check-in')).toBeOnTheScreen();
+      expect(recorded()).toBe(1);
+    });
+
+    it('a later check-in doesn’t record it', async () => {
+      serveCheckin();
+      await open();
+      await finish();
+      await waitFor(() => expect(screen).toHavePathname('/'));
+      expect(recorded()).toBe(0);
+    });
+  });
+
   it('offline: stays, says it needs internet, and Done works again after', async () => {
     let up = false;
     serveCheckin({}, { [COMPLETE]: () => (up ? json(200, DONE) : 'network') });

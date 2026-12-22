@@ -134,6 +134,11 @@ function Cards({
     setProblem(null);
     try {
       const coins = await finishCheckin(api, checkin, userId);
+      // AR8: the first check-in shows once per account. Best effort: Done never waits for it.
+      if (checkin.first)
+        void api
+          .PUT('/me/moments/{moment}', { params: { path: { moment: 'first_checkin' } } })
+          .catch(() => {});
       track('checkin_completed', { cards_seen: seen.current });
       showToast(coins > 0 ? t('toast.coins', { count: coins }) : t('toast.done'));
       leave();
