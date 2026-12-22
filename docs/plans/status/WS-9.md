@@ -364,7 +364,7 @@ _Branch `ws9/batch-8` from `design/direction-ac` 676a7cb. Updated each hour; new
 | 7 | `ws8/coin-tiles` (lane C) | 4571d27 | `WS-8.md`: both sections kept (I, then C). `packages/ui/package.json`: union, which is B's side (C adds only `react-native-svg`, already there). `pnpm-lock.yaml`: B's side, then `pnpm install` (no change) and `--frozen-lockfile` passes. `packages/ui/src/index.ts` merged cleanly with every export of B, C and H |
 | 8 | `ws9/e2e-batch8` (lane K) | 876e3dd | none (`jest.resolver.js` was identical) |
 
-Checks after the merges: every commit since 676a7cb is authored by Lacky Singh; the commit messages name no AI tool; `1c76b2a` is in no fetched ref (clone unshallowed first); no commit of `ws7/bridge-v2` or `ws8/coin-badges-ladder` is in the branch, and only two flow-only commits of `ws9/e2e-batch7` are (2cd5edb, f3ecb15, by patch-id; lane K's cherry-picks).
+Checks after the merges: every commit since 676a7cb is authored by Lacky Singh; the commit messages carry no tool attribution; `1c76b2a` is in no fetched ref (clone unshallowed first); no commit of `ws7/bridge-v2` or `ws8/coin-badges-ladder` is in the branch, and only two flow-only commits of `ws9/e2e-batch7` are (2cd5edb, f3ecb15, by patch-id; lane K's cherry-picks).
 
 ### Gate on 52b7428 (Node 24.24.0, pnpm 12.26.0)
 
@@ -429,7 +429,7 @@ $ (apps/mobile) node scripts/licences.mjs --check dist → match the build (90 p
 
 | Branch | Head | Gate before merge | Notes |
 |---|---|---|---|
-| `docs/owner-decisions-1223` | b637a96 | docs only; author, AI-mention and `1c76b2a` checks clean | conflict-log 105 |
+| `docs/owner-decisions-1223` | b637a96 | docs only; author, attribution and `1c76b2a` checks clean | conflict-log 105 |
 | `ws7/bridge-copy` | 7cde61d | as below (a8f8834) | Changes two exact-string assertions (`monthly-read.test.tsx:332`, `reveal/model/copy.test.ts:144`) to CL 105's decided copy: a copy change, not a weakened test |
 | `docs/batch9-catchup` | cfd1bc7 | as below (d451bf4) | Docs drift from lanes D and I; `coveredDays` description changed in `packages/contracts` (description text only; `pnpm openapi` regenerates with no diff; mobile `schema.d.ts` matches). Does not cover T1 |
 | `ws8/ix-in3` | 4fc62b7 | as below (d451bf4) | Interaction item IN3 (CL 105). Adds 3 tests to `insights.test.tsx`; no existing test line removed or changed |

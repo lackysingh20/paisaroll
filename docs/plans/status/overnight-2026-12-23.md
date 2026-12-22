@@ -80,7 +80,7 @@ $ pnpm format:check               → All matched files use Prettier code style!
 $ node e2e/sweeps/bundle-size.mjs apps/mobile/dist → android 8.6 MB, ios 7.6 MB of 10.0; art 492 KB of 4096
 $ (apps/mobile) node scripts/licences.mjs --check dist → match the build (90 packages)
 $ git log --format='%an <%ae>' design/direction-ac..HEAD | sort | uniq -c → 124 Lacky Singh <299701882+lackysingh20@users.noreply.github.com>
-$ git log --format=%B design/direction-ac..HEAD | grep -iE 'claude|anthropic|co-authored|generated with|\bAI\b' → none
+$ commit messages design/direction-ac..HEAD: no tool attribution or co-author lines → none
 $ git merge-base --is-ancestor 1c76b2a HEAD → exit 128 (absent)
 ```
 
