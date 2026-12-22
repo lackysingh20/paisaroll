@@ -6,13 +6,14 @@ import { durations } from '@paisaroll/design-tokens';
 import { IDENTITIES, IDENTITY_KEYS } from '@paisaroll/engine';
 import { ThemeProvider } from '@paisaroll/ui';
 import { render, screen, userEvent, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { AccessibilityInfo, Animated, type ViewStyle } from 'react-native';
 import * as RN from 'react-native';
 
 import '@/core/i18n';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
 
 import { Ladder } from './ui/Ladder';
+import { FRONTS, HEIGHT, HEIGHTS } from './ui/LadderArt';
 
 const HIDDEN = { includeHiddenElements: true };
 const show = (ui: React.ReactElement) =>
@@ -38,6 +39,22 @@ it('the drawing is one image that says where the user is', async () => {
   expect(screen.getByRole('image')).toHaveAccessibleName(
     "Money levels: The Rookie, The Grinder, you're here, The Strategist, The Money Master, The High Roller.",
   );
+});
+
+it.each(IDENTITY_KEYS)('the character stands on the user’s step: %s', async (key) => {
+  await show(<Ladder current={key} animate={false} />);
+  const at = IDENTITY_KEYS.indexOf(key);
+  const him = screen.getByTestId('ladder-character', HIDDEN);
+  const spot = screen.getByTestId('ladder-spot', HIDDEN);
+  const { left, bottom, width } = spot.props.style as ViewStyle;
+  const middle = parseFloat(String(left)) + parseFloat(String(width)) / 2;
+  // Between his step's edges, and his feet on it: each step is higher than the one before.
+  const front = parseFloat(FRONTS) / IDENTITY_KEYS.length;
+  expect(middle).toBeGreaterThan(at * front);
+  expect(middle).toBeLessThan((at + 1) * front);
+  expect(parseFloat(String(bottom))).toBeGreaterThan((100 * HEIGHTS[at]!) / HEIGHT);
+  expect(parseFloat(String(bottom))).toBeLessThan((100 * (HEIGHTS[at]! + 10)) / HEIGHT);
+  expect(within(him).queryAllByText(/./, HIDDEN)).toHaveLength(0);
 });
 
 it('on the reveal the steps light in order, 70 ms apart, over medium each', async () => {

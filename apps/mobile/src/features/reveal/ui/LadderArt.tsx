@@ -1,5 +1,6 @@
 /**
- * The ladder's drawing (art-direction.md §3.4, A4): five rising steps, lit up to the user's.
+ * The ladder's drawing (art-direction.md §3.4, A4): five rising steps, lit up to the user's,
+ * and the bridge's character standing on it.
  * Lit steps are layers of their own so that each can fade in with the native driver.
  */
 import { IDENTITY_KEYS, type IdentityKey } from '@paisaroll/engine';
@@ -7,13 +8,18 @@ import { useTheme } from '@paisaroll/ui';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
+import { Character, CHARACTER_ASPECT } from '@/features/bridge/Character';
+
 /** components.md §19. */
-const HEIGHTS = [16, 26, 36, 46, 56] as const;
+export const HEIGHTS = [16, 26, 36, 46, 56] as const;
 const STEP = 60;
 /** How far a step's top and the last one's side go back, to the right and up. */
 const BACK = { x: 10, y: 8 };
 const WIDTH = STEP * HEIGHTS.length + BACK.x;
-const HEIGHT = HEIGHTS[4] + BACK.y;
+/** PROPOSED: his size beside the steps. */
+const CHARACTER = 36;
+/** The tallest step, him standing on it, and a little room for his breath. */
+export const HEIGHT = HEIGHTS[4] + BACK.y / 2 + CHARACTER / CHARACTER_ASPECT + 2;
 /** The part of the drawing's width that the five steps' fronts take. */
 export const FRONTS = `${(100 * STEP * HEIGHTS.length) / WIDTH}%` as const;
 
@@ -60,6 +66,19 @@ export function LadderArt({
           </Drawing>
         </Animated.View>
       ))}
+      <View
+        testID="ladder-spot"
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: `${(100 * (at * STEP + (STEP + BACK.x - CHARACTER) / 2)) / WIDTH}%`,
+          bottom: `${(100 * (HEIGHTS[at]! + BACK.y / 2)) / HEIGHT}%`,
+          width: `${(100 * CHARACTER) / WIDTH}%`,
+        }}
+      >
+        {/* PROPOSED: idle, the same on every step. */}
+        <Character testID="ladder-character" />
+      </View>
       {/* For touch only: the names below are the buttons (CL 98, Q38). */}
       <View
         accessibilityElementsHidden
