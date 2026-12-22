@@ -813,7 +813,7 @@ Shugyo's 50·30·20 "ideal" lines and Healthy/Okay/Low labels are replaced by pl
 
 ### 8.3 P-Bucket
 
-Week / Month / Year segment (free, plan §2.3); bucket card with total, planned and status in words; **What's inside**: each category with amount and, once enough cycles have closed, "18% more than usual · 14 spends" (vs own 3-cycle average, SH §12.6; how many closed cycles are needed is open question Q9 WS1-22); last 3 months bars. Tapping a category opens P-EntryList with that category's entries for this cycle; the button **Move a category to another bucket**, under the list, opens P-CategoryMap (conflict-log 98, Q34; replaces SH §12.4's "Tap any category to move it").
+Week / Month / Year segment (free, plan §2.3); bucket card with total, planned and status in words; **What's inside**: each category with amount and, once enough cycles have closed, "18% more than usual · 14 spends" (vs own 3-cycle average, SH §12.6; how many closed cycles are needed is open question Q9 WS1-22); last 3 months bars. Tapping a bar here or in Year prints its full amount with **See entries**, which opens that cycle's entries (all buckets, because P-EntryList has no bucket filter yet; interaction-pass.md IN2). Tapping a category opens P-EntryList with that category's entries for this cycle; the button **Move a category to another bucket**, under the list, opens P-CategoryMap (conflict-log 98, Q34; replaces SH §12.4's "Tap any category to move it").
 
 ### 8.4 P-CategoryMap
 

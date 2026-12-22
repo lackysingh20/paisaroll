@@ -178,12 +178,15 @@ export const insightsEn = {
     usualSame: 'About usual', // PROPOSED: under half a percent either way
     withUsual: '{{usual}} · {{spends}}',
     withUsualA11y: '{{usual}}, {{spends}}', // PROPOSED spoken form
-    seeEntries: 'See entries', // PROPOSED hint
+    seeEntries: 'See entries', // interaction-pass.md IN2; also a category row's hint
     move: 'Move a category to another bucket', // interaction-pass.md IN1
     months: 'Last 3 months', // PROPOSED chart title
     monthsSummary: 'Highest in {{month}}: {{amount}}', // components.md §18 pattern
     highest: 'Highest', // components.md §18
     soFar: 'So far', // PROPOSED: the open cycle's bar
+    // interaction-pass.md IN2: the selected bar's full amount.
+    selected: '{{month}}: {{amount}}',
+    selectedSoFar: '{{month}}: {{amount}} so far',
   },
   map: {
     // PRD §8.4; categories.md §5.

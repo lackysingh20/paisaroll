@@ -569,6 +569,59 @@ describe('P-Bucket (PRD §8.3)', () => {
       await screen.findByText('You’re offline. Connect to the internet to see your insights.'),
     ).toBeOnTheScreen();
   });
+
+  // interaction-pass.md IN2; conflict-log 105.
+  describe('bars you can tap', () => {
+    const cycle = (start: string, lifestyle: number, soFar = false) => ({
+      cycle: { start, end: start },
+      soFar,
+      buckets: [{ bucket: 'lifestyle', actualPaise: lifestyle }],
+    });
+
+    it('3 months: this month starts selected; another column prints its amount and opens its entries', async () => {
+      await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+      const chart = await screen.findByTestId('bucket-months');
+      const bar = (name: string) => within(chart).getByRole('button', { name });
+      expect(bar('Dec, six thousand rupees')).toBeSelected();
+      expect(within(chart).getByText('Dec: ₹6,000 so far')).toBeOnTheScreen();
+      await user().press(bar('Nov, four thousand five hundred rupees'));
+      expect(bar('Nov, four thousand five hundred rupees')).toBeSelected();
+      expect(bar('Dec, six thousand rupees')).not.toBeSelected();
+      expect(within(chart).getByText('Nov: ₹4,500')).toBeOnTheScreen();
+      await user().press(
+        within(chart).getByRole('button', {
+          name: 'Nov: four thousand five hundred rupees. See entries',
+        }),
+      );
+      expect(screen).toHavePathname('/entries');
+      expect(screen).toHaveSearchParams({ cycle: '2026-11-01' });
+    });
+
+    it('this month opens the entries on the phone', async () => {
+      await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+      const chart = await screen.findByTestId('bucket-months');
+      await user().press(
+        within(chart).getByRole('button', { name: 'Dec: six thousand rupees so far. See entries' }),
+      );
+      expect(screen).toHavePathname('/entries');
+      expect(screen).toHaveSearchParams({});
+    });
+
+    it('year: large amounts are compact above the bars and full below', async () => {
+      alsoServe({
+        'GET /insights/year': () =>
+          json(200, {
+            cycles: [cycle('2026-11-01', 12_345_600), cycle('2026-12-01', 450_000, true)],
+          }),
+      });
+      await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+      await user().press(await screen.findByRole('tab', { name: 'Year' }));
+      const chart = await screen.findByTestId('bucket-year');
+      expect(within(chart).getByText('₹1.2L')).toBeOnTheScreen();
+      await user().press(within(chart).getByRole('button', { name: /^Nov, / }));
+      expect(within(chart).getByText('Nov: ₹1,23,456')).toBeOnTheScreen();
+    });
+  });
 });
 
 describe('P-CategoryMap (PRD §8.4; categories §5)', () => {
