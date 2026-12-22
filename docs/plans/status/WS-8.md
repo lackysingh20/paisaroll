@@ -773,3 +773,19 @@ Test IDs: `coin-glyph`, `badge-art-<badge>`, `badge-icon`, `badge-lock`. `coin-m
 3. **WS3:** `local_fire_department` and `ac_unit` are still missing from the icon fonts, for Home's streak pill.
 
 **Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,362 passed in 145 suites, and the API types, migrations, events and art credits checks match; `packages/ui` 412 passed in 37 suites; the bundle builds within budget (Android 8.5 MB, iOS 7.5 MB of 10; art 492 KB of 4 MB) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean. API tests not run: nothing there changed.
+
+## Overnight 2026-12-23 (lane, WS8 interaction items)
+
+### GL2, start a goal from a tile (branch `ws8/ix-gl2` from `origin/ws9/batch-8` 9b63e96, code at `66ceb3d`)
+
+**Built** (interaction-pass.md GL2; conflict-log 105): with no custom goals, P-Goals asks "What are you saving for?" and shows the six tiles (New phone, Trip, Bike, Wedding, Education, Something else) in place of the paragraph. A tap opens P-GoalEdit with that tile chosen and the amount empty. The emergency fund keeps its own card above. There are no prices, brands or suggested amounts. Offline there are no tiles, because a new goal needs internet.
+
+Files: `goals/GoalsScreen.tsx`, `goals/GoalEditScreen.tsx`, `app/goals/new.tsx` (`?tile=`; an unknown value is ignored), `prd-v1.md` §7.2, `screens.md`. Tests: `goals/goals.test.tsx` +3 (the main one red first; "no tiles with a goal or offline" and "unknown tile" are guards). No existing test changed. New test IDs: `goal-start-<tile>`. The `j16-goals` flow now taps the Trip tile, because "New goal" is lower on the page; it hasn't run on a device. Browser renders: `apps/mobile/screenshots/ws8-ix-gl2/`.
+
+**PROPOSED:**
+- The heading, a small picture and **New goal** stay with the tiles. Existing tests fix all three, though §3 of the interaction pass says the tiles need no picture.
+- The tiles use the same 3D goal pictures as the goal cards, three to a row, and fewer at large text sizes. The icon fonts have no phone, trip or bike.
+
+**Owner question:** drop the picture and **New goal** from this screen? "Something else" does nearly the same as **New goal**. It needs three existing tests changed.
+
+**Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,427 of 1,429 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
