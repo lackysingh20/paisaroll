@@ -481,3 +481,5 @@ Gate on 10da08b (`ws8/ix-in2`, `ix-gd1`, `ix-mr1`, `ix-vo2`, `ix-gd2` merged; on
 Orchestrator binary checks on fbe8f0e: `maestro check-syntax` 85 files, 0 errors (including `j05-checkin` and `you/01-you-tab`); gitleaks no leaks; authors and commit messages clean.
 
 Gate on 1d63da7 (`ws8/ix-review-fixes` merged): mobile lint 0, typecheck 0; mobile Tests: 2 failed, 1466 passed, 1468 total (the known two only); API types and events match; no-score 9207 strings, copy-words 2325 strings, a11y 221 files, all 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; `pnpm format:check` clean.
+
+**Wake-up 22:07 IST:** setup fine (Node 24.24.0, pnpm 12.26.0, clone in step with origin). No new code branches. `ws9/overnight-builder-report` (the builder's running report) gets merged with the morning report. Nightlies 51100438307 (Android) and 51100444821 (iOS) are still in their first flow step on 52b7428.
