@@ -21,6 +21,7 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 | 6 | `ws9/e2e-overnight` | 5f71002 | `ws9/batch-8` f05c072 | DONE (merge after `ws7/ix-ci1`) |
 | 7 | Review of the lane's `ws8/ix-*` branches | — | — | DONE (findings below) |
 | 8 | `ws8/ix-review-fixes` | 7a68aa5 | `ws9/batch-8` 251e29c | DONE: GD1's "Pick a date" link only (IN2 is an owner question; VO1 withdrawn) |
+| T2 | `ws3/t2-gwpasan` | 5983d5b | `ws9/batch-8` 9bb82f5 | DONE (end-to-end builds only; store builds are owner Q21) |
 
 ## What was built
 
@@ -176,8 +177,11 @@ $ five sweeps → 0 findings each; format:check clean
 
 `ws8/ix-review-fixes` (7a68aa5): `goals.test.tsx` +1 (red first). mobile lint 0, typecheck 0; jest 1466 passed, 2 failed (the known two); chained checks pass; sweeps 0 findings; format clean.
 
+T2 (`ws3/t2-gwpasan`, 5983d5b): plugin tests 3 and manifest sweep +1, both red first; `node --test e2e/sweeps/*.test.mjs` 53 pass; `expo config --type introspect` shows `gwpAsanMode: never` with `E2E_CLEARTEXT=1` and nothing without it; mobile lint 0, typecheck 0; jest 1466 passed, 2 failed (the known two); chained checks pass (art-credits and plugin tests 10 pass); sweeps 0 findings; format clean.
+
 ## T-items handled
 
+- **T2** (Android launch crash, about 1 in 100 on the nightly's Android 14 emulator: GWP-ASan trips inside Hermes): `apps/mobile/plugins/with-e2e-gwp-asan.js` sets `android:gwpAsanMode="never"` only when `E2E_CLEARTEXT=1`, the flag the nightly already sets at prebuild, so no workflow change was needed. **My call as WS3:** end-to-end builds only. Turning it off for store builds would hide real memory bugs from phones' reports and is owner question 21. `e2e/sweeps/android-manifest.mjs` now fails `gwpAsanMode="never"` on a store build. Only the next nightly can confirm the launch crash goes.
 - **T1** (three docs still quoted the old bridge copy): `copy-style.md` §3.1 High Roller app line, `prd-v1.md` P-Reveal row 5 and monthly-read card 5. The "PR-BR original" column keeps the source quote. Branch `docs/t1-bridge-copy`.
 
 ## Owner questions (not built; my recommendation in brackets)
