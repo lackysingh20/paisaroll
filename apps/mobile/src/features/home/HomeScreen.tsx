@@ -379,6 +379,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             today={today}
             now={nowMs}
             onRetry={refresh}
+            onOpen={() => router.push('/spends')}
           />
         ) : null}
         {coach ? (
