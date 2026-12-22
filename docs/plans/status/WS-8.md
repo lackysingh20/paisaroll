@@ -822,3 +822,20 @@ Files: `voice/VoiceTextScreen.tsx`, `voice/strings/en.ts`, `prd-v1.md` §6.9, `c
 2. **WS3:** Home's `NoSpendChip` draws the same chip by hand. Move it to `ActionChip`?
 
 **Gate:** mobile and ui lint and typecheck exit 0; `packages/ui` 468 passed in 41 suites; `pnpm format:check` clean; the five sweeps have 0 findings; API types, migrations, events and art credits checks match (run on their own, because Jest's failures stop the script before them). `pnpm --filter @paisaroll/mobile test`: 1,425 of 1,428 passed. The failures: `home.test.tsx:404` and `level.test.tsx:95`, which wait for the owner, and `art/art.test.tsx` "no goals shows its art", which timed out on this container's Node 22. On Node 24, the repo's version, that file passes 39 of 39 on this branch.
+
+### VO2, fix a missing amount inline (branch `ws8/ix-vo2` from `origin/ws9/batch-8` 3fd31c1, code at `6331dfd`)
+
+**Built** (interaction-pass.md VO2; conflict-log 105): on P-VoiceText, a part with no amount is now a row with an empty amount box, its category, its day and ×. The box is never ₹0. Save waits until every row has an amount from ₹1 to ₹10,00,000 or is removed. "Left until salary" and the Save count include a row once its amount is typed. The category and day come from the engine's own reading of the words, including a day word earlier in the message.
+
+Files: `voice/VoiceTextScreen.tsx`, `voice/strings/en.ts`, `spends/model/parse.ts` (`missing`; the engine isn't changed), `packages/ui` `AmountInput` (new `compact` option, with a story and a test), `prd-v1.md` §6.9, `components.md` §4. Tests: `voice.test.tsx` +2 and `parse.test.ts` +2, red first; `AmountInput.test.tsx` +1. No existing test changed. New test IDs: `item-<n>-amount`. No Maestro flow changed. Browser renders: `apps/mobile/screenshots/ws8-ix-vo2/`.
+
+**PROPOSED:**
+- Rows with no amount come after the others, not in the order typed.
+- The line "We couldn't find an amount in 'lunch'. Try 'Lunch 250'." stays under the row until it's filled, because existing tests fix it. The interaction pass wanted the row in its place.
+- Rows with no amount count towards the 10-item limit.
+- `parse_saved`'s `items_removed` now counts removed rows that had no amount.
+- Spoken forms: "Add an amount for lunch", "Amount for lunch, two hundred fifty rupees".
+
+**Owner question:** with the box there, should the line under it be only "Add an amount"? It needs two existing tests changed.
+
+**Gate** (Node 24): mobile and ui lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,442 of 1,444 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); `@paisaroll/ui` tests 471 of 471; API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
