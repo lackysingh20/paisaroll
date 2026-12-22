@@ -264,6 +264,27 @@ describe('P-You (PRD §10.2)', () => {
     // Signed out, the app returns to the start (useLeaveWhenSignedOut).
     await waitFor(() => expect(router).not.toHavePathname('/you'));
   });
+
+  it('Log out names a waiting goal deposit as a change, not an entry', async () => {
+    const outbox = createMemoryOutbox({ now: () => Date.now() });
+    resetEntriesOutboxForTests(outbox);
+    outbox.queueDeposit({
+      id: '0193a1b2-0000-7000-8000-0000000000d1',
+      goalId: '0193a1b2-0000-7000-8000-0000000000a1',
+      amountPaise: 50_000,
+      depositDate: '2026-12-20',
+      recordedAt: Date.now(),
+    });
+    await renderRouter(APP, { initialUrl: '/you' });
+    await user().press(await screen.findByTestId('you-log-out'));
+    const sheet = await screen.findByTestId('you-log-out-sheet');
+    expect(
+      within(sheet).getByText(
+        /1 change hasn’t synced yet\. Logging out now removes it from this phone\./,
+      ),
+    ).toBeOnTheScreen();
+    expect(within(sheet).queryByText(/entr(y|ies)/)).toBeNull();
+  });
 });
 
 describe('P-ProfileEdit and P-PhoneChange (PRD §10.3)', () => {
@@ -534,6 +555,23 @@ describe('P-Export (PRD §10.6)', () => {
 });
 
 describe('P-Delete (PRD §10.7)', () => {
+  it('names a waiting goal deposit as a change, not an entry', async () => {
+    const outbox = createMemoryOutbox({ now: () => Date.now() });
+    resetEntriesOutboxForTests(outbox);
+    outbox.queueDeposit({
+      id: '0193a1b2-0000-7000-8000-0000000000d2',
+      goalId: '0193a1b2-0000-7000-8000-0000000000a1',
+      amountPaise: 50_000,
+      depositDate: '2026-12-20',
+      recordedAt: Date.now(),
+    });
+    serve({ 'POST /auth/otp/send': () => otpSent() });
+    await renderRouter(APP, { initialUrl: '/you/privacy/delete' });
+    expect(await screen.findByTestId('delete-unsynced-warning')).toHaveTextContent(
+      '1 change on this phone hasn’t synced yet. It won’t be saved if you delete now.',
+    );
+  });
+
   it('warns about unsynced entries, needs a code and a final confirm, then signs out', async () => {
     const outbox = createMemoryOutbox({ now: () => Date.now() });
     resetEntriesOutboxForTests(outbox);
@@ -550,7 +588,7 @@ describe('P-Delete (PRD §10.7)', () => {
     });
     await renderRouter(APP, { initialUrl: '/you/privacy/delete' });
     expect(await screen.findByTestId('delete-unsynced-warning')).toHaveTextContent(
-      '1 entry on this phone hasn’t synced yet. It won’t be saved if you delete now.',
+      '1 change on this phone hasn’t synced yet. It won’t be saved if you delete now.',
     );
     await passOtp('delete-otp');
     expect(writes('POST /privacy/delete')).toEqual([]);

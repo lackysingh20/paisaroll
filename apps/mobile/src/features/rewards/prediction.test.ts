@@ -1,7 +1,8 @@
+import type { Outbox } from '@/core/outbox';
 import { track } from '@/core/telemetry/analytics';
 import { createMemoryOutbox } from '@/features/spends/testing/memory-outbox';
 
-import { createPredictionWatcher } from './data/prediction';
+import { createPredictionWatcher, unsyncedToday } from './data/prediction';
 import type { CoinBalance, Streak } from './model/rewards';
 
 jest.mock('@/core/telemetry/analytics', () => ({ track: jest.fn() }));
@@ -130,5 +131,27 @@ describe('sync_prediction_mismatch (offline-sync.md §10)', () => {
       counted()(120);
       expect(mismatches()).toEqual([['sync_prediction_mismatch', { field: 'coins' }]]);
     });
+  });
+});
+
+describe('unsyncedToday: the "No spend today" mark', () => {
+  /** An outbox whose mark for today has synced, while other changes (a goal deposit) still wait. */
+  function outboxWith(markState: 'pending' | 'synced' | 'rejected', waiting: number): Outbox {
+    const memory = createMemoryOutbox({ now: () => NOW });
+    return {
+      ...memory,
+      listEntries: () => [],
+      isNoSpendMarked: () => true,
+      noSpendSyncState: () => markState,
+      status: () => ({ ...memory.status(), pending: waiting }),
+    };
+  }
+
+  it('is not unsynced once the mark has synced, though a waiting deposit keeps the outbox busy', () => {
+    expect(unsyncedToday(outboxWith('synced', 1), '2026-12-10').noSpendToday).toBe(false);
+  });
+
+  it('is unsynced while the mark itself waits', () => {
+    expect(unsyncedToday(outboxWith('pending', 1), '2026-12-10').noSpendToday).toBe(true);
   });
 });

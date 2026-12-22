@@ -287,7 +287,7 @@ Once an event has been sent, it is never changed, because the server may already
 ## 12. Sessions, logout and shared devices
 
 - Outbox rows belong to one user and are pushed only with that user's token.
-- **Voluntary logout:** run a final sync. If events remain, warn: "N entries haven't synced. If you log out now they'll be deleted from this phone." (**Proposed** copy, product to confirm.)
+- **Voluntary logout:** run a final sync. If events remain, warn: "N changes haven't synced yet. Logging out now removes them from this phone." It says changes, not entries, because goal deposits and "No spend today" marks wait in the outbox too (**Proposed** copy, product to confirm).
 - **Forced logout** (the user signed in on another phone, SH §4.4): keep the local database encrypted on this phone. If the same user signs in here again, resume sync; if a different user signs in, delete the previous user's database first (**Proposed**).
 - **Lost key** (for example the Keychain was not restored to a new phone): the database cannot be opened, so the app deletes it and does a full resync. Unsynced events are lost; this is rare and the copy should say so.
 

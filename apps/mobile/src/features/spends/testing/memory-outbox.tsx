@@ -83,7 +83,12 @@ export function createMemoryOutbox(
       notify();
     },
     isNoSpendMarked: (day) => noSpendDays.has(day),
-    noSpendSyncState: (day) => (noSpendDays.has(day) ? 'pending' : null),
+    /** The fake keeps no per-event state: a mark has synced once nothing waits (tests override `status`). */
+    noSpendSyncState(day) {
+      if (!noSpendDays.has(day)) return null;
+      const { pending, stuck } = this.status();
+      return pending + stuck > 0 ? 'pending' : 'synced';
+    },
     getEntry: (id) => rows.get(id),
     listEntries: ({ from, to }) =>
       [...rows.values()]

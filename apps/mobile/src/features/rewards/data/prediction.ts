@@ -24,17 +24,9 @@ export function unsyncedToday(outbox: Outbox, today: string) {
   return {
     loggedToday: entries.some((e) => e.syncState === 'pending'),
     spentToday: entries.some((e) => e.type === 'expense'),
-    noSpendToday: outbox.isNoSpendMarked(today) && hasUnsynced(outbox),
+    // The mark's own sync state: another waiting change (a goal deposit) doesn't keep it "syncing".
+    noSpendToday: outbox.isNoSpendMarked(today) && outbox.noSpendSyncState(today) === 'pending',
   };
-}
-
-/**
- * PROPOSED: the outbox doesn't say whether one mark has synced, only whether anything still waits,
- * so another unsynced change keeps a synced mark "syncing" until it goes too (request to WS3).
- */
-function hasUnsynced(outbox: Outbox): boolean {
-  const { pending, stuck } = outbox.status();
-  return pending + stuck > 0;
 }
 
 export function createPredictionWatcher(outbox: Outbox, now: () => number = Date.now) {
