@@ -14,7 +14,7 @@ _Integrator, branch `ws9/batch-8`. Written 05:00–05:30 IST on 23 Dec; updated 
 
 1. You decide owner question 1. Either answer makes `pnpm --filter @paisaroll/mobile test` green: "empty" means changing the two expectations lane B proposed; "8 filled pieces" means changing the code.
 2. You accept T3 as a known intermittent iOS issue, or wait for its cause. On iOS about one sign-in in three got a 400 for the right code, but the app or the flow then went on, and the last iOS run passed all 69 flows.
-3. The orchestrator's morning check (`maestro check-syntax`, actionlint, gitleaks) passes on the final head. All three passed on 3fd31c1 and fbe8f0e.
+3. ~~The orchestrator's morning check passes on the final head.~~ **Met:** all three passed on 2251d61 (see Final head).
 
 The branch also contains all of batch 7 (`ws9/batch-7`, 0cf9d36), which isn't on `main` yet, and batch 6 inside it.
 
@@ -153,4 +153,4 @@ EXPO_TOKEN and `eas.json`; GCP; Play and Apple accounts; MSG91 and DLT; the WS4 
 
 ## Final head
 
-Recorded at the last wake-up below.
+**2251d61** (05:30 IST), checked by the orchestrator: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from SC2337; gitleaks over `origin/main..HEAD` no leaks; every author is Lacky Singh; no commit carries tool attribution; `1c76b2a` absent; `origin/main` is an ancestor (a fast-forward is possible). This meets condition 3 above. Later commits, if any, are status updates only, recorded below.
