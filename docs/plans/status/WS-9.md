@@ -417,7 +417,9 @@ None yet.
 | Branch | Head | Gate before merge | Notes |
 |---|---|---|---|
 | `docs/owner-decisions-1223` | b637a96 | docs only; author, AI-mention and `1c76b2a` checks clean | conflict-log 105 |
-| `ws7/bridge-copy` | 7cde61d | as below | Changes two exact-string assertions (`monthly-read.test.tsx:332`, `reveal/model/copy.test.ts:144`) to CL 105's decided copy: a copy change, not a weakened test |
+| `ws7/bridge-copy` | 7cde61d | as below (a8f8834) | Changes two exact-string assertions (`monthly-read.test.tsx:332`, `reveal/model/copy.test.ts:144`) to CL 105's decided copy: a copy change, not a weakened test |
+| `docs/batch9-catchup` | cfd1bc7 | as below (d451bf4) | Docs drift from lanes D and I; `coveredDays` description changed in `packages/contracts` (description text only; `pnpm openapi` regenerates with no diff; mobile `schema.d.ts` matches). Does not cover T1 |
+| `ws8/ix-in3` | 4fc62b7 | as below (d451bf4) | Interaction item IN3 (CL 105). Adds 3 tests to `insights.test.tsx`; no existing test line removed or changed |
 
 Gate on a8f8834 (both merged): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` → Tests: 2 failed, 1424 passed, 1426 total (the known two only); no-score 8977 strings 0 findings; copy-words 2280 strings 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; a11y 218 files 0 findings; `pnpm format:check` clean. No flow file changed.
 
@@ -434,3 +436,7 @@ Gate on a8f8834 (both merged): mobile lint and typecheck exit 0; `pnpm --filter 
 9. Interaction-pass items 11–27: 11–18, 21, 23, 26, 27 approved (CL 105); 19, 20, 24, 25 not approved.
 10. ~~Allow this session to download `maestro`, `actionlint` and `gitleaks`.~~ **Closed:** the orchestrator ran them on 9b63e96: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from the known SC2337; gitleaks over `origin/main..HEAD` no leaks. They are re-run on the final head in the morning.
 11. **New (docs):** lane D's components.md §33 still lists CL 102 under "Not in the code yet", and lane D's concern 1 says the same; lane H built it, and both are now in this branch. One line for the docs owner to update.
+
+Gate on d451bf4 (`docs/batch9-catchup` and `ws8/ix-in3` merged): contracts 41 passed; `pnpm openapi` → no diff; mobile lint 0, typecheck 0; `pnpm --filter @paisaroll/mobile test` → Tests: 2 failed, 1427 passed, 1429 total (the known two only); API types match openapi.json; Admin API types match; no-score 8996 strings 0 findings; copy-words 2283 strings 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; a11y 218 files 0 findings; `pnpm format:check` clean. No flow file changed.
+
+`docs/plans/STATUS.md` rewritten on this branch (Job 5) to match `main` (batch 5), `ws9/batch-7` and `ws9/batch-8`.
