@@ -1,0 +1,71 @@
+import { useRouter, useSegments, type Href } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { createMMKV, type MMKV } from 'react-native-mmkv';
+
+import { useSession } from '@/core/session/SessionProvider';
+
+import {
+  addNotificationResponseReceivedListener,
+  clearLastNotificationResponse,
+  useLastNotificationResponse,
+  type NotificationResponse,
+} from './notification-responses';
+
+const SCHEME = 'paisaroll://';
+
+/** The account last signed in on this phone (its id only): whose notifications these are. */
+let storage: MMKV | undefined;
+const store = () => (storage ??= createMMKV({ id: 'paisaroll.push' }));
+const LAST_ACCOUNT = 'lastAccount';
+
+/**
+ * Opens the link of a tapped notification (notifications.md; the push carries `data.url`), whether
+ * the tap launched the app or came while it was open. Mount once, in the root layout.
+ *
+ * Only `paisaroll://` links open, through the router, so the same routes serve them as a typed link.
+ * A tap while signed out waits for sign-in and its screens to finish, and is dropped unless the
+ * account last signed in on this phone comes back (PROPOSED: also when there was none).
+ */
+export function useNotificationTaps(): void {
+  const { status, userId } = useSession();
+  const router = useRouter();
+  const signingIn = useSegments()[0] === '(auth)';
+  const launchTap = useLastNotificationResponse();
+  const [warmTap, setWarmTap] = useState<NotificationResponse | null>(null);
+  const handled = useRef<string | null>(null);
+  const waitedForSignIn = useRef<string | null>(null);
+  const tap = warmTap ?? launchTap;
+
+  useEffect(() => {
+    const subscription = addNotificationResponseReceivedListener(setWarmTap);
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!tap) return;
+    const { identifier, content } = tap.notification.request;
+    if (handled.current === identifier) return;
+    const finish = () => {
+      handled.current = identifier;
+      clearLastNotificationResponse();
+    };
+
+    const { url, kind } = content.data ?? {};
+    if (typeof url !== 'string' || !url.startsWith(SCHEME)) {
+      console.warn('notification_link_ignored', typeof kind === 'string' ? kind : 'unknown');
+      return finish();
+    }
+    if (status === 'signedOut') waitedForSignIn.current = identifier;
+    if (status !== 'signedIn' || signingIn) return;
+    finish();
+    const anotherAccount =
+      waitedForSignIn.current === identifier && store().getString(LAST_ACCOUNT) !== userId;
+    // One leading slash: the router opens `//host` outside the app.
+    if (!anotherAccount) router.navigate(url.slice(SCHEME.length).replace(/^\/*/, '/') as Href);
+  }, [tap, status, userId, signingIn, router]);
+
+  // After the check above, which needs the account before this sign-in.
+  useEffect(() => {
+    if (status === 'signedIn' && userId && !signingIn) store().set(LAST_ACCOUNT, userId);
+  }, [status, userId, signingIn]);
+}

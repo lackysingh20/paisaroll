@@ -9,11 +9,13 @@ import { captureInstallReferrer } from '@/core/auth/referral';
 import { ConfigProvider } from '@/core/config';
 import { OutboxProvider, type OutboxOptions } from '@/core/outbox';
 import { applyStoredPrefs } from '@/core/prefs';
+import { useNotificationTaps } from '@/core/push/notification-taps';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { AppToastHost } from '@/core/shell/AppToastHost';
 import { SystemGateBoundary } from '@/core/shell/SystemGate';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
+import { useReceivedLinkLog } from '@/core/telemetry/received-links';
 import { useScreenViews } from '@/core/telemetry/screens';
 import { navigationTheme } from '@/core/theme/navigationTheme';
 import { showCaughtUp } from '@/features/spends/caught-up';
@@ -33,6 +35,7 @@ function AppNavigator() {
   const { scheme } = useTheme();
   useLeaveWhenSignedOut();
   useScreenViews();
+  useNotificationTaps();
   return (
     <NavigationThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style="auto" />
@@ -48,6 +51,7 @@ function AppNavigator() {
         <Stack.Screen name="rewards/streak" options={SHEET} />
         <Stack.Screen name="rewards/badge/[code]" options={SHEET} />
         {/* Sheets and the voice modal (screens.md §5). */}
+        <Stack.Screen name="add" options={SHEET} />
         <Stack.Screen name="entry/new" options={{ presentation: 'formSheet' }} />
         <Stack.Screen name="entry/[id]" options={{ presentation: 'formSheet' }} />
         <Stack.Screen name="balance" options={{ presentation: 'formSheet' }} />
@@ -60,6 +64,7 @@ function AppNavigator() {
 }
 
 export default function RootLayout() {
+  useReceivedLinkLog();
   useEffect(() => {
     applyStoredPrefs();
     void captureInstallReferrer();
