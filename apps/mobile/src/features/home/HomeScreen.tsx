@@ -506,12 +506,17 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                     if (userId) markReadOpened(userId, context.cycleStart);
                     router.push('/monthly-read');
                   }}
+                  testID="home-monthly-read-open"
                 />
               </>
             ) : context.kind === 'checkin' ? (
               <>
                 <Text variant="body">{t('context.checkin')}</Text>
-                <Button label={t('context.start')} onPress={() => router.push('/check-in')} />
+                <Button
+                  label={t('context.start')}
+                  onPress={() => router.push('/check-in')}
+                  testID="home-checkin-start"
+                />
               </>
             ) : context.kind === 'freshStart' ? (
               <Text variant="body">{t('context.freshStart')}</Text>

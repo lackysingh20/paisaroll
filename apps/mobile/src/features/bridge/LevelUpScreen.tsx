@@ -87,7 +87,12 @@ function LevelUp({
         </Text>
       </View>
       <Button label={t('levelUp.seeNext')} onPress={() => router.replace('/level')} />
-      <Button variant="secondary" label={t('levelUp.done')} onPress={() => invite.offer(close)} />
+      <Button
+        variant="secondary"
+        label={t('levelUp.done')}
+        onPress={() => invite.offer(close)}
+        testID="level-up-done"
+      />
       {invite.sheet}
     </Screen>
   );
