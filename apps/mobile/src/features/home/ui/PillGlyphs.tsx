@@ -1,7 +1,6 @@
 /**
- * PROPOSED: the small pictures in Home's coin and streak pills, drawn with plain Views in theme
- * colours until the real ones exist. Decorative: the pill's own label says the same.
- * - TODO(CoinGlyph): use Lane C's `CoinGlyph` (branch ws8/coin-badges-ladder) once it is merged.
+ * PROPOSED: the small pictures in Home's streak pill, drawn with plain Views in theme colours until
+ * the real ones exist. Decorative: the pill's own label says the same.
  * - TODO(WS3): use Material Symbols `local_fire_department` and `ac_unit` once they are in the icon
  *   fonts (ADR 0311).
  */
@@ -12,23 +11,6 @@ const HIDDEN = {
   accessibilityElementsHidden: true,
   importantForAccessibility: 'no-hide-descendants',
 } as const;
-
-/** A coin with speed lines (art-direction.md §4.3). Never ₹ or any other currency sign. */
-export function CoinMark() {
-  const { colors } = useTheme();
-  const line = { backgroundColor: colors.onPrimary };
-  return (
-    <View
-      {...HIDDEN}
-      testID="coin-mark"
-      style={[styles.box, styles.coin, { backgroundColor: colors.primary }]}
-    >
-      <View style={[styles.line, line, { width: 8 }]} />
-      <View style={[styles.line, line, { width: 10 }]} />
-      <View style={[styles.line, line, { width: 6 }]} />
-    </View>
-  );
-}
 
 /** Two drops, one inside the other, pointing up. */
 export function Flame() {
@@ -61,8 +43,6 @@ export function Snowflake() {
 
 const styles = StyleSheet.create({
   box: { width: 20, height: 20 },
-  coin: { borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  line: { height: 2, borderRadius: 1 },
   flame: {
     position: 'absolute',
     left: 3,

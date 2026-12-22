@@ -5,7 +5,16 @@
  * (motion-haptics.md §6.5).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Loaded, Button, Card, Screen, showToast, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  CoinGlyph,
+  Loaded,
+  Button,
+  Card,
+  Screen,
+  showToast,
+  SkeletonBlock,
+  Text,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -151,7 +160,9 @@ function Cards({
           .PUT('/me/moments/{moment}', { params: { path: { moment: 'first_checkin' } } })
           .catch(() => {});
       track('checkin_completed', { cards_seen: seen.current });
-      showToast(coins > 0 ? t('toast.coins', { count: coins }) : t('toast.done'));
+      if (coins > 0)
+        showToast(t('toast.coins', { count: coins }), undefined, <CoinGlyph size={24} shine />);
+      else showToast(t('toast.done'));
       leave();
     } catch (e) {
       const code = errorCode(e);

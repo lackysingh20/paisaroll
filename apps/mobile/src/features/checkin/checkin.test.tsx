@@ -254,6 +254,19 @@ describe('P-CheckIn: Done', () => {
     expect(sent('checkin_completed')).toEqual([{ cards_seen: 5 }]);
   });
 
+  it.each([
+    ['coins earned: a coin on the toast', 10, 1],
+    ['none earned: no coin', 0, 0],
+  ])('%s', async (_, coinsAwarded, count) => {
+    serveCheckin({}, { [COMPLETE]: () => json(200, { ...DONE, coinsAwarded }) });
+    await open();
+    await finish();
+    const toast = await screen.findByTestId('toast');
+    expect(
+      within(toast).queryAllByTestId('coin-glyph', { includeHiddenElements: true }),
+    ).toHaveLength(count);
+  });
+
   it('no coins paid (the daily cap): says it is done, with no coins', async () => {
     serveCheckin({}, { [COMPLETE]: () => json(200, { ...DONE, coinsAwarded: 0 }) });
     await open();
