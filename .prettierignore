@@ -8,6 +8,8 @@ packages/db/migrations/
 apps/mobile/ios/
 apps/mobile/android/
 apps/mobile/.rnstorybook/storybook.requires.ts
+# Outside art, kept as downloaded: formatting would multiply its size (4 MB art budget).
+apps/mobile/assets/art/lottie/
 *.md
 
 # Generated or vendored: must stay byte-identical
