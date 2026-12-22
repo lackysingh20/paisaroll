@@ -24,6 +24,7 @@ export const revealEn = {
     a11y: 'Money levels: {{levels}}.',
     here: "You're here",
     hereA11y: "you're here",
+    close: 'Close',
     short: {
       rookie: 'Rookie',
       grinder: 'Grinder',
