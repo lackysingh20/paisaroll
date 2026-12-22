@@ -27,6 +27,8 @@ export interface HonoEnv {
     clientIp: string | null;
     auth: AuthContext | undefined;
     log: LogContext;
+    /** The `code` of the error answered, for the request log line (T3). */
+    errorCode: string | undefined;
   };
 }
 
@@ -35,7 +37,9 @@ export function createRouter() {
   return new OpenAPIHono<HonoEnv>({
     defaultHook: (result, c) => {
       if (!result.success) {
-        return c.json(errorBody(errors.invalidRequest(), c.get('requestId')), 400);
+        const err = errors.invalidRequest();
+        c.set('errorCode', err.code);
+        return c.json(errorBody(err, c.get('requestId')), 400);
       }
     },
   });
@@ -114,6 +118,8 @@ export function requestContext(logger: Logger): MiddlewareHandler<HonoEnv> {
         method: c.req.method,
         route: c.req.routePath,
         status,
+        // The stable code of an error answer only: never anything the request carried.
+        ...(c.get('errorCode') ? { code: c.get('errorCode') } : {}),
         duration_ms: Math.round(performance.now() - started),
       };
       if (status >= 500) logger.error(line, 'request');
@@ -136,6 +142,7 @@ export function onError(logger: Logger) {
       logger.error(errorFields(err), 'unhandled error');
       appError = errors.internal();
     }
+    c.set('errorCode', appError.code);
     for (const [name, value] of Object.entries(appError.headers)) c.header(name, value);
     return c.json(errorBody(appError, requestId), appError.status);
   };
