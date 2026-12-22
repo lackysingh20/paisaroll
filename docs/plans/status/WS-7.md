@@ -355,7 +355,12 @@ Lane D. No new dependency, no contract change. Not checked on a device (the orch
 
 **Not reproduced.** Through Expo Router's own link listener, `paisaroll://plan` opens P-Plan and stays there while "Since your last visit" shows and a moment is still being recorded, and before `/me/moments`, `/coins` or `/streak` answers (kept in `link-arrival.test.tsx`). A one-off sweep sent the link at 40 successive moments from launch, with iOS's inactive → active change around it: 40 of 40 opened. Jest doesn't run iOS's own link delivery or native screens.
 
-Item 2 is **unlikely to be that failure**: J1 answers both sheets before J15 runs. The run's log and screenshots couldn't be read from this session. What to look for there: `common/open-link.yaml` taps iOS's "Open" prompt with `optional: true`, so a prompt that is late or missed is skipped silently and the app stays on Home, which looks the same as a lost link.
+Item 2 is **not that failure**: the run's log shows no sheet on Home when the check failed. What the log does show:
+
+- iOS's "Open in PaisaRoll?" prompt came up and `common/open-link.yaml` tapped "Open" within half a second. The prompt was gone at the end, so it wasn't missed.
+- P-Plan then never appeared in about 11 seconds. Home was idle, with "Since your last visit: 1-day streak" and the insight card (no contextual card, so no moment was being recorded by one).
+- In the parts of the log that were kept (failed flows only), it's the only link that went through the prompt; the later ones opened without it. So the first link after the prompt is the suspect, in iOS or the native link delivery. **Not proven:** the log has no app-side record of whether the link arrived.
+- It's intermittent: in the 7 iOS nightlies before run 50961822356, this check failed once (50745797485 failed later in the flow, on `plan-roll-card`).
 
 ### PROPOSED
 
