@@ -24,6 +24,8 @@ export function problems(dir, credits) {
         .join('/'),
     )
     .filter((f) => f !== 'credits.json')
+    // A picture's 2x and 3x files share the entry of its 1x file.
+    .filter((f, _, all) => !/@[23]x\./.test(f) || !all.includes(f.replace(/@[23]x\./, '.')))
     .sort();
   const named = new Set(credits.map((c) => c.file));
   return [

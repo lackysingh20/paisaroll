@@ -2,7 +2,7 @@
 
 > **Status:** 2026-12-22, lane D of batch 7. It stands in until the commissioned art of [art-direction.md](art-direction.md) arrives (conflict-log 97). The owner named the identity objects; **every other choice is PROPOSED**.
 
-The files are in `apps/mobile/assets/art/`: `<name>.webp`, `<name>@2x.webp` and `<name>@3x.webp`. `apps/mobile/src/features/art/sources.ts` says which goes where. `art.test.tsx` beside it fails if a file misses a size or isn't used. Every file is credited in `assets/art/credits.json`, which the app shows under You → Licences and [asset-credits.md](asset-credits.md) is made from; `scripts/art-credits.mjs` checks it.
+The files are in `apps/mobile/assets/art/`: `<name>.webp`, `<name>@2x.webp` and `<name>@3x.webp`. `apps/mobile/src/features/art/sources.ts` says which goes where. `art.test.tsx` beside it fails if a file misses a size or isn't used. Every picture is credited (once for its three files) in `assets/art/credits.json`, which the app shows under You → Licences and [asset-credits.md](asset-credits.md) is made from; `scripts/art-credits.mjs` checks it.
 
 **Size:** 30 pictures, 90 files, **473,512 bytes (0.45 MB)** of the 4 MB budget, all three densities counted. The animations beside them are WS3's and not counted here.
 
