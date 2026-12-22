@@ -35,6 +35,7 @@
 | J5 | Steps 1–3, 8: day-7 trigger and badge sheet | Not yet | The push can't be tapped |
 | J6 | Money type unlocks | Not yet | Needs 10 spends over 15+ days: a test-clock phase that logs spends, moves 15 days and runs the job. P-MoneyTypeReveal is built; the screenshot pass shows its locked state |
 | J7 | Steps 8–9: P-LevelUp, the I09 invite sheet, Home's invite card | `j07-salary-day/`, `j07-invite-once/` (**batch 6**) | |
+| J7 | Step 8 on the test clock: See what's next → P-Level | `j07-level-up-clock/` (**batch 8**, Android) | The level is raised in plan inputs, not by the salary itself |
 | J7 | Steps 6–7: monthly read from Home's card | `j07-monthly-read/` (**batch 6**, aged account) | The cycle is closed by the real job |
 | J7 | Late entries: "Updated with late entries", an investment listed but not counted | `j07-late-entries/` (**batch 6**, aged account) | |
 | J7 | Steps 1–5, 10: salary added, push | Can't yet | The 9 am push can't be tapped |
@@ -94,6 +95,8 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | Notification links | P-Home, P-AddSheet, P-CheckIn, P-StreakSheet (notifications.md N09, N12, N14, N13) | `links/01-notification-links.yaml` | Five of the 14 links in WS-3.md's table, opened as links (a push can't be tapped): `home`, `add` and `check-in/{weekId}` with the app open, `rewards/streak` with it killed (**batch 7**) |
 | Notification link to a monthly read | P-MonthlyRead (N11) | `links/02-monthly-read-link.yaml` | The fifth: `monthly-read/{cycleId}` opens the closed cycle, not the month so far. Aged account (**batch 7**) |
 | Rewards | P-Rewards, How streaks work, coin history (screens.md §8) | `rewards/flow.yaml` | Home's coin pill → P-Rewards, with today Logged on the seven-day strip (**batch 7**); the streak sheet, Invite friends and coin history open over it and close back to it |
+| Rewards badges | P-Rewards, P-BadgeSheet (PRD §9.7) | `rewards/02-badges.yaml` (**batch 8**) | A locked badge opens its sheet, which says Locked; Close returns |
+| Home money level | P-Home, P-Level (PRD §4.8, §6.2) | `home/02-money-level.yaml` (**batch 8**) | The card's label is words only; the card opens P-Level with the ladder |
 | Spends goal card and bills | P-Spends rows 3 and 5, P-AddSheet goal row (PRD §6.6, §6.7) | `spends/flow.yaml` | The goal card (J1's emergency fund) → P-GoalDetail → back; Upcoming bills' See all → P-Bills → back; + → Add money to a goal → picker → Back, then Trip → P-Deposit, ₹100 added, toast on P-Spends. Needs J16's Trip goal and J17's paid Rent bill (no Upcoming row, See all shown) |
 | You tab | P-You (PRD §10.2) | `you/01-you-tab.yaml` | Profile card, rows to Legal, haptics switch, Log out's sheet cancelled |
 | You profile edit | P-ProfileEdit (PRD §10.3) | `you/02-profile.yaml` | A bad email caught on Save, a good one saved, Back to P-You |

@@ -12,6 +12,14 @@ tags:
       LINK: paisaroll://rewards
       WAIT: 'rewards-balance'
       NAME: 70-P-Rewards
+# The badges are below the fold; Invite friends is the row right under them.
+- scrollUntilVisible:
+    element:
+      id: rewards-open-invite
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 77-P-Rewards-badges
 - runFlow:
     file: ../common/visit.yaml
     env:

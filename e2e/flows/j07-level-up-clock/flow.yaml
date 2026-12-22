@@ -1,0 +1,36 @@
+# J7 step 8 on the test clock: P-LevelUp, then "See what's next" → P-Level (PRD §4.9; direction-ac.md
+# §3.4). Runs in the nightly's test-clock phase only (tag `clock`, not `nightly`), straight after J18,
+# whose signed-in user (J1's) it uses, so it needs no code of its own. Health cover No takes that
+# user back to Rookie, Yes to Grinder again, so the level ends where it started. Done and the invite
+# sheet are in j07-salary-day/ and j07-invite-once/.
+appId: com.paisaroll.app
+name: J7 level-up on the test clock
+tags:
+  - clock
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/set-health-cover.yaml
+    env:
+      COVER: 'no'
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/set-health-cover.yaml
+    env:
+      COVER: 'yes'
+- extendedWaitUntil:
+    visible:
+      id: level-up-title
+    timeout: 10000
+- assertVisible:
+    id: level-up-scene
+- waitForAnimationToEnd
+- takeScreenshot: j07-level-up-clock
+# By text: the button has no testID yet (request to WS7, WS-9.md).
+- tapOn: "See what's next"
+- extendedWaitUntil:
+    visible:
+      id: level-identity
+    timeout: 10000
+- assertNotVisible:
+    id: level-up

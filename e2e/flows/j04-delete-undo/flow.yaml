@@ -43,6 +43,27 @@ tags:
     visible: '.*forty-five rupees spent.*'
     timeout: 10000
 - waitForAnimationToEnd
+# iOS: Maestro can't see the buttons behind the row there, so the swipe is kept as a screenshot to
+# look at (Edit and Delete should show). The restart closes the row: a tap on an open one only shuts it.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          from:
+            id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+          direction: LEFT
+      - waitForAnimationToEnd
+      - takeScreenshot: j04-swipe-open-ios
+      - runFlow: ../common/relaunch.yaml
+      - runFlow:
+          file: ../common/open-link.yaml
+          env:
+            LINK: paisaroll://entries?category=travel
+      - extendedWaitUntil:
+          visible: '.*forty-five rupees spent.*'
+          timeout: 10000
+      - waitForAnimationToEnd
 # Undo: the row is back.
 - runFlow: ../common/delete-first-entry.yaml
 - tapOn:

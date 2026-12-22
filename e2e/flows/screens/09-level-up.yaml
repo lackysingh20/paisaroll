@@ -1,0 +1,32 @@
+# Screenshot pass: P-LevelUp, which shows only right after a rise. Health cover No takes J1's user
+# back to Rookie, Yes to Grinder again (as j07-invite-once/), so the level ends where it started.
+# Its own flow, so a failure here costs no other screenshot. Done brings no invite sheet: J7 used it.
+appId: com.paisaroll.app
+name: Screens level up
+tags:
+  - screens
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/set-health-cover.yaml
+    env:
+      COVER: 'no'
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/set-health-cover.yaml
+    env:
+      COVER: 'yes'
+- extendedWaitUntil:
+    visible:
+      id: level-up-title
+    timeout: 10000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 19-P-LevelUp
+- tapOn:
+    id: level-up-done
+- extendedWaitUntil:
+    notVisible:
+      id: level-up
+    timeout: 5000
