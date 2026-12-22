@@ -35,4 +35,19 @@ describe('EmptyState', () => {
     );
     expect(screen.getByTestId('new-goal')).toBeOnTheScreen();
   });
+
+  it('shows its art instead of the icon, hidden from screen readers', async () => {
+    await renderThemed(
+      <EmptyState
+        icon="flag"
+        art={{ light: 7, dark: 7 }}
+        title="No goals yet"
+        body="Pick something to save for."
+      />,
+    );
+    expect(screen.queryByTestId('art')).not.toBeOnTheScreen();
+    const art = screen.getByTestId('art', { includeHiddenElements: true });
+    expect(art.props.accessibilityLabel).toBeUndefined();
+    expect(screen.queryByTestId('state-icon', { includeHiddenElements: true })).toBeNull();
+  });
 });
