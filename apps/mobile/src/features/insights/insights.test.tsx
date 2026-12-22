@@ -550,6 +550,13 @@ describe('P-CategoryMap (PRD §8.4; categories §5)', () => {
     effectiveFrom: '2026-12-01',
   };
 
+  it('a `category` in the link opens no picker', async () => {
+    serve({ 'GET /categories/map': () => json(200, DEFAULT_MAP) });
+    await renderRouter(APP, { initialUrl: '/categories?category=food' });
+    expect(await screen.findByTestId('category-map-food')).toBeOnTheScreen();
+    expect(screen.queryByTestId('category-map-picker-food')).toBeNull();
+  });
+
   it('lists every category with its bucket; moving Fun out of Lifestyle confirms in words', async () => {
     const puts: unknown[] = [];
     serve({
