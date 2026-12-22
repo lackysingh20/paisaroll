@@ -8,6 +8,7 @@
  *     contacts and the photo library (CLAUDE.md product rule 8) and whatever a library adds;
  *   - backup not off (MASVS-STORAGE-2), a debuggable build, or plain HTTP (MASVS-NETWORK-1),
  *     which only an end-to-end build may allow (`--e2e`; plugins/with-e2e-cleartext.js).
+ *   - GWP-ASan turned off, which likewise only an end-to-end build may do (plugins/with-e2e-gwp-asan.js).
  * It also prints every permission, the SDK levels and the exported components, for the record.
  * No dependencies; run with `node e2e/sweeps/android-manifest.mjs <AndroidManifest.xml> [--e2e]`.
  */
@@ -85,6 +86,8 @@ export function check(facts, { e2e = false } = {}) {
   if (app['android:allowBackup'] !== 'false') problems.push('allowBackup is not false');
   if (app['android:debuggable'] === 'true') problems.push('debuggable');
   if (app['android:usesCleartextTraffic'] === 'true' && !e2e) problems.push('usesCleartextTraffic');
+  // T2: only the end-to-end build turns GWP-ASan off (plugins/with-e2e-gwp-asan.js; owner Q21).
+  if (app['android:gwpAsanMode'] === 'never' && !e2e) problems.push('gwpAsanMode');
   return problems;
 }
 
