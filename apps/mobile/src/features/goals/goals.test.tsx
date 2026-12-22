@@ -599,6 +599,75 @@ describe('P-Deposit (PRD §7.5)', () => {
     expect(haptic).not.toHaveBeenCalledWith('celebrate');
   });
 
+  // interaction-pass.md GD2.
+  describe('one-tap amounts', () => {
+    const past = (id: string, amountPaise: number) => ({
+      id,
+      amountPaise,
+      depositDate: '2026-12-02',
+      createdAt: '2026-12-02T10:00:00+05:30',
+    });
+    const open = async (deposits: unknown[], mode = 'deposit') => {
+      const bodies: unknown[] = [];
+      serve({
+        'GET /goals': () => json(200, { goals: [PHONE] }),
+        [`GET /goals/${PHONE.id}/deposits`]: () => json(200, { deposits }),
+        [`POST /goals/${PHONE.id}/deposits`]: async (req) => {
+          bodies.push(await req.json());
+          return json(500, {});
+        },
+      });
+      await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=${mode}` });
+      await screen.findByTestId('deposit-amount');
+      return bodies;
+    };
+
+    it('this month’s pace and the last deposit fill the box, which starts empty; nothing is saved', async () => {
+      // Newest first: the money taken out isn't a deposit.
+      const bodies = await open([past('d3', -20_000), past('d2', 50_000), past('d1', 70_000)]);
+      expect(screen.getByTestId('deposit-amount')).toHaveDisplayValue('');
+      const same = await screen.findByRole('button', {
+        name: 'Same as last time, five hundred rupees',
+      });
+      expect(same).toHaveTextContent('Same as last time ₹500');
+      await user().press(same);
+      expect(screen.getByTestId('deposit-amount')).toHaveDisplayValue('500');
+      await user().press(
+        screen.getByRole('button', { name: 'This month’s, one thousand five hundred rupees' }),
+      );
+      expect(screen.getByTestId('deposit-amount')).toHaveDisplayValue('1,500');
+      expect(bodies).toEqual([]);
+    });
+
+    it('only the user’s own numbers: no last deposit, or the same amount, leaves one chip', async () => {
+      await open([past('d1', PHONE.monthlyTargetPaise)]);
+      const asked = (platformFetch as jest.Mock).mock.calls.map(([req]) => (req as Request).url);
+      expect(asked.some((url) => url.endsWith('/deposits'))).toBe(true);
+      await act(async () => void (await jest.advanceTimersByTimeAsync(100)));
+      expect(screen.getAllByTestId(/^deposit-chip-/)).toHaveLength(1);
+      await screen.unmount();
+      await open([]);
+      expect(screen.getAllByTestId(/^deposit-chip-/)).toHaveLength(1);
+    });
+
+    it('offline, a deposit waiting on the phone is the last one', async () => {
+      outbox.queueDeposit({
+        id: '0193a1b2-0000-7000-8000-0000000000d9',
+        goalId: PHONE.id,
+        amountPaise: 30_000,
+        depositDate: '2026-12-09',
+        recordedAt: NOW - 60_000,
+      });
+      await open([past('d1', 50_000)]);
+      expect(await screen.findByText('Same as last time ₹300')).toBeOnTheScreen();
+    });
+
+    it('taking money out offers none', async () => {
+      await open([past('d1', 50_000)], 'withdrawal');
+      expect(screen.queryByTestId(/^deposit-chip-/)).toBeNull();
+    });
+  });
+
   it('take money out: up to the saved amount, in neutral words', async () => {
     const sent: unknown[] = [];
     serve({

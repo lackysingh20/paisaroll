@@ -14,6 +14,7 @@ import {
   type LocalDate,
 } from '@paisaroll/engine';
 import {
+  ActionChip,
   Loaded,
   Button,
   Screen,
@@ -39,7 +40,7 @@ import { istToday } from '@/features/spends/model/dates';
 import type { TrackerSummary } from '@/features/spends/model/summary';
 import { DateField } from '@/features/spends/ui/DateField';
 
-import { useGoals } from './data/goals';
+import { useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
 import { depositError, withdrawalError, type Goal } from './model/goals';
 import { GOALS } from './strings';
 
@@ -200,6 +201,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
         autoFocus
         testID="deposit-amount"
       />
+      {take ? null : <OneTapAmounts goal={goal} onPick={setAmount} />}
       <DateField value={date} options={dates} today={today} onChange={setDate} />
       {problem ? (
         <Text variant="body" color="error" accessibilityLiveRegion="polite">
@@ -208,6 +210,42 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       ) : null}
       <Button testID="deposit-save" label={t('deposit.save')} onPress={save} disabled={saving} />
       <MilestoneSheet saved={saved} onClosed={() => router.back()} />
+    </View>
+  );
+}
+
+/**
+ * This month's pace and the last deposit, one tap each (interaction-pass.md GD2). Only the user's own
+ * two numbers, never a larger one; the box stays empty until one is tapped. A tap saves nothing.
+ */
+function OneTapAmounts({ goal, onPick }: { goal: Goal; onPick: (paise: number) => void }) {
+  const { t } = useTranslation(GOALS);
+  const { state } = useGoalDeposits(goal.id);
+  // A deposit waiting on this phone is newer than any on the server.
+  const waiting = useQueuedDeposits().findLast(
+    (d) => d.goalId === goal.id && d.syncState === 'pending',
+  );
+  const last =
+    waiting ?? (state.kind === 'ready' ? state.data.find((d) => d.amountPaise > 0) : undefined);
+  const monthly = goal.monthlyTargetPaise;
+  const chips = [
+    ...(monthly > 0 ? [{ key: 'monthly', amount: monthly } as const] : []),
+    ...(last && last.amountPaise !== monthly
+      ? [{ key: 'again', amount: last.amountPaise } as const]
+      : []),
+  ];
+  if (chips.length === 0) return null;
+  return (
+    <View style={styles.chips}>
+      {chips.map(({ key, amount }) => (
+        <ActionChip
+          key={key}
+          label={t(`deposit.${key}`, { amount: formatInr(paise(amount)) })}
+          accessibilityLabel={t(`deposit.${key}A11y`, { amount: amountToWords(paise(amount)) })}
+          onPress={() => onPick(amount)}
+          testID={`deposit-chip-${key}`}
+        />
+      ))}
     </View>
   );
 }
@@ -248,4 +286,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   section: { gap: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

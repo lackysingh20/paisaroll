@@ -140,6 +140,11 @@ export const goalsEn = {
     takeTitle: 'Take money out',
     amount: 'Amount',
     amountA11y: 'Amount, {{amount}}',
+    // interaction-pass.md GD2. PROPOSED spoken forms.
+    monthly: 'This month’s {{amount}}',
+    monthlyA11y: 'This month’s, {{amount}}',
+    again: 'Same as last time {{amount}}',
+    againA11y: 'Same as last time, {{amount}}',
     takeHelper: 'Up to {{amount}}', // PROPOSED
     required: 'Enter an amount',
     tooSmall: 'Enter at least ₹1',

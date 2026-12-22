@@ -887,3 +887,23 @@ Files: `voice/VoiceTextScreen.tsx`, `voice/strings/en.ts`, `spends/model/parse.t
 **Owner question:** with the box there, should the line under it be only "Add an amount"? It needs two existing tests changed.
 
 **Gate** (Node 24): mobile and ui lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,442 of 1,444 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); `@paisaroll/ui` tests 471 of 471; API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
+
+### GD2, one-tap deposit amounts (branch `ws8/ix-gd2` from `origin/ws9/batch-8` 519a3b1, code at `3b221da`)
+
+**Built** (interaction-pass.md GD2; conflict-log 105): **Add money** offers "This month's ₹734" (the goal's monthly amount) and "Same as last time ₹500" (the last deposit, if there was one) under the empty amount box. A tap fills the box and saves nothing. When both amounts are the same, only the first chip shows. There is no larger amount. Taking money out offers no chips.
+
+Files: `goals/DepositScreen.tsx`, `goals/strings/en.ts`, `prd-v1.md` §7.5. Tests: `goals/goals.test.tsx` +4 (3 red first; "taking money out offers none" is a guard). No existing test changed. New test IDs: `deposit-chip-monthly`, `deposit-chip-again`. No Maestro flow changed. Browser renders: `apps/mobile/screenshots/ws8-ix-gd2/`.
+
+**PROPOSED:**
+- A deposit waiting to sync on this phone counts as the last one. A refused deposit doesn't.
+- Deposits aren't kept on the phone, so offline the last amount shows only when it is still waiting to sync.
+- The emergency fund gets the same chips, using the plan's monthly amount.
+- Spoken forms: "This month's, seven hundred thirty-four rupees", "Same as last time, five hundred rupees".
+
+**Owner questions:** none.
+
+**Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,442 of 1,444 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
+
+**Queue finished.** All eight items are pushed. A trial merge of MR1, GD1, IN2, VO2 and GD2 into 519a3b1 conflicts only in this file (keep every section).
+
+**Correction to IN3 and VO1:** the `art.test.tsx` "no goals shows its art" failure listed there happens only on Node 22. On Node 24, which CI uses, it passes.
