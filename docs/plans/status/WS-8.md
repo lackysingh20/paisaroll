@@ -582,3 +582,32 @@ Test IDs: `invite-sheet`, `invite-sheet-invite`, `invite-sheet-not-now`, `reward
 - `bridge/plan-inputs.test.tsx`: after "plays once per change", a further `/level-up` render in that file lands on Home without mounting the screen, so "never shows for a level-down" may pass without testing anything (WS7).
 
 **Gate:** lint and typecheck exit 0; Jest 946 passed (113 suites, run as two shards); API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
+
+## Batch 6 follow-ups (2026-12-22, branch `ws8/batch6-followups` from `origin/ws9/batch-5` 7e2e1bc)
+
+All four items are built. No new dependency, no contract change, no new test ID. Not checked on a device (the orchestrator runs the batch's nightlies).
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **Monthly read → invite sheet** (CL 90): Done calls `useInviteSheet('monthly_read').offer(leave)`, unless it opens P-LevelUp, whose own Done offers the sheet | `insights/MonthlyReadScreen.tsx` | `monthly-read.test.tsx`: shown once, and not on a second read (red first); level rise → P-LevelUp and no sheet, moments not loaded → no sheet (both guard existing behaviour) |
+| 2 | **"+N pending"** counts only today's `pending` entries and an unsynced "No spend today" mark, by the same `unsyncedToday` as the streak. Once a sync brings back a streak that counts today, its coins and tasks are used too. `sync_prediction_mismatch` shares the rule, so it can't report a guess the user never saw | `rewards/data/pending.ts`, `rewards/data/prediction.ts` | `pending-coins.test.tsx` +5 (4 red first; the unsynced entry is a guard), `prediction.test.ts` +1 (red first) |
+| 3 | **`first_checkin` moment** (already in the contract): `PUT /me/moments/first_checkin` once the first check-in is finished; Done doesn't wait for it | `checkin/CheckInScreen.tsx` | `checkin.test.tsx` +4: recorded once, also after an offline try; failing to save doesn't block Done (network, 500) (3 red first); a later check-in doesn't record it (guard) |
+| 4 | **Old reads:** P-LevelUp opens only from the newest closed read, and only if the latest assessment's level-up wasn't shown yet. Otherwise Done is item 1's | `insights/MonthlyReadScreen.tsx`, `insights/data/insights.ts` (`newest`) | `monthly-read.test.tsx`: older read → never, newest but already seen → the sheet (both red first); newest named by its cycle → P-LevelUp, list of reads fails → the read still opens (guards) |
+
+**PROPOSED (need sign-off):**
+- "Already seen" is the phone's own record (`levelUpSeen`): the contract has no `level_up` moment. On a new phone the newest read can show P-LevelUp again.
+- If the assessment hasn't loaded when Done is tapped, P-LevelUp opens as before and decides for itself.
+- A read opened by its cycle counts as the newest when it is, so it also marks Home's card as opened. If the list of reads can't load, a named read isn't treated as the newest.
+
+**Concerns:**
+- The read doesn't say which assessment its level rise belongs to, so the latest one is checked. If a newer assessment follows (an edited plan, a deposit), reopening the newest read can show P-LevelUp once more (request 1).
+- An old read still shows "Something changed on your bridge…" though its Done no longer opens P-LevelUp. Not changed: wording and cards weren't in the brief.
+- While a screen stays open after a sync, "+N pending" goes at once but the balance updates when the screen is next opened.
+- As for the streak, a synced "No spend today" mark counts as unsynced while anything else in the outbox waits (request 2 of the section above).
+- **Flaky Jest runs, not from this branch:** in most full runs one random screen suite hangs in its first test and fails, a different one each time; it passes alone. An untouched 7e2e1bc did the same in 3 of 3 runs of `--shard=2/2`. Separately, `quiz/QuizScreen.test.tsx` passed its 8 tests but Jest didn't exit.
+
+**Requests:**
+1. **WS6:** the assessment ID on the monthly read's `levelChange`, or a `level_up` moment per assessment.
+2. **WS9:** look into the flaky Jest runs above.
+
+**Gate:** lint and typecheck exit 0; API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean. `pnpm --filter @paisaroll/mobile test` exited 1: 1,047 of 1,050 passed, and the 3 failures were the flake (`goals/error-shown.test.tsx`). Run in smaller groups on the same code, all 1,050 tests in 118 suites passed.
