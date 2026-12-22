@@ -32,12 +32,14 @@ import {
   freezeBlock,
   sortBadges,
   taskChip,
+  taskHref,
   type CoinTask,
   type Rewards,
 } from './model/rewards';
 import { REWARDS } from './strings';
 import { useRewardsLabels } from './ui/labels';
 import { Medallion } from './ui/Medallion';
+import { TaskDots } from './ui/TaskDots';
 
 export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(REWARDS);
@@ -84,6 +86,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   const block = freezeBlock(streak.freezesHeld, coins.balance);
   const pending = usePendingCoins(coins, streak);
   const [allWays, setAllWays] = useState(false);
+  const needsSetup = coins.tasks.some((x) => x.reason === 'tracker_setup' && x.state !== 'earned');
 
   // A badge earned since this screen last had them: its medallion animates, with a Toast
   // (motion-haptics.md §5). No haptic (§6.5).
@@ -169,7 +172,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
         {t('earn.title')}
       </Text>
       {coins.tasks.map((task) => (
-        <TaskRow key={task.reason} task={task} />
+        <TaskRow key={task.reason} task={task} setUp={!needsSetup} />
       ))}
       <Button
         variant="text"
@@ -266,9 +269,11 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   );
 }
 
-function TaskRow({ task }: { task: CoinTask }) {
+/** ListRow, Task variant (components.md §11; interaction-pass RW2): opens where the task is done. */
+function TaskRow({ task, setUp }: { task: CoinTask; setUp: boolean }) {
   const { t } = useTranslation(REWARDS);
   const chip = taskChip(task);
+  const href = taskHref(task, setUp);
   const label =
     chip.kind === 'earned'
       ? t('earn.earned', { count: chip.count })
@@ -277,10 +282,14 @@ function TaskRow({ task }: { task: CoinTask }) {
         : chip.kind === 'inProgress'
           ? t('earn.inProgress')
           : t('plusCoins', { count: chip.count });
+  // Only the 7-day task has steps to finish; the others' progress is how much of a cap is used.
+  const progress = chip.kind === 'daysLeft' ? task.progress : null;
   return (
     <Row
       title={t(`earn.reasons.${task.reason}`)}
       trailing={label}
+      dots={progress}
+      onPress={href ? () => router.push(href) : undefined}
       testID={`rewards-task-${task.reason}`}
     />
   );
@@ -291,16 +300,24 @@ function Row({
   title,
   subtitle,
   trailing,
+  dots,
   onPress,
   testID,
 }: {
   title: string;
   subtitle?: string;
   trailing?: string;
+  /** Steps done out of the total, drawn under the title with `trailing` beside them. */
+  dots?: { done: number; total: number } | null;
   onPress?: () => void;
   testID: string;
 }) {
   const { colors } = useTheme();
+  const tag = trailing ? (
+    <Text variant="subhead" color="text.2" style={styles.tabular}>
+      {trailing}
+    </Text>
+  ) : null;
   const body = (
     <>
       <View style={styles.flex}>
@@ -310,12 +327,14 @@ function Row({
             {subtitle}
           </Text>
         ) : null}
+        {dots ? (
+          <View style={styles.progress}>
+            <TaskDots done={dots.done} total={dots.total} />
+            {tag}
+          </View>
+        ) : null}
       </View>
-      {trailing ? (
-        <Text variant="subhead" color="text.2" style={styles.tabular}>
-          {trailing}
-        </Text>
-      ) : null}
+      {dots ? null : tag}
       {onPress ? <Icon name="chevron_right" size={16} color="text.3" /> : null}
     </>
   );
@@ -332,7 +351,7 @@ function Row({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityLabel={[title, subtitle, trailing].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -362,6 +381,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  progress: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
   badge: { width: '33.33%', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: 4 },
   center: { textAlign: 'center' },
