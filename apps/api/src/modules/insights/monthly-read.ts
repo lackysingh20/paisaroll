@@ -6,7 +6,7 @@ import {
   type MonthlyReadCard as MonthlyReadCardSchema,
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { IDENTITY_KEYS, type LocalDate, type MoneyTypeKey } from '@paisaroll/engine';
+import { daysBetween, IDENTITY_KEYS, type LocalDate, type MoneyTypeKey } from '@paisaroll/engine';
 import { and, between, desc, eq, lt, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx } from '../../core/db';
@@ -174,6 +174,10 @@ export async function monthlyReadFor(
     cycle: { start: span.start, end: span.end },
     soFar: !closed,
     updatedWithLateEntries: summary?.updatedWithLateEntries ?? false,
+    // A short first cycle: the tracker started after the cycle did.
+    ...(trackingSince > span.start
+      ? { coveredDays: daysBetween(trackingSince, span.end) + 1 }
+      : {}),
     theme: summary?.theme ?? (await selectedTheme(deps.db, userId)),
     cards,
     createdAt: (summary?.createdAt ?? deps.clock.now()).toISOString(),

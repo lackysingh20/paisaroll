@@ -1,7 +1,9 @@
 import type { Clock } from '../core/clock';
 import type { PhoneCipher, PhoneHasher } from '../core/crypto';
 import type { Db } from '../core/db';
+import type { JobDeps } from '../core/deps';
 import type { Logger } from '../core/logger';
+import type { ExportStore } from '../core/storage';
 import type { IapVerifier } from './iap';
 
 /**
@@ -14,5 +16,8 @@ export interface AdminDeps {
   logger: Logger;
   phoneCipher: PhoneCipher;
   phoneHash: PhoneHasher;
+  /** Where a retried export is written (A-05); null until EXPORTS_BUCKET is set. */
+  exportStore: ExportStore | null;
+  exportReadyNotice: JobDeps['exportReadyNotice'];
   iap: IapVerifier;
 }

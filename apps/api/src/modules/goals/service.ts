@@ -9,6 +9,7 @@ import { schema } from '@paisaroll/db';
 import {
   dailyTarget,
   goalRewardCheck,
+  IDENTITY_KEYS,
   milestoneRewards,
   milestonesCrossed,
   monthlyTarget,
@@ -31,13 +32,19 @@ import {
 } from '../assessment';
 import { grantBadge } from '../badges';
 import { award, coinErrors, ledgerRows, reverseEarn } from '../coins';
-import { insertGoalDepositEntry } from '../entries';
+import { correctedSaveTime, insertGoalDepositEntry } from '../entries';
+import { moveLevelUpPush, planGoalMilestonePush, planLevelUpPush } from '../notifications';
 import { rollOpeningNow, syncCurrentPlan } from '../plan';
 import { cycleAt, getTrackerRow } from '../tracker';
 import { istDateOf, istToday } from '../tracker/dates';
 import { lockUser } from '../tracker/lock';
 import { goalErrors } from './errors';
-import { EMERGENCY_STEPS, MAX_CUSTOM_GOALS, SAVER_BADGE_PAISE } from './policy';
+import {
+  BACKGROUND_DEPOSIT_MS,
+  EMERGENCY_STEPS,
+  MAX_CUSTOM_GOALS,
+  SAVER_BADGE_PAISE,
+} from './policy';
 
 const { goals, goalDeposits, goalMilestones, coinLedger } = schema;
 type GoalRow = typeof goals.$inferSelect;
@@ -441,19 +448,54 @@ async function replayDeposit(tx: Tx, deps: AppDeps, userId: string, prior: Depos
   };
 }
 
+type DepositInput = z.infer<typeof CreateDepositRequest>;
+
+/** Conflict log 95. The phone's clock error is taken out as for entries (offline-sync.md §9). */
+function isBackground(body: DepositInput, receivedAt: Date): boolean {
+  if (body.direction !== 'deposit' || !body.recordedAt || !body.clientTime) return false;
+  const saved = correctedSaveTime(new Date(body.recordedAt), new Date(body.clientTime), receivedAt);
+  return receivedAt.getTime() - saved.getTime() > BACKGROUND_DEPOSIT_MS;
+}
+
+/** N15 and N20 for a background deposit; the app celebrates every other one itself (G9). */
+async function planBackgroundPushes(
+  tx: Tx,
+  input: {
+    userId: string;
+    goalId: string;
+    percents: readonly Milestone[];
+    levelChange: LevelChange;
+    assessmentBefore: string | null;
+    at: Date;
+  },
+) {
+  const { userId, goalId, percents, levelChange, assessmentBefore, at } = input;
+  await planGoalMilestonePush(tx, { userId, goalId, percents, at });
+  const latest = await latestAssessmentRow(tx, userId);
+  if (!latest || latest.id === assessmentBefore) return;
+  if (levelChange === null) {
+    if (assessmentBefore) {
+      await moveLevelUpPush(tx, { userId, from: assessmentBefore, to: latest.id });
+    }
+  } else if (IDENTITY_KEYS.indexOf(levelChange.to) > IDENTITY_KEYS.indexOf(levelChange.from)) {
+    await planLevelUpPush(tx, { userId, assessmentId: latest.id, at });
+  }
+}
+
 /**
  * POST /goals/{id}/deposits (PRD §7.5–§7.6). Money moves between spending money and the goal; the
  * deposit shows in the pull stream as a read-only `goal_deposit` entry. Milestones count on first
  * crossing; goal coins need a ₹2,000 target; the goal reward has its checks (rule 5); an
- * emergency-fund change re-runs the assessment.
+ * emergency-fund change re-runs the assessment. A background deposit also plans its pushes.
  */
 export async function createDeposit(
   deps: AppDeps,
   userId: string,
   goalId: string,
   idempotencyKey: string,
-  body: z.infer<typeof CreateDepositRequest>,
+  body: DepositInput,
 ) {
+  const receivedAt = deps.clock.now();
   return deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
     const amount = body.direction === 'deposit' ? body.amountPaise : -body.amountPaise;
@@ -551,11 +593,22 @@ export async function createDeposit(
     }
 
     await grantSaverBadge(tx, deps, userId);
+    const assessmentBefore = (await latestAssessmentRow(tx, userId))?.id ?? null;
     const levelChange =
       goal.kind === 'emergency' ? await reassessEmergency(tx, deps, userId) : null;
     // Kept so a retry with the same key answers the same (data-model.md, goal_deposits).
     if (levelChange) {
       await tx.update(goalDeposits).set({ levelChange }).where(eq(goalDeposits.id, deposit!.id));
+    }
+    if (isBackground(body, receivedAt)) {
+      await planBackgroundPushes(tx, {
+        userId,
+        goalId,
+        percents: recorded,
+        levelChange,
+        assessmentBefore,
+        at: receivedAt,
+      });
     }
     const [fresh] = await tx.select().from(goals).where(eq(goals.id, goalId));
     return {

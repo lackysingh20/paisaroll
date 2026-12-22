@@ -390,3 +390,15 @@ Lane: "Next" item 2, wire WS6's notices into `core/deps.ts`.
 - **Session-end reason (WS3's request):** `AppError` extras take `reason`; `errors.sessionRevoked(revokedReason)` sends it only for `signed_in_elsewhere` and `refresh_reused`. `core/auth.ts` and `auth/session-service.ts` read `sessions.revokedReason`. `auth-sessions.md` §6 and §10 and `api.md` rule 4 updated. Test `test/integration/session-end-reason.test.ts`.
 - **N03:** `devices/device-service.ts` `activateDevice` plans N03 for each other device whose live session it revokes; `revokeSessions` returns the revoked sessions (callers unaffected). The dispatcher sends it to that device's token. Closes WS-6's N03 request.
 - **Next 1 (N04 wiring):** already done; `buildJobDeps` defaults to `sendExportReadyNotice`, with a test.
+
+## Lane `ws6/batch6-server` (2026-12-22, WS6 working in WS2's files)
+
+- **Admin retry builds the export now (CL 91).** `buildExport(deps, id)` is split out of `runExports` (same steps, logs and failure handling); the hourly job calls it for each due export. After its commit, the A-05 retry starts it without waiting. A failed build stays `queued` for the hourly job. `admin-privacy-retry-build.test.ts` (6).
+- **admin-api's deps (owner's OK, code only):** `readAdminConfig` reads an optional `EXPORTS_BUCKET`; `buildAdminDeps` adds `exportStore` and `exportReadyNotice`.
+- **A click after the build has finished** gets `409 privacy_request_not_retryable`, since the export is `ready`; no second audit row.
+
+**Request (WS4), needed before this works in staging or prod.** Until then a retry only queues the export, and logs `exports_not_configured`:
+
+1. `EXPORTS_BUCKET` (`local.exports_env`) on `admin_api`.
+2. `run-admin-api` in the exports bucket's `object_creators`, like `run-jobs`.
+3. A decision on CPU: `cloud-run-service` sets `cpu_idle = true`, so a build that runs after the response gets almost no CPU and may stall or be cut off. Use `cpu_idle = false` for admin-api. If a build is cut off, the row stays `queued` and the hourly job builds it.

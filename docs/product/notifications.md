@@ -121,7 +121,7 @@ Rules: suppressed if the check-in was already opened (G5); one push per check-in
 
 On salary day a level-up is announced inside the merged salary-day push (§3) and shown in-app after the monthly read (plan §4 stage 9).
 
-Built (WS6, 2026-12-20): N15 announces only the highest milestone a background event crossed, once per goal and percent, and is skipped if the goal is deleted before it goes; N20 is sent once per assessment and skipped if a newer assessment has replaced it (**Proposed**). V1 deposits are online only (offline-sync §1), so every crossing and every level rise outside salary day is an in-app answer the app celebrates (G9); no V1 route plans N15 or N20 until a background deposit path exists.
+Built (WS6, 2026-12-20): N15 announces only the highest milestone a background event crossed, once per goal and percent, and is skipped if the goal is deleted before it goes; N20 is sent once per assessment and skipped if a newer assessment has replaced it (**Proposed**). Wired (WS6, 2026-12-22, conflict-log 95): a deposit that reaches the server more than 5 minutes after its recorded time (`recordedAt` on `POST /goals/{id}/deposits`) plans N15, and N20 if the level rose; a higher N15 replaces the goal's unsent lower one, and an unsent N20 follows a later background deposit that leaves the level unchanged (**Proposed**). Any other deposit is celebrated in the app (G9). The app doesn't send `recordedAt` yet, so neither push goes out until it does.
 
 ### 2.7 Coins and referrals (class N)
 

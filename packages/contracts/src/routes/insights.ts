@@ -356,6 +356,16 @@ export const MonthlyRead = z
     cycle: CycleSpan,
     soFar: z.boolean(),
     updatedWithLateEntries: z.boolean(),
+    coveredDays: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .openapi({
+        description:
+          "Days this read covers, from the tracker's start to the cycle's end, both included. " +
+          'Sent only when that is fewer than the days in the cycle (a short first cycle).',
+      }),
     theme: ThemeKey,
     cards: z
       .array(MonthlyReadCard)

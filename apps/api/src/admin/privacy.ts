@@ -8,6 +8,7 @@ import {
   type ConsentTypeName,
 } from '../modules/config/config-service';
 import { currentConsents, recordConsents } from '../modules/consents/consent-service';
+import { buildExport } from '../modules/privacy';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
 import { adminErrors, type StaffContext } from './http';
@@ -90,14 +91,22 @@ export async function listPrivacyRequests(
 
 /**
  * A-05 retry (conflict log 88): puts an export that is past its due time, and still `queued` or
- * `processing`, back in the queue for the hourly `privacy-requests` job. The due time stays: it is
- * the limit promised to the user. Anything else is 409 `privacy_request_not_retryable`.
+ * `processing`, back in the queue, then starts building it without waiting (owner, 2026-12-22;
+ * conflict log 91). If that build fails, the hourly `privacy-requests` job tries again. The due time
+ * stays: it is the limit promised to the user. Anything else is 409 `privacy_request_not_retryable`.
  *
  * The row lock makes a double click, or a build finishing at the same moment, take turns.
  * PROPOSED: a repeat of the latest retry (same staff, same reason) while the export is still queued
  * changes nothing, so it returns the same answer without a second audit row.
  */
 export async function retryPrivacyRequest(deps: AdminDeps, id: string, action: StaffAction) {
+  const item = await requeueExport(deps, id, action);
+  // After the commit, so the build sees the queued row. It logs its own failures and never throws.
+  void buildExport(deps, id);
+  return item;
+}
+
+async function requeueExport(deps: AdminDeps, id: string, action: StaffAction) {
   return deps.db.transaction(async (tx) => {
     const [row] = await tx
       .select()

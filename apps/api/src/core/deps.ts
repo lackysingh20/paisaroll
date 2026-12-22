@@ -155,20 +155,28 @@ export interface AdminBaseDeps {
   logger: Logger;
   phoneCipher: PhoneCipher;
   phoneHash: PhoneHasher;
+  /** For the A-05 retry, which builds the export at once. */
+  exportStore: ExportStore | null;
+  exportReadyNotice: JobDeps['exportReadyNotice'];
 }
 
 export function buildAdminDeps(options: {
-  config: Pick<AdminConfig, 'keys'>;
+  config: Pick<AdminConfig, 'keys' | 'exportsBucket'>;
   db: Db;
   logger: Logger;
   clock?: Clock;
 }): AdminBaseDeps {
-  const { keys } = options.config;
+  const { keys, exportsBucket } = options.config;
+  const { db } = options;
+  const clock = options.clock ?? systemClock;
   return {
-    db: options.db,
-    clock: options.clock ?? systemClock,
+    db,
+    clock,
     logger: options.logger,
     phoneCipher: createPhoneCipher(keys.phoneEncryption),
     phoneHash: createPhoneHasher(keys.phoneHmac),
+    exportStore: exportStoreFor(exportsBucket),
+    exportReadyNotice: (userId, exportId) =>
+      sendExportReadyNotice({ db, clock }, userId, { exportId }),
   };
 }
