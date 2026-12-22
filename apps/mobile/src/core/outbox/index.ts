@@ -12,6 +12,7 @@ export {
   type NewEntry,
   type Outbox,
   type OutboxErrorCode,
+  type QueuedDeposit,
   type SnapshotKey,
   type SyncStatus,
 } from './types';

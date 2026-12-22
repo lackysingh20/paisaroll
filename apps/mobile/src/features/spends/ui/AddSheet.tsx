@@ -1,6 +1,7 @@
 /**
- * P-AddSheet (PRD §6.7): what to add. Spend, many at once, income and "No spend today" work offline;
- * updating the balance, adding money to a goal and uploading a statement need internet. "Add money
+ * P-AddSheet (PRD §6.7): what to add. Spend, many at once, income, adding money to a goal
+ * (conflict-log 103) and "No spend today" work offline; updating the balance and uploading a statement
+ * need internet. "Add money
  * to a goal" opens a goal picker in the same sheet, then P-Deposit. "Add an investment" is
  * PROPOSED (categories §8.4) and shown only where the screen opts in.
  */
@@ -63,7 +64,7 @@ export function AddSheet({
     if (run) run();
     else onDismissed?.();
   };
-  if (picking && (!visible || offline || !canAddToGoal)) setPicking(false);
+  if (picking && (!visible || !canAddToGoal)) setPicking(false);
   const rows: {
     choice: AddChoice | 'goal';
     title: string;
@@ -88,7 +89,6 @@ export function AddSheet({
             choice: 'goal' as const,
             title: t('addSheet.goal'),
             hint: t('addSheet.goalHint'),
-            online: true,
           },
         ]
       : []),

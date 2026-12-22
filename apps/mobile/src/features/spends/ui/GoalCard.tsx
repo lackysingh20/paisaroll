@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
 import type { RemoteState } from '../data/remote';
+import { useQueuedDeposits } from '@/features/goals/data/goals';
 import { spendsGoal, type Goal } from '@/features/goals/model/goals';
 import { GoalProgress } from '@/features/goals/ui/GoalProgress';
 import { useGoalLabels } from '@/features/goals/ui/labels';
@@ -20,6 +21,7 @@ import { SPENDS } from '../strings';
 export function GoalCard({ state, today }: { state: RemoteState<Goal[]>; today: LocalDate }) {
   const { t } = useTranslation(SPENDS);
   const labels = useGoalLabels();
+  const queued = useQueuedDeposits();
   if (state.kind !== 'ready') return null;
   const goal = spendsGoal(state.data);
   if (goal) {
@@ -27,10 +29,10 @@ export function GoalCard({ state, today }: { state: RemoteState<Goal[]>; today: 
       <GoalProgress
         goal={goal}
         savedOf={labels.savedOf(goal, today)}
+        queued={labels.queued(goal, queued)}
         onPress={() => router.push(`/goals/${goal.id}`)}
         addMoney={{
           onPress: () => router.push(`/goals/${goal.id}/deposit`),
-          offline: state.offline,
           testID: 'spends-goal-add',
         }}
         testID="spends-goal-card"

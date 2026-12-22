@@ -29,6 +29,21 @@ export interface LocalEntry {
   rejectCode: string | null;
 }
 
+/** Money added to a goal that the server doesn't have yet (conflict-log 103). */
+export interface QueuedDeposit {
+  /** The idempotency key: the same on every try, so the money is added once. */
+  id: string;
+  goalId: string;
+  amountPaise: number;
+  /** `YYYY-MM-DD`, IST. */
+  depositDate: string;
+  /** Device clock when the user saved it, UTC ms. */
+  recordedAt: number;
+  /** `rejected`: the server refused it; show the reason with Remove. */
+  syncState: 'pending' | 'rejected';
+  rejectCode: string | null;
+}
+
 export interface SyncStatus {
   /** Changes saved on this phone that the server hasn't acknowledged. */
   pending: number;
@@ -86,6 +101,12 @@ export interface Outbox {
   getEntry(id: string): LocalEntry | undefined;
   /** Live entries with `from <= entryDate <= to`, newest first. */
   listEntries(range: { from: string; to: string }): LocalEntry[];
+  /** A goal deposit that couldn't reach the server. Queueing the same id again changes nothing. */
+  queueDeposit(deposit: Omit<QueuedDeposit, 'syncState' | 'rejectCode'>): void;
+  /** Deposits still waiting or refused, oldest first; a synced one is gone from here. */
+  queuedDeposits(): QueuedDeposit[];
+  /** Clears a refused deposit. A waiting one stays: the server may already have it. */
+  removeDeposit(id: string): void;
   status(): SyncStatus;
   snapshot<T>(key: SnapshotKey): { value: T; fetchedAt: number } | undefined;
   saveSnapshot(key: SnapshotKey, value: unknown): void;

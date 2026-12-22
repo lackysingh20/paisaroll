@@ -234,7 +234,7 @@ describe('goal deposit row on P-AddSheet (PRD §6.7)', () => {
     await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}/deposit`));
   });
 
-  it('offline: the row says Needs internet and is disabled', async () => {
+  it('offline: the row still works (conflict-log 103)', async () => {
     serve({ 'GET /tracker/summary': 'network', 'GET /goals': 'network', 'GET /bills': 'network' });
     outbox.saveSnapshot('tracker', SUMMARY);
     outbox.saveSnapshot('goals', [PHONE]);
@@ -242,8 +242,8 @@ describe('goal deposit row on P-AddSheet (PRD §6.7)', () => {
     await screen.findByTestId('spends-goal-card');
     await user().press(screen.getByTestId('add-button'));
     const row = await screen.findByTestId('add-goal');
-    expect(row).toBeDisabled();
-    expect(within(row).getByText('Needs internet')).toBeOnTheScreen();
+    expect(row).toBeEnabled();
+    expect(within(row).queryByText('Needs internet')).toBeNull();
   });
 
   it('no active goal: no goal row', async () => {

@@ -1,7 +1,7 @@
 /**
  * P-Deposit (PRD §7.5): add money (₹1 upwards) or take money out (up to the saved amount, neutral
- * words, R5), dated today by default within the current cycle. Online only: offline keeps the
- * input and says so. A retry of the same action reuses its idempotency key and the time it was first
+ * words, R5), dated today by default within the current cycle. A deposit that can't reach the server
+ * goes to the outbox (conflict-log 103); taking money out offline keeps the input and says so. A retry of the same action reuses its idempotency key and the time it was first
  * saved, so the server can tell a late deposit (conflict-log 95). A crossed milestone shows the
  * milestone sheet, without the success haptic (conflict-log 66).
  */
@@ -154,6 +154,20 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       router.back();
     } catch (e) {
       const code = errorCode(e);
+      if (code === 'network' && !take && outbox) {
+        // The same key: if the server did get it, the outbox's try can't add the money twice.
+        outbox.queueDeposit({
+          id: key,
+          goalId: goal.id,
+          amountPaise: amount,
+          depositDate: date,
+          recordedAt: Date.parse(recordedAt),
+        });
+        haptic('spendSaved');
+        showToast(t('deposit.savedOffline'));
+        router.back();
+        return;
+      }
       setFailure(errorShownOf(e));
       setProblem(
         code === 'network'

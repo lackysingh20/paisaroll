@@ -13,7 +13,7 @@
 import type { ReactNode } from 'react';
 
 import type { EntryType } from '@/core/db/schema';
-import type { LocalEntry, Outbox } from '@/core/outbox';
+import type { LocalEntry, Outbox, QueuedDeposit } from '@/core/outbox';
 // From the types file: the provider module is the one being replaced.
 import { OutboxError, type SnapshotKey } from '@/core/outbox/types';
 
@@ -29,6 +29,7 @@ export function createMemoryOutbox(
   const newId = deps.newId ?? (() => globalThis.crypto.randomUUID());
   const rows = new Map<string, LocalEntry>();
   const noSpendDays = new Set<string>();
+  const deposits = new Map<string, QueuedDeposit>();
   const snapshots = new Map<SnapshotKey, { value: unknown; fetchedAt: number }>();
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((l) => l());
@@ -94,11 +95,21 @@ export function createMemoryOutbox(
               ? 1
               : -1,
         ),
+    queueDeposit(deposit) {
+      if (!deposits.has(deposit.id))
+        deposits.set(deposit.id, { ...deposit, syncState: 'pending', rejectCode: null });
+      notify();
+    },
+    queuedDeposits: () => [...deposits.values()],
+    removeDeposit(id) {
+      if (deposits.get(id)?.syncState === 'rejected') deposits.delete(id);
+      notify();
+    },
     status() {
       const all = [...rows.values()];
       const pending = all.filter((r) => r.syncState === 'pending');
       return {
-        pending: pending.length + noSpendDays.size,
+        pending: pending.length + noSpendDays.size + deposits.size,
         rejected: all.filter((r) => r.syncState === 'rejected').length,
         stuck: 0,
         oldestPendingAt: pending.length ? Math.min(...pending.map((r) => r.occurredAt)) : null,

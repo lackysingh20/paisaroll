@@ -11,7 +11,7 @@ export const goalsEn = {
   error: 'Something went wrong on our side. Try again in a moment.',
   offlineList: 'You’re offline. Showing what we had saved.',
   offlineNoCopy: 'You’re offline. Connect to the internet to see your goals.',
-  // PRD §7.7: create, deposit and edit disabled with "Needs internet".
+  // PRD §7.7: create, take out and edit disabled with "Needs internet".
   needsInternet: 'Needs internet',
   list: {
     // PRD §7.2.
@@ -35,6 +35,23 @@ export const goalsEn = {
     done: '{{percent}}% done',
     // components.md §21 accessibility: "Saving for a new phone: forty percent. Six thousand of fifteen thousand rupees, by March."
     a11y: '{{name}}: {{percent}} percent',
+  },
+  // A deposit the server doesn't have yet (conflict-log 103; components.md §21).
+  queued: {
+    waiting: 'Waiting to sync', // as Spends
+    line: '+{{amount}} · Waiting to sync', // PROPOSED: on the goal, under the saved amount
+    lineA11y: '{{amount}} added, waiting to sync', // PROPOSED
+    rowA11y: 'Saved on this phone, waiting to sync', // as Spends
+    refusedLine: '{{amount}} · Not added', // PROPOSED
+    refusedLineA11y: '{{amount}} not added', // PROPOSED
+    refused: 'Not added', // PROPOSED
+    remove: 'Remove', // PROPOSED
+    // PROPOSED: what happened + what to do (copy-style §9.2).
+    reasons: {
+      cycle_closed: 'That month is closed. Remove this and add it again with a new date.',
+      goal_not_active: 'This goal is finished, so nothing was added.',
+      other: 'We couldn’t add this. Remove it and try again.',
+    },
   },
   tiles: {
     // PRD §7.4.
@@ -120,6 +137,7 @@ export const goalsEn = {
     tooSmall: 'Enter at least ₹1',
     tooLarge: 'Enter up to {{amount}}', // copy-style §9.2 pattern, as M1's "Enter up to ₹10,00,000"
     save: 'Save',
+    savedOffline: 'Saved. Waiting to sync', // accessibility.md “Offline save”
     offlineAdd: 'You’re offline. Connect to the internet to add money.',
     offlineTake: 'You’re offline. Connect to the internet to take money out.',
     added: 'Added {{amount}} to {{name}}', // PROPOSED toast

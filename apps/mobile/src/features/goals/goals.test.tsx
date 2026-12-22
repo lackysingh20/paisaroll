@@ -498,7 +498,26 @@ describe('P-Deposit (PRD §7.5)', () => {
     );
   });
 
-  it('offline: keeps the amount, says it needs internet, and retries with the same key', async () => {
+  it('add money offline: saved on the phone with the key it was sent with (conflict-log 103)', async () => {
+    const keys: (string | null)[] = [];
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [`POST /goals/${PHONE.id}/deposits`]: (req) => {
+        keys.push(req.headers.get('idempotency-key'));
+        return 'network';
+      },
+    });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=deposit` });
+    await user().type(await screen.findByTestId('deposit-amount'), '500');
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. Waiting to sync')).toBeOnTheScreen();
+    expect(keys).toHaveLength(1);
+    expect(outbox.queuedDeposits()).toMatchObject([
+      { id: keys[0], goalId: PHONE.id, amountPaise: 50_000, depositDate: '2026-12-10' },
+    ]);
+  });
+
+  it('take money out offline: keeps the amount, says it needs internet, and retries with the same key', async () => {
     const keys: (string | null)[] = [];
     let online = false;
     serve({
@@ -509,12 +528,13 @@ describe('P-Deposit (PRD §7.5)', () => {
         return apiError(409, 'goal_not_active', 'This goal is finished.');
       },
     });
-    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=deposit` });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=withdrawal` });
     await user().type(await screen.findByTestId('deposit-amount'), '500');
     await user().press(screen.getByRole('button', { name: 'Save' }));
     expect(
-      await screen.findByText('You’re offline. Connect to the internet to add money.'),
+      await screen.findByText('You’re offline. Connect to the internet to take money out.'),
     ).toBeOnTheScreen();
+    expect(outbox.queuedDeposits()).toEqual([]);
     expect(screen.getByTestId('deposit-amount')).toHaveDisplayValue('500');
     online = true;
     await user().press(screen.getByRole('button', { name: 'Save' }));
