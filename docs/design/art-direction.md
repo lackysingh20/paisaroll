@@ -2,6 +2,8 @@
 
 > **Superseded look (2026-12-23):** the owner rejected the storybook style (conflict-log 101). The app's visual direction is now [direction-ac.md](direction-ac.md) (conflict-log 104). A1–A4 and A10 are retired unless the owner reopens them; §2.4 (tone), §7–9 (colour, reduced motion, budgets) still hold.
 
+> **Brief cut down (2026-12-23, conflict-log 105):** the owner dropped the character and bridge pieces (A1–A4, A10) from the brief. The brief now covers the app icon, splash and empty-state art (A5–A9) and the category icons (A13). §3, §5–6 and every mention of the character or bridge are kept for the record only.
+
 > **Status:** v0.1, 2026-12-06. Commission brief for the PaisaRoll app art (Plan D15: nothing usable exists yet, so new art is commissioned; engineering uses placeholders until it arrives). It is written to be sent to an artist as is, with §15's open items settled first. The tokens it refers to are in [brand-and-tokens.md](brand-and-tokens.md); motion timings in [motion-haptics.md](motion-haptics.md); the components that host the art in [components.md](components.md).
 
 **How sources are cited.** Research claims link to URLs from [research.md](research.md). *Plan* = `docs/plans/master-plan.md`; *PRD* = `docs/product/prd-v1.md`; *Copy* = `docs/product/copy-style.md`; *Bridge* = `PaisaRoll_Bridge_Story_Logic.docx`; *Identity* = `PaisaRoll_V1_Financial_Identity.md`; *BRD* = `Shugyo-BRD.pdf`; *Site* = paisaroll.com files read on 2026-12-05; *Stack* = `docs/engineering/stack-research-2026-12.md`; *WS3 code* = branch `ws3/mobile-foundation`, read 2026-12-06. **Proposed — needs sign-off** marks anything the sources don't settle.
@@ -12,21 +14,22 @@
 
 **PaisaRoll** is an Android and iOS app that helps salaried Indians, mostly aged 21–35, turn their monthly salary into a plan and a daily habit (PRD §1). A short quiz gives each user a **money identity** on a five-step ladder. On the Home screen a young man is building a **bridge** of 20 planks: how many planks are built comes from the identity, and the obstacle in front of him is the user's most important money gap (Bridge §1–3). When the user improves, planks are added in a short **level-up** moment.
 
-You are asked for:
+You are asked for (A1–A4 and A10 struck out: dropped by the owner on 2026-12-23, conflict-log 105):
 
 | ID | Deliverable | Format |
 |---|---|---|
-| A1 | Character rig | Rive, data-bound through View Models |
-| A2 | Bridge scene: planks 0–20, obstacles, celebrate | Rive |
-| A3 | 5 identity scenes | Rive |
-| A4 | Ladder (5 levels) | Rive |
+| ~~A1~~ | ~~Character rig~~ (dropped) | — |
+| ~~A2~~ | ~~Bridge scene: planks 0–20, obstacles, celebrate~~ (dropped) | — |
+| ~~A3~~ | ~~5 identity scenes~~ (dropped) | — |
+| ~~A4~~ | ~~Ladder (5 levels)~~ (dropped) | — |
 | A5 | Empty-state illustrations (about 8) | WebP stills |
 | A6 | 3 Wrap backgrounds (monthly-read themes) | WebP stills |
 | A7 | App icon (adapted from the existing mark) | Layered masters + exports |
 | A8 | Splash mark | PNG, light and dark |
-| A9 | Store screenshot art (backgrounds, character poses) | Layered masters; composed by WS9 |
-| A10 | Bridge static fallbacks | WebP stills |
-| A11–A13 | **Proposed** additions: coin glyph, badge medallions, category icons | See §4.3–4.5 |
+| A9 | Store screenshot art (backgrounds; the character poses went with A1) | Layered masters; composed by WS9 |
+| ~~A10~~ | ~~Bridge static fallbacks~~ (dropped) | — |
+| A11–A12 | Coin glyph, badge medallions: drawn in code instead ([direction-ac.md](direction-ac.md) §3.6–3.7) | — |
+| A13 | Category icons | See §4.5 |
 
 All of it must fit **about 4MB** so the app stays under 30MB (Plan §5.8; BRD §18.3), run smoothly on low-end Android phones (PRD §1), work in **light and dark** themes, and have a **reduced-motion** form. Art carries **no text and no numbers**: every word is live app text (Copy §10 rule 8).
 
@@ -352,13 +355,13 @@ Since 2026-12-23 the money level, coin and badges are no longer placeholders wai
 
 | # | Item | Owner |
 |---|---|---|
-| 1 | One male character (site, Bridge document) or also a woman / a choice of character | Owner |
-| 2 | Can the site's 3D source files and licence be obtained, so the character matches exactly? | Owner / website team |
+| 1 | ~~One male character (site, Bridge document) or also a woman / a choice of character~~ Closed: the character was dropped (conflict-log 105) | Owner |
+| 2 | ~~Can the site's 3D source files and licence be obtained, so the character matches exactly?~~ Closed: the character was dropped (conflict-log 105) | Owner / website team |
 | 3 | Per-file budgets (§9) and the one-file vs three-file layout | R0 spike |
 | 4 | Final names and colours of the two paid Wrap themes | Business (Plan §2.4 Q4) |
-| 5 | "The High Roller" scene stays neutral whatever G2 decides about the name (D11) | Owner after G2 |
-| 6 | Proposed additions A11–A13 (coin glyph, badges, category icons) | Owner |
-| 7 | Obstacle and identity scene concepts (§3.3–3.4) | Owner at R2 |
+| 5 | ~~"The High Roller" scene stays neutral whatever G2 decides about the name (D11)~~ Closed: identity scenes (A3) were dropped (conflict-log 105) | Owner after G2 |
+| 6 | ~~Proposed additions A11–A13 (coin glyph, badges, category icons)~~ Decided: A13 stays in the brief; the coin and badges are drawn in code (direction-ac.md §3.6–3.7; conflict-log 104–105) | Owner |
+| 7 | ~~Obstacle and identity scene concepts (§3.3–3.4)~~ Closed: A2–A3 were dropped (conflict-log 105) | Owner at R2 |
 | 8 | Contract terms and IP (§14) | Owner / counsel |
 
 [cnbc]: https://www.cnbc.com/2021/03/31/robinhood-gets-rid-of-confetti-feature-amid-scrutiny-over-gamification.html

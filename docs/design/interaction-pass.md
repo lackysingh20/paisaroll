@@ -670,6 +670,8 @@ Before any interim picture ships: check it in the dark theme and at 200% text, h
 | 29 | GD3 | Savings by month | Low | M | IN2 |
 | 30 | LV2 | Tap a rung | Low | M | Q38 |
 
+**Owner decision, 2026-12-23 (conflict-log 105):** after the top 10 (row 98), ranks 11 CI2, 12 IN3, 13 CI1, 14 PL2, 15 YO1, 16 VO1, 17 GL2, 18 MR1, 21 GD1, 23 IN2, 26 VO2 and 27 GD2 are approved. 19 RW3, 20 PL1, 24 MR2, 25 YO2, 28 WE1 and 29 GD3 are not approved.
+
 **The top 10 are the proposed batch.** Seven are small and three are medium. Six of them (GL1, HM1, LV1 + RE1, EN1, RW2 and HM2) don't wait on an open question, so they can start as soon as the batch is approved. PL1 is the most interactive idea here, but it's also the largest, so it's better as its own piece of work.
 
 ## 6. Open questions
