@@ -76,6 +76,21 @@ describe('sync_prediction_mismatch (offline-sync.md §10)', () => {
     expect(mismatches()).toEqual([]);
   });
 
+  it('guesses nothing from an entry the server already has (J18)', () => {
+    const { outbox, watcher, synced } = setUp();
+    const entry = outbox.createEntry({
+      type: 'expense',
+      amountPaise: 100,
+      category: 'food',
+      entryDate: '2026-12-10',
+      source: 'manual',
+    });
+    Object.assign(entry, { syncState: 'synced' });
+    watcher.check();
+    synced({ current: 6, todayLogged: false }, 120);
+    expect(mismatches()).toEqual([]);
+  });
+
   describe('a no-spend day after the server has already counted today', () => {
     const LIVE = {
       reason: 'no_spend_day' as const,

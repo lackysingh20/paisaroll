@@ -4,7 +4,7 @@ import { useLiveOutbox } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
 
 import { guessToday, pendingCoins, predictToday } from '../model/pending';
-import { useWatchPredictions } from './prediction';
+import { unsyncedToday, useWatchPredictions } from './prediction';
 import type { CoinBalance, Streak } from '../model/rewards';
 
 /** Pending coins: the server's held coins plus the phone's guess for today; 0 when none. */
@@ -17,18 +17,27 @@ export function usePendingCoins(
   useWatchPredictions();
   if (!coins) return 0;
   const today = istToday(now());
-  const entries = outbox?.listEntries({ from: today, to: today }) ?? [];
-  const noSpendToday = outbox?.isNoSpendMarked(today) ?? false;
-  const guess = !streak
-    ? 0
-    : guessToday({
-        streak,
-        tasks: coins.tasks,
-        loggedToday: entries.length > 0,
-        spentToday: entries.some((e) => e.type === 'expense'),
-        noSpendToday,
-      }).coins;
-  return pendingCoins(coins.pendingCoins, guess);
+  const pushed = streak && pushedToday(outbox, streak, today);
+  const server = (pushed && outbox?.snapshot<CoinBalance>('coins')?.value) ?? coins;
+  const guess =
+    !streak || !outbox
+      ? 0
+      : guessToday({
+          streak: pushed ?? streak,
+          tasks: server.tasks,
+          ...unsyncedToday(outbox, today),
+        }).coins;
+  return pendingCoins(server.pendingCoins, guess);
+}
+
+/** The streak a sync brought back, once it counts today and the loaded `/streak` doesn't yet. */
+function pushedToday(outbox: Outbox | null, streak: Streak, today: string): Streak | null {
+  const pushed = outbox?.snapshot<Streak>('streak')?.value;
+  return pushed?.todayLogged &&
+    pushed.lastLoggedDay === today &&
+    (streak.lastLoggedDay ?? '') < today
+    ? pushed
+    : null;
 }
 
 export interface PendingStreak {
@@ -50,28 +59,14 @@ export function usePendingStreak(
   const outbox = useLiveOutbox(useOutbox());
   if (!streak) return null;
   const today = istToday(now());
-  // A sync brings the streak back with it, before the screen reads `/streak` again.
-  const pushed = outbox?.snapshot<Streak>('streak')?.value;
-  const server =
-    pushed?.todayLogged && pushed.lastLoggedDay === today && (streak.lastLoggedDay ?? '') < today
-      ? pushed
-      : streak;
-  const loggedToday =
-    outbox?.listEntries({ from: today, to: today }).some((e) => e.syncState === 'pending') ?? false;
-  const noSpendToday = outbox !== null && outbox.isNoSpendMarked(today) && hasUnsynced(outbox);
+  const server = pushedToday(outbox, streak, today) ?? streak;
+  const { loggedToday, noSpendToday } = outbox
+    ? unsyncedToday(outbox, today)
+    : { loggedToday: false, noSpendToday: false };
   const syncing = !server.todayLogged && (loggedToday || noSpendToday);
   if (!syncing) return { current: server.current, syncing: false };
   return {
     current: predictToday({ streak: server, loggedToday, noSpendToday }).streak,
     syncing: true,
   };
-}
-
-/**
- * PROPOSED: the outbox doesn't say whether one mark has synced, only whether anything still waits,
- * so another unsynced change keeps a synced mark "syncing" until it goes too (request to WS3).
- */
-function hasUnsynced(outbox: Outbox): boolean {
-  const { pending, stuck } = outbox.status();
-  return pending + stuck > 0;
 }
