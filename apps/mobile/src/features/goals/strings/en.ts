@@ -133,6 +133,7 @@ export const goalsEn = {
     later: 'One month later',
     hint: 'Slide to see the monthly amount for another date',
     use: 'Use this date',
+    pick: 'Pick a date', // interaction-pass.md GD1
   },
   deposit: {
     // PRD §7.5.

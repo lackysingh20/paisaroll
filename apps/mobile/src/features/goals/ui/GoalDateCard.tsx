@@ -5,6 +5,7 @@
 import { touchTarget } from '@paisaroll/design-tokens';
 import { localDate, type LocalDate } from '@paisaroll/engine';
 import { Button, Card, Slider, Text, haptic, showToast } from '@paisaroll/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -137,6 +138,14 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
           {t('date.hint')}
         </Text>
       )}
+      {/* GD1: any date, including past 24 months, in the goal form (needs internet, as Edit). */}
+      <Button
+        variant="text"
+        label={t('date.pick')}
+        disabled={offline}
+        onPress={() => router.push(`/goals/${goal.id}/edit`)}
+        testID="goal-date-pick"
+      />
       {problem ? (
         <Text variant="body" color="error" accessibilityLiveRegion="polite">
           {problem.text}

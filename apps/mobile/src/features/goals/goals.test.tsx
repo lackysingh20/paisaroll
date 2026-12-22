@@ -487,6 +487,12 @@ describe('P-GoalDetail: slide the goal date (interaction-pass.md GD1)', () => {
   const later = () => screen.getByRole('button', { name: 'One month later' });
   const earlier = () => screen.getByRole('button', { name: 'One month earlier' });
 
+  it('Pick a date opens the goal form, where any date can be chosen', async () => {
+    await open(PHONE);
+    await user().press(screen.getByRole('button', { name: 'Pick a date' }));
+    await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}/edit`));
+  });
+
   it('− and + move a month, the amounts follow, and only Use this date saves', async () => {
     let goal = PHONE;
     const sent: unknown[] = [];
