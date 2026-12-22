@@ -114,6 +114,8 @@ PRD §4.4 and Plan §5.2 set the rules: real checks only (emergency fund, then i
 
 ### 6.2 P-LevelUp
 
+> **Updated (2026-12-23):** the level-up now fills rings instead of planks; its order and timings are in [direction-ac.md](direction-ac.md) §3.4 (conflict-log 104).
+
 PRD §4.9: planks animate from the old stage to the new one (450–1000ms), then "You're now {identity}" with the tagline, one success haptic, a fade under Reduce Motion. Shown once per level change and **never for a level-down** (the I08 message is used instead, PRD §4.9). The build is **Proposed** as follows.
 
 | Step | What happens | Tokens |

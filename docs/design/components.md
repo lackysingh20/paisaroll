@@ -391,6 +391,8 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 
 ### 19. Ladder
 
+> **Superseded look (2026-12-23):** the visuals of this section follow [direction-ac.md](direction-ac.md) (conflict-log 104). Data, copy and accessibility rules here still hold.
+
 | Field | Spec |
 |---|---|
 | Purpose | Show the five money identities and where the user stands, on the quiz result (D3). |
@@ -404,6 +406,8 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | Screens | P-Reveal, P-Level. |
 
 ### 20. BridgeScene
+
+> **Superseded look (2026-12-23):** the visuals of this section follow [direction-ac.md](direction-ac.md) (conflict-log 104). Data, copy and accessibility rules here still hold.
 
 | Field | Spec |
 |---|---|
@@ -494,6 +498,8 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | Screens | P-Home (opens P-Rewards), P-Rewards. |
 
 ### 26. Badge
+
+> **Superseded look (2026-12-23):** the visuals of this section follow [direction-ac.md](direction-ac.md) (conflict-log 104). Data, copy and accessibility rules here still hold.
 
 | Field | Spec |
 |---|---|

@@ -1,5 +1,7 @@
 # Art direction: brief for the 3D / Rive artist
 
+> **Superseded look (2026-12-23):** the owner rejected the storybook style (conflict-log 101). The app's visual direction is now [direction-ac.md](direction-ac.md) (conflict-log 104). A1–A4 and A10 are retired unless the owner reopens them; §2.4 (tone), §7–9 (colour, reduced motion, budgets) still hold.
+
 > **Status:** v0.1, 2026-12-06. Commission brief for the PaisaRoll app art (Plan D15: nothing usable exists yet, so new art is commissioned; engineering uses placeholders until it arrives). It is written to be sent to an artist as is, with §15's open items settled first. The tokens it refers to are in [brand-and-tokens.md](brand-and-tokens.md); motion timings in [motion-haptics.md](motion-haptics.md); the components that host the art in [components.md](components.md).
 
 **How sources are cited.** Research claims link to URLs from [research.md](research.md). *Plan* = `docs/plans/master-plan.md`; *PRD* = `docs/product/prd-v1.md`; *Copy* = `docs/product/copy-style.md`; *Bridge* = `PaisaRoll_Bridge_Story_Logic.docx`; *Identity* = `PaisaRoll_V1_Financial_Identity.md`; *BRD* = `Shugyo-BRD.pdf`; *Site* = paisaroll.com files read on 2026-12-05; *Stack* = `docs/engineering/stack-research-2026-12.md`; *WS3 code* = branch `ws3/mobile-foundation`, read 2026-12-06. **Proposed — needs sign-off** marks anything the sources don't settle.
