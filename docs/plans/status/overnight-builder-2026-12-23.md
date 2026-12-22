@@ -11,6 +11,7 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 | 1 | `docs/owner-decisions-1223` | b637a96 | `design/direction-ac` 676a7cb | DONE |
 | 2 | `ws7/bridge-copy` | 7cde61d | `ws9/batch-8` 52b7428 | DONE |
 | 3 | `docs/batch9-catchup` | cfd1bc7 | `ws9/batch-8` 52b7428 | DONE |
+| 4 | `ws3/outbox-review` | e79d174 | `ws9/batch-8` 9b63e96 | DONE_WITH_CONCERNS |
 
 ## What was built
 
@@ -34,9 +35,17 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 - `coveredDays` description: lane G's wording; `openapi.json` and mobile `schema.d.ts` regenerated (admin schema has no `coveredDays`, unchanged).
 - J12's steps were not renumbered: code and flows cite "J12 step 6". The deposit line went into step 2.
 
+### 4. Outbox review (`ws3/outbox-review`)
+
+- Reviewed `core/outbox/sync.ts` (`pushDeposits`, ordering, backoff, poison, recover), `store.ts` (`queueDeposit`, `queuedDeposits`, `removeDeposit`, `status`), `DepositScreen.tsx` and the server's `createDeposit` replay. The idempotent path holds: a lost answer or a killed app resends the same key and the server replays it; `outbox.event_id` is unique in the migration, so a second queue with one key is a no-op. No defect found in the sync loop itself.
+- Fixed: `rewards/data/prediction.ts` read "anything waiting" for the no-spend mark, so a waiting deposit kept a synced mark "syncing". It now reads `noSpendSyncState(today)`. Red: `prediction.test.ts` +2 (1 failed first). The memory fake's `noSpendSyncState` now derives the state from its own `status()`; the two existing tests that fake a synced mark (`pending-coins`, `pending-streak`) pass unchanged.
+- Fixed: log-out and delete-account warnings counted deposits (and no-spend marks) as "entries". They now say "change(s)" (**PROPOSED**). Red: `you.test.tsx` +2 (both failed first). The existing delete test's expected string changed to the new copy (owner-asked wording fix). offline-sync §12 and journeys J12 step 8 quote the new copy.
+- Concerns (not fixed, outside the brief or needing a decision): stuck events aren't counted in either warning (`status().pending` is queued + in flight), so a stuck change is removed at log-out without a word; a deposit to a goal deleted meanwhile is refused and shown nowhere (lane I noted it).
+
 ## PROPOSED choices
 
 - art-direction §1: A11 (coin glyph) and A12 (badge medallions) were not named by the owner. I recorded them as covered by direction-ac's in-code coin and badge tiles (conflict-log 104), not as commissioned art. Correct me if they should stay in the brief.
+- Log-out and delete warnings: "{n} change(s) haven't synced yet…". The alternative is two sentences, one for entries and one for goal deposits.
 
 ## Gate evidence
 
@@ -75,6 +84,17 @@ $ pnpm --filter @paisaroll/contracts lint/typecheck/test → 0 / 0 / 41 passed
 $ pnpm --filter @paisaroll/{mobile,admin} typecheck      → 0 / 0
 $ pnpm --filter @paisaroll/mobile test → Tests: 2 failed (the known two), 1424 passed; API types match openapi.json
 $ five sweeps → same as item 2, 0 findings
+$ pnpm format:check → All matched files use Prettier code style!
+```
+
+Item 4 (`ws3/outbox-review`, e79d174):
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test        → Tests: 2 failed, 1428 passed, 1430 total (the known two)
+  then by hand: API types match · migrations match · 83 client events match · art-credits 7 pass · 33 files
+$ five sweeps → 0 findings each (88 flow files, 0 unknown IDs)
 $ pnpm format:check → All matched files use Prettier code style!
 ```
 
