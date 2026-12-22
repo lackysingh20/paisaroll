@@ -1,12 +1,13 @@
 /**
- * P-Level, the bridge detail (PRD §4.8; screens.md `/level`): the bridge for the identity's stage with
- * the next plank highlighted, identity and tagline, the ladder, what's stopping you, the next
- * milestone and the three next steps, as on the reveal (D3). Skip path: the no-quiz bridge with
+ * P-Level, the level detail (PRD §4.8; screens.md `/level`; direction-ac.md §3.3): the rings for the
+ * identity's stage with the next arc outlined, identity and tagline, the ladder, what's stopping you, the next
+ * milestone and the three next steps, as on the reveal (D3). Skip path: the empty rings with
  * "Spends money without a clear monthly plan" and Find my money level. Words only for screen readers.
  */
 import { IDENTITIES } from '@paisaroll/engine';
 import {
   Loaded,
+  MoneyRings,
   Button,
   Card,
   Screen,
@@ -15,7 +16,7 @@ import {
   Disclaimer,
   ProvisionalChip,
 } from '@paisaroll/ui';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -29,7 +30,6 @@ import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 
 import { fromApi, loadAssessment, type ApiAssessment } from './assessment';
-import { BridgeScene } from './BridgeScene';
 import { remoteErrorShown } from './error-shown';
 
 export function LevelScreen() {
@@ -61,6 +61,7 @@ function Level({
 }) {
   const { t } = useTranslation(HOME);
   const { t: tr } = useTranslation(REVEAL);
+  const focused = useIsFocused();
   if (state.kind !== 'ready')
     return (
       <Screen>
@@ -74,12 +75,16 @@ function Level({
   const a = state.data;
   const card = bridgeCard(tr, a);
   const scene = (
-    <BridgeScene
-      stage={card.stage}
-      highlightNext={card.next !== null}
-      a11yLabel={card.a11yLabel}
-      testID="level-scene"
-    />
+    <View style={styles.rings}>
+      <MoneyRings
+        stage={card.stage}
+        size="lg"
+        highlightNext={card.next !== null}
+        paused={!focused}
+        a11yLabel={card.a11yLabel}
+        testID="level-scene"
+      />
+    </View>
   );
 
   if (!a)
@@ -147,5 +152,6 @@ function Level({
 }
 
 const styles = StyleSheet.create({
+  rings: { alignItems: 'center' },
   section: { gap: 8 },
 });
