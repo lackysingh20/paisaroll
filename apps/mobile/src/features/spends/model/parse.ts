@@ -5,6 +5,7 @@ import {
   parseEntries,
   type CategoryId,
   type LocalDate,
+  type ParsedItem,
   type SalaryDay,
 } from '@paisaroll/engine';
 
@@ -24,8 +25,15 @@ export interface DraftItem {
   checkCategory: boolean;
 }
 
+/** A part with no usable amount: everything but the amount, which the user fills in (VO2). */
+export interface MissingItem extends Omit<DraftItem, 'amountPaise'> {
+  /** As typed. */
+  part: string;
+}
+
 export interface ParsedMessage {
   items: DraftItem[];
+  missing: MissingItem[];
   /** Parts with no usable amount, as typed. */
   unparsed: string[];
   /** More than the limit were found; only the first ones are kept. */
@@ -38,19 +46,39 @@ export function parseMessage(
 ): ParsedMessage {
   const { items, unparsed } = parseEntries(text);
   const allowed = new Set(allowedEntryDates(ctx.today, ctx.salaryDay));
-  return {
-    items: items.slice(0, MAX_ITEMS_PER_MESSAGE).map((item) => {
-      const entryDate = addDays(ctx.today, item.dayOffset);
-      return {
-        label: item.label,
-        amountPaise: item.amount,
-        category: item.category,
-        entryDate,
-        dateOk: allowed.has(entryDate),
-        checkCategory: item.category === CATEGORIES_V1.fallback_category,
-      };
-    }),
-    unparsed,
-    overLimit: items.length > MAX_ITEMS_PER_MESSAGE,
+  const draft = (item: ParsedItem) => {
+    const entryDate = addDays(ctx.today, item.dayOffset);
+    return {
+      label: item.label,
+      category: item.category,
+      entryDate,
+      dateOk: allowed.has(entryDate),
+      checkCategory: item.category === CATEGORIES_V1.fallback_category,
+    };
   };
+  const kept = items.slice(0, MAX_ITEMS_PER_MESSAGE);
+  return {
+    items: kept.map((item) => ({ ...draft(item), amountPaise: item.amount })),
+    missing: readWithoutAmount(text, unparsed)
+      .slice(0, MAX_ITEMS_PER_MESSAGE - kept.length)
+      .map(({ part, item }) => ({ ...draft(item), part })),
+    unparsed,
+    overLimit: items.length + unparsed.length > MAX_ITEMS_PER_MESSAGE,
+  };
+}
+
+/**
+ * The engine's reading of each part it couldn't use, for its words, category and day. The part is
+ * read again where it stands, because a day word carries on to later parts, with any unusable
+ * number swapped for a stand-in amount that is thrown away.
+ */
+function readWithoutAmount(text: string, unparsed: readonly string[]) {
+  let from = 0;
+  return unparsed.flatMap((part) => {
+    const at = text.indexOf(part, from);
+    from = at + part.length;
+    const words = part.replace(/[\d.,]*\d[\d.,]*k?/gi, ' ');
+    const item = parseEntries(`${text.slice(0, at)} ${words} 1`).items.at(-1);
+    return item ? [{ part, item }] : [];
+  });
 }

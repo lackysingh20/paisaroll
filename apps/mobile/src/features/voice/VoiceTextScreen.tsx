@@ -6,6 +6,7 @@
 import { amountToWords, paise, type CategoryId, CATEGORY_IDS } from '@paisaroll/engine';
 import {
   ActionChip,
+  AmountInput,
   AmountText,
   Button,
   ChipGroup,
@@ -29,8 +30,12 @@ import { useTrackerSummary } from '@/features/spends/data/hooks';
 import { useOutbox } from '@/core/outbox';
 import { istToday, salaryDayOf } from '@/features/spends/model/dates';
 import { entryAddedProps } from '@/features/spends/model/events';
-import { NOTE_MAX } from '@/features/spends/model/form';
-import { parseMessage, MAX_ITEMS_PER_MESSAGE, type DraftItem } from '@/features/spends/model/parse';
+import { amountError, NOTE_MAX } from '@/features/spends/model/form';
+import {
+  parseMessage,
+  MAX_ITEMS_PER_MESSAGE,
+  type ParsedMessage,
+} from '@/features/spends/model/parse';
 import { localSummary } from '@/features/spends/model/summary';
 import { SPENDS } from '@/features/spends/strings';
 import { useDateLabels } from '@/features/spends/ui/labels';
@@ -41,8 +46,19 @@ import { useParserImprovement } from './useParserImprovement';
 /** While the field is empty (interaction-pass.md VO1): a tap fills the field, and saves nothing. */
 const EXAMPLES = ['one', 'several', 'hinglish'] as const;
 
-/** An item keeps its edits while the words that made it stay the same. */
-const keyOf = (item: DraftItem, i: number) => `${i}:${item.label}:${item.amountPaise}`;
+/**
+ * The rows: the spends read, then the parts with no amount yet (interaction-pass.md VO2), whose
+ * amount is null until the user types one. A row keeps its edits while the words that made it stay
+ * the same.
+ */
+const rowsOf = (parsed: ParsedMessage) => [
+  ...parsed.items.map((item, i) => ({
+    ...item,
+    key: `${i}:${item.label}:${item.amountPaise}`,
+    part: null,
+  })),
+  ...parsed.missing.map((item, i) => ({ ...item, key: `m${i}:${item.part}`, amountPaise: null })),
+];
 
 export function VoiceTextScreen({
   initialText = '',
@@ -60,6 +76,7 @@ export function VoiceTextScreen({
   const today = istToday(now());
   const [text, setText] = useState(initialText);
   const [categories, setCategories] = useState<Record<string, CategoryId>>({});
+  const [amounts, setAmounts] = useState<Record<string, number | null>>({});
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [picking, setPicking] = useState<string | null>(null);
   const improvement = useParserImprovement();
@@ -67,18 +84,23 @@ export function VoiceTextScreen({
   // Without the summary, dates are checked against a cycle starting on the 1st; the server checks again.
   const salaryDay = state.kind === 'ready' ? salaryDayOf(state.summary.cycle) : 1;
   const parsed = useMemo(() => parseMessage(text, { today, salaryDay }), [text, today, salaryDay]);
-  const items = parsed.items
-    .map((item, i) => ({ item, key: keyOf(item, i) }))
+  const rows = rowsOf(parsed);
+  const shown = rows
     .filter(({ key }) => !removed.has(key))
-    .map(({ item, key }) => ({
+    .map((item) => ({
       ...item,
-      key,
-      category: categories[key] ?? item.category,
-      checkCategory: !categories[key] && item.checkCategory,
+      amountPaise: item.amountPaise ?? amounts[item.key] ?? null,
+      category: categories[item.key] ?? item.category,
+      checkCategory: !categories[item.key] && item.checkCategory,
       /** The user picked a category other than the one the parser read. */
-      corrected: categories[key] !== undefined && categories[key] !== item.category,
+      corrected: categories[item.key] !== undefined && categories[item.key] !== item.category,
     }));
-  const blocked = parsed.unparsed.length > 0 || items.some((i) => !i.dateOk);
+  const items = shown.flatMap((i) =>
+    i.amountPaise !== null && amountError(i.amountPaise) === null
+      ? [{ ...i, amountPaise: i.amountPaise }]
+      : [],
+  );
+  const blocked = items.length < shown.length || items.some((i) => !i.dateOk);
   const total = items.reduce((sum, i) => sum + i.amountPaise, 0);
 
   // text_parsed: once per visit, for the last result shown, when the screen is left (events.md
@@ -136,7 +158,7 @@ export function VoiceTextScreen({
     track('parse_saved', {
       items_n: items.length,
       items_category_changed: changed.length,
-      items_removed: parsed.items.length - items.length,
+      items_removed: rows.length - items.length,
     });
     improvement.share(changed.map((i) => ({ label: i.label, category: i.category })));
     haptic('spendSaved');
@@ -144,7 +166,7 @@ export function VoiceTextScreen({
     router.back();
   }
 
-  const pickingItem = items.find((i) => i.key === picking);
+  const pickingItem = shown.find((i) => i.key === picking);
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
@@ -186,24 +208,27 @@ export function VoiceTextScreen({
           </View>
         </View>
       ) : null}
-      {parsed.unparsed.map((part, i) => (
-        <Text key={`u${i}`} variant="footnote" color="error" accessibilityLiveRegion="polite">
-          {t('noAmount', { part })}
-        </Text>
-      ))}
       {parsed.overLimit ? (
         <Text variant="footnote" color="text.2">
           {t('overLimit', { count: MAX_ITEMS_PER_MESSAGE })}
         </Text>
       ) : null}
-      {items.length > 0 ? (
+      {shown.length > 0 ? (
         <View style={styles.list}>
           <Text variant="title3" accessibilityRole="header">
             {t('understood')}
           </Text>
-          {items.map((item, index) => {
+          {shown.map((item, index) => {
             const label = item.label || ts(`categories.${item.category}`);
             const category = ts(`categories.${item.category}`);
+            const day = labels.day(item.entryDate, today);
+            const problem = item.part === null ? null : amountError(item.amountPaise);
+            const message =
+              problem === null
+                ? null
+                : problem === 'required'
+                  ? t('noAmount', { part: item.part ?? '' })
+                  : ts(problem === 'tooSmall' ? 'form.amountTooSmall' : 'form.amountTooLarge');
             return (
               <View
                 key={item.key}
@@ -213,23 +238,41 @@ export function VoiceTextScreen({
                 <IconTile name={categoryIcons[item.category]} />
                 <View
                   accessible
-                  accessibilityLabel={t('item', {
-                    label,
-                    category,
-                    amount: amountToWords(paise(item.amountPaise)),
-                    day: labels.day(item.entryDate, today),
-                  })}
+                  accessibilityLabel={
+                    item.part === null && item.amountPaise !== null
+                      ? t('item', {
+                          label,
+                          category,
+                          amount: amountToWords(paise(item.amountPaise)),
+                          day,
+                        })
+                      : t('itemNoAmount', { label, category, day })
+                  }
                   style={styles.itemText}
                 >
                   <Text variant="headline">{label}</Text>
                   <Text variant="subhead" color="text.2">
-                    {labels.day(item.entryDate, today)}
+                    {day}
                   </Text>
                 </View>
-                <AmountText
-                  paise={paise(item.amountPaise)}
-                  importantForAccessibility="no-hide-descendants"
-                />
+                {item.part === null && item.amountPaise !== null ? (
+                  <AmountText
+                    paise={paise(item.amountPaise)}
+                    importantForAccessibility="no-hide-descendants"
+                  />
+                ) : (
+                  <View style={styles.amount}>
+                    <AmountInput
+                      compact
+                      label={t('addAmount', { label })}
+                      value={item.amountPaise}
+                      onChange={(p) => setAmounts({ ...amounts, [item.key]: p })}
+                      a11yLabel={(_, words) => t('amountFor', { label, amount: words })}
+                      error={message}
+                      testID={`item-${index + 1}-amount`}
+                    />
+                  </View>
+                )}
                 <Button
                   variant="secondary"
                   label={item.checkCategory ? `${category} · ${t('checkCategory')}` : category}
@@ -248,6 +291,16 @@ export function VoiceTextScreen({
                     ×
                   </Text>
                 </Pressable>
+                {message ? (
+                  <Text
+                    variant="footnote"
+                    color="error"
+                    accessibilityLiveRegion="polite"
+                    style={styles.full}
+                  >
+                    {message}
+                  </Text>
+                ) : null}
                 {!item.dateOk ? (
                   <Text variant="footnote" color="error" style={styles.full}>
                     {t('tooOld')}
@@ -302,7 +355,7 @@ export function VoiceTextScreen({
             onChange={(c) => {
               setCategories({ ...categories, [pickingItem.key]: c });
               setPicking(null);
-              const parsedAs = parsed.items.find((p, i) => keyOf(p, i) === pickingItem.key);
+              const parsedAs = rows.find((r) => r.key === pickingItem.key);
               if (parsedAs && c !== parsedAs.category) improvement.corrected(pickingItem.label);
             }}
           />
@@ -350,6 +403,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   itemText: { flex: 1, minWidth: 120 },
+  amount: { width: 136 },
   remove: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   full: { width: '100%' },
   left: {

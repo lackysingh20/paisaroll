@@ -588,7 +588,7 @@ A spend larger than the balance is allowed; the balance goes negative and the mo
 | Empty field | "Try one:" with three example chips; a tap fills the field, and nothing is saved. They go once the field has text | interaction-pass VO1 (CL 105) |
 | Parser | Rules only, no AI (D7). Splits on comma, "and", new line; each part = words + number; number = amount; words → category by dictionary; "aaj"/"today" and "kal"/"yesterday" set the date ("kal" means yesterday for a past spend) | SH §11.3; plan §6 engine; categories §9 |
 | Result list | "PaisaRoll understood": one row per item with amount, label, category chip (editable), remove ×; "Left until salary after this: ₹X" | SH §11.3 |
-| Items without an amount | "Add an amount" inline; can't save until fixed or removed | **Proposed** |
+| Items without an amount | A row after the others with an empty amount box ("Add an amount"), its category and ×; never ₹0. Can't save until filled or removed. These rows count towards the 10-item limit | **Proposed**; interaction-pass.md VO2 |
 | **Save N spends** | Saves all; toast "Saved 2 spends" | SH §11.3 |
 | First correction | Changing a parsed category for the first time shows the parser-improvement prompt once (consents §4.4) | consents §3 |
 | Limits | Unlimited while Plus is off; at most 10 items per message (**Proposed**) | plan §2.3 |
