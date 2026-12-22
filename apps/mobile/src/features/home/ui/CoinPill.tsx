@@ -2,13 +2,12 @@
  * CoinPill (components.md §25; interaction-pass HM1): the coin balance, "+N pending" when there is
  * some, and Rewards on a tap. Coins are never money: no ₹, and the label says "coins".
  */
-import { Crossfade, Text } from '@paisaroll/ui';
+import { CoinGlyph, Crossfade, Text } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
 import { HOME } from '../strings';
 import { Pill } from './Pill';
-import { CoinMark } from './PillGlyphs';
 
 export function CoinPill({
   balance,
@@ -30,7 +29,7 @@ export function CoinPill({
       onPress={onPress}
       testID="home-coins-open"
     >
-      <CoinMark />
+      <CoinGlyph size={20} testID="coin-mark" />
       <Crossfade value={balance}>
         <Text variant="callout" style={styles.tabular} testID="home-coins">
           {t('home.coins', { count: balance })}

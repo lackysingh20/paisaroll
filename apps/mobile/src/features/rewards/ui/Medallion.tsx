@@ -1,16 +1,24 @@
 /**
- * Badge medallion (components.md §26): earned `surface.lavender` with an `ink` icon (dark: the
- * token resolves to `surface.raised`, with a `primary` ring); locked `tint` with a `text.3` lock.
+ * A badge's tile (components.md §26; direction-ac.md §3.7): its icon when earned, a lock until then.
  * One earned while it's on screen scales from 0.8 and fades in (motion-haptics.md §5; Reduce Motion:
  * fades only).
- * The badge art is not drawn yet (art-direction.md), so earned badges carry a generic medal symbol.
  */
-import { Icon, useMotionValue, useReduceMotion, useTheme } from '@paisaroll/ui';
+import { BadgeArt, useMotionValue, useReduceMotion } from '@paisaroll/ui';
 import { useState } from 'react';
-import { Animated, StyleSheet } from 'react-native';
+import { Animated } from 'react-native';
 
-export function Medallion({ earned, size = 56 }: { earned: boolean; size?: 56 | 96 }) {
-  const { colors, scheme } = useTheme();
+import type { BadgeKey } from '../model/rewards';
+
+export function Medallion({
+  badge = 'goal_achiever',
+  earned,
+  size = 56,
+}: {
+  /** The app always says which; the motion tests don't need to. */
+  badge?: BadgeKey;
+  earned: boolean;
+  size?: 56 | 96;
+}) {
   const reduceMotion = useReduceMotion();
   // `turn` 1: it was locked when it mounted, and has been earned since.
   const [first] = useState(earned);
@@ -27,29 +35,14 @@ export function Medallion({ earned, size = 56 }: { earned: boolean; size?: 56 | 
       testID="medallion"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[
-        styles.root,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: earned ? colors['surface.lavender'] : colors.tint,
-          borderColor: earned && scheme === 'dark' ? colors.primary : 'transparent',
-          opacity: from(0),
-          transform: [{ scale: from(reduceMotion ? 1 : 0.8) }],
-        },
-      ]}
+      style={{
+        width: size,
+        height: size,
+        opacity: from(0),
+        transform: [{ scale: from(reduceMotion ? 1 : 0.8) }],
+      }}
     >
-      <Icon
-        name={earned ? 'military_tech' : 'lock'}
-        size={size === 96 ? 48 : 24}
-        color={earned ? 'ink' : 'text.3'}
-        filled={earned}
-      />
+      <BadgeArt badge={badge} earned={earned} size={size} />
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
-});

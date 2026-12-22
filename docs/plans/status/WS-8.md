@@ -739,3 +739,37 @@ New test IDs: `queued-deposit`, `queued-deposit-remove`. No flow uses them yet.
 2. **WS6:** accept a deposit dated in the cycle that just closed for 7 days, as for entries.
 3. **Owner:** how should a milestone be announced when a queued deposit syncs within 5 minutes?
 4. **Docs owner:** these still say deposits need internet: offline-sync §1, §3 (`op`) and §11; PRD §7.5 and §7.7; journeys J12 step 2 and J16 step 2; screens.md P-AddSheet and P-Deposit; interaction-pass GL1; data-model `goal_deposits`; and conflict-log 103 ("Deferred to batch 8").
+
+## Batch 8, lane C: coin and badge tiles (2026-12-22, branch `ws8/coin-tiles` from `origin/design/direction-ac` 676a7cb)
+
+Replaces the look of the held branch `ws8/coin-badges-ladder` (conflict-log 104). The placements, the "nothing written on it" test helper and the Jest resolver are copied from it; the ladder and the character are not.
+
+| # | Built | Where | Tests |
+|---|---|---|---|
+| 1 | **Coin:** `CoinGlyph` at 16, 20, 24 and 48, a flat violet disc with a leaf. Home pill (20), Rewards balance (48, beside "No cash value"), earn tasks and ways (16), coin history (16), check-in's coins-earned toast (24). No shine | `packages/ui/src/CoinGlyph.tsx`; `home/ui/CoinPill.tsx`, `rewards/RewardsScreen.tsx`, `rewards/CoinHistoryScreen.tsx`, `checkin/CheckInScreen.tsx` | `CoinGlyph.test.tsx`, `rewards/coin-badge-art.test.tsx`, `checkin/checkin.test.tsx` +2 |
+| 2 | **Badge tiles:** `BadgeArt`, 56 with radius `lg`; each badge's icon when earned, a lock until then. Two to a row on Rewards, with the name and "Earned 12 Nov" or "Locked" under each. The earned motion is unchanged | `packages/ui/src/BadgeArt.tsx`, `rewards/ui/Medallion.tsx`, `rewards/BadgeSheet.tsx` | `BadgeArt.test.tsx`, `rewards/coin-badge-art.test.tsx`; motion and Reduce Motion: `motion.test.tsx` (existing) |
+
+Test IDs: `coin-glyph`, `badge-art-<badge>`, `badge-icon`, `badge-lock`. `coin-mark`, `medallion` and `rewards-badge-<badge>` are unchanged. No existing test was changed. Browser renders: `apps/mobile/screenshots/ws8-coin-tiles/`. Art files added to the app: none (0 bytes); the shapes are paths in code.
+
+**PROPOSED:**
+- The coin in dark: `primary` is a pale lavender there, so the leaf is `onPrimary` (dark violet), not white.
+- Locked tiles use `surface.cool`. Only dark has a token named `surface`, and `surface.cool` is its light partner. In light it is a pale blue; the mockup shows grey.
+- The badge sheet shows the same tile at 96, with radius `xl` and a 48 icon.
+- The leaf is Material Symbols `eco`, filled.
+- "Your coins" above the balance is gone, as in the mockup: the coin and the number come first.
+- The coin is also beside coins used, expired and pending in the history.
+
+**Outside this lane's paths:**
+- `packages/ui/package.json` and `pnpm-lock.yaml`: `react-native-svg` declared as a peer and dev dependency, at the version of ADR 0312. The same lines as `ws8/coin-badges-ladder`. No new package.
+
+**Concerns:**
+- The "New" tag that direction-ac.md §3.7 says "stays" (components.md §26, "until viewed") has never been built. The app only has the "New badge: …" toast, which stays. The tag needs a rule for what counts as viewed and where that is kept.
+- Four of the six icons aren't in the app's icon fonts, so all six and the lock are drawn as SVG paths from the Material Symbols commit in ADR 0311.
+- Not seen on a device.
+
+**Requests:**
+1. **Owner:** a grey for locked tiles in light, or keep the pale blue? A grey needs a token (WS3).
+2. **Owner:** should the "New" tag be built, and what clears it?
+3. **WS3:** `local_fire_department` and `ac_unit` are still missing from the icon fonts, for Home's streak pill.
+
+**Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,362 passed in 145 suites, and the API types, migrations, events and art credits checks match; `packages/ui` 412 passed in 37 suites; the bundle builds within budget (Android 8.5 MB, iOS 7.5 MB of 10; art 492 KB of 4 MB) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean. API tests not run: nothing there changed.

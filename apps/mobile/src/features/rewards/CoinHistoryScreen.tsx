@@ -5,6 +5,7 @@
  * expected date; the friend is never named. If they can't load, the ledger shows without them.
  */
 import {
+  CoinGlyph,
   Loaded,
   Button,
   EmptyState,
@@ -157,9 +158,12 @@ function EntryRow({ entry, today }: { entry: CoinEntry; today: string }) {
           {t('history.line', { type, date })}
         </Text>
       </View>
-      <Text variant="headline" style={styles.tabular}>
-        {coins}
-      </Text>
+      <View style={styles.coins}>
+        <CoinGlyph size={16} />
+        <Text variant="headline" style={styles.tabular}>
+          {coins}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -185,9 +189,12 @@ function PendingRow({ item, today }: { item: PendingCoin; today: string }) {
           {t('history.line', { type, date })}
         </Text>
       </View>
-      <Text variant="headline" color="text.2" style={styles.tabular}>
-        {coins}
-      </Text>
+      <View style={styles.coins}>
+        <CoinGlyph size={16} />
+        <Text variant="headline" color="text.2" style={styles.tabular}>
+          {coins}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -211,5 +218,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  coins: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tabular: { fontVariant: ['tabular-nums'] },
 });

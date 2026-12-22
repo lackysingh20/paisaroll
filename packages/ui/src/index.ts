@@ -59,3 +59,5 @@ export { MoneyRings, type MoneyRingsProps } from './MoneyRings';
 export { ProvisionalChip } from './ProvisionalChip';
 export { Lottie, type LottieProps, type LottieSource } from './Lottie';
 export { ArtImage, type ArtImageProps } from './ArtImage';
+export { CoinGlyph, type CoinGlyphProps } from './CoinGlyph';
+export { BADGE_ICONS, BadgeArt, type BadgeArtName, type BadgeArtProps } from './BadgeArt';
