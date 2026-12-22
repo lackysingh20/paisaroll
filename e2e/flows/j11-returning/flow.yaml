@@ -24,4 +24,5 @@ env:
 - assertNotVisible:
     id: name-input
 - assertVisible:
-    id: home-streak
+    id: home-streak-open
+    text: '(Start a streak|[0-9]+-day streak.*)'

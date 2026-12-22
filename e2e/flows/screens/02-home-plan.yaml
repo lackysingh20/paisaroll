@@ -12,6 +12,15 @@ tags:
     file: ../common/shot.yaml
     env:
       NAME: 20-P-Home
+# The money level card is below the fold.
+- scrollUntilVisible:
+    element:
+      id: home-bridge
+    visibilityPercentage: 100
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      NAME: 18-P-Home-level
 - runFlow:
     file: ../common/visit.yaml
     env:

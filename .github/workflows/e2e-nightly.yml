@@ -260,9 +260,15 @@ jobs:
           compose="docker compose -f infra/docker/compose.yml"
           $compose up -d --wait api
           $compose run --rm --no-deps api dist/jobs.js salary-credit
+          rc=0
           maestro test e2e/flows/j08-balance-outdated e2e/flows/j18-missed-day --format junit \
             --output "$RUNNER_TEMP/maestro/report-clock.xml" \
-            --test-output-dir "$RUNNER_TEMP/maestro-out/clock"
+            --test-output-dir "$RUNNER_TEMP/maestro-out/clock" || rc=1
+          # Its own run, so it comes last: it uses the user J8 and J18 leave signed in.
+          maestro test e2e/flows/j07-level-up-clock --format junit \
+            --output "$RUNNER_TEMP/maestro/report-clock-level-up.xml" \
+            --test-output-dir "$RUNNER_TEMP/maestro-out/clock-level-up" || rc=1
+          exit "$rc"
 
       # Cold start and size, for device-matrix.md (testing.md §2.3). Report only: an x86_64 emulator
       # on a shared runner isn't the mid-range phone the 2 s budget is for, and this APK is one ABI
@@ -364,7 +370,7 @@ jobs:
           name: e2e-android
           path: |
             ${{ runner.temp }}/maestro/report.xml
-            ${{ runner.temp }}/maestro/report-clock.xml
+            ${{ runner.temp }}/maestro/report-clock*.xml
             ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro/report-screens-*.xml
             ${{ runner.temp }}/maestro-out

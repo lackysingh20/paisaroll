@@ -9,6 +9,7 @@ executionOrder:
   flowsOrder:
     - Screens signed out
     - Screens home and plan
+    - Screens level up
     - Screens spends
     - Screens insights
     - Screens goals

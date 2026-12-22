@@ -1,0 +1,32 @@
+# Home's money level card (PRD §6.2 row 7; direction-ac.md §3.2, §3.3): its label is words only, and
+# it opens P-Level with the identity and the ladder. Starts from J1's state, after J7: a signed-in
+# user with a saved plan.
+appId: com.paisaroll.app
+name: Home money level
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-bridge-open
+# Words only: the identity, then the next step. No count of the drawing's parts and no share of it.
+- assertVisible:
+    id: home-bridge-open
+    text: 'You are The [A-Za-z ]+\. .+'
+- assertNotVisible:
+    id: home-bridge-open
+    text: '.*([0-9]+ ?(/|%|of ?[0-9])|\b([Pp]lank|[Rr]ing|[Aa]rc)s?\b).*'
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-bridge-open
+- extendedWaitUntil:
+    visible:
+      id: level-identity
+    timeout: 10000
+- assertVisible:
+    id: level-scene
+- scrollUntilVisible:
+    element:
+      id: reveal-ladder
