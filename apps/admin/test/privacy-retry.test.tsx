@@ -129,3 +129,30 @@ describe('A-05 retry an overdue export', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: RETRY })).toBeNull());
   });
 });
+
+describe('A-10 audit log', () => {
+  it('names a retry in words', async () => {
+    fakeApi({
+      'GET /admin/me': me('viewer'),
+      'GET /admin/audit': {
+        status: 200,
+        body: {
+          items: [
+            {
+              id: '0193a1b2-0000-7000-8000-0000000000a1',
+              at: '2026-12-05T05:00:00.000Z',
+              actorType: 'staff',
+              actor: '0193a1b2-0000-7000-8000-0000000000d1',
+              action: 'privacy_request.retry',
+              targetUserId: USER_ID,
+              reason: 'Privacy request: Ticket 6120',
+            },
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    renderApp('/audit');
+    expect(await screen.findByRole('cell', { name: 'Retried a data export' })).toBeDefined();
+  });
+});
