@@ -585,6 +585,7 @@ A spend larger than the balance is allowed; the balance goes negative and the mo
 | Element | Rule | Source |
 |---|---|---|
 | "Type it like a message" field + mic | Mic uses the phone's speech recognition (`en-IN`); audio never leaves the phone; mic permission asked on first tap | SH §11.3; consents §2 |
+| Empty field | "Try one:" with three example chips; a tap fills the field, and nothing is saved. They go once the field has text | interaction-pass VO1 (CL 105) |
 | Parser | Rules only, no AI (D7). Splits on comma, "and", new line; each part = words + number; number = amount; words → category by dictionary; "aaj"/"today" and "kal"/"yesterday" set the date ("kal" means yesterday for a past spend) | SH §11.3; plan §6 engine; categories §9 |
 | Result list | "PaisaRoll understood": one row per item with amount, label, category chip (editable), remove ×; "Left until salary after this: ₹X" | SH §11.3 |
 | Items without an amount | "Add an amount" inline; can't save until fixed or removed | **Proposed** |
