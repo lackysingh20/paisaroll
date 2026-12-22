@@ -2,7 +2,8 @@
  * Every `id:` a Maestro flow selects (ADR 0900) must be a testID the app can render, so a renamed
  * ID fails here, on the PR, rather than in the nightly run.
  *
- * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app. A template
+ * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app, and from an
+ * object prop's `testID: '…'` (`addMoney={{ …, testID: 'spends-goal-add' }}`). A template
  * part such as `${field}` matches one word without hyphens; a part that writes hyphens with
  * `.replace(…, '-')` (`${type.replace(/_/g, '-')}`) matches words joined by single hyphens, so
  * `privacy-consent-parser-improvement-switch` passes. A component defined in the app or in
@@ -220,6 +221,11 @@ export function appIds(files) {
     }
   };
   const read = (body, insideDefinition) => {
+    // An ID in an object prop: `addMoney={{ onPress, testID: 'spends-goal-add' }}`.
+    for (const m of body.matchAll(/\btestID:\s*(?:'([^']+)'|"([^"]+)"|`([^`]+)`)/g)) {
+      const raw = m[1] ?? m[2] ?? m[3];
+      if (!OWN_TEMPLATE.test(raw)) add(raw, false);
+    }
     for (const a of testIdAttributes(body)) {
       let raws;
       if (a.literal !== null) raws = [a.literal];

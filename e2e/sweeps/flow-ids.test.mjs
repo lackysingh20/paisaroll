@@ -174,6 +174,24 @@ test("the app's own components: the IDs the screenshot pass tripped on", () => {
   assert.equal(known('you-log-out-sheet', app), true);
 });
 
+test('an ID in an object prop passes as written, with no loose suffix', () => {
+  const objects = appIds([
+    `function GoalCard() {
+  return (
+    <GoalProgress
+      addMoney={{ onPress, offline, testID: 'spends-goal-add' }}
+      other={{ testID: \`goal-add-\${goal.id}\` }}
+    />
+  );
+}`,
+    'interface Props { addMoney?: { testID: string } }',
+  ]);
+  assert.equal(known('spends-goal-add', objects), true);
+  assert.equal(known('goal-add-[0-9a-f]{8}-[0-9a-f-]+', objects), true);
+  assert.equal(known('spends-goal-add-box', objects), false);
+  assert.equal(known('string', objects), false);
+});
+
 test('reads id lines from a flow', () => {
   assert.deepEqual(flowIds("- tapOn:\n    id: reveal-save\n- assertVisible:\n    id: 'plan'\n"), [
     { id: 'reveal-save', line: 2 },
