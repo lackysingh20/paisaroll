@@ -1,5 +1,6 @@
-# P-You (PRD §10.2): the profile card, the rows down to Legal, the haptics switch, and Log out's
-# sheet cancelled (the user stays signed in for the flows after this one). Starts from J1's state.
+# P-You (PRD §10.2): the profile card, the three groups' headings (YO1), the rows down to Legal,
+# the haptics switch, and Log out's sheet cancelled (the user stays signed in for the flows after
+# this one). Starts from J1's state.
 appId: com.paisaroll.app
 name: You tab
 tags:
@@ -13,7 +14,16 @@ tags:
     timeout: 10000
 - assertVisible:
     id: you-row-level
+# YO1: the rows sit in three groups, each under its heading.
+- assertVisible:
+    text: Your money
+- scrollUntilVisible:
+    element:
+      text: Habits
 # Twice, so the setting ends as it started (it is kept on the phone only).
+- scrollUntilVisible:
+    element:
+      text: App
 - scrollUntilVisible:
     element:
       id: you-haptics-switch
