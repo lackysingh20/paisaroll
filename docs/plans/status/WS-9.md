@@ -410,7 +410,7 @@ None yet.
 
 | # | State | What | Evidence | Suggested fix |
 |---|---|---|---|---|
-| T1 | sent to builder | CL 105's two strings changed in the app (`ws7/bridge-copy`), but three product docs still quote the old ones | `docs/product/copy-style.md:77`, `docs/product/prd-v1.md:282` and `:855` | Change the three quotes to "You're at the top level. Keep it this way." and "Something changed in your money level…" (docs only) |
+| T1 | **done**, `docs/t1-bridge-copy` 21c3e81 merged | CL 105's two strings changed in the app (`ws7/bridge-copy`), but three product docs still quote the old ones | `docs/product/copy-style.md:77`, `docs/product/prd-v1.md:282` and `:855` | Change the three quotes to "You're at the top level. Keep it this way." and "Something changed in your money level…" (docs only) |
 
 ### Builder branches merged
 
@@ -424,6 +424,7 @@ None yet.
 | `ws7/ix-ci2` | 3c971f1 | as below (4fa7882) | CI2 (CL 105): the check-in's "One thing to try" card gets one button that opens its step. Adds tests only |
 | `ws8/ix-gl2` | dc84a35 | as below (4fa7882) | GL2 (CL 105): with no custom goals, P-Goals shows the six goal tiles. Adds tests only. **Flow files changed:** `e2e/flows/j16-goals/flow.yaml` (starts from the Trip tile, `goal-start-trip`, instead of `new-goal`) and `e2e/flows/README.md`. Merge conflicts: `screens.md`, where I took GL2's P-GoalEdit row (adds `?tile=`, otherwise the same) and `docs/batch9-catchup`'s P-Deposit row; `WS-8.md`, where I kept both sections |
 | `ws8/ix-vo1` | a02e421 | as below (4fa7882) | VO1 (CL 105): example chips to tap on an empty "Type it like a message", plus a new `ActionChip` in `packages/ui`. Adds tests only. `WS-8.md` conflict: kept all sections |
+| `docs/t1-bridge-copy` | 21c3e81 | `pnpm format:check` clean; no-score and copy-words 0 findings; no old bridge strings left in `docs/product` | T1: copy-style.md §3.1 and prd-v1.md rows quote CL 105 |
 
 Gate on a8f8834 (both merged): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` → Tests: 2 failed, 1424 passed, 1426 total (the known two only); no-score 8977 strings 0 findings; copy-words 2280 strings 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; a11y 218 files 0 findings; `pnpm format:check` clean. No flow file changed.
 
