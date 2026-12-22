@@ -1,10 +1,12 @@
 import { colors } from '@paisaroll/design-tokens';
 import { screen, userEvent } from '@testing-library/react-native';
 
-import { IconButton } from '../src';
+import { IconButton, type IconName } from '../src';
+import { iconGlyphs } from '../src/iconGlyphs';
 import { mockReduceMotion, renderThemed } from './utils';
 
-const BACK = { ios: 'chevron.left', android: 'arrow_back' } as const;
+const BACK = 'arrow_back';
+const glyph = (name: IconName) => String.fromCodePoint(iconGlyphs[name]);
 
 describe('IconButton', () => {
   beforeEach(() => mockReduceMotion(false));
@@ -39,24 +41,14 @@ describe('IconButton', () => {
   );
 
   it('filled: primary circle with an onPrimary icon, pressed primary.pressed', async () => {
-    await renderThemed(
-      <IconButton icon={{ ios: 'plus', android: 'add' }} label="Add a spend" variant="filled" />,
-    );
+    await renderThemed(<IconButton icon="add" label="Add a spend" variant="filled" />);
     expect(screen.getByTestId('icon-button-circle')).toHaveStyle({
       backgroundColor: colors.light.primary,
     });
-    expect(screen.getByTestId('icon-button-icon', { includeHiddenElements: true })).toHaveProp(
-      'tintColor',
-      colors.light.onPrimary,
-    );
-    await renderThemed(
-      <IconButton
-        icon={{ ios: 'plus', android: 'add' }}
-        label="Add"
-        variant="filled"
-        testOnly_pressed
-      />,
-    );
+    const icon = screen.getByTestId('icon-button-icon', { includeHiddenElements: true });
+    expect(icon).toHaveTextContent(glyph('add'));
+    expect(icon).toHaveStyle({ color: colors.light.onPrimary });
+    await renderThemed(<IconButton icon="add" label="Add" variant="filled" testOnly_pressed />);
     expect(screen.getAllByTestId('icon-button-circle').at(-1)).toHaveStyle({
       backgroundColor: colors.light['primary.pressed'],
     });
@@ -67,10 +59,9 @@ describe('IconButton', () => {
     expect(screen.getByTestId('icon-button-circle')).not.toHaveStyle({
       backgroundColor: colors.light.tint,
     });
-    expect(screen.getByTestId('icon-button-icon', { includeHiddenElements: true })).toHaveProp(
-      'tintColor',
-      colors.light.ink,
-    );
+    const icon = screen.getByTestId('icon-button-icon', { includeHiddenElements: true });
+    expect(icon).toHaveTextContent(glyph(BACK));
+    expect(icon).toHaveStyle({ color: colors.light.ink });
     await renderThemed(<IconButton icon={BACK} label="Close" testOnly_pressed />);
     expect(screen.getAllByTestId('icon-button-circle').at(-1)).toHaveStyle({
       backgroundColor: colors.light.tint,

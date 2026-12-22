@@ -105,7 +105,7 @@ describe('useMotionValue', () => {
 
 describe('press: IconButton and pressable Card', () => {
   const cases = [
-    ['IconButton', <IconButton key="i" icon="plus" label="Go" />],
+    ['IconButton', <IconButton key="i" icon="add" label="Go" />],
     [
       'Card',
       <Card key="c" onPress={jest.fn()} accessibilityLabel="Go">
