@@ -1,0 +1,61 @@
+# J7 steps 6–7: Home's monthly-read card on salary day → P-MonthlyRead for the cycle that closed →
+# Done → Home, with the card gone. Aged-account phase, after age-account.mjs `salary-day` and the real
+# salary-credit and cycle-close jobs: the closed cycle holds seven ₹100 spends, so Spent is ₹700.
+# No late entry yet, so no note. Number 2 signed in by "J10 statement suggestion".
+appId: com.paisaroll.app
+name: J7 monthly read
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-context-monthlyRead
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-monthly-read-open
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- assertNotVisible: 'Updated with late entries'
+- assertNotVisible: 'So far this month'
+- scrollUntilVisible:
+    element:
+      id: monthly-read-next
+- tapOn:
+    id: monthly-read-next
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-numbers
+    timeout: 5000
+- assertVisible: 'Spent, seven hundred rupees'
+- repeat:
+    while:
+      notVisible:
+        id: monthly-read-card-next_month
+    times: 4
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: monthly-read-next
+      - tapOn:
+          id: monthly-read-next
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: monthly-read-done
+- tapOn:
+    id: monthly-read-done
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-bridge
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: home-context-monthlyRead

@@ -1,0 +1,46 @@
+# J5 steps 4–7: Home's check-in card → P-CheckIn's cards → the first check-in's freeze intro (I04) →
+# Done → toast and Home, with the card gone and the check-in finished. Aged-account phase, after
+# age-account.mjs `week-logged` (7 logged days before today); number 2 signed in by "J10 statement
+# suggestion". The day-7 push and the badge sheet aren't covered.
+appId: com.paisaroll.app
+name: J5 weekly check-in
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-context-checkin
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-checkin-start
+- runFlow: ../common/checkin-cards.yaml
+- scrollUntilVisible:
+    element:
+      id: check-in-freeze
+- scrollUntilVisible:
+    element:
+      id: check-in-done
+- tapOn:
+    id: check-in-done
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+# Finished: the link says so, with no cards.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://check-in
+- extendedWaitUntil:
+    visible:
+      text: 'You.ve finished this week.s check-in\.'
+    timeout: 15000
+- assertNotVisible:
+    id: check-in-done

@@ -32,7 +32,7 @@ jobs:
   android:
     name: Maestro flows (Android emulator)
     runs-on: ubuntu-24.04
-    # The flows, the screenshot pass twice (light, dark) and the test-clock phase.
+    # The flows, the screenshot pass twice (light, dark), the aged-account and test-clock phases.
     timeout-minutes: 180
     permissions:
       contents: read
@@ -200,6 +200,41 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
+      # Journeys that need days to have passed (tag `aged`): the phone and the api stay on today, and
+      # e2e/fixtures/age-account.mjs ages J2's account (test number 2) in this run's throwaway
+      # database, one stage before each group of flows; the salary-day jobs are the real ones. Before
+      # the test clock moves. Runs after a failed flow too.
+      - name: Flows on an aged account (statement card, check-in, monthly read)
+        if: ${{ !cancelled() }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+        run: |
+          compose="docker compose -f infra/docker/compose.yml"
+          PHONE_HMAC_KEY=$($compose config --format json | jq -r '.services.api.environment.PHONE_HMAC_KEY')
+          export PHONE_HMAC_KEY
+          age() {
+            node e2e/fixtures/age-account.mjs "$1" +919000000002 |
+              $compose exec -T postgres psql -U paisaroll -d paisaroll -v ON_ERROR_STOP=1
+          }
+          rc=0
+          flows() {
+            maestro test "e2e/flows/$2" --format junit \
+              --output "$RUNNER_TEMP/maestro/report-aged-$1.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || rc=1
+          }
+          age tracker-day-10
+          flows suggestion j10-suggestion
+          age week-logged
+          flows checkin-offline j05-checkin-offline
+          flows checkin j05-checkin
+          age salary-day
+          $compose run --rm --no-deps api dist/jobs.js salary-credit
+          $compose run --rm --no-deps api dist/jobs.js cycle-close
+          flows monthly-read j07-monthly-read
+          flows late-entries j07-late-entries
+          exit "$rc"
+
       # The test clock (WS2, env.ts): the api and the jobs move ahead whole days; the phone keeps
       # its real date. J8 needs J1's salary day (the 1st, IST) with nothing logged in the 5 days
       # before, so the next 1st at least 6 days after today's spends. Runs after a failed flow too.
@@ -326,6 +361,7 @@ jobs:
           path: |
             ${{ runner.temp }}/maestro/report.xml
             ${{ runner.temp }}/maestro/report-clock.xml
+            ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro/report-screens-*.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/app-js.log

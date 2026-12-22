@@ -234,3 +234,21 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 - **WS3:** a `paisaroll://plan` link opened while Home was showing "Since your last visit" was dropped on iOS (run 50833591918, J15 plan inputs). Please check whether a link that arrives while Home is acknowledging its moments can be lost. Own follow-up (PROPOSED): `common/open-link.yaml` could reopen the link once when its screen doesn't show, but that would hide a real dropped link, so it isn't done.
 
 **Pattern (own, later):** `scrollUntilVisible … centerElement: true` keeps swiping when the element sits at the end of a page and can't be centred. Fixed in quiz-next, rewards and you-row; still used in scroll-tap, insights, spends, j04-daily-habit, j04-pending-coins, j19-parser-prompt, j19-voice-text (mid-page elements, not failing today).
+
+## Lane E, batch 6: journeys for the check-in, monthly read, invite sheet and I05 card (`ws9/e2e-batch6`, from `ws9/batch-5` 6626079, 2026-12-22)
+
+| # | Item | Flow |
+|---|---|---|
+| 1 | Weekly check-in through Done, and offline (Android) | `j05-checkin/`, `j05-checkin-offline/` |
+| 2 | Monthly read; "Updated with late entries"; an investment listed but not counted | `j07-monthly-read/`, `j07-late-entries/` |
+| 3 | I09 invite sheet after a level-up, once; then Home's invite card, for one visit | `j07-salary-day/` (extended), `j07-invite-once/` |
+| 4 | P-Rewards' Invite friends opens P-Referral | `rewards/` (extended) |
+| 5 | I05 card on tracker day 10 with one logged day → statement upload; not on the next visit | `j10-suggestion/` |
+| 6 | `centerElement` scrolls replaced (done on `ws9/centre-scroll-prep`, 2d32d24, in `ws9/batch-5`) | — |
+
+**testIDs added to app code:** `home-checkin-start`, `home-monthly-read-open` (`HomeScreen.tsx`), `level-up-done` (`LevelUpScreen.tsx`). No behaviour change.
+
+**PROPOSED: the aged-account phase.** The phone works out the I05 card, the late-entry dates and the read's cycle from its own date, and the test clock moves only the server. So `e2e/fixtures/age-account.mjs` ages J2's account in the nightly's throwaway database instead: tracking start 9 days back; 7 spends on the 7 days before today; then today as salary day. The streak, the check-in, the cycle close and the read are the api's and jobs' own work. It runs on both platforms. Not covered by it: the days in between as a user lives them (daily logging, the day-7 push).
+
+**Requests:**
+- **WS8:** P-MonthlyRead's Done doesn't offer the I09 sheet yet (`useInviteSheet('monthly_read')`, WS-8.md request 1), so only the level-up path is driven.

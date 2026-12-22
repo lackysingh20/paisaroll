@@ -1,0 +1,50 @@
+# J5 step 6, offline (PRD §9.6: the check-in is online only): with no saved copy P-CheckIn says so and
+# Try again loads it once the network is back; Done offline says so and finishes nothing, so
+# "J5 weekly check-in" can finish it next. Android only (airplane mode). Aged-account phase, after
+# age-account.mjs `week-logged`; number 2 signed in by "J10 statement suggestion".
+appId: com.paisaroll.app
+name: J5 weekly check-in offline
+tags:
+  - aged
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://check-in
+- extendedWaitUntil:
+    visible:
+      id: check-in-retry
+    timeout: 20000
+- setAirplaneMode: disabled
+# The network takes a few seconds to return, so Try again may need more than one tap.
+- repeat:
+    while:
+      notVisible:
+        id: check-in-card-your_week
+    times: 6
+    commands:
+      - tapOn:
+          id: check-in-retry
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: check-in-card-your_week
+          timeout: 5000
+          optional: true
+- runFlow: ../common/checkin-cards.yaml
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element:
+      id: check-in-done
+- tapOn:
+    id: check-in-done
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Connect to the internet to finish your check-in\.'
+- assertVisible:
+    id: check-in-card-coming_up
