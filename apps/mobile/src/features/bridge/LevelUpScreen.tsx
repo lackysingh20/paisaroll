@@ -15,6 +15,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { levelUpSeen, markLevelUpSeen } from '@/features/home/model/prompts';
 import { HOME } from '@/features/home/strings';
 import { useRemote } from '@/features/spends/data/remote';
+import { useInviteSheet } from '@/features/you/InviteSheet';
 
 import { loadAssessment } from './assessment';
 import { BridgeScene } from './BridgeScene';
@@ -62,6 +63,7 @@ function LevelUp({
   // Read once when the moment opens, so marking it seen below doesn't close it mid-view.
   const [already] = useState(() => !!userId && levelUpSeen(userId) === assessmentId);
   const identity = IDENTITIES[to];
+  const invite = useInviteSheet('level_up');
 
   // Exactly one success haptic for the moment (plan §5.5), and remember it was shown.
   useEffect(() => {
@@ -85,7 +87,8 @@ function LevelUp({
         </Text>
       </View>
       <Button label={t('levelUp.seeNext')} onPress={() => router.replace('/level')} />
-      <Button variant="secondary" label={t('levelUp.done')} onPress={close} />
+      <Button variant="secondary" label={t('levelUp.done')} onPress={() => invite.offer(close)} />
+      {invite.sheet}
     </Screen>
   );
 }
