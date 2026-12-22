@@ -4,11 +4,26 @@
  * every step starts the skip path (D2; J2). Works offline: nothing here touches the network except the
  * anonymous step counters. Research: GOV.UK question pages, NN/g wizards and defaults (components.md).
  */
-import { Button, Screen, Text, Heading, type HeadingRef, StepProgress } from '@paisaroll/ui';
+import {
+  Button,
+  Screen,
+  Text,
+  Heading,
+  type HeadingRef,
+  StepProgress,
+  useStepMotion,
+} from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, BackHandler, findNodeHandle, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  BackHandler,
+  findNodeHandle,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
@@ -57,6 +72,7 @@ export function QuizScreen() {
   const heading = useRef<HeadingRef>(null);
   const started = useRef(false);
   const step = state.step;
+  const motion = useStepMotion(ready ? step : null);
 
   const count = (s: FunnelStep) => {
     // Counters are for the anonymous pre-sign-up funnel only (events.md §3 rule 5).
@@ -159,38 +175,43 @@ export function QuizScreen() {
       <StepProgress
         step={step}
         total={STEP_COUNT}
+        from={motion.previous ?? step}
         label={t('stepOf', { step, total: STEP_COUNT })}
       />
-      <View style={styles.intro}>
-        <Heading
-          ref={heading}
-          text={title}
-          accessibilityLabel={t('headingA11y', { step, total: STEP_COUNT, title })}
-        />
-        <Text variant="body" color="text.2">
-          {t(WHY_KEYS[step])}
-        </Text>
-      </View>
-      <Body answers={state.answers} setAnswer={setAnswer} />
-      <View style={styles.footer}>
-        {!complete && (
-          <Text variant="footnote" color="text.2" testID="quiz-next-reason">
-            {t('nextDisabledReason')}
+      <Animated.View style={[styles.content, motion.style]} testID="quiz-content">
+        <View style={styles.intro}>
+          <Heading
+            ref={heading}
+            text={title}
+            accessibilityLabel={t('headingA11y', { step, total: STEP_COUNT, title })}
+          />
+          <Text variant="body" color="text.2">
+            {t(WHY_KEYS[step])}
           </Text>
-        )}
-        <Button
-          label={step === STEP_COUNT ? t('seeIdentity') : t('next')}
-          disabled={!complete}
-          onPress={next}
-          testID="quiz-next"
-        />
-      </View>
+        </View>
+        <Body answers={state.answers} setAnswer={setAnswer} />
+        <View style={styles.footer}>
+          {!complete && (
+            <Text variant="footnote" color="text.2" testID="quiz-next-reason">
+              {t('nextDisabledReason')}
+            </Text>
+          )}
+          <Button
+            label={step === STEP_COUNT ? t('seeIdentity') : t('next')}
+            disabled={!complete}
+            onPress={next}
+            testID="quiz-next"
+          />
+        </View>
+      </Animated.View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -8 },
+  // Screen's own gap, for the part that moves.
+  content: { gap: 24 },
   intro: { gap: 8 },
   footer: { gap: 8, marginTop: 8 },
   block: { flex: 1, gap: 12, justifyContent: 'center' },

@@ -5,10 +5,20 @@
  * phone's guess for today (offline-sync §10). Invite friends opens P-Referral.
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Card, Screen, SkeletonBlock, Text, useTheme, Disclaimer } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Crossfade,
+  Screen,
+  showToast,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  Disclaimer,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -73,6 +83,17 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   const pending = usePendingCoins(coins, streak);
   const [allWays, setAllWays] = useState(false);
 
+  // A badge earned since this screen last had them: its medallion animates, with a Toast
+  // (motion-haptics.md §5). No haptic (§6.5).
+  const earned = data.badges.filter((b) => b.earnedAt !== null);
+  const names = earned.map((b) => labels.badge(b).name);
+  const known = useRef(names);
+  useEffect(() => {
+    const fresh = names.filter((n) => !known.current.includes(n));
+    known.current = names;
+    if (fresh.length > 0) showToast(t('badges.new', { badge: fresh.join(', ') }));
+  });
+
   return (
     <View style={styles.section}>
       {offline ? (
@@ -85,9 +106,11 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
         <Text variant="subhead" color="text.2">
           {t('balance.title')}
         </Text>
-        <Text variant="title2" style={styles.tabular}>
-          {t('coins', { count: coins.balance })}
-        </Text>
+        <Crossfade value={coins.balance}>
+          <Text variant="title2" style={styles.tabular}>
+            {t('coins', { count: coins.balance })}
+          </Text>
+        </Crossfade>
         {pending > 0 ? (
           <Text
             variant="subhead"
@@ -113,9 +136,11 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
         <Text variant="subhead" color="text.2">
           {t('streak.title')}
         </Text>
-        <Text variant="title2" style={styles.tabular}>
-          {streak.current > 0 ? t('streak.days', { count: streak.current }) : t('streak.start')}
-        </Text>
+        <Crossfade value={streak.current}>
+          <Text variant="title2" style={styles.tabular}>
+            {streak.current > 0 ? t('streak.days', { count: streak.current }) : t('streak.start')}
+          </Text>
+        </Crossfade>
         <Text variant="subhead" color="text.2">
           {streak.freezesHeld > 0
             ? t('streak.freezes', { count: streak.freezesHeld })

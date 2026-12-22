@@ -3,7 +3,7 @@
  * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Online only:
  * offline shows the saved list and disables New goal with "Needs internet" (PRD §7.7).
  */
-import { Button, Card, EmptyState, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { AnimatedRows, Button, Card, EmptyState, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -112,7 +112,7 @@ function Ready({
         />
       ) : (
         <>
-          {active.map((g) => row(g, true))}
+          <AnimatedRows gap={12}>{active.map((g) => row(g, true))}</AnimatedRows>
           <Button
             label={t('list.newGoal')}
             disabled={offline || !canAdd}

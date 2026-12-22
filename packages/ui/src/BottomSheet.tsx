@@ -1,16 +1,27 @@
 /**
  * BottomSheet: a plain bottom sheet on RN's Modal (components.md §12 tokens): `bg` sheet (dark `surface.raised`),
  * `xl` top corners, a dimming scrim (`ink`; `bg` in dark). Android back and a visible button close it, never only a swipe
- * (WCAG 2.5.1). Reduce Motion fades. Promoted from WS7's reveal folder; `testID` also names the
+ * (WCAG 2.5.1). It slides up as the scrim fades in, and down on exit (motion-haptics.md §5); Reduce
+ * Motion fades it in place. Promoted from WS7's reveal folder; `testID` also names the
  * scrim (`{testID}-scrim`) and the modal (`{testID}-modal`).
  */
 import { radii } from '@paisaroll/design-tokens';
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { sheetLeaving, whenSheetsGone } from './leavingSheets';
 import { useTheme } from './theme';
-import { useReduceMotion } from './useReduceMotion';
+import { useMotionValue } from './useMotionValue';
+import { useMotionSetting } from './useReduceMotion';
 
 /**
  * The scrim's opacity (components.md §12: "the opacity value needs a token"). PROPOSED 0.4, as WS7
@@ -21,54 +32,169 @@ export const SCRIM_OPACITY = 0.4;
 export interface BottomSheetProps {
   visible: boolean;
   onClose: () => void;
+  /**
+   * After the sheet has left the screen. Navigate from here, not from `onClose`: on iOS a screen
+   * can't be presented over a sheet that is still leaving.
+   */
+  onClosed?: () => void;
   children: ReactNode;
   testID?: string;
 }
 
-export function BottomSheet({ visible, onClose, children, testID }: BottomSheetProps) {
-  const { colors, scheme } = useTheme();
-  const reduceMotion = useReduceMotion();
-  // components.md §12 says `ink`, but dark `ink` is a light colour; dark uses `bg` so the scrim still dims.
-  const scrim = scheme === 'dark' ? colors.bg : colors.ink;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const AnimatedSafeArea = Animated.createAnimatedComponent(SafeAreaView);
+
+export function BottomSheet({ visible, onClose, onClosed, children, testID }: BottomSheetProps) {
+  /** `up`: the modal is there, nothing visible in it yet. `entered`: from its entrance to its exit. */
+  const [phase, setPhase] = useState<'gone' | 'up' | 'entered'>('gone');
+  // Closed again before it entered: nothing was seen, so there's no exit to play.
+  if (phase === 'up' && !visible) setPhase('gone');
+  const shown = phase !== 'gone';
+  const leaving = shown && !visible;
+
+  // A layout effect, so it's marked before a sheet opening in the same render looks.
+  useLayoutEffect(() => (leaving ? sheetLeaving() : undefined), [leaving]);
+  useEffect(
+    () => (visible && !shown ? whenSheetsGone(() => setPhase('up')) : undefined),
+    [visible, shown],
+  );
+
+  const closed = useRef(onClosed);
+  useEffect(() => {
+    closed.current = onClosed;
+  });
+  const wasShown = useRef(false);
+  useEffect(() => {
+    if (!shown && wasShown.current) closed.current?.();
+    wasShown.current = shown;
+  }, [shown]);
+
   return (
     <Modal
-      visible={visible}
+      visible={shown}
       transparent
-      animationType={reduceMotion ? 'fade' : 'slide'}
-      onRequestClose={onClose}
+      animationType="none"
+      onRequestClose={() => {
+        if (visible) onClose();
+      }}
       testID={testID ? `${testID}-modal` : undefined}
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <View style={styles.fill}>
-        <Pressable
-          style={[StyleSheet.absoluteFill, { backgroundColor: scrim, opacity: SCRIM_OPACITY }]}
-          onPress={onClose}
-          testID={testID ? `${testID}-scrim` : undefined}
-          accessible={false}
-          importantForAccessibility="no"
-        />
-        {/* SafeAreaView measures the inset natively inside the Modal's own window and needs no
-            provider (Storybook included). The bottom inset is added to the 16 below. */}
-        <SafeAreaView
-          edges={['bottom']}
-          accessibilityViewIsModal
-          style={[
-            styles.sheet,
-            {
-              // `tint` is `surface.raised` in the dark theme.
-              backgroundColor: scheme === 'dark' ? colors.tint : colors.bg,
-              paddingBottom: 16,
-            },
-          ]}
-          testID={testID}
-        >
-          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
-        </SafeAreaView>
-      </View>
+      <Sheet
+        open={visible}
+        onClose={onClose}
+        onEnter={() => setPhase('entered')}
+        onLeft={() => setPhase('gone')}
+        testID={testID}
+      >
+        {children}
+      </Sheet>
     </Modal>
   );
 }
+
+function Sheet({
+  open,
+  onClose,
+  onEnter,
+  onLeft,
+  children,
+  testID,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onEnter: () => void;
+  onLeft: () => void;
+  children: ReactNode;
+  testID?: string;
+}) {
+  const { colors, scheme } = useTheme();
+  const setting = useMotionSetting();
+  const reduceMotion = setting !== false;
+  const window = useWindowDimensions();
+  /** How far down is off the screen: the sheet's own height once it's measured. */
+  const [height, setHeight] = useState(window.height);
+  const progress = useMotionValue(open ? 1 : 0, {
+    from: 0,
+    ...(open
+      ? { duration: 'medium', easing: 'emphasizedDecelerate' }
+      : { duration: 'short', easing: 'emphasizedAccelerate' }),
+    reduced: { duration: 'short', easing: 'standard' },
+    onEnd: () => {
+      if (!open) onLeft();
+    },
+  });
+  const enter = useRef(onEnter);
+  // The entrance waits for the setting (useMotionValue), so it starts when that is known.
+  useEffect(() => {
+    if (setting !== null) enter.current();
+  }, [setting]);
+  // components.md §12 says `ink`, but dark `ink` is a light colour; dark uses `bg` so the scrim still dims.
+  const scrim = scheme === 'dark' ? colors.bg : colors.ink;
+  return (
+    // A leaving sheet takes no taps, so a double tap can't confirm twice.
+    <View
+      style={styles.fill}
+      pointerEvents={open ? 'auto' : 'none'}
+      testID={testID ? `${testID}-frame` : undefined}
+    >
+      <AnimatedPressable
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: scrim,
+            opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0, SCRIM_OPACITY] }),
+          },
+        ]}
+        onPress={onClose}
+        testID={testID ? `${testID}-scrim` : undefined}
+        accessible={false}
+        importantForAccessibility="no"
+      />
+      {/* SafeAreaView measures the inset natively inside the Modal's own window and needs no
+            provider (Storybook included). The bottom inset is added to the 16 below. */}
+      <AnimatedSafeArea
+        edges={['bottom']}
+        accessibilityViewIsModal
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        style={[
+          styles.sheet,
+          {
+            // `tint` is `surface.raised` in the dark theme.
+            backgroundColor: scheme === 'dark' ? colors.tint : colors.bg,
+            paddingBottom: 16,
+          },
+          reduceMotion
+            ? { opacity: progress }
+            : {
+                transform: [
+                  {
+                    translateY: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [height, 0],
+                    }),
+                  },
+                ],
+              },
+        ]}
+        testID={testID}
+      >
+        <ScrollView contentContainerStyle={styles.content}>
+          <Kept live={open}>{children}</Kept>
+        </ScrollView>
+      </AnimatedSafeArea>
+    </View>
+  );
+}
+
+/** Keeps the last content while the sheet leaves; callers often clear theirs as they close it. */
+const Kept = memo(
+  function Kept({ children }: { live: boolean; children: ReactNode }) {
+    return <>{children}</>;
+  },
+  (_, next) => !next.live,
+);
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },

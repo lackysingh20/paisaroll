@@ -4,7 +4,7 @@
  * journeys J10) and "Update your balance" replace it.
  */
 import { paise, type LocalDate } from '@paisaroll/engine';
-import { AmountText, Button, Card, SkeletonBlock, Text } from '@paisaroll/ui';
+import { AmountText, Button, Card, Crossfade, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -96,7 +96,9 @@ export function MoneyCard({ state, entries, today, now, onRetry }: MoneyCardProp
       />
       {s.leftPaise > 0 ? (
         <View style={styles.row}>
-          <AmountText paise={paise(s.perDayPaise)} variant="amountM" color="text.onInverse" />
+          <Crossfade value={s.perDayPaise}>
+            <AmountText paise={paise(s.perDayPaise)} variant="amountM" color="text.onInverse" />
+          </Crossfade>
           <Text variant="body" color="text.onInverse">
             {` ${t('card.perDay')} · ${t('card.daysToSalary', { count: s.daysToSalary })}`}
           </Text>

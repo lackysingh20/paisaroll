@@ -5,14 +5,22 @@
  */
 import { radii } from '@paisaroll/design-tokens';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useMotionValue } from './useMotionValue';
 
 export const TOAST_MS = 4_000;
+/** How far a toast rises as it comes in (motion-haptics.md §5). */
+const RISE = 8;
 
-let current: { id: number; text: string; spoken: string } | null = null;
+interface ToastItem {
+  id: number;
+  text: string;
+  spoken: string;
+}
+let current: ToastItem | null = null;
 const listeners = new Set<() => void>();
 let nextId = 1;
 
@@ -36,8 +44,9 @@ export interface ToastHostProps {
 
 /** Place once, last, so it sits above the content. Shows a toast fired before it mounted. */
 export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
-  const { colors } = useTheme();
   const [toast, setToast] = useState(current);
+  /** The id of the toast that has had its time and is fading out. */
+  const [leaving, setLeaving] = useState<number | null>(null);
 
   useEffect(() => {
     const listener = () => setToast(current);
@@ -49,14 +58,53 @@ export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
     if (!toast) return;
     const timer = setTimeout(() => {
       if (current?.id === toast.id) current = null;
-      setToast(null);
+      setLeaving(toast.id);
     }, TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
 
   if (!toast) return null;
   return (
-    <View pointerEvents="none" style={[styles.wrap, { bottom: bottomOffset }]} testID="toast-host">
+    <ToastCard
+      key={toast.id}
+      toast={toast}
+      leaving={leaving === toast.id}
+      onGone={() => setToast((t) => (t?.id === toast.id ? null : t))}
+      bottomOffset={bottomOffset}
+    />
+  );
+}
+
+/** In: rises 8dp and fades. Out: fades. Reduce Motion: fades only. */
+function ToastCard({
+  toast,
+  leaving,
+  onGone,
+  bottomOffset,
+}: {
+  toast: ToastItem;
+  leaving: boolean;
+  onGone: () => void;
+  bottomOffset: number;
+}) {
+  const { colors } = useTheme();
+  const fade = { duration: 'short', easing: 'emphasizedDecelerate' } as const;
+  const rise = useMotionValue(1, { from: 0, ...fade });
+  const opacity = useMotionValue(leaving ? 0 : 1, {
+    from: 0,
+    ...(leaving ? { duration: 'short', easing: 'emphasizedAccelerate' } : fade),
+    reduced: fade,
+    onEnd: () => {
+      if (leaving) onGone();
+    },
+  });
+  const translateY = rise.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.wrap, { bottom: bottomOffset, opacity, transform: [{ translateY }] }]}
+      testID="toast-host"
+    >
       <View
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
@@ -68,7 +116,7 @@ export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
           {toast.text}
         </Text>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

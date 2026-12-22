@@ -19,6 +19,7 @@ import {
   Text,
   haptic,
   BottomSheet,
+  useSheetExit,
   AmountInput,
   showToast,
 } from '@paisaroll/ui';
@@ -183,16 +184,23 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
         </Text>
       ) : null}
       <Button testID="deposit-save" label={t('deposit.save')} onPress={save} disabled={saving} />
-      <MilestoneSheet saved={saved} onClose={() => router.back()} />
+      <MilestoneSheet saved={saved} onClosed={() => router.back()} />
     </View>
   );
 }
 
 /** The in-app celebration (PRD §7.6 rule 8): a sheet, no success haptic. */
-function MilestoneSheet({ saved, onClose }: { saved: Saved | null; onClose: () => void }) {
+function MilestoneSheet({ saved, onClosed }: { saved: Saved | null; onClosed: () => void }) {
   const { t } = useTranslation(GOALS);
+  const exit = useSheetExit();
+  const close = () => exit.leave(onClosed);
   return (
-    <BottomSheet visible={saved !== null} onClose={onClose} testID="milestone-sheet">
+    <BottomSheet
+      visible={saved !== null && exit.visible}
+      onClose={close}
+      onClosed={exit.onClosed}
+      testID="milestone-sheet"
+    >
       {saved ? (
         <>
           <Text variant="title2" accessibilityRole="header">
@@ -208,7 +216,7 @@ function MilestoneSheet({ saved, onClose }: { saved: Saved | null; onClose: () =
           ) : null}
         </>
       ) : null}
-      <Button testID="milestone-ok" label={t('milestone.ok')} onPress={onClose} />
+      <Button testID="milestone-ok" label={t('milestone.ok')} onPress={close} />
     </BottomSheet>
   );
 }

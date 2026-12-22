@@ -6,7 +6,7 @@
  */
 import { Button, Text, useTheme, BottomSheet } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SPENDS } from '../strings';
@@ -47,6 +47,16 @@ export function AddSheet({
   const close = () => {
     setPicking(false);
     onClose();
+  };
+  /** The choice, made once the sheet has gone: most open a screen of their own (BottomSheet). */
+  const chosen = useRef<(() => void) | null>(null);
+  const choose = (run: () => void) => {
+    chosen.current = run;
+    close();
+  };
+  const onClosed = () => {
+    chosen.current?.();
+    chosen.current = null;
   };
   if (picking && (!visible || offline || !canAddToGoal)) setPicking(false);
   const rows: {
@@ -100,7 +110,7 @@ export function AddSheet({
       : []),
   ];
   return (
-    <BottomSheet visible={visible} onClose={close} testID="add-sheet">
+    <BottomSheet visible={visible} onClose={close} onClosed={onClosed} testID="add-sheet">
       {picking ? (
         <>
           <Text variant="title2" accessibilityRole="header">
@@ -112,10 +122,7 @@ export function AddSheet({
                 key={goal.id}
                 accessibilityRole="button"
                 accessibilityLabel={goal.name}
-                onPress={() => {
-                  setPicking(false);
-                  onChooseGoal?.(goal.id);
-                }}
+                onPress={() => choose(() => onChooseGoal?.(goal.id))}
                 style={({ pressed }) => [
                   styles.row,
                   {
@@ -148,7 +155,11 @@ export function AddSheet({
                 title={row.title}
                 hint={row.online && offline ? t('addSheet.needsInternet') : row.hint}
                 disabled={row.online === true && offline}
-                onPress={() => (row.choice === 'goal' ? setPicking(true) : onChoose(row.choice))}
+                onPress={() =>
+                  row.choice === 'goal'
+                    ? setPicking(true)
+                    : choose(() => onChoose(row.choice as AddChoice))
+                }
                 testID={`add-${row.choice}`}
               />
             ))}

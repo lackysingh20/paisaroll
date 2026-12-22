@@ -4,9 +4,9 @@
  * full (P-GoalDetail). Read as one element with the amounts in words. Candidate for packages/ui.
  */
 import { radii } from '@paisaroll/design-tokens';
-import { Text, useTheme } from '@paisaroll/ui';
+import { Card, ProgressFill, Text, useTheme } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { progressPercent, type Goal } from '../model/goals';
 import { GOALS } from '../strings';
@@ -50,7 +50,7 @@ export function GoalProgress({
       </View>
       {/* `tint` is `surface.raised` in the dark theme (components.md §21 tokens). */}
       <View style={[styles.track, { backgroundColor: colors.tint }]}>
-        <View style={[styles.fill, { width: `${percent}%`, backgroundColor: colors.primary }]} />
+        <ProgressFill percent={percent} />
         {TICKS.map((tick) => (
           <View
             key={tick}
@@ -78,23 +78,16 @@ export function GoalProgress({
   );
   if (onPress) {
     return (
-      <Pressable
-        accessibilityRole="button"
+      <Card
+        variant="outlined"
         accessibilityLabel={label}
-        accessibilityState={{ disabled: disabled === true }}
         disabled={disabled}
         onPress={onPress}
-        style={({ pressed }) => [
-          styles.card,
-          {
-            borderColor: colors['border.subtle'],
-            backgroundColor: pressed ? colors.tint : 'transparent',
-          },
-        ]}
+        style={styles.card}
         testID={testID}
       >
         {content}
-      </Pressable>
+      </Card>
     );
   }
   return (
@@ -112,13 +105,12 @@ export function GoalProgress({
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radii.lg, padding: 16, gap: 8, minHeight: 48 },
+  card: { borderRadius: radii.lg, gap: 8, minHeight: 48 },
   full: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: radii.pill },
   tick: {
     position: 'absolute',
     top: 0,

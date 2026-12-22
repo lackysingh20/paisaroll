@@ -6,7 +6,15 @@
  * 12 tracked cycles from `/insights/year` (the phone doesn't keep a year of entries).
  */
 import { paise } from '@paisaroll/engine';
-import { AmountText, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  AmountText,
+  Button,
+  Card,
+  Screen,
+  SegmentedControl,
+  SkeletonBlock,
+  Text,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +38,6 @@ import {
 import { INSIGHTS } from './strings';
 import { useInsightLabels } from './ui/labels';
 import { LinkRow } from './ui/LinkRow';
-import { ViewSwitcher } from './ui/ViewSwitcher';
 
 type Period = 'week' | 'month' | 'year';
 
@@ -99,7 +106,8 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         </Text>
         <Button variant="text" label={t('back')} onPress={() => router.back()} />
       </View>
-      <ViewSwitcher<Period>
+      <SegmentedControl<Period>
+        role="tab"
         label={t('bucket.period')}
         options={[
           { value: 'week', label: t('bucket.week') },

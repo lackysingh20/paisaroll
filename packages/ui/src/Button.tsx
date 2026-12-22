@@ -1,16 +1,13 @@
 import {
   disabledOpacity,
-  durations,
-  easings,
   radii,
   touchTarget,
   type ColorName,
   type ThemeColors,
 } from '@paisaroll/design-tokens';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Animated,
-  Easing,
   Pressable,
   StyleSheet,
   type GestureResponderEvent,
@@ -21,7 +18,7 @@ import {
 
 import { Text } from './Text';
 import { useTheme } from './theme';
-import { useReduceMotion } from './useReduceMotion';
+import { usePressScale } from './usePressScale';
 
 /**
  * `text` is the spec's "tertiary". `destructive` is the filled final confirm; `destructiveText`
@@ -63,8 +60,6 @@ function container(variant: ButtonVariant, pressed: boolean, c: ThemeColors): Vi
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const PRESSED_SCALE = 0.97;
-const pressEasing = Easing.bezier(...easings.standard);
 
 /**
  * Pill button, at least 48 tall. Pressed: darker fill and a scale to 0.97 over `micro` with
@@ -81,26 +76,10 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const { colors } = useTheme();
-  const reduceMotion = useReduceMotion();
   const isDisabled = disabled === true;
   const [pressedNow, setPressedNow] = useState(false);
   const pressed = testOnly_pressed ?? pressedNow;
-  const [scale] = useState(() => new Animated.Value(1));
-
-  useEffect(() => {
-    if (reduceMotion) {
-      scale.setValue(1);
-      return;
-    }
-    const to = Animated.timing(scale, {
-      toValue: pressed ? PRESSED_SCALE : 1,
-      duration: durations.micro,
-      easing: pressEasing,
-      useNativeDriver: true,
-    });
-    to.start();
-    return () => to.stop();
-  }, [pressed, reduceMotion, scale]);
+  const pressScale = usePressScale(pressed);
 
   return (
     <AnimatedPressable
@@ -119,7 +98,7 @@ export function Button({
       style={[
         styles.base,
         container(variant, pressed, colors),
-        !reduceMotion && { transform: [{ scale }] },
+        pressScale,
         isDisabled && styles.disabled,
         style,
       ]}

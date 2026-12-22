@@ -6,9 +6,11 @@
  */
 import { localDate, type LocalDate } from '@paisaroll/engine';
 import {
+  AnimatedRows,
   Button,
   EmptyState,
   Screen,
+  SegmentedControl,
   Text,
   haptic,
   ConfirmSheet,
@@ -26,7 +28,6 @@ import { useGoals } from '@/features/goals/data/goals';
 import { depositGoals } from '@/features/goals/model/goals';
 import { InsightsView } from '@/features/insights/InsightsView';
 import { INSIGHTS } from '@/features/insights/strings';
-import { ViewSwitcher } from '@/features/insights/ui/ViewSwitcher';
 
 import { deleteTitleKey, isEditable } from './EntryScreen';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
@@ -125,7 +126,8 @@ export function SpendsScreen({
             />
           ) : null}
         </View>
-        <ViewSwitcher<SpendsView>
+        <SegmentedControl<SpendsView>
+          role="tab"
           label={ti('segment.label')}
           options={[
             { value: 'activity', label: ti('segment.activity') },
@@ -179,18 +181,20 @@ export function SpendsScreen({
                   onPress: () => router.push('/entry/new?type=expense'),
                 }}
               />
-            ) : (
-              entries
-                .slice(0, RECENT_COUNT)
-                .map((e) => (
+            ) : null}
+            {outbox ? (
+              // A new key when the cycle's start is known, so its entries don't all animate in.
+              <AnimatedRows key={from} gap={8}>
+                {entries.slice(0, RECENT_COUNT).map((e) => (
                   <LocalEntryRow
                     key={e.id}
                     entry={e}
                     onPress={isEditable(e) ? () => router.push(`/entry/${e.id}`) : undefined}
                     onDelete={isEditable(e) ? () => setDeleting(e) : undefined}
                   />
-                ))
-            )}
+                ))}
+              </AnimatedRows>
+            ) : null}
           </View>
         ) : null}
       </Screen>

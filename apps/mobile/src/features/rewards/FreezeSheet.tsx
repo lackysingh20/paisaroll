@@ -5,7 +5,7 @@
  * One idempotency key per sheet, reused on retries. No haptic (components.md §13).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Text, Disclaimer, BottomSheet, showToast } from '@paisaroll/ui';
+import { Button, Text, Disclaimer, BottomSheet, showToast, useSheetExit } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,8 @@ import { REWARDS } from './strings';
 
 export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
   const { t } = useTranslation(REWARDS);
+  const exit = useSheetExit();
+  const close = () => exit.leave(() => router.back());
   const { api } = useSession();
   const { state, set } = useRewards();
   const key = useRef(newIdempotencyKey());
@@ -56,7 +58,7 @@ export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
       );
       if (data) set({ ...data, streak: res.streak, coins: res.coins });
       showToast(t('freeze.bought', { count: res.streak.freezesHeld }));
-      router.back();
+      close();
     } catch (e) {
       const code = errorCode(e);
       track('freeze_purchase_failed', { reason: code });
@@ -75,7 +77,12 @@ export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
   }
 
   return (
-    <BottomSheet visible onClose={() => router.back()} testID="rewards-freeze-sheet">
+    <BottomSheet
+      visible={exit.visible}
+      onClose={close}
+      onClosed={exit.onClosed}
+      testID="rewards-freeze-sheet"
+    >
       <Text variant="title2" accessibilityRole="header">
         {t('freeze.title', { count: FREEZE.costCoins })}
       </Text>
@@ -94,7 +101,7 @@ export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
       <Button
         variant="text"
         label={t('freeze.cancel')}
-        onPress={() => router.back()}
+        onPress={close}
         testID="rewards-freeze-cancel"
       />
       <Disclaimer text={t('disclaimer')} />

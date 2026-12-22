@@ -10,6 +10,7 @@ import {
   Screen,
   SkeletonBlock,
   Text,
+  haptic,
   useTheme,
   ConfirmSheet,
   showToast,
@@ -97,6 +98,7 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
     } catch (e) {
       setProblem(errorCode(e) === 'network' ? t('detail.deleteOffline') : t('error'));
       setFailure(errorShownOf(e));
+      haptic('error');
     }
   }
 

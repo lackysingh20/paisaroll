@@ -1,3 +1,9 @@
+import { Platform } from 'react-native';
+
+// React Native's own no-animations mode for tests: a timing reaches its end at once, so tests see
+// what the screen settles on (jest-expo leaves it off). Motion itself is tested by the calls made.
+Object.defineProperty(Platform, 'isDisableAnimations', { get: () => true });
+
 // expo-haptics calls into native code; tests assert which helper ran.
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(() => Promise.resolve()),
