@@ -104,13 +104,13 @@ export function BridgeScene({
   const { scheme } = useTheme();
   const c = scenePalette[scheme];
   const focused = useIsFocused();
-  const view = useRef<ComponentRef<typeof View>>(null);
 
   const built = PLANKS[stage];
   const start = from ? Math.min(PLANKS[from], built) : built;
   const gap = gapOf(built - start);
   const buildEnd = start < built ? BUILD_AT + (built - start - 1) * gap + PLANK_MS : 0;
 
+  const view = useRef<ComponentRef<typeof View>>(null);
   const movesFor = Math.max(buildEnd + HIGHLIGHT_MS, BREATH_MS);
   const outOfView = useOutOfView(view, movesFor, obstacle);
   const paused = !focused || outOfView;
