@@ -1349,7 +1349,8 @@ export interface components {
       | 'version_conflict'
       | 'referral_not_pending'
       | 'staff_exists'
-      | 'last_admin';
+      | 'last_admin'
+      | 'privacy_request_not_retryable';
     /**
      * @description The events marked ⓐ in events.md §4.
      * @enum {string}

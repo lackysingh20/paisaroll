@@ -90,6 +90,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'staff.create': 'Added a staff member',
   'staff.update': 'Changed a staff member',
   'privacy_request.note': 'Added a privacy request note',
+  'privacy_request.retry': 'Retried a data export',
   'consent.withdraw': 'Recorded a consent withdrawal',
   'content.publish': 'Published content',
   'content.rollback': 'Rolled back content',

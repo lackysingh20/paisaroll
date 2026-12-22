@@ -249,7 +249,7 @@ export interface paths {
     put?: never;
     /**
      * Re-queue an overdue export (support or admin)
-     * @description PROPOSED (WS-10 open question 6): an export past `dueBy` while still queued or processing is queued again. Anything else gets 409.
+     * @description An export past `dueBy` while still queued or processing is queued again; `dueBy` does not change (conflict log 88). Anything else gets 409 privacy_request_not_retryable. Idempotent: repeating the same retry returns the same answer.
      */
     post: operations['adminRetryPrivacyRequest'];
     delete?: never;
@@ -676,7 +676,8 @@ export interface components {
       | 'version_conflict'
       | 'referral_not_pending'
       | 'staff_exists'
-      | 'last_admin';
+      | 'last_admin'
+      | 'privacy_request_not_retryable';
     AdminUserSummary: {
       /**
        * Format: uuid

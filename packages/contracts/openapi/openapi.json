@@ -210,7 +210,8 @@
           "version_conflict",
           "referral_not_pending",
           "staff_exists",
-          "last_admin"
+          "last_admin",
+          "privacy_request_not_retryable"
         ],
         "description": "Stable machine-readable error code."
       },

@@ -862,8 +862,8 @@ export const retryPrivacyRequest = createRoute({
   tags: ['admin'],
   summary: 'Re-queue an overdue export (support or admin)',
   description:
-    'PROPOSED (WS-10 open question 6): an export past `dueBy` while still queued or processing is queued again. ' +
-    'Anything else gets 409.',
+    'An export past `dueBy` while still queued or processing is queued again; `dueBy` does not change (conflict log 88). ' +
+    'Anything else gets 409 privacy_request_not_retryable. Idempotent: repeating the same retry returns the same answer.',
   security: iapAuth,
   request: {
     params: PrivacyRequestIdParam,

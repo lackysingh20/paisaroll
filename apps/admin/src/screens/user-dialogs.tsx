@@ -222,7 +222,7 @@ const COIN_REASON_CODE = {
 
 /**
  * A-06 (PRD §13.6): add or remove coins with a reason code and a note, previewing the new
- * balance. Admin only until the owner decides on support (WS-10 open question 1). The balance
+ * balance. Admin only in V1 (conflict log 87). The balance
  * may not go below zero (PROPOSED).
  */
 export function CoinAdjustDialog({

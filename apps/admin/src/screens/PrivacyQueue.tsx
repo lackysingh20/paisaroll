@@ -4,7 +4,16 @@ import { useId, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, useMe } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
-import { Dialog, Empty, ErrorView, Loading, PageHeader } from '../components/ui';
+import {
+  Dialog,
+  Empty,
+  ErrorView,
+  Loading,
+  PageHeader,
+  ReasonField,
+  reasonText,
+  type ReasonValue,
+} from '../components/ui';
 import { formatDateTime, timeLeft } from '../format';
 import { PRIVACY_KIND_LABEL, PRIVACY_STATUS_LABEL } from './labels';
 
@@ -26,10 +35,16 @@ export type PrivacyStatus = (typeof PRIVACY_STATUSES)[number];
 /** Clock still running: export not ready yet, or deletion not run yet. The api's default list. */
 const OPEN: readonly string[] = ['queued', 'processing', 'scheduled'];
 
+/** What admin-api accepts a retry for (conflict log 88): an overdue export that isn't ready yet. */
+const canRetry = (r: Request, now: Date) =>
+  r.kind === 'export' &&
+  (r.status === 'queued' || r.status === 'processing') &&
+  timeLeft(r.dueBy, now).overdue;
+
 /**
  * A-05 (PRD §13.5): export and deletion requests, oldest due first, with a timer against each
  * limit (export 72 hours, deletion 30 days). Open requests by default; Status reaches finished
- * ones. Support and admin keep notes on a request. Retry waits for WS2 (WS-10 request R-7);
+ * ones. Support and admin keep notes on a request and can queue an overdue export again;
  * support-recorded withdrawals are on the user's Consents tab.
  */
 export function PrivacyQueue({
@@ -41,8 +56,10 @@ export function PrivacyQueue({
 }) {
   const id = useId();
   const me = useMe();
-  const canNote = can(me.role, 'support');
+  const canAct = can(me.role, 'support');
   const [noting, setNoting] = useState<Request | null>(null);
+  const [retrying, setRetrying] = useState<Request | null>(null);
+  const [notice, setNotice] = useState('');
   const navigate = useNavigate();
   const list = useInfiniteQuery({
     queryKey: ['privacy-requests', kind ?? 'all', status ?? 'open'],
@@ -72,6 +89,10 @@ export function PrivacyQueue({
           Exports are due within 72 hours. Deletions run 30 days after the request.
         </p>
       </PageHeader>
+      <p className="sr-only" role="status" aria-live="polite">
+        {notice}
+      </p>
+      {notice ? <p className="notice">{notice}</p> : null}
       <div className="filters">
         <label htmlFor={`${id}-kind`}>Show</label>
         <select
@@ -124,7 +145,8 @@ export function PrivacyQueue({
                 <th scope="col">Status</th>
                 <th scope="col">Requested</th>
                 <th scope="col">Due</th>
-                {canNote ? <th scope="col">Notes</th> : null}
+                {canAct ? <th scope="col">Notes</th> : null}
+                {canAct ? <th scope="col">Retry</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -152,7 +174,7 @@ export function PrivacyQueue({
                         </>
                       ) : null}
                     </td>
-                    {canNote ? (
+                    {canAct ? (
                       <td>
                         <button
                           type="button"
@@ -161,6 +183,22 @@ export function PrivacyQueue({
                         >
                           Notes
                         </button>
+                      </td>
+                    ) : null}
+                    {canAct ? (
+                      <td>
+                        {canRetry(r, now) ? (
+                          <button
+                            type="button"
+                            aria-label={`Retry ${PRIVACY_KIND_LABEL[r.kind]} ${r.id.slice(0, 8)}`}
+                            onClick={() => {
+                              setNotice('');
+                              setRetrying(r);
+                            }}
+                          >
+                            Retry
+                          </button>
+                        ) : null}
                       </td>
                     ) : null}
                   </tr>
@@ -178,7 +216,70 @@ export function PrivacyQueue({
       >
         {noting ? <Notes request={noting} onClose={() => setNoting(null)} /> : null}
       </Dialog>
+      <Dialog open={retrying !== null} title="Retry data export" onClose={() => setRetrying(null)}>
+        {retrying ? (
+          <RetryForm
+            request={retrying}
+            onClose={() => setRetrying(null)}
+            onDone={() => setNotice('Export queued again.')}
+          />
+        ) : null}
+      </Dialog>
     </>
+  );
+}
+
+/** Queues an overdue export again, with a reason for the audit log. */
+function RetryForm({
+  request,
+  onClose,
+  onDone,
+}: {
+  request: Request;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [reason, setReason] = useState<ReasonValue>({ kind: 'Privacy request', note: '' });
+  const text = reasonText(reason);
+  const retry = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/admin/privacy/requests/{id}/retry', {
+          params: { path: { id: request.id } },
+          body: { reason: text! },
+        }),
+      ),
+    onSuccess: () => {
+      onDone();
+      onClose();
+    },
+    // After a refusal too: the row behind the dialog is then out of date.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['privacy-requests'] }),
+  });
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (text && !retry.isPending) retry.mutate();
+      }}
+    >
+      <p>The export goes back in the queue for the next hourly run. Its due time stays the same.</p>
+      <ReasonField
+        value={reason}
+        onChange={setReason}
+        kinds={['Privacy request', 'Support request', 'Other']}
+      />
+      {retry.isError ? <ErrorView error={retry.error} /> : null}
+      <div className="dialog-actions">
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="submit" className="primary" disabled={!text || retry.isPending}>
+          {retry.isPending ? 'Working…' : 'Queue again'}
+        </button>
+      </div>
+    </form>
   );
 }
 

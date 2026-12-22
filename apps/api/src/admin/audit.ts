@@ -21,6 +21,7 @@ export type AuditAction =
   | 'staff.create'
   | 'staff.update'
   | 'privacy_request.note'
+  | 'privacy_request.retry'
   | 'consent.withdraw'
   | 'content.publish'
   | 'content.rollback'

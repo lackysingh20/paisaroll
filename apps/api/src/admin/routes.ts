@@ -26,6 +26,7 @@ import {
   publishConfig,
   publishContent,
   putContent,
+  retryPrivacyRequest,
   revealUser,
   revokeSessions,
   rollbackContent,
@@ -136,6 +137,12 @@ export function createAdminRoutes(deps: AdminDeps) {
 
   app.openapi(listPrivacyRequests, async (c) => {
     return c.json(await privacy.listPrivacyRequests(deps, c.req.valid('query')), 200);
+  });
+
+  app.openapi(retryPrivacyRequest, async (c) => {
+    const { id } = c.req.valid('param');
+    const { reason } = c.req.valid('json');
+    return c.json(await privacy.retryPrivacyRequest(deps, id, actionOf(c, reason)), 200);
   });
 
   app.openapi(listReferralReviews, async (c) => {

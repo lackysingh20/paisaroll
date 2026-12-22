@@ -157,6 +157,8 @@ export const ErrorCode = z
     'referral_not_pending',
     'staff_exists',
     'last_admin',
+    // admin console (conflict log 88): only an export past its due time and not ready yet can be retried (409, A-05)
+    'privacy_request_not_retryable',
   ])
   .openapi('ErrorCode', { description: 'Stable machine-readable error code.' });
 
