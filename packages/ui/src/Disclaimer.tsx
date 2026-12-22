@@ -3,23 +3,15 @@
  * smaller than body (copy-style §7 rule 2). The words come from the caller's string table.
  * Promoted from WS7's quiz folder.
  */
-import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
+import { Icon } from './Icon';
 import { Text } from './Text';
-import { useTheme } from './theme';
 
 export function Disclaimer({ text, testID }: { text: string; testID?: string }) {
-  const { colors } = useTheme();
   return (
     <View style={styles.root} testID={testID}>
-      <SymbolView
-        name={{ ios: 'info.circle', android: 'info' }}
-        size={20}
-        tintColor={colors['text.2']}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
+      <Icon name="info" size={20} color="text.2" />
       <Text variant="body" color="text.2" style={styles.text}>
         {text}
       </Text>

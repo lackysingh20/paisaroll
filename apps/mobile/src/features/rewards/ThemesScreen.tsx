@@ -13,6 +13,7 @@ import {
   Disclaimer,
   BottomSheet,
   showToast,
+  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -105,6 +106,7 @@ export function ThemesScreen() {
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
+            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
             <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button
               variant="secondary"

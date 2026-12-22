@@ -5,15 +5,18 @@
  * `EntryRow`.
  */
 import type { Paise } from '@paisaroll/engine';
-import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountText } from './AmountText';
 import { Button } from './Button';
+import { Icon, type IconName } from './Icon';
+import { IconTile } from './IconTile';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
 export interface EntryRowProps {
+  /** Leading tile: the category's icon. */
+  icon?: IconName;
   title: string;
   /** "Food · 1:15 pm". */
   subtitle: string;
@@ -32,6 +35,7 @@ export interface EntryRowProps {
 }
 
 export function EntryRow({
+  icon,
   title,
   subtitle,
   amount,
@@ -59,6 +63,7 @@ export function EntryRow({
         ]}
         testID={testID}
       >
+        {icon ? <IconTile name={icon} /> : null}
         <View style={styles.text}>
           <Text variant="headline" numberOfLines={1}>
             {title}
@@ -68,13 +73,7 @@ export function EntryRow({
           </Text>
           {pendingLabel ? (
             <View style={styles.chip} testID="waiting-to-sync">
-              <SymbolView
-                name={{ ios: 'clock', android: 'schedule' }}
-                size={14}
-                tintColor={colors['text.2']}
-                accessibilityElementsHidden
-                importantForAccessibility="no"
-              />
+              <Icon name="schedule" size={16} color="text.2" />
               <Text variant="footnote" color="text.2">
                 {pendingLabel}
               </Text>

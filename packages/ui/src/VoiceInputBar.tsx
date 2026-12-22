@@ -4,10 +4,10 @@
  * Strings come in translated. Promoted from WS8's `AddBar`.
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { Icon } from './Icon';
 import { useTheme } from './theme';
 
 export interface VoiceInputBarProps {
@@ -70,13 +70,7 @@ export function VoiceInputBar({
         ]}
         testID="add-button"
       >
-        <SymbolView
-          name={{ ios: 'plus', android: 'add' }}
-          size={24}
-          tintColor={colors.onPrimary}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
+        <Icon name="add" color="onPrimary" />
       </Pressable>
     </View>
   );

@@ -17,6 +17,9 @@ import {
   BottomSheet,
   AmountInput,
   showToast,
+  categoryIcons,
+  IconTile,
+  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -98,12 +101,14 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
+            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
             <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
         ) : null}
         {state.kind === 'ready' && bills.length === 0 && !offline ? (
           <EmptyState
+            icon="event"
             title={t('emptyTitle')}
             body={t('emptyBody')}
             action={{ label: t('add'), onPress: () => router.push('/bills/new') }}
@@ -211,6 +216,7 @@ function BillRow({
         ]}
         testID={`bill-row-${bill.id}`}
       >
+        <IconTile name={categoryIcons[bill.category]} />
         <View style={styles.flex}>
           <Text variant="headline">{bill.name}</Text>
           <Text variant="subhead" color="text.2">

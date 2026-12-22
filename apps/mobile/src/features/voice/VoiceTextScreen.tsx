@@ -15,6 +15,8 @@ import {
   useTheme,
   BottomSheet,
   showToast,
+  categoryIcons,
+  IconTile,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -186,6 +188,7 @@ export function VoiceTextScreen({
                 style={[styles.item, { borderBottomColor: colors['border.subtle'] }]}
                 testID={`item-${item.key}`}
               >
+                <IconTile name={categoryIcons[item.category]} />
                 <View
                   accessible
                   accessibilityLabel={t('item', {
@@ -267,7 +270,11 @@ export function VoiceTextScreen({
         {pickingItem ? (
           <ChipGroup<CategoryId>
             label={t('categoryTitle')}
-            options={CATEGORY_IDS.map((c) => ({ value: c, label: ts(`categories.${c}`) }))}
+            options={CATEGORY_IDS.map((c) => ({
+              value: c,
+              label: ts(`categories.${c}`),
+              icon: categoryIcons[c],
+            }))}
             value={pickingItem.category}
             testID="category"
             onChange={(c) => {

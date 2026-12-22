@@ -127,6 +127,7 @@ export function RevealScreen() {
     return (
       <Screen edges={['top', 'bottom', 'left', 'right']} testID="reveal-error">
         <EmptyState
+          icon="error"
           title={missing ? t('error.missingTitle') : t('error.title')}
           body={missing ? t('error.missingBody') : t('error.body')}
         />

@@ -13,6 +13,7 @@ import {
   useTheme,
   BottomSheet,
   showToast,
+  StateIcon,
 } from '@paisaroll/ui';
 import {
   AndroidImportance,
@@ -170,6 +171,13 @@ export function RemindersScreen() {
       {loading ? <SkeletonBlock height={240} /> : null}
       {failed ? (
         <>
+          <StateIcon
+            name={
+              consents.state.kind === 'offline' || prefs.state.kind === 'offline'
+                ? 'cloud_off'
+                : 'error'
+            }
+          />
           <Text variant="body">
             {t(
               consents.state.kind === 'offline' || prefs.state.kind === 'offline'

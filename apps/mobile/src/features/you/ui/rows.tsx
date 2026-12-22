@@ -4,8 +4,7 @@
  * and screen readers read one label.
  */
 import { disabledOpacity, touchTarget } from '@paisaroll/design-tokens';
-import { Text, useTheme } from '@paisaroll/ui';
-import { SymbolView } from 'expo-symbols';
+import { Text, useTheme, Icon } from '@paisaroll/ui';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 export function NavRow({
@@ -45,13 +44,7 @@ export function NavRow({
           </Text>
         ) : null}
       </View>
-      <SymbolView
-        name={{ ios: 'chevron.right', android: 'chevron_right' }}
-        size={16}
-        tintColor={colors['text.3']}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
+      <Icon name="chevron_right" size={16} color="text.3" />
     </Pressable>
   );
 }

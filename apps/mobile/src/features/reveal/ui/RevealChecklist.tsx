@@ -6,8 +6,7 @@
  * readers hear one polite announcement, not each line.
  */
 import { durations, easings } from '@paisaroll/design-tokens';
-import { Button, Text, useTheme } from '@paisaroll/ui';
-import { SymbolView } from 'expo-symbols';
+import { Button, Text, useTheme, Icon } from '@paisaroll/ui';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
@@ -108,11 +107,7 @@ function CheckLine({
       ]}
     >
       {done ? (
-        <SymbolView
-          name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }}
-          size={24}
-          tintColor={colors.primary}
-        />
+        <Icon name="check_circle" color="primary" filled />
       ) : (
         <View style={[styles.ring, { borderColor: colors['border.control'] }]} />
       )}

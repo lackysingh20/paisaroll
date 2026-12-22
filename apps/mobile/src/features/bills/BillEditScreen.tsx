@@ -15,6 +15,7 @@ import {
   ConfirmSheet,
   AmountInput,
   showToast,
+  categoryIcons,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -227,7 +228,11 @@ function Form({
         <Text variant="subhead">{t('edit.category')}</Text>
         <ChipGroup<BillCategory>
           label={t('edit.category')}
-          options={billCategories().map((c) => ({ value: c, label: ts(`categories.${c}`) }))}
+          options={billCategories().map((c) => ({
+            value: c,
+            label: ts(`categories.${c}`),
+            icon: categoryIcons[c],
+          }))}
           value={category}
           onChange={setCategory}
           testID="bill-category"

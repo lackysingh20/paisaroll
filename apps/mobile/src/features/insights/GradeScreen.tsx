@@ -4,7 +4,17 @@
  * Before the 4th salary day: "Building your baseline" (conflict-log 32).
  */
 import { paise } from '@paisaroll/engine';
-import { AmountText, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  AmountText,
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  categoryIcons,
+  IconTile,
+  StateIcon,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -32,6 +42,7 @@ export function GradeScreen() {
       ) : null}
       {state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
+          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
           <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
           <Button variant="secondary" label={t('retry')} onPress={refresh} />
         </View>
@@ -87,6 +98,7 @@ export function GradeScreen() {
                 style={styles.row}
                 testID={`grade-category-${c.category}`}
               >
+                <IconTile name={categoryIcons[c.category]} />
                 <Text variant="headline" style={styles.flex}>
                   {l.category(c.category)}
                 </Text>

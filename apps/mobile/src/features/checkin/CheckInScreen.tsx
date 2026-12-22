@@ -5,7 +5,7 @@
  * (motion-haptics.md §6.5).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Card, Screen, showToast, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Button, Card, Screen, showToast, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,6 +70,7 @@ export function CheckInScreen({ from }: { from?: string }) {
         <SkeletonBlock height={320} />
       ) : state.kind === 'offline' || state.kind === 'error' ? (
         <View style={styles.section}>
+          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
           <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
           <Button
             variant="secondary"

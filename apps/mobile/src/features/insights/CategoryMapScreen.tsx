@@ -14,6 +14,7 @@ import {
   haptic,
   ConfirmSheet,
   showToast,
+  categoryIcons,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -99,6 +100,7 @@ export function CategoryMapScreen({ focus }: { focus?: Category }) {
               return (
                 <View key={c}>
                   <LinkRow
+                    icon={categoryIcons[c]}
                     label={name}
                     a11y={`${t('map.rowA11y', { category: name, bucket: bucket ? l.bucket(bucket) : '' })}. ${t('map.change')}`}
                     onPress={() => setOpen(open === c ? null : c)}

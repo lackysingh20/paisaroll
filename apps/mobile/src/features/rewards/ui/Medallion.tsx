@@ -5,12 +5,11 @@
  * fades only).
  * The badge art is not drawn yet (art-direction.md), so earned badges carry a generic medal symbol.
  */
-import { useMotionValue, useReduceMotion, useTheme } from '@paisaroll/ui';
-import { SymbolView } from 'expo-symbols';
+import { Icon, useMotionValue, useReduceMotion, useTheme } from '@paisaroll/ui';
 import { useState } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 
-export function Medallion({ earned, size = 56 }: { earned: boolean; size?: number }) {
+export function Medallion({ earned, size = 56 }: { earned: boolean; size?: 56 | 96 }) {
   const { colors, scheme } = useTheme();
   const reduceMotion = useReduceMotion();
   // `turn` 1: it was locked when it mounted, and has been earned since.
@@ -41,14 +40,11 @@ export function Medallion({ earned, size = 56 }: { earned: boolean; size?: numbe
         },
       ]}
     >
-      <SymbolView
-        name={
-          earned
-            ? { ios: 'medal.fill', android: 'military_tech' }
-            : { ios: 'lock.fill', android: 'lock' }
-        }
-        size={size / 2}
-        tintColor={earned ? colors.ink : colors['text.3']}
+      <Icon
+        name={earned ? 'military_tech' : 'lock'}
+        size={size === 96 ? 48 : 24}
+        color={earned ? 'ink' : 'text.3'}
+        filled={earned}
       />
     </Animated.View>
   );

@@ -13,6 +13,7 @@ import {
   Text,
   ConfirmSheet,
   showToast,
+  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -182,6 +183,7 @@ export function EntryListScreen({
         {readOnly && past.state.kind === 'loading' ? <SkeletonBlock height={240} /> : null}
         {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
           <View style={styles.section}>
+            <StateIcon name={past.state.kind === 'offline' ? 'cloud_off' : 'error'} />
             <Text variant="body">
               {t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
             </Text>

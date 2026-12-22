@@ -8,13 +8,13 @@
  */
 import { radii, typeScale } from '@paisaroll/design-tokens';
 import { amountToWords, formatInr, paise } from '@paisaroll/engine';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ChipGroup } from './Chip';
 import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
+import { Icon } from './Icon';
 import { nearestIndex } from './nearestIndex';
 import { Slider } from './Slider';
 import { Text } from './Text';
@@ -190,13 +190,7 @@ export function QuizAmountInput({
       />
       {shownError ? (
         <FieldErrorMessage style={styles.message} accessibilityLiveRegion="polite">
-          <SymbolView
-            name={{ ios: 'exclamationmark.circle.fill', android: 'error' }}
-            size={16}
-            tintColor={colors.error}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          />
+          <Icon name="error" size={16} color="error" />
           <Text variant="footnote" color="error" style={styles.flex}>
             {shownError}
           </Text>

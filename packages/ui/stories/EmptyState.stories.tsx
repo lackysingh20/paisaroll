@@ -6,6 +6,7 @@ export default { title: 'Components/EmptyState', component: EmptyState } satisfi
 export const WithAction: Story = {
   render: () => (
     <EmptyState
+      icon="flag"
       title="No goals yet"
       body="Pick something to save for. Small amounts add up."
       action={{ label: 'Add a goal', onPress: noop }}

@@ -14,6 +14,7 @@ import {
   SegmentedControl,
   SkeletonBlock,
   Text,
+  categoryIcons,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -169,6 +170,7 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
               return (
                 <LinkRow
                   key={r.category}
+                  icon={categoryIcons[r.category]}
                   label={name}
                   a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.move')}`}
                   onPress={() =>

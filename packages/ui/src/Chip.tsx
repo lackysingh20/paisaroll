@@ -1,8 +1,8 @@
 import { disabledOpacity, radii, touchTarget } from '@paisaroll/design-tokens';
-import { SymbolView } from 'expo-symbols';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { haptic } from './haptics';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useMotionValue } from './useMotionValue';
@@ -10,6 +10,8 @@ import { useMotionValue } from './useMotionValue';
 export interface ChipOption<T extends string> {
   value: T;
   label: string;
+  /** Before the label; the check takes its place on the selected chip. */
+  icon?: IconName;
 }
 
 export interface ChipGroupProps<T extends string> {
@@ -39,6 +41,7 @@ export function ChipGroup<T extends string>({
         <Chip
           key={option.value}
           label={option.label}
+          icon={option.icon}
           selected={option.value === value}
           disabled={disabled}
           testID={testID ? `${testID}-${option.value}` : undefined}
@@ -58,13 +61,14 @@ const HIT_SLOP = (touchTarget - CHIP_HEIGHT) / 2;
 
 interface ChipProps {
   label: string;
+  icon?: IconName | undefined;
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
   testID?: string | undefined;
 }
 
-function Chip({ label, selected, onPress, disabled, testID }: ChipProps) {
+function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDisabled = disabled === true;
   // Fill crossfade, `micro`; instant under Reduce Motion (motion-haptics.md §5).
@@ -113,16 +117,12 @@ function Chip({ label, selected, onPress, disabled, testID }: ChipProps) {
           },
         ]}
       />
-      {selected && (
+      {selected ? (
         // A check, so the selected state isn't shown by fill colour alone (WCAG 1.4.1).
-        <SymbolView
-          name={{ ios: 'checkmark', android: 'check' }}
-          size={16}
-          tintColor={colors.onPrimary}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
-      )}
+        <Icon name="check" size={icon ? 20 : 16} color="onPrimary" />
+      ) : icon ? (
+        <Icon name={icon} size={20} />
+      ) : null}
       <Text variant="callout" color={selected ? 'onPrimary' : 'ink'}>
         {label}
       </Text>
