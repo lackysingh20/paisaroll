@@ -82,8 +82,8 @@ Copy is English with at most one Hinglish touch (copy-style §5). `{goal}` is th
 
 | ID | Trigger | Timing (IST) | Channel | Copy variants | Deep link | Sender |
 |---|---|---|---|---|---|---|
-| N07 Bill/EMI due in 2 days | Active bill, not marked paid, due date − 2 days (SH §11.4) | 10:00 am | Push | v1 `{bill} is due on {date}. Mark it paid once it's done.` · v2 `Heads-up: {bill} is due on {date}.` · v3 `{bill} is due in 2 days. Keep the money ready.` | `paisaroll://bills/{id}` | WS6 bill reminders 10:00 |
-| N08 Bill/EMI due today | Due date, not marked paid | 10:00 am | Push | v1 `{bill} is due today.` · v2 `Today's the day for {bill}. Tap to mark it paid.` | `paisaroll://bills/{id}` | WS6 bill reminders 10:00 |
+| N07 Bill/EMI due in 2 days | Active bill, not marked paid, due date − 2 days (SH §11.4) | 10:00 am | Push | v1 `{bill} is due on {date}. Mark it paid once it's done.` · v2 `Heads-up: {bill} is due on {date}.` · v3 `{bill} is due in 2 days. Keep the money ready.` | `paisaroll://bills` | WS6 bill reminders 10:00 |
+| N08 Bill/EMI due today | Due date, not marked paid | 10:00 am | Push | v1 `{bill} is due today.` · v2 `Today's the day for {bill}. Tap to mark it paid.` | `paisaroll://bills` | WS6 bill reminders 10:00 |
 
 Rules: suppressed if the bill is marked paid or skipped for this month (G5); a bill due on the 29th–31st in a short month is due on the month's last day (SH §10.7). SH's sample "Credit card bill of ₹8,200 due on 5 Dec" is replaced because of G2.
 

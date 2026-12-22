@@ -177,8 +177,8 @@ export const insightsEn = {
     usualSame: 'About usual', // PROPOSED: under half a percent either way
     withUsual: '{{usual}} · {{spends}}',
     withUsualA11y: '{{usual}}, {{spends}}', // PROPOSED spoken form
-    move: 'Move to another bucket', // PROPOSED hint
-    wrongBucket: 'Wrong bucket? Tap any category to move it', // SH §12.4
+    seeEntries: 'See entries', // PROPOSED hint
+    move: 'Move a category to another bucket', // interaction-pass.md IN1
     months: 'Last 3 months', // PROPOSED chart title
     monthsSummary: 'Highest in {{month}}: {{amount}}', // components.md §18 pattern
     highest: 'Highest', // components.md §18
@@ -322,6 +322,9 @@ export const insightsEn = {
     title: 'Your month',
     soFar: 'So far this month',
     lateEntries: 'Updated with late entries', // conflict-log 63
+    // A short first cycle (journeys J7). PROPOSED: shorter than J7's sentence, as WS6 asked.
+    covered_one: 'This read covers {{count}} day.',
+    covered_other: 'This read covers {{count}} days.',
     offline: 'You’re offline. Connect to the internet to see your month.', // PROPOSED
     empty: 'Your month will fill in as you log spends.', // PROPOSED
     // Card 1. PRD: "You saved ₹2,500 for your phone"; the goal's own name is used as typed.

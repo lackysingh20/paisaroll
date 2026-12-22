@@ -15,6 +15,7 @@ import {
   type LocalDate,
 } from '@paisaroll/engine';
 import {
+  Loaded,
   AmountText,
   Button,
   Card,
@@ -26,17 +27,18 @@ import {
   haptic,
   AmountInput,
   showToast,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
-import { errorCode, useRemote } from '@/features/spends/data/remote';
+import { errorCode, useRemote, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 
 import { remoteErrorShown, useGoals } from './data/goals';
@@ -89,21 +91,23 @@ export function GoalEditScreen({ id, suggested, now = Date.now }: GoalEditScreen
         </Text>
         <Button variant="text" label={t('close')} onPress={() => router.back()} />
       </View>
-      {id && !existing ? (
-        state.kind === 'loading' ? (
-          <SkeletonBlock height={200} />
-        ) : (
+      <Loaded
+        skeleton={
+          id && !existing && state.kind === 'loading' ? <SkeletonBlock height={200} /> : null
+        }
+      >
+        {id && !existing ? (
           <Text variant="body">{t('detail.notFound')}</Text>
-        )
-      ) : (
-        <Form
-          key={existing?.id ?? 'new'}
-          existing={existing}
-          hasEmergency={goals.some((g) => g.kind === 'emergency')}
-          suggested={suggested === true}
-          now={now}
-        />
-      )}
+        ) : (
+          <Form
+            key={existing?.id ?? 'new'}
+            existing={existing}
+            hasEmergency={goals.some((g) => g.kind === 'emergency')}
+            suggested={suggested === true}
+            now={now}
+          />
+        )}
+      </Loaded>
     </Screen>
   );
 }
@@ -339,8 +343,6 @@ function SaveEvery({ monthly, daily }: { monthly: number; daily: number }) {
 
 /** The suggested emergency fund (PRD §7.4 suggested mode; plan §4 stage 4). */
 function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }) {
-  const { t } = useTranslation(GOALS);
-  const labels = useGoalLabels();
   // The skip path has no assessment yet (404 quiz_not_taken): null, not an error.
   const { state, refresh } = useRemote<Assessment | null>('assessment:suggested', async (api) => {
     try {
@@ -351,11 +353,31 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
     }
   });
   useErrorShown(remoteErrorShown(state));
-  if (state.kind === 'loading') return <SkeletonBlock height={160} />;
+  return (
+    <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+      <Suggestion state={state} refresh={refresh} onStart={onStart} saving={saving} />
+    </Loaded>
+  );
+}
+
+function Suggestion({
+  state,
+  refresh,
+  onStart,
+  saving,
+}: {
+  state: RemoteState<Assessment | null>;
+  refresh: () => void;
+  onStart: () => void;
+  saving: boolean;
+}) {
+  const { t } = useTranslation(GOALS);
+  const labels = useGoalLabels();
+  if (state.kind === 'loading') return null;
   if (state.kind === 'offline' || state.kind === 'error' || state.kind === 'signedOut') {
     return (
       <View style={styles.section}>
-        <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
+        <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
         <Text variant="body">
           {state.kind === 'error' && state.message
             ? state.message

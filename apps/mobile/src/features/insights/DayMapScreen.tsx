@@ -3,12 +3,14 @@
  * facts as text (no-spend days vs last cycle, biggest day, biggest weekday average), weekday
  * average bars, and a list view with the same days. A day with spends opens that day's entries.
  */
-import { Button, Screen, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Loaded, Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import type { components } from '@/core/api';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
@@ -39,32 +41,37 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
         </Text>
         <Button variant="text" label={t('back')} onPress={() => router.back()} />
       </View>
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={320} />
-      ) : null}
-      {state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
-          <Button variant="secondary" label={t('retry')} onPress={refresh} />
-        </View>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <>
-          {state.offline ? (
-            <Text variant="body" color="text.2">
-              {t('offlineCached')}
-            </Text>
-          ) : null}
-          <Button
-            variant="secondary"
-            label={t(list ? 'dayMap.calendarView' : 'dayMap.listView')}
-            onPress={() => setList((v) => !v)}
-            testID="daymap-list-toggle"
-          />
-          <Ready map={state.data} today={today} list={list} />
-        </>
-      ) : null}
+      <Loaded
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={320} />
+          ) : null
+        }
+      >
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : null}
+        {state.kind === 'ready' ? (
+          <>
+            {state.offline ? (
+              <Text variant="body" color="text.2">
+                {t('offlineCached')}
+              </Text>
+            ) : null}
+            <Button
+              variant="secondary"
+              label={t(list ? 'dayMap.calendarView' : 'dayMap.listView')}
+              onPress={() => setList((v) => !v)}
+              testID="daymap-list-toggle"
+            />
+            <Ready map={state.data} today={today} list={list} />
+          </>
+        ) : null}
+      </Loaded>
     </Screen>
   );
 }

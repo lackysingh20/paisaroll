@@ -2,11 +2,13 @@
  * P-Bucket (PRD §8.3): Week / Month / Year segment; the bucket card with total, planned and the
  * status in words; what's inside (each category with its amount, how it compares with its usual
  * once the server has 3 cycles, and its number of spends, from the entries on the phone); the last
- * 3 months as bars; "Wrong bucket?" opens the category map for that category. Year shows the last
+ * 3 months as bars. A category opens its entries for this cycle; "Move a category to another bucket"
+ * opens the category map. Year shows the last
  * 12 tracked cycles from `/insights/year` (the phone doesn't keep a year of entries).
  */
 import { paise } from '@paisaroll/engine';
 import {
+  Loaded,
   AmountText,
   Button,
   Card,
@@ -119,42 +121,43 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         onChange={setPeriod}
         testID="bucket-period"
       />
-      {period === 'year' ? <YearView bucket={bucket} /> : null}
-      {period !== 'year' && summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}
-      {period !== 'year' && (summary.kind === 'offline' || summary.kind === 'error') ? (
-        <Text variant="body">{t(summary.kind === 'offline' ? 'offline' : 'error')}</Text>
-      ) : null}
-      {period !== 'year' && data ? (
-        <Card testID="bucket-card" style={styles.section}>
-          <AmountText paise={paise(total)} variant="amountL" />
-          {period === 'week' ? (
-            <Text variant="footnote" color="text.2">
-              {t('bucket.weekNote')}
-            </Text>
-          ) : (
-            <>
-              {row?.plannedPaise != null ? (
-                <Spoken
-                  line={l.both((f) => t('bucket.planned', { amount: f(row.plannedPaise!) }))}
-                />
-              ) : null}
-              {status ? (
-                <Text variant="body" accessibilityLabel={status.a11y}>
-                  {status.text}
+      {period === 'year' ? (
+        <YearView bucket={bucket} />
+      ) : (
+        <Loaded skeleton={summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
+          {summary.kind === 'offline' || summary.kind === 'error' ? (
+            <Text variant="body">{t(summary.kind === 'offline' ? 'offline' : 'error')}</Text>
+          ) : null}
+          {data ? (
+            <Card testID="bucket-card" style={styles.section}>
+              <AmountText paise={paise(total)} variant="amountL" />
+              {period === 'week' ? (
+                <Text variant="footnote" color="text.2">
+                  {t('bucket.weekNote')}
                 </Text>
-              ) : null}
-            </>
-          )}
-        </Card>
-      ) : null}
+              ) : (
+                <>
+                  {row?.plannedPaise != null ? (
+                    <Spoken
+                      line={l.both((f) => t('bucket.planned', { amount: f(row.plannedPaise!) }))}
+                    />
+                  ) : null}
+                  {status ? (
+                    <Text variant="body" accessibilityLabel={status.a11y}>
+                      {status.text}
+                    </Text>
+                  ) : null}
+                </>
+              )}
+            </Card>
+          ) : null}
+        </Loaded>
+      )}
 
       {period !== 'year' ? (
         <View style={styles.section}>
           <Text variant="title3" accessibilityRole="header">
             {t('bucket.inside')}
-          </Text>
-          <Text variant="footnote" color="text.2">
-            {t('bucket.wrongBucket')}
           </Text>
           {inside.length === 0 ? (
             <Text variant="body" color="text.2">
@@ -172,9 +175,9 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
                   key={r.category}
                   icon={categoryIcons[r.category]}
                   label={name}
-                  a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.move')}`}
+                  a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.seeEntries')}`}
                   onPress={() =>
-                    router.push({ pathname: '/categories', params: { category: r.category } })
+                    router.push({ pathname: '/entries', params: { category: r.category } })
                   }
                   testID={`bucket-category-${r.category}`}
                 >
@@ -188,6 +191,12 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
               );
             })
           )}
+          <Button
+            variant="secondary"
+            label={t('bucket.move')}
+            onPress={() => router.push('/categories')}
+            testID="bucket-move"
+          />
         </View>
       ) : null}
 
@@ -206,10 +215,23 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
 
 /** Year (PRD §8.3): the total over the cycles listed and one bar per cycle, the open one so far. */
 function YearView({ bucket }: { bucket: Bucket }) {
+  const year = useBucketYear().state;
+  return (
+    <Loaded skeleton={year.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
+      <Year bucket={bucket} year={year} />
+    </Loaded>
+  );
+}
+
+function Year({
+  bucket,
+  year,
+}: {
+  bucket: Bucket;
+  year: ReturnType<typeof useBucketYear>['state'];
+}) {
   const { t } = useTranslation(INSIGHTS);
   const l = useInsightLabels();
-  const year = useBucketYear().state;
-  if (year.kind === 'loading') return <SkeletonBlock height={120} />;
   if (year.kind === 'offline' || year.kind === 'error')
     return <Text variant="body">{t(year.kind === 'offline' ? 'offline' : 'error')}</Text>;
   if (year.kind !== 'ready') return null;

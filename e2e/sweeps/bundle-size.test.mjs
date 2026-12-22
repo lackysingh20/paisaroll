@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { BUDGET_BYTES, check, platformSizes } from './bundle-size.mjs';
+import { ART_BUDGET_BYTES, BUDGET_BYTES, check, checkArt, platformSizes } from './bundle-size.mjs';
 
 const MB = 1024 * 1024;
 
@@ -53,4 +53,27 @@ test('fails when the export has no platforms', () => {
   const dir = mkdtempSync(join(tmpdir(), 'bundle-size-'));
   writeFileSync(join(dir, 'metadata.json'), JSON.stringify({ fileMetadata: {} }));
   assert.equal(check(dir).ok, false);
+});
+
+/** An art folder with one file at the top and one in a subfolder. */
+function artDir(top, nested) {
+  const dir = mkdtempSync(join(tmpdir(), 'art-size-'));
+  mkdirSync(join(dir, 'lottie'));
+  writeFileSync(join(dir, 'a.webp'), Buffer.alloc(top));
+  writeFileSync(join(dir, 'lottie', 'b.json'), Buffer.alloc(nested));
+  return dir;
+}
+
+test('art: reports the total of every file in the folder, to the KB', () => {
+  assert.deepEqual(checkArt(artDir(MB, 512 * 1024)), {
+    ok: true,
+    lines: ['art: 1536 KB of 4096 KB'],
+  });
+});
+
+test('art: passes at 4 MB and fails above it', () => {
+  assert.equal(checkArt(artDir(ART_BUDGET_BYTES - 1, 1)).ok, true);
+  const { ok, lines } = checkArt(artDir(ART_BUDGET_BYTES, 1));
+  assert.equal(ok, false);
+  assert.match(lines[0], /over the budget/);
 });

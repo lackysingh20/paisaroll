@@ -70,6 +70,9 @@ export const homeEn = {
     // offline-sync.md §10 row 1: today is saved on this phone and not synced yet. PROPOSED wording.
     streakSyncingA11y_one: '{{count}}-day streak. Saved on this phone, syncing.',
     streakSyncingA11y_other: '{{count}}-day streak. Saved on this phone, syncing.',
+    // components.md §24 accessibility: "2 streak freezes ready."
+    freezesA11y_one: '{{count}} streak freeze ready.',
+    freezesA11y_other: '{{count}} streak freezes ready.',
     notSetUpTitle: 'Track your salary and save for a goal',
     setUp: 'Set up',
     findLevelTitle: 'Find your money level', // D2: the skip path's persistent card
@@ -125,7 +128,6 @@ export const homeEn = {
     stopping: "What's stopping you",
     seePlan: 'See your plan',
     changeNumbers: 'Change my numbers',
-    startFund: 'Start your emergency fund',
     loadError: "We couldn't load your level. Please try again.",
   },
   // P-Plan (PRD §4.6). Unmarked lines are the PRD's words.

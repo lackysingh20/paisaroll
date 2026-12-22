@@ -2,10 +2,12 @@
 /** The Material Symbols Rounded icons in the app's icon fonts, by name. */
 export const iconGlyphs = {
   add: 0xe145,
+  arrow_back: 0xe5c4,
   celebration: 0xea65,
   check: 0xe668,
   check_circle: 0xf0be,
   chevron_right: 0xe5cc,
+  close: 0xe5cd,
   cloud_off: 0xe2c1,
   directions_bus: 0xeff6,
   error: 0xf8b6,
@@ -20,6 +22,7 @@ export const iconGlyphs = {
   insights: 0xf092,
   lock: 0xe899,
   medical_services: 0xf109,
+  mic: 0xe31d,
   military_tech: 0xea3f,
   more_horiz: 0xe5d3,
   payments: 0xef63,

@@ -5,6 +5,7 @@
  */
 import { localDate } from '@paisaroll/engine';
 import {
+  Loaded,
   Button,
   Card,
   Screen,
@@ -53,16 +54,17 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
             testID="goal-detail-close"
           />
         </View>
-        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-        ) : null}
-        {state.kind === 'ready' && !goal ? (
-          <Text variant="body">{t('detail.notFound')}</Text>
-        ) : null}
-        {goal && state.kind === 'ready' ? (
-          <Detail goal={goal} offline={state.offline} now={now} />
-        ) : null}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+          ) : null}
+          {state.kind === 'ready' && !goal ? (
+            <Text variant="body">{t('detail.notFound')}</Text>
+          ) : null}
+          {goal && state.kind === 'ready' ? (
+            <Detail goal={goal} offline={state.offline} now={now} />
+          ) : null}
+        </Loaded>
       </Screen>
     </View>
   );
@@ -194,20 +196,21 @@ function History({ goalId, today }: { goalId: string; today: ReturnType<typeof i
       <Text variant="title3" accessibilityRole="header">
         {t('detail.history')}
       </Text>
-      {state.kind === 'loading' ? <SkeletonBlock height={56} /> : null}
-      {state.kind === 'offline' || state.kind === 'error' ? (
-        <Text variant="body" color="text.2">
-          {t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
-        </Text>
-      ) : null}
-      {state.kind === 'ready' && state.data.length === 0 ? (
-        <Text variant="body" color="text.2">
-          {t('detail.noHistory')}
-        </Text>
-      ) : null}
-      {state.kind === 'ready'
-        ? state.data.map((d) => <DepositRow key={d.id} deposit={d} today={today} />)
-        : null}
+      <Loaded gap={12} skeleton={state.kind === 'loading' ? <SkeletonBlock height={56} /> : null}>
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <Text variant="body" color="text.2">
+            {t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
+          </Text>
+        ) : null}
+        {state.kind === 'ready' && state.data.length === 0 ? (
+          <Text variant="body" color="text.2">
+            {t('detail.noHistory')}
+          </Text>
+        ) : null}
+        {state.kind === 'ready'
+          ? state.data.map((d) => <DepositRow key={d.id} deposit={d} today={today} />)
+          : null}
+      </Loaded>
     </View>
   );
 }

@@ -76,7 +76,19 @@ describe('job bill-reminders (notifications §2.2)', () => {
     expect(push.sent).toHaveLength(1);
     expect(push.sent[0]).toMatchObject({
       body: "Rent is due on 12 Jan. Mark it paid once it's done.",
-      data: { url: `paisaroll://bills/${billId}`, kind: 'N07', variant: 'v1' },
+      data: { url: 'paisaroll://bills', kind: 'N07', variant: 'v1' },
+    });
+  });
+
+  it('N08 opens the bills list too, where Mark paid is (conflict-log 99)', async () => {
+    await userWithBill();
+    await at('2027-01-12', '10:00');
+    expect(await scheduleBillReminders(h.deps)).toEqual({ scheduled: 1 });
+    await dispatch();
+    expect(push.sent).toHaveLength(1);
+    expect(push.sent[0]).toMatchObject({
+      body: 'Rent is due today.',
+      data: { url: 'paisaroll://bills', kind: 'N08', variant: 'v1' },
     });
   });
 

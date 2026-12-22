@@ -21,6 +21,9 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import type { ArtSource } from '@/features/art/sources';
+
 import { INSIGHTS } from '../strings';
 import type { Spoken } from './labels';
 
@@ -29,6 +32,8 @@ export interface Story {
   code: string;
   heading: Spoken;
   body: ReactNode;
+  /** The picture above the heading. */
+  art?: ArtSource;
 }
 
 /** A card's first showing in this visit. */
@@ -150,6 +155,7 @@ export function StoryCards({
           onResponderRelease={onRelease}
           testID={`${testID}-card-${card.code}`}
         >
+          {card.art ? <ArtObject source={card.art} /> : null}
           <Heading
             ref={heading}
             variant="title1"

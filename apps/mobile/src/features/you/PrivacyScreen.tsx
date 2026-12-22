@@ -7,6 +7,7 @@
  * (plan C6). "What's changed" waits for notice-change data in the contract (status file).
  */
 import {
+  Loaded,
   Button,
   haptic,
   SkeletonBlock,
@@ -14,13 +15,14 @@ import {
   Disclaimer,
   ConfirmSheet,
   showToast,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { unwrap } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
@@ -162,65 +164,69 @@ export function PrivacyScreen() {
       }
     >
       <SectionHeader title={t('privacy.agreedHeader')} />
-      {consents.state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}
-      {consents.state.kind === 'offline' || consents.state.kind === 'error' ? (
-        <>
-          <StateIcon name={consents.state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">
-            {t(consents.state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
-          </Text>
-          <Button
-            variant="secondary"
-            label={t('retry')}
-            onPress={consents.refresh}
-            testID="privacy-retry"
-          />
-        </>
-      ) : null}
-      {list ? (
-        <View>
-          {offline ? (
-            <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-              {`${t('offlineSaved')} ${t('needsInternet')}`}
+      <Loaded skeleton={consents.state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}>
+        {consents.state.kind === 'offline' || consents.state.kind === 'error' ? (
+          <>
+            <ArtObject
+              source={consents.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
+            />
+            <Text variant="body">
+              {t(consents.state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
             </Text>
-          ) : null}
-          <Problem text={problem} testID="privacy-error" />
-          {REQUIRED.map((type) => {
-            const c = find(type);
-            return (
-              <NavRow
-                key={type}
-                label={t(`privacy.consent.${type}`)}
-                value={`${t('privacy.required')} · ${meta(c)}`}
-                onPress={() => setRequiredSheet(true)}
-                testID={`privacy-consent-${type.replace(/_/g, '-')}`}
-              />
-            );
-          })}
-          {OPTIONAL.map((type) => {
-            const c = find(type);
-            return (
-              <SwitchRow
-                key={type}
-                label={t(`privacy.consent.${type}`)}
-                helper={c ? meta(c) : undefined}
-                value={c?.status === 'granted'}
-                onChange={(on) => void setOptional(type, on)}
-                disabled={busy || offline}
-                testID={`privacy-consent-${type.replace(/_/g, '-')}-switch`}
-              />
-            );
-          })}
-        </View>
-      ) : null}
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={consents.refresh}
+              testID="privacy-retry"
+            />
+          </>
+        ) : null}
+        {list ? (
+          <View>
+            {offline ? (
+              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+                {`${t('offlineSaved')} ${t('needsInternet')}`}
+              </Text>
+            ) : null}
+            <Problem text={problem} testID="privacy-error" />
+            {REQUIRED.map((type) => {
+              const c = find(type);
+              return (
+                <NavRow
+                  key={type}
+                  label={t(`privacy.consent.${type}`)}
+                  value={`${t('privacy.required')} · ${meta(c)}`}
+                  onPress={() => setRequiredSheet(true)}
+                  testID={`privacy-consent-${type.replace(/_/g, '-')}`}
+                />
+              );
+            })}
+            {OPTIONAL.map((type) => {
+              const c = find(type);
+              return (
+                <SwitchRow
+                  key={type}
+                  label={t(`privacy.consent.${type}`)}
+                  helper={c ? meta(c) : undefined}
+                  value={c?.status === 'granted'}
+                  onChange={(on) => void setOptional(type, on)}
+                  disabled={busy || offline}
+                  testID={`privacy-consent-${type.replace(/_/g, '-')}-switch`}
+                />
+              );
+            })}
+          </View>
+        ) : null}
+      </Loaded>
 
       <SectionHeader title={t('privacy.statementsHeader')} />
-      <Statements
-        records={statements.state.kind === 'ready' ? statements.state.data : null}
-        loading={statements.state.kind === 'loading'}
-        offline={statements.state.kind === 'ready' && statements.state.offline}
-        onDelete={setDeleting}
-      />
+      <Loaded skeleton={statements.state.kind === 'loading' ? <SkeletonBlock height={80} /> : null}>
+        <Statements
+          records={statements.state.kind === 'ready' ? statements.state.data : null}
+          offline={statements.state.kind === 'ready' && statements.state.offline}
+          onDelete={setDeleting}
+        />
+      </Loaded>
 
       <SectionHeader title={t('privacy.yourDataHeader')} />
       <View>
@@ -263,18 +269,15 @@ export function PrivacyScreen() {
 
 function Statements({
   records,
-  loading,
   offline,
   onDelete,
 }: {
   records: StatementRecord[] | null;
-  loading: boolean;
   offline: boolean;
   onDelete: (record: StatementRecord) => void;
 }) {
   const { t } = useTranslation(YOU);
   const dateLabel = useDateLabel();
-  if (loading) return <SkeletonBlock height={80} />;
   if (!records) return <Text variant="body">{t('offlineNoCopy')}</Text>;
   if (records.length === 0)
     return (

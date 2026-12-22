@@ -1,8 +1,9 @@
 /**
  * P-Deposit (PRD §7.5): add money (₹1 upwards) or take money out (up to the saved amount, neutral
  * words, R5), dated today by default within the current cycle. Online only: offline keeps the
- * input and says so. A retry of the same action reuses its idempotency key. A crossed milestone
- * shows the milestone sheet, without the success haptic (conflict-log 66).
+ * input and says so. A retry of the same action reuses its idempotency key and the time it was first
+ * saved, so the server can tell a late deposit (conflict-log 95). A crossed milestone shows the
+ * milestone sheet, without the success haptic (conflict-log 66).
  */
 import {
   addDays,
@@ -13,6 +14,7 @@ import {
   type LocalDate,
 } from '@paisaroll/engine';
 import {
+  Loaded,
   Button,
   Screen,
   SkeletonBlock,
@@ -62,15 +64,15 @@ export function DepositScreen({ id, mode, now = Date.now }: DepositScreenProps) 
         </Text>
         <Button variant="text" label={t('close')} onPress={() => router.back()} />
       </View>
-      {goal ? (
-        <Form goal={goal} mode={mode} now={now} />
-      ) : state.kind === 'loading' ? (
-        <SkeletonBlock height={120} />
-      ) : (
-        <Text variant="body">
-          {t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
-        </Text>
-      )}
+      <Loaded skeleton={!goal && state.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
+        {goal ? (
+          <Form goal={goal} mode={mode} now={now} />
+        ) : (
+          <Text variant="body">
+            {t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
+          </Text>
+        )}
+      </Loaded>
     </Screen>
   );
 }
@@ -98,7 +100,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
-  const attempt = useRef<{ key: string; body: string } | null>(null);
+  const attempt = useRef<{ key: string; body: string; recordedAt: string } | null>(null);
 
   const take = mode === 'withdrawal';
   const error = take ? withdrawalError(amount, goal.savedPaise) : depositError(amount);
@@ -113,14 +115,21 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
     const body = { direction: mode, amountPaise: amount, depositDate: date };
     const json = JSON.stringify(body);
     // Same action, same key: a retry after a lost reply can't add the money twice.
-    if (attempt.current?.body !== json) attempt.current = { key: newIdempotencyKey(), body: json };
+    if (attempt.current?.body !== json)
+      attempt.current = {
+        key: newIdempotencyKey(),
+        body: json,
+        recordedAt: new Date(now()).toISOString(),
+      };
+    const { key, recordedAt } = attempt.current;
     setSaving(true);
     setProblem(null);
     try {
       const res = await unwrap(
         api.POST('/goals/{id}/deposits', {
-          params: { path: { id: goal.id }, header: { 'idempotency-key': attempt.current.key } },
-          body,
+          params: { path: { id: goal.id }, header: { 'idempotency-key': key } },
+          // Only a deposit can be a background one (api.md rule 8).
+          body: take ? body : { ...body, recordedAt, clientTime: new Date(now()).toISOString() },
         }),
       );
       // The deposit save is a light confirm; milestones get no success haptic (conflict-log 66).

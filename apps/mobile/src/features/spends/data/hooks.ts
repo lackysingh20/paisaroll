@@ -7,9 +7,13 @@ import { useSession } from '@/core/session/SessionProvider';
 import type { TrackerSummary } from '../model/summary';
 import type { Outbox } from '@/core/outbox';
 import { errorShownOf, type ErrorShown } from '@/core/telemetry/screens';
+import { closeActionToast } from '@paisaroll/ui';
+
+import { isBeingDeleted, subscribeDeletes } from './deletes';
 
 /**
- * The outbox for reading in render: a new object after every change (a local write or a sync).
+ * The outbox for reading in render: a new object after every change (a local write or a sync), and
+ * without the entries whose Undo toast is still open.
  * The React Compiler caches a call on an unchanged object, so reading through the stable outbox
  * would show old rows (journeys J12: "Waiting to sync" after the spend had synced). Hand the
  * stable `outbox` to anything that subscribes or fetches.
@@ -18,16 +22,35 @@ export function useLiveOutbox(outbox: Outbox | null): Outbox | null {
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!outbox) return () => {};
-      return outbox.subscribe(() => {
-        views.set(outbox, { ...outbox });
+      const changed = () => {
+        views.set(outbox, viewOf(outbox));
         onChange();
-      });
+      };
+      const stops = [outbox.subscribe(changed), subscribeDeletes(changed)];
+      return () => stops.forEach((stop) => stop());
     },
     [outbox],
   );
-  return useSyncExternalStore(subscribe, () => (outbox ? (views.get(outbox) ?? outbox) : null));
+  return useSyncExternalStore(subscribe, () => {
+    if (!outbox) return null;
+    const view = views.get(outbox) ?? viewOf(outbox);
+    views.set(outbox, view);
+    return view;
+  });
 }
 const views = new WeakMap<Outbox, Outbox>();
+
+function viewOf(outbox: Outbox): Outbox {
+  return {
+    ...outbox,
+    listEntries: (range) => outbox.listEntries(range).filter((e) => !isBeingDeleted(e.id)),
+    markNoSpend: (day) => {
+      // The day looks empty while its last entry waits for Undo: that delete has to come first.
+      closeActionToast();
+      outbox.markNoSpend(day);
+    },
+  };
+}
 
 export type SummaryState =
   | { kind: 'loading' }

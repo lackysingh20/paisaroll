@@ -40,6 +40,14 @@ jest.mock('@paisaroll/ui', () => ({
   haptic: jest.fn(),
 }));
 
+// The app's tsconfig has no Node types; Jest runs on Node, so these few are declared here.
+declare function require(id: 'node:fs'): {
+  readFileSync(path: string, encoding: 'utf8'): string;
+  readdirSync(path: string, options: { recursive: true }): string[];
+};
+declare const __dirname: string;
+const { readFileSync, readdirSync } = require('node:fs');
+
 const APP = './src/app';
 /** 10 Dec 2026, 11:30 am IST. */
 const NOW = Date.UTC(2026, 11, 10, 6, 0);
@@ -129,6 +137,74 @@ describe('Quiz step', () => {
     expect(await screen.findByTestId('quiz-step-2')).toBeOnTheScreen();
     expect(ran(1, duration)).toBeGreaterThan(0);
     expect(styleOf('quiz-content')).toMatchObject({ opacity: 1, transform: [{ translateX: 0 }] });
+  });
+});
+
+describe('Skeleton to content', () => {
+  const ROUTES = [
+    '/bills',
+    '/bills/0193a1b2-0000-7000-8000-000000000001',
+    '/goals',
+    '/goals/0193a1b2-0000-7000-8000-000000000001',
+    '/goals/0193a1b2-0000-7000-8000-000000000001/edit',
+    '/goals/0193a1b2-0000-7000-8000-000000000001/deposit',
+    '/spends',
+    '/cycles',
+    '/entries?cycle=2026-11-01',
+    '/setup',
+    '/you/salary',
+    '/plan',
+    '/plan/inputs',
+    '/level',
+    '/check-in',
+    '/monthly-read',
+    '/insights/bucket/lifestyle',
+    '/insights/daymap',
+    '/insights/grade',
+    '/insights/money-type',
+    '/insights/money-type/reveal',
+    '/share/money-type',
+    '/categories',
+    '/rewards',
+    '/rewards/history',
+    '/rewards/themes',
+    '/you',
+    '/you/profile',
+    '/you/privacy',
+    '/invite',
+  ];
+  const failing = async () =>
+    new Response(JSON.stringify({ error: { code: 'internal_error', message: '' } }), {
+      status: 500,
+      headers: { 'content-type': 'application/json' },
+    });
+  // The other tabs keep theirs: they load when they are opened.
+  const skeletons = () => screen.queryAllByTestId('skeleton-block');
+
+  it.each(ROUTES)('%s: what replaces the skeleton fades in over short', async (initialUrl) => {
+    reduceMotion(false);
+    let answer = () => {};
+    const held = new Promise<void>((go) => (answer = go));
+    (platformFetch as jest.Mock).mockImplementation(() => held.then(failing));
+    await renderRouter(APP, { initialUrl });
+    await waitFor(() => expect(skeletons().length).toBeGreaterThan(0));
+    const before = skeletons().length;
+    timing.mockClear();
+    await act(async () => answer());
+    await waitFor(() => expect(skeletons().length).toBeLessThan(before));
+    expect(ran(1, durations.short)).toBeGreaterThan(0);
+  });
+
+  it('every skeleton in the app is given to Loaded', () => {
+    const files = readdirSync(__dirname, { recursive: true }).filter(
+      (f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'),
+    );
+    const count = (text: string, what: RegExp) => text.match(what)?.length ?? 0;
+    const bare = files.filter((f) => {
+      const text = readFileSync(`${__dirname}/${f}`, 'utf8');
+      return count(text, /<SkeletonBlock\b/g) !== count(text, /\bskeleton=\{/g);
+    });
+    expect(bare).toEqual([]);
   });
 });
 

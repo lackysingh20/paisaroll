@@ -46,6 +46,15 @@ export const rewardsEn = {
     getFreeze: 'Get a freeze', // PRD §9.2
     howItWorks: 'How streaks work', // screens.md P-StreakSheet
   },
+  // interaction-pass.md RW1. An empty day says only "Nothing logged" (components.md §22).
+  strip: {
+    logged: 'Logged',
+    frozen: 'Freeze used',
+    none: 'Nothing logged',
+    today: 'Today',
+    dayA11y: '{{day}}: {{state}}', // as Insights' day map
+    todayA11y: 'Today, {{day}}', // as Insights' day map
+  },
   earn: {
     title: 'Earn coins', // PRD §9.2
     allWays: 'All ways to earn', // PRD §9.2

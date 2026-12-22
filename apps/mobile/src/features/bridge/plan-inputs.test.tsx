@@ -216,7 +216,7 @@ describe('P-LevelUp (PRD §4.9)', () => {
     expect(await screen.findByTestId('level-up-title')).toHaveTextContent(
       "You're now The Strategist",
     );
-    screen.unmount();
+    await screen.unmount();
     resetMemoryCacheForTests();
     await renderRouter(APP, { initialUrl: '/level-up' });
     await waitFor(() => expect(screen).toHavePathname('/'));

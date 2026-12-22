@@ -1,11 +1,14 @@
 /** Rewards rules for the screens (PRD §9). Coin amounts and freeze limits come from the engine. */
 import { COIN_RULES, FREEZE, HABIT_DAILY_CAP } from '@paisaroll/engine';
 
+import type { Href } from 'expo-router';
+
 import type { components } from '@/core/api';
 import { istToday } from '@/features/spends/model/dates';
 
 export type CoinBalance = components['schemas']['CoinBalance'];
 export type Streak = components['schemas']['Streak'];
+export type StreakDay = components['schemas']['StreakDay'];
 export type CoinEntry = components['schemas']['CoinEntry'];
 export type PendingCoin = components['schemas']['PendingCoin'];
 export type BadgeKey = components['schemas']['BadgeKey'];
@@ -18,7 +21,8 @@ export interface BadgeItem {
 }
 export interface Rewards {
   coins: CoinBalance;
-  streak: Streak;
+  /** `days` is missing only from an API older than Q37; the strip then stays away. */
+  streak: Streak & { days?: StreakDay[] };
   badges: BadgeItem[];
 }
 
@@ -75,6 +79,35 @@ export function taskChip(task: CoinTask): TaskChip {
     return { kind: 'inProgress' };
   }
   return { kind: 'reward', count: task.coins };
+}
+
+/**
+ * Where an earn task is done (interaction-pass RW2); null when it's earned or nothing on a screen
+ * does it. The routes beyond P-Entry, P-AddSheet and P-Referral are PROPOSED.
+ */
+export function taskHref(task: CoinTask, setUp: boolean): Href | null {
+  if (task.state === 'earned') return null;
+  switch (task.reason) {
+    case 'tracker_setup':
+      return '/setup';
+    case 'streak_week':
+      return setUp ? '/entry/new?type=expense' : '/setup';
+    case 'no_spend_day':
+      return setUp ? '/add' : '/setup';
+    case 'referral':
+      return '/invite?from=rewards';
+    case 'first_goal':
+      return '/goals/new';
+    case 'goal_milestone':
+    case 'goal_achieved':
+      return '/goals';
+    case 'balance_fresh':
+      return '/balance';
+    case 'weekly_checkin':
+      return '/check-in';
+    default:
+      return null;
+  }
 }
 
 /** A date or timestamp as day, month and (only when not this year) year, in IST. */

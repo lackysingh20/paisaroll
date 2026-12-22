@@ -10,8 +10,14 @@ import { platformFetch } from '@/core/api/platform-fetch';
 import * as analytics from '@/core/telemetry/analytics';
 import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
-import { levelUpSeen, markLevelUpSeen, readOpened } from '@/features/home/model/prompts';
+import {
+  levelUpSeen,
+  levelUpShown,
+  markLevelUpSeen,
+  readOpened,
+} from '@/features/home/model/prompts';
 import { PARITY } from '@/features/quiz/model/fixtures';
+import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -390,6 +396,30 @@ describe('P-MonthlyRead: late entries (conflict-log 63, 83)', () => {
   });
 });
 
+describe('P-MonthlyRead: a short first cycle (journeys J7, coveredDays)', () => {
+  it('says how many days the read covers, on every card', async () => {
+    serveRead({ coveredDays: 12 });
+    await open();
+    await goTo('headline');
+    expect(screen.getByText('This read covers 12 days.')).toBeOnTheScreen();
+    await goTo('report_card');
+    expect(screen.getByText('This read covers 12 days.')).toBeOnTheScreen();
+  });
+
+  it('one day', async () => {
+    serveRead({ coveredDays: 1 });
+    await open();
+    expect(await screen.findByText('This read covers 1 day.')).toBeOnTheScreen();
+  });
+
+  it('says nothing for a full cycle', async () => {
+    serveRead();
+    await open();
+    await goTo('headline');
+    expect(screen.queryByText(/This read covers/)).toBeNull();
+  });
+});
+
 describe('P-MonthlyRead: investments (categories §8.4)', () => {
   const entry = (id: string, over: object) => ({
     id: `0193a1b2-0000-7000-8000-0000000000${id}`,
@@ -650,4 +680,63 @@ describe('P-MonthlyRead: Done (conflict-log 90; journeys J7 steps 8–9)', () =>
     expect(await screen.findByTestId('invite-sheet')).toBeOnTheScreen();
     expect(screen).toHavePathname('/monthly-read');
   });
+
+  describe('the read names the assessment whose rise it reports', () => {
+    const RISE = '0193a1b2-0000-7000-8000-00000000aaaa';
+    const LATER = '0193a1b2-0000-7000-8000-00000000bbbb';
+    const read = { cards: [ROSE], levelRiseAssessmentId: RISE };
+
+    it('shown once: an edited plan since then doesn’t show P-LevelUp again', async () => {
+      seen = ['invite_prompt'];
+      serveRead(read, moments());
+      const first = await finish();
+      expect(await screen.findByTestId('level-up-title')).toBeOnTheScreen();
+      expect(levelUpShown(USER, RISE)).toBe(true);
+      await first.unmount();
+
+      serveRead(read, {
+        ...moments(),
+        'GET /assessment': () => json(200, { ...GRINDER, id: LATER }),
+      });
+      await finish();
+      await waitFor(() => expect(screen).toHavePathname('/'));
+      expect(screen.queryByTestId('level-up-title')).toBeNull();
+    });
+
+    it('a later level-up shown on its own doesn’t bring this one back', async () => {
+      seen = ['invite_prompt'];
+      markLevelUpSeen(USER, RISE);
+      markLevelUpSeen(USER, LATER);
+      serveRead(read, moments());
+      await finish();
+      await waitFor(() => expect(screen).toHavePathname('/'));
+      expect(screen.queryByTestId('level-up-title')).toBeNull();
+    });
+
+    it('another assessment’s level-up was shown, this one wasn’t: P-LevelUp', async () => {
+      markLevelUpSeen(USER, GRINDER.id);
+      serveRead(read, moments());
+      await finish();
+      expect(await screen.findByTestId('level-up-title')).toBeOnTheScreen();
+    });
+  });
+});
+
+it('every card has its own picture, hidden from screen readers', async () => {
+  serveRead();
+  await open();
+  const shown: Record<string, string[]> = {};
+  for (const kind of ['headline', 'numbers', 'report_card', 'money_type', 'next_month'] as const) {
+    const card = await goTo(kind);
+    await waitFor(() => expect(artIn(card)).not.toContain('?'));
+    shown[kind] = artIn(card);
+  }
+  expect(shown).toEqual({
+    headline: ['seedling'],
+    numbers: ['bar-chart'],
+    report_card: ['clipboard'],
+    money_type: ['mirror'],
+    next_month: ['compass'],
+  });
+  expect(screen.queryByTestId('art')).toBeNull();
 });

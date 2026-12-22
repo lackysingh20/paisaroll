@@ -5,6 +5,7 @@
  * internet: offline keeps the input and says so.
  */
 import {
+  Loaded,
   Button,
   ChipGroup,
   Screen,
@@ -62,17 +63,19 @@ export function BillEditScreen({ id, prefill }: BillEditScreenProps) {
         </Text>
         <Button variant="text" label={t('close')} onPress={() => router.back()} />
       </View>
-      {id && !existing ? (
-        state.kind === 'loading' ? (
-          <SkeletonBlock height={200} />
-        ) : (
+      <Loaded
+        skeleton={
+          id && !existing && state.kind === 'loading' ? <SkeletonBlock height={200} /> : null
+        }
+      >
+        {id && !existing ? (
           <Text variant="body">
             {t(state.kind === 'offline' ? 'offlineNoCopy' : 'edit.notFound')}
           </Text>
-        )
-      ) : (
-        <Form key={existing?.id ?? 'new'} existing={existing} prefill={prefill} />
-      )}
+        ) : (
+          <Form key={existing?.id ?? 'new'} existing={existing} prefill={prefill} />
+        )}
+      </Loaded>
     </Screen>
   );
 }
@@ -166,6 +169,7 @@ function Form({
     setProblem(null);
     try {
       await unwrap(api.DELETE('/bills/{id}', { params: { path: { id: existing.id } } }));
+      track('bill_deleted');
       showToast(t('edit.deleted'));
       router.back();
     } catch (e) {

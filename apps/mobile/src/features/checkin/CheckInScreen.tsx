@@ -5,12 +5,14 @@
  * (motion-haptics.md §6.5).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Card, Screen, showToast, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Loaded, Button, Card, Screen, showToast, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { checkinArt, emptyArt } from '@/features/art/sources';
 import { unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
@@ -66,35 +68,43 @@ export function CheckInScreen({ from }: { from?: string }) {
         </Text>
         <Button variant="text" label={t('close')} onPress={leave} />
       </View>
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={320} />
-      ) : state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
-          <Button
-            variant="secondary"
-            label={t('retry')}
-            onPress={refresh}
-            testID="check-in-retry"
+      <Loaded
+        fill
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={320} />
+          ) : null
+        }
+      >
+        {state.kind === 'loading' || state.kind === 'signedOut' ? null : state.kind === 'offline' ||
+          state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={refresh}
+              testID="check-in-retry"
+            />
+          </View>
+        ) : !checkin ? (
+          <Text variant="body" testID="check-in-none">
+            {t('none')}
+          </Text>
+        ) : checkin.completedAt ? (
+          <Text variant="body">{t('finished')}</Text>
+        ) : (
+          // A new week's check-in starts again at its first card.
+          <Cards
+            key={checkin.id}
+            checkin={checkin}
+            offline={state.offline}
+            source={from === 'push' ? 'push' : 'home_card'}
+            onEnded={refresh}
           />
-        </View>
-      ) : !checkin ? (
-        <Text variant="body" testID="check-in-none">
-          {t('none')}
-        </Text>
-      ) : checkin.completedAt ? (
-        <Text variant="body">{t('finished')}</Text>
-      ) : (
-        // A new week's check-in starts again at its first card.
-        <Cards
-          key={checkin.id}
-          checkin={checkin}
-          offline={state.offline}
-          source={from === 'push' ? 'push' : 'home_card'}
-          onEnded={refresh}
-        />
-      )}
+        )}
+      </Loaded>
     </Screen>
   );
 }
@@ -204,7 +214,12 @@ function Cards({
       {cards.length === 0 ? (
         <View style={styles.section}>{footer}</View>
       ) : (
-        <StoryCards testID="check-in" cards={cards.map(story)} onView={onView} footer={footer} />
+        <StoryCards
+          testID="check-in"
+          cards={cards.map((c) => ({ ...story(c), art: checkinArt[c.kind] }))}
+          onView={onView}
+          footer={footer}
+        />
       )}
     </>
   );

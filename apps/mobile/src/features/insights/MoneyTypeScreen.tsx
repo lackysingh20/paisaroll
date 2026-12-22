@@ -3,10 +3,13 @@
  * type, "So far this month" mid-cycle, how the type is decided in words, and the last 6 months.
  * Locked until 10 spends (PRD §8.2 row 4).
  */
-import { Button, Card, Screen, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Loaded, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 
 import { useMoneyType } from './data/insights';
 import { INSIGHTS } from './strings';
@@ -25,88 +28,93 @@ export function MoneyTypeScreen() {
         </Text>
         <Button variant="text" label={t('close')} onPress={() => router.back()} />
       </View>
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={200} />
-      ) : null}
-      {state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
-          <Button variant="secondary" label={t('retry')} onPress={refresh} />
-        </View>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <>
-          {state.data.current.status === 'locked' ? (
-            <Card variant="hero">
-              <Text variant="body" color="text.onInverse">
-                {t('moneyType.locked')}
-              </Text>
-            </Card>
-          ) : (
-            <Card variant="hero" style={styles.section}>
-              <Text variant="title1" color="text.onInverse" accessibilityRole="header">
-                {l.type(state.data.current.type)}
-              </Text>
-              <ProofLine
-                line={l.proof(state.data.current.type, state.data.current.proof)}
-                color="text.onInverse"
-              />
-              {state.data.current.soFar ? (
-                <Text variant="footnote" color="onDark.muted">
-                  {t('moneyType.soFar')}
-                </Text>
-              ) : null}
-              {state.data.current.inARow >= 3 ? (
-                <Text variant="footnote" color="onDark.muted">
-                  {t('moneyType.inARow', { count: state.data.current.inARow })}
-                </Text>
-              ) : null}
-              {state.data.current.also ? (
-                <Text variant="body" color="accent.onInverse">
-                  {t('moneyType.also', { type: l.type(state.data.current.also) })}
-                </Text>
-              ) : null}
-            </Card>
-          )}
+      <Loaded
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={200} />
+          ) : null
+        }
+      >
+        {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
-            <Text variant="title3" accessibilityRole="header">
-              {t('moneyType.how')}
-            </Text>
-            <Text variant="body">{t('moneyType.howBody')}</Text>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
-          <View style={styles.section}>
-            <Text variant="title3" accessibilityRole="header">
-              {t('moneyType.history')}
-            </Text>
-            {state.data.history.length === 0 ? (
-              <Text variant="body" color="text.2">
-                {t('moneyType.historyEmpty')}
-              </Text>
+        ) : null}
+        {state.kind === 'ready' ? (
+          <>
+            {state.data.current.status === 'locked' ? (
+              <Card variant="hero">
+                <Text variant="body" color="text.onInverse">
+                  {t('moneyType.locked')}
+                </Text>
+              </Card>
             ) : (
-              state.data.history.map((h) => (
-                <View
-                  key={h.cycleStart}
-                  accessible
-                  accessibilityLabel={t('moneyType.historyA11y', {
-                    month: l.month(h.cycleStart),
-                    type: l.type(h.type),
-                  })}
-                  style={styles.row}
-                  testID={`money-type-history-${h.cycleStart}`}
-                >
-                  <Text variant="headline" style={styles.flex}>
-                    {l.type(h.type)}
+              <Card variant="hero" style={styles.section}>
+                <Text variant="title1" color="text.onInverse" accessibilityRole="header">
+                  {l.type(state.data.current.type)}
+                </Text>
+                <ProofLine
+                  line={l.proof(state.data.current.type, state.data.current.proof)}
+                  color="text.onInverse"
+                />
+                {state.data.current.soFar ? (
+                  <Text variant="footnote" color="onDark.muted">
+                    {t('moneyType.soFar')}
                   </Text>
-                  <Text variant="subhead" color="text.2">
-                    {l.month(h.cycleStart)}
+                ) : null}
+                {state.data.current.inARow >= 3 ? (
+                  <Text variant="footnote" color="onDark.muted">
+                    {t('moneyType.inARow', { count: state.data.current.inARow })}
                   </Text>
-                </View>
-              ))
+                ) : null}
+                {state.data.current.also ? (
+                  <Text variant="body" color="accent.onInverse">
+                    {t('moneyType.also', { type: l.type(state.data.current.also) })}
+                  </Text>
+                ) : null}
+              </Card>
             )}
-          </View>
-        </>
-      ) : null}
+            <View style={styles.section}>
+              <Text variant="title3" accessibilityRole="header">
+                {t('moneyType.how')}
+              </Text>
+              <Text variant="body">{t('moneyType.howBody')}</Text>
+            </View>
+            <View style={styles.section}>
+              <Text variant="title3" accessibilityRole="header">
+                {t('moneyType.history')}
+              </Text>
+              {state.data.history.length === 0 ? (
+                <Text variant="body" color="text.2">
+                  {t('moneyType.historyEmpty')}
+                </Text>
+              ) : (
+                state.data.history.map((h) => (
+                  <View
+                    key={h.cycleStart}
+                    accessible
+                    accessibilityLabel={t('moneyType.historyA11y', {
+                      month: l.month(h.cycleStart),
+                      type: l.type(h.type),
+                    })}
+                    style={styles.row}
+                    testID={`money-type-history-${h.cycleStart}`}
+                  >
+                    <Text variant="headline" style={styles.flex}>
+                      {l.type(h.type)}
+                    </Text>
+                    <Text variant="subhead" color="text.2">
+                      {l.month(h.cycleStart)}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          </>
+        ) : null}
+      </Loaded>
     </Screen>
   );
 }

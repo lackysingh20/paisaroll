@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { LocalEntry } from '@/core/outbox';
 import { SPENDS } from '../strings';
 import { useDateLabels } from './labels';
+import { SwipeRow } from './SwipeRow';
 
 const REJECT_KEYS = [
   'cycle_closed',
@@ -27,6 +28,7 @@ export interface LocalEntryRowProps {
   entry: LocalEntry;
   /** Opens the entry to edit; omitted for read-only (closed cycle) rows. */
   onPress?: () => void;
+  /** With `onPress`, also puts Edit and Delete behind the row (SP1). */
   onDelete?: () => void;
 }
 
@@ -66,7 +68,9 @@ export function LocalEntryRow({ entry, onPress, onDelete }: LocalEntryRowProps) 
     .filter(Boolean)
     .join('. ');
 
-  return (
+  const edit = onPress && { label: t('entry.edit'), onPress };
+  const remove = onDelete && { label: t('entry.delete'), onPress: onDelete };
+  const row = (
     <EntryRow
       icon={icon}
       title={title}
@@ -82,8 +86,22 @@ export function LocalEntryRow({ entry, onPress, onDelete }: LocalEntryRowProps) 
       }
       onPress={onPress}
       onDelete={onDelete}
+      actions={
+        edit && remove
+          ? [
+              { name: 'edit', ...edit },
+              { name: 'delete', ...remove },
+            ]
+          : undefined
+      }
       testID={`entry-${entry.id}`}
     />
+  );
+  if (!edit || !remove) return row;
+  return (
+    <SwipeRow edit={edit} remove={remove} testID={`entry-${entry.id}`}>
+      {row}
+    </SwipeRow>
   );
 }
 

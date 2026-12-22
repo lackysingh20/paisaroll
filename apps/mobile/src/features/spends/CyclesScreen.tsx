@@ -3,12 +3,14 @@
  * one opens its entries read-only. Needs internet.
  */
 import { localDate } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, useTheme, StateIcon } from '@paisaroll/ui';
+import { Loaded, Button, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import {
@@ -71,60 +73,61 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
         </Text>
         <Button variant="text" label={t('form.close')} onPress={() => router.back()} />
       </View>
-      {state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}
-      {state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">
-            {t(state.kind === 'offline' ? 'cycles.offline' : 'cycles.error')}
-          </Text>
-          <Button
-            variant="secondary"
-            label={t('cycles.retry')}
-            onPress={() => {
-              setState({ kind: 'loading' });
-              setAttempt((a) => a + 1);
-            }}
-          />
-        </View>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <View>
-          {state.cycles.map((c) => {
-            const open = c.status === 'open';
-            const range = labels.cycle(localDate(c.start), localDate(c.end), today);
-            const status = t(open ? 'cycles.current' : 'cycles.closed');
-            return (
-              <Pressable
-                key={c.start}
-                accessibilityRole="button"
-                accessibilityLabel={`${range}, ${status}`}
-                onPress={() => (open ? router.back() : router.push(`/entries?cycle=${c.start}`))}
-                style={({ pressed }) => [
-                  styles.row,
-                  {
-                    borderBottomColor: colors['border.subtle'],
-                    backgroundColor: pressed ? colors.tint : 'transparent',
-                  },
-                ]}
-                testID={`cycle-${c.start}`}
-              >
-                <Text variant="headline" style={styles.flex}>
-                  {range}
-                </Text>
-                <Text variant="subhead" color="text.2">
-                  {status}
-                </Text>
-              </Pressable>
-            );
-          })}
-          {state.cycles.length <= 1 ? (
-            <Text variant="body" color="text.2" style={styles.empty}>
-              {t('cycles.empty')}
+      <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}>
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">
+              {t(state.kind === 'offline' ? 'cycles.offline' : 'cycles.error')}
             </Text>
-          ) : null}
-        </View>
-      ) : null}
+            <Button
+              variant="secondary"
+              label={t('cycles.retry')}
+              onPress={() => {
+                setState({ kind: 'loading' });
+                setAttempt((a) => a + 1);
+              }}
+            />
+          </View>
+        ) : null}
+        {state.kind === 'ready' ? (
+          <View>
+            {state.cycles.map((c) => {
+              const open = c.status === 'open';
+              const range = labels.cycle(localDate(c.start), localDate(c.end), today);
+              const status = t(open ? 'cycles.current' : 'cycles.closed');
+              return (
+                <Pressable
+                  key={c.start}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${range}, ${status}`}
+                  onPress={() => (open ? router.back() : router.push(`/entries?cycle=${c.start}`))}
+                  style={({ pressed }) => [
+                    styles.row,
+                    {
+                      borderBottomColor: colors['border.subtle'],
+                      backgroundColor: pressed ? colors.tint : 'transparent',
+                    },
+                  ]}
+                  testID={`cycle-${c.start}`}
+                >
+                  <Text variant="headline" style={styles.flex}>
+                    {range}
+                  </Text>
+                  <Text variant="subhead" color="text.2">
+                    {status}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            {state.cycles.length <= 1 ? (
+              <Text variant="body" color="text.2" style={styles.empty}>
+                {t('cycles.empty')}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </Loaded>
     </Screen>
   );
 }

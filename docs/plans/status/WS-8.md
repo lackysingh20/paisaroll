@@ -611,3 +611,93 @@ All four items are built. No new dependency, no contract change, no new test ID.
 2. **WS9:** look into the flaky Jest runs above.
 
 **Gate:** lint and typecheck exit 0; API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean. `pnpm --filter @paisaroll/mobile test` exited 1: 1,047 of 1,050 passed, and the 3 failures were the flake (`goals/error-shown.test.tsx`). Run in smaller groups on the same code, all 1,050 tests in 118 suites passed.
+
+## Streak strip and level-up per assessment (2026-12-23, branch `ws6/streak-strip` from `origin/ws9/batch-6` 1014d0e)
+
+No new dependency. Not checked on a device (the orchestrator runs the batch's nightlies). The server half is in WS-6.md.
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **Seven-day strip** (interaction-pass.md RW1) in P-Rewards' streak card and at the top of P-StreakSheet: logged filled with a check, freeze used with a snowflake, nothing logged a dash, today outlined. Each circle is named "Saturday 5 December: Logged". The streak count keeps its crossfade | `rewards/ui/StreakStrip.tsx`, `ui/Snowflake.tsx`, `RewardsScreen.tsx`, `StreakSheet.tsx` | `streak-strip.test.tsx` (10) |
+| 2 | **Buying a freeze keeps the strip:** the purchase answer has no `days`, so the loaded ones stay | `rewards/FreezeSheet.tsx` | `streak-strip.test.tsx` |
+| 3 | **P-LevelUp once per assessment** (request 1 of the section above): the read names its assessment, and each one shown has its own record. An edited plan or a later level-up no longer brings an old one back | `insights/MonthlyReadScreen.tsx`, `bridge/LevelUpScreen.tsx`, `home/model/prompts.ts` | `monthly-read.test.tsx` +3 |
+
+**PROPOSED (need sign-off):**
+- 32 circles. Today keeps its outline once it's logged. A legend under the circles gives the words, as in RW1's sketch.
+- The snowflake is drawn with Views, because the icon fonts don't have one.
+- P-StreakSheet keeps all its rules under the strip. RW1 would replace most of them, but PRD §9.5 rule 7 wants the rules in words.
+
+**Concerns:**
+- The record of shown level-ups is still on the phone: the contract has no `level_up` moment, and this lane has no migration. On a new phone the newest read can show P-LevelUp once more.
+- If the level has moved again since the read, P-LevelUp shows the level now, not the one on the read.
+- An API without the new fields still works: no strip, and the latest assessment is checked as before.
+
+**Requests:**
+1. **WS3:** add `ac_unit` to the icon fonts (ADR 0311) next time they're rebuilt; `ui/Snowflake.tsx` then goes.
+## Batch 7, lane I: spends and goals follow-ups (2026-12-22, branch `ws8/followups-b7` from `origin/ws9/batch-6` 1014d0e)
+
+All five items are built. No new dependency, no contract change, no new test ID. Not checked on a device (the orchestrator runs the batch's nightlies).
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **Deposit times:** a deposit sends `recordedAt` (the phone's time at the first Save) and `clientTime` (at send). A retry keeps the key and `recordedAt`; a changed amount or date is a new deposit with its own. Withdrawals send neither: the server never treats them as background | `goals/DepositScreen.tsx` | `goals/deposit-times.test.tsx` (3, red first) |
+| 2 | **"This read covers {n} days."** under the month's dates, on every card, when `coveredDays` is sent | `insights/MonthlyReadScreen.tsx`, `insights/strings/en.ts` | `monthly-read.test.tsx` +3 (2 red first; the full cycle is a guard) |
+| 3 | **P-Spends' add sheet closes when a link opens another screen**, as on Home | `spends/SpendsScreen.tsx` | `spends/add-sheet-link.test.tsx` (3, red first) |
+| 4 | **`bill_skipped` and `bill_deleted`** have their own events.md rows and are sent once the server has saved the change. Delete is on P-BillEdit, which P-Bills opens | `bills/BillsScreen.tsx`, `bills/BillEditScreen.tsx`, `docs/product/events.md`, generated `core/telemetry/events.ts` | `bills/bill-events.test.tsx` (2, red first): a failed try sends nothing, the retry sends one |
+| 5 | **`statements.test.tsx` 356 and 361** (`unmount` without `await`): **not vacuous**. Breaking `statement-submit`, `pattern-use` or `review-apply` in the app makes it fail. But each next render starts on the last screen's path, so an "is absent" check there would prove nothing. Old test unchanged | `statements/statement-test-ids.test.tsx` | 1: each screen on a clean tree, at its own path, with only its own IDs. Fails without the `await`, and with a broken ID |
+
+**Existing test changed, with the owner's approval (2026-12-22):** `goals.test.tsx` "adds money with an idempotency key…" checked for a body of exactly three fields. It now also requires `recordedAt` and `clientTime`.
+
+**PROPOSED:**
+- The line's place (under the dates) and its singular, "This read covers 1 day."
+
+**Concerns:**
+- Deposits have no offline queue (offline-sync §1): an unsent one lives only while P-Deposit stays open. So N15 and N20 can go out only when the user saves offline, stays there for over 5 minutes, and saves again. Leaving the screen loses the deposit, as before.
+- `coveredDays` counts to the cycle's end, also for "So far this month", so an open first cycle's line counts days that haven't happened yet.
+- P-Spends' delete confirmation is also a sheet, so a link opened over it probably has the problem item 3 fixed. Not tested or changed.
+
+**Requests:**
+1. **Docs owner:** journeys J7 says "Your first month was short, so this read covers {n} days."; the app has the shorter line from the lane brief and WS-6.md. Align one with the other.
+2. **WS6:** leave `coveredDays` out while the cycle is open, or count to today.
+3. **WS3 / orchestrator:** decide whether deposits should have an offline queue; without one, background deposits are rare.
+
+**Gate:** lint and typecheck exit 0; Jest 1,161 passed (131 suites, run as two shards); API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean. The api was not touched, so its tests were not run.
+## Swipe with Undo, and bucket → entries (2026-12-22, branch `ws8/interaction-b` from `origin/ws9/batch-6` 1014d0e)
+
+All of lane F is built (interaction-pass.md SP1, SP2, EN2, IN1; owner decisions CL 97–100, Q33 and Q34). No new dependency, no contract change. The swipe gesture itself hasn't run on a device or simulator: Jest uses a stand-in for it.
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **SP1, swipe:** a left swipe on an entry (P-Spends, P-EntryList) shows Edit and Delete; screen readers get both as actions on the row. Closed cycles have neither | `spends/ui/SwipeRow.tsx`, `LocalEntryRow.tsx`, `packages/ui` `EntryRow` (`actions`) | `spends/delete-undo.test.tsx` (16, on the real outbox store) |
+| 1 | **SP1, Undo:** delete (swipe, edit form, a rejected row's Delete) hides the entry at once and shows "Deleted ₹250 · Undo" for 5 s. The outbox gets the delete, and `entry_deleted` is sent, only when the toast closes without Undo | `spends/data/deletes.ts`, `data/hooks.ts` (`useLiveOutbox`), `packages/ui` `Toast` (`ToastAction`) | as above; `packages/ui/test/ToastAction.test.tsx` (5) |
+| 2 | **SP2 + EN2:** nothing was missing. Every entry row and category chip already has its icon | — | `spends/icons.test.tsx` (existing) |
+| 3 | **IN1:** a category on P-Bucket opens its entries for this cycle; "Move a category to another bucket" is a button under the list | `insights/BucketScreen.tsx`, `spends/EntryListScreen.tsx` | `insights/insights.test.tsx` +2 |
+
+Test IDs: `toast-action`, `entry-<id>-actions`, `-edit`, `-delete`, `bucket-move`. `j04-delete-entry` now expects the Undo toast instead of the sheet.
+
+**Seven existing tests updated, with the owner's approval (2026-12-22):** they checked the "Delete this spend?" sheet or "Move to another bucket", which Q33 and Q34 replaced. `spends.test.tsx` (1), `analytics.test.tsx` (1), `investment-refund.test.tsx` (1), `insights.test.tsx` (4).
+
+**PROPOSED:**
+- P-EntryList is titled with the category when it's opened for one.
+- "See entries" as the spoken hint on a bucket's category row.
+- A second delete closes the first Undo toast, so the first delete is made. Other toasts wait until the Undo toast closes.
+- "No spend today" tapped while a delete waits for Undo makes that delete first, because the day must be empty.
+- If the app is killed within the 5 seconds, the entry is still there.
+
+**Outside this lane's paths, because the work needed them:**
+- `apps/mobile/jest.setup.ts`: a stand-in for `ReanimatedSwipeable`, which can't run under Jest.
+- `you/data/licences.json`: regenerated. The swipe brings Reanimated into the bundle, and with it `react-native-is-edge-to-edge` and `semver`.
+- `e2e/flows/j04-delete-entry/flow.yaml` and `e2e/flows/README.md`.
+
+**Concerns:**
+- 5 seconds is short with a screen reader: components.md §33 says a toast with an action stays until it's used or dismissed (WCAG 2.2.1). Built as the brief says; needs an owner decision.
+- The Week view counts the last 7 days, but its categories open the whole cycle's entries, so the two can differ.
+- Signing out within the 5 seconds drops the delete.
+- `SwipeRow` is in the app, not in `packages/ui`: that package doesn't declare gesture-handler, and its `package.json` and the lockfile are outside this lane.
+
+**Requests:**
+1. **WS3:** move `GestureHandlerRootView` to the root layout. It's on P-Spends and P-EntryList for now.
+2. **Docs owner:** components.md §12 ("edit entry (Delete → ConfirmSheet)") and §33 (how long Undo stays) no longer match Q33.
+3. **Owner:** nothing in the app opens `/categories?category=` any more. Remove the parameter?
+
+**Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,167 passed in 128 suites, and the API types, migrations and events checks match; `packages/ui` 345 passed; the bundle builds within budget (Android 8.0 MB, iOS 7.0 MB of 10) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean.

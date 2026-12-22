@@ -5,7 +5,16 @@
  * while Plus is off (plan C5).
  */
 import { radii } from '@paisaroll/design-tokens';
-import { Button, Card, Screen, SkeletonBlock, Text, useTheme, ConfirmSheet } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  ConfirmSheet,
+} from '@paisaroll/ui';
 import { nativeApplicationVersion } from 'expo-application';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -55,15 +64,15 @@ export function YouScreen() {
         <Text variant="title1" accessibilityRole="header">
           {t('you.title')}
         </Text>
-        {me ? (
-          <ProfileCard me={me} />
-        ) : state.kind === 'loading' ? (
-          <SkeletonBlock height={96} />
-        ) : state.kind === 'signedOut' ? null : (
-          <Text variant="body" color="text.2">
-            {t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
-          </Text>
-        )}
+        <Loaded skeleton={!me && state.kind === 'loading' ? <SkeletonBlock height={96} /> : null}>
+          {me ? (
+            <ProfileCard me={me} />
+          ) : state.kind === 'signedOut' ? null : (
+            <Text variant="body" color="text.2">
+              {t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
+            </Text>
+          )}
+        </Loaded>
         <View>
           <NavRow label={t('you.rows.level')} onPress={go('/level')} testID="you-row-level" />
           <NavRow

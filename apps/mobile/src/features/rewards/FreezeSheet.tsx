@@ -56,7 +56,7 @@ export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
           params: { header: { 'idempotency-key': key.current } },
         }),
       );
-      if (data) set({ ...data, streak: res.streak, coins: res.coins });
+      if (data) set({ ...data, streak: { ...data.streak, ...res.streak }, coins: res.coins });
       showToast(t('freeze.bought', { count: res.streak.freezesHeld }));
       close();
     } catch (e) {

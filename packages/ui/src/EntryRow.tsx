@@ -31,6 +31,8 @@ export interface EntryRowProps {
   /** Opens the entry to edit; omitted for read-only rows. */
   onPress?: () => void;
   onDelete?: () => void;
+  /** What a swipe on the row reveals, for screen readers (accessibility.md §3.5). */
+  actions?: readonly { name: string; label: string; onPress: () => void }[];
   testID?: string;
 }
 
@@ -45,6 +47,7 @@ export function EntryRow({
   rejected,
   onPress,
   onDelete,
+  actions,
   testID,
 }: EntryRowProps) {
   const { colors } = useTheme();
@@ -55,6 +58,11 @@ export function EntryRow({
         accessible
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={accessibilityLabel}
+        accessibilityActions={actions?.map(({ name, label }) => ({ name, label }))}
+        onAccessibilityAction={
+          actions &&
+          (({ nativeEvent }) => actions.find((a) => a.name === nativeEvent.actionName)?.onPress())
+        }
         disabled={!onPress}
         onPress={onPress}
         style={({ pressed }) => [

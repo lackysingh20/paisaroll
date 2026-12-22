@@ -2,10 +2,11 @@
  * P-CategoryMap (PRD §8.4; categories.md §5): every category with the bucket it counts in. Any
  * category can move to any bucket, from this cycle on; closed cycles keep their map. A move into or
  * out of Lifestyle confirms in words, because it changes the Roll draw. "Reset to default" sends no
- * remaps. Changing the map needs internet (rule 2). Opened with `?category=` from P-Bucket, that
- * category's picker is open.
+ * remaps. Changing the map needs internet (rule 2). Opened with `?category=`, that category's
+ * picker is open.
  */
 import {
+  Loaded,
   Button,
   ChipGroup,
   Screen,
@@ -89,64 +90,65 @@ export function CategoryMapScreen({ focus }: { focus?: Category }) {
         <Text variant="body" color="text.2">
           {t('map.intro')}
         </Text>
-        {state.kind === 'loading' ? <SkeletonBlock height={320} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
-        ) : null}
-        {state.kind === 'ready'
-          ? CATEGORIES.map((c) => {
-              const name = l.category(c);
-              const bucket = current[c];
-              return (
-                <View key={c}>
-                  <LinkRow
-                    icon={categoryIcons[c]}
-                    label={name}
-                    a11y={`${t('map.rowA11y', { category: name, bucket: bucket ? l.bucket(bucket) : '' })}. ${t('map.change')}`}
-                    onPress={() => setOpen(open === c ? null : c)}
-                    testID={`category-map-${c}`}
-                  >
-                    <Text variant="subhead" color="text.2">
-                      {bucket ? l.bucket(bucket) : ''}
-                    </Text>
-                  </LinkRow>
-                  {open === c ? (
-                    <View style={styles.picker} testID={`category-map-picker-${c}`}>
-                      <ChipGroup<Bucket>
-                        label={t('map.pick', { category: name })}
-                        options={BUCKETS.map((b) => ({ value: b, label: l.bucket(b) }))}
-                        value={bucket ?? null}
-                        onChange={(b) => setDraft((d) => ({ ...d, [c]: b }))}
-                        testID={`category-map-picker-${c}`}
-                      />
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })
-          : null}
-        {problem ? (
-          <Text variant="body" accessibilityLiveRegion="polite">
-            {t(problem === 'offline' ? 'map.offline' : 'error')}
-          </Text>
-        ) : null}
-        {state.kind === 'ready' ? (
-          <>
-            <Button
-              label={t('map.save')}
-              disabled={changed.length === 0 || busy}
-              onPress={save}
-              testID="category-map-save"
-            />
-            <Button
-              variant="text"
-              label={t('map.reset')}
-              disabled={busy}
-              onPress={() => setResetting(true)}
-              testID="category-map-reset"
-            />
-          </>
-        ) : null}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={320} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+          ) : null}
+          {state.kind === 'ready'
+            ? CATEGORIES.map((c) => {
+                const name = l.category(c);
+                const bucket = current[c];
+                return (
+                  <View key={c}>
+                    <LinkRow
+                      icon={categoryIcons[c]}
+                      label={name}
+                      a11y={`${t('map.rowA11y', { category: name, bucket: bucket ? l.bucket(bucket) : '' })}. ${t('map.change')}`}
+                      onPress={() => setOpen(open === c ? null : c)}
+                      testID={`category-map-${c}`}
+                    >
+                      <Text variant="subhead" color="text.2">
+                        {bucket ? l.bucket(bucket) : ''}
+                      </Text>
+                    </LinkRow>
+                    {open === c ? (
+                      <View style={styles.picker} testID={`category-map-picker-${c}`}>
+                        <ChipGroup<Bucket>
+                          label={t('map.pick', { category: name })}
+                          options={BUCKETS.map((b) => ({ value: b, label: l.bucket(b) }))}
+                          value={bucket ?? null}
+                          onChange={(b) => setDraft((d) => ({ ...d, [c]: b }))}
+                          testID={`category-map-picker-${c}`}
+                        />
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })
+            : null}
+          {problem ? (
+            <Text variant="body" accessibilityLiveRegion="polite">
+              {t(problem === 'offline' ? 'map.offline' : 'error')}
+            </Text>
+          ) : null}
+          {state.kind === 'ready' ? (
+            <>
+              <Button
+                label={t('map.save')}
+                disabled={changed.length === 0 || busy}
+                onPress={save}
+                testID="category-map-save"
+              />
+              <Button
+                variant="text"
+                label={t('map.reset')}
+                disabled={busy}
+                onPress={() => setResetting(true)}
+                testID="category-map-reset"
+              />
+            </>
+          ) : null}
+        </Loaded>
       </Screen>
       <ConfirmSheet
         visible={confirming !== null}

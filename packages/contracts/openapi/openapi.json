@@ -4888,6 +4888,12 @@
             "exclusiveMinimum": 0,
             "description": "Days this read covers, from the tracker's start to the cycle's end, both included. Sent only when that is fewer than the days in the cycle (a short first cycle)."
           },
+          "levelRiseAssessmentId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f",
+            "description": "The assessment whose level rise this read reports (the next-month card's `levelChange`). Left out when the level did not rise."
+          },
           "theme": {
             "$ref": "#/components/schemas/ThemeKey"
           },
@@ -5134,6 +5140,54 @@
               "levelChange"
             ]
           }
+        ]
+      },
+      "StreakWeek": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Streak"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StreakDay"
+                },
+                "description": "The last 7 IST days, oldest first. The last one is always today."
+              }
+            },
+            "required": [
+              "days"
+            ]
+          }
+        ],
+        "description": "The streak with its last 7 days (Q37)."
+      },
+      "StreakDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date in Asia/Kolkata (YYYY-MM-DD).",
+            "example": "2026-12-05"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "logged",
+              "frozen",
+              "none",
+              "today"
+            ],
+            "description": "`logged`: an entry or a \"No spend today\" mark counted. `frozen`: a streak freeze covered the day. `none`: nothing logged, or before the account. `today`: today, with nothing logged so far; once something is, today is `logged`."
+          }
+        },
+        "required": [
+          "date",
+          "state"
         ]
       },
       "CoinEntry": {
@@ -10537,7 +10591,7 @@
         "tags": [
           "rewards"
         ],
-        "summary": "The streak and freezes held",
+        "summary": "The streak, freezes held and the last 7 days",
         "security": [
           {
             "bearerAuth": []
@@ -10549,7 +10603,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Streak"
+                  "$ref": "#/components/schemas/StreakWeek"
                 }
               }
             }

@@ -88,13 +88,8 @@ export const spendsEn = {
     waitingA11y: 'Saved on this phone, waiting to sync',
     rejected: 'Not saved',
     fix: 'Fix',
+    edit: 'Edit',
     delete: 'Delete',
-    deleteTitle: 'Delete this spend?',
-    deleteIncomeTitle: 'Delete this income?',
-    deleteInvestmentTitle: 'Delete this investment?', // PROPOSED
-    deleteBody: 'It comes off your totals.',
-    deleteConfirm: 'Delete',
-    deleteCancel: 'Keep it',
     spentA11y: '{{label}}, {{category}}, {{time}}, {{amount}} spent',
     incomeA11y: '{{label}}, {{kind}}, {{time}}, {{amount}} received',
     investedA11y: '{{label}}, {{kind}}, {{time}}, {{amount}} invested', // PROPOSED
@@ -167,6 +162,8 @@ export const spendsEn = {
     add: 'Add a bill', // as P-Bills
   },
   form: {
+    leftAfter: 'Left until salary after this',
+    leftAfterA11y: 'Left until salary after this: {{amount}}',
     newSpend: 'Add a spend',
     newIncome: 'Add income',
     editSpend: 'Edit spend',
@@ -201,7 +198,8 @@ export const spendsEn = {
     caughtUp_one: 'All caught up. {{count}} spend synced.',
     caughtUp_other: 'All caught up. {{count}} spends synced.',
     updated: 'Changes saved',
-    deleted: 'Deleted',
+    deleted: 'Deleted {{amount}}',
+    undo: 'Undo',
   },
   list: {
     title: 'All entries',

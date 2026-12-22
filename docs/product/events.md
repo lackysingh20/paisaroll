@@ -147,7 +147,8 @@
 | `statement_applied` | s | Review applied | `salary_used` bool, `bills_added_n`, `history_months`, `current_rows_n`, `duplicates_skipped_n`, `plan_updated` bool |
 | `bill_added` | c | Bill saved | `category`, `source` (`manual`, `statement`, `emi_calc`, `quiz_prompt`) |
 | `bill_marked_paid` | c | Mark paid | `on_time` bool, `created_type` (`spend`, `card_bill_payment`) |
-| `bill_skipped` / `bill_deleted` | c | Bill skipped this month / deleted | — |
+| `bill_skipped` | c | Bill skipped this month | — |
+| `bill_deleted` | c | Bill deleted | — |
 
 ### 4.5 D. Goals
 
@@ -185,7 +186,7 @@
 | `notification_permission_prompted` | c | OS prompt shown | `context` (`first_spend`, `day7`, `settings`) |
 | `notification_permission_result` | c | OS prompt answered | `granted` bool |
 | `notification_sent` | s | Dispatcher sent a push/SMS | `notification_id` (N01–N20), `class` (`t`, `n`), `variant`, `deferred` bool |
-| `notification_opened` | c | App opened from a notification | `notification_id`, `variant` |
+| `notification_opened` | c | App opened from a notification: once per tap, when its link opens (a tap that waited for sign-in counts then) | `notification_id` (N01–N20), `variant` |
 | `reminder_changed` | c | A reminder setting changed | `reminder` (`daily`, `checkin`, `bills`, `salary_day`, `goals_levels`, `coins_invites`; the switches in notifications.md §1.3), `enabled` bool, `time_slot` (for daily) |
 | `referral_prompt_shown` | c | Invite prompt after a peak moment (plan §4 stage 10) | `trigger` (`level_up`, `monthly_read`) |
 | `referral_screen_viewed` | c | P-Referral shown | `from` |

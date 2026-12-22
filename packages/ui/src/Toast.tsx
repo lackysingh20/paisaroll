@@ -1,40 +1,96 @@
 /**
  * Toast (components.md §33): one at a time, announced politely, never the only place information
- * lives. Shown for at least 4 s (PROPOSED there). Promoted from WS8's Spends folder; mount one
- * `ToastHost` for the whole app.
+ * lives. Shown for at least 4 s (PROPOSED there), or 5 s with an action such as Undo (CL 98, Q33).
+ * Promoted from WS8's Spends folder; mount one `ToastHost` for the whole app.
  */
-import { radii } from '@paisaroll/design-tokens';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
+import { radii, touchTarget } from '@paisaroll/design-tokens';
+import { isValidElement, useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useMotionValue } from './useMotionValue';
 
 export const TOAST_MS = 4_000;
+export const ACTION_TOAST_MS = 5_000;
 /** How far a toast rises as it comes in (motion-haptics.md §5). */
 const RISE = 8;
+
+/** Exactly one of `onPress` and `onClose` runs, once. */
+export interface ToastAction {
+  /** "Undo". */
+  label: string;
+  onPress: () => void;
+  /** The toast closed without the action: its time passed, or another action toast replaced it. */
+  onClose: () => void;
+}
 
 interface ToastItem {
   id: number;
   text: string;
   spoken: string;
+  icon?: ReactNode;
+  action?: ToastAction;
 }
+/** The open toast; null once it starts to fade. */
 let current: ToastItem | null = null;
+/** Plain toasts wait while one with an action is open, so they never cut its time short. */
+let queue: ToastItem[] = [];
 const listeners = new Set<() => void>();
 let nextId = 1;
 
-/** `spoken` replaces `text` for screen readers, e.g. with the amount in words (accessibility §3.3). */
-export function showToast(text: string, spoken: string = text): void {
-  current = { id: nextId++, text, spoken };
+/**
+ * `spoken` replaces `text` for screen readers, e.g. with the amount in words (accessibility §3.3).
+ * The third argument is either a decorative icon, 24 high, before the text (components.md §33), or
+ * an action such as Undo.
+ */
+export function showToast(text: string, spoken?: string, icon?: ReactNode): void;
+export function showToast(text: string, spoken: string | undefined, action: ToastAction): void;
+export function showToast(
+  text: string,
+  spoken: string = text,
+  extra?: ReactNode | ToastAction,
+): void {
+  const action = isToastAction(extra) ? extra : undefined;
+  const icon = action ? undefined : (extra as ReactNode);
+  const toast = { id: nextId++, text, spoken, icon, action };
+  if (current?.action && !action) queue.push(toast);
+  else open(toast);
+}
+
+function isToastAction(x: unknown): x is ToastAction {
+  return (
+    typeof x === 'object' && x !== null && !isValidElement(x) && 'onPress' in x && 'label' in x
+  );
+}
+
+function open(toast: ToastItem): void {
+  const replaced = current;
+  current = toast;
   listeners.forEach((l) => l());
   // VoiceOver has no live regions; TalkBack reads the region below.
-  if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(spoken);
+  if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(toast.spoken);
+  replaced?.action?.onClose();
+}
+
+function close(toast: ToastItem, how: 'onPress' | 'onClose'): void {
+  if (current?.id !== toast.id) return;
+  current = null;
+  const next = queue.shift();
+  if (next) open(next);
+  else listeners.forEach((l) => l());
+  toast.action?.[how]();
+}
+
+/** Closes an open action toast now, as if its time had passed. */
+export function closeActionToast(): void {
+  if (current?.action) close(current, 'onClose');
 }
 
 /** For tests. */
 export function resetToastForTests(): void {
   current = null;
+  queue = [];
 }
 
 export interface ToastHostProps {
@@ -44,22 +100,22 @@ export interface ToastHostProps {
 
 /** Place once, last, so it sits above the content. Shows a toast fired before it mounted. */
 export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
-  const [toast, setToast] = useState(current);
-  /** The id of the toast that has had its time and is fading out. */
-  const [leaving, setLeaving] = useState<number | null>(null);
+  /** `leaving`: closed, and fading out. */
+  const [{ toast, leaving }, setShown] = useState({ toast: current, leaving: false });
 
   useEffect(() => {
-    const listener = () => setToast(current);
+    const listener = () =>
+      setShown((s) => (current ? { toast: current, leaving: false } : { ...s, leaving: true }));
     listeners.add(listener);
     return () => void listeners.delete(listener);
   }, []);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => {
-      if (current?.id === toast.id) current = null;
-      setLeaving(toast.id);
-    }, TOAST_MS);
+    const timer = setTimeout(
+      () => close(toast, 'onClose'),
+      toast.action ? ACTION_TOAST_MS : TOAST_MS,
+    );
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -68,8 +124,10 @@ export function ToastHost({ bottomOffset = 16 }: ToastHostProps) {
     <ToastCard
       key={toast.id}
       toast={toast}
-      leaving={leaving === toast.id}
-      onGone={() => setToast((t) => (t?.id === toast.id ? null : t))}
+      leaving={leaving}
+      onGone={() =>
+        setShown((s) => (s.toast?.id === toast.id ? { toast: null, leaving: false } : s))
+      }
       bottomOffset={bottomOffset}
     />
   );
@@ -101,7 +159,7 @@ function ToastCard({
   const translateY = rise.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
   return (
     <Animated.View
-      pointerEvents="none"
+      pointerEvents={toast.action && !leaving ? 'box-none' : 'none'}
       style={[styles.wrap, { bottom: bottomOffset, opacity, transform: [{ translateY }] }]}
       testID="toast-host"
     >
@@ -112,9 +170,23 @@ function ToastCard({
         style={[styles.toast, { backgroundColor: colors['surface.inverse'] }]}
         testID="toast"
       >
-        <Text variant="callout" color="text.onInverse">
+        {toast.icon}
+        <Text variant="callout" color="text.onInverse" style={styles.text}>
           {toast.text}
         </Text>
+        {toast.action ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={toast.action.label}
+            onPress={() => close(toast, 'onPress')}
+            style={styles.action}
+            testID="toast-action"
+          >
+            <Text variant="headline" color="accent.onInverse">
+              {toast.action.label}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -122,5 +194,21 @@ function ToastCard({
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16 },
-  toast: { borderRadius: radii.lg, paddingHorizontal: 16, paddingVertical: 12 },
+  toast: {
+    borderRadius: radii.lg,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  text: { flex: 1 },
+  // The bar's padding is part of the target, so an action doesn't make the bar taller than 56.
+  action: {
+    minHeight: touchTarget,
+    minWidth: touchTarget,
+    marginVertical: -8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -1,11 +1,12 @@
 /**
- * P-Rewards (PRD §9.2): coin balance and next expiry, the streak with freezes held, up to 4 earn
+ * P-Rewards (PRD §9.2): coin balance and next expiry, the streak with its last 7 days and freezes held, up to 4 earn
  * tasks and all ways to earn, ways to use coins, the 6 badges, coin history and DIS-8. Offline
  * shows the last copy and disables buying. "+N pending" adds the server's held coins and the
  * phone's guess for today (offline-sync §10). Invite friends opens P-Referral.
  */
 import { FREEZE } from '@paisaroll/engine';
 import {
+  Loaded,
   Button,
   Card,
   Crossfade,
@@ -16,13 +17,14 @@ import {
   useTheme,
   Disclaimer,
   Icon,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { istToday } from '@/features/spends/model/dates';
 
 import { usePendingCoins } from './data/pending';
@@ -32,12 +34,15 @@ import {
   freezeBlock,
   sortBadges,
   taskChip,
+  taskHref,
   type CoinTask,
   type Rewards,
 } from './model/rewards';
 import { REWARDS } from './strings';
 import { useRewardsLabels } from './ui/labels';
 import { Medallion } from './ui/Medallion';
+import { StreakStrip } from './ui/StreakStrip';
+import { TaskDots } from './ui/TaskDots';
 
 export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(REWARDS);
@@ -56,22 +61,23 @@ export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
             testID="rewards-close"
           />
         </View>
-        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-            <Button
-              variant="secondary"
-              label={t('retry')}
-              onPress={refresh}
-              testID="rewards-retry"
-            />
-          </View>
-        ) : null}
-        {state.kind === 'ready' ? (
-          <Content data={state.data} offline={state.offline} today={istToday(now())} />
-        ) : null}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <View style={styles.section}>
+              <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <Button
+                variant="secondary"
+                label={t('retry')}
+                onPress={refresh}
+                testID="rewards-retry"
+              />
+            </View>
+          ) : null}
+          {state.kind === 'ready' ? (
+            <Content data={state.data} offline={state.offline} today={istToday(now())} />
+          ) : null}
+        </Loaded>
       </Screen>
     </View>
   );
@@ -84,6 +90,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   const block = freezeBlock(streak.freezesHeld, coins.balance);
   const pending = usePendingCoins(coins, streak);
   const [allWays, setAllWays] = useState(false);
+  const needsSetup = coins.tasks.some((x) => x.reason === 'tracker_setup' && x.state !== 'earned');
 
   // A badge earned since this screen last had them: its medallion animates, with a Toast
   // (motion-haptics.md §5). No haptic (§6.5).
@@ -143,6 +150,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
             {streak.current > 0 ? t('streak.days', { count: streak.current }) : t('streak.start')}
           </Text>
         </Crossfade>
+        {streak.days ? <StreakStrip days={streak.days} /> : null}
         <Text variant="subhead" color="text.2">
           {streak.freezesHeld > 0
             ? t('streak.freezes', { count: streak.freezesHeld })
@@ -169,7 +177,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
         {t('earn.title')}
       </Text>
       {coins.tasks.map((task) => (
-        <TaskRow key={task.reason} task={task} />
+        <TaskRow key={task.reason} task={task} setUp={!needsSetup} />
       ))}
       <Button
         variant="text"
@@ -227,6 +235,8 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
       <Text variant="title3" accessibilityRole="header">
         {t('badges.title')}
       </Text>
+      {/* PROPOSED: only while none is earned; the locked badges below stay. */}
+      {earned.length === 0 ? <ArtObject source={emptyArt.badges} /> : null}
       <View style={styles.grid}>
         {sortBadges(data.badges).map((b) => {
           const badge = labels.badge(b);
@@ -266,9 +276,11 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   );
 }
 
-function TaskRow({ task }: { task: CoinTask }) {
+/** ListRow, Task variant (components.md §11; interaction-pass RW2): opens where the task is done. */
+function TaskRow({ task, setUp }: { task: CoinTask; setUp: boolean }) {
   const { t } = useTranslation(REWARDS);
   const chip = taskChip(task);
+  const href = taskHref(task, setUp);
   const label =
     chip.kind === 'earned'
       ? t('earn.earned', { count: chip.count })
@@ -277,10 +289,14 @@ function TaskRow({ task }: { task: CoinTask }) {
         : chip.kind === 'inProgress'
           ? t('earn.inProgress')
           : t('plusCoins', { count: chip.count });
+  // Only the 7-day task has steps to finish; the others' progress is how much of a cap is used.
+  const progress = chip.kind === 'daysLeft' ? task.progress : null;
   return (
     <Row
       title={t(`earn.reasons.${task.reason}`)}
       trailing={label}
+      dots={progress}
+      onPress={href ? () => router.push(href) : undefined}
       testID={`rewards-task-${task.reason}`}
     />
   );
@@ -291,16 +307,24 @@ function Row({
   title,
   subtitle,
   trailing,
+  dots,
   onPress,
   testID,
 }: {
   title: string;
   subtitle?: string;
   trailing?: string;
+  /** Steps done out of the total, drawn under the title with `trailing` beside them. */
+  dots?: { done: number; total: number } | null;
   onPress?: () => void;
   testID: string;
 }) {
   const { colors } = useTheme();
+  const tag = trailing ? (
+    <Text variant="subhead" color="text.2" style={styles.tabular}>
+      {trailing}
+    </Text>
+  ) : null;
   const body = (
     <>
       <View style={styles.flex}>
@@ -310,12 +334,14 @@ function Row({
             {subtitle}
           </Text>
         ) : null}
+        {dots ? (
+          <View style={styles.progress}>
+            <TaskDots done={dots.done} total={dots.total} />
+            {tag}
+          </View>
+        ) : null}
       </View>
-      {trailing ? (
-        <Text variant="subhead" color="text.2" style={styles.tabular}>
-          {trailing}
-        </Text>
-      ) : null}
+      {dots ? null : tag}
       {onPress ? <Icon name="chevron_right" size={16} color="text.3" /> : null}
     </>
   );
@@ -332,7 +358,7 @@ function Row({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityLabel={[title, subtitle, trailing].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -362,6 +388,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  progress: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
   badge: { width: '33.33%', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: 4 },
   center: { textAlign: 'center' },

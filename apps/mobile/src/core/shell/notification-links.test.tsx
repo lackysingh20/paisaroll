@@ -85,7 +85,7 @@ const ROSE = apiAssessmentFor(
 const LINKS: [link: string, filled: string, path: string, screenId: string][] = [
   ['add', 'add', '/add', 'P-AddSheet'],
   ['balance', 'balance', '/balance', 'P-Balance'],
-  ['bills/{id}', `bills/${ID}`, `/bills/${ID}`, 'P-BillEdit'],
+  ['bills', 'bills', '/bills', 'P-Bills'],
   ['check-in/{weekId}', `check-in/${ID}`, '/check-in', 'P-CheckIn'],
   ['goals/{id}', `goals/${ID}`, `/goals/${ID}`, 'P-GoalDetail'],
   ['home', 'home', '/', 'P-Home'],

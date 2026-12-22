@@ -1,27 +1,29 @@
 /**
  * P-MonthlyRead, "Your month" (PRD §8.9; engine-spec §13.7): up to 5 story cards from
  * `GET /insights/monthly-read`, each only with data, ending on next month's milestone. Late entries
- * add a note (conflict-log 63, 83); the server keeps the grade and money type locked. Done opens
- * P-LevelUp when the newest read's level rose and that wasn't shown yet, else offers the I09 invite
- * sheet (conflict-log 90) and goes Home.
+ * add a note (conflict-log 63, 83), and so does a short first cycle (journeys J7); the server keeps
+ * the grade and money type locked. Done opens P-LevelUp when the newest read's level rose and that
+ * wasn't shown yet, else offers the I09 invite sheet (conflict-log 90) and goes Home.
  *
  * Not built: the Wrap theme art (A6, not drawn yet), so every theme uses the token colours; Share
  * (P-Share has no identity card yet).
  */
 import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
-import { Button, Screen, SkeletonBlock, Text, StateIcon } from '@paisaroll/ui';
+import { Loaded, Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt, monthlyReadArt } from '@/features/art/sources';
 import type { components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { remoteErrorShown } from '@/features/goals/data/goals';
 import { loadAssessment } from '@/features/bridge/assessment';
-import { levelUpSeen, markReadOpened } from '@/features/home/model/prompts';
+import { levelUpShown, markReadOpened } from '@/features/home/model/prompts';
 import { milestoneLines } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { useRemote } from '@/features/spends/data/remote';
@@ -76,27 +78,35 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
         </Text>
         <Button variant="text" label={t('close')} onPress={leave} />
       </View>
-      {state.kind === 'loading' || state.kind === 'signedOut' ? (
-        <SkeletonBlock height={320} />
-      ) : state.kind === 'offline' || state.kind === 'error' ? (
-        <View style={styles.section}>
-          <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-          <Text variant="body">{t(state.kind === 'offline' ? 'read.offline' : 'error')}</Text>
-          <Button
-            variant="secondary"
-            label={t('retry')}
-            onPress={refresh}
-            testID="monthly-read-retry"
+      <Loaded
+        fill
+        skeleton={
+          state.kind === 'loading' || state.kind === 'signedOut' ? (
+            <SkeletonBlock height={320} />
+          ) : null
+        }
+      >
+        {state.kind === 'loading' || state.kind === 'signedOut' ? null : state.kind === 'offline' ||
+          state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">{t(state.kind === 'offline' ? 'read.offline' : 'error')}</Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={refresh}
+              testID="monthly-read-retry"
+            />
+          </View>
+        ) : (
+          <Read
+            read={state.data.read}
+            offline={state.offline}
+            source={from === 'push' || from === 'insights' ? from : 'home_card'}
+            newest={state.data.newest}
           />
-        </View>
-      ) : (
-        <Read
-          read={state.data.read}
-          offline={state.offline}
-          source={from === 'push' || from === 'insights' ? from : 'home_card'}
-          newest={state.data.newest}
-        />
-      )}
+        )}
+      </Loaded>
     </Screen>
   );
 }
@@ -123,16 +133,26 @@ function Read({
   const { theme, soFar } = read;
   const age = cycleAgeDays(read, today);
   const levelChange = (newest && cards.find((c) => c.kind === 'next_month')?.levelChange) || null;
-  // Which assessment P-LevelUp would show, to know if it already was; it checks again itself.
-  const assessment = useRemote(`monthly-read:assessment:${levelChange !== null}`, async (api) =>
-    levelChange ? loadAssessment(api) : null,
+  // The assessment whose rise this read reports, to know if P-LevelUp already showed it. An API that
+  // doesn't name it yet: the latest one. P-LevelUp checks again itself.
+  const { levelRiseAssessmentId } = read;
+  const askLatest = levelChange !== null && !levelRiseAssessmentId;
+  const latest = useRemote(`monthly-read:assessment:${askLatest}`, async (api) =>
+    askLatest ? loadAssessment(api) : null,
   ).state;
   const invite = useInviteSheet('monthly_read');
 
   function done() {
-    const latest = assessment.kind === 'ready' ? assessment.data : null;
-    const shown = !!userId && !!latest && levelUpSeen(userId) === latest.id;
-    if (levelChange && !shown) router.replace(`/level-up?from=${levelChange.from}`);
+    const id = levelRiseAssessmentId ?? (latest.kind === 'ready' ? latest.data?.id : undefined);
+    const shown = !!userId && !!id && levelUpShown(userId, id);
+    if (levelChange && !shown)
+      router.replace({
+        pathname: '/level-up',
+        params: {
+          from: levelChange.from,
+          ...(levelRiseAssessmentId ? { assessment: levelRiseAssessmentId } : {}),
+        },
+      });
     else invite.offer(leave);
   }
 
@@ -164,6 +184,11 @@ function Read({
             {t('read.soFar')}
           </Text>
         ) : null}
+        {read.coveredDays !== undefined ? (
+          <Text variant="footnote" color="text.2">
+            {t('read.covered', { count: read.coveredDays })}
+          </Text>
+        ) : null}
         {read.updatedWithLateEntries ? (
           <Text variant="footnote" color="text.2">
             {t('read.lateEntries')}
@@ -180,7 +205,7 @@ function Read({
       ) : (
         <StoryCards
           testID="monthly-read"
-          cards={cards.map(story)}
+          cards={cards.map((c) => ({ ...story(c), art: monthlyReadArt[c.kind] }))}
           onView={onView}
           footer={
             <>

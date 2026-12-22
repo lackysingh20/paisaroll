@@ -5,6 +5,7 @@
  * step 4).
  */
 import {
+  Loaded,
   Button,
   Card,
   ChipGroup,
@@ -50,9 +51,26 @@ function useSavedAnswers() {
 }
 
 export function SetupScreen() {
+  const { state, refresh } = useSavedAnswers();
+  return (
+    <Loaded
+      fill
+      skeleton={
+        state.kind === 'loading' || state.kind === 'signedOut' ? (
+          <Screen>
+            <SkeletonBlock height={240} />
+          </Screen>
+        ) : null
+      }
+    >
+      <Setup state={state} refresh={refresh} />
+    </Loaded>
+  );
+}
+
+function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set'>) {
   const { t } = useTranslation(HOME);
   const { api, userId } = useSession();
-  const { state, refresh } = useSavedAnswers();
   const [salary, setSalary] = useState<number | null>(null);
   const [day, setDay] = useState(DEFAULT_SALARY_DAY);
   const [picking, setPicking] = useState(false);
@@ -63,12 +81,6 @@ export function SetupScreen() {
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
 
-  if (state.kind === 'loading' || state.kind === 'signedOut')
-    return (
-      <Screen>
-        <SkeletonBlock height={240} />
-      </Screen>
-    );
   if (state.kind !== 'ready')
     return (
       <Screen>

@@ -6,6 +6,7 @@
  */
 import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
 import {
+  Loaded,
   AnimatedRows,
   Button,
   EmptyState,
@@ -19,15 +20,17 @@ import {
   showToast,
   categoryIcons,
   IconTile,
-  StateIcon,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtObject } from '@/features/art/ArtObject';
+import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
@@ -72,6 +75,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
     setProblem(null);
     try {
       replace(await unwrap(api.POST('/bills/{id}/skip', { params: { path: { id: bill.id } } })));
+      track('bill_skipped');
       showToast(t('skipped'));
     } catch (e) {
       fail(e);
@@ -98,74 +102,76 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
             testID="bills-close"
           />
         </View>
-        {state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}
-        {state.kind === 'offline' || state.kind === 'error' ? (
-          <View style={styles.section}>
-            <StateIcon name={state.kind === 'offline' ? 'cloud_off' : 'error'} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
-            <Button variant="secondary" label={t('retry')} onPress={refresh} />
-          </View>
-        ) : null}
-        {state.kind === 'ready' && bills.length === 0 && !offline ? (
-          <EmptyState
-            icon="event"
-            title={t('emptyTitle')}
-            body={t('emptyBody')}
-            action={{ label: t('add'), onPress: () => router.push('/bills/new') }}
-          />
-        ) : null}
-        {state.kind === 'ready' && (bills.length > 0 || offline) ? (
-          <View style={styles.section}>
-            {offline ? (
-              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-                {t('offlineList')}
-              </Text>
-            ) : null}
-            {problem ? (
-              <Text variant="body" color="error" accessibilityLiveRegion="polite">
-                {problem}
-              </Text>
-            ) : null}
-            <AnimatedRows gap={12}>
-              {unpaid.map((b) => (
-                <BillRow
-                  key={b.id}
-                  bill={b}
-                  today={today}
-                  offline={offline}
-                  onMarkPaid={() => {
-                    setProblem(null);
-                    setPaying(b);
-                  }}
-                  onSkip={() => skip(b)}
-                />
-              ))}
-            </AnimatedRows>
-            <Button
-              variant="secondary"
-              label={t('add')}
-              disabled={offline}
-              onPress={() => router.push('/bills/new')}
+        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+          {state.kind === 'offline' || state.kind === 'error' ? (
+            <View style={styles.section}>
+              <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <Button variant="secondary" label={t('retry')} onPress={refresh} />
+            </View>
+          ) : null}
+          {state.kind === 'ready' && bills.length === 0 && !offline ? (
+            <EmptyState
+              icon="event"
+              art={emptyArt.bills}
+              title={t('emptyTitle')}
+              body={t('emptyBody')}
+              action={{ label: t('add'), onPress: () => router.push('/bills/new') }}
             />
-            {offline ? (
-              <Text variant="footnote" color="text.3">
-                {t('needsInternet')}
-              </Text>
-            ) : null}
-            {settled.length > 0 ? (
-              <>
-                <Text variant="title3" accessibilityRole="header">
-                  {t('paidGroup')}
+          ) : null}
+          {state.kind === 'ready' && (bills.length > 0 || offline) ? (
+            <View style={styles.section}>
+              {offline ? (
+                <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
+                  {t('offlineList')}
                 </Text>
-                <AnimatedRows gap={12}>
-                  {settled.map((b) => (
-                    <BillRow key={b.id} bill={b} today={today} offline={offline} />
-                  ))}
-                </AnimatedRows>
-              </>
-            ) : null}
-          </View>
-        ) : null}
+              ) : null}
+              {problem ? (
+                <Text variant="body" color="error" accessibilityLiveRegion="polite">
+                  {problem}
+                </Text>
+              ) : null}
+              <AnimatedRows gap={12}>
+                {unpaid.map((b) => (
+                  <BillRow
+                    key={b.id}
+                    bill={b}
+                    today={today}
+                    offline={offline}
+                    onMarkPaid={() => {
+                      setProblem(null);
+                      setPaying(b);
+                    }}
+                    onSkip={() => skip(b)}
+                  />
+                ))}
+              </AnimatedRows>
+              <Button
+                variant="secondary"
+                label={t('add')}
+                disabled={offline}
+                onPress={() => router.push('/bills/new')}
+              />
+              {offline ? (
+                <Text variant="footnote" color="text.3">
+                  {t('needsInternet')}
+                </Text>
+              ) : null}
+              {settled.length > 0 ? (
+                <>
+                  <Text variant="title3" accessibilityRole="header">
+                    {t('paidGroup')}
+                  </Text>
+                  <AnimatedRows gap={12}>
+                    {settled.map((b) => (
+                      <BillRow key={b.id} bill={b} today={today} offline={offline} />
+                    ))}
+                  </AnimatedRows>
+                </>
+              ) : null}
+            </View>
+          ) : null}
+        </Loaded>
       </Screen>
       <MarkPaidSheet
         bill={paying}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 
 import {
   addNotificationResponseReceivedListener,
@@ -12,6 +13,10 @@ import {
 } from './notification-responses';
 
 const SCHEME = 'paisaroll://';
+/** Needs no account: N03 reaches a phone that was just signed out (conflict-log 99). */
+const HELP = '/you/help';
+
+const text = (value: unknown) => (typeof value === 'string' ? value : null);
 
 /** The account last signed in on this phone (its id only): whose notifications these are. */
 let storage: MMKV | undefined;
@@ -24,7 +29,8 @@ const LAST_ACCOUNT = 'lastAccount';
  *
  * Only `paisaroll://` links open, through the router, so the same routes serve them as a typed link.
  * A tap while signed out waits for sign-in and its screens to finish, and is dropped unless the
- * account last signed in on this phone comes back (PROPOSED: also when there was none).
+ * account last signed in on this phone comes back (PROPOSED: also when there was none). Help opens
+ * signed out too.
  */
 export function useNotificationTaps(): void {
   const { status, userId } = useSession();
@@ -50,18 +56,29 @@ export function useNotificationTaps(): void {
       clearLastNotificationResponse();
     };
 
-    const { url, kind } = content.data ?? {};
+    const { url, kind, variant } = content.data ?? {};
     if (typeof url !== 'string' || !url.startsWith(SCHEME)) {
       console.warn('notification_link_ignored', typeof kind === 'string' ? kind : 'unknown');
       return finish();
+    }
+    // One leading slash: the router opens `//host` outside the app.
+    const path = url.slice(SCHEME.length).replace(/^\/*/, '/');
+    if (status === 'signedOut' && path === HELP) {
+      finish();
+      router.navigate(HELP);
+      return;
     }
     if (status === 'signedOut') waitedForSignIn.current = identifier;
     if (status !== 'signedIn' || signingIn) return;
     finish();
     const anotherAccount =
       waitedForSignIn.current === identifier && store().getString(LAST_ACCOUNT) !== userId;
-    // One leading slash: the router opens `//host` outside the app.
-    if (!anotherAccount) router.navigate(url.slice(SCHEME.length).replace(/^\/*/, '/') as Href);
+    if (anotherAccount) return;
+    // At launch this effect runs before TelemetryProvider's, which starts analytics: send after it.
+    queueMicrotask(() =>
+      track('notification_opened', { notification_id: text(kind), variant: text(variant) }),
+    );
+    router.navigate(path as Href);
   }, [tap, status, userId, signingIn, router]);
 
   // After the check above, which needs the account before this sign-in.

@@ -1,6 +1,6 @@
 import { colors } from '@paisaroll/design-tokens';
 import { act, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 
 import { resetToastForTests, showToast, TOAST_MS, ToastHost } from '../src';
 import { renderThemed } from './utils';
@@ -48,6 +48,15 @@ describe('Toast', () => {
     showToast('Saved');
     await renderThemed(<ToastHost />);
     expect(screen.getByText('Saved')).toBeOnTheScreen();
+  });
+
+  it('shows an icon beside the text when given one, and none otherwise', async () => {
+    await renderThemed(<ToastHost />);
+    await act(async () => showToast('Saved', 'Saved', <View testID="tick" />));
+    expect(screen.getByTestId('toast')).toContainElement(screen.getByTestId('tick'));
+    expect(screen.getByTestId('toast')).toHaveTextContent('Saved');
+    await act(async () => showToast('Deleted'));
+    expect(screen.queryByTestId('tick')).toBeNull();
   });
 
   it('announces on iOS, where there are no live regions', async () => {

@@ -107,3 +107,39 @@ jest.mock('posthog-react-native', () => ({
     flush: jest.fn(async () => undefined),
   })),
 }));
+
+// renderRouter loads the layouts, the tabs and the opened screen inside the first test that renders.
+// With a cold Jest cache on a busy machine, compiling them takes longer than that test's timeout; it
+// then failed and left its app mounted for the next test. Load the routes before the first test
+// instead: in a hook, so the file's own mocks are in place, and only in files that use the router's
+// test library. All of them, so whichever screens a file's tests open are ready.
+jest.mock('expo-router/testing-library', () => {
+  const library = jest.requireActual<typeof import('expo-router/testing-library')>(
+    'expo-router/testing-library',
+  );
+  globalThis.beforeAll(() => {
+    const routes = library.getMockContext('./src/app');
+    routes.keys().forEach((file: string) => routes(file));
+  });
+  return library;
+});
+
+// The swipe itself runs on native gestures and Reanimated, which Jest has neither of: the stand-in
+// draws the row and the buttons behind it.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: ({
+      children,
+      renderRightActions,
+    }: import('react-native-gesture-handler/ReanimatedSwipeable').SwipeableProps) =>
+      createElement(
+        View,
+        null,
+        renderRightActions?.({} as never, {} as never, { close: jest.fn() } as never),
+        children,
+      ),
+  };
+});

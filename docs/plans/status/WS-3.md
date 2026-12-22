@@ -1,5 +1,7 @@
 # WS-3 status: Mobile foundation + design system
 
+_Branch `ws3/followups-b7` · updated 2026-12-22_
+
 _Branch `ws3/motion-pass` · updated 2026-12-22_
 
 _Branch `ws3/system-gate` · updated 2026-12-20_
@@ -9,6 +11,112 @@ _Branch `ws3/shell-requests` · updated 2026-12-20_
 _Branch `ws3/ui-swap` · updated 2026-12-20_
 
 _Branch `ws3/foundation-complete` · updated 2026-12-20_
+
+## Lane D: interim art (2026-12-22, branch `design/interim-art`, from `ws9/batch-6` c4051dc, with `ws3/art-runtime` 47b0d66 merged in)
+
+What was picked, why, and the sizes: `docs/design/interim-art.md`. 30 pictures, 90 files, 0.45 MB; the whole art folder with the animations and credits is 492 KB of 4096 KB.
+
+| # | What | Where |
+|---|---|---|
+| 1 | 29 Fluent Emoji 3D objects (MIT) and the paisaroll.com town, WebP at 1x, 2x and 3x, each credited | `apps/mobile/assets/art/`, `credits.json` |
+| 2 | `EmptyState` takes `art` (an `ArtImage` source); without it, the icon as before | `packages/ui/src/EmptyState.tsx` |
+| 3 | Art on every `EmptyState` in `features/`, and in place of every `StateIcon` there (offline, error, statement upload, insights not ready) | `features/art/`, 20 screens and views |
+| 4 | Goal type on goal cards; identity on P-Reveal and P-LevelUp; one object per P-CheckIn and P-MonthlyRead card; the town on P-Welcome | `GoalProgress`, `RevealScreen`, `LevelUpScreen`, `StoryCards`, `WelcomeScreen` |
+| 5 | With the owner's OK (2026-12-22), in lane A's files: one credit covers a picture's three sizes, and Fluent Emoji's MIT text is in the licences list | `scripts/art-credits.mjs`, `scripts/licences.mjs`, `licences.json` |
+| 6 | With the owner's OK (2026-12-22): the 6 empty, offline and error cases in `icons.test.tsx` expect the art instead of the icon it replaced | `features/spends/icons.test.tsx` |
+
+### PROPOSED
+
+- Every object except the five identity ones, which the owner named.
+- Sizes: 28 on a 40 disc (goal cards), 80 on 112 (states, story cards), 120 on 168 (identities). The disc is `tint`, in both themes.
+- P-Rewards shows the medal above the locked badges only until one is earned. interaction-pass.md §3 preferred the grid alone; the grid stays.
+- P-CoinHistory's empty state gets a star. The town sits under the promise on P-Welcome.
+- Offline and error states get a cloud and a toolbox, where interaction-pass.md §3 suggested keeping the icons.
+
+### Concerns
+
+1. **The small icons on paisaroll.com are Microsoft's Fluent Emoji 3D**, not the owner's own art. The app credits Microsoft; the website should keep Microsoft's notice too.
+2. **Not seen on a device.** Objects were checked on both theme colours as images only. P-Welcome is about 210 points taller, so very short phones scroll to reach the last button.
+3. Fluent Emoji 3D stops at 256 px, so identity objects are slightly soft on 3x phones.
+4. **The goal picker still shows plain chips.** `ChipGroup` takes an icon name only, and picking a goal by tile is GL2, which isn't in this batch. `goalArt` has all seven, ready for it.
+
+### Requests
+
+- **Orchestrator:** `core/shell/SystemGate.tsx` (update, maintenance) uses `EmptyState` without art; it is outside this lane's paths. `emptyArt.error` would fit maintenance.
+- **Orchestrator:** components.md §31 still says `EmptyState` has no illustration slot.
+- **WS3:** `StateIcon` has no app users left except through `EmptyState`'s icon. Keep it?
+## Lane H: platform follow-ups (2026-12-22, branch `ws3/followups-b7`, from `ws9/batch-6` 1014d0e)
+
+No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch).
+
+| # | What | Where |
+|---|---|---|
+| 1 | `IconButton` draws `Icon` (Material Symbols) on both platforms; `icon` is now an `IconName`. `arrow_back`, `close` and `mic` joined the two fonts: 31 icons, 15,128 bytes (was 14,280) | `packages/ui/src/IconButton.tsx`, `apps/mobile/assets/fonts/`, ADR 0311 |
+| 2 | The level-down test awaits `screen.unmount()`. With the rule broken (`rose` true for any change) the old test passes and the new one fails | `features/bridge/plan-inputs.test.tsx` |
+| 3 | `Loaded`: the skeleton fades out on top while its content fades in, `short`, `standard`; instant under Reduce Motion; content that needed no loading just appears. At every `SkeletonBlock` in the app, and a test fails if one is added without it | `packages/ui/src/Loaded.tsx`, 35 screens and cards, `features/motion.test.tsx` |
+| 4 | `TabPlaceholder.tsx` deleted; nothing imported it | `core/shell/` |
+| 5 | Signing back in as the same account no longer reads the closed database: the provider drops the outbox when it closes it | `core/outbox/OutboxProvider.tsx` |
+| 6 | `notification_opened` with `notification_id` and `variant`, once per tap, when its link opens. At launch it waits for analytics to start, or it would be lost | `core/push/notification-taps.ts`, events.md |
+| 7 | Help opens signed out, from the link and from a tapped N03. If the session ends while Help or an article is open (N03 on the old phone), it stays open, with the start underneath for Back | `core/push/notification-taps.ts`, `core/session/useLeaveWhenSignedOut.ts`, `core/shell/help-signed-out.test.tsx` |
+| 8 | N07 and N08 open `paisaroll://bills` | `catalogue.ts`, notifications.md |
+
+### Outside the lane's paths
+
+- **Agreed with the owner before building:** the feature screens for item 3; the icon fonts for item 1; the old N07/N08 link in two existing tests (`bill-reminders.test.ts`, `notification-links.test.tsx`).
+- **Not asked about:** `packages/ui/test/motion.test.tsx` passed `icon="plus"`, an SF Symbol name, to `IconButton`; it is now `add`. `features/you/HelpScreen.tsx` has the signed-out WhatsApp link below. ADR 0311 has the new icon count and size.
+
+### PROPOSED
+
+- **Help, signed out:** WhatsApp opens with no pre-filled message, because the message is only the support ID and there is none.
+- **`notification_opened` is not sent** for a link that isn't ours, for another account's notification, or while signed out (analytics runs only for a signed-in user who allowed it). So N03 opened on a signed-out phone is never counted.
+
+### Open
+
+- The strings `home`, `spends`, `goals`, `you` and `flows` in `core/strings/en.ts` look unused now. Delete them?
+- `expo-symbols` is still in the `package.json` of `packages/ui` and `apps/mobile`, though no code of ours imports it. Removing it changes the lockfile. Remove it?
+- `params.ts` still fills `{id}` for N07 and N08, which no link uses now.
+- `screen_viewed` for the first screen of a launch is probably lost the way `notification_opened` would have been: it is sent before analytics starts. Not checked or changed.
+- The fonts are embedded, so a build made before this branch shows an empty box for the three new icons.
+
+### Requests
+
+- **Docs owner:** components.md §0.5 W11 and W14 still say `expo-symbols`; screens.md could say that P-Help opens signed out.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint / typecheck   → exit 0
+$ pnpm --filter @paisaroll/ui lint / typecheck       → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 129 passed, 129 total
+Tests:       1200 passed, 1200 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (81 client events)
+Art credits match assets/art (33 files)
+$ pnpm --filter @paisaroll/ui test
+Test Suites: 34 passed, 34 total
+Tests:       367 passed, 367 total
+$ expo export (Android, iOS), then
+$ node scripts/licences.mjs --check dist  → match the build (88 packages)
+$ node e2e/sweeps/bundle-size.mjs         → ios 6.5 MB, android 7.5 MB of 10.0 MB; art 492 KB of 4096 KB
+$ node e2e/sweeps/no-score.mjs    → 203 files, 8622 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 203 files, 2244 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 76 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 203 files, 0 findings
+$ pnpm --filter @paisaroll/{ui,mobile,api} lint        → exit 0 each
+$ pnpm --filter @paisaroll/{ui,mobile,api} typecheck   → exit 0 each
+$ pnpm --filter @paisaroll/ui test       → 32 suites, 350 passed
+$ pnpm --filter @paisaroll/mobile test   → 128 suites, 1190 passed; API types, migrations and events (81) match
+$ pnpm --filter @paisaroll/api test      → 94 files, 1100 passed (unit and integration, Postgres 17)
+$ node e2e/sweeps/no-score.mjs    → 201 files, 8597 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 201 files, 2226 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 76 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 200 files, 0 findings
+$ pnpm format:check               → exit 0
+```
 
 ## Lane E: motion and touch feedback (2026-12-22, branch `ws3/motion-pass`, from `ws9/batch-5` 7e2e1bc)
 
@@ -661,5 +769,67 @@ $ node e2e/sweeps/copy-words.mjs  → 204 files, 2237 strings checked, 0 finding
 $ node e2e/sweeps/flow-ids.mjs    → 68 flow files, 0 unknown IDs
 $ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
 $ node e2e/sweeps/a11y.mjs        → 193 files, 0 findings
+$ pnpm format:check               → exit 0
+```
+
+## Batch 7, lane A: art runtime, credits and Lottie (2026-12-22, branch `ws3/art-runtime`)
+
+Base: `origin/ws9/batch-6`. Dependency commit for lanes B and C: `d86733ab3939a4d398530cfed6b2bed79f66e846`.
+
+### Built
+
+| # | What | Where | Evidence |
+|---|---|---|---|
+| 1 | `react-native-svg` 15.16.0 and `lottie-react-native` ~7.5.2, at the versions in Expo SDK 58's list | ADR 0312, 0313 | lockfile, `licences.json` |
+| 2 | `<Lottie>`: plays once; `plays` repeats it but never past 5 s; Reduce Motion shows the last frame or `stillFrame`; pauses in the background and while `paused`, then carries on; decorative without a label | `packages/ui/src/Lottie.tsx` | `Lottie.test.tsx` (11), red first |
+| 3 | `<ArtImage>`: light and dark sources, fixed shape, fade of `short`, instant under Reduce Motion, decorative without a label | `packages/ui/src/ArtImage.tsx` | `ArtImage.test.tsx` (6), red first |
+| 4 | Credits: `credits.json`, `art-credits.mjs --check` in the mobile `test` script, `credits:generate` for `docs/design/asset-credits.md`, "Art and animation" on Licences | `apps/mobile/{assets/art,scripts}`, `LicencesScreen.tsx` | `art-credits.test.mjs` (5), `you-followups.test.tsx` (+1), red first |
+| 5 | Three animations: success tick (2.0 KB, 1.4 s), loading dots (2.0 KB, 1.4 s), listening pulse (12.4 KB, 4.7 s). No masks, mattes, images, text or expressions. The tick is in the toast for a saved entry, 24 wide, once. The other two aren't placed | `assets/art/lottie/`, `Toast.tsx`, `EntryScreen.tsx` | `saved-tick.test.tsx` (2), `Toast.test.tsx` (+1), red first |
+| 6 | `bundle-size.mjs` totals `assets/art/` and fails above 4 MB | `e2e/sweeps/` | `bundle-size.test.mjs` (+2), red first |
+
+**Art size:** 18 KB of 4,096 KB, credits file included.
+
+**Licence:** the Lottie Simple License (FL 9.13.21) was read at lottiefiles.com/page/license, and each file's own page says "Free to use under the Lottie Simple License". It allows commercial use and changes. Changed files must keep the same licence. The files are used unchanged.
+
+Outside the lane's paths, because the items need it: `features/spends/EntryScreen.tsx` (passes the tick to the toast) and its test; `e2e/sweeps/bundle-size*` (item 6); one line in `.prettierignore` (formatting would multiply the Lottie files' size); `packages/ui/package.json` and `packages/ui/{stories,test}`.
+
+### PROPOSED
+
+- **`paused` is set by the screen**, as `SkeletonBlock`'s is: `packages/ui` doesn't know about navigation or scrolling. The background is handled inside `<Lottie>`.
+- **No tick on "Saved. Waiting to sync"**: the entry isn't on the server yet.
+- **"Art and animation" comes first** on Licences, above the long package list.
+
+### Requests
+
+- **Orchestrator:** motion-haptics.md §2 rule 1 and §3 (no decorative motion when a spend is saved) and §10 ("No Lottie file is commissioned") now disagree with conflict-log 97 and this lane's brief. The brief was followed; the doc needs a line.
+- **Orchestrator:** conflict-log rows 97–100, which the ADRs cite, aren't on this branch's base.
+- **Voice's lane:** "Saved 2 spends" (`VoiceTextScreen.tsx`) has no tick; pass the same `<Lottie>` as `showToast`'s third argument if it should.
+
+### Not checked
+
+Playback on a phone. The tests use a stand-in for the native player, and the files were looked at in lottie-web. The app needs a new development build for the two native modules.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/ui test             → 366 passed, 366 total
+$ pnpm --filter @paisaroll/ui lint, typecheck  → exit 0
+$ pnpm --filter @paisaroll/mobile lint, typecheck → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 128 passed, 128 total
+Tests:       1152 passed, 1152 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (81 client events)
+Art credits match assets/art (3 files)
+$ node e2e/sweeps/no-score.mjs    → 202 files, 8596 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 202 files, 2244 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 76 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 202 files, 0 findings
+$ node --test 'e2e/sweeps/*.test.mjs' → 51 passed, 0 failed
+$ node e2e/sweeps/bundle-size.mjs apps/mobile/dist → android 7.1 MB, ios 6.0 MB of 10.0 MB; art 18 KB of 4096 KB
+$ node scripts/licences.mjs --check dist → match the build (87 packages)
+$ node apps/admin/scripts/check-api-schema.mjs → match
 $ pnpm format:check               → exit 0
 ```

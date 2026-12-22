@@ -18,7 +18,7 @@ import {
   Text,
   TextField,
   haptic,
-  ConfirmSheet,
+  Lottie,
   AmountInput,
   showToast,
 } from '@paisaroll/ui';
@@ -29,11 +29,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
 
-import { useTrackerSummary } from './data/hooks';
+import successTick from '../../../assets/art/lottie/success-tick.json';
+import { deleteWithUndo } from './data/deletes';
+import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import type { IncomeKind } from '@/core/db/schema';
 import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
-import { entryAddedProps, entryDeletedProps, entryEditedProps } from './model/events';
+import { entryAddedProps, entryEditedProps } from './model/events';
 import {
   amountError,
   mostUsedCategory,
@@ -42,9 +44,11 @@ import {
   suggestCategory,
   topCategories,
 } from './model/form';
+import { leftAfterSpend } from './model/left-after';
 import { SPENDS } from './strings';
 import { CategoryPicker } from './ui/CategoryPicker';
 import { DateField } from './ui/DateField';
+import { LeftAfter } from './ui/LeftAfter';
 
 const INCOME_KINDS: readonly IncomeKind[] = ['bonus', 'freelance', 'gift', 'refund', 'other'];
 /** Entries kept on the phone: this cycle and the one before (offline-sync §3). */
@@ -64,6 +68,7 @@ export interface EntryScreenProps {
 export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScreenProps) {
   const { t } = useTranslation(SPENDS);
   const outbox = useOutbox();
+  const live = useLiveOutbox(outbox);
   const { state } = useTrackerSummary(outbox);
   const today = istToday(now());
   const existing = id ? outbox?.getEntry(id) : undefined;
@@ -81,7 +86,6 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   const [date, setDate] = useState<LocalDate>((existing?.entryDate as LocalDate) ?? today);
   const [amountLeft, setAmountLeft] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const salaryDay = state.kind === 'ready' ? salaryDayOf(state.summary.cycle) : null;
   const dates = useMemo(() => {
@@ -117,6 +121,18 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
               ? 'form.amountTooSmall'
               : 'form.amountTooLarge',
         )
+      : null;
+
+  // EN1: income and investments don't come out of what's left until salary (summary.ts).
+  const leftAfter =
+    kind === 'expense' && amount !== null && !errors.amount && state.kind === 'ready'
+      ? leftAfterSpend({
+          summary: state.summary,
+          entries: live?.listEntries({ from: state.summary.cycle.start, to: today }) ?? [],
+          today,
+          amountPaise: amount,
+          existing,
+        })
       : null;
 
   function onNote(text: string) {
@@ -187,10 +203,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
 
   function remove() {
     if (!outbox || !existing) return;
-    outbox.deleteEntry(existing.id);
-    track('entry_deleted', entryDeletedProps(existing, today));
-    setConfirmDelete(false);
-    showToast(t('form.deleted'));
+    deleteWithUndo(outbox, existing, today);
     router.back();
   }
 
@@ -225,6 +238,13 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         autoFocus={!existing}
         testID="entry-amount"
       />
+      {leftAfter !== null ? (
+        <LeftAfter
+          leftPaise={leftAfter}
+          changed={amount !== (existing?.amountPaise ?? null)}
+          testID="entry-left-after"
+        />
+      ) : null}
       {kind === 'income' ? (
         <View style={styles.group}>
           <Text variant="subhead">{t('form.source')}</Text>
@@ -277,31 +297,16 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       <DateField value={date} options={dates} today={today} onChange={setDate} />
       <Button label={t('form.save')} onPress={save} testID="entry-save" />
       {existing ? (
-        <Button
-          variant="text"
-          label={t('entry.delete')}
-          onPress={() => setConfirmDelete(true)}
-          testID="entry-delete"
-        />
-      ) : null}
-      {existing ? (
-        <ConfirmSheet
-          destructive
-          visible={confirmDelete}
-          title={t(deleteTitleKey(kind))}
-          body={t('entry.deleteBody')}
-          cancelLabel={t('entry.deleteCancel')}
-          confirmLabel={t('entry.deleteConfirm')}
-          onCancel={() => setConfirmDelete(false)}
-          onConfirm={remove}
-          testID="delete"
-        />
+        <Button variant="text" label={t('entry.delete')} onPress={remove} testID="entry-delete" />
       ) : null}
     </Screen>
   );
 }
 
-/** "Saved ₹250", read as "Saved two hundred fifty rupees"; offline: "Saved. Waiting to sync". */
+/**
+ * "Saved ₹250" with the success tick, read as "Saved two hundred fifty rupees"; offline: "Saved.
+ * Waiting to sync". PROPOSED: no tick offline, since the entry isn't on the server yet.
+ */
 export function announceSaved(
   t: ReturnType<typeof useTranslation<typeof SPENDS>>['t'],
   amountPaise: number,
@@ -311,19 +316,13 @@ export function announceSaved(
   showToast(
     t('form.saved', { amount: formatInr(paise(amountPaise)) }),
     t('form.saved', { amount: amountToWords(paise(amountPaise)) }),
+    <Lottie source={successTick} size={24} testID="toast-tick" />,
   );
 }
 
 /** For the list screens: an entry the phone may change (not salary, bill or goal rows). */
 export function isEditable(e: LocalEntry): boolean {
   return e.type === 'expense' || e.type === 'income' || e.type === 'investment';
-}
-
-/** The delete sheet's title for an entry of this type. */
-export function deleteTitleKey(type: LocalEntry['type'] | undefined) {
-  if (type === 'income') return 'entry.deleteIncomeTitle' as const;
-  if (type === 'investment') return 'entry.deleteInvestmentTitle' as const;
-  return 'entry.deleteTitle' as const;
 }
 
 const styles = StyleSheet.create({

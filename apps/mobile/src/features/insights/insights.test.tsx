@@ -7,6 +7,7 @@ import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 import * as analytics from '@/core/telemetry/analytics';
 import { allWords, FORBIDDEN } from '@/features/bridge/testing/words';
+import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -339,9 +340,7 @@ describe('P-Bucket (PRD §8.3)', () => {
     expect(within(card).getByText('Planned ₹5,000')).toBeOnTheScreen();
     expect(within(card).getByText('Roll covered ₹1,000')).toBeOnTheScreen();
     const row = screen.getByTestId('bucket-category-eating_out');
-    expect(row).toHaveAccessibleName(
-      'Eating out, six hundred rupees, 2 spends. Move to another bucket',
-    );
+    expect(row).toHaveAccessibleName('Eating out, six hundred rupees, 2 spends. See entries');
     expect(screen.queryByTestId('bucket-category-food')).toBeNull();
     const chart = await screen.findByTestId('bucket-months');
     expect(within(chart).getByLabelText('Oct, three thousand rupees')).toBeOnTheScreen();
@@ -357,7 +356,7 @@ describe('P-Bucket (PRD §8.3)', () => {
     const card = screen.getByTestId('bucket-card');
     expect(within(card).getByText('₹400')).toBeOnTheScreen();
     expect(screen.getByTestId('bucket-category-eating_out')).toHaveAccessibleName(
-      'Eating out, four hundred rupees, 1 spend. Move to another bucket',
+      'Eating out, four hundred rupees, 1 spend. See entries',
     );
   });
 
@@ -377,11 +376,33 @@ describe('P-Bucket (PRD §8.3)', () => {
     ]);
   });
 
-  it('wrong bucket? a category opens the category map for it', async () => {
+  it('wrong bucket? the move button opens the category map, where a category can move', async () => {
     await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
-    await user().press(await screen.findByTestId('bucket-category-eating_out'));
+    await user().press(await screen.findByTestId('bucket-move'));
     expect(await screen.findByTestId('category-map')).toBeOnTheScreen();
+    await user().press(screen.getByTestId('category-map-eating_out'));
     expect(screen.getByTestId('category-map-picker-eating_out')).toBeOnTheScreen();
+  });
+
+  // interaction-pass.md IN1; CL 98, Q34.
+  it('a category opens its entries for this cycle, and only those', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    await user().press(await screen.findByRole('button', { name: /^Eating out, .*See entries$/ }));
+    expect(screen).toHavePathname('/entries');
+    expect(screen).toHaveSearchParams({ category: 'eating_out' });
+    expect(await screen.findByRole('header', { name: 'Eating out' })).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^entry-[0-9a-f-]{36}$/)).toHaveLength(2);
+    expect(screen.getByText('₹400')).toBeOnTheScreen();
+    expect(screen.getByText('₹200')).toBeOnTheScreen();
+  });
+
+  it('"Move a category to another bucket" opens the category map', async () => {
+    await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
+    await user().press(
+      await screen.findByRole('button', { name: 'Move a category to another bucket' }),
+    );
+    expect(await screen.findByTestId('category-map')).toBeOnTheScreen();
+    expect(screen.queryByText(/Tap any category to move it/)).toBeNull();
   });
 
   /** Adds or replaces routes on top of this block's server. */
@@ -427,7 +448,7 @@ describe('P-Bucket (PRD §8.3)', () => {
     const eatingOut = await screen.findByTestId('bucket-category-eating_out');
     expect(within(eatingOut).getByText('20% more than usual · 2 spends')).toBeOnTheScreen();
     expect(eatingOut).toHaveAccessibleName(
-      'Eating out, six hundred rupees, 20% more than usual, 2 spends. Move to another bucket',
+      'Eating out, six hundred rupees, 20% more than usual, 2 spends. See entries',
     );
     expect(
       within(screen.getByTestId('bucket-category-shopping')).getByText(
@@ -729,4 +750,9 @@ describe('P-Share (PRD §8.10)', () => {
     });
     share.mockRestore();
   });
+});
+
+it('insights not ready: the locked tiles show their art', async () => {
+  const view = await openInsights({ ...SUMMARY, tiles: [] });
+  await waitFor(() => expect(artIn(view)).toEqual(['magnifying-glass-tilted-left']));
 });

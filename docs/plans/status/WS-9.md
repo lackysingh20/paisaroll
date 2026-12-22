@@ -264,3 +264,23 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 | 5 | Storybook screenshots of the bridge and badges | Waits for lanes B and C: neither has stories yet |
 
 No app code changed. **PROPOSED:** the sample is the four routes batch 6 added plus one link that starts a killed app.
+
+## Lane J, batch 7: test reliability (`ws9/test-reliability`, from `ws9/batch-6` 1014d0e, 2026-12-22)
+
+**Cause of the random failures: compiling the app on the first test's clock.** `renderRouter('./src/app')` loads the layouts, the tabs and the opened screen inside the first test that renders. With a cold Jest cache that means a React Compiler run over much of the app. Loading all 73 route files took 34 s cold and 1.3 s warm on one CPU. When the machine is busy, the first screen test in each worker passes 15 s and fails. Its app stays mounted, so the next test can fail too ("Your app mounted a second time…"). Which files fail depends on which ones the workers pick first, so it looks random, and each passes alone once the cache is warm.
+
+**Reproduced:** goals, quiz and you suites, cold cache, 3 workers on one CPU: the same 6 tests failed in 4 of 4 runs (first tests of 26–28 s).
+
+| Item | Where |
+|---|---|
+| Every route is loaded in a `beforeAll`, only in files that use the router's test library and after the file's own mocks are registered. No timeout was raised, and there are no retries or skips. | `apps/mobile/jest.setup.ts` |
+| Test: the routes are loaded, with the file's mocks, before the first test (red first) | `apps/mobile/src/core/routes-preload.test.tsx` |
+| Comment corrected; `testTimeout` unchanged | `apps/mobile/jest.config.js` |
+
+**After:** the same reproduction passes 151 of 151, twice, and its slowest test takes 3.1 s. The full suite with a warm cache takes about the same time as before (58 s against 63 s). The cold, one-CPU reproduction takes about 30% longer (184 s against 142 s), because all the routes are compiled up front.
+
+**`QuizScreen.test.tsx` not exiting: not reproduced.** 12 warm runs (Node 24) and 4 cold ones (two each on Node 22 and 24) all exited, though the cold ones failed the first test, as above. An `async_hooks` reporter over the whole suite in one process found no timer or port left by the app or the tests at the end of a run; only Jest's own reporter timers remained. `--detectOpenHandles` on this file used to fail its first test (70 s); it now passes in 14 s and reports nothing. If it happens again, please record the OS, the Node version and the output of `--detectOpenHandles`.
+
+**Not changed:** `packages/ui` (its tests import components at the top of the file, so compiling is already outside a test's clock) and `ci.yml`.
+
+**Acceptance (Node 24, 4 CPUs, after the last code change):** the full mobile suite in one process (`npx jest -i`), 3 times in a row: 128 suites, 1,150 tests, all passed. `pnpm exec turbo run test --concurrency=4 --force`, twice, the first with the Jest cache cleared: 8 of 8 packages passed both times (mobile 1,150, ui 340, api 1,099 including its integration tests on Docker). Lint, typecheck, the API types, migrations and events checks, the five sweeps and `pnpm format:check` are clean.

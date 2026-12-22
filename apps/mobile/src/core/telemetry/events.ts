@@ -65,6 +65,8 @@ export const CLIENT_EVENTS = {
   statement_upload_started: ['from'],
   bill_added: ['category', 'source'],
   bill_marked_paid: ['on_time', 'created_type'],
+  bill_skipped: [],
+  bill_deleted: [],
   goal_suggestion_shown: ['goal_type'],
   goal_edited: ['target_lowered', 'date_changed'],
   goal_deleted: ['had_reward'],
