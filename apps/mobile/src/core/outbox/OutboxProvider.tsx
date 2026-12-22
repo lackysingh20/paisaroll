@@ -79,6 +79,7 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
     deleteEntry: thenSync(store.deleteEntry),
     markNoSpend: thenSync(store.markNoSpend),
     isNoSpendMarked: store.isNoSpendMarked,
+    noSpendSyncState: store.noSpendSyncState,
     getEntry: store.getEntry,
     listEntries: store.listEntries,
     status: store.status,

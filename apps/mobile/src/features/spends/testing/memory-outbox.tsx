@@ -82,6 +82,7 @@ export function createMemoryOutbox(
       notify();
     },
     isNoSpendMarked: (day) => noSpendDays.has(day),
+    noSpendSyncState: (day) => (noSpendDays.has(day) ? 'pending' : null),
     getEntry: (id) => rows.get(id),
     listEntries: ({ from, to }) =>
       [...rows.values()]
