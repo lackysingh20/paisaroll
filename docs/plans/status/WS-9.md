@@ -269,6 +269,12 @@ No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`add
 - The link sample is the four routes batch 6 added plus one link that starts a killed app.
 - **Swipe on iOS:** the buttons behind a swiped row are hidden from screen readers on purpose (the row has actions instead), and Maestro on iOS sees only what a screen reader does. The flow swipes on Android and deletes from the edit form on iOS; Undo is checked on both. The swipe on iOS needs a check by hand.
 
+**Nightly runs on this branch:**
+
+| Commit | Android `e2e-nightly` | iOS `e2e-nightly-ios` |
+|---|---|---|
+| 51022bd (before the batch 7 journeys) | 51016296439: failed, 66 passed, 1 failed. Both notification link flows pass; `link received:` shows each link. Failed: J7 monthly read (Home doesn't show after Done), as on `ws9/batch-6` (51010077941). The batch 6 session has the fix: 41e486f on `ws9/e2e-batch6` | 51016301239: no runner was free, nothing ran |
+
 ## Lane J, batch 7: test reliability (`ws9/test-reliability`, from `ws9/batch-6` 1014d0e, 2026-12-22)
 
 **Cause of the random failures: compiling the app on the first test's clock.** `renderRouter('./src/app')` loads the layouts, the tabs and the opened screen inside the first test that renders. With a cold Jest cache that means a React Compiler run over much of the app. Loading all 73 route files took 34 s cold and 1.3 s warm on one CPU. When the machine is busy, the first screen test in each worker passes 15 s and fails. Its app stays mounted, so the next test can fail too ("Your app mounted a second time…"). Which files fail depends on which ones the workers pick first, so it looks random, and each passes alone once the cache is warm.
