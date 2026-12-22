@@ -2,13 +2,15 @@
 
 Builder session for the owner's overnight queue. The integrator merges these branches into `ws9/batch-8`.
 
-Base until `origin/ws9/batch-8` exists: `origin/design/direction-ac` (676a7cb).
+Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` was pushed; later items from `origin/ws9/batch-8`.
 
 ## Branches
 
 | # | Branch | Head | Base | STATUS |
 |---|---|---|---|---|
 | 1 | `docs/owner-decisions-1223` | b637a96 | `design/direction-ac` 676a7cb | DONE |
+| 2 | `ws7/bridge-copy` | 7cde61d | `ws9/batch-8` 52b7428 | DONE |
+| 3 | `docs/batch9-catchup` | cfd1bc7 | `ws9/batch-8` 52b7428 | DONE |
 
 ## What was built
 
@@ -18,6 +20,19 @@ Base until `origin/ws9/batch-8` exists: `origin/design/direction-ac` (676a7cb).
 - `docs/design/direction-ac.md` §5: marked Decided; the table's columns now read Before / Decided.
 - `docs/design/art-direction.md` §1: banner for the cut-down brief; A1–A4 and A10 struck out; A9 keeps backgrounds only (its character poses came from A1); A11–A12 pointed at the coin and badge tiles drawn in code (direction-ac §3.6–3.7); A13 kept. §15: items 1, 2, 5 and 7 closed; item 6 decided.
 - `docs/design/interaction-pass.md` §5: one note listing approved and not-approved ranks.
+
+### 2. Bridge copy (`ws7/bridge-copy`)
+
+- `reveal/strings/en.ts` `crossed` → "You're at the top level. Keep it this way."; `insights/strings/en.ts` `levelTeaser` → "Something changed in your money level…". Only `en.ts` exists for both features, so no other locale changed.
+- Tests updated to the approved copy first (red: 2 failed), then the strings (green: 55 passed): `reveal/model/copy.test.ts` (expected string and the test's name), `insights/monthly-read.test.tsx`.
+
+### 3. Docs catch-up (`docs/batch9-catchup`)
+
+- Lane D requests: components.md §0.5 W8 and W13 marked resolved; accessibility.md 2.2.1 and open item 3 carry CL 102; motion-haptics.md §5 "Badge earned" names the tile, §10 lists the three LottieFiles files (only the success tick is used); art-direction.md §4.3 points at the leaf coin; journeys J7 step 8 says rings.
+- Lane I list (deposits queue offline, CL 103): offline-sync §1, §3 (`op`, `entity_id`), §11 (new "Goal deposits" paragraph); PRD §6.7 add sheet, §7.5, §7.7; journeys J12 step 2 and J16 step 2; screens.md P-AddSheet and P-Deposit; interaction-pass GL1; data-model `goal_deposits`; conflict-log 103 notes it was built. Taking money out is still online only everywhere.
+- components.md §33 "Not in the code yet": the CL 102 rule, dismissing and the screen-reader Close are removed (built by lane H).
+- `coveredDays` description: lane G's wording; `openapi.json` and mobile `schema.d.ts` regenerated (admin schema has no `coveredDays`, unchanged).
+- J12's steps were not renumbered: code and flows cite "J12 step 6". The deposit line went into step 2.
 
 ## PROPOSED choices
 
@@ -30,6 +45,37 @@ Item 1 (docs only):
 ```
 $ pnpm format:check
 All matched files use Prettier code style!
+```
+
+Item 2 (`ws7/bridge-copy`, 7cde61d), Node 24.24.0:
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test        → Tests: 2 failed, 1424 passed, 1426 total
+    the 2: home.test.tsx:404 and bridge/level.test.tsx:95 (known, owner question)
+  then by hand: API types match openapi.json · Database migrations match drizzle/ ·
+    Analytics events match docs/product/events.md (83 client events) ·
+    art-credits.test.mjs 7 pass · Art credits match assets/art (33 files)
+$ node e2e/sweeps/no-score.mjs    → 214 files, 8977 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 214 files, 2280 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 88 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 218 files, 0 findings
+$ pnpm format:check               → All matched files use Prettier code style!
+```
+
+Item 3 (`docs/batch9-catchup`, cfd1bc7):
+
+```
+$ pnpm openapi                                  → wrote openapi.json, admin-openapi.json
+$ pnpm --filter @paisaroll/{mobile,admin} api:generate
+$ node apps/admin/scripts/check-api-schema.mjs  → Admin API types match admin-openapi.json
+$ pnpm --filter @paisaroll/contracts lint/typecheck/test → 0 / 0 / 41 passed
+$ pnpm --filter @paisaroll/{mobile,admin} typecheck      → 0 / 0
+$ pnpm --filter @paisaroll/mobile test → Tests: 2 failed (the known two), 1424 passed; API types match openapi.json
+$ five sweeps → same as item 2, 0 findings
+$ pnpm format:check → All matched files use Prettier code style!
 ```
 
 ## T-items handled
