@@ -95,5 +95,6 @@ env:
     id: home-reminders-not-now
 - assertVisible:
     id: home-bridge
+# The streak pill. Its text (`home-streak`) is inside a button, so iOS doesn't show it separately.
 - assertVisible:
-    id: home-streak
+    id: home-streak-open

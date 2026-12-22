@@ -24,4 +24,4 @@ env:
 - assertNotVisible:
     id: name-input
 - assertVisible:
-    id: home-streak
+    id: home-streak-open

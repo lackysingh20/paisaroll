@@ -13,9 +13,11 @@ tags:
       LINK: paisaroll://spends
       WAIT: 'spends-segment-activity'
       NAME: 30-P-Spends
-# The add bar is pinned under the list: tap it as it is (centring it would swipe until timeout).
-- tapOn:
-    id: add-button
+# The add bar scrolls with the page and can start under the iOS tab bar: scroll to it first.
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: add-button
 - extendedWaitUntil:
     visible:
       id: 'add-sheet'
