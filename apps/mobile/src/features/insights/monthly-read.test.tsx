@@ -329,7 +329,7 @@ describe('P-MonthlyRead: cards (PRD §8.9)', () => {
     );
     await open();
     const card = await goTo('next_month');
-    expect(within(card).getByText('Something changed on your bridge…')).toBeOnTheScreen();
+    expect(within(card).getByText('Something changed in your money level…')).toBeOnTheScreen();
     await user().press(screen.getByTestId('monthly-read-done'));
     expect(await screen.findByTestId('level-up-title')).toBeOnTheScreen();
     expect(screen).toHavePathname('/level-up');

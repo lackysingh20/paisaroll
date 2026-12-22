@@ -346,7 +346,7 @@ export const insightsEn = {
     lastMonth: 'Last month: {{grade}}', // PROPOSED
     // Card 5.
     nextMonth: 'Next month',
-    levelTeaser: 'Something changed on your bridge…',
+    levelTeaser: 'Something changed in your money level…',
     // Journeys J7 "not enough data for a full read".
     short: 'Log a few more spends next month for a fuller read',
     done: 'Done',
