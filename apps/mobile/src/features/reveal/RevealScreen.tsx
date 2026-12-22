@@ -8,7 +8,6 @@
 import { durations, easings } from '@paisaroll/design-tokens';
 import { IDENTITIES } from '@paisaroll/engine';
 import {
-  AmountText,
   Button,
   Card,
   EmptyState,
@@ -22,7 +21,7 @@ import {
   ConfirmSheet,
   ProvisionalChip,
 } from '@paisaroll/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -37,24 +36,19 @@ import {
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import { useErrorShown } from '@/core/telemetry/screens';
-import type { QuizDraftAnswers } from '@/features/quiz/model/answers';
+import { savePendingPlan } from '@/features/home/model/save-plan';
+import { toEngineAnswers, type QuizDraftAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft } from '@/features/quiz/model/draft-store';
 import { countFunnelStep, type FunnelStep } from '@/features/quiz/model/funnel';
 
-import {
-  milestoneLines,
-  missingLine,
-  planNotes,
-  planRows,
-  reasonLine,
-  stepLines,
-} from './model/copy';
+import { milestoneLines, missingLine, planNotes, planRows, reasonLine } from './model/copy';
 import { disclaimersFor, runAssessment, type RevealOutcome } from './model/result';
 import { REVEAL } from './strings';
 import { HowCalcSheet } from './ui/HowCalcSheet';
 import { Ladder } from './ui/Ladder';
-import { PlanBars } from './ui/PlanBars';
+import { PlanBreakdown } from './ui/PlanBreakdown';
 import { RevealChecklist } from './ui/RevealChecklist';
+import { StepCards } from './ui/StepCards';
 
 type Loaded = { answers: QuizDraftAnswers | undefined; outcome: RevealOutcome };
 
@@ -75,6 +69,7 @@ export function RevealScreen() {
   };
 
   const [attempt, setAttempt] = useState(0);
+  const [acting, setActing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -153,7 +148,6 @@ export function RevealScreen() {
   const rows = planRows(t, result);
   const reason = reasonLine(t, result);
   const milestone = milestoneLines(t, result);
-  const steps = result.steps.map((s) => stepLines(t, s));
   const signedIn = status === 'signedIn';
   const animate = fresh === '1' && !reduceMotion;
 
@@ -164,6 +158,18 @@ export function RevealScreen() {
     }
     count('reveal_cta_tapped_save_plan');
     router.push(phoneHref('save'));
+  };
+
+  // A step works on the saved plan, so this one is saved first. When Home has to ask (other answers
+  // are already saved) or the save fails, Home opens instead and handles it, as after "Done".
+  const act = async (href: Href) => {
+    setActing(true);
+    const saved = await savePendingPlan(api).then(
+      (outcome) => outcome.kind !== 'confirm',
+      () => false,
+    );
+    router.replace('/');
+    if (saved) router.push(href);
   };
 
   const startAgain = async () => {
@@ -200,7 +206,7 @@ export function RevealScreen() {
           {t('plan.title')}
         </Text>
         {rows ? (
-          <PlanBars rows={rows} wipe={animate} />
+          <PlanBreakdown rows={rows} wipe={animate} answers={toEngineAnswers(answers!)} />
         ) : (
           <Text variant="body" color="text.2" testID="plan-no-salary">
             {t('plan.noSalary')}
@@ -222,30 +228,12 @@ export function RevealScreen() {
         </Text>
       </Card>
 
-      {steps.length ? (
-        <View style={styles.section}>
-          <Text variant="title3" accessibilityRole="header">
-            {t('steps.title')}
-          </Text>
-          {steps.map((step, i) => (
-            <Card
-              key={step.title}
-              variant={i === 0 ? 'default' : 'outlined'}
-              style={styles.step}
-              testID={`reveal-step-${i + 1}`}
-            >
-              <Text variant="headline">{step.title}</Text>
-              {step.amount !== null ? <AmountText paise={step.amount} variant="amountM" /> : null}
-              <Text variant="body" color="text.2" accessibilityLabel={step.reason.label}>
-                {step.reason.text}
-              </Text>
-              <Text variant="body" accessibilityLabel={step.action.label}>
-                {step.action.text}
-              </Text>
-            </Card>
-          ))}
-        </View>
-      ) : null}
+      <StepCards
+        steps={result.steps}
+        onAct={signedIn ? act : undefined}
+        busy={acting}
+        testID="reveal"
+      />
 
       <Card variant="outlined" style={styles.step} testID="reveal-milestone">
         <Text variant="headline" accessibilityLabel={milestone.line.label}>

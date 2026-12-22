@@ -90,6 +90,13 @@ export const revealEn = {
   steps: {
     // PROPOSED
     title: 'Your next steps',
+    // interaction-pass LV1, PROPOSED. startFund keeps P-Level's and P-Goals' wording.
+    buttons: {
+      startFund: 'Start your emergency fund',
+      addMoney: 'Add money',
+      addAnswer: 'Add my answer',
+      haveCover: 'I have cover now',
+    },
     confirm: {
       title: 'Confirm your {{what}}',
       reason: "We couldn't confirm your {{what}}.",

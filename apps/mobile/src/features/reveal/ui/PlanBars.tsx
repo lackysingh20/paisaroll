@@ -4,7 +4,7 @@
  * empty track. On the fresh reveal the bars wipe in over `xlong` after 300 ms; Reduce Motion: no wipe.
  */
 import { durations, easings, radii } from '@paisaroll/design-tokens';
-import { AmountText, Text, useTheme } from '@paisaroll/ui';
+import { AmountText, Icon, Text, useTheme } from '@paisaroll/ui';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
@@ -12,7 +12,7 @@ import type { PlanKey, PlanRow } from '../model/copy';
 
 const WIPE_DELAY = 300;
 
-/** P-Plan makes some rows tappable (Essentials → breakdown, Investing → DIS-3); the reveal doesn't. */
+/** Some rows open something (`PlanBreakdown`: Essentials → its buckets, Investing → DIS-3). */
 export interface PlanBarAction {
   onPress: () => void;
   hint: string;
@@ -52,7 +52,10 @@ export function PlanBars({
               <Text variant="headline" style={styles.label}>
                 {row.label}
               </Text>
-              <AmountText paise={row.paise} variant="amountM" />
+              <View style={styles.value}>
+                <AmountText paise={row.paise} variant="amountM" />
+                {action ? <Icon name="chevron_right" size={16} color="text.3" /> : null}
+              </View>
             </View>
             <View style={[styles.track, { backgroundColor: colors.tint }]}>
               <Animated.View
@@ -102,6 +105,7 @@ const styles = StyleSheet.create({
   target: { minHeight: 48, justifyContent: 'center' },
   top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
   label: { flexShrink: 1 },
+  value: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radii.pill, transformOrigin: 'left' },
 });

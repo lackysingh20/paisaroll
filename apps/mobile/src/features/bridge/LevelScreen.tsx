@@ -6,7 +6,6 @@
  */
 import { IDENTITIES } from '@paisaroll/engine';
 import {
-  AmountText,
   Button,
   Card,
   Screen,
@@ -21,9 +20,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { bridgeCard } from '@/features/home/model/bridge';
 import { HOME } from '@/features/home/strings';
-import { milestoneLines, missingLine, stepLines } from '@/features/reveal/model/copy';
+import { milestoneLines, missingLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { Ladder } from '@/features/reveal/ui/Ladder';
+import { StepCards } from '@/features/reveal/ui/StepCards';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote } from '@/features/spends/data/remote';
 
@@ -80,8 +80,6 @@ export function LevelScreen() {
   const result = fromApi(a);
   const identity = IDENTITIES[a.identity];
   const milestone = milestoneLines(tr, result);
-  const steps = result.steps.map((s) => stepLines(tr, s));
-  const fundStep = result.steps.some((s) => s.key === 'emergency' && !s.confirm);
 
   return (
     <Screen testID="level">
@@ -115,32 +113,8 @@ export function LevelScreen() {
         {milestone.note ? <Text variant="body">{milestone.note}</Text> : null}
       </Card>
 
-      {steps.length ? (
-        <View style={styles.section}>
-          <Text variant="title3" accessibilityRole="header">
-            {tr('steps.title')}
-          </Text>
-          {steps.map((step, i) => (
-            <Card key={step.title} variant="outlined" testID={`level-step-${i + 1}`}>
-              <Text variant="headline">{step.title}</Text>
-              {step.amount !== null ? <AmountText paise={step.amount} variant="amountM" /> : null}
-              <Text variant="body" color="text.2" accessibilityLabel={step.reason.label}>
-                {step.reason.text}
-              </Text>
-              <Text variant="body" accessibilityLabel={step.action.label}>
-                {step.action.text}
-              </Text>
-            </Card>
-          ))}
-        </View>
-      ) : null}
+      <StepCards steps={result.steps} onAct={(href) => router.push(href)} testID="level" />
 
-      {fundStep ? (
-        <Button
-          label={t('level.startFund')}
-          onPress={() => router.push('/goals/new?suggested=emergency')}
-        />
-      ) : null}
       <Button variant="secondary" label={t('level.seePlan')} onPress={() => router.push('/plan')} />
       <Button
         variant="text"

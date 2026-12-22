@@ -128,7 +128,6 @@ export const homeEn = {
     stopping: "What's stopping you",
     seePlan: 'See your plan',
     changeNumbers: 'Change my numbers',
-    startFund: 'Start your emergency fund',
     loadError: "We couldn't load your level. Please try again.",
   },
   // P-Plan (PRD §4.6). Unmarked lines are the PRD's words.

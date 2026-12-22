@@ -15,8 +15,8 @@ import {
   haptic,
   useSheetExit,
 } from '@paisaroll/ui';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -95,6 +95,17 @@ export function PlanInputsScreen() {
       planEdit.clear();
     };
   }, [api, attempt]);
+
+  // `?step=4` (a next step's "Add my answer") opens that question once, with the list behind it.
+  const { step: asked } = useLocalSearchParams<{ step?: string }>();
+  const target = STEPS.find((n) => String(n) === asked);
+  const opened = useRef(false);
+  const ready = load === 'ready' && edit !== null;
+  useEffect(() => {
+    if (!ready || !target || opened.current) return;
+    opened.current = true;
+    router.push(`/plan/inputs/${target}`);
+  }, [ready, target]);
 
   if (load === 'loading' || (load === 'ready' && !edit))
     return (
