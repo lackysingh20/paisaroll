@@ -939,7 +939,7 @@ Classic (free, default) plus two paid themes, re-coloured to the PaisaRoll palet
 ### 9.6 P-CheckIn (weekly check-in)
 
 1. **When:** first on reaching a 7-day streak (plan §4 stage 7); then weekly, generated for Sunday 7 pm (Q3, **Proposed**). Available until the next one.
-2. **Cards (up to 5, Proposed content; plan C4 names the feature but no source defines the cards):** (1) Your week: days logged and streak; (2) Spent this week and Lifestyle left this cycle; (3) One win (a goal deposit, no-spend days, a bucket within plan); (4) One thing to try next week, from the next steps or insights; (5) Coming up: bills due and days to salary. The first check-in adds the freeze intro (I04).
+2. **Cards (up to 5, Proposed content; plan C4 names the feature but no source defines the cards):** (1) Your week: days logged and streak; (2) Spent this week and Lifestyle left this cycle; (3) One win (a goal deposit, no-spend days, a bucket within plan); (4) One thing to try next week, from the next steps or insights, with one button to where the step is done, from the same table as P-Level's steps (interaction-pass CI2, LV1; investing gets none); (5) Coming up: bills due and days to salary. The first check-in adds the freeze intro (I04).
 3. Cards show only with data (plan §5.2). **Done** on the last card: +10 coins, once a week (**Proposed**).
 4. Full screen, tab bar hidden (plan §4 navigation).
 

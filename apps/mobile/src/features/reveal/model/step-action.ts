@@ -21,7 +21,10 @@ const QUESTION: Partial<Record<Step['key'], 3 | 4 | 5>> = {
   investments: 5,
 };
 
-export function stepAction(step: Step, goals: RemoteState<Goal[]>): StepAction | null {
+export function stepAction(
+  step: Pick<Step, 'key' | 'confirm'>,
+  goals: RemoteState<Goal[]>,
+): StepAction | null {
   const question = QUESTION[step.key];
   if (step.confirm)
     return {
