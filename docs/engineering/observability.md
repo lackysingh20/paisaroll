@@ -35,6 +35,7 @@ Cloud Run reads JSON written to stdout. Each line has (**Proposed** field set, W
 | `logging.googleapis.com/spanId` | Current span |
 | `user_id` | Internal user UUID (pseudonymous) when known; never phone, name or email |
 | `route`, `status`, `duration_ms` | For request logs; the route template (`/goals/:id`), never the raw path with IDs or query strings |
+| `code` | Request logs of an error answer only: the error's stable code (`otp_invalid`, `invalid_request`), as in the response body. Never anything the request carried |
 | `code` | Error or outcome code, for example `otp_locked` |
 
 ### 2.2 Correlation
