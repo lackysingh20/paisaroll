@@ -1,5 +1,5 @@
-# J7 steps 6–7: Home's monthly-read card on salary day → P-MonthlyRead for the cycle that closed →
-# Done → Home, with the card gone. Aged-account phase, after age-account.mjs `salary-day` and the real
+# J7 steps 6–9: Home's monthly-read card on salary day → P-MonthlyRead for the cycle that closed →
+# Done → the invite sheet (I09) → Not now → Home, with the card gone. Aged-account phase, after age-account.mjs `salary-day` and the real
 # salary-credit and cycle-close jobs: the closed cycle holds seven ₹100 spends, so Spent is ₹700.
 # No late entry yet, so no note. Number 2 signed in by "J10 statement suggestion".
 appId: com.paisaroll.app
@@ -48,6 +48,13 @@ tags:
       id: monthly-read-done
 - tapOn:
     id: monthly-read-done
+# No level rise, and this account hasn't seen the invite sheet (I09): Done offers it, then Home.
+- extendedWaitUntil:
+    visible:
+      id: invite-sheet-not-now
+    timeout: 5000
+- tapOn:
+    id: invite-sheet-not-now
 - extendedWaitUntil:
     visible:
       id: home-greeting

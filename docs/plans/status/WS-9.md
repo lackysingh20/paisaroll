@@ -272,3 +272,8 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 **Not changed:** `packages/ui` (its tests import components at the top of the file, so compiling is already outside a test's clock) and `ci.yml`.
 
 **Acceptance (Node 24, 4 CPUs, after the last code change):** the full mobile suite in one process (`npx jest -i`), 3 times in a row: 128 suites, 1,150 tests, all passed. `pnpm exec turbo run test --concurrency=4 --force`, twice, the first with the Jest cache cleared: 8 of 8 packages passed both times (mobile 1,150, ui 340, api 1,099 including its integration tests on Docker). Lint, typecheck, the API types, migrations and events checks, the five sweeps and `pnpm format:check` are clean.
+**Device runs**
+
+| Run | Branch | Result |
+|---|---|---|
+| Android 51010077941 | `ws9/batch-6` 1014d0e (includes this lane) | Nightly flows 42/42, screens 8/8 twice, test clock 2/2, aged account 4/5. `J7 monthly read` failed at Home after Done: batch 6 made Done offer the I09 sheet, and the flow, written on batch 5, didn't expect it. Flow updated to check the sheet; not yet re-run |
