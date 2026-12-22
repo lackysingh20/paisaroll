@@ -18,7 +18,6 @@ import {
   Text,
   TextField,
   haptic,
-  ConfirmSheet,
   AmountInput,
   showToast,
 } from '@paisaroll/ui';
@@ -29,11 +28,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
 
+import { deleteWithUndo } from './data/deletes';
 import { useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import type { IncomeKind } from '@/core/db/schema';
 import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
-import { entryAddedProps, entryDeletedProps, entryEditedProps } from './model/events';
+import { entryAddedProps, entryEditedProps } from './model/events';
 import {
   amountError,
   mostUsedCategory,
@@ -81,7 +81,6 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   const [date, setDate] = useState<LocalDate>((existing?.entryDate as LocalDate) ?? today);
   const [amountLeft, setAmountLeft] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const salaryDay = state.kind === 'ready' ? salaryDayOf(state.summary.cycle) : null;
   const dates = useMemo(() => {
@@ -187,10 +186,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
 
   function remove() {
     if (!outbox || !existing) return;
-    outbox.deleteEntry(existing.id);
-    track('entry_deleted', entryDeletedProps(existing, today));
-    setConfirmDelete(false);
-    showToast(t('form.deleted'));
+    deleteWithUndo(outbox, existing, today);
     router.back();
   }
 
@@ -277,25 +273,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       <DateField value={date} options={dates} today={today} onChange={setDate} />
       <Button label={t('form.save')} onPress={save} testID="entry-save" />
       {existing ? (
-        <Button
-          variant="text"
-          label={t('entry.delete')}
-          onPress={() => setConfirmDelete(true)}
-          testID="entry-delete"
-        />
-      ) : null}
-      {existing ? (
-        <ConfirmSheet
-          destructive
-          visible={confirmDelete}
-          title={t(deleteTitleKey(kind))}
-          body={t('entry.deleteBody')}
-          cancelLabel={t('entry.deleteCancel')}
-          confirmLabel={t('entry.deleteConfirm')}
-          onCancel={() => setConfirmDelete(false)}
-          onConfirm={remove}
-          testID="delete"
-        />
+        <Button variant="text" label={t('entry.delete')} onPress={remove} testID="entry-delete" />
       ) : null}
     </Screen>
   );
@@ -317,13 +295,6 @@ export function announceSaved(
 /** For the list screens: an entry the phone may change (not salary, bill or goal rows). */
 export function isEditable(e: LocalEntry): boolean {
   return e.type === 'expense' || e.type === 'income' || e.type === 'investment';
-}
-
-/** The delete sheet's title for an entry of this type. */
-export function deleteTitleKey(type: LocalEntry['type'] | undefined) {
-  if (type === 'income') return 'entry.deleteIncomeTitle' as const;
-  if (type === 'investment') return 'entry.deleteInvestmentTitle' as const;
-  return 'entry.deleteTitle' as const;
 }
 
 const styles = StyleSheet.create({

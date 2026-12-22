@@ -107,3 +107,23 @@ jest.mock('posthog-react-native', () => ({
     flush: jest.fn(async () => undefined),
   })),
 }));
+
+// The swipe itself runs on native gestures and Reanimated, which Jest has neither of: the stand-in
+// draws the row and the buttons behind it.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: ({
+      children,
+      renderRightActions,
+    }: import('react-native-gesture-handler/ReanimatedSwipeable').SwipeableProps) =>
+      createElement(
+        View,
+        null,
+        renderRightActions?.({} as never, {} as never, { close: jest.fn() } as never),
+        children,
+      ),
+  };
+});

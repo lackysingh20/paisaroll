@@ -1,4 +1,5 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { ACTION_TOAST_MS } from '@paisaroll/ui';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -123,7 +124,7 @@ describe('investment entries', () => {
     expect(await screen.findByTestId('toast')).toHaveTextContent('Saved ₹1,000');
   });
 
-  it('shows in Recent as invested, opens to edit, and deletes with its own words', async () => {
+  it('shows in Recent as invested, opens to edit, and deletes', async () => {
     serve({ 'GET /tracker/summary': { status: 200, body: SUMMARY } });
     const e = outbox.createEntry({
       type: 'investment',
@@ -140,10 +141,8 @@ describe('investment entries', () => {
     await user().press(row);
     expect(await screen.findByRole('header', { name: 'Edit investment' })).toBeOnTheScreen();
     await user().press(screen.getByTestId('entry-delete'));
-    expect(
-      await screen.findByRole('header', { name: 'Delete this investment?' }),
-    ).toBeOnTheScreen();
-    await user().press(screen.getByTestId('delete-confirm'));
+    expect(await screen.findByText('Deleted ₹1,000')).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTime(ACTION_TOAST_MS));
     await waitFor(() => expect(outbox.getEntry(e.id)).toBeUndefined());
   });
 });

@@ -34,7 +34,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j04-preselect/` | J4, batch 3: no category picked for a user with no spends; after a Food spend, the next starts on Food. Test number 3 | local Compose stack |
 | `j04-investment/` | J4, batch 3: Add an investment from P-Spends; the row reads "… invested". Test number 3 | local Compose stack |
 | `j04-refund/` | J4, batch 3: Refund asks "Which category was this for?" and needs an answer. Test number 3 | local Compose stack |
-| `j04-delete-entry/` | J4, batch 3: an entry's Delete asks in a destructive ConfirmSheet (screenshot `j04-delete-confirm`). Test number 3, before J13 | local Compose stack |
+| `j04-delete-entry/` | J4, batch 3: an entry's Delete closes the form and shows "Deleted ₹… · Undo" (screenshot `j04-delete-undo`). Test number 3, before J13 | local Compose stack |
 | `j13-delete/` | J13: a required consent in P-Privacy → P-Delete → code → final ConfirmSheet → P-Welcome's deleted banner. Deletes J9's friend (test number 3), last | local Compose stack |
 | `j14-export/` | J14 step 1: finishes J9's friend's sign-up (name, setup), then P-Export → code → request status. After J9 | local Compose stack |
 | `j15-salary-change/` | J15 step 3: P-Setup (edit) salary → ConfirmSheet → saved. J2's user | local Compose stack |

@@ -1,5 +1,6 @@
 /** The entry events for P-Spends, P-AddSheet, P-Entry and P-Balance (events.md §4.4). */
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { ACTION_TOAST_MS } from '@paisaroll/ui';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -173,7 +174,8 @@ describe('entry_edited and entry_deleted', () => {
     const e = lunch();
     await renderRouter(APP, { initialUrl: `/entry/${e.id}` });
     await user().press(await screen.findByTestId('entry-delete'));
-    await user().press(await screen.findByTestId('delete-confirm'));
+    await screen.findByTestId('toast-action');
+    await act(async () => jest.advanceTimersByTime(ACTION_TOAST_MS));
     await waitFor(() =>
       expect(sent('entry_deleted')).toEqual([{ type: 'spend', age_days: '1_6' }]),
     );

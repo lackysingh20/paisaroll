@@ -1,7 +1,6 @@
-# J4, batch 3 (PRD §6.8; components ConfirmSheet, destructive): deleting an entry asks first in a
-# red confirm ("Delete this spend?"), then removes it. Maestro can't read a colour: the sheet's
-# screenshot is kept in the run's output for review. J9's user (number 3), after J4 preselected
-# category left a Food spend.
+# J4 (PRD §6.8; conflict-log 98): deleting an entry asks nothing. The form closes and "Deleted ₹… ·
+# Undo" shows; once the toast has closed, the delete is made. The toast's screenshot is kept in the
+# run's output for review. J9's user (number 3), after J4 preselected category left a Food spend.
 appId: com.paisaroll.app
 name: J4 delete an entry
 tags:
@@ -28,14 +27,10 @@ tags:
     id: entry-delete
 - extendedWaitUntil:
     visible:
-      id: delete-sheet
+      id: toast-action
     timeout: 5000
-- assertVisible:
-    text: 'Delete this (spend|income|investment)\?'
-- takeScreenshot: j04-delete-confirm
-- tapOn:
-    id: delete-confirm
+- takeScreenshot: j04-delete-undo
 - extendedWaitUntil:
     notVisible:
-      id: delete-sheet
+      id: toast-action
     timeout: 10000
