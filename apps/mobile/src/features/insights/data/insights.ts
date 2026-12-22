@@ -86,23 +86,26 @@ export function useBucketYear() {
 /**
  * P-MonthlyRead's read (`/insights/monthly-read`): a closed cycle by its start date, `now` for the
  * month so far, or `latest`. PROPOSED: `latest` is the newest closed read (Home's "your monthly read
- * is ready" card opens the screen without naming a month), else the month so far. The saved copy is
- * kept per user.
+ * is ready" card opens the screen without naming a month), else the month so far. `newest`: this is
+ * the newest closed read, however it was named; if the list can't load, a named read isn't. The
+ * saved copy is kept per user.
  */
 export function useMonthlyRead(userId: string | null, which: string) {
   const key = `insights:monthly-read:${userId}:${which}`;
-  return useRemote<S['MonthlyRead']>(
+  return useRemote<{ read: S['MonthlyRead']; newest: boolean }>(
     key,
     async (api) => {
-      const cycle =
-        which === 'now'
-          ? undefined
-          : which === 'latest'
-            ? (await unwrap(api.GET('/insights/monthly-reads'))).reads[0]?.cycle.start
-            : which;
-      return unwrap(
-        api.GET('/insights/monthly-read', { params: { query: cycle ? { cycle } : {} } }),
-      );
+      const newestStart = () =>
+        unwrap(api.GET('/insights/monthly-reads')).then((r) => r.reads[0]?.cycle.start);
+      const load = (cycle?: string) =>
+        unwrap(api.GET('/insights/monthly-read', { params: { query: cycle ? { cycle } : {} } }));
+      if (which === 'now') return { read: await load(), newest: false };
+      if (which === 'latest') {
+        const start = await newestStart();
+        return { read: await load(start), newest: start !== undefined };
+      }
+      const [read, start] = await Promise.all([load(which), newestStart().catch(() => undefined)]);
+      return { read, newest: start === which };
     },
     memoryCache(key),
   );
