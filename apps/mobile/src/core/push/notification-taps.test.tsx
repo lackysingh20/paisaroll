@@ -3,6 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { createMMKV } from 'react-native-mmkv';
 
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
@@ -21,6 +22,17 @@ jest.mock('@/core/outbox/OutboxProvider', () =>
     )
     .mockOutboxProvider(),
 );
+jest.mock('posthog-react-native', () => {
+  const capture = jest.fn();
+  class PostHogFake {
+    capture = capture;
+    optOut = jest.fn();
+    reset = jest.fn();
+    flush = jest.fn(async () => undefined);
+  }
+  return { __esModule: true, default: PostHogFake, capture };
+});
+const { capture } = jest.requireMock<{ capture: jest.Mock }>('posthog-react-native');
 type MockListener = (tapped: unknown) => void;
 // The phone's side of expo-notifications: the last tap (kept natively until cleared) and listeners.
 jest.mock('expo-notifications', () => {
@@ -254,4 +266,93 @@ it('never leaves the app, whatever follows the scheme', async () => {
   await tapWhileOpen(tap('paisaroll:////example.com/x'));
   await settle();
   expect(openURL).not.toHaveBeenCalled();
+});
+
+describe('paisaroll://you/help while signed out (N03; conflict-log 99)', () => {
+  it('opens Help at once, without waiting for sign-in', async () => {
+    testing.set(tap('paisaroll://you/help', 'N03'));
+    await renderRouter(APP, { initialUrl: '/' });
+    await waitFor(() => expect(screen).toHavePathname('/you/help'));
+    expect(await screen.findByTestId('help-screen')).toBeOnTheScreen();
+    expect(testing.last()).toBeNull();
+    await act(async () => router.back());
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
+  });
+
+  it('only that link: another one that starts like it still waits', async () => {
+    testing.set(tap('paisaroll://you/helpful', 'N03'));
+    await renderRouter(APP, { initialUrl: '/' });
+    await settle();
+    expect(screen).toHavePathname('/welcome');
+    expect(testing.last()).not.toBeNull();
+  });
+});
+
+describe('notification_opened (events.md)', () => {
+  const opened = () => capture.mock.calls.filter(([event]) => event === 'notification_opened');
+  const allowAnalytics = (userId: string) =>
+    createMMKV({ id: 'paisaroll.telemetry' }).set('consent.analytics', `${userId}:granted`);
+
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_POSTHOG_KEY = 'phc_test';
+    capture.mockClear();
+  });
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_POSTHOG_KEY;
+    createMMKV({ id: 'paisaroll.telemetry' }).clearAll();
+  });
+
+  it('cold start: sent once, with the notification id and the variant', async () => {
+    allowAnalytics(ASHA);
+    await signedInAs(ASHA);
+    testing.set(tap('paisaroll://rewards', 'N17'));
+    await renderRouter(APP, { initialUrl: '/' });
+    await waitFor(() => expect(screen).toHavePathname('/rewards'));
+    await settle();
+    expect(opened()).toEqual([
+      [
+        'notification_opened',
+        expect.objectContaining({ notification_id: 'N17', variant: 'v1', event_version: 1 }),
+      ],
+    ]);
+  });
+
+  it('warm: sent for each tap', async () => {
+    allowAnalytics(ASHA);
+    await signedInAs(ASHA);
+    await renderRouter(APP, { initialUrl: '/' });
+    await screen.findByTestId('home-greeting');
+    expect(opened()).toEqual([]);
+    await tapWhileOpen(tap('paisaroll://invite', 'N18'));
+    await tapWhileOpen(tap('paisaroll://rewards', 'N19'));
+    await settle();
+    expect(opened().map(([, p]) => (p as { notification_id: string }).notification_id)).toEqual([
+      'N18',
+      'N19',
+    ]);
+  });
+
+  it("not sent for a link that isn't ours, or for another account's notification", async () => {
+    allowAnalytics(RAVI);
+    await signedInAs(ASHA);
+    await renderRouter(APP, { initialUrl: '/' });
+    await screen.findByTestId('home-greeting');
+    await act(async () => mockSession.signOut());
+    await waitFor(() => expect(screen).toHavePathname('/welcome'));
+    await tapWhileOpen(tap('paisaroll://rewards', 'N17'));
+    await act(async () => mockSession.signIn(TOKENS, RAVI));
+    await settle();
+    await tapWhileOpen(tap('https://example.com/x', 'N12'));
+    await settle();
+    expect(opened()).toEqual([]);
+  });
+
+  it('not sent without the analytics consent', async () => {
+    await signedInAs(ASHA);
+    testing.set(tap('paisaroll://rewards', 'N17'));
+    await renderRouter(APP, { initialUrl: '/' });
+    await waitFor(() => expect(screen).toHavePathname('/rewards'));
+    await settle();
+    expect(capture).not.toHaveBeenCalled();
+  });
 });

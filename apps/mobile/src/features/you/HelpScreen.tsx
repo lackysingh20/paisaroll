@@ -68,9 +68,10 @@ export function HelpScreen({ now = Date.now }: { now?: () => number }) {
               label={t('help.whatsapp')}
               onPress={() =>
                 openUrl(
-                  `https://wa.me/${contacts.whatsapp}?text=${encodeURIComponent(
-                    t('help.whatsappMessage', { id }),
-                  )}`,
+                  // PROPOSED: signed out there is no support ID, so no pre-filled message.
+                  `https://wa.me/${contacts.whatsapp}${
+                    id ? `?text=${encodeURIComponent(t('help.whatsappMessage', { id }))}` : ''
+                  }`,
                   'whatsapp',
                 )
               }
