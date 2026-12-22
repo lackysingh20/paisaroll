@@ -279,7 +279,7 @@ Order is fixed (plan §4 stage 2; plan §5.2):
 | 2 | Identity hero + Ladder | Identity name and tagline exactly as PR-ID §2; Ladder of the 5 identities with the user's rung highlighted; no numbers. Provisional chip when provisional. One success haptic | D3; PR-ID §2; plan §5.5 |
 | 3 | Personal reason | 1–2 sentences built from the engine's reason keys, naming the user's actual gaps (PR-ID §4, §6), e.g. "Your spending is under control and you have no loan repayments. Next, build your emergency fund and start investing." | PR-ID §5 |
 | 4 | Plan bars (PlanBar) | Five labelled horizontal bars with ₹ printed: Essentials · Emergency · Lifestyle · Monthly Roll · Investing. Other income shown as a note below. Deficit: "Your fixed costs are ₹X more than your salary" and contribution bars show ₹0 | plan §3 A; PR-BRD §03 |
-| 5 | What you might be missing (dark Card) | The highest-priority obstacle in words (PR-BR §2; `copy-style.md` §3.1). High Roller: "You've crossed the bridge." | PR-BR §2–3 |
+| 5 | What you might be missing (dark Card) | The highest-priority obstacle in words (PR-BR §2; `copy-style.md` §3.1). High Roller: "You're at the top level. Keep it this way." (conflict-log 105) | PR-BR §2–3 |
 | 6 | 3 next steps | From PR-BRD §07's ranking; at most 3, each with amount, reason and action; first one highlighted. Unknown answers produce "Confirm…" steps | PR-BRD §07; plan §5.2 (Hick's law) |
 | 7 | Next milestone + ETA | "Next: emergency fund ₹50,000 → The Strategist · about 7 months". No monthly contribution possible → "Free up some money each month to start" (**Proposed**). High Roller → "Keep your plan steady" | plan §4 stage 2; WS-1 milestone |
 | 8 | **Save my plan** (primary) | Not signed in → P-Phone. Signed in → label **Done** → P-Home | plan §4 stage 3 |
@@ -852,7 +852,7 @@ Created at cycle close for the cycle that just ended; also "Your month so far" f
 | 2 | Your month in numbers | Spent, biggest day, top category, no-spend days; plan check in words ("3 of 5 buckets within plan"); Roll carried forward ("₹1,500 of your Roll carries into December") | SH §12.9; D5 |
 | 3 | Report card | Grade, vs last month, fix one thing; before the 4th salary day: "Building your baseline" | SH §12.8–12.9; conflict-log 32 |
 | 4 | Money type | Type, proof, "also" | SH §12.9 |
-| 5 | Next month | Next milestone and ETA; level-up teaser when the level rose ("Something changed on your bridge…" → P-LevelUp) | plan §5.2 "ends on next month's milestone" |
+| 5 | Next month | Next milestone and ETA; level-up teaser when the level rose ("Something changed in your money level…" → P-LevelUp; conflict-log 105) | plan §5.2 "ends on next month's milestone" |
 
 Rules: a card appears only when it has enough data (plan §5.2); the selected Wrap theme styles the cards (§9.4); late entries accepted within 7 days add the note "Updated with late entries" (sync §9); Done → P-LevelUp if the level changed, then the I09 invite prompt the first time (plan §4 stages 9–10).
 

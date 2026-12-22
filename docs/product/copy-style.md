@@ -74,7 +74,7 @@ PR-BR §2 writes the obstacles about a character ("his salary…"). In the app t
 | 6 | Insufficient emergency fund | Unexpected expenses can undo his financial progress. | Unexpected expenses could undo your progress. |
 | 7 | Insufficient investments | His money is not growing fast enough. | Your money isn't growing as fast as it could. |
 | 8 | Lifestyle overspending | Unplanned purchases take away his available money. | Unplanned purchases are using up your spare money. |
-| — | The High Roller | Successfully crosses the bridge. | You've crossed the bridge. Keep it this way. |
+| — | The High Roller | Successfully crosses the bridge. | You're at the top level. Keep it this way. (conflict-log 105) |
 
 ## 4. Words we use (glossary)
 
