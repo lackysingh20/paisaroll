@@ -15,8 +15,8 @@ async function startedOn(date: string) {
   return u;
 }
 
-async function readOf(u: User, cycle: string, on: string) {
-  h.clock.set(`${on}T04:30:00.000Z`);
+async function readOf(u: User, cycle: string, on: string, at = '04:30') {
+  h.clock.set(`${on}T${at}:00.000Z`);
   await u.renew();
   const res = await u.as('GET', `/insights/monthly-read?cycle=${cycle}`);
   expectContract(res, getMonthlyRead, 200);
@@ -41,5 +41,24 @@ describe('coveredDays (GET /insights/monthly-read)', () => {
   it("is 1 when the tracker started on the cycle's last day", async () => {
     const u = await startedOn('2027-01-31');
     expect((await readOf(u, '2027-01-01', '2027-02-02')).coveredDays).toBe(1);
+  });
+
+  it('counts an open cycle only up to today', async () => {
+    const u = await startedOn('2027-01-02');
+    expect((await readOf(u, '2027-01-01', '2027-01-02', '10:30')).coveredDays).toBe(1);
+    expect((await readOf(u, '2027-01-01', '2027-01-05')).coveredDays).toBe(4);
+    expect((await readOf(u, '2027-01-01', '2027-01-31')).coveredDays).toBe(30);
+  });
+
+  it('takes today in IST, not UTC, for an open cycle', async () => {
+    const u = await startedOn('2027-01-02');
+    // 18:29Z is 23:59 IST on the 5th; 18:30Z is midnight IST on the 6th.
+    expect((await readOf(u, '2027-01-01', '2027-01-05', '18:29')).coveredDays).toBe(4);
+    expect((await readOf(u, '2027-01-01', '2027-01-05', '18:30')).coveredDays).toBe(5);
+  });
+
+  it('stays absent for an open cycle tracked from its first day', async () => {
+    const u = await startedOn('2027-01-01');
+    expect(await readOf(u, '2027-01-01', '2027-01-05')).not.toHaveProperty('coveredDays');
   });
 });

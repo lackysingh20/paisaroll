@@ -779,3 +779,20 @@ Cut from `origin/ws9/batch-6` at `1014d0e`. The app half is in WS-8.md.
 **Requests:**
 
 - **Orchestrator:** contracts changed additively (`StreakDay`, `StreakWeek`, `MonthlyRead.levelRiseAssessmentId`); `openapi.json` and the mobile `schema.d.ts` regenerated. The admin API is unchanged.
+
+## Lane `ws6/covered-days` (2026-12-23): covered days for an open cycle
+
+Cut from `origin/design/direction-ac` at `676a7cb`. Fixes the overcount batch 7 lane I reported.
+
+- **Bug:** `coveredDays` on `GET /insights/monthly-read` counted to the cycle's end even while the cycle was open, so it included days that hadn't happened yet.
+- **Fix:** an open cycle counts from the tracker's start to today (IST), both included. A closed cycle still counts to its end. Still absent when tracking began on or before the cycle's first day, open or closed. Code: `insights/monthly-read.ts`, using the cut-off the read's other facts use (`asOf`).
+- **Tests:** `monthly-read-covered-days.test.ts` +3: an open cycle on its first, a middle and its last day; the IST midnight boundary; absent for an open cycle tracked from its first day (a guard).
+
+**Readers checked:**
+
+- **P-MonthlyRead (app)** is the only reader. "This read covers {n} days." now grows by a day each day under "So far this month". No app change needed.
+- **Insights** (summary, today, day map, year, money type, report card), **the streak**, `monthly-reads`, the salary-day close, the data export and admin don't read it. Unchanged.
+
+**Requests:**
+
+- **Orchestrator:** the `coveredDays` description in `packages/contracts/src/routes/insights.ts` still says "to the cycle's end". Suggested: "from the tracker's start to the cycle's end, or to today while the cycle is open, both included". Then regenerate `openapi.json` and the mobile `schema.d.ts`. Text only; the shape is unchanged. Not edited here, as it's outside this lane's paths.
