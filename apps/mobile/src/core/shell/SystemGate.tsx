@@ -11,6 +11,7 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { useAppConfig } from '@/core/config';
 import { SHELL } from '@/core/strings';
+import { emptyArt } from '@/features/art/sources';
 
 import { storeUrl, systemGate, type GateKind } from './system-gate';
 
@@ -37,6 +38,8 @@ export function SystemGate({ kind, url, onRetry }: SystemGateProps) {
     <Screen>
       <View style={styles.center} testID="system-gate">
         <EmptyState
+          // PROPOSED: the toolbox for both; nothing in the set is made for an update or a pause.
+          art={emptyArt.error}
           title={update ? t('gate.updateTitle') : t('gate.pausedTitle')}
           body={update ? t('gate.updateBody') : t('gate.pausedBody')}
           action={action}

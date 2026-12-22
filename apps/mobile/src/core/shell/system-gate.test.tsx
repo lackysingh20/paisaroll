@@ -112,6 +112,13 @@ describe('<SystemGate />', () => {
   });
 });
 
+it.each(['update', 'paused'] as const)('%s shows its art, as decoration', async (kind) => {
+  await show({ kind, url: null, onRetry: jest.fn() });
+  expect(screen.queryByTestId('art')).toBeNull();
+  const art = screen.getByTestId('art', { includeHiddenElements: true });
+  expect(JSON.stringify(art.props.source)).toContain('toolbox.webp');
+});
+
 describe('<SystemGateBoundary /> (the root layout wraps every route in it)', () => {
   const noSession = {
     load: async () => null,
