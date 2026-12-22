@@ -806,3 +806,19 @@ Files: `goals/GoalsScreen.tsx`, `goals/GoalEditScreen.tsx`, `app/goals/new.tsx` 
 **Owner question:** drop the picture and **New goal** from this screen? "Something else" does nearly the same as **New goal**. It needs three existing tests changed.
 
 **Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,427 of 1,429 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
+
+### VO1, tappable examples (branch `ws8/ix-vo1` from `origin/ws9/batch-8` 52b7428, code at `d9e976b`)
+
+**Built** (interaction-pass.md VO1; conflict-log 105): while P-VoiceText's field is empty, "Try one:" shows three chips: "Lunch 250", "Auto 80, chai 20" and "Aaj 240 ka lunch". A tap fills the field and the parsed rows appear below. Nothing is saved until Save. The chips go once the field has text and come back when it's cleared. They replace the grey helper line, so the screen keeps one Hinglish phrase (copy-style.md §5 rule 2).
+
+Files: `voice/VoiceTextScreen.tsx`, `voice/strings/en.ts`, `prd-v1.md` §6.9, `components.md` §3. **Outside this lane's paths:** `packages/ui` gains `ActionChip` (component, export, story, test), because GD2 needs the same chip. Tests: `voice/voice.test.tsx` +2 (red first), `packages/ui/test/ActionChip.test.tsx` (2). No existing test changed. New test IDs: `voice-example-one`, `-several`, `-hinglish`; no flow uses them. Browser renders: `apps/mobile/screenshots/ws8-ix-vo1/` (the black box in the focused field is the browser's own outline). Not seen on a device.
+
+**PROPOSED:** the words "Try one:"; no helper line once there is text, since the error lines already say "Try 'Lunch 250'".
+
+**Concern:** "chai" isn't in the category dictionary, so the doc's own example reads as "Other · Check category".
+
+**Questions:**
+1. **Owner / WS1:** add "chai" to the dictionary (as Food or Eating out), or use another word in the example?
+2. **WS3:** Home's `NoSpendChip` draws the same chip by hand. Move it to `ActionChip`?
+
+**Gate:** mobile and ui lint and typecheck exit 0; `packages/ui` 468 passed in 41 suites; `pnpm format:check` clean; the five sweeps have 0 findings; API types, migrations, events and art credits checks match (run on their own, because Jest's failures stop the script before them). `pnpm --filter @paisaroll/mobile test`: 1,425 of 1,428 passed. The failures: `home.test.tsx:404` and `level.test.tsx:95`, which wait for the owner, and `art/art.test.tsx` "no goals shows its art", which timed out on this container's Node 22. On Node 24, the repo's version, that file passes 39 of 39 on this branch.

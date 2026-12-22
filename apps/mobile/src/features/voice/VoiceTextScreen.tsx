@@ -5,6 +5,7 @@
  */
 import { amountToWords, paise, type CategoryId, CATEGORY_IDS } from '@paisaroll/engine';
 import {
+  ActionChip,
   AmountText,
   Button,
   ChipGroup,
@@ -36,6 +37,9 @@ import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { VOICE } from './strings';
 import { useParserImprovement } from './useParserImprovement';
+
+/** While the field is empty (interaction-pass.md VO1): a tap fills the field, and saves nothing. */
+const EXAMPLES = ['one', 'several', 'hinglish'] as const;
 
 /** An item keeps its edits while the words that made it stay the same. */
 const keyOf = (item: DraftItem, i: number) => `${i}:${item.label}:${item.amountPaise}`;
@@ -105,6 +109,11 @@ export function VoiceTextScreen({
         ).leftPaise - total
       : null;
 
+  function changeText(next: string) {
+    setText(next);
+    setRemoved(new Set());
+  }
+
   function save() {
     if (!outbox || blocked || items.length === 0) {
       haptic('error');
@@ -154,16 +163,29 @@ export function VoiceTextScreen({
       </View>
       <TextField
         label={t('field')}
-        helper={t('helper')}
         value={text}
-        onChangeText={(next) => {
-          setText(next);
-          setRemoved(new Set());
-        }}
+        onChangeText={changeText}
         multiline
         autoFocus={!initialText}
         testID="voice-text"
       />
+      {text.trim() === '' ? (
+        <View style={styles.examples}>
+          <Text variant="subhead" color="text.2">
+            {t('tryOne')}
+          </Text>
+          <View style={styles.chips}>
+            {EXAMPLES.map((key) => (
+              <ActionChip
+                key={key}
+                label={t(`examples.${key}`)}
+                onPress={() => changeText(t(`examples.${key}`))}
+                testID={`voice-example-${key}`}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
       {parsed.unparsed.map((part, i) => (
         <Text key={`u${i}`} variant="footnote" color="error" accessibilityLiveRegion="polite">
           {t('noAmount', { part })}
@@ -316,6 +338,8 @@ export function VoiceTextScreen({
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
+  examples: { gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   list: { gap: 4 },
   item: {
     flexDirection: 'row',

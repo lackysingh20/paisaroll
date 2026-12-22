@@ -1,3 +1,4 @@
+import { localDate } from '@paisaroll/engine';
 import { haptic } from '@paisaroll/ui';
 import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
@@ -9,6 +10,7 @@ import {
   resetEntriesOutboxForTests,
   type Outbox,
 } from '@/features/spends/testing/memory-outbox';
+import { parseMessage } from '@/features/spends/model/parse';
 import type { TrackerSummary } from '@/features/spends/model/summary';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
@@ -141,5 +143,37 @@ describe('P-VoiceText (PRD §6.9)', () => {
     await renderRouter(APP, { initialUrl: '/voice' });
     await screen.findByRole('header', { name: 'Type it like a message' });
     expect(screen.queryByLabelText(/voice|microphone/i)).toBeNull();
+  });
+
+  // interaction-pass.md VO1.
+  it('an empty field offers examples; a tap fills the field and saves nothing', async () => {
+    await renderRouter(APP, { initialUrl: '/voice' });
+    const field = await screen.findByTestId('voice-text');
+    expect(screen.getByText('Try one:')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Lunch 250' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Aaj 240 ka lunch' })).toBeOnTheScreen();
+    // One Hinglish phrase on the screen (copy-style.md §5 rule 2).
+    expect(screen.getAllByText(/Aaj/)).toHaveLength(1);
+
+    await user().press(screen.getByRole('button', { name: 'Auto 80, chai 20' }));
+    expect(field).toHaveDisplayValue('Auto 80, chai 20');
+    expect(screen.getByRole('button', { name: 'Save 2 spends' })).toBeEnabled();
+    expect(all()).toHaveLength(0);
+    // The chips go once the field has text, and come back when it's cleared.
+    expect(screen.queryByText('Try one:')).toBeNull();
+    await user().clear(field);
+    expect(screen.getByText('Try one:')).toBeOnTheScreen();
+  });
+
+  it('every example is read in full', async () => {
+    for (const name of ['Lunch 250', 'Auto 80, chai 20', 'Aaj 240 ka lunch']) {
+      const { items, unparsed } = parseMessage(name, {
+        today: localDate('2026-12-10'),
+        salaryDay: 1,
+      });
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.every((i) => i.amountPaise > 0 && i.dateOk)).toBe(true);
+      expect(unparsed).toEqual([]);
+    }
   });
 });
