@@ -22,7 +22,16 @@ export { useSheetExit } from './useSheetExit';
 export { useAnnounce } from './useAnnounce';
 export { TextField, type TextFieldProps } from './TextField';
 export { Checkbox, type CheckboxProps } from './Checkbox';
-export { showToast, resetToastForTests, ToastHost, TOAST_MS, type ToastHostProps } from './Toast';
+export {
+  showToast,
+  closeActionToast,
+  resetToastForTests,
+  ToastHost,
+  TOAST_MS,
+  ACTION_TOAST_MS,
+  type ToastAction,
+  type ToastHostProps,
+} from './Toast';
 export { AmountInput, type AmountInputProps } from './AmountInput';
 export { EntryRow, type EntryRowProps } from './EntryRow';
 export { VoiceInputBar, type VoiceInputBarProps } from './VoiceInputBar';

@@ -13,7 +13,6 @@ import {
   SegmentedControl,
   Text,
   haptic,
-  ConfirmSheet,
   showToast,
   VoiceInputBar,
 } from '@paisaroll/ui';
@@ -21,6 +20,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { track } from '@/core/telemetry/analytics';
 import { useBills } from '@/features/bills/data/bills';
@@ -29,11 +29,12 @@ import { depositGoals } from '@/features/goals/model/goals';
 import { InsightsView } from '@/features/insights/InsightsView';
 import { INSIGHTS } from '@/features/insights/strings';
 
-import { deleteTitleKey, isEditable } from './EntryScreen';
+import { isEditable } from './EntryScreen';
+import { deleteWithUndo } from './data/deletes';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
-import { useOutbox, type LocalEntry } from '@/core/outbox';
+import { useOutbox } from '@/core/outbox';
 import { istToday } from './model/dates';
-import { entryDeletedProps, outdatedReason } from './model/events';
+import { outdatedReason } from './model/events';
 import { SPENDS } from './strings';
 import { AddSheet, type AddChoice } from './ui/AddSheet';
 import { LocalEntryRow } from './ui/LocalEntryRow';
@@ -67,7 +68,6 @@ export function SpendsScreen({
   const [adding, setAdding] = useState(false);
   // As on Home: a sheet is a native modal, so it would cover a screen opened over this one by a link.
   useFocusEffect(useCallback(() => () => setAdding(false), []));
-  const [deleting, setDeleting] = useState<LocalEntry | null>(null);
 
   const nowMs = now();
   const today = istToday(nowMs);
@@ -111,7 +111,7 @@ export function SpendsScreen({
   }
 
   return (
-    <View style={styles.fill}>
+    <GestureHandlerRootView style={styles.fill}>
       <Screen>
         <View style={styles.header}>
           <Text variant="title1" accessibilityRole="header" style={styles.flex}>
@@ -195,7 +195,9 @@ export function SpendsScreen({
                     key={e.id}
                     entry={e}
                     onPress={isEditable(e) ? () => router.push(`/entry/${e.id}`) : undefined}
-                    onDelete={isEditable(e) ? () => setDeleting(e) : undefined}
+                    onDelete={
+                      isEditable(e) ? () => deleteWithUndo(stableOutbox!, e, today) : undefined
+                    }
                   />
                 ))}
               </AnimatedRows>
@@ -216,25 +218,7 @@ export function SpendsScreen({
           router.push(`/goals/${id}/deposit`);
         }}
       />
-      <ConfirmSheet
-        destructive
-        visible={deleting !== null}
-        title={t(deleteTitleKey(deleting?.type))}
-        body={t('entry.deleteBody')}
-        cancelLabel={t('entry.deleteCancel')}
-        confirmLabel={t('entry.deleteConfirm')}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          if (deleting) {
-            outbox?.deleteEntry(deleting.id);
-            track('entry_deleted', entryDeletedProps(deleting, today));
-          }
-          setDeleting(null);
-          showToast(t('form.deleted'));
-        }}
-        testID="delete"
-      />
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

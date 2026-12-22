@@ -1,9 +1,10 @@
 /**
  * P-EntryList (PRD §6.11): every entry of a cycle grouped by day, newest first, filtered by type
- * (and by category when an insight opens it). This cycle is read from the phone; a past cycle is
+ * (and by category when an insight or a bucket opens it; the category is then the title, PROPOSED).
+ * This cycle is read from the phone; a past cycle is
  * read from the server and can't be changed (PRD §6.12).
  */
-import { localDate, type LocalDate } from '@paisaroll/engine';
+import { CATEGORY_IDS, localDate, type CategoryId, type LocalDate } from '@paisaroll/engine';
 import {
   Loaded,
   AnimatedRows,
@@ -12,13 +13,12 @@ import {
   Screen,
   SkeletonBlock,
   Text,
-  ConfirmSheet,
-  showToast,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
@@ -26,7 +26,8 @@ import { ApiError, unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 
-import { deleteTitleKey, isEditable } from './EntryScreen';
+import { isEditable } from './EntryScreen';
+import { deleteWithUndo } from './data/deletes';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
 import { useOutbox, type LocalEntry } from '@/core/outbox';
 import {
@@ -36,7 +37,6 @@ import {
   type ErrorShown,
 } from '@/core/telemetry/screens';
 import { istToday } from './model/dates';
-import { entryDeletedProps } from './model/events';
 import { SPENDS } from './strings';
 import { DayHeading, LocalEntryRow } from './ui/LocalEntryRow';
 
@@ -107,6 +107,9 @@ function usePastCycle(start: string | undefined): { state: PastState; retry: () 
   };
 }
 
+const isCategory = (value: string | undefined): value is CategoryId =>
+  (CATEGORY_IDS as readonly string[]).includes(value ?? '');
+
 export interface EntryListScreenProps {
   /** A closed cycle's start date: read-only, from the server. Omitted: this cycle. */
   cycleStart?: string;
@@ -128,7 +131,6 @@ export function EntryListScreen({
   const { state: summary } = useTrackerSummary(stableOutbox);
   const past = usePastCycle(cycleStart);
   const [filter, setFilter] = useState<Filter>('all');
-  const [deleting, setDeleting] = useState<LocalEntry | null>(null);
   const today = istToday(now());
   const readOnly = cycleStart !== undefined;
   useErrorShown(
@@ -159,11 +161,11 @@ export function EntryListScreen({
   const days = [...new Set(shown.map((e) => e.entryDate))].sort().reverse() as LocalDate[];
 
   return (
-    <View style={styles.fill}>
+    <GestureHandlerRootView style={styles.fill}>
       <Screen edges={['top', 'left', 'right', 'bottom']}>
         <View style={styles.header}>
           <Text variant="title2" accessibilityRole="header" style={styles.flex}>
-            {t('list.title')}
+            {isCategory(category) ? t(`categories.${category}`) : t('list.title')}
           </Text>
           <Button variant="text" label={t('list.back')} onPress={() => router.back()} />
         </View>
@@ -221,7 +223,11 @@ export function EntryListScreen({
                               ? () => router.push(`/entry/${e.id}`)
                               : undefined
                           }
-                          onDelete={!readOnly && isEditable(e) ? () => setDeleting(e) : undefined}
+                          onDelete={
+                            !readOnly && isEditable(e)
+                              ? () => deleteWithUndo(stableOutbox!, e, today)
+                              : undefined
+                          }
                         />
                       ))}
                   </AnimatedRows>
@@ -231,25 +237,7 @@ export function EntryListScreen({
           ) : null}
         </Loaded>
       </Screen>
-      <ConfirmSheet
-        destructive
-        visible={deleting !== null}
-        title={t(deleteTitleKey(deleting?.type))}
-        body={t('entry.deleteBody')}
-        cancelLabel={t('entry.deleteCancel')}
-        confirmLabel={t('entry.deleteConfirm')}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          if (deleting) {
-            outbox?.deleteEntry(deleting.id);
-            track('entry_deleted', entryDeletedProps(deleting, today));
-          }
-          setDeleting(null);
-          showToast(t('form.deleted'));
-        }}
-        testID="delete"
-      />
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

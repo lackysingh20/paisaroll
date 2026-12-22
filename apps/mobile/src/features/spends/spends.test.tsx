@@ -1,5 +1,5 @@
-import { haptic } from '@paisaroll/ui';
-import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { ACTION_TOAST_MS, haptic } from '@paisaroll/ui';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -346,8 +346,8 @@ describe('sync states (offline-sync §6)', () => {
     expect(screen.getByText('₹9,000')).toBeOnTheScreen();
 
     await user().press(screen.getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByRole('header', { name: 'Delete this spend?' })).toBeOnTheScreen();
-    await user().press(screen.getByTestId('delete-confirm'));
+    expect(await screen.findByText('Deleted ₹300')).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTime(ACTION_TOAST_MS));
     await waitFor(() => expect(outbox.getEntry(e.id)).toBeUndefined());
   });
 

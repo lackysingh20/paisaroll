@@ -2,7 +2,8 @@
  * P-Bucket (PRD §8.3): Week / Month / Year segment; the bucket card with total, planned and the
  * status in words; what's inside (each category with its amount, how it compares with its usual
  * once the server has 3 cycles, and its number of spends, from the entries on the phone); the last
- * 3 months as bars; "Wrong bucket?" opens the category map for that category. Year shows the last
+ * 3 months as bars. A category opens its entries for this cycle; "Move a category to another bucket"
+ * opens the category map. Year shows the last
  * 12 tracked cycles from `/insights/year` (the phone doesn't keep a year of entries).
  */
 import { paise } from '@paisaroll/engine';
@@ -158,9 +159,6 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
           <Text variant="title3" accessibilityRole="header">
             {t('bucket.inside')}
           </Text>
-          <Text variant="footnote" color="text.2">
-            {t('bucket.wrongBucket')}
-          </Text>
           {inside.length === 0 ? (
             <Text variant="body" color="text.2">
               {t('bucket.insideEmpty')}
@@ -177,9 +175,9 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
                   key={r.category}
                   icon={categoryIcons[r.category]}
                   label={name}
-                  a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.move')}`}
+                  a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.seeEntries')}`}
                   onPress={() =>
-                    router.push({ pathname: '/categories', params: { category: r.category } })
+                    router.push({ pathname: '/entries', params: { category: r.category } })
                   }
                   testID={`bucket-category-${r.category}`}
                 >
@@ -193,6 +191,12 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
               );
             })
           )}
+          <Button
+            variant="secondary"
+            label={t('bucket.move')}
+            onPress={() => router.push('/categories')}
+            testID="bucket-move"
+          />
         </View>
       ) : null}
 

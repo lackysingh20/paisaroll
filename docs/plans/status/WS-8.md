@@ -662,3 +662,42 @@ All five items are built. No new dependency, no contract change, no new test ID.
 3. **WS3 / orchestrator:** decide whether deposits should have an offline queue; without one, background deposits are rare.
 
 **Gate:** lint and typecheck exit 0; Jest 1,161 passed (131 suites, run as two shards); API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean. The api was not touched, so its tests were not run.
+## Swipe with Undo, and bucket → entries (2026-12-22, branch `ws8/interaction-b` from `origin/ws9/batch-6` 1014d0e)
+
+All of lane F is built (interaction-pass.md SP1, SP2, EN2, IN1; owner decisions CL 97–100, Q33 and Q34). No new dependency, no contract change. The swipe gesture itself hasn't run on a device or simulator: Jest uses a stand-in for it.
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **SP1, swipe:** a left swipe on an entry (P-Spends, P-EntryList) shows Edit and Delete; screen readers get both as actions on the row. Closed cycles have neither | `spends/ui/SwipeRow.tsx`, `LocalEntryRow.tsx`, `packages/ui` `EntryRow` (`actions`) | `spends/delete-undo.test.tsx` (16, on the real outbox store) |
+| 1 | **SP1, Undo:** delete (swipe, edit form, a rejected row's Delete) hides the entry at once and shows "Deleted ₹250 · Undo" for 5 s. The outbox gets the delete, and `entry_deleted` is sent, only when the toast closes without Undo | `spends/data/deletes.ts`, `data/hooks.ts` (`useLiveOutbox`), `packages/ui` `Toast` (`ToastAction`) | as above; `packages/ui/test/ToastAction.test.tsx` (5) |
+| 2 | **SP2 + EN2:** nothing was missing. Every entry row and category chip already has its icon | — | `spends/icons.test.tsx` (existing) |
+| 3 | **IN1:** a category on P-Bucket opens its entries for this cycle; "Move a category to another bucket" is a button under the list | `insights/BucketScreen.tsx`, `spends/EntryListScreen.tsx` | `insights/insights.test.tsx` +2 |
+
+Test IDs: `toast-action`, `entry-<id>-actions`, `-edit`, `-delete`, `bucket-move`. `j04-delete-entry` now expects the Undo toast instead of the sheet.
+
+**Seven existing tests updated, with the owner's approval (2026-12-22):** they checked the "Delete this spend?" sheet or "Move to another bucket", which Q33 and Q34 replaced. `spends.test.tsx` (1), `analytics.test.tsx` (1), `investment-refund.test.tsx` (1), `insights.test.tsx` (4).
+
+**PROPOSED:**
+- P-EntryList is titled with the category when it's opened for one.
+- "See entries" as the spoken hint on a bucket's category row.
+- A second delete closes the first Undo toast, so the first delete is made. Other toasts wait until the Undo toast closes.
+- "No spend today" tapped while a delete waits for Undo makes that delete first, because the day must be empty.
+- If the app is killed within the 5 seconds, the entry is still there.
+
+**Outside this lane's paths, because the work needed them:**
+- `apps/mobile/jest.setup.ts`: a stand-in for `ReanimatedSwipeable`, which can't run under Jest.
+- `you/data/licences.json`: regenerated. The swipe brings Reanimated into the bundle, and with it `react-native-is-edge-to-edge` and `semver`.
+- `e2e/flows/j04-delete-entry/flow.yaml` and `e2e/flows/README.md`.
+
+**Concerns:**
+- 5 seconds is short with a screen reader: components.md §33 says a toast with an action stays until it's used or dismissed (WCAG 2.2.1). Built as the brief says; needs an owner decision.
+- The Week view counts the last 7 days, but its categories open the whole cycle's entries, so the two can differ.
+- Signing out within the 5 seconds drops the delete.
+- `SwipeRow` is in the app, not in `packages/ui`: that package doesn't declare gesture-handler, and its `package.json` and the lockfile are outside this lane.
+
+**Requests:**
+1. **WS3:** move `GestureHandlerRootView` to the root layout. It's on P-Spends and P-EntryList for now.
+2. **Docs owner:** components.md §12 ("edit entry (Delete → ConfirmSheet)") and §33 (how long Undo stays) no longer match Q33.
+3. **Owner:** nothing in the app opens `/categories?category=` any more. Remove the parameter?
+
+**Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,167 passed in 128 suites, and the API types, migrations and events checks match; `packages/ui` 345 passed; the bundle builds within budget (Android 8.0 MB, iOS 7.0 MB of 10) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean.

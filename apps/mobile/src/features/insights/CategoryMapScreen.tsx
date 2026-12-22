@@ -2,8 +2,8 @@
  * P-CategoryMap (PRD §8.4; categories.md §5): every category with the bucket it counts in. Any
  * category can move to any bucket, from this cycle on; closed cycles keep their map. A move into or
  * out of Lifestyle confirms in words, because it changes the Roll draw. "Reset to default" sends no
- * remaps. Changing the map needs internet (rule 2). Opened with `?category=` from P-Bucket, that
- * category's picker is open.
+ * remaps. Changing the map needs internet (rule 2). Opened with `?category=`, that category's
+ * picker is open.
  */
 import {
   Loaded,
