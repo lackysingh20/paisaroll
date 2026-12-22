@@ -15,14 +15,18 @@ tags:
     file: ../common/open-link.yaml
     env:
       LINK: paisaroll://goals
+# No custom goals yet: the tiles show (interaction-pass.md GL2), and one opens
+# the form with it chosen (saving below would fail without a tile).
+- scrollUntilVisible:
+    element:
+      id: goal-start-trip
+    centerElement: true
+- tapOn:
+    id: goal-start-trip
 - extendedWaitUntil:
     visible:
-      id: new-goal
+      id: goal-tile-trip
     timeout: 10000
-- tapOn:
-    id: new-goal
-- tapOn:
-    id: goal-tile-trip
 - tapOn:
     id: goal-target
 - inputText: '6000'

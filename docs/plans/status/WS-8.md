@@ -792,3 +792,17 @@ Files: `insights/InsightsView.tsx`, `insights/strings/en.ts`, `components.md` §
 **Gate:** mobile lint and typecheck exit 0; `pnpm format:check` clean; the five sweeps have 0 findings; API types, migrations, events and art credits checks match (run on their own, because Jest's failures stop the script before them). `pnpm --filter @paisaroll/mobile test`: 1,426 of 1,429 passed. The 3 failures are not from this branch:
 - `home.test.tsx:404` and `level.test.tsx:95`, which wait for the owner.
 - `art/art.test.tsx` "no goals shows its art" timed out. It did the same on the untouched base here, and WS-8 noted this hang in batch 8, lane I.
+
+### GL2, start a goal from a tile (branch `ws8/ix-gl2` from `origin/ws9/batch-8` 9b63e96, code at `66ceb3d`)
+
+**Built** (interaction-pass.md GL2; conflict-log 105): with no custom goals, P-Goals asks "What are you saving for?" and shows the six tiles (New phone, Trip, Bike, Wedding, Education, Something else) in place of the paragraph. A tap opens P-GoalEdit with that tile chosen and the amount empty. The emergency fund keeps its own card above. There are no prices, brands or suggested amounts. Offline there are no tiles, because a new goal needs internet.
+
+Files: `goals/GoalsScreen.tsx`, `goals/GoalEditScreen.tsx`, `app/goals/new.tsx` (`?tile=`; an unknown value is ignored), `prd-v1.md` §7.2, `screens.md`. Tests: `goals/goals.test.tsx` +3 (the main one red first; "no tiles with a goal or offline" and "unknown tile" are guards). No existing test changed. New test IDs: `goal-start-<tile>`. The `j16-goals` flow now taps the Trip tile, because "New goal" is lower on the page; it hasn't run on a device. Browser renders: `apps/mobile/screenshots/ws8-ix-gl2/`.
+
+**PROPOSED:**
+- The heading, a small picture and **New goal** stay with the tiles. Existing tests fix all three, though §3 of the interaction pass says the tiles need no picture.
+- The tiles use the same 3D goal pictures as the goal cards, three to a row, and fewer at large text sizes. The icon fonts have no phone, trip or bike.
+
+**Owner question:** drop the picture and **New goal** from this screen? "Something else" does nearly the same as **New goal**. It needs three existing tests changed.
+
+**Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,427 of 1,429 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.

@@ -159,6 +159,47 @@ describe('P-Goals (PRD §7.2)', () => {
     expect(screen.getByTestId('new-goal')).toBeOnTheScreen();
   });
 
+  // interaction-pass.md GL2.
+  it('no custom goals: a tile starts that goal, with the tile selected', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [EF] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByText('What are you saving for?')).toBeOnTheScreen();
+    expect(screen.queryByText('Start with an emergency fund or a goal of your own.')).toBeNull();
+    // The emergency fund keeps its own card, so it isn't a tile.
+    expect(screen.getAllByTestId(/^goal-start-/).map((t) => t.props.accessibilityLabel)).toEqual([
+      'New phone',
+      'Trip',
+      'Bike',
+      'Wedding',
+      'Education',
+      'Something else',
+    ]);
+    await user().press(screen.getByRole('button', { name: 'Trip' }));
+    await waitFor(() => expect(screen).toHavePathname('/goals/new'));
+    expect(screen.getByTestId('goal-tile-trip')).toBeChecked();
+    // Nothing is suggested: no amount is filled in.
+    expect(screen.getByTestId('goal-target')).toHaveDisplayValue('');
+  });
+
+  it('with a custom goal, or offline, there are no tiles', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [EF, PHONE] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    await screen.findByTestId(`goal-${PHONE.id}`);
+    expect(screen.queryByTestId(/^goal-start-/)).toBeNull();
+    await screen.unmount();
+    outbox.saveSnapshot('goals', [EF]);
+    serve({ 'GET /goals': () => 'network' });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(screen.queryByTestId(/^goal-start-/)).toBeNull();
+  });
+
+  it('ignores a tile the app doesn’t know in the link', async () => {
+    serve({ 'GET /goals': () => json(200, { goals: [EF] }) });
+    await renderRouter(APP, { initialUrl: '/goals/new?tile=yacht' });
+    expect(await screen.findByTestId('goal-tile-trip')).not.toBeChecked();
+  });
+
   it('AC2: at 5 custom goals, New goal is disabled with the limit message', async () => {
     const five = Array.from({ length: 5 }, (_, i) => ({ ...PHONE, id: `${PHONE.id}${i}` }));
     serve({ 'GET /goals': () => json(200, { goals: [EF, ...five] }) });
