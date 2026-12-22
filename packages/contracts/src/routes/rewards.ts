@@ -336,6 +336,14 @@ export const CheckinCard = z
       kind: z.literal('spending'),
       spentThisWeekPaise: Paise,
       lifestyleLeftPaise: Paise.nullable(),
+      lifestylePlannedPaise: Paise.nullable()
+        .optional()
+        .openapi({
+          description:
+            "What Lifestyle can use this cycle: the plan's Lifestyle plus the Roll at the start and " +
+            'added this month, for the Lifestyle bar (interaction-pass CI1). Null without a plan; ' +
+            'absent on check-ins made before this field.',
+        }),
     }),
     z.object({
       kind: z.literal('win'),
@@ -363,6 +371,17 @@ export const Checkin = z
       .boolean()
       .openapi({ description: 'The first check-in also introduces streak freezes (I04).' }),
     completedAt: Timestamp.nullable(),
+    weekDays: z
+      .array(StreakDay)
+      .length(7)
+      .optional()
+      .openapi({
+        description:
+          'The 7 days ending `weekEnding`, oldest first, for the strip on the "Your week" card ' +
+          '(interaction-pass CI1). `logged`: a spend or a "No spend today" mark, the days ' +
+          '`daysLogged` counts; `frozen`: a freeze covered it; `none`: neither. Never `today`. ' +
+          'Absent when there is no "Your week" card, and on check-ins made before this field.',
+      }),
     cards: z.array(CheckinCard).max(5),
   })
   .openapi('Checkin');

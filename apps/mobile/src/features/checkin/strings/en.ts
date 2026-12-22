@@ -26,6 +26,11 @@ export const checkinEn = {
     title: 'Your spends',
     spent: 'Spent this week', // PRD §9.6 card 2
     lifestyle: 'Lifestyle left this cycle', // PRD §9.6 card 2
+    // interaction-pass CI1, PROPOSED words for the bar's printed line.
+    bar: 'Lifestyle this cycle: planned {{planned}} · spent {{spent}}',
+    barAllUsed: 'Lifestyle this cycle: planned {{planned}} · all used',
+    barA11y: 'Lifestyle this cycle: planned {{planned}}, spent {{spent}}',
+    barAllUsedA11y: 'Lifestyle this cycle: planned {{planned}}, all used',
   },
   win: {
     title: 'One win', // PRD §9.6 card 3

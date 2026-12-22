@@ -3600,6 +3600,8 @@ export interface components {
        * @example 2026-12-05T18:30:00+05:30
        */
       completedAt: string | null;
+      /** @description The 7 days ending `weekEnding`, oldest first, for the strip on the "Your week" card (interaction-pass CI1). `logged`: a spend or a "No spend today" mark, the days `daysLogged` counts; `frozen`: a freeze covered it; `none`: neither. Never `today`. Absent when there is no "Your week" card, and on check-ins made before this field. */
+      weekDays?: components['schemas']['StreakDay'][];
       cards: components['schemas']['CheckinCard'][];
     } | null;
     /** @description Cards show only with data (prd-v1.md §9.6, Proposed content). */
@@ -3623,6 +3625,11 @@ export interface components {
            * @example 2350000
            */
           lifestyleLeftPaise: number | null;
+          /**
+           * @description What Lifestyle can use this cycle: the plan's Lifestyle plus the Roll at the start and added this month, for the Lifestyle bar (interaction-pass CI1). Null without a plan; absent on check-ins made before this field.
+           * @example 2350000
+           */
+          lifestylePlannedPaise?: number | null;
         }
       | {
           /** @enum {string} */

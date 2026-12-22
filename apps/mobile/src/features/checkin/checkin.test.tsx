@@ -29,6 +29,8 @@ jest.mock('@paisaroll/ui', () => ({ ...jest.requireActual('@paisaroll/ui'), hapt
 type Checkin = NonNullable<components['schemas']['Checkin']>;
 type Card = Checkin['cards'][number];
 
+type WeekDay = NonNullable<Checkin['weekDays']>[number];
+
 const APP = './src/app';
 const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
 const ID = '0193a1b2-0000-7000-8000-0000000000c1';
@@ -125,6 +127,81 @@ describe('P-CheckIn cards (PRD §9.6 rule 2)', () => {
     expect(within(card).getByRole('header')).toHaveAccessibleName('Card 1 of 5. Your week');
     expect(within(card).getByText('You logged on 6 days')).toBeOnTheScreen();
     expect(within(card).getByText('14-day streak')).toBeOnTheScreen();
+  });
+
+  describe('pictures on the first two cards (interaction-pass CI1)', () => {
+    const DAYS = [
+      ['2026-12-07', 'logged'],
+      ['2026-12-08', 'logged'],
+      ['2026-12-09', 'frozen'],
+      ['2026-12-10', 'logged'],
+      ['2026-12-11', 'none'],
+      ['2026-12-12', 'logged'],
+      ['2026-12-13', 'logged'],
+    ].map(([date, state]) => ({ date, state }) as WeekDay);
+
+    it('your week: the seven days of that week, with no "today" on them', async () => {
+      serveCheckin({ weekDays: DAYS });
+      await open();
+      const card = await goTo('your_week');
+      expect(within(card).getByTestId('streak-strip')).toBeOnTheScreen();
+      expect(within(card).getByTestId('streak-day-2026-12-09')).toHaveAccessibleName(
+        'Wednesday 9 December: Freeze used',
+      );
+      expect(within(card).getByTestId('streak-day-2026-12-13')).toHaveAccessibleName(
+        'Sunday 13 December: Logged',
+      );
+      expect(within(card).queryByText('Today', { includeHiddenElements: true })).toBeNull();
+    });
+
+    it('no strip without the days (an older check-in), or in a week with nothing logged', async () => {
+      serveCheckin();
+      await open();
+      expect(within(await goTo('your_week')).queryByTestId('streak-strip')).toBeNull();
+    });
+
+    it('a week with nothing logged hides the strip', async () => {
+      serveCheckin({
+        weekDays: DAYS.map((d) => ({ ...d, state: 'none' as const })),
+        cards: [{ ...WEEK, daysLogged: 0 } as Card, COMING],
+      });
+      await open();
+      expect(within(await goTo('your_week')).queryByTestId('streak-strip')).toBeNull();
+    });
+
+    it('spending: the Lifestyle bar with planned and spent printed under it', async () => {
+      serveCheckin({
+        cards: [{ ...SPENDING, lifestylePlannedPaise: 500_000 } as Card, COMING],
+      });
+      await open();
+      const bar = within(await goTo('spending')).getByTestId('check-in-lifestyle-bar');
+      expect(
+        within(bar).getByText('Lifestyle this cycle: planned ₹5,000 · spent ₹3,200'),
+      ).toBeOnTheScreen();
+      expect(bar).toHaveAccessibleName(
+        'Lifestyle this cycle: planned five thousand rupees, spent three thousand two hundred rupees',
+      );
+    });
+
+    it('spending: all of it used says so, without a number it can’t know', async () => {
+      serveCheckin({
+        cards: [
+          { ...SPENDING, lifestyleLeftPaise: 0, lifestylePlannedPaise: 500_000 } as Card,
+          COMING,
+        ],
+      });
+      await open();
+      const bar = within(await goTo('spending')).getByTestId('check-in-lifestyle-bar');
+      expect(
+        within(bar).getByText('Lifestyle this cycle: planned ₹5,000 · all used'),
+      ).toBeOnTheScreen();
+    });
+
+    it('spending: no bar without a plan or without the planned amount', async () => {
+      serveCheckin();
+      await open();
+      expect(within(await goTo('spending')).queryByTestId('check-in-lifestyle-bar')).toBeNull();
+    });
   });
 
   it('no streak: says nothing about one', async () => {

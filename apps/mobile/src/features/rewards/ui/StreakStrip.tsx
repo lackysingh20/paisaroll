@@ -4,6 +4,7 @@
  * fill + a check; freeze used = `surface.lavender` + a snowflake; nothing logged = a quiet dash;
  * today = 2 `ink` outline, open until something is logged. It says nothing about buying a freeze.
  * PROPOSED: 32 circles, and the outline stays on today once it's logged.
+ * `endsToday={false}`: a past week (P-CheckIn, interaction-pass CI1), with no today on it.
  */
 import { Icon, Text, useTheme } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +21,13 @@ type WeekdayKey = `d${0 | 1 | 2 | 3 | 4 | 5 | 6}`;
 
 const CIRCLE = 32;
 
-export function StreakStrip({ days }: { days: readonly StreakDay[] }) {
+export function StreakStrip({
+  days,
+  endsToday = true,
+}: {
+  days: readonly StreakDay[];
+  endsToday?: boolean;
+}) {
   const { t } = useTranslation(REWARDS);
   const { t: ti } = useTranslation(INSIGHTS);
   const { longDay } = useInsightLabels();
@@ -29,7 +36,8 @@ export function StreakStrip({ days }: { days: readonly StreakDay[] }) {
     <View style={styles.root} testID="streak-strip">
       <View style={styles.row}>
         {days.map(({ date, state }, i) => {
-          const today = i === days.length - 1; // the contract: the last day is always today
+          // GET /streak: the last day is always today. A check-in's week is in the past.
+          const today = endsToday && i === days.length - 1;
           const weekday = `d${new Date(`${date}T00:00:00Z`).getUTCDay()}` as WeekdayKey;
           const day = today ? t('strip.todayA11y', { day: longDay(date) }) : longDay(date);
           return (
@@ -59,9 +67,11 @@ export function StreakStrip({ days }: { days: readonly StreakDay[] }) {
       </View>
       {/* Each circle already says its state, so the words under them are for sight only. */}
       <View {...HIDDEN}>
-        <Text variant="caption" color="text.2" style={styles.today}>
-          {t('strip.today')}
-        </Text>
+        {endsToday ? (
+          <Text variant="caption" color="text.2" style={styles.today}>
+            {t('strip.today')}
+          </Text>
+        ) : null}
         <View style={styles.legend}>
           {(['logged', 'frozen', 'none'] as const).map((state) => (
             <View key={state} style={styles.legendItem}>
