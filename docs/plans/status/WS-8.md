@@ -773,3 +773,22 @@ Test IDs: `coin-glyph`, `badge-art-<badge>`, `badge-icon`, `badge-lock`. `coin-m
 3. **WS3:** `local_fire_department` and `ac_unit` are still missing from the icon fonts, for Home's streak pill.
 
 **Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,362 passed in 145 suites, and the API types, migrations, events and art credits checks match; `packages/ui` 412 passed in 37 suites; the bundle builds within budget (Android 8.5 MB, iOS 7.5 MB of 10; art 492 KB of 4 MB) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean. API tests not run: nothing there changed.
+
+## Overnight 2026-12-23 (lane, WS8 interaction items)
+
+### IN3, one line per bucket (branch `ws8/ix-in3` from `origin/ws9/batch-8` 52b7428, code at `9ae75f2`)
+
+**Built** (interaction-pass.md IN3; conflict-log 105): on P-Insights each bucket's amount is printed once, on the same line as its name, and the status under the bar has an icon. Buckets with ₹0 planned and ₹0 spent fold into one row, "Nothing planned or spent: Family, Loans & EMIs", which opens to show them. A bucket with no plan amount yet ("Not sure") never folds, nor does one with a spend.
+
+Files: `insights/InsightsView.tsx`, `insights/strings/en.ts`, `components.md` §17. Tests: `insights/insights.test.tsx` +3 (2 red first; "never folds an unknown plan or a bucket with a spend" guards the rule). No existing test changed. New test IDs: `insights-fold`, `insights-status-icon-<bucket>`; no flow uses them. Browser renders: `apps/mobile/screenshots/ws8-ix-in3/`. Not seen on a device.
+
+**PROPOSED:**
+- The amounts keep the words "Planned ₹8,500 · Spent ₹780" instead of the sketch's "₹780 of ₹8,500". An existing test fixes that line and components.md §17 calls it mandatory.
+- An info circle for every status other than "Within plan". Nothing is coloured as a warning.
+- The folded row opens in place, and its buckets then look like the others.
+
+**Owner question:** change the line to "₹780 of ₹8,500"? It needs that test and components.md §17 changed.
+
+**Gate:** mobile lint and typecheck exit 0; `pnpm format:check` clean; the five sweeps have 0 findings; API types, migrations, events and art credits checks match (run on their own, because Jest's failures stop the script before them). `pnpm --filter @paisaroll/mobile test`: 1,426 of 1,429 passed. The 3 failures are not from this branch:
+- `home.test.tsx:404` and `level.test.tsx:95`, which wait for the owner.
+- `art/art.test.tsx` "no goals shows its art" timed out. It did the same on the untouched base here, and WS-8 noted this hang in batch 8, lane I.
