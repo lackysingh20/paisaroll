@@ -7,10 +7,9 @@ name: Rewards
 tags:
   - nightly
 ---
-- launchApp
-- tapOn:
-    id: home-analytics-not-now
-    optional: true
+# The shared relaunch also closes P-NotifPrime, which can cover Home after J1's first entry
+# (iOS run 51100444821: the coin pill was under a sheet's dimming overlay).
+- runFlow: ../common/relaunch.yaml
 - extendedWaitUntil:
     visible:
       id: home-coins-open
