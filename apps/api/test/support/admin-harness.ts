@@ -5,6 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { createAdminRoutes, createIapVerifier, type AdminDeps } from '../../src/admin';
 import { IAP_HEADER } from '../../src/admin/iap';
 import { createRouter, notFound, onError, requestContext } from '../../src/core/http';
+import type { ExportStore } from '../../src/core/storage';
+import { sendExportReadyNotice } from '../../src/modules/notifications';
 import { useHarness } from './harness';
 import { FakeIap, TEST_IAP_AUDIENCE } from './iap';
 
@@ -19,7 +21,7 @@ export interface StaffIdentity {
  * admin-api over the shared test database. The app is composed the way `createAdminApp` will be
  * once WS-10 request R-2 lands: request context, error handler, `/health`, the admin routes.
  */
-export function useAdminHarness() {
+export function useAdminHarness(options: { exportStore?: ExportStore } = {}) {
   const h = useHarness();
   const iap = new FakeIap();
   const adminDeps: AdminDeps = {
@@ -28,6 +30,8 @@ export function useAdminHarness() {
     logger: h.deps.logger,
     phoneCipher: h.deps.phoneCipher,
     phoneHash: h.deps.phoneHash,
+    exportStore: options.exportStore ?? null,
+    exportReadyNotice: (userId, exportId) => sendExportReadyNotice(h.deps, userId, { exportId }),
     iap: createIapVerifier({
       audience: TEST_IAP_AUDIENCE,
       clock: h.clock,

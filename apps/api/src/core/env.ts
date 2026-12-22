@@ -275,6 +275,8 @@ export type JobsConfig = ReturnType<typeof readJobsConfig>;
 const AdminEnv = CommonEnv.extend({
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  /** A-05 retry builds the export; without it a retry only queues it for the hourly job. */
+  EXPORTS_BUCKET: Optional,
   /** The `aud` of IAP's signed header; Terraform sets it from the load balancer backend. */
   IAP_AUDIENCE: z
     .string()
@@ -293,6 +295,7 @@ export function readAdminConfig(env: NodeJS.ProcessEnv = process.env) {
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
     iapAudience: e.IAP_AUDIENCE,
+    exportsBucket: e.EXPORTS_BUCKET,
     sentryDsn: e.SENTRY_DSN,
     keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
   };

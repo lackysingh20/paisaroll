@@ -249,7 +249,7 @@ export interface paths {
     put?: never;
     /**
      * Re-queue an overdue export (support or admin)
-     * @description An export past `dueBy` while still queued or processing is queued again; `dueBy` does not change (conflict log 88). Anything else gets 409 privacy_request_not_retryable. Idempotent: repeating the same retry returns the same answer.
+     * @description An export past `dueBy` while still queued or processing is queued again; `dueBy` does not change (conflict log 88). The build starts at once, without the answer waiting for it (conflict log 91). Anything else gets 409 privacy_request_not_retryable. Repeating the same retry while the export is still queued returns the same answer.
      */
     post: operations['adminRetryPrivacyRequest'];
     delete?: never;

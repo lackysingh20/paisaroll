@@ -163,6 +163,8 @@ admin.route(
     logger,
     phoneCipher: deps.phoneCipher,
     phoneHash: deps.phoneHash,
+    exportStore: null,
+    exportReadyNotice: async () => {},
     iap: createIapVerifier({
       audience: TEST_IAP_AUDIENCE,
       clock: systemClock,

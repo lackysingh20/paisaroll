@@ -128,6 +128,12 @@ describe('admin-api and jobs config (Terraform secret_env.admin_api and .jobs)',
     expect(config.sentryDsn).toBeUndefined();
   });
 
+  it('admin-api takes the exports bucket when Terraform sets it (A-05 retry), and starts without', () => {
+    const env = { ...PHONE_KEYS, IAP_AUDIENCE: IAP };
+    expect(readAdminConfig(env).exportsBucket).toBeUndefined();
+    expect(readAdminConfig({ ...env, EXPORTS_BUCKET: 'exports' }).exportsBucket).toBe('exports');
+  });
+
   it('admin-api refuses a missing or malformed IAP audience', () => {
     expect(() => readAdminConfig(PHONE_KEYS)).toThrow('IAP_AUDIENCE');
     expect(() => readAdminConfig({ ...PHONE_KEYS, IAP_AUDIENCE: 'admin.paisaroll.com' })).toThrow(

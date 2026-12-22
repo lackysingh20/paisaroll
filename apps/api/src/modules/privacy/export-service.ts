@@ -134,6 +134,12 @@ export async function toExportDto(
   };
 }
 
+/** What building an export needs: the jobs' deps, or admin-api's (A-05 retry). */
+export type ExportBuildDeps = Pick<
+  JobDeps,
+  'db' | 'clock' | 'logger' | 'phoneCipher' | 'exportStore' | 'exportReadyNotice'
+>;
+
 export interface ExportRunResult {
   built: number;
   expired: number;
@@ -195,31 +201,50 @@ export async function runExports(deps: JobDeps): Promise<ExportRunResult> {
   }
 
   for (const { id } of queued) {
-    try {
-      const ready = await deps.db.transaction((tx) => buildOne(deps, store, tx, id, now));
-      if (!ready) continue;
-      result.built++;
-      deps.logger.info(
-        { code: 'privacy_export_ready', user_id: ready.userId, privacy_request_id: id },
-        'data export ready',
-      );
-      try {
-        await deps.exportReadyNotice(ready.userId, id);
-      } catch (err) {
-        deps.logger.error(
-          { code: 'privacy_export_notice_failed', privacy_request_id: id, ...errorFields(err) },
-          'export-ready notice failed',
-        );
-      }
-    } catch (err) {
-      result.failed++;
-      deps.logger.error(
-        { code: 'privacy_export_failed', privacy_request_id: id, ...errorFields(err) },
-        'data export failed; retried next run',
-      );
-    }
+    const outcome = await buildExport(deps, id, now);
+    if (outcome !== 'skipped') result[outcome]++;
   }
   return result;
+}
+
+/**
+ * Builds one queued export by id and sends its ready notice: each due export of the hourly job, and
+ * the one an admin retries (A-05). Never throws: a failure is logged and the request stays queued
+ * for the next run. `skipped`: no longer queued, being built elsewhere, or the account is erased.
+ */
+export async function buildExport(
+  deps: ExportBuildDeps,
+  id: string,
+  now = deps.clock.now(),
+): Promise<'built' | 'failed' | 'skipped'> {
+  const store = deps.exportStore;
+  if (!store) {
+    notConfigured(deps.logger, 1);
+    return 'failed';
+  }
+  try {
+    const ready = await deps.db.transaction((tx) => buildOne(deps, store, tx, id, now));
+    if (!ready) return 'skipped';
+    deps.logger.info(
+      { code: 'privacy_export_ready', user_id: ready.userId, privacy_request_id: id },
+      'data export ready',
+    );
+    try {
+      await deps.exportReadyNotice(ready.userId, id);
+    } catch (err) {
+      deps.logger.error(
+        { code: 'privacy_export_notice_failed', privacy_request_id: id, ...errorFields(err) },
+        'export-ready notice failed',
+      );
+    }
+    return 'built';
+  } catch (err) {
+    deps.logger.error(
+      { code: 'privacy_export_failed', privacy_request_id: id, ...errorFields(err) },
+      'data export failed; retried next run',
+    );
+    return 'failed';
+  }
 }
 
 function notConfigured(logger: Logger, waiting: number) {
@@ -234,7 +259,7 @@ function notConfigured(logger: Logger, waiting: number) {
  * the file is read from one snapshot and uploaded, then the row is marked ready. A crash after the
  * upload leaves the row queued, and the next run overwrites the same object.
  */
-async function buildOne(deps: JobDeps, store: ExportStore, tx: Tx, id: string, now: Date) {
+async function buildOne(deps: ExportBuildDeps, store: ExportStore, tx: Tx, id: string, now: Date) {
   const [row] = await tx
     .select()
     .from(privacyRequests)
