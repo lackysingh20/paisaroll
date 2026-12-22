@@ -701,3 +701,34 @@ Test IDs: `toast-action`, `entry-<id>-actions`, `-edit`, `-delete`, `bucket-move
 3. **Owner:** nothing in the app opens `/categories?category=` any more. Remove the parameter?
 
 **Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,167 passed in 128 suites, and the API types, migrations and events checks match; `packages/ui` 345 passed; the bundle builds within budget (Android 8.0 MB, iOS 7.0 MB of 10) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean.
+
+## Batch 7, lane C: coin, badges and ladder drawn in code (2026-12-22, branch `ws8/coin-badges-ladder` from `origin/ws9/batch-7` 3d3cb04, with `ws7/bridge-v2` 2c41e5a merged)
+
+| # | Built | Where | Tests |
+|---|---|---|---|
+| 1 | **Coin (A11):** `CoinGlyph` at 16, 24 and 48, lavender with a darker rim and a four-point star. On the coins-earned toast one shine crosses it over `medium`; none under Reduce Motion. Beside the coin amounts in Home's pill, the Rewards balance, earn tasks and ways, and the coin history | `packages/ui/src/CoinGlyph.tsx`; `home/ui/CoinPill.tsx`, `rewards/RewardsScreen.tsx`, `rewards/CoinHistoryScreen.tsx`, `checkin/CheckInScreen.tsx` | `CoinGlyph.test.tsx`, `rewards/coin-badge-art.test.tsx`, `checkin/checkin.test.tsx` +2 |
+| 2 | **Badges (A12):** six drawings; earned in colour with a lavender ring, locked in grey with a lock, from one component. The "Badge earned" motion is unchanged | `packages/ui/src/BadgeArt.tsx`, `rewards/ui/Medallion.tsx` | `BadgeArt.test.tsx`, `rewards/coin-badge-art.test.tsx` |
+| 3 | **Ladder (A4, Q38):** five drawn steps, lit up to the user's, with lane B's character on it; 70 ms stagger on the reveal. The drawing is one image with the label it had; the names below are buttons that open the identity's name and tagline only | `reveal/ui/LadderArt.tsx`, `reveal/ui/Ladder.tsx` | `reveal/ladder.test.tsx` |
+
+Test IDs: `coin-glyph`, `badge-art-<badge>`, `ladder-name-<identity>`, `ladder-sheet`, `ladder-sheet-close`. `home-coins-open`, `coin-mark`, `medallion` and `reveal-ladder` are unchanged. No existing test was changed. No art files were added: everything is drawn in code.
+
+**PROPOSED:**
+- Coin colours in dark: `primary` is the lavender there, with an `onPrimary` rim and star.
+- Badge colours: the disc is `tint`, so the lavender ring shows on it (components.md §26 has a `surface.lavender` disc).
+- The tops of the ladder's steps, and the character's size and `idle` mood, the same on every step.
+- All five names open the sheet, the user's own included. A touch on a step in the drawing opens it too.
+- At large text the drawing stays and the names become a list under it.
+- The coin beside coins used, expired and pending in the history, not only coins earned.
+
+**Outside this lane's paths:**
+- `home/ui/CoinPill.tsx`, `home/ui/PillGlyphs.tsx` (the placeholder coin is gone) and `checkin/CheckInScreen.tsx`: agreed with the orchestrator.
+- `packages/ui/package.json` and `pnpm-lock.yaml`: `react-native-svg` declared as a peer and dev dependency, at the version of ADR 0312.
+
+**Concerns:**
+- Not seen on a device. The drawings were checked in a browser, in light and dark.
+- The coin amounts on the freeze sheet, the themes and Home's "what changed" are words in a sentence or a button, so they have no coin.
+
+**Requests:**
+1. **Docs owner:** components.md §26 and art-direction.md §4.4 still say Goal Achiever's icon follows the goal; it is always a flag. components.md §19 still has rungs in the vertical list and one screen-reader element.
+
+**Gate:** lint and typecheck exit 0 (mobile, ui); `pnpm --filter @paisaroll/mobile test` 1,383 passed in 147 suites, and the API types, migrations, events and art credits checks match; `packages/ui` 410 passed in 37 suites; the bundle builds within budget (Android 8.6 MB, iOS 7.5 MB of 10) and the licences match it; the five sweeps have 0 findings; `pnpm format:check` clean. API tests not run: nothing there changed.
