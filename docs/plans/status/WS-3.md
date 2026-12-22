@@ -1,5 +1,7 @@
 # WS-3 status: Mobile foundation + design system
 
+_Branch `ws3/followups-b7` · updated 2026-12-22_
+
 _Branch `ws3/motion-pass` · updated 2026-12-22_
 
 _Branch `ws3/system-gate` · updated 2026-12-20_
@@ -9,6 +11,59 @@ _Branch `ws3/shell-requests` · updated 2026-12-20_
 _Branch `ws3/ui-swap` · updated 2026-12-20_
 
 _Branch `ws3/foundation-complete` · updated 2026-12-20_
+
+## Lane H: platform follow-ups (2026-12-22, branch `ws3/followups-b7`, from `ws9/batch-6` 1014d0e)
+
+No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch).
+
+| # | What | Where |
+|---|---|---|
+| 1 | `IconButton` draws `Icon` (Material Symbols) on both platforms; `icon` is now an `IconName`. `arrow_back`, `close` and `mic` joined the two fonts: 31 icons, 15,128 bytes (was 14,280) | `packages/ui/src/IconButton.tsx`, `apps/mobile/assets/fonts/`, ADR 0311 |
+| 2 | The level-down test awaits `screen.unmount()`. With the rule broken (`rose` true for any change) the old test passes and the new one fails | `features/bridge/plan-inputs.test.tsx` |
+| 3 | `Loaded`: the skeleton fades out on top while its content fades in, `short`, `standard`; instant under Reduce Motion; content that needed no loading just appears. At every `SkeletonBlock` in the app, and a test fails if one is added without it | `packages/ui/src/Loaded.tsx`, 35 screens and cards, `features/motion.test.tsx` |
+| 4 | `TabPlaceholder.tsx` deleted; nothing imported it | `core/shell/` |
+| 5 | Signing back in as the same account no longer reads the closed database: the provider drops the outbox when it closes it | `core/outbox/OutboxProvider.tsx` |
+| 6 | `notification_opened` with `notification_id` and `variant`, once per tap, when its link opens. At launch it waits for analytics to start, or it would be lost | `core/push/notification-taps.ts`, events.md |
+| 7 | Help opens signed out, from the link and from a tapped N03. If the session ends while Help or an article is open (N03 on the old phone), it stays open, with the start underneath for Back | `core/push/notification-taps.ts`, `core/session/useLeaveWhenSignedOut.ts`, `core/shell/help-signed-out.test.tsx` |
+| 8 | N07 and N08 open `paisaroll://bills` | `catalogue.ts`, notifications.md |
+
+### Outside the lane's paths
+
+- **Agreed with the owner before building:** the feature screens for item 3; the icon fonts for item 1; the old N07/N08 link in two existing tests (`bill-reminders.test.ts`, `notification-links.test.tsx`).
+- **Not asked about:** `packages/ui/test/motion.test.tsx` passed `icon="plus"`, an SF Symbol name, to `IconButton`; it is now `add`. `features/you/HelpScreen.tsx` has the signed-out WhatsApp link below. ADR 0311 has the new icon count and size.
+
+### PROPOSED
+
+- **Help, signed out:** WhatsApp opens with no pre-filled message, because the message is only the support ID and there is none.
+- **`notification_opened` is not sent** for a link that isn't ours, for another account's notification, or while signed out (analytics runs only for a signed-in user who allowed it). So N03 opened on a signed-out phone is never counted.
+
+### Open
+
+- The strings `home`, `spends`, `goals`, `you` and `flows` in `core/strings/en.ts` look unused now. Delete them?
+- `expo-symbols` is still in the `package.json` of `packages/ui` and `apps/mobile`, though no code of ours imports it. Removing it changes the lockfile. Remove it?
+- `params.ts` still fills `{id}` for N07 and N08, which no link uses now.
+- `screen_viewed` for the first screen of a launch is probably lost the way `notification_opened` would have been: it is sent before analytics starts. Not checked or changed.
+- The fonts are embedded, so a build made before this branch shows an empty box for the three new icons.
+
+### Requests
+
+- **Docs owner:** components.md §0.5 W11 and W14 still say `expo-symbols`; screens.md could say that P-Help opens signed out.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/{ui,mobile,api} lint        → exit 0 each
+$ pnpm --filter @paisaroll/{ui,mobile,api} typecheck   → exit 0 each
+$ pnpm --filter @paisaroll/ui test       → 32 suites, 350 passed
+$ pnpm --filter @paisaroll/mobile test   → 128 suites, 1190 passed; API types, migrations and events (81) match
+$ pnpm --filter @paisaroll/api test      → 94 files, 1100 passed (unit and integration, Postgres 17)
+$ node e2e/sweeps/no-score.mjs    → 201 files, 8597 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 201 files, 2226 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 76 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 200 files, 0 findings
+$ pnpm format:check               → exit 0
+```
 
 ## Lane E: motion and touch feedback (2026-12-22, branch `ws3/motion-pass`, from `ws9/batch-5` 7e2e1bc)
 
