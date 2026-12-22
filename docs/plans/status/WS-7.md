@@ -507,3 +507,55 @@ $ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
 $ node e2e/sweeps/a11y.mjs        → 209 files, 0 findings
 $ pnpm format:check               → All matched files use Prettier code style!
 ```
+
+## Our own animated bridge (2026-12-22, branch `ws7/bridge-v2`, from `ws9/batch-7` 3d3cb04)
+
+Batch 7, lane B. No new dependency, contract change, event name or art file (0 KB of the art budget: it is all code). Not checked on a device; the screenshots are browser renders.
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **Scene:** sky, hills, water, two banks, a house and a tree; an arch of built planks and outlined slots; 3:2, 24-point corners; dusk in the dark theme. Every colour is a token or a mix of tokens | `bridge/BridgeScene.tsx`, `bridge/scene-palette.ts` | `bridge/bridge-scene.test.tsx` (35), every stage |
+| 2 | **Character:** his own component, four moods, one 2-second breath. On the last built plank; on the far bank as The High Roller | `bridge/Character.tsx` | `bridge/character.test.tsx` (6) |
+| 3 | **Obstacle:** nine props, one shape each, from the assessment field behind Home's caption | `bridge/Obstacle.tsx`, `home/model/bridge.ts` | `bridge-scene`, `home`, `level` tests |
+| 4 | **Motion:** planks drop 8 dp, 70 ms apart (about 41 ms for the biggest jump), all within 1000 ms; the next plank fades in once; obstacles crossfade over 300 ms. Reduce Motion, no focus, scrolled away or in the background: straight to the last frame, and never replayed | `bridge/scene-motion.ts` | `bridge-scene.test.tsx` |
+| 5 | **Storybook** reads `features/bridge` too (the owner agreed): `Bridge/BridgeScene`, `Bridge/Character` | `.rnstorybook/main.ts`, `storybook.requires.ts` | generated with `sb-rn-get-stories` |
+
+**Screenshots** (browser renders of the stories, in Chromium): `apps/mobile/screenshots/ws7-bridge-v2/browser-render-*.png`, the six stages and all nine obstacles, light and dark.
+
+**Shared test setup changed:** Jest couldn't load Reanimated. `apps/mobile/jest.resolver.js` wraps Reanimated's own resolver, which mistakes pnpm's folder names.
+
+### PROPOSED
+
+- The drawing itself: land, house, props, his face and the moods' poses, and the colour mixes.
+- The prop stands on the beams just past the next gap, so the gap stays visible. The first-aid box has a heart.
+- **Moods:** thinking at an obstacle, proud when across and during a level-up, otherwise idle.
+- On a level-up he walks along as the planks land. The build starts after 600 ms (motion-haptics.md §6.2), and the next plank is highlighted after it.
+- P-LevelUp shows no obstacle.
+
+### Requests and concerns
+
+- **Orchestrator:** the bridge on Home was 24 dp tall and is now about 220, so what is below it moves down. Flows that tap there without scrolling may need a scroll.
+- **Docs owner:** motion-haptics.md §6.3 asks for a `short` obstacle fade under Reduce Motion; the brief says the final state at once, and that is built. components.md §20 and art-direction.md §13 still describe the flat placeholder.
+- **Owner:** the success haptic on P-LevelUp still plays when the screen opens. §6.2 puts it at the end of the build. Not in the brief, so not changed.
+- **WS3:** please export `useMotionSetting` from `packages/ui`. `useReduceMotion` can't say "not known yet", so `scene-motion.ts` reads the setting a second time.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 146 passed, 146 total
+Tests:       1399 passed, 1399 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (83 client events)
+Art credits match assets/art (33 files)
+$ node e2e/sweeps/no-score.mjs    → 218 files, 9118 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 218 files, 2370 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 76 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 219 files, 0 findings
+$ node apps/admin/scripts/check-api-schema.mjs → Admin API types match admin-openapi.json
+$ pnpm format:check               → All matched files use Prettier code style!
+```

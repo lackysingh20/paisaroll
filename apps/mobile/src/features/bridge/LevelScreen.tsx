@@ -77,6 +77,7 @@ function Level({
     <BridgeScene
       stage={card.stage}
       highlightNext={card.next !== null}
+      obstacle={card.obstacleKey}
       a11yLabel={card.a11yLabel}
       testID="level-scene"
     />

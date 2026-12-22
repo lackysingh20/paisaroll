@@ -97,7 +97,13 @@ function LevelUp({
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']} testID="level-up">
       <View style={styles.body}>
-        <BridgeScene stage={to} from={from} a11yLabel={title} testID="level-up-scene" />
+        <BridgeScene
+          stage={to}
+          from={from}
+          highlightNext
+          a11yLabel={title}
+          testID="level-up-scene"
+        />
         <Text variant="title1" accessibilityRole="header" testID="level-up-title">
           {title}
         </Text>
