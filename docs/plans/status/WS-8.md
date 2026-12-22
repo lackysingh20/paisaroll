@@ -611,3 +611,32 @@ All four items are built. No new dependency, no contract change, no new test ID.
 2. **WS9:** look into the flaky Jest runs above.
 
 **Gate:** lint and typecheck exit 0; API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean. `pnpm --filter @paisaroll/mobile test` exited 1: 1,047 of 1,050 passed, and the 3 failures were the flake (`goals/error-shown.test.tsx`). Run in smaller groups on the same code, all 1,050 tests in 118 suites passed.
+
+## Batch 7, lane I: spends and goals follow-ups (2026-12-22, branch `ws8/followups-b7` from `origin/ws9/batch-6` 1014d0e)
+
+All five items are built. No new dependency, no contract change, no new test ID. Not checked on a device (the orchestrator runs the batch's nightlies).
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **Deposit times:** a deposit sends `recordedAt` (the phone's time at the first Save) and `clientTime` (at send). A retry keeps the key and `recordedAt`; a changed amount or date is a new deposit with its own. Withdrawals send neither: the server never treats them as background | `goals/DepositScreen.tsx` | `goals/deposit-times.test.tsx` (3, red first) |
+| 2 | **"This read covers {n} days."** under the month's dates, on every card, when `coveredDays` is sent | `insights/MonthlyReadScreen.tsx`, `insights/strings/en.ts` | `monthly-read.test.tsx` +3 (2 red first; the full cycle is a guard) |
+| 3 | **P-Spends' add sheet closes when a link opens another screen**, as on Home | `spends/SpendsScreen.tsx` | `spends/add-sheet-link.test.tsx` (3, red first) |
+| 4 | **`bill_skipped` and `bill_deleted`** have their own events.md rows and are sent once the server has saved the change. Delete is on P-BillEdit, which P-Bills opens | `bills/BillsScreen.tsx`, `bills/BillEditScreen.tsx`, `docs/product/events.md`, generated `core/telemetry/events.ts` | `bills/bill-events.test.tsx` (2, red first): a failed try sends nothing, the retry sends one |
+| 5 | **`statements.test.tsx` 356 and 361** (`unmount` without `await`): **not vacuous**. Breaking `statement-submit`, `pattern-use` or `review-apply` in the app makes it fail. But each next render starts on the last screen's path, so an "is absent" check there would prove nothing. Old test unchanged | `statements/statement-test-ids.test.tsx` | 1: each screen on a clean tree, at its own path, with only its own IDs. Fails without the `await`, and with a broken ID |
+
+**Existing test changed, with the owner's approval (2026-12-22):** `goals.test.tsx` "adds money with an idempotency key…" checked for a body of exactly three fields. It now also requires `recordedAt` and `clientTime`.
+
+**PROPOSED:**
+- The line's place (under the dates) and its singular, "This read covers 1 day."
+
+**Concerns:**
+- Deposits have no offline queue (offline-sync §1): an unsent one lives only while P-Deposit stays open. So N15 and N20 can go out only when the user saves offline, stays there for over 5 minutes, and saves again. Leaving the screen loses the deposit, as before.
+- `coveredDays` counts to the cycle's end, also for "So far this month", so an open first cycle's line counts days that haven't happened yet.
+- P-Spends' delete confirmation is also a sheet, so a link opened over it probably has the problem item 3 fixed. Not tested or changed.
+
+**Requests:**
+1. **Docs owner:** journeys J7 says "Your first month was short, so this read covers {n} days."; the app has the shorter line from the lane brief and WS-6.md. Align one with the other.
+2. **WS6:** leave `coveredDays` out while the cycle is open, or count to today.
+3. **WS3 / orchestrator:** decide whether deposits should have an offline queue; without one, background deposits are rare.
+
+**Gate:** lint and typecheck exit 0; Jest 1,161 passed (131 suites, run as two shards); API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean. The api was not touched, so its tests were not run.
