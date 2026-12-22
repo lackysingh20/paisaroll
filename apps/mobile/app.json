@@ -69,6 +69,7 @@
     "plugins": [
       "expo-router",
       "./plugins/with-e2e-cleartext",
+      "./plugins/with-e2e-gwp-asan",
       "expo-localization",
       [
         "expo-splash-screen",
