@@ -9,7 +9,7 @@
 
 | Works offline | Needs the network ("No internet" state, SH §18.3) |
 |---|---|
-| Create, edit and delete **entries** (expense and income); mark **"No spend today"** (conflict-log 33; §5.1). Investment entries (prd P17) will use the same outbox. Both need a contract change (contracts pass 2) | OTP, profile, consents, quiz save, goals and deposits, bills, balance updates, statement upload, coin redemption, streak-freeze purchase, referrals, privacy requests |
+| Create, edit and delete **entries** (expense and income); mark **"No spend today"** (conflict-log 33; §5.1). Investment entries (prd P17) will use the same outbox. Both need a contract change (contracts pass 2). **Goal deposits** (adding money, not taking it out) are queued too when the server can't be reached (conflict-log 103; §11) | OTP, profile, consents, quiz save, creating, editing and deleting goals, taking money out of a goal, bills, balance updates, statement upload, coin redemption, streak-freeze purchase, referrals, privacy requests |
 | Read: current and previous cycle entries, last snapshots of tracker, plan, goals, coins, streak and config | Insights that need server data (money type, grade, monthly read) beyond what is cached |
 | Quiz and reveal (engine on the device, plan §6) | — |
 
@@ -54,8 +54,8 @@ Every user action writes the entry row and its outbox event **in one SQLite tran
 |---|---|---|
 | `seq` | INTEGER PK AUTOINCREMENT | Send order |
 | `event_id` | TEXT | UUIDv7; **also the idempotency key** |
-| `entity_id` | TEXT | Entry ID, or the marker ID for `day.no_spend` |
-| `op` | TEXT | `entry.create`, `entry.update`, `entry.delete`, `day.no_spend` (§5.1) |
+| `entity_id` | TEXT | Entry ID, the marker ID for `day.no_spend`, or the goal ID for `goal.deposit` |
+| `op` | TEXT | `entry.create`, `entry.update`, `entry.delete`, `day.no_spend` (§5.1), `goal.deposit` (conflict-log 103; payload `amountPaise`, `depositDate`) |
 | `base_version` | INTEGER | Server version the change was made against (null for create) |
 | `payload` | TEXT | JSON (see §5) |
 | `occurred_at` | INTEGER | Device clock, UTC ms |
@@ -281,6 +281,8 @@ Server side (**Proposed**):
 Once an event has been sent, it is never changed, because the server may already have applied it.
 
 **Poison events.** After 5 consecutive `5xx` failures of the same batch, the client splits it in half (keeping per-entity order) until it finds the failing event, marks it `stuck`, reports `sync_stuck` to Sentry with codes only, and carries on with other entities. Later events for the stuck entity wait behind it (**Proposed**).
+
+**Goal deposits** (conflict-log 103). P-Deposit tries the server first; only when it can't be reached does the deposit go to the outbox, with the same idempotency key and its `recordedAt`. Sync sends queued deposits after the entry batch and before the pull, oldest first, one `POST /goals/{id}/deposits` each, with the event ID as the idempotency key and `clientTime` set at send (conflict-log 95). A refused deposit stays on the goal with its reason and Remove. A deposit that gets five `5xx` answers in a row is marked `stuck` like any poison event, and the deposits behind it wait (**Proposed**).
 
 **Session problems.** `401` triggers one single-flight token refresh and one retry. A revoked session stops sync (§12).
 

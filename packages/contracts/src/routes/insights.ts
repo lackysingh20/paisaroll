@@ -364,7 +364,7 @@ export const MonthlyRead = z
       .optional()
       .openapi({
         description:
-          "Days this read covers, from the tracker's start to the cycle's end, both included. " +
+          "Days this read covers, from the tracker's start to the cycle's end, or to today while the cycle is open, both included. " +
           'Sent only when that is fewer than the days in the cycle (a short first cycle).',
       }),
     levelRiseAssessmentId: Uuid.optional().openapi({

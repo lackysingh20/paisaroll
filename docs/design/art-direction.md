@@ -170,6 +170,8 @@ Names may change after the G2 user test (D11; names live in config), so no scene
 
 ### 4.3 Coin glyph (A11, Proposed)
 
+> **Replaced (conflict-log 104):** the coin is drawn in code as a flat violet disc with a white leaf glyph ([direction-ac.md](direction-ac.md) rule 6, §3.6). The text below is kept for the record.
+
 A small coin for the coin balance pill, coin history and rewards (components.md §25). Lavender coin with a simple emblem (a star, or the speed-line motif). **Never ₹ or any currency sign**, so coins can't be mistaken for money (BRD §13.1; Plan §3 rule 7; [PRS: Online Gaming Act][prs]). Readable at 16 and 24 points. SVG master + WebP.
 
 ### 4.4 Badges (A12): icon tiles, no art needed

@@ -188,7 +188,7 @@ Put a visible **Add money** button on each active goal card, here and on the P-S
 
 - **Why:** components.md §21 lists the "Add money" action on this card; motion-haptics.md §5 already has the bar growing after a deposit. Motivation rises as people near a goal (research.md §A.7).
 - **Component:** `GoalProgress` compact variant, plus `Button`. Opens the existing P-Deposit.
-- **Rule at risk:** hidden controls. The brief's idea was tapping the bar itself. The bar is 8 points high and doesn't look like a button, so a labelled button does the job and the rest of the card still opens detail. Offline the button is disabled with "Needs internet".
+- **Rule at risk:** hidden controls. The brief's idea was tapping the bar itself. The bar is 8 points high and doesn't look like a button, so a labelled button does the job and the rest of the card still opens detail. Offline the button still works: the deposit waits to sync (conflict-log 103).
 
 #### GL2. Start a goal by picking a tile
 
