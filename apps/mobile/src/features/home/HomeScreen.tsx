@@ -18,19 +18,17 @@ import {
 import {
   Button,
   Card,
-  Crossfade,
   Screen,
   Text,
   haptic,
   ConfirmSheet,
   showToast,
   VoiceInputBar,
-  Icon,
 } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
@@ -84,7 +82,9 @@ import { firstName, greetingPart } from './model/setup';
 import { LOOKBACK_DAYS, statementSuggestionDue } from './model/statement-suggestion';
 import { HOME } from './strings';
 import { AnalyticsSheet } from './ui/AnalyticsSheet';
+import { CoinPill } from './ui/CoinPill';
 import { RemindersSheet } from './ui/RemindersSheet';
+import { StreakChip } from './ui/StreakChip';
 
 const IST_OFFSET_MS = 5.5 * 3_600_000;
 
@@ -337,63 +337,18 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         </Text>
         <View style={styles.chips}>
           {coins.kind === 'ready' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                pendingCoins > 0
-                  ? t('home.coinsPendingA11y', { count: coins.data.balance, pending: pendingCoins })
-                  : t('home.coinsA11y', { count: coins.data.balance })
-              }
+            <CoinPill
+              balance={coins.data.balance}
+              pending={pendingCoins}
               onPress={() => router.push('/rewards')}
-              style={styles.chip}
-              testID="home-coins-open"
-            >
-              <Crossfade value={coins.data.balance}>
-                <Text variant="subhead" testID="home-coins">
-                  {t('home.coins', { count: coins.data.balance })}
-                </Text>
-              </Crossfade>
-              {pendingCoins > 0 ? (
-                <Text variant="subhead" color="text.2" testID="home-coins-pending">
-                  {t('home.coinsPending', { count: pendingCoins })}
-                </Text>
-              ) : null}
-            </Pressable>
+            />
           ) : null}
-          {shownStreak ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                shownStreak.syncing
-                  ? t('home.streakSyncingA11y', { count: shownStreak.current })
-                  : shownStreak.current > 0
-                    ? t('home.streak', { count: shownStreak.current })
-                    : t('home.streakStart')
-              }
+          {shownStreak && streak.kind === 'ready' ? (
+            <StreakChip
+              streak={shownStreak}
+              freezesHeld={streak.data.freezesHeld}
               onPress={() => router.push('/rewards/streak')}
-              style={styles.chip}
-              testID="home-streak-open"
-            >
-              <View style={styles.streakRow}>
-                <Crossfade value={shownStreak.current}>
-                  <Text variant="subhead" testID="home-streak">
-                    {shownStreak.current > 0
-                      ? t('home.streak', { count: shownStreak.current })
-                      : t('home.streakStart')}
-                  </Text>
-                </Crossfade>
-                {shownStreak.syncing ? (
-                  // PROPOSED: the clock EntryRow uses for "Waiting to sync", in `text.2`.
-                  <View
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    testID="home-streak-syncing"
-                  >
-                    <Icon name="schedule" size={16} color="text.2" />
-                  </View>
-                ) : null}
-              </View>
-            </Pressable>
+            />
           ) : null}
         </View>
 
@@ -646,9 +601,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  chips: { flexDirection: 'row', gap: 16 },
-  chip: { minHeight: 48, justifyContent: 'center' },
-  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // Wraps at large text sizes; 8 between rows keeps the pills' 48 targets apart.
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
 
 /**

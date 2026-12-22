@@ -1,0 +1,99 @@
+/**
+ * HM1 (interaction-pass.md §2.1; components.md §24–§25): the coin balance and the streak as pills,
+ * each a picture with its label. Coins never look like money (product rule 7).
+ */
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+
+import {
+  createMemoryOutbox,
+  resetEntriesOutboxForTests,
+} from '@/features/spends/testing/memory-outbox';
+
+import { homeRoutes, NOW, serve, signIn, signOut, STREAK, wordsIn } from './testing/signed-in-home';
+
+jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@/core/outbox/OutboxProvider', () =>
+  jest
+    .requireActual<typeof import('@/features/spends/testing/memory-outbox')>(
+      '@/features/spends/testing/memory-outbox',
+    )
+    .mockOutboxProvider(),
+);
+
+const APP = './src/app';
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const HIDDEN = { includeHiddenElements: true };
+const streak = (over: Partial<typeof STREAK>) => ({
+  'GET /streak': { status: 200, body: { ...STREAK, ...over } },
+});
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  resetEntriesOutboxForTests(createMemoryOutbox({ now: () => Date.now() }));
+  await signIn();
+});
+afterEach(async () => {
+  jest.useRealTimers();
+  await signOut();
+});
+
+describe('Home coin pill (HM1)', () => {
+  it('a coin beside the balance, in a pill that opens Rewards', async () => {
+    serve(homeRoutes());
+    await renderRouter(APP, { initialUrl: '/' });
+    const pill = await screen.findByTestId('home-coins-open');
+    expect(within(pill).getByTestId('coin-mark', HIDDEN)).toBeOnTheScreen();
+    expect(within(pill).getByText('100 coins')).toBeOnTheScreen();
+    expect(pill).toHaveStyle({ borderRadius: 999, minHeight: 40 });
+    expect(pill).toHaveAccessibleName('100 coins. Opens rewards.');
+    await user().press(pill);
+    await waitFor(() => expect(screen).toHavePathname('/rewards'));
+  });
+
+  it('never looks like money: no ₹ or rupees, and nothing written on the coin', async () => {
+    serve(homeRoutes());
+    await renderRouter(APP, { initialUrl: '/' });
+    await screen.findByTestId('home-coins-open');
+    expect(wordsIn('home-coins-open').join(' ')).not.toMatch(/₹|rupee|Rs\b|\$/i);
+    expect(screen.getByTestId('coin-mark', HIDDEN)).toHaveTextContent('');
+  });
+});
+
+describe('Home streak chip (HM1)', () => {
+  it('a flame beside the day count, in a pill that opens how streaks work', async () => {
+    serve(homeRoutes());
+    await renderRouter(APP, { initialUrl: '/' });
+    const chip = await screen.findByTestId('home-streak-open');
+    expect(within(chip).getByTestId('streak-flame', HIDDEN)).toBeOnTheScreen();
+    expect(within(chip).getByText('6-day streak')).toBeOnTheScreen();
+    expect(within(chip).queryAllByTestId('streak-freeze', HIDDEN)).toHaveLength(0);
+    expect(chip).toHaveStyle({ borderRadius: 999, minHeight: 40 });
+    expect(chip).toHaveAccessibleName('6-day streak');
+    await user().press(chip);
+    await waitFor(() => expect(screen).toHavePathname('/rewards/streak'));
+  });
+
+  it.each([
+    [1, '1 streak freeze ready.'],
+    [2, '2 streak freezes ready.'],
+  ])('one snowflake for each freeze held (%i), and says so', async (freezesHeld, value) => {
+    serve(homeRoutes(streak({ freezesHeld })));
+    await renderRouter(APP, { initialUrl: '/' });
+    const chip = await screen.findByTestId('home-streak-open');
+    expect(within(chip).getAllByTestId('streak-freeze', HIDDEN)).toHaveLength(freezesHeld);
+    expect(chip).toHaveAccessibleName('6-day streak');
+    expect(chip).toHaveAccessibilityValue({ text: value });
+  });
+
+  it('no streak yet: "Start a streak", with no urgency or blame', async () => {
+    serve(homeRoutes(streak({ current: 0, lastLoggedDay: null, freezesHeld: 1 })));
+    await renderRouter(APP, { initialUrl: '/' });
+    const chip = await screen.findByTestId('home-streak-open');
+    expect(chip).toHaveAccessibleName('Start a streak');
+    expect(chip).toHaveAccessibilityValue({ text: '1 streak freeze ready.' });
+    expect(wordsIn('home-streak-open').join(' ')).not.toMatch(
+      /lose|lost|broke|miss|hurry|last chance|\bonly\b|expire|don.t/i,
+    );
+  });
+});
