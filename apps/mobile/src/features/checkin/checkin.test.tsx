@@ -169,6 +169,30 @@ describe('P-CheckIn cards (PRD §9.6 rule 2)', () => {
     expect(within(await goTo('try_next')).getByText('Build your emergency fund')).toBeOnTheScreen();
   });
 
+  describe('one thing to try: its button (interaction-pass CI2)', () => {
+    it('opens the place where the step is done, without finishing the check-in', async () => {
+      serveCheckin({}, { 'GET /goals': () => json(200, { goals: [] }) });
+      await open();
+      const card = await goTo('try_next');
+      const button = await within(card).findByTestId('check-in-try-next-action');
+      expect(button).toHaveTextContent('Start your emergency fund');
+      await user().press(button);
+      await waitFor(() => expect(screen).toHavePathname('/goals/new'));
+      expect(screen).toHaveSearchParams({ suggested: 'emergency' });
+      const completes = (platformFetch as jest.Mock).mock.calls.filter(
+        ([req]: [Request]) => `${req.method} ${new URL(req.url).pathname}` === COMPLETE,
+      );
+      expect(completes).toHaveLength(0);
+    });
+
+    it('a step about investing gets no button (product rule 6)', async () => {
+      serveCheckin({ cards: [{ kind: 'try_next', step: 'investments' }, COMING] });
+      await open();
+      const card = await goTo('try_next');
+      expect(within(card).queryByTestId('check-in-try-next-action')).toBeNull();
+    });
+  });
+
   it('coming up: bills with their day, and days to salary', async () => {
     serveCheckin();
     await open();

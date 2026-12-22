@@ -26,12 +26,13 @@ import { unwrap, type components } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
-import { remoteErrorShown } from '@/features/goals/data/goals';
+import { remoteErrorShown, useGoals } from '@/features/goals/data/goals';
 import { HOME } from '@/features/home/strings';
 import { daysBetweenIso } from '@/features/insights/model/insights';
 import { useInsightLabels, type Spoken } from '@/features/insights/ui/labels';
 import { StatTiles } from '@/features/insights/ui/StatTile';
 import { StoryCards, type Story, type StoryView } from '@/features/insights/ui/StoryCards';
+import { stepAction } from '@/features/reveal/model/step-action';
 import { REVEAL } from '@/features/reveal/strings';
 import { errorCode, memoryCache, useRemote } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
@@ -242,6 +243,7 @@ function useStory(checkin: Checkin): (card: CheckinCard) => Story {
   const { t: tr } = useTranslation(REVEAL);
   const l = useInsightLabels();
   const [today] = useState(() => istToday(Date.now()));
+  const goals = useGoals().state;
   const line = (s: Spoken, key?: number) => (
     <Text key={key} variant="title3" color="text.2" accessibilityLabel={s.a11y}>
       {s.text}
@@ -292,13 +294,29 @@ function useStory(checkin: Checkin): (card: CheckinCard) => Story {
               : plain(t('win.bucket_within_plan'));
         return { code: card.kind, heading: plain(t('win.title')), body: line(win) };
       }
-      case 'try_next':
+      case 'try_next': {
         // Never null in the contract; the generated type borrows NextMilestone's nullable step.
+        const step = card.step!;
+        // CI2: LV1's step-to-screen table. The card carries the key only, so never a "Confirm…" step.
+        const action = stepAction({ key: step, confirm: false }, goals);
         return {
           code: card.kind,
           heading: plain(t('tryNext')),
-          body: line(plain(tr(`steps.${card.step!}.title`))),
+          body: (
+            <>
+              {line(plain(tr(`steps.${step}.title`)))}
+              {action ? (
+                <Button
+                  variant="secondary"
+                  label={tr(`steps.buttons.${action.label}`)}
+                  onPress={() => router.push(action.href)}
+                  testID="check-in-try-next-action"
+                />
+              ) : null}
+            </>
+          ),
         };
+      }
       case 'coming_up': {
         // The server counts from the day it made the check-in, which stays open for a week.
         const days = card.daysToSalary - daysBetweenIso(checkin.weekEnding, today);
