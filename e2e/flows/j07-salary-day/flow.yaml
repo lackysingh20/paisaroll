@@ -1,5 +1,5 @@
 # J7 step 8 only: P-LevelUp, reached by raising the level through P-PlanInputs, since the salary
-# day itself (steps 1–7) needs the test clock (WS2) and P-MonthlyRead is a placeholder (WS8).
+# day itself (steps 1–7) needs the test clock (WS2). P-MonthlyRead's cards are in insights/.
 # With J1's quiz answers the engine places the user at Rookie, capped by having no health cover
 # (the bridge says "protect your health"); answering Yes to health cover places them at Grinder.
 # The emergency-fund answer can't do it: once J1's setup has made the emergency-fund goal, the

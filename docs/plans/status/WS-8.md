@@ -493,3 +493,61 @@ $ for s in no-score copy-words flow-ids flow-order a11y; do node e2e/sweeps/$s.m
 no-score 0 findings · copy-words 0 findings · flow-ids 0 unknown IDs · flow-order 0 problems · a11y sweep: 159 files, 0 findings
 $ pnpm format:check (repo root)         → All matched files use Prettier code style!
 ```
+
+## Weekly check-in and monthly read (2026-12-22, branch `ws8/checkin-monthly-read` from `main` fb0831b)
+
+Both placeholders are now real screens, built test-first. No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch's device tests).
+
+| # | Deliverable | Where |
+|---|---|---|
+| 1 | **P-CheckIn** (PRD §9.6): up to 5 story cards from `GET /checkins/current`, each only with data; Done calls `finishCheckin`, which now returns the coins paid for the toast; loading, offline, saved-copy, error, none-yet and already-finished states; events per events.md §4 | `features/checkin/CheckInScreen.tsx`, `checkin/strings`, `checkin/data/complete.ts` |
+| 2 | **P-MonthlyRead** (PRD §8.9): up to 5 story cards from `GET /insights/monthly-read`, the late-entries note (CL 63/83), the month so far, short reads, Done to P-LevelUp when the level rose | `features/insights/MonthlyReadScreen.tsx`, `model/monthly-read.ts`, `data/insights.ts` |
+| 3 | **Story cards** shared by both: Next and Back, swipe, tap halves, Android back, heading focus, Reduce Motion | `features/insights/ui/StoryCards.tsx`, `StatTile.tsx` |
+| 4 | **Maestro**: `insights/` goes on to the monthly read's first two cards; `j05-freeze/` opens P-CheckIn in its none-yet state; the screenshot pass waits for both screens by ID | `e2e/flows` |
+| 5 | **events.md**: notes on the values of `card_index`, `card_code` and `cycle_age_days`; no event or property added | `docs/product/events.md` |
+
+**Investments:** the server's `cycleTotals` keeps investment entries out of spend and buckets (read in code, not run here). The numbers card says they aren't counted as spends, and "See all entries" opens P-Entries for that month, where they're listed.
+
+**Test IDs:** `check-in`, `check-in-retry`, `check-in-none`, `check-in-freeze`, `check-in-done`; `monthly-read`, `monthly-read-retry`, `monthly-read-entries`, `monthly-read-done`; and on both, `-next`, `-back`, `-card-<kind>`.
+
+**Mutation checks** (planted, failed, removed): late-entries note hidden; wrong read picked as newest; tap position taken from the touched tile; freeze intro on every check-in; an ended check-in treated as a plain error; days to salary not recounted; Done not calling `finishCheckin`.
+
+**PROPOSED (need sign-off):**
+- `/monthly-read` with no month shows the newest closed read, else the month so far. From Insights it always shows the month so far. Opening the newest closed read counts as opened for Home's card.
+- The short-read line shows on a closed read with no money type card, since the API sends no spend count.
+- "0 of N within plan" isn't said. The late-entries note sits above every card.
+- The first check-in's last card carries the freeze intro (I04); the `freeze_intro` moment isn't recorded there, so Home still shows it once.
+- Days to salary are recounted from today. If the check-in ended while open, Done loads the current one with a toast.
+- `card_index` starts at 1; `cycle_age_days` counts from the day after the cycle's end; the default `source` is `home_card`.
+- A check-in with no cards this version can show still has Done, with no other text.
+- Saved copies are kept in memory only, so they're gone once the app is closed.
+- All P-CheckIn wording, and the read's new lines.
+
+**Not done / concerns:**
+- With several goals, "saved for {goal}" credits the month's whole saving to the top goal, because the API names only that one.
+- Not built: Wrap theme art (every theme uses the token colours), Share from the read (P-Share has no identity card), the I09 invite sheet (CL 90), a list of past reads.
+- The `first_checkin` moment isn't recorded.
+- Reopening an old read whose level rose may show P-LevelUp again. Not tested.
+- The check-in's cards aren't driven in Maestro: they need seven streak days.
+
+**Requests:**
+- WS3: route the push links `paisaroll://monthly-read/{cycleId}` and `paisaroll://check-in/{weekId}`; the app has no such routes, and I found no handler for an opened notification.
+- WS3: `core/shell/FlowPlaceholder.tsx` has no users left. Delete it?
+- WS6: the number of days a first, short read covers, so the "this read covers {n} days" line can be shown.
+
+**Commands after the last code change:**
+
+```
+$ cd apps/mobile
+$ npx tsc --noEmit                      → exit 0
+$ npx eslint . --max-warnings 0         → exit 0
+$ pnpm test
+Test Suites: 112 passed, 112 total
+Tests:       987 passed, 987 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (78 client events)
+$ for s in no-score copy-words flow-ids flow-order a11y; do node e2e/sweeps/$s.mjs; done (repo root)
+no-score 0 findings · copy-words 0 findings · flow-ids 0 unknown IDs · flow-order 0 problems · a11y sweep: 189 files, 0 findings
+$ pnpm format:check (repo root)         → All matched files use Prettier code style!
+```

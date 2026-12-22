@@ -1,0 +1,194 @@
+/**
+ * StoryCards (components.md §28) for P-MonthlyRead and P-CheckIn: one card at a time under progress
+ * segments. Swipe, tap the right or left half, or use Next and Back (WCAG 2.5.1). Nothing is timed.
+ * Each card is announced like a screen, heading first. Motion: motion-haptics.md §6.4; no haptic.
+ */
+import { durations, easings } from '@paisaroll/design-tokens';
+import { Button, Heading, StepProgress, useReduceMotion, type HeadingRef } from '@paisaroll/ui';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  AccessibilityInfo,
+  Animated,
+  BackHandler,
+  Easing,
+  findNodeHandle,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
+
+import { INSIGHTS } from '../strings';
+import type { Spoken } from './labels';
+
+export interface Story {
+  /** The contract's card kind; also the event's `card_code`. */
+  code: string;
+  heading: Spoken;
+  body: ReactNode;
+}
+
+/** A card's first showing in this visit. */
+export interface StoryView {
+  /** Its place, from 1. */
+  index: number;
+  code: string;
+  last: boolean;
+  /** Cards seen so far, this one included. */
+  seen: number;
+}
+
+/** Horizontal travel (pt) that counts as a swipe rather than a tap, as on P-Intro. */
+const SWIPE = 40;
+/** How far a card slides in from, in the direction of travel. */
+const SLIDE = 24;
+
+export function StoryCards({
+  testID,
+  cards,
+  footer,
+  onView,
+}: {
+  testID: string;
+  cards: readonly Story[];
+  /** Under the last card, in place of Next. */
+  footer: ReactNode;
+  /** Called once per card and visit. */
+  onView: (card: StoryView) => void;
+}) {
+  const { t } = useTranslation(INSIGHTS);
+  const { width } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  const [nav, setNav] = useState({ index: 0, dir: 1, first: true });
+  const [progress] = useState(() => new Animated.Value(0));
+  const heading = useRef<HeadingRef>(null);
+  const viewed = useRef(new Set<string>());
+  const touchStart = useRef(0);
+  const last = cards.length - 1;
+  // A refresh can bring fewer cards than before.
+  const index = Math.min(nav.index, last);
+  const card = cards[index]!;
+
+  useEffect(() => {
+    progress.setValue(0);
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: reduceMotion ? durations.short : nav.first ? durations.long : durations.medium,
+      easing: Easing.bezier(...easings.emphasizedDecelerate),
+      useNativeDriver: true,
+    }).start();
+  }, [nav, progress, reduceMotion]);
+
+  // accessibility.md §3.4: a story card change moves focus to the new card's heading.
+  useEffect(() => {
+    const node = heading.current && findNodeHandle(heading.current);
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+  }, [card.code]);
+
+  useEffect(() => {
+    if (viewed.current.has(card.code)) return;
+    viewed.current.add(card.code);
+    onView({
+      index: index + 1,
+      code: card.code,
+      last: index === last,
+      seen: viewed.current.size,
+    });
+  }, [index, last, card.code, onView]);
+
+  const go = (to: number) => {
+    if (to < 0 || to > last || to === index) return;
+    setNav({ index: to, dir: to > index ? 1 : -1, first: false });
+  };
+
+  // Android back steps back through the cards, then leaves. Only while this screen is in front, so
+  // a screen opened from a card keeps its own back.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (index === 0) return false;
+        setNav({ index: index - 1, dir: -1, first: false });
+        return true;
+      });
+      return () => sub.remove();
+    }, [index]),
+  );
+
+  // `pageX`, not `locationX`: the latter is relative to whichever tile was touched.
+  const onRelease = (e: GestureResponderEvent) => {
+    const x = e.nativeEvent.pageX;
+    const dx = x - touchStart.current;
+    if (Math.abs(dx) >= SWIPE) go(dx < 0 ? index + 1 : index - 1);
+    else go(x < width / 2 ? index - 1 : index + 1);
+  };
+
+  const slide = reduceMotion ? 0 : SLIDE * nav.dir;
+  return (
+    <>
+      <StepProgress step={index + 1} total={cards.length} />
+      {/* Keyed, so each card starts at its top. The caller's header stays put above it. */}
+      <ScrollView key={card.code} style={styles.fill} contentContainerStyle={styles.content}>
+        <Animated.View
+          style={[
+            styles.card,
+            {
+              opacity: progress,
+              transform: [
+                {
+                  translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [slide, 0] }),
+                },
+              ],
+            },
+          ]}
+          onStartShouldSetResponder={() => true}
+          onResponderGrant={(e) => {
+            touchStart.current = e.nativeEvent.pageX;
+          }}
+          onResponderRelease={onRelease}
+          testID={`${testID}-card-${card.code}`}
+        >
+          <Heading
+            ref={heading}
+            variant="title1"
+            text={card.heading.text}
+            accessibilityLabel={t('story.headingA11y', {
+              index: index + 1,
+              total: cards.length,
+              title: card.heading.a11y,
+            })}
+          />
+          {card.body}
+        </Animated.View>
+        <View style={styles.footer}>
+          {index < last ? (
+            <Button
+              label={t('story.next')}
+              onPress={() => go(index + 1)}
+              testID={`${testID}-next`}
+            />
+          ) : (
+            footer
+          )}
+          {index > 0 ? (
+            <Button
+              variant="text"
+              label={t('story.back')}
+              onPress={() => go(index - 1)}
+              testID={`${testID}-back`}
+            />
+          ) : null}
+        </View>
+      </ScrollView>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { flexGrow: 1 },
+  card: { flex: 1, justifyContent: 'center', gap: 16, paddingVertical: 24 },
+  footer: { gap: 12 },
+});

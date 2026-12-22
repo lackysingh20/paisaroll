@@ -21,7 +21,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j01-quiz-branches/` | J1 branches: Change my numbers keeps answers, Back keeps answers, the app killed mid-quiz resumes, Start again clears after a ConfirmSheet | none |
 | `j01-returning-number/` | J1 branch: a new install saves the plan with J2's number (test number 2) → no consent or name → "Use these new answers?" → Use these. After J2 | local Compose stack |
 | `j03-other-city/` | J3 step 6: Change my numbers → city Other → the reveal is provisional | none |
-| `j05-freeze/` | J5 step 5: P-FreezeSheet by its link → Use 50 coins → toast. J2's user (J18 needs J1's to hold no freeze) | local Compose stack |
+| `j05-freeze/` | J5 steps 4–5: P-CheckIn by its link (none yet), then P-FreezeSheet by its link → Use 50 coins → toast. J2's user (J18 needs J1's to hold no freeze) | local Compose stack |
 | `j10-statement-delete/` | J10 step 8 (Android only): P-Privacy → delete data from J10's statement → ConfirmSheet → toast. After J10 | local Compose stack |
 | `j13-unsynced-warning/` | J13 step 2 (Android only): airplane mode, a spend waiting → P-Delete warns → network back → the warning goes. After J12 | local Compose stack |
 | `j04-pending-coins/` | J4, batch 4: a no-spend mark offline shows "+N pending" on Home's coin pill, then on P-Rewards. Android only. Test number 3, after J14 | local Compose stack |
@@ -34,7 +34,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j15-salary-change/` | J15 step 3: P-Setup (edit) salary → ConfirmSheet → saved. J2's user | local Compose stack |
 | `j19-parser-prompt/` | J19 step 3: the first correction brings the parser-improvement prompt → Allow → save. J2's user | local Compose stack |
 | `j20-consent-tick/` | J20 step 2: P-Consent's Continue stays off without the 18+ tick, on with it; not tapped. Test number 2, before J2 | local Compose stack |
-| `insights/` | Insights: the Spends tab's Insights view from its link → Day by day → back. Runs after J4 | local Compose stack |
+| `insights/` | Insights: the Spends tab's Insights view from its link → Day by day → back → the month so far (P-MonthlyRead), two cards → Close. Runs after J4 | local Compose stack |
 | `rewards/` | Rewards: Home's coin pill → P-Rewards → How streaks work sheet → close → coin history → back. Runs after J4 | local Compose stack |
 | `screens/` | The screenshot pass, not a journey: every screen in screens.md that J1's signed-in user can reach, one `takeScreenshot` each, in eight flows by area (signed out → home and plan → spends → insights → goals → rewards → you → log out to P-Welcome). Tag `screens`, order in `config-screens.yaml`. Each nightly runs it twice, light then dark, and uploads `screens-android` / `screens-ios`. Saves nothing but J1's sign-in | local Compose stack |
 | `spends/` | Spends goal card and bills (PRD §6.6 rows 3 and 5, §6.7): the goal card → P-GoalDetail → Close; Upcoming bills' See all → P-Bills → Close; + → Add money to a goal → picker → Back, then Trip → add ₹100 → toast. Runs after J16 and J17 (their Trip goal and paid Rent bill). Selects Close, the P-Bills title and the Trip row by text: those have no testID (request to WS8; goal rows carry the server's goal ID) | local Compose stack |

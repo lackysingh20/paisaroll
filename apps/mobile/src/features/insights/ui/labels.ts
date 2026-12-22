@@ -38,6 +38,8 @@ export function useInsightLabels() {
     describe: (k: MoneyTypeKey) => t(`describe.${k}`),
     /** "Oct", from an ISO date. */
     month: (iso: string) => ts(`date.months.${`m${+iso.slice(5, 7)}` as MonthKey}`),
+    /** "October", from an ISO date. */
+    fullMonth: (iso: string) => t(`dayMap.monthNames.${`m${+iso.slice(5, 7)}` as MonthKey}`),
     /** "Sat 5 Dec". */
     shortDay: (iso: string) =>
       ts('date.weekdayDayMonth', {
