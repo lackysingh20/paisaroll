@@ -2,7 +2,8 @@
  * P-LevelUp (PRD §4.9; screens.md `/level-up`, full-screen): the planks build from the old stage to
  * the new one, "You're now {identity}" and the tagline, one success haptic. See what's next → P-Level;
  * Done → back. Never for a level-down (I08 instead): a non-rise closes straight away. Once per change:
- * the assessment it was shown for is remembered on this phone, and a second visit goes home.
+ * each assessment it was shown for is remembered on this phone, and a second visit goes home. The
+ * monthly read names the assessment whose rise it reports (`assessment`), which may not be the latest.
  */
 import { IDENTITIES, IDENTITY_KEYS } from '@paisaroll/engine';
 import { Button, haptic, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
@@ -12,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/core/session/SessionProvider';
-import { levelUpSeen, markLevelUpSeen } from '@/features/home/model/prompts';
+import { levelUpShown, markLevelUpSeen } from '@/features/home/model/prompts';
 import { HOME } from '@/features/home/strings';
 import { useRemote } from '@/features/spends/data/remote';
 import { useInviteSheet } from '@/features/you/InviteSheet';
@@ -31,7 +32,7 @@ const isIdentity = (s: string | undefined): s is Identity =>
   (IDENTITY_KEYS as readonly string[]).includes(s ?? '');
 
 export function LevelUpScreen() {
-  const params = useLocalSearchParams<{ from?: string }>();
+  const params = useLocalSearchParams<{ from?: string; assessment?: string }>();
   const { state } = useRemote('levelup:assessment', loadAssessment);
   const a = state.kind === 'ready' ? state.data : null;
   const from = isIdentity(params.from)
@@ -46,31 +47,37 @@ export function LevelUpScreen() {
       </Screen>
     );
   if (!a || !from || !rose) return <Redirect href="/" />;
-  return <LevelUp from={from} to={a.identity} assessmentId={a.id} />;
+  return <LevelUp from={from} to={a.identity} latestId={a.id} riseId={params.assessment ?? a.id} />;
 }
 
 function LevelUp({
   from,
   to,
-  assessmentId,
+  latestId,
+  riseId,
 }: {
   from: Identity;
   to: Identity;
-  assessmentId: string;
+  latestId: string;
+  /** The assessment whose rise this is. */
+  riseId: string;
 }) {
   const { t } = useTranslation(HOME);
   const { userId } = useSession();
   // Read once when the moment opens, so marking it seen below doesn't close it mid-view.
-  const [already] = useState(() => !!userId && levelUpSeen(userId) === assessmentId);
+  const [already] = useState(() => !!userId && levelUpShown(userId, riseId));
   const identity = IDENTITIES[to];
   const invite = useInviteSheet('level_up');
 
   // Exactly one success haptic for the moment (plan §5.5), and remember it was shown.
   useEffect(() => {
     if (already) return;
-    if (userId) markLevelUpSeen(userId, assessmentId);
+    if (userId) {
+      markLevelUpSeen(userId, riseId);
+      markLevelUpSeen(userId, latestId); // the level shown is the latest one's
+    }
     haptic('celebrate');
-  }, [already, userId, assessmentId]);
+  }, [already, userId, riseId, latestId]);
 
   if (already) return <Redirect href="/" />;
 

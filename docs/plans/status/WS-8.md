@@ -611,3 +611,26 @@ All four items are built. No new dependency, no contract change, no new test ID.
 2. **WS9:** look into the flaky Jest runs above.
 
 **Gate:** lint and typecheck exit 0; API types, migrations and events checks match; the five sweeps have 0 findings; `pnpm format:check` clean. `pnpm --filter @paisaroll/mobile test` exited 1: 1,047 of 1,050 passed, and the 3 failures were the flake (`goals/error-shown.test.tsx`). Run in smaller groups on the same code, all 1,050 tests in 118 suites passed.
+
+## Streak strip and level-up per assessment (2026-12-23, branch `ws6/streak-strip` from `origin/ws9/batch-6` 1014d0e)
+
+No new dependency. Not checked on a device (the orchestrator runs the batch's nightlies). The server half is in WS-6.md.
+
+| # | Item | Where | Tests |
+|---|---|---|---|
+| 1 | **Seven-day strip** (interaction-pass.md RW1) in P-Rewards' streak card and at the top of P-StreakSheet: logged filled with a check, freeze used with a snowflake, nothing logged a dash, today outlined. Each circle is named "Saturday 5 December: Logged". The streak count keeps its crossfade | `rewards/ui/StreakStrip.tsx`, `ui/Snowflake.tsx`, `RewardsScreen.tsx`, `StreakSheet.tsx` | `streak-strip.test.tsx` (10) |
+| 2 | **Buying a freeze keeps the strip:** the purchase answer has no `days`, so the loaded ones stay | `rewards/FreezeSheet.tsx` | `streak-strip.test.tsx` |
+| 3 | **P-LevelUp once per assessment** (request 1 of the section above): the read names its assessment, and each one shown has its own record. An edited plan or a later level-up no longer brings an old one back | `insights/MonthlyReadScreen.tsx`, `bridge/LevelUpScreen.tsx`, `home/model/prompts.ts` | `monthly-read.test.tsx` +3 |
+
+**PROPOSED (need sign-off):**
+- 32 circles. Today keeps its outline once it's logged. A legend under the circles gives the words, as in RW1's sketch.
+- The snowflake is drawn with Views, because the icon fonts don't have one.
+- P-StreakSheet keeps all its rules under the strip. RW1 would replace most of them, but PRD §9.5 rule 7 wants the rules in words.
+
+**Concerns:**
+- The record of shown level-ups is still on the phone: the contract has no `level_up` moment, and this lane has no migration. On a new phone the newest read can show P-LevelUp once more.
+- If the level has moved again since the read, P-LevelUp shows the level now, not the one on the read.
+- An API without the new fields still works: no strip, and the latest assessment is checked as before.
+
+**Requests:**
+1. **WS3:** add `ac_unit` to the icon fonts (ADR 0311) next time they're rebuilt; `ui/Snowflake.tsx` then goes.

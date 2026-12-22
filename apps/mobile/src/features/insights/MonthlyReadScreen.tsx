@@ -21,7 +21,7 @@ import { track } from '@/core/telemetry/analytics';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { remoteErrorShown } from '@/features/goals/data/goals';
 import { loadAssessment } from '@/features/bridge/assessment';
-import { levelUpSeen, markReadOpened } from '@/features/home/model/prompts';
+import { levelUpShown, markReadOpened } from '@/features/home/model/prompts';
 import { milestoneLines } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { useRemote } from '@/features/spends/data/remote';
@@ -123,16 +123,26 @@ function Read({
   const { theme, soFar } = read;
   const age = cycleAgeDays(read, today);
   const levelChange = (newest && cards.find((c) => c.kind === 'next_month')?.levelChange) || null;
-  // Which assessment P-LevelUp would show, to know if it already was; it checks again itself.
-  const assessment = useRemote(`monthly-read:assessment:${levelChange !== null}`, async (api) =>
-    levelChange ? loadAssessment(api) : null,
+  // The assessment whose rise this read reports, to know if P-LevelUp already showed it. An API that
+  // doesn't name it yet: the latest one. P-LevelUp checks again itself.
+  const { levelRiseAssessmentId } = read;
+  const askLatest = levelChange !== null && !levelRiseAssessmentId;
+  const latest = useRemote(`monthly-read:assessment:${askLatest}`, async (api) =>
+    askLatest ? loadAssessment(api) : null,
   ).state;
   const invite = useInviteSheet('monthly_read');
 
   function done() {
-    const latest = assessment.kind === 'ready' ? assessment.data : null;
-    const shown = !!userId && !!latest && levelUpSeen(userId) === latest.id;
-    if (levelChange && !shown) router.replace(`/level-up?from=${levelChange.from}`);
+    const id = levelRiseAssessmentId ?? (latest.kind === 'ready' ? latest.data?.id : undefined);
+    const shown = !!userId && !!id && levelUpShown(userId, id);
+    if (levelChange && !shown)
+      router.replace({
+        pathname: '/level-up',
+        params: {
+          from: levelChange.from,
+          ...(levelRiseAssessmentId ? { assessment: levelRiseAssessmentId } : {}),
+        },
+      });
     else invite.offer(leave);
   }
 
