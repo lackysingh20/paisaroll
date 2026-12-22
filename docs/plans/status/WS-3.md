@@ -8,6 +8,59 @@ _Branch `ws3/ui-swap` · updated 2026-12-20_
 
 _Branch `ws3/foundation-complete` · updated 2026-12-20_
 
+## Lane F: icons everywhere the docs place them (2026-12-22, branch `ws3/icons`, from `ws9/batch-5` 7e2e1bc)
+
+| # | What | Where |
+|---|---|---|
+| 1 | **`Icon`**: Material Symbols Rounded on both platforms (owner decision D2, conflict-log 93). Two embedded fonts, outlined and filled, holding only the 28 icons the app uses: 14,280 bytes together. ADR 0311; font licence in the app's licences list | `packages/ui/src/Icon.tsx`, `iconGlyphs.ts` (generated), `apps/mobile/assets/fonts/`, `app.json`, `scripts/licences.mjs`, `licences.json` |
+| 2 | **`categoryIcons`**: one map for the 11 categories. Used on the category chips (add screen, voice, bill edit), entry rows (P-Spends, P-EntryList), the voice review list, P-Bucket's category rows, P-CategoryMap, the report card, the statement pattern and P-Bills | `packages/ui/src/categoryIcons.ts` and those screens |
+| 3 | **`IconTile`**: 40 × 40, `md`, `tint` + `primary` (dark: `surface.raised` + `primary`), on the rows above | `packages/ui/src/IconTile.tsx` |
+| 4 | **`expo-symbols` replaced** by `Icon` everywhere except the iOS tab bar and `IconButton` (see Open) | table below |
+| 5 | **Empty, offline and error states** show a 48 icon in a circle: `EmptyState` takes `icon`; `StateIcon` is the same picture for screens that show plain text instead of an `EmptyState` | `packages/ui/src/EmptyState.tsx`, `StateIcon.tsx`, 20 screens and views |
+
+### Old SF Symbol → Material Symbol
+
+| SF Symbol (iOS before) | Material Symbol (both now) | Where |
+|---|---|---|
+| `checkmark` | `check` | Checkbox, Chip |
+| `checkmark.circle.fill` | `check_circle`, filled | RevealChecklist |
+| `chevron.right` | `chevron_right` | You rows, insights LinkRow, P-Rewards rows |
+| `clock` | `schedule` | EntryRow "Waiting to sync", Home streak chip |
+| `exclamationmark.circle.fill` | `error` | TextField, QuizAmountInput, EmiAmountInput |
+| `info.circle` | `info` | Disclaimer |
+| `lock.fill` | `lock` | Medallion, locked |
+| `medal.fill` | `military_tech`, filled | Medallion, earned |
+| `plus` | `add` | VoiceInputBar |
+
+### PROPOSED
+- State icons: no spends `receipt_long`, no goals `flag`, no bills `event`, insights not ready `insights`, statement upload before a file is picked `upload_file`, offline `cloud_off`, error `error` (names from the brief); no coin history `history` (mine).
+- The state icon's circle is 80 wide.
+- Offline and error icons go on the 17 screens whose load-failure block tells offline from error and offers Retry.
+- Income rows show `payments` and investment rows `savings`: neither has a category, so categories.md §2 names no icon.
+- Sizes moved to §7's set: the sync clock 14 → 16; the badge icon 28 → 24 in the grid (48 in the sheet, as before).
+- The selected chip's check is 20 when the chip has an icon (components.md §3), so the chip keeps its width; chips without icons keep 16.
+
+### Open
+- **`IconButton` still uses `expo-symbols`.** `packages/ui/test/IconButton.test.tsx` passes `{ ios, android }` names and reads the native `tintColor` prop, so it can't pass with `Icon`, and lane rules forbid editing a test to make it pass. No app screen uses `IconButton`, so users see no SF Symbol. Needs the owner's OK to update that test; `arrow_back`, `close` and `mic` then join the font.
+- **"What goes here?" sheet** (categories.md §2) isn't built in the app, so it has no icons.
+- **"No badges yet"**: P-Rewards always shows all six badges, so there is no such state. `workspace_premium` isn't in the font.
+- **Rows with no icon named in the docs:** add sheet, settings, rewards tasks, insight facts, goal cards (components.md §11, §21, §28 give them an icon but no name). Left as they are.
+- **P-Spends "Upcoming bills"** has no category icon: the row doesn't show the category's label, and categories.md §2 rule 1 says the label is always shown with the icon.
+- **InsightsView's five plan-bucket rows** have no icon: categories.md §3 names none for buckets.
+- The fonts are native assets: a dev build made before this branch shows empty boxes until it is rebuilt.
+- No device check here (no emulator).
+
+### Requests
+- **Shell (`core/shell`, outside this lane's paths):** `SystemGate` uses `EmptyState` without an icon; pick one for "update" and "paused".
+- **WS7:** P-Setup, salary edit, P-Plan, P-Level and plan inputs show one load-failure text for offline and error; add `StateIcon` if wanted.
+- **Docs owner:** components.md §0.5 (W3, W8, W11, W14) and brand-and-tokens.md §7's "Tab bar on iOS" row still describe `expo-symbols` or "Proposed". The ADR index has no rows for 0305–0310.
+
+### Evidence (2026-12-22, Node 24.24.0)
+- Red first: `packages/ui/test/Icon.test.tsx` and `icon-slots.test.tsx` (12 of 14 failed), `features/spends/icons.test.tsx` (13 of 13 failed). No existing test changed.
+- ui 281/281; mobile 1046/1046 with API types, migrations and events; lint, typecheck, `format:check` and the five sweeps clean. `licences.mjs --check` matches a fresh export; bundle 7.0 MB Android, 6.0 MB iOS of 10 MB.
+- `expo prebuild` puts both fonts in Android's `assets/fonts` and in iOS `UIAppFonts` (generated folders deleted afterwards).
+- Two earlier mobile runs, on Node 22 with cold caches, hit the 15 s test timeout in `ui-swap.test.tsx` and then `emi.test.tsx`. Both pass alone and in the full Node 24 run.
+
 ## Lane C: dedupe, launch warning, sync tick, Storybook (2026-12-20, branch `ws3/foundation-complete`, from `ws9/batch-3` f1f1f17)
 
 | # | What | Where | Evidence |
