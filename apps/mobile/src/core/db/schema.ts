@@ -13,7 +13,8 @@ export type EntryType = Schemas['EntryType'];
 export type EntrySource = Schemas['EntrySource'];
 export type IncomeKind = Schemas['IncomeKind'];
 export type Category = NonNullable<Schemas['Entry']['category']>;
-export type SyncOp = Schemas['SyncEvent']['op'];
+/** The `/entries` events, and goal deposits, which go to their own endpoint (conflict-log 103). */
+export type SyncOp = Schemas['SyncEvent']['op'] | 'goal.deposit';
 
 /** `pending` until the server acknowledges the latest change; `rejected` shows Fix and Delete. */
 export type EntrySyncState = 'pending' | 'synced' | 'rejected';
@@ -51,7 +52,7 @@ export const outbox = sqliteTable(
     seq: integer('seq').primaryKey({ autoIncrement: true }),
     /** UUIDv7; also the idempotency key, reused on every retry. */
     eventId: text('event_id').notNull().unique(),
-    /** The entry id, or the marker id for `day.no_spend`. */
+    /** The entry id, the marker id for `day.no_spend`, or the goal id for `goal.deposit`. */
     entityId: text('entity_id').notNull(),
     op: text('op').$type<SyncOp>().notNull(),
     baseVersion: integer('base_version'),

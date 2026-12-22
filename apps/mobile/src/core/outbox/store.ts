@@ -292,6 +292,46 @@ export function createOutboxStore(db: LocalDb, deps: OutboxStoreDeps): OutboxSto
         .map(toLocal);
     },
 
+    queueDeposit({ id, goalId, amountPaise, depositDate, recordedAt }) {
+      db.insert(outbox)
+        .values({
+          eventId: id,
+          entityId: goalId,
+          op: 'goal.deposit',
+          payload: { amountPaise, depositDate },
+          occurredAt: recordedAt,
+        })
+        .onConflictDoNothing()
+        .run();
+      notify();
+    },
+
+    queuedDeposits() {
+      return db
+        .select()
+        .from(outbox)
+        .where(and(eq(outbox.op, 'goal.deposit'), ne(outbox.status, 'acked')))
+        .orderBy(outbox.seq)
+        .all()
+        .map((row) => ({
+          id: row.eventId,
+          goalId: row.entityId,
+          ...(row.payload as { amountPaise: number; depositDate: string }),
+          recordedAt: row.occurredAt,
+          syncState: row.status === 'rejected' ? 'rejected' : 'pending',
+          rejectCode: row.status === 'rejected' ? row.lastError : null,
+        }));
+    },
+
+    removeDeposit(id) {
+      db.delete(outbox)
+        .where(
+          and(eq(outbox.eventId, id), eq(outbox.op, 'goal.deposit'), eq(outbox.status, 'rejected')),
+        )
+        .run();
+      notify();
+    },
+
     status(): SyncStatus {
       const waiting = db
         .select({ pending: count(), oldest: min(outbox.occurredAt) })

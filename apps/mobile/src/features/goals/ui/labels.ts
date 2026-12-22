@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { SPENDS } from '@/features/spends/strings';
 
+import type { QueuedDeposit } from '@/core/outbox';
+
 import type { Goal } from '../model/goals';
 import { GOALS } from '../strings';
 
@@ -45,6 +47,33 @@ export function useGoalLabels() {
       if (goal.kind !== 'emergency' || goal.etaMonths === null) return monthly;
       const about = t('progress.aboutMonths', { count: goal.etaMonths });
       return { text: `${monthly.text} · ${about}`, a11y: `${monthly.a11y}, ${about}` };
+    },
+    /** The goal's deposits not on the server yet, one line for each state (components.md §21). */
+    queued(goal: Goal, deposits: readonly QueuedDeposit[]): Spoken[] {
+      const total = (state: QueuedDeposit['syncState']) =>
+        deposits
+          .filter((d) => d.goalId === goal.id && d.syncState === state)
+          .reduce((sum, d) => sum + d.amountPaise, 0);
+      const waiting = total('pending');
+      const refused = total('rejected');
+      return [
+        ...(waiting > 0
+          ? [
+              {
+                text: t('queued.line', { amount: formatInr(paise(waiting)) }),
+                a11y: t('queued.lineA11y', { amount: amountToWords(paise(waiting)) }),
+              },
+            ]
+          : []),
+        ...(refused > 0
+          ? [
+              {
+                text: t('queued.refusedLine', { amount: formatInr(paise(refused)) }),
+                a11y: t('queued.refusedLineA11y', { amount: amountToWords(paise(refused)) }),
+              },
+            ]
+          : []),
+      ];
     },
     both,
   };

@@ -31,10 +31,12 @@ export interface GoalProgressProps {
   goal: Goal;
   savedOf: Spoken;
   pace?: Spoken | null;
+  /** Deposits not on the server yet: said beside the saved amount, never counted in it. */
+  queued?: readonly Spoken[];
   /** Opens the goal: the compact card. */
   onPress?: () => void;
-  /** "Add money" on an active goal's compact card (interaction-pass GL1). Needs internet. */
-  addMoney?: { onPress: () => void; offline: boolean; testID: string };
+  /** "Add money" on an active goal's compact card (interaction-pass GL1). */
+  addMoney?: { onPress: () => void; testID: string };
   testID?: string;
 }
 
@@ -42,6 +44,7 @@ export function GoalProgress({
   goal,
   savedOf,
   pace,
+  queued = [],
   onPress,
   addMoney,
   testID,
@@ -52,7 +55,7 @@ export function GoalProgress({
   const milestone = [...goal.milestonesReached].filter((m) => m < 100).sort((a, b) => b - a)[0];
   const label =
     `${t('progress.a11y', { name: goal.name, percent })}. ${savedOf.a11y}` +
-    (pace ? `. ${pace.a11y}` : '');
+    [...queued, ...(pace ? [pace] : [])].map((line) => `. ${line.a11y}`).join('');
   const content = (
     <>
       <View style={styles.row}>
@@ -80,6 +83,11 @@ export function GoalProgress({
       <Text variant="subhead" color="text.2" style={styles.tabular}>
         {savedOf.text}
       </Text>
+      {queued.map((line) => (
+        <Text key={line.text} variant="subhead" color="text.2" style={styles.tabular}>
+          {line.text}
+        </Text>
+      ))}
       {pace ? (
         <Text variant="subhead" color="text.2" style={styles.tabular}>
           {pace.text}
@@ -152,10 +160,7 @@ function CompactCard({
     onPressIn: () => setPressed(true),
     onPressOut: () => setPressed(false),
   };
-  // PROPOSED: the reason joins the label, so it's visible next to each disabled button.
-  const add = addMoney?.offline
-    ? `${t('detail.addMoney')} · ${t('needsInternet')}`
-    : t('detail.addMoney');
+  const add = t('detail.addMoney');
   return (
     <Animated.View style={reduceMotion ? null : { transform: [{ scale }] }}>
       <Card variant="outlined" style={[styles.card, pressed && { backgroundColor: colors.tint }]}>
@@ -182,7 +187,6 @@ function CompactCard({
               variant="secondary"
               label={add}
               accessibilityLabel={`${add}, ${name}`}
-              disabled={addMoney.offline}
               onPress={addMoney.onPress}
               style={styles.add}
               testID={addMoney.testID}

@@ -137,8 +137,20 @@ describe('error_shown', () => {
   });
 
   it('P-Deposit: the money cannot be added', async () => {
-    serve({ 'GET /goals': GOALS, [`POST /goals/${PHONE.id}/deposits`]: 'network' });
+    serve({ 'GET /goals': GOALS, [`POST /goals/${PHONE.id}/deposits`]: FAULT });
     await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=deposit` });
+    await user().type(await screen.findByTestId('deposit-amount'), '500');
+    await user().press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(shown()).toEqual([
+        { screen_id: 'P-Deposit', error_code: 'internal_error', retryable: true },
+      ]),
+    );
+  });
+
+  it('P-Deposit: the money cannot be taken out offline', async () => {
+    serve({ 'GET /goals': GOALS, [`POST /goals/${PHONE.id}/deposits`]: 'network' });
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}/deposit?mode=withdrawal` });
     await user().type(await screen.findByTestId('deposit-amount'), '500');
     await user().press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>

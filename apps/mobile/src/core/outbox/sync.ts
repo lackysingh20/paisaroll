@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 
 import type { ApiClient, components } from '@/core/api';
 import { entries, outbox, syncMeta, type EntrySource, type LocalDb } from '@/core/db';
@@ -63,7 +63,9 @@ function retryAfterMs(response: Response, now: number): number | null {
   return Number.isNaN(date) ? null : Math.max(0, date - now);
 }
 
-function toEvent(row: OutboxRow): SyncEvent {
+type EntryEventRow = OutboxRow & { op: SyncEvent['op'] };
+
+function toEvent(row: EntryEventRow): SyncEvent {
   const base = {
     eventId: row.eventId,
     entityId: row.entityId,
@@ -101,8 +103,8 @@ function hasOpenEvents(tx: Tx, entityId: string): boolean {
 
 /**
  * The sync loop (offline-sync.md §6–§7, §11, §13): pushes queued events oldest first in batches,
- * then pulls changes after the saved cursor. Every event is idempotent, so any unknown outcome is
- * retried with the same event id.
+ * then goal deposits one by one, then pulls changes after the saved cursor. Every event is
+ * idempotent, so any unknown outcome is retried with the same event id.
  */
 export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   const { db, api, store } = deps;
@@ -114,6 +116,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   let failures = 0;
   /** Consecutive 5xx answers to the current batch. */
   let serverErrors = 0;
+  /** Consecutive 5xx answers to the current goal deposit. */
+  let depositErrors = 0;
   let retryAt = 0;
   let running: Promise<SyncOutcome> | null = null;
   let again = false;
@@ -133,18 +137,23 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
 
   const meta = () => db.select().from(syncMeta).get()!;
 
-  function nextBatch(): OutboxRow[] {
+  /** Queued, and not waiting behind a stuck event of the same entry or goal. */
+  function sendable() {
     const stuck = db
       .select({ entityId: outbox.entityId })
       .from(outbox)
       .where(eq(outbox.status, 'stuck'));
+    return and(eq(outbox.status, 'queued'), notInArray(outbox.entityId, stuck));
+  }
+
+  function nextBatch(): EntryEventRow[] {
     return db
       .select()
       .from(outbox)
-      .where(and(eq(outbox.status, 'queued'), notInArray(outbox.entityId, stuck)))
+      .where(and(sendable(), ne(outbox.op, 'goal.deposit')))
       .orderBy(outbox.seq)
       .limit(batchSize)
-      .all();
+      .all() as EntryEventRow[];
   }
 
   function setStatus(batch: OutboxRow[], status: 'queued' | 'inflight') {
@@ -290,6 +299,75 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     }
   }
 
+  /**
+   * Goal deposits (conflict-log 103), one request each, oldest first. The event id is the
+   * idempotency key, so a retry after an unknown outcome can't add the money twice.
+   */
+  async function pushDeposits(): Promise<SyncOutcome> {
+    for (;;) {
+      const row = db
+        .select()
+        .from(outbox)
+        .where(and(sendable(), eq(outbox.op, 'goal.deposit')))
+        .orderBy(outbox.seq)
+        .get();
+      if (!row) return { state: 'done' };
+      const finish = (set: Partial<OutboxRow>) => {
+        db.update(outbox).set(set).where(eq(outbox.seq, row.seq)).run();
+        depositErrors = 0;
+      };
+      setStatus([row], 'inflight');
+      let reply;
+      try {
+        reply = await api.POST('/goals/{id}/deposits', {
+          params: { path: { id: row.entityId }, header: { 'idempotency-key': row.eventId } },
+          body: {
+            direction: 'deposit',
+            ...(row.payload as { amountPaise: number; depositDate: string }),
+            // Both device clocks: over 5 minutes apart is a background deposit (conflict-log 95).
+            recordedAt: new Date(row.occurredAt).toISOString(),
+            clientTime: new Date(now()).toISOString(),
+          },
+        });
+      } catch {
+        setStatus([row], 'queued');
+        return backoff();
+      }
+      const { data, error, response } = reply;
+      if (data) {
+        finish({ status: 'acked', ackedAt: now(), lastError: null });
+        db.update(syncMeta).set({ lastPushOkAt: now() }).run();
+        const goals = store.snapshot<Schemas['Goal'][]>('goals')?.value;
+        if (goals)
+          store.saveSnapshot(
+            'goals',
+            goals.map((g) => (g.id === data.goal.id ? data.goal : g)),
+          );
+        succeeded();
+        store.notify();
+        continue;
+      }
+      setStatus([row], 'queued');
+      const { status } = response;
+      if (status === 401) return { state: 'stopped', reason: 'unauthorized' };
+      if (status === 403) return { state: 'stopped', reason: 'device_mismatch' };
+      if (status === 408 || status === 429 || status === 503)
+        return backoff(retryAfterMs(response, now()));
+      if (status >= 500) {
+        depositErrors += 1;
+        if (depositErrors >= POISON_AFTER) {
+          const code = `http_${status}`;
+          finish({ status: 'stuck', lastError: code });
+          deps.onStuck?.(code);
+          store.notify();
+        }
+        return backoff();
+      }
+      finish({ status: 'rejected', lastError: error?.error?.code ?? `http_${status}` });
+      store.notify();
+    }
+  }
+
   /** Applies one page of changes. Local rows with unsent changes keep them (§8). */
   function applyPage(changes: Change[], seen?: Map<string, Change>) {
     db.transaction((tx) => {
@@ -432,6 +510,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     if (now() < retryAt) return { state: 'waiting', retryAt };
     const pushed = await push();
     if (pushed.state !== 'done') return pushed;
+    const deposited = await pushDeposits();
+    if (deposited.state !== 'done') return deposited;
     const pulled = await pull();
     if (pulled.state !== 'done') return pulled;
     // A resync during the pull may have queued events: push them now.

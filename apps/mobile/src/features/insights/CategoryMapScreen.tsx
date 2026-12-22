@@ -2,8 +2,7 @@
  * P-CategoryMap (PRD §8.4; categories.md §5): every category with the bucket it counts in. Any
  * category can move to any bucket, from this cycle on; closed cycles keep their map. A move into or
  * out of Lifestyle confirms in words, because it changes the Roll draw. "Reset to default" sends no
- * remaps. Changing the map needs internet (rule 2). Opened with `?category=`, that category's
- * picker is open.
+ * remaps. Changing the map needs internet (rule 2).
  */
 import {
   Loaded,
@@ -34,13 +33,13 @@ import { LinkRow } from './ui/LinkRow';
 
 type Map = Record<Category, Bucket>;
 
-export function CategoryMapScreen({ focus }: { focus?: Category }) {
+export function CategoryMapScreen() {
   const { t } = useTranslation(INSIGHTS);
   const l = useInsightLabels();
   const { api } = useSession();
   const { state, set } = useCategoryMap();
   const [draft, setDraft] = useState<Partial<Map>>({});
-  const [open, setOpen] = useState<Category | null>(focus ?? null);
+  const [open, setOpen] = useState<Category | null>(null);
   const [confirming, setConfirming] = useState<{ category: Category; to: Bucket } | null>(null);
   const [resetting, setResetting] = useState(false);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);

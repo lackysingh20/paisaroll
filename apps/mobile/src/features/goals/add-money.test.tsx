@@ -195,15 +195,15 @@ describe('P-Goals: Add money on the card (GL1)', () => {
     await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}`));
   });
 
-  it('offline: disabled, and says Needs internet', async () => {
+  it('offline: still works (conflict-log 103)', async () => {
     outbox.saveSnapshot('goals', [EF, PHONE]);
     serve({ 'GET /goals': () => 'network' });
     await renderRouter(APP, { initialUrl: '/goals' });
     await screen.findByText('You’re offline. Showing what we had saved.');
     const add = screen.getByTestId(`goal-add-${PHONE.id}`);
-    expect(add).toBeDisabled();
-    expect(add).toHaveTextContent('Add money · Needs internet');
-    expect(add).toHaveAccessibleName('Add money · Needs internet, New phone');
+    expect(add).toBeEnabled();
+    expect(add).toHaveTextContent('Add money');
+    expect(add).toHaveAccessibleName('Add money, New phone');
     // Opening the goal still works offline.
     expect(screen.getByTestId(`goal-${PHONE.id}`)).toBeEnabled();
   });
@@ -223,12 +223,14 @@ describe('P-Spends goal card: Add money (GL1)', () => {
     await waitFor(() => expect(screen).toHavePathname(`/goals/${EF.id}/deposit`));
   });
 
-  it('offline: disabled, and says Needs internet', async () => {
+  it('offline: still works (conflict-log 103)', async () => {
     outbox.saveSnapshot('goals', [PHONE]);
     serve(spends(() => 'network'));
     await renderRouter(APP, { initialUrl: '/spends' });
     const add = await screen.findByTestId('spends-goal-add');
-    await waitFor(() => expect(add).toBeDisabled());
-    expect(add).toHaveTextContent('Add money · Needs internet');
+    expect(add).toBeEnabled();
+    expect(add).toHaveTextContent('Add money');
+    await user().press(add);
+    await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}/deposit`));
   });
 });

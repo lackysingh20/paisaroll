@@ -10,6 +10,7 @@ import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
   resetEntriesOutboxForTests,
+  type Outbox,
 } from '@/features/spends/testing/memory-outbox';
 import { resetToastForTests } from '../spends/ui/Toast';
 import type { Goal } from './model/goals';
@@ -61,7 +62,8 @@ const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: NOW, advanceTimers: true });
-  resetEntriesOutboxForTests(createMemoryOutbox({ now: () => Date.now() }));
+  outbox = createMemoryOutbox({ now: () => Date.now() });
+  resetEntriesOutboxForTests(outbox);
   resetMemoryCacheForTests();
   resetToastForTests();
   await createSecureTokenStore().save({
@@ -78,17 +80,21 @@ afterEach(async () => {
 });
 
 type Sent = { key: string | null; recordedAt?: string; clientTime?: string };
+let outbox: Outbox;
 let sent: Sent[];
-let online: boolean;
+/** How a deposit fails, until cleared. */
+let fault: 'network' | 'server' | null;
 
 async function openDeposit(mode: 'deposit' | 'withdrawal') {
   sent = [];
-  online = true;
+  fault = null;
   serve({
     'GET /goals': () => json(200, { goals: [PHONE] }),
     [`POST /goals/${PHONE.id}/deposits`]: async (req) => {
       sent.push({ key: req.headers.get('idempotency-key'), ...((await req.json()) as object) });
-      if (!online) return 'network';
+      if (fault === 'network') return 'network';
+      if (fault === 'server')
+        return json(500, { error: { code: 'internal_error', message: FAILED, requestId: 'r' } });
       return json(201, {
         deposit: { id: 'd', amountPaise: 50_000, depositDate: '2026-12-10', createdAt: '' },
         goal: PHONE,
@@ -103,7 +109,7 @@ async function openDeposit(mode: 'deposit' | 'withdrawal') {
 }
 const save = () => user().press(screen.getByTestId('deposit-save'));
 const at = (iso: string | undefined) => Date.parse(iso!);
-const OFFLINE = 'You’re offline. Connect to the internet to add money.';
+const FAILED = 'Something went wrong.';
 
 describe('P-Deposit: the times a deposit carries (api.md rule 8; conflict-log 95)', () => {
   it('online: saved and sent at about the same time, by the phone’s clock', async () => {
@@ -117,13 +123,24 @@ describe('P-Deposit: the times a deposit carries (api.md rule 8; conflict-log 95
     expect(at(clientTime) - at(recordedAt)).toBeLessThan(1_000);
   });
 
-  it('offline, then sent 10 minutes later: keeps its first recordedAt, with a new clientTime', async () => {
+  it('offline: queued with the time and key of its first try (conflict-log 103)', async () => {
     await openDeposit('deposit');
-    online = false;
+    fault = 'network';
     await save();
-    expect(await screen.findByText(OFFLINE)).toBeOnTheScreen();
+    await waitFor(() => expect(outbox.queuedDeposits()).toHaveLength(1));
+    expect(outbox.queuedDeposits()[0]).toMatchObject({
+      id: sent[0]!.key,
+      recordedAt: at(sent[0]!.recordedAt),
+    });
+  });
+
+  it('server error, then sent 10 minutes later: keeps its first recordedAt, with a new clientTime', async () => {
+    await openDeposit('deposit');
+    fault = 'server';
+    await save();
+    expect(await screen.findByText(FAILED)).toBeOnTheScreen();
     await act(async () => jest.setSystemTime(Date.now() + 10 * 60_000));
-    online = true;
+    fault = null;
     await save();
     await waitFor(() => expect(sent).toHaveLength(2));
     const [first, second] = sent as [Sent, Sent];
@@ -133,13 +150,13 @@ describe('P-Deposit: the times a deposit carries (api.md rule 8; conflict-log 95
     expect(at(second.clientTime) - at(second.recordedAt)).toBeGreaterThanOrEqual(10 * 60_000);
   });
 
-  it('offline, then the amount changed: a new deposit, recorded when it was saved', async () => {
+  it('server error, then the amount changed: a new deposit, recorded when it was saved', async () => {
     await openDeposit('deposit');
-    online = false;
+    fault = 'server';
     await save();
-    expect(await screen.findByText(OFFLINE)).toBeOnTheScreen();
+    expect(await screen.findByText(FAILED)).toBeOnTheScreen();
     await act(async () => jest.setSystemTime(Date.now() + 10 * 60_000));
-    online = true;
+    fault = null;
     await user().type(screen.getByTestId('deposit-amount'), '0');
     await save();
     await waitFor(() => expect(sent).toHaveLength(2));

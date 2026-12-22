@@ -1,13 +1,15 @@
 /**
  * P-GoalDetail (PRD §7.3): GoalProgress with its milestone ticks, the pace, money in and out, Add
  * money and Take money out (→ P-Deposit), Edit (custom goals) and Delete (ConfirmSheet). Achieved:
- * the badge, "You did it" and Start a new goal. Changes need internet.
+ * the badge, "You did it" and Start a new goal. Changes need internet, except Add money: offline
+ * deposits wait in the outbox and are listed with the history (conflict-log 103).
  */
 import { localDate } from '@paisaroll/engine';
 import {
   Loaded,
   Button,
   Card,
+  Icon,
   Screen,
   SkeletonBlock,
   Text,
@@ -22,13 +24,14 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
+import { useOutbox, type QueuedDeposit } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { errorCode } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
-import { remoteErrorShown, useGoalDeposits, useGoals } from './data/goals';
+import { remoteErrorShown, useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
 import { coinsMayBeTakenBack, type Goal, type GoalDeposit } from './model/goals';
 import { GOALS } from './strings';
 import { GoalProgress } from './ui/GoalProgress';
@@ -75,6 +78,7 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
   const labels = useGoalLabels();
   const { api } = useSession();
   const today = istToday(now());
+  const queued = useQueuedDeposits();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
@@ -106,7 +110,12 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
 
   return (
     <View style={styles.section}>
-      <GoalProgress goal={goal} savedOf={labels.savedOf(goal, today)} testID="goal-progress" />
+      <GoalProgress
+        goal={goal}
+        savedOf={labels.savedOf(goal, today)}
+        queued={labels.queued(goal, queued)}
+        testID="goal-progress"
+      />
       {achieved ? (
         <Card variant="outlined" style={styles.section}>
           <Text variant="caption" color="primary">
@@ -129,7 +138,6 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
           <Button
             testID="goal-add-money"
             label={t('detail.addMoney')}
-            disabled={offline}
             onPress={() => router.push(`/goals/${goal.id}/deposit?mode=deposit`)}
           />
           <Button
@@ -167,7 +175,7 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
           {problem}
         </Text>
       ) : null}
-      <History goalId={goal.id} today={today} />
+      <History goalId={goal.id} queued={queued.filter((d) => d.goalId === goal.id)} today={today} />
       <ConfirmSheet
         destructive
         visible={confirmDelete}
@@ -187,7 +195,15 @@ function Detail({ goal, offline, now }: { goal: Goal; offline: boolean; now: () 
   );
 }
 
-function History({ goalId, today }: { goalId: string; today: ReturnType<typeof istToday> }) {
+function History({
+  goalId,
+  queued,
+  today,
+}: {
+  goalId: string;
+  queued: QueuedDeposit[];
+  today: ReturnType<typeof istToday>;
+}) {
   const { t } = useTranslation(GOALS);
   const { state } = useGoalDeposits(goalId);
   useErrorShown(remoteErrorShown(state));
@@ -196,13 +212,16 @@ function History({ goalId, today }: { goalId: string; today: ReturnType<typeof i
       <Text variant="title3" accessibilityRole="header">
         {t('detail.history')}
       </Text>
+      {queued.toReversed().map((d) => (
+        <QueuedRow key={d.id} deposit={d} today={today} />
+      ))}
       <Loaded gap={12} skeleton={state.kind === 'loading' ? <SkeletonBlock height={56} /> : null}>
         {state.kind === 'offline' || state.kind === 'error' ? (
           <Text variant="body" color="text.2">
             {t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
           </Text>
         ) : null}
-        {state.kind === 'ready' && state.data.length === 0 ? (
+        {state.kind === 'ready' && state.data.length === 0 && queued.length === 0 ? (
           <Text variant="body" color="text.2">
             {t('detail.noHistory')}
           </Text>
@@ -211,6 +230,72 @@ function History({ goalId, today }: { goalId: string; today: ReturnType<typeof i
           ? state.data.map((d) => <DepositRow key={d.id} deposit={d} today={today} />)
           : null}
       </Loaded>
+    </View>
+  );
+}
+
+const REASONS = ['cycle_closed', 'goal_not_active'] as const;
+
+/** A deposit the server doesn't have: waiting to sync, or refused with the reason and Remove. */
+function QueuedRow({
+  deposit,
+  today,
+}: {
+  deposit: QueuedDeposit;
+  today: ReturnType<typeof istToday>;
+}) {
+  const { t } = useTranslation(GOALS);
+  const { colors } = useTheme();
+  const outbox = useOutbox();
+  const dates = useDateLabels();
+  const labels = useGoalLabels();
+  const amount = labels.both((f) => f(deposit.amountPaise));
+  const date = dates.day(localDate(deposit.depositDate), today);
+  const refused = deposit.syncState === 'rejected';
+  const reason = t(
+    `queued.reasons.${REASONS.find((code) => code === deposit.rejectCode) ?? 'other'}`,
+  );
+  const label = t(refused ? 'queued.refused' : 'detail.added');
+  const row = t('detail.rowA11y', { label, amount: amount.a11y, date });
+  return (
+    <View style={[styles.queued, { borderBottomColor: colors['border.subtle'] }]}>
+      <View
+        accessible
+        accessibilityLabel={`${row}. ${refused ? reason : t('queued.rowA11y')}`}
+        style={styles.queuedRow}
+        testID="queued-deposit"
+      >
+        <View style={styles.flex}>
+          <Text variant="body">{label}</Text>
+          <Text variant="subhead" color="text.2">
+            {date}
+          </Text>
+          {refused ? (
+            <Text variant="footnote" color="text.2">
+              {reason}
+            </Text>
+          ) : (
+            <View style={styles.waiting}>
+              <Icon name="schedule" size={16} color="text.2" />
+              <Text variant="footnote" color="text.2">
+                {t('queued.waiting')}
+              </Text>
+            </View>
+          )}
+        </View>
+        <Text variant="headline" color="text.2" style={styles.tabular}>
+          {`${refused ? '' : '+'}${amount.text}`}
+        </Text>
+      </View>
+      {refused ? (
+        <Button
+          variant="text"
+          label={t('queued.remove')}
+          accessibilityLabel={`${t('queued.remove')}, ${row}`}
+          onPress={() => outbox?.removeDeposit(deposit.id)}
+          testID="queued-deposit-remove"
+        />
+      ) : null}
     </View>
   );
 }
@@ -257,6 +342,9 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tabular: { fontVariant: ['tabular-nums'] },
+  queued: { borderBottomWidth: StyleSheet.hairlineWidth },
+  queuedRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   row: {
     minHeight: 56,
     flexDirection: 'row',

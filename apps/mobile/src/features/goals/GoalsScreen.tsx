@@ -1,8 +1,8 @@
 /**
  * P-Goals (PRD §7.2): the emergency fund on top (or "Start your emergency fund"), custom goals,
  * New goal (up to 5 custom goals), a collapsed Achieved group, and the empty state. Each active goal
- * has Add money (interaction-pass GL1). Online only: offline shows the saved list and disables New
- * goal and Add money with "Needs internet" (PRD §7.7).
+ * has Add money (interaction-pass GL1), which also works offline (conflict-log 103). Offline shows the
+ * saved list and disables New goal with "Needs internet" (PRD §7.7).
  */
 import {
   Loaded,
@@ -24,7 +24,7 @@ import { emptyArt } from '@/features/art/sources';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 
-import { remoteErrorShown, useGoals } from './data/goals';
+import { remoteErrorShown, useGoals, useQueuedDeposits } from './data/goals';
 import { canAddCustomGoal, splitGoals, type Goal } from './model/goals';
 import { GOALS } from './strings';
 import { GoalProgress } from './ui/GoalProgress';
@@ -37,17 +37,18 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
   useErrorShown(remoteErrorShown(state));
   const [showAchieved, setShowAchieved] = useState(false);
   const today = istToday(now());
+  const queued = useQueuedDeposits();
 
   const row = (goal: Goal, withPace: boolean) => (
     <GoalProgress
       key={goal.id}
       goal={goal}
       savedOf={labels.savedOf(goal, today)}
+      queued={labels.queued(goal, queued)}
       pace={withPace && goal.status === 'active' ? labels.pace(goal) : null}
       onPress={() => router.push(`/goals/${goal.id}`)}
       addMoney={{
         onPress: () => router.push(`/goals/${goal.id}/deposit`),
-        offline: state.kind === 'ready' && state.offline,
         testID: `goal-add-${goal.id}`,
       }}
       testID={`goal-${goal.id}`}
