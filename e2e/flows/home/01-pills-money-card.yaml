@@ -11,6 +11,10 @@ tags:
     visible:
       id: home-coins-open
     timeout: 10000
+# The coin pill (direction-ac.md §3.6): coins in words, never an amount of money.
+- assertVisible:
+    id: home-coins-open
+    text: '[0-9,]+ coins?[.,] ?.*Opens rewards\.'
 - tapOn:
     id: home-coins-open
 - extendedWaitUntil:

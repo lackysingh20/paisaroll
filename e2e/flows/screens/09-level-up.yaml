@@ -20,6 +20,11 @@ tags:
     visible:
       id: level-up-title
     timeout: 10000
+# "See what's next" comes in once the rings have filled and the tick is drawn (direction-ac.md §3.4).
+- extendedWaitUntil:
+    visible:
+      id: level-up-next
+    timeout: 10000
 - runFlow:
     file: ../common/shot.yaml
     env:

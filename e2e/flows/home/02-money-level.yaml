@@ -1,6 +1,7 @@
-# Home's money level card (PRD §6.2 row 7; direction-ac.md §3.2, §3.3): its label is words only, and
-# it opens P-Level with the identity and the ladder. Starts from J1's state, after J7: a signed-in
-# user with a saved plan.
+# Home's money level card (PRD §6.2 row 7; direction-ac.md §3.2, §3.3, §3.5): its label is words only;
+# the card and the "Next step" row under it each open P-Level; there, a ladder row opens a sheet with
+# that level's name and tagline only. J1's user, at Grinder since J7, so the Strategist's tagline is
+# only in the sheet.
 appId: com.paisaroll.app
 name: Home money level
 tags:
@@ -27,6 +28,39 @@ tags:
     timeout: 10000
 - assertVisible:
     id: level-scene
-- scrollUntilVisible:
-    element:
-      id: reveal-ladder
+# The "Next step" row opens it too.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-next-step
+- extendedWaitUntil:
+    visible:
+      id: level-identity
+    timeout: 10000
+# The ladder: a row opens the level's name and tagline.
+- assertNotVisible: 'Making smarter moves with your money\.'
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: ladder-name-strategist
+- extendedWaitUntil:
+    visible:
+      id: ladder-sheet
+    timeout: 5000
+- assertVisible:
+    text: 'The Strategist'
+    childOf:
+      id: ladder-sheet
+- assertVisible: 'Making smarter moves with your money\.'
+# The sheet slides up; a tap while it moves misses the button.
+- waitForAnimationToEnd
+- takeScreenshot: ladder-sheet
+- tapOn:
+    id: ladder-sheet-close
+- extendedWaitUntil:
+    notVisible:
+      id: ladder-sheet
+    timeout: 5000
+- assertVisible:
+    id: ladder-name-strategist

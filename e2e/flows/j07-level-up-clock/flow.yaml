@@ -24,10 +24,16 @@ tags:
     timeout: 10000
 - assertVisible:
     id: level-up-scene
+# "See what's next" comes in once the rings have filled and the tick is drawn (direction-ac.md §3.4).
+# The tick itself is inside the rings' one image, which a flow can't look into.
+- extendedWaitUntil:
+    visible:
+      id: level-up-next
+    timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: j07-level-up-clock
-# By text: the button has no testID yet (request to WS7, WS-9.md).
-- tapOn: "See what's next"
+- tapOn:
+    id: level-up-next
 - extendedWaitUntil:
     visible:
       id: level-identity
