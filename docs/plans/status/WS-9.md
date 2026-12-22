@@ -475,7 +475,7 @@ Gate on a8f8834 (both merged): mobile lint and typecheck exit 0; `pnpm --filter 
 19. **New (from GD1):** should P-GoalEdit get a date picker? Without one a goal can't finish more than 24 months out (12 at creation). **Recommendation:** keep the slider for V1 and revisit if users ask.
 20. **New (from VO2):** with the amount box there, should the line under it be only "Add an amount"? It needs two existing tests changed. **Recommendation:** yes.
 21. **New (T2):** turn off Android's sampled memory checker (GWP-ASan) for the app, to stop a rare Hermes crash at launch? It loses that checker's memory-bug reports. **Recommendation:** yes for all builds until Hermes fixes #2225; revisit on the next React Native upgrade.
-11. **New (docs):** lane D's components.md §33 still lists CL 102 under "Not in the code yet", and lane D's concern 1 says the same; lane H built it, and both are now in this branch. One line for the docs owner to update.
+11. ~~(docs)~~ **Closed:** `docs/batch9-catchup` updated components.md §33 (line 628 now says the CL 102 rule is built). Original note: lane D's components.md §33 still lists CL 102 under "Not in the code yet", and lane D's concern 1 says the same; lane H built it, and both are now in this branch. One line for the docs owner to update.
 
 Gate on d451bf4 (`docs/batch9-catchup` and `ws8/ix-in3` merged): contracts 41 passed; `pnpm openapi` → no diff; mobile lint 0, typecheck 0; `pnpm --filter @paisaroll/mobile test` → Tests: 2 failed, 1427 passed, 1429 total (the known two only); API types match openapi.json; Admin API types match; no-score 8996 strings 0 findings; copy-words 2283 strings 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; a11y 218 files 0 findings; `pnpm format:check` clean. No flow file changed.
 
@@ -512,3 +512,5 @@ Gate on 079c508 (`ws2/t3-request-log-code` merged): api lint 0, typecheck 0, bui
 **Wake-up 03:07 IST (23 Dec).** Setup fine; nothing new to merge apart from the builder's running report (it goes in with the morning report). Android 51164682285: its main-flows step passed, and it is in the screenshot pass. iOS 51164687421 is in its main flows.
 
 **Wake-up 04:07 IST (23 Dec).** Nothing new to merge apart from the builder's running report. iOS 51164687421: its main-flows step passed (the run before had 15 failures there, J2 and its cascade), so T3 is intermittent; the run is in the screenshot pass.
+
+**05:00 IST (23 Dec): morning report** written (`docs/plans/status/overnight-2026-12-23.md`). Merged `ws9/overnight-builder-report`. iOS 51164687421 passed 69 of 69. Full gate on d10be2f clean apart from the known two. Runs 51198346893 (iOS) and 51198351802 (Android) are going on 3897c13.
