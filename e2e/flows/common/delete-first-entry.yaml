@@ -1,0 +1,33 @@
+# Deletes the first entry on P-EntryList. Android: a left swipe on the row, then Delete behind it. iOS:
+# the entry's edit form, because the swipe's buttons are hidden from screen readers (they get actions
+# on the row), and Maestro sees only what a screen reader does there.
+# Undo stays 5 s, so nothing here waits for the screen to settle after the last tap.
+appId: com.paisaroll.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          from:
+            id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+          direction: LEFT
+      - tapOn:
+          id: 'entry-[0-9a-f]{8}-[0-9a-f-]+-delete'
+          waitToSettleTimeoutMs: 500
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      - extendedWaitUntil:
+          visible:
+            id: entry-amount
+          timeout: 10000
+      - scrollUntilVisible:
+          element:
+            id: entry-delete
+      - tapOn:
+          id: entry-delete
+          waitToSettleTimeoutMs: 500

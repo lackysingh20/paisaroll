@@ -219,7 +219,7 @@ jobs:
           }
           rc=0
           flows() {
-            maestro test "e2e/flows/$2" --format junit \
+            maestro test "e2e/flows/$2" "${@:3}" --format junit \
               --output "$RUNNER_TEMP/maestro/report-aged-$1.xml" \
               --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || rc=1
           }
@@ -232,6 +232,10 @@ jobs:
           $compose run --rm --no-deps api dist/jobs.js salary-credit
           $compose run --rm --no-deps api dist/jobs.js cycle-close
           flows monthly-read j07-monthly-read
+          # The start of the cycle the `salary-day` stage closed, by the same sum.
+          cycle=$($compose exec -T postgres psql -U paisaroll -d paisaroll -Atc \
+            "SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '1 month')::date")
+          flows monthly-read-link links/02-monthly-read-link.yaml -e CYCLE="$cycle"
           flows late-entries j07-late-entries
           exit "$rc"
 

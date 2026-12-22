@@ -1,0 +1,29 @@
+# J4, batch 7 (interaction-pass.md HM3; conflict-log 98, Q35): "No spend today" on Home while today is
+# empty: a tap marks the day, with a toast, and the chip goes. J2's user (number 2), straight after
+# "J1 returning number" and before that user's first spend (J19 parser-improvement prompt).
+appId: com.paisaroll.app
+name: J4 no-spend chip
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-no-spend
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: home-no-spend
+    timeout: 5000
+# Still marked on the next open.
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: add-button
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: home-no-spend

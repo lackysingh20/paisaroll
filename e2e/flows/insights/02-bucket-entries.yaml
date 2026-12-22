@@ -1,0 +1,40 @@
+# P-Bucket, batch 7 (interaction-pass.md IN1; conflict-log 98, Q34): a category opens its entries for
+# this cycle; moving a category to another bucket is a button, which opens P-CategoryMap. J1's user,
+# after J4 saved a ₹250 Food spend (Food is in Daily needs).
+appId: com.paisaroll.app
+name: Bucket category to entries
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/bucket/daily_needs
+- extendedWaitUntil:
+    visible:
+      id: bucket-screen
+    timeout: 10000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: bucket-category-food
+# P-EntryList, titled with the category, with J4's spend in it.
+- scrollUntilVisible:
+    element:
+      text: '.*, two hundred fifty rupees spent.*'
+- assertNotVisible: 'All entries'
+- assertVisible: 'Food'
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: bucket-category-food
+    timeout: 10000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: bucket-move
+- extendedWaitUntil:
+    visible:
+      id: category-map
+    timeout: 10000

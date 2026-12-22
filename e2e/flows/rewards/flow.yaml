@@ -21,6 +21,11 @@ tags:
     visible:
       id: rewards-balance
     timeout: 10000
+# The seven-day strip (interaction-pass.md RW1): J1's user logged today, so its last circle says so.
+- scrollUntilVisible:
+    element:
+      id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+- assertVisible: 'Today, .*: Logged'
 - scrollUntilVisible:
     element:
       id: rewards-how-streaks
@@ -31,6 +36,11 @@ tags:
     visible:
       id: rewards-streak-sheet
     timeout: 5000
+# The sheet has the strip too.
+- assertVisible:
+    id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+    childOf:
+      id: rewards-streak-sheet
 - tapOn:
     id: rewards-streak-close
 - assertNotVisible:

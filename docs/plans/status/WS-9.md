@@ -253,6 +253,28 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 **Requests:**
 - **WS8:** P-MonthlyRead's Done doesn't offer the I09 sheet yet (`useInviteSheet('monthly_read')`, WS-8.md request 1), so only the level-up path is driven.
 
+## Lane K, batch 7: iOS app log and notification links (`ws9/e2e-batch7`, from `ws9/batch-6` 1014d0e, 2026-12-22)
+
+| # | Item | State |
+|---|---|---|
+| 1 | **iOS app log** (WS3's request). `log stream` on the simulator for the whole run, kept as `app-ios.log` in `e2e-ios`; the JS lines are also printed in Diagnostics. Streamed at info level because React Native 0.88 logs JS warnings (`link received:`) there, which the simulator doesn't keep for a later read | Built |
+| 2 | **Notification links**, a sample of 5 of the 14 in WS-3.md's table: `home`, `add`, `check-in/{weekId}` with the app open, `rewards/streak` with it killed, `monthly-read/{cycleId}` for a closed cycle (aged phase) | Built: `e2e/flows/links/` |
+| 3 | **I05 card analytics** | `j10-suggestion/` already shows the card and taps Upload, the two calls that matter to the flow; no new flow |
+| 4 | **Batch 7 journeys**, on `ws9/batch-7` (3d3cb04) merged in: swipe delete with Undo (`j04-delete-undo/`), Add money on a goal card (`j16-card-add-money/`), Home pills and the money card (`home/`), the streak strip (`rewards/`, extended), a bucket's category → its entries (`insights/02-bucket-entries.yaml`), the "No spend today" chip (`j04-no-spend-chip/`) | Written; not run on a device yet |
+| 5 | Storybook screenshots of the bridge and badges | Waits for lanes B and C: neither has stories yet |
+
+No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`addMoney={{ testID: 'spends-goal-add' }}`), test first.
+
+**PROPOSED:**
+- The link sample is the four routes batch 6 added plus one link that starts a killed app.
+- **Swipe on iOS:** the buttons behind a swiped row are hidden from screen readers on purpose (the row has actions instead), and Maestro on iOS sees only what a screen reader does. The flow swipes on Android and deletes from the edit form on iOS; Undo is checked on both. The swipe on iOS needs a check by hand.
+
+**Nightly runs on this branch:**
+
+| Commit | Android `e2e-nightly` | iOS `e2e-nightly-ios` |
+|---|---|---|
+| 51022bd (before the batch 7 journeys) | 51016296439: failed, 66 passed, 1 failed. Both notification link flows pass; `link received:` shows each link. Failed: J7 monthly read (Home doesn't show after Done), as on `ws9/batch-6` (51010077941). The batch 6 session has the fix: 41e486f on `ws9/e2e-batch6` | 51016301239: no runner was free, nothing ran |
+
 ## Lane J, batch 7: test reliability (`ws9/test-reliability`, from `ws9/batch-6` 1014d0e, 2026-12-22)
 
 **Cause of the random failures: compiling the app on the first test's clock.** `renderRouter('./src/app')` loads the layouts, the tabs and the opened screen inside the first test that renders. With a cold Jest cache that means a React Compiler run over much of the app. Loading all 73 route files took 34 s cold and 1.3 s warm on one CPU. When the machine is busy, the first screen test in each worker passes 15 s and fails. Its app stays mounted, so the next test can fail too ("Your app mounted a second time…"). Which files fail depends on which ones the workers pick first, so it looks random, and each passes alone once the cache is warm.

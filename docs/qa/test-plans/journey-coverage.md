@@ -24,6 +24,8 @@
 | J4 | Batch 3: income with source Refund asks "Which category was this for?" and won't save without it | `j04-refund/` (**batch 5**) | Needs `entry-source` on the source chips (added) |
 | J4 | Batch 3: a new spend starts on the most-used category; none for a user with no spends | `j04-preselect/` (**batch 5**) | |
 | J4 | Batch 3: deleting an entry asks first in a red ConfirmSheet | `j04-delete-entry/` (**batch 5**) | The sheet and its title are checked; the colour can't be read by Maestro, so the screenshot `j04-delete-confirm` is kept in the run output |
+| J4 | Batch 7: delete from the row with Undo (Q33) | `j04-delete-undo/` (**batch 7**) | The swipe itself on Android only: its buttons are hidden from screen readers, so Maestro can't see them on iOS, where the flow deletes from the edit form |
+| J4 | Batch 7: Home's "No spend today" chip (Q35) | `j04-no-spend-chip/` (**batch 7**) | J2's user, the only one with an empty today on both platforms |
 | J4 | Batch 4: "+N pending" on Home's coin pill and on P-Rewards after a no-spend mark offline | `j04-pending-coins/` (**batch 5**, Android only) | Airplane mode is Android only. P-Rewards is opened once online first: it keeps its last copy in memory for offline reads |
 | J4 | Batch 4: P-CoinHistory shows held referral coins as "Pending" | Can't yet | The test seed has no held referral: J9's code `ASHA2345` belongs to no account, and a held one needs a new number signing up with a real member's code (a fourth test number). The row is covered by `rewards.test.tsx` |
 | J4 | Steps 1, 4–7 on a second day ("what changed", No spend today, 9 pm push) | Can't | The phone's date doesn't move with the test clock, and "No spend today" is keyed to the phone's day; a push can't be tapped |
@@ -57,6 +59,7 @@
 | J15 | Step 4: level up → P-LevelUp | `j07-salary-day/` | Level down (I08) needs a level drop the engine gives for J1's answers: not built into a flow |
 | J15 | Step 6: offline saving blocked | Not yet | Android only (airplane mode); P-PlanInputs' offline state has no testID |
 | J16 | Steps 1–3: new goal → deposit → 25% milestone | `j16-goals/` | |
+| J16 | Batch 7: Add money on a goal's card (P-Goals, P-Spends) | `j16-card-add-money/` (**batch 7**) | |
 | J16 | Steps 4–7: achieved, reversal, EF level-up, take out | Not yet | Achieved and reversal need 30 days (signs the phone out); take out needs the trip goal's row, which shares a pattern with the emergency-fund goal's (a per-goal testID would settle it) |
 | J17 | Steps 1, 3: add a bill, Mark paid | `j17-bills/` | |
 | J17 | Credit-card bill: "Did you add these card spends one by one?" | Can't yet | The question isn't built in BillsScreen |
@@ -86,7 +89,11 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | Flow (`name:`) | Screens (source) | File | What it checks |
 |---|---|---|---|
 | Insights | P-Insights, P-DayMap (screens.md) | `insights/flow.yaml` | Spends' Insights view from `paisaroll://spends?view=insights`, Day by day, Back |
-| Rewards | P-Rewards, How streaks work, coin history (screens.md §8) | `rewards/flow.yaml` | Home's coin pill → P-Rewards; the streak sheet, Invite friends and coin history open over it and close back to it |
+| Home pills and money card | P-Home, P-Rewards, P-StreakSheet, P-EntryList, P-Bucket, P-Spends (interaction-pass HM1, HM2) | `home/01-pills-money-card.yaml` | Both pills and the money card's three press areas (**batch 7**) |
+| Bucket category to entries | P-Bucket, P-EntryList, P-CategoryMap (IN1, Q34) | `insights/02-bucket-entries.yaml` | Food in Daily needs opens its entries; the Move button opens P-CategoryMap (**batch 7**) |
+| Notification links | P-Home, P-AddSheet, P-CheckIn, P-StreakSheet (notifications.md N09, N12, N14, N13) | `links/01-notification-links.yaml` | Five of the 14 links in WS-3.md's table, opened as links (a push can't be tapped): `home`, `add` and `check-in/{weekId}` with the app open, `rewards/streak` with it killed (**batch 7**) |
+| Notification link to a monthly read | P-MonthlyRead (N11) | `links/02-monthly-read-link.yaml` | The fifth: `monthly-read/{cycleId}` opens the closed cycle, not the month so far. Aged account (**batch 7**) |
+| Rewards | P-Rewards, How streaks work, coin history (screens.md §8) | `rewards/flow.yaml` | Home's coin pill → P-Rewards, with today Logged on the seven-day strip (**batch 7**); the streak sheet, Invite friends and coin history open over it and close back to it |
 | Spends goal card and bills | P-Spends rows 3 and 5, P-AddSheet goal row (PRD §6.6, §6.7) | `spends/flow.yaml` | The goal card (J1's emergency fund) → P-GoalDetail → back; Upcoming bills' See all → P-Bills → back; + → Add money to a goal → picker → Back, then Trip → P-Deposit, ₹100 added, toast on P-Spends. Needs J16's Trip goal and J17's paid Rent bill (no Upcoming row, See all shown) |
 | You tab | P-You (PRD §10.2) | `you/01-you-tab.yaml` | Profile card, rows to Legal, haptics switch, Log out's sheet cancelled |
 | You profile edit | P-ProfileEdit (PRD §10.3) | `you/02-profile.yaml` | A bad email caught on Save, a good one saved, Back to P-You |

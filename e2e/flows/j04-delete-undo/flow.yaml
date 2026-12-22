@@ -1,0 +1,75 @@
+# J4, batch 7 (interaction-pass.md SP1; conflict-log 98, Q33): deleting an entry from its row, with
+# Undo. Undo brings it back; without Undo it is gone, also after a restart. Swiped on Android, from
+# the edit form on iOS (common/delete-first-entry.yaml). Adds its own ₹45 Family spend, the only one,
+# so the list for that category holds one row. J9's user (number 3), before J13 deletes the account.
+appId: com.paisaroll.app
+name: J4 swipe delete and Undo
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '45'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: category-family
+- tapOn:
+    id: category-family
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries?category=family
+- extendedWaitUntil:
+    visible: '.*forty-five rupees spent.*'
+    timeout: 10000
+- waitForAnimationToEnd
+# Undo: the row is back.
+- runFlow: ../common/delete-first-entry.yaml
+- tapOn:
+    id: toast-action
+- extendedWaitUntil:
+    notVisible:
+      id: toast-action
+    timeout: 5000
+- extendedWaitUntil:
+    visible: '.*forty-five rupees spent.*'
+    timeout: 5000
+- waitForAnimationToEnd
+# No Undo: once the toast has closed, the entry is deleted.
+- runFlow: ../common/delete-first-entry.yaml
+- extendedWaitUntil:
+    visible:
+      id: toast-action
+    timeout: 5000
+- takeScreenshot: j04-swipe-delete-undo
+- extendedWaitUntil:
+    notVisible:
+      id: toast-action
+    timeout: 10000
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries?category=family
+- extendedWaitUntil:
+    visible: 'No spends here this cycle\.'
+    timeout: 10000
