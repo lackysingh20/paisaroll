@@ -32,7 +32,7 @@ export function BadgeSheet({ code, now = Date.now }: { code: string; now?: () =>
     >
       {item && badge ? (
         <View style={styles.top} accessible accessibilityLabel={badge.a11y}>
-          <Medallion earned={item.earnedAt !== null} size={96} />
+          <Medallion badge={item.badge} earned={item.earnedAt !== null} size={96} />
           <Text variant="title2" accessibilityRole="header">
             {badge.name}
           </Text>

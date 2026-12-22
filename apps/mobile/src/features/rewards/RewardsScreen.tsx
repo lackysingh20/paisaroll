@@ -17,6 +17,7 @@ import {
   useTheme,
   Disclaimer,
   Icon,
+  CoinGlyph,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -92,7 +93,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
   const [allWays, setAllWays] = useState(false);
   const needsSetup = coins.tasks.some((x) => x.reason === 'tracker_setup' && x.state !== 'earned');
 
-  // A badge earned since this screen last had them: its medallion animates, with a Toast
+  // A badge earned since this screen last had them: its tile animates, with a Toast
   // (motion-haptics.md §5). No haptic (§6.5).
   const earned = data.badges.filter((b) => b.earnedAt !== null);
   const names = earned.map((b) => labels.badge(b).name);
@@ -112,14 +113,19 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
       ) : null}
 
       <Card testID="rewards-balance">
-        <Text variant="subhead" color="text.2">
-          {t('balance.title')}
-        </Text>
-        <Crossfade value={coins.balance}>
-          <Text variant="title2" style={styles.tabular}>
-            {t('coins', { count: coins.balance })}
-          </Text>
-        </Crossfade>
+        <View style={styles.balance}>
+          <CoinGlyph size={48} />
+          <View style={styles.flex}>
+            <Crossfade value={coins.balance}>
+              <Text variant="title2" style={styles.tabular}>
+                {t('coins', { count: coins.balance })}
+              </Text>
+            </Crossfade>
+            <Text variant="subhead" color="text.2">
+              {t('balance.noCashValue')}
+            </Text>
+          </View>
+        </View>
         {pending > 0 ? (
           <Text
             variant="subhead"
@@ -191,6 +197,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
               key={w.reason}
               title={t(`earn.reasons.${w.reason}`)}
               trailing={t('plusCoins', { count: w.coins })}
+              coin
               testID={`rewards-way-${w.reason}`}
             />
           ))
@@ -249,7 +256,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
               style={styles.badge}
               testID={`rewards-badge-${b.badge}`}
             >
-              <Medallion earned={b.earnedAt !== null} />
+              <Medallion badge={b.badge} earned={b.earnedAt !== null} />
               <Text variant="subhead" style={styles.center}>
                 {badge.name}
               </Text>
@@ -295,6 +302,7 @@ function TaskRow({ task, setUp }: { task: CoinTask; setUp: boolean }) {
     <Row
       title={t(`earn.reasons.${task.reason}`)}
       trailing={label}
+      coin={chip.kind === 'earned' || chip.kind === 'reward'}
       dots={progress}
       onPress={href ? () => router.push(href) : undefined}
       testID={`rewards-task-${task.reason}`}
@@ -307,6 +315,7 @@ function Row({
   title,
   subtitle,
   trailing,
+  coin = false,
   dots,
   onPress,
   testID,
@@ -314,6 +323,8 @@ function Row({
   title: string;
   subtitle?: string;
   trailing?: string;
+  /** `trailing` is an amount of coins. */
+  coin?: boolean;
   /** Steps done out of the total, drawn under the title with `trailing` beside them. */
   dots?: { done: number; total: number } | null;
   onPress?: () => void;
@@ -321,9 +332,12 @@ function Row({
 }) {
   const { colors } = useTheme();
   const tag = trailing ? (
-    <Text variant="subhead" color="text.2" style={styles.tabular}>
-      {trailing}
-    </Text>
+    <View style={styles.coins}>
+      {coin ? <CoinGlyph size={16} /> : null}
+      <Text variant="subhead" color="text.2" style={styles.tabular}>
+        {trailing}
+      </Text>
+    </View>
   ) : null;
   const body = (
     <>
@@ -388,9 +402,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  balance: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  coins: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   progress: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
-  badge: { width: '33.33%', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: 4 },
+  badge: { width: '50%', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: 4 },
   center: { textAlign: 'center' },
   tabular: { fontVariant: ['tabular-nums'] },
 });
