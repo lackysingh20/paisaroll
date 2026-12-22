@@ -9,6 +9,7 @@ import {
   json,
   Paise,
   Timestamp,
+  Uuid,
 } from '../common';
 import { CycleSpan, Identity, NextMilestone } from './assessment';
 import { ThemeKey } from './rewards';
@@ -366,6 +367,11 @@ export const MonthlyRead = z
           "Days this read covers, from the tracker's start to the cycle's end, both included. " +
           'Sent only when that is fewer than the days in the cycle (a short first cycle).',
       }),
+    levelRiseAssessmentId: Uuid.optional().openapi({
+      description:
+        "The assessment whose level rise this read reports (the next-month card's `levelChange`). " +
+        'Left out when the level did not rise.',
+    }),
     theme: ThemeKey,
     cards: z
       .array(MonthlyReadCard)

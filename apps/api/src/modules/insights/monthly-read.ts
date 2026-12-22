@@ -7,7 +7,7 @@ import {
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { daysBetween, IDENTITY_KEYS, type LocalDate, type MoneyTypeKey } from '@paisaroll/engine';
-import { and, between, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, between, desc, eq, lt, lte, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
@@ -15,7 +15,7 @@ import { getAssessment, isQuizTaken } from '../assessment';
 import { cycleFacts, summaries, summaryFor, type CycleFacts } from './facts';
 import { cycleOfQuery, moneyTypeCard, reportCardBody } from './service';
 
-const { goals, goalDeposits, monthlySummaries, userThemes } = schema;
+const { assessments, goals, goalDeposits, monthlySummaries, userThemes } = schema;
 
 type MonthlyReadBody = z.infer<typeof MonthlyReadSchema>;
 type Card = z.infer<typeof MonthlyReadCardSchema>;
@@ -76,6 +76,26 @@ async function inARowAt(db: DbOrTx, userId: string, s: SummaryRow, type: MoneyTy
     n += 1;
   }
   return n;
+}
+
+/**
+ * The assessment behind a closed read's level: the last one a cycle close stored up to the moment
+ * the summary was written (cycle-close runs it first, in the same transaction).
+ */
+async function closingAssessmentId(db: DbOrTx, userId: string, s: SummaryRow) {
+  const [row] = await db
+    .select({ id: assessments.id })
+    .from(assessments)
+    .where(
+      and(
+        eq(assessments.userId, userId),
+        eq(assessments.trigger, 'cycle_close'),
+        lte(assessments.createdAt, s.createdAt),
+      ),
+    )
+    .orderBy(desc(assessments.createdAt), desc(assessments.id))
+    .limit(1);
+  return row?.id;
 }
 
 /**
@@ -157,6 +177,7 @@ export async function monthlyReadFor(
     if (card.status === 'ready') cards.push({ kind: 'money_type', moneyType: card });
   }
 
+  let levelRiseAssessmentId: string | undefined;
   // 5. Next month: the next milestone, and the level-up teaser when the level rose on salary day.
   if (await isQuizTaken(deps.db, userId)) {
     const assessment = await getAssessment(deps.db, userId);
@@ -168,6 +189,9 @@ export async function monthlyReadFor(
       next: assessment.next,
       levelChange: rose ? { from, to } : null,
     });
+    if (rose && summary) {
+      levelRiseAssessmentId = await closingAssessmentId(deps.db, userId, summary);
+    }
   }
 
   return {
@@ -178,6 +202,7 @@ export async function monthlyReadFor(
     ...(trackingSince > span.start
       ? { coveredDays: daysBetween(trackingSince, span.end) + 1 }
       : {}),
+    ...(levelRiseAssessmentId ? { levelRiseAssessmentId } : {}),
     theme: summary?.theme ?? (await selectedTheme(deps.db, userId)),
     cards,
     createdAt: (summary?.createdAt ?? deps.clock.now()).toISOString(),

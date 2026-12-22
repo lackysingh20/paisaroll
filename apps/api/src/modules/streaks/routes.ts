@@ -4,7 +4,7 @@ import type { AppDeps } from '../../core/deps';
 import type { Router } from '../../core/router';
 import { lockUser } from '../tracker/lock';
 import { buyStreakFreeze } from './freezes';
-import { streakNow } from './service';
+import { streakWeek } from './service';
 
 export function registerStreakRoutes(app: Router, deps: AppDeps) {
   // Closes any day not yet closed first, so the streak is right before the 01:00 job exists (M3).
@@ -12,7 +12,7 @@ export function registerStreakRoutes(app: Router, deps: AppDeps) {
     const { userId } = authOf(c);
     const body = await deps.db.transaction(async (tx) => {
       await lockUser(tx, userId);
-      return streakNow(tx, deps, userId);
+      return streakWeek(tx, deps, userId);
     });
     return c.json(body, 200);
   });
