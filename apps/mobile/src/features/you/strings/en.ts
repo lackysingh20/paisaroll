@@ -45,9 +45,9 @@ export const youEn = {
       confirm: 'Log out',
     },
     logOutUnsynced_one:
-      '{{count}} entry hasn’t synced yet. Logging out now removes it from this phone.', // PROPOSED (offline-sync §12)
+      '{{count}} change hasn’t synced yet. Logging out now removes it from this phone.', // PROPOSED (offline-sync §12): a change, since goal deposits and no-spend marks wait too
     logOutUnsynced_other:
-      '{{count}} entries haven’t synced yet. Logging out now removes them from this phone.', // PROPOSED
+      '{{count}} changes haven’t synced yet. Logging out now removes them from this phone.', // PROPOSED
     footer: 'Version {{version}} · Support ID {{supportId}}',
     footerA11y: 'Version {{version}}. Support ID {{spelled}}',
   },
@@ -210,9 +210,9 @@ export const youEn = {
     kept: 'The law makes us keep a record of the consents you gave for 3 years after your account closes.', // PROPOSED (consents §6)
     coins: 'Your coins are gone once the account is erased.', // PROPOSED
     unsynced_one:
-      '{{count}} entry on this phone hasn’t synced yet. It won’t be saved if you delete now.', // PROPOSED (offline-sync §12)
+      '{{count}} change on this phone hasn’t synced yet. It won’t be saved if you delete now.', // PROPOSED (offline-sync §12): a change, since goal deposits and no-spend marks wait too
     unsynced_other:
-      '{{count}} entries on this phone haven’t synced yet. They won’t be saved if you delete now.', // PROPOSED
+      '{{count}} changes on this phone haven’t synced yet. They won’t be saved if you delete now.', // PROPOSED
     continue: 'Delete my account',
     sheet: {
       title: 'Delete your account?', // PROPOSED

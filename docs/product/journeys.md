@@ -253,7 +253,7 @@
 5. **Pending values:** coins show a separate "+N pending" chip; today's streak tick shows "saved on this phone, syncing"; a streak is never shown as broken while that day's entries are unsynced (offline-sync §10).
 6. **Back online:** sync runs within 2 s (offline-sync §11) → toast I10 "All caught up. {n} spends synced." → server values replace predictions. `sync_completed`.
 7. **Late sync:** an entry synced more than 48 h after it was saved counts for the streak on the day the server received it (offline-sync §9, **Proposed**). Entries dated in the cycle that just closed are accepted for 7 days after the close and update that cycle's plan vs actual; the money type and grade stay locked (offline-sync §9; conflict-log 63, decided).
-8. **Log out with unsynced entries:** "N entries haven't synced. If you log out now they'll be deleted from this phone." (offline-sync §12, **Proposed**).
+8. **Log out with unsynced entries:** "N changes haven't synced yet. Logging out now removes them from this phone." (offline-sync §12, **Proposed**).
 
 ---
 
