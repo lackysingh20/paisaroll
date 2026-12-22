@@ -153,6 +153,12 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          # The app's log for the whole run (as app-js.log on Android): its JS lines, `link received:`
+          # among them, and its own errors. Streamed, not read at the end: React Native logs a JS
+          # warning at info level, which the simulator doesn't keep.
+          nohup xcrun simctl spawn "$udid" log stream --level info --style compact --predicate \
+            'process == "PaisaRoll" AND (subsystem == "com.facebook.react.log" OR messageType == error OR messageType == fault)' \
+            > "$RUNNER_TEMP/app-ios.log" 2>&1 &
 
       - name: Maestro
         run: |
@@ -225,7 +231,7 @@ jobs:
           }
           rc=0
           flows() {
-            maestro --udid "$SIM_UDID" test "e2e/flows/$2" --format junit \
+            maestro --udid "$SIM_UDID" test "e2e/flows/$2" "${@:3}" --format junit \
               --output "$RUNNER_TEMP/maestro/report-aged-$1.xml" \
               --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || rc=1
           }
@@ -237,6 +243,10 @@ jobs:
           node apps/api/dist/jobs.js salary-credit
           node apps/api/dist/jobs.js cycle-close
           flows monthly-read j07-monthly-read
+          # The start of the cycle the `salary-day` stage closed, by the same sum.
+          cycle=$("$psql" -h 127.0.0.1 -U paisaroll -d paisaroll -Atc \
+            "SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '1 month')::date")
+          flows monthly-read-link links/02-monthly-read-link.yaml -e CYCLE="$cycle"
           flows late-entries j07-late-entries
           exit "$rc"
 
@@ -258,7 +268,7 @@ jobs:
           node e2e/sweeps/ios-info-plist.mjs "$RUNNER_TEMP/Info.xml" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
-      - name: Diagnostics (the api's log; synthetic data only)
+      - name: Diagnostics (the api's log and the app's log; synthetic data only)
         if: always()
         run: |
           # One line per api request or outcome: time, method, route, status, outcome code.
@@ -266,6 +276,8 @@ jobs:
               | [.time[11:19], .method, .route, .status, .code] | map(. // "") | join(" ")' \
             "$RUNNER_TEMP/api.log" || true
           tail -30 "$RUNNER_TEMP/parser.log" || true
+          echo "--- the app's JS log (all of its log: app-ios.log in the artifact e2e-ios)"
+          grep -F 'com.facebook.react.log' "$RUNNER_TEMP/app-ios.log" | tail -200 | cut -c1-300 || true
 
       # What each failed flow saw: the ids, text and enabled state on screen at the failing step,
       # and the end of Maestro's own log. Synthetic data only.
@@ -310,6 +322,7 @@ jobs:
             ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/app-ios.log
             ${{ runner.temp }}/parser.log
             ${{ runner.temp }}/xcodebuild.log
           retention-days: 14

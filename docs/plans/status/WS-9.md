@@ -252,3 +252,15 @@ Starting evidence: main on 898db33, Android 50656891375 (44 passed), iOS 5065689
 
 **Requests:**
 - **WS8:** P-MonthlyRead's Done doesn't offer the I09 sheet yet (`useInviteSheet('monthly_read')`, WS-8.md request 1), so only the level-up path is driven.
+
+## Lane K, batch 7: iOS app log and notification links (`ws9/e2e-batch7`, from `ws9/batch-6` 1014d0e, 2026-12-22)
+
+| # | Item | State |
+|---|---|---|
+| 1 | **iOS app log** (WS3's request). `log stream` on the simulator for the whole run, kept as `app-ios.log` in `e2e-ios`; the JS lines are also printed in Diagnostics. Streamed at info level because React Native 0.88 logs JS warnings (`link received:`) there, which the simulator doesn't keep for a later read | Built |
+| 2 | **Notification links**, a sample of 5 of the 14 in WS-3.md's table: `home`, `add`, `check-in/{weekId}` with the app open, `rewards/streak` with it killed, `monthly-read/{cycleId}` for a closed cycle (aged phase) | Built: `e2e/flows/links/` |
+| 3 | **I05 card analytics** | `j10-suggestion/` already shows the card and taps Upload, the two calls that matter to the flow; no new flow |
+| 4 | Swipe delete with Undo, Add money from a goal card, streak strip, category → entries, "No spend today" chip | Waits for the lanes' branches to be merged on one base |
+| 5 | Storybook screenshots of the bridge and badges | Waits for lanes B and C: neither has stories yet |
+
+No app code changed. **PROPOSED:** the sample is the four routes batch 6 added plus one link that starts a killed app.

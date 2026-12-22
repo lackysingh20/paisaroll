@@ -1,0 +1,83 @@
+# The links batch 6's pushes carry (WS-3.md, lane C's link table; notifications.md), opened as links:
+# a flow can't tap a real push. A sample: the new routes `home` (N09), `add` (N12) and
+# `check-in/{weekId}` (N14) while the app is open, then `rewards/streak` (N13) with the app killed,
+# as a tap in the tray often is. `monthly-read/{cycleId}` (N11) needs a closed cycle:
+# 02-monthly-read-link.yaml. Starts from J1's state: a signed-in, set-up user with no check-in yet.
+appId: com.paisaroll.app
+name: Notification links
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+# home goes back to the Home already open, from the screen over it.
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://home
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+- assertNotVisible:
+    id: plan
+# add is the sheet itself; a choice opens its screen once the sheet has closed.
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://add
+- extendedWaitUntil:
+    visible:
+      id: add-sheet
+    timeout: 10000
+# The sheet slides up; a tap while it moves misses the row.
+- waitForAnimationToEnd
+- tapOn:
+    id: add-spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- runFlow: ../common/relaunch.yaml
+# check-in/{weekId} opens the current check-in, whatever the id: none yet for J1's user.
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://check-in/0193a8f2-7c3d-7000-8000-000000000001
+- extendedWaitUntil:
+    visible:
+      id: check-in-none
+    timeout: 15000
+- tapOn: 'Close'
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
+# With the app killed, the link launches it; closing the sheet leaves Home underneath.
+- stopApp
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards/streak
+- extendedWaitUntil:
+    visible:
+      id: rewards-streak-sheet
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    id: rewards-streak-close
+- extendedWaitUntil:
+    notVisible:
+      id: rewards-streak-sheet
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 10000
