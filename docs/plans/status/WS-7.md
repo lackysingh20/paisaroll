@@ -507,3 +507,72 @@ $ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
 $ node e2e/sweeps/a11y.mjs        → 209 files, 0 findings
 $ pnpm format:check               → All matched files use Prettier code style!
 ```
+
+## Money rings and level-up (2026-12-22, branch `ws7/rings`, from `design/direction-ac` 676a7cb)
+
+Batch 8, lane B. No contract change, event name or art file (0 KB of the art budget: it is all code). Not checked on a device; the screenshots are browser renders.
+
+**Two existing tests fail, and I left them alone** (owner to decide, below).
+
+| # | Deliverable | Where | Evidence |
+|---|---|---|---|
+| 1 | **Carried over** from `ws7/bridge-v2`: the Jest resolver (byte for byte), `obstacleKey`, the Reduce Motion and out-of-view pause, never replaying | `jest.resolver.js`, `jest.config.js`, `home/model/bridge.ts`, `packages/ui/src/MoneyRings.tsx` | `home/level-card.test.tsx`, `MoneyRings.test.tsx` |
+| 2 | **`MoneyRings`**: 5 rings of 4 arcs, `sm` and `lg`, counts from the engine's `BRIDGE_PLANKS`. `BridgeScene` is deleted, with its own copy of the counts | `packages/ui/src/MoneyRings.tsx` | `packages/ui/test/MoneyRings.test.tsx` (25) |
+| 3 | **Home level card** and its "Next step" row. Existing testIDs and label kept; new: `home-next-step` | `home/ui/LevelCard.tsx` | `home/level-card.test.tsx` (16) |
+| 4 | **P-Level:** the rings at `lg` on top | `bridge/LevelScreen.tsx` | `bridge/level.test.tsx` |
+| 5 | **P-LevelUp:** heading, arcs, glow, tick, then the tagline and See what's next. The one haptic fires as the tick completes | `bridge/LevelUpScreen.tsx` | `bridge/level-up.test.tsx` (6) |
+| 6 | **Ladder:** five rows, each opening a sheet with the name and tagline only. The rungs are gone | `reveal/ui/Ladder.tsx` | `reveal/ladder.test.tsx` (13), ported from `ws8/coin-badges-ladder` |
+
+**Screenshots** (browser renders in Chromium): `apps/mobile/screenshots/ws7-rings/browser-render-<name>-{light,dark}.png`. The six stages (`no-quiz`, `rookie`, `grinder`, `strategist`, `money-master`, `high-roller`) and `level-up` are the Storybook stories, each stage in `sm` and `lg`; `home` and `ladder` are the app's components.
+
+### Two tests that contradict the brief (owner to decide)
+
+`home/home.test.tsx:404` and `bridge/level.test.tsx:95` expect 8 filled `plank-built` without the quiz. The brief and direction-ac.md §3.1 say every ring is empty then, and that is built. direction-ac.md §2 rule 3 still says "no quiz 8".
+
+- **Proposed fix, not made:** on both lines, `expect(screen.queryAllByTestId('plank-built')).toHaveLength(0)`. Tried and reverted: both files then pass (46 of 46).
+
+### PROPOSED
+
+- **Colours:** the level's own ring stays `primary`; only the rings inside it are `primary.light` at 70%. Read literally ("rings completed in full"), every level but The Rookie would be all pale.
+- **Rings:** the outer ring's edge, not its middle, is at 100% of the half-size, so nothing is cut off. The glow's strength and width, and the tick's shape.
+- **Obstacle icons** come from the 31 already in the fonts: payments, home, event_repeat, medical_services, family_restroom, savings, insights, shopping_bag, event.
+- **No quiz, or nothing in the way:** the obstacle line stays in the card and there is no "Next step" row.
+- **From 130% text size** the card's words go under the rings.
+- **`overline` isn't a type token,** so it is `caption` in capitals.
+- **P-LevelUp:** left or sent to the background before the tick, it settles without a haptic and isn't shown again. Done is there from the start.
+- **Ladder rings:** a thick band when filled, a thin one when outlined.
+
+### Requests and concerns
+
+- **Orchestrator:** outside the lane's paths, `packages/ui/package.json`, `packages/ui/jest.config.js` and `pnpm-lock.yaml` changed: `packages/ui` now names Reanimated, Worklets and react-native-svg, at the app's versions. Lane C may add react-native-svg there too.
+- **Copy:** existing tests fix "You are The Grinder" on Home and "You're now The Strategist" on P-LevelUp, so those stay where the mockup has only the name. "Next step" above a line like "Unexpected expenses could undo your progress." names a problem, not a step.
+- **Not built:** the card's loading and error states (§3.1). An existing test wants no card when the level can't load, so Home still leaves it out until it has loaded.
+- **Not built:** tap to skip on P-LevelUp (motion-haptics.md §6.2, Proposed). It wasn't there before either.
+- **testIDs** on the arcs are still `plank-*`, because existing tests and the no-score sweep use them.
+- **P-LevelUp still shows the identity art** (an existing test fixes it); the mockup doesn't.
+- Expo Router's testing library replaces Reanimated with one that jumps to the end, so timing is tested without it.
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/mobile lint        → exit 0
+$ pnpm --filter @paisaroll/mobile typecheck   → exit 0
+$ jest (apps/mobile, run as --shard=1/2 and --shard=2/2)
+Test Suites: 2 failed, 145 passed, 147 total
+Tests:       2 failed, 1387 passed, 1389 total   (the two above)
+$ the rest of the mobile test script, run one by one
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (83 client events)
+Art credits match assets/art (33 files)
+$ pnpm --filter @paisaroll/ui lint            → exit 0
+$ pnpm --filter @paisaroll/ui typecheck       → exit 0
+$ pnpm --filter @paisaroll/ui test            → 36 suites, 422 tests passed
+$ node e2e/sweeps/no-score.mjs    → 214 files, 8941 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 214 files, 2277 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 84 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 216 files, 0 findings
+$ node apps/admin/scripts/check-api-schema.mjs → Admin API types match admin-openapi.json
+$ pnpm format:check               → All matched files use Prettier code style!
+```
