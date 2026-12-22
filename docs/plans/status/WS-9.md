@@ -280,6 +280,15 @@ No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`add
 
 On `ws9/batch-7`: Android 51027810127 (3d3cb04) was cancelled during the main flows, after 26 had passed and none had failed.
 
+**Android 51034247387 (0cf9d36), the first device run of the batch 7 journeys: 70 passed, 2 failed.** Passed: Home pills and money card, bucket category to entries, the streak strip, Add money from a goal card, the no-spend chip, both notification link flows, and J7 monthly read with its fix.
+
+| Failed | Cause | State |
+|---|---|---|
+| J4 swipe delete and Undo | The flow's own mistake: it picked Family, which is behind More. The swipe and Undo weren't reached | Fixed: it uses Travel. Not run again yet |
+| Screens spends (light) | The app crashed 2 s after a relaunch (SIGSEGV), 1 of 124 app starts in the run. Not a flow problem; the dark pass was fine | Request to WS3 below |
+
+**Request to WS3: a native crash at launch.** The stack is Android's sampled memory checker (`gwp_asan … RecordBacktrace` → `android_unsafe_frame_pointer_chase`) called from a free inside `libhermesvm.so`, ending at `hoost_make_fcontext`. It matches the open Hermes issue [#2225](https://github.com/facebook/hermes/issues/2225), which has a report on our versions (React Native 0.88.1, Hermes 260318099.0.5). Android 14 and later turn the checker on for about 1% of launches unless the app sets `android:gwpAsanMode`. Every report there is from an x86_64 emulator, and one says it wasn't reproduced on an arm64 phone; nobody has shown that arm64 is safe. Suggested: `android:gwpAsanMode="never"` on `<application>`, by a config plugin (**PROPOSED**; the cost is losing that checker's memory-bug reports). Until then, about one nightly flow in a run can fail this way.
+
 ## Lane J, batch 7: test reliability (`ws9/test-reliability`, from `ws9/batch-6` 1014d0e, 2026-12-22)
 
 **Cause of the random failures: compiling the app on the first test's clock.** `renderRouter('./src/app')` loads the layouts, the tabs and the opened screen inside the first test that renders. With a cold Jest cache that means a React Compiler run over much of the app. Loading all 73 route files took 34 s cold and 1.3 s warm on one CPU. When the machine is busy, the first screen test in each worker passes 15 s and fails. Its app stays mounted, so the next test can fail too ("Your app mounted a second time…"). Which files fail depends on which ones the workers pick first, so it looks random, and each passes alone once the cache is warm.
