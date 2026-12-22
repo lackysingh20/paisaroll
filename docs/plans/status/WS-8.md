@@ -838,3 +838,21 @@ Files: `statements/ui/BarChart.tsx` (optional `selected`, `onSelect`, `children`
 **Owner question:** **See entries** opens all of that cycle's entries, not only this bucket's. PRD §6.11 lists a bucket filter for P-EntryList, but it isn't built. Build it?
 
 **Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,434 of 1,436 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
+
+### GD1, slide the goal date (branch `ws8/ix-gd1` from `origin/ws9/batch-8` 7d7ee1d, code at `7bd49d7`)
+
+**Built** (interaction-pass.md GD1; conflict-log 105): a custom goal's page has a **By when?** card with a month slider, − and + (one month each) and the finish month. Moving it shows the new monthly and daily amounts from the engine's existing rule. Nothing is saved until **Use this date**, which sends only the new date and needs internet. A failed save keeps the chosen month. The card isn't shown for the emergency fund or a finished goal.
+
+Files: `goals/ui/GoalDateCard.tsx` (new), `goals/GoalDetailScreen.tsx`, `goals/model/goals.ts` (`monthsAhead`, `SLIDE_MONTHS`), `goals/strings/en.ts`, `prd-v1.md` §7.3, `components.md` §21. Tests: `goals/goals.test.tsx` +5 (4 red first; "not for the emergency fund or a finished goal" is a guard). No existing test changed. New test IDs: `goal-date-slider`, `goal-date-earlier`, `goal-date-later`, `goal-date-value`, `goal-date-use`. No Maestro flow changed. Browser renders: `apps/mobile/screenshots/ws8-ix-gd1/`.
+
+**PROPOSED:**
+- The range is 1 to 24 months ahead (proposed in the design doc). A saved date past 24 months keeps its place until the user moves it earlier.
+- The day of the month stays the same: 10 Mar becomes 10 Apr.
+- The card sits under **Add money** and **Take money out**, so those stay where they were.
+- The hint "Slide to see the monthly amount for another date" shows until the date moves. The spoken names are "One month earlier" and "One month later".
+
+**Not built:** the "Pick a date" link. The design doc says it stays, but P-GoalEdit offers only 3, 6 or 12 months and has no date picker (PRD §7.4 lists one as Proposed). **Edit** still opens that screen.
+
+**Owner question:** should P-GoalEdit get a date picker? Without one, a goal can't finish more than 24 months out (12 when it's created).
+
+**Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1432 of 1434 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.

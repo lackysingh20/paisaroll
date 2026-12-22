@@ -726,7 +726,7 @@ Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 da
 
 ### 7.3 P-GoalDetail
 
-GoalProgress with 25/50/75/100% markers; saved, target, by date; "Save ₹X a month (about ₹Y a day)"; deposits and withdrawals list; **Add money**, **Take money out** → P-Deposit; **Edit** → P-GoalEdit; **Delete** → ConfirmSheet (if goal coins were credited in the last 30 days: "Coins from this goal that you haven't spent will be taken back.", SH §13.4; conflict-log 34). Achieved state: badge, "You did it", **Start a new goal**.
+GoalProgress with 25/50/75/100% markers; saved, target, by date; "Save ₹X a month (about ₹Y a day)"; for a custom goal, **By when?**: a slider with − and + that previews the monthly amount for another month, 1 to 24 months ahead (range **Proposed**), saved only with **Use this date** (needs internet; [interaction-pass.md](../design/interaction-pass.md) GD1); deposits and withdrawals list; **Add money**, **Take money out** → P-Deposit; **Edit** → P-GoalEdit; **Delete** → ConfirmSheet (if goal coins were credited in the last 30 days: "Coins from this goal that you haven't spent will be taken back.", SH §13.4; conflict-log 34). Achieved state: badge, "You did it", **Start a new goal**.
 
 ### 7.4 P-GoalEdit (new, edit, suggested)
 

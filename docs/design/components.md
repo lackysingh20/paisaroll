@@ -440,7 +440,7 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | Accessibility | Progress-bar role with a value text: "Saving for a new phone: forty percent. Six thousand of fifteen thousand rupees, by March." Only real deposits count; a planned saving never counts as done (Plan §3 rule 4). |
 | Motion and haptics | The bar grows over `medium`, `standard`, after a deposit; the deposit save itself is light impact / `Confirm`. No success haptic for milestones (Plan §5.5; §0.6 S1, resolved); the celebration sheet has none. Reduce Motion: instant. |
 | Research | [Jupiter Pots][jupiter] · [Mobbin: progress indicators][mobbin-progress] · [Goal-gradient effect][goal-gradient] · [Duolingo: improving the streak][duolingo-improving] |
-| Screens | P-Goals, P-GoalDetail (25/50/75/100% markers), P-Spends (goal card), P-GoalEdit (suggested), P-MonthlyRead. |
+| Screens | P-Goals, P-GoalDetail (25/50/75/100% markers; the By when? slider sits below, interaction-pass.md GD1), P-Spends (goal card), P-GoalEdit (suggested), P-MonthlyRead. |
 
 ### 22. Heatmap (day map)
 
