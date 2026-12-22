@@ -565,14 +565,16 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
           router.push(`/goals/${id}/deposit`);
         }}
       />
+      {/* Only while Home is on screen: a sheet is a native modal, so it would cover a screen opened
+          over Home by a link. It's back when Home is. */}
       <AnalyticsSheet
-        visible={analytics.open && plan.state.kind !== 'confirm'}
+        visible={focused && analytics.open && plan.state.kind !== 'confirm'}
         busy={analytics.busy}
         onAllow={() => void analytics.allow(() => showToast(t('analytics.offline')))}
         onNotNow={analytics.notNow}
       />
       <RemindersSheet
-        visible={reminders.open && !analytics.open && plan.state.kind !== 'confirm'}
+        visible={focused && reminders.open && !analytics.open && plan.state.kind !== 'confirm'}
         busy={reminders.busy}
         onTurnOn={() =>
           void reminders.turnOn((offline) =>
@@ -582,7 +584,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
         onNotNow={reminders.notNow}
       />
       <ConfirmSheet
-        visible={plan.state.kind === 'confirm'}
+        visible={focused && plan.state.kind === 'confirm'}
         title={t('savePlan.confirmTitle')}
         body={t('savePlan.confirmBody')}
         cancelLabel={t('savePlan.confirmKeep')}
