@@ -1,8 +1,9 @@
 /**
  * P-Insights, the Insights view of the Spends tab (PRD §8.2): spent so far, plan vs actual per
- * bucket with the status in words, the Monthly Roll, the money type card, two insight tiles, the
- * goal tip, and links to day by day, your month and the report card. Server-computed; the last
- * copy shows offline. No pie or donut charts (plan §5.7 rule 8); no score anywhere.
+ * bucket with the status in words (one line each, and what has no plan and no spend folded:
+ * interaction-pass.md IN3), the Monthly Roll, the money type card, two insight tiles, the goal tip,
+ * and links to day by day, your month and the report card. Server-computed; the last copy shows
+ * offline. No pie or donut charts (plan §5.7 rule 8); no score anywhere.
  */
 import { radii } from '@paisaroll/design-tokens';
 import { paise } from '@paisaroll/engine';
@@ -11,12 +12,14 @@ import {
   AmountText,
   Button,
   Card,
+  Icon,
   SkeletonBlock,
   Text,
   useTheme,
   Disclaimer,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -90,6 +93,102 @@ function Ready({ summary }: { summary: Summary }) {
     return text ? [{ tile, text, a11y: words(l.words) ?? text }] : [];
   });
 
+  // IN3. An unknown plan (null) is not zero, so it never folds away (CLAUDE.md §6 rule 2).
+  const [unfolded, setUnfolded] = useState(false);
+  const folded = summary.buckets.filter((b) => b.plannedPaise === 0 && b.actualPaise === 0);
+  const open = summary.buckets.filter((b) => !folded.includes(b));
+  const foldedLine = t('plan.folded', {
+    buckets: folded.map((b) => l.bucket(b.bucket)).join(', '),
+  });
+  const bucketRow = (b: Summary['buckets'][number]) => {
+    const state = bucketStatus(b, summary.roll);
+    const status = l.status(state);
+    const s = l.both((f) =>
+      b.plannedPaise === null
+        ? t('plan.spentOnly', { spent: f(b.actualPaise) })
+        : t('plan.line', { planned: f(b.plannedPaise), spent: f(b.actualPaise) }),
+    );
+    const name = l.bucket(b.bucket);
+    const a11y =
+      b.plannedPaise === null
+        ? t('plan.a11yNoPlan', {
+            bucket: name,
+            spent: l.words(b.actualPaise),
+            status: status.a11y,
+          })
+        : t('plan.a11y', {
+            bucket: name,
+            spent: l.words(b.actualPaise),
+            planned: l.words(b.plannedPaise),
+            status: status.a11y,
+          });
+    const over =
+      b.plannedPaise !== null && b.bucket !== 'lifestyle' && b.actualPaise > b.plannedPaise;
+    return (
+      <View key={b.bucket} style={styles.bucket}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={a11y}
+          accessibilityHint={t('plan.open')}
+          onPress={() => router.push(`/insights/bucket/${b.bucket}`)}
+          style={styles.row}
+          testID={`insights-bucket-${b.bucket}`}
+        >
+          <View style={styles.top}>
+            <Text variant="headline" style={styles.grow}>
+              {name}
+            </Text>
+            <Text variant="footnote" color="text.2" style={styles.shrink}>
+              {s.text}
+            </Text>
+          </View>
+          <View style={[styles.track, { backgroundColor: colors.tint }]}>
+            <View
+              style={[
+                styles.fill,
+                {
+                  width: `${(Math.min(b.actualPaise, scale) / scale) * 100}%`,
+                  backgroundColor: colors.primary,
+                },
+              ]}
+            />
+            {b.plannedPaise !== null ? (
+              // components.md §17: planned marker, 2 ink with a bg gap each side.
+              <View
+                style={[
+                  styles.marker,
+                  {
+                    left: `${(b.plannedPaise / scale) * 100}%`,
+                    backgroundColor: colors.ink,
+                    borderColor: colors.bg,
+                  },
+                ]}
+              />
+            ) : null}
+          </View>
+          <View style={styles.status}>
+            <Icon
+              name={state.kind === 'within' ? 'check_circle' : 'info'}
+              size={16}
+              testID={`insights-status-icon-${b.bucket}`}
+            />
+            <Text variant="footnote" style={styles.shrink}>
+              {status.text}
+            </Text>
+          </View>
+        </Pressable>
+        {over ? (
+          <Button
+            variant="text"
+            label={t('plan.updatePlan')}
+            onPress={() => router.push('/plan/inputs/2')}
+            testID={`insights-update-plan-${b.bucket}`}
+          />
+        ) : null}
+      </View>
+    );
+  };
+
   const tip = summary.goalTip;
   const tipWeeks = tip?.oldDate ? Math.floor(daysBetweenIso(tip.newDate, tip.oldDate) / 7) : null;
 
@@ -124,85 +223,27 @@ function Ready({ summary }: { summary: Summary }) {
             />
           </Card>
         ) : null}
-        {summary.buckets.map((b) => {
-          const status = l.status(bucketStatus(b, summary.roll));
-          const s = l.both((f) =>
-            b.plannedPaise === null
-              ? t('plan.spentOnly', { spent: f(b.actualPaise) })
-              : t('plan.line', { planned: f(b.plannedPaise), spent: f(b.actualPaise) }),
-          );
-          const name = l.bucket(b.bucket);
-          const a11y =
-            b.plannedPaise === null
-              ? t('plan.a11yNoPlan', {
-                  bucket: name,
-                  spent: l.words(b.actualPaise),
-                  status: status.a11y,
-                })
-              : t('plan.a11y', {
-                  bucket: name,
-                  spent: l.words(b.actualPaise),
-                  planned: l.words(b.plannedPaise),
-                  status: status.a11y,
-                });
-          const over =
-            b.plannedPaise !== null && b.bucket !== 'lifestyle' && b.actualPaise > b.plannedPaise;
-          return (
-            <View key={b.bucket} style={styles.bucket}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={a11y}
-                accessibilityHint={t('plan.open')}
-                onPress={() => router.push(`/insights/bucket/${b.bucket}`)}
-                style={styles.row}
-                testID={`insights-bucket-${b.bucket}`}
-              >
-                <View style={styles.top}>
-                  <Text variant="headline" style={styles.flex}>
-                    {name}
-                  </Text>
-                  <AmountText paise={paise(b.actualPaise)} variant="amountM" />
-                </View>
-                <View style={[styles.track, { backgroundColor: colors.tint }]}>
-                  <View
-                    style={[
-                      styles.fill,
-                      {
-                        width: `${(Math.min(b.actualPaise, scale) / scale) * 100}%`,
-                        backgroundColor: colors.primary,
-                      },
-                    ]}
-                  />
-                  {b.plannedPaise !== null ? (
-                    // components.md §17: planned marker, 2 ink with a bg gap each side.
-                    <View
-                      style={[
-                        styles.marker,
-                        {
-                          left: `${(b.plannedPaise / scale) * 100}%`,
-                          backgroundColor: colors.ink,
-                          borderColor: colors.bg,
-                        },
-                      ]}
-                    />
-                  ) : null}
-                </View>
-                <Text variant="footnote" color="text.2">
-                  {s.text}
-                </Text>
-                <Text variant="footnote">{status.text}</Text>
-              </Pressable>
-              {over ? (
-                <Button
-                  variant="text"
-                  label={t('plan.updatePlan')}
-                  onPress={() => router.push('/plan/inputs/2')}
-                  testID={`insights-update-plan-${b.bucket}`}
-                />
-              ) : null}
-            </View>
-          );
-        })}
+        {open.map(bucketRow)}
+        {folded.length > 0 ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={foldedLine}
+              accessibilityState={{ expanded: unfolded }}
+              onPress={() => setUnfolded(!unfolded)}
+              style={[styles.top, styles.fold]}
+              testID="insights-fold"
+            >
+              <Text variant="subhead" color="text.2" style={styles.flex}>
+                {foldedLine}
+              </Text>
+              <View style={{ transform: [{ rotate: unfolded ? '-90deg' : '90deg' }] }}>
+                <Icon name="chevron_right" size={20} color="text.3" />
+              </View>
+            </Pressable>
+            {unfolded ? folded.map(bucketRow) : null}
+          </>
+        ) : null}
       </View>
 
       {summary.roll ? (
@@ -393,6 +434,11 @@ const styles = StyleSheet.create({
   row: { gap: 6, minHeight: 48 },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   flex: { flex: 1 },
+  // Grows but keeps its width, so the amounts wrap under it at large text.
+  grow: { flexGrow: 1 },
+  shrink: { flexShrink: 1 },
+  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
+  fold: { minHeight: 48 },
   track: { height: 8, borderRadius: radii.pill, overflow: 'visible' },
   fill: { height: 8, borderRadius: radii.pill },
   marker: {

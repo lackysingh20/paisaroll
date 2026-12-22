@@ -44,6 +44,7 @@ export const insightsEn = {
     rollCovered: 'Roll covered {{amount}}',
     beyondRoll: '{{amount}} more than your Roll',
     noPlan: 'No plan amount yet',
+    folded: 'Nothing planned or spent: {{buckets}}', // interaction-pass.md IN3
     updatePlan: 'Update your plan',
     a11y: '{{bucket}}. Spent {{spent}}. Planned {{planned}}. {{status}}', // PROPOSED spoken form
     a11yNoPlan: '{{bucket}}. Spent {{spent}}. {{status}}', // PROPOSED spoken form

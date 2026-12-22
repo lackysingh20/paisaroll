@@ -209,6 +209,45 @@ describe('P-Insights (PRD §8.2)', () => {
     expect(within(roll).getByText('₹1,500')).toBeOnTheScreen();
   });
 
+  // interaction-pass.md IN3.
+  it('prints each bucket’s amount once and gives the status an icon', async () => {
+    const view = await openInsights();
+    const daily = within(view).getByTestId('insights-bucket-daily_needs');
+    expect(within(daily).getAllByText(/₹7,200/)).toHaveLength(1);
+    const icon = (bucket: string) =>
+      within(view).getByTestId(`insights-status-icon-${bucket}`, { includeHiddenElements: true });
+    expect(icon('home_bills')).toHaveTextContent(String.fromCodePoint(0xf0be)); // check_circle
+    expect(icon('daily_needs')).toHaveTextContent(String.fromCodePoint(0xe88e)); // info
+  });
+
+  const withFamily = (plannedPaise: number | null, actualPaise = 0): Summary => ({
+    ...SUMMARY,
+    buckets: SUMMARY.buckets.map((b) =>
+      b.bucket === 'family' ? { ...b, plannedPaise, actualPaise } : b,
+    ),
+  });
+
+  it('folds buckets with nothing planned and nothing spent into one row that opens', async () => {
+    const view = await openInsights(withFamily(0));
+    expect(within(view).queryByTestId('insights-bucket-family')).toBeNull();
+    const fold = within(view).getByRole('button', { name: 'Nothing planned or spent: Family' });
+    expect(fold).toBeCollapsed();
+    await user().press(fold);
+    expect(fold).toBeExpanded();
+    expect(within(view).getByTestId('insights-bucket-family')).toHaveAccessibleName(/Within plan$/);
+  });
+
+  it('never folds an unknown plan or a bucket with a spend', async () => {
+    const unknown = await openInsights(withFamily(null));
+    expect(within(unknown).getByTestId('insights-bucket-family')).toBeOnTheScreen();
+    expect(within(unknown).queryByTestId('insights-fold')).toBeNull();
+    await screen.unmount();
+    resetMemoryCacheForTests();
+    const spent = await openInsights(withFamily(0, 5_000));
+    expect(within(spent).getByTestId('insights-bucket-family')).toBeOnTheScreen();
+    expect(within(spent).queryByTestId('insights-fold')).toBeNull();
+  });
+
   it('opens a bucket', async () => {
     serve({
       ...BASE,
