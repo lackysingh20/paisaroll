@@ -3,7 +3,7 @@ import { durations, easings } from '@paisaroll/design-tokens';
 import { act, fireEvent, screen, userEvent, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState, type ReactElement } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 
 import {
   AnimatedRows,
@@ -255,6 +255,37 @@ describe('BottomSheet', () => {
     expect(runs()).toEqual([[0, durations.short, 'emphasizedAccelerate']]);
     expect(screen.queryByText('In')).toBeNull();
     expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+
+  // On iOS a view keeps what a replaced animated node last wrote to it, so a sheet whose nodes change
+  // as it opens can stay below the screen or invisible, over its scrim (iOS run 51034253077).
+  it('moves by the same nodes from the start of its entrance to the end', async () => {
+    mockReduceMotion(false);
+    let driving: unknown[] = [];
+    let value: { __getChildren(): unknown[] } | undefined;
+    timing.mockImplementation((v) => ({
+      start: () => {
+        value = v;
+        driving = [...v.__getChildren()];
+      },
+      stop: jest.fn(),
+    }));
+    await renderThemed(sheet(true, 'In'));
+    const before = styleOf('sheet').transform;
+    await fireEvent(screen.getByTestId('sheet', { includeHiddenElements: true }), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
+    });
+    expect(styleOf('sheet').transform).toEqual(before);
+    expect(driving).toHaveLength(2); // the scrim's and the sheet's
+    expect(value?.__getChildren()).toEqual(driving);
+  });
+
+  it('starts with nothing animated on the sheet until the setting is known', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    const attach = jest.spyOn(Animated.Value.prototype as never, '__addChild' as never);
+    await renderThemed(sheet(true, 'In'));
+    expect(styleOf('sheet').opacity).toBe(0);
+    expect(attach).toHaveBeenCalledTimes(1); // the scrim's
   });
 
   it('fades in place over short under Reduce Motion', async () => {

@@ -833,3 +833,19 @@ $ node scripts/licences.mjs --check dist → match the build (87 packages)
 $ node apps/admin/scripts/check-api-schema.mjs → match
 $ pnpm format:check               → exit 0
 ```
+
+## iOS sheets: a sheet that stays below the screen (`ws3/ios-sheets-fix`, from `ws9/batch-7` 0cf9d36, 2026-12-22)
+
+**Seen (iOS 51034253077, WS-9.md):** P-StreakSheet, P-FreezeSheet and P-Privacy's required-consent sheet opened with their dim backdrop and no sheet, in some openings and not others. People see this too: it isn't only Maestro. (`add-sheet` in the same run was a different fault: the tap hit the tab bar.)
+
+**Cause, from the code; not reproduced on a device.** `BottomSheet` gave the sheet new animated nodes twice while it opened: from `opacity` to `translateY` when the Reduce Motion setting was read, and to a new `translateY` when `onLayout` measured the sheet. React Native 0.88 compares nodes by identity, so each was a swap, and on the new architecture iOS doesn't undo what the old node last wrote to the view (`RCTPropsAnimatedNode restoreDefaultValues` returns early). Depending on timing, the sheet can keep "one sheet down" or "invisible". The backdrop's nodes never change, and it always shows. The slide came in 51ad532 (batch 6); batch 5 had none of these failures. Android's nightly turns animations off, so it only fades there.
+
+Not the cause: the toast host, `Loaded`, Lottie and `ArtImage`. None of them is inside the Modal on the required-consent sheet, which failed too.
+
+**Fix (`packages/ui/src/BottomSheet.tsx`):** the scrim's and the sheet's nodes are made once per opening, and the sheet has none until the setting is known. `onLayout` is gone.
+
+**PROPOSED:** the slide's distance is the window's longer side, not the sheet's height. Same duration and curve; a short sheet moves faster over the part you see.
+
+**Tests, red first (`motion.test.tsx`):** the sheet moves by the same nodes from start to end, whatever its layout reports; nothing is animated on it until the setting is known.
+
+**Still open:** an iOS run on this branch (Rewards, Screens rewards, J13). `AnimatedRows`, `SegmentedControl` and `ProgressFill` also build their distance from `onLayout`; no failure has been seen there, so they are unchanged.

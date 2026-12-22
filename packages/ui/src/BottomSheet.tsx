@@ -111,10 +111,7 @@ function Sheet({
 }) {
   const { colors, scheme } = useTheme();
   const setting = useMotionSetting();
-  const reduceMotion = setting !== false;
   const window = useWindowDimensions();
-  /** How far down is off the screen: the sheet's own height once it's measured. */
-  const [height, setHeight] = useState(window.height);
   const progress = useMotionValue(open ? 1 : 0, {
     from: 0,
     ...(open
@@ -125,6 +122,18 @@ function Sheet({
       if (!open) onLeft();
     },
   });
+  // Made once: on iOS a view keeps what a replaced animated node last wrote to it, so new nodes while
+  // the sheet moves can leave it below the screen, over its scrim. The sheet is never taller than the
+  // window's longer side, so that distance is always off the screen.
+  const [scrimOpacity] = useState(() =>
+    progress.interpolate({ inputRange: [0, 1], outputRange: [0, SCRIM_OPACITY] }),
+  );
+  const [translateY] = useState(() =>
+    progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [Math.max(window.height, window.width), 0],
+    }),
+  );
   const enter = useRef(onEnter);
   // The entrance waits for the setting (useMotionValue), so it starts when that is known.
   useEffect(() => {
@@ -144,7 +153,7 @@ function Sheet({
           StyleSheet.absoluteFill,
           {
             backgroundColor: scrim,
-            opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0, SCRIM_OPACITY] }),
+            opacity: scrimOpacity,
           },
         ]}
         onPress={onClose}
@@ -157,7 +166,6 @@ function Sheet({
       <AnimatedSafeArea
         edges={['bottom']}
         accessibilityViewIsModal
-        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
         style={[
           styles.sheet,
           {
@@ -165,18 +173,12 @@ function Sheet({
             backgroundColor: scheme === 'dark' ? colors.tint : colors.bg,
             paddingBottom: 16,
           },
-          reduceMotion
-            ? { opacity: progress }
-            : {
-                transform: [
-                  {
-                    translateY: progress.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [height, 0],
-                    }),
-                  },
-                ],
-              },
+          // Nothing animated until the setting is known, so the entrance's nodes are the first.
+          setting === null
+            ? styles.waiting
+            : setting
+              ? { opacity: progress }
+              : { transform: [{ translateY }] },
         ]}
         testID={testID}
       >
@@ -204,5 +206,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radii.xl,
     paddingTop: 8,
   },
+  waiting: { opacity: 0 },
   content: { padding: 16, gap: 16 },
 });
