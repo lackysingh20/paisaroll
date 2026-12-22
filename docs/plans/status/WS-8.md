@@ -792,3 +792,17 @@ Files: `insights/InsightsView.tsx`, `insights/strings/en.ts`, `components.md` §
 **Gate:** mobile lint and typecheck exit 0; `pnpm format:check` clean; the five sweeps have 0 findings; API types, migrations, events and art credits checks match (run on their own, because Jest's failures stop the script before them). `pnpm --filter @paisaroll/mobile test`: 1,426 of 1,429 passed. The 3 failures are not from this branch:
 - `home.test.tsx:404` and `level.test.tsx:95`, which wait for the owner.
 - `art/art.test.tsx` "no goals shows its art" timed out. It did the same on the untouched base here, and WS-8 noted this hang in batch 8, lane I.
+
+### MR1, tiles that open entries (branch `ws8/ix-mr1` from `origin/ws9/batch-8` 7d7ee1d, code at `96c7271`)
+
+**Built** (interaction-pass.md MR1; conflict-log 105): on the monthly read's numbers card, **Biggest day** opens that day's entries and **Top category** opens that category for the month. Both carry a chevron. A closed month opens the server's read-only list for that cycle; "Your month so far" opens the entries on the phone. Back returns to the same card. Spent and No-spend days don't open anything, and tapping them still turns the card.
+
+Files: `insights/ui/StatTile.tsx` (optional `opens`), `insights/MonthlyReadScreen.tsx`, `insights/ui/StoryCards.tsx`, `prd-v1.md` §8.9, `components.md` §28. Tests: `insights/monthly-read.test.tsx` +4, red first. No existing test changed. New test IDs: `monthly-read-biggest-day`, `monthly-read-top-category`. No Maestro flow uses the tiles, so none changed. Browser renders: `apps/mobile/screenshots/ws8-ix-mr1/`.
+
+**PROPOSED:** a swipe that starts on a tile turns the card (after 40 pt) instead of pressing the tile. `StoryCards` is shared, so the weekly check-in behaves the same way.
+
+**To check on a device:** that swipe. The tests call the touch handlers directly, so they don't prove how iOS and Android hand the touch over.
+
+**Owner questions:** none.
+
+**Gate** (Node 24): mobile lint and typecheck exit 0; `pnpm --filter @paisaroll/mobile test` 1,431 of 1,433 passed, failing only the two that wait for the owner (`home.test.tsx:404`, `level.test.tsx:95`); API types, migrations, events and art credits checks match; the five sweeps have 0 findings; `pnpm format:check` clean.
