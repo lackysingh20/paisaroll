@@ -299,3 +299,50 @@ No app code changed. `flow-ids.mjs` now also reads an ID in an object prop (`add
 | Run | Branch | Result |
 |---|---|---|
 | Android 51010077941 | `ws9/batch-6` 1014d0e (includes this lane) | Nightly flows 42/42, screens 8/8 twice, test clock 2/2, aged account 4/5. `J7 monthly read` failed at Home after Done: batch 6 made Done offer the I09 sheet, and the flow, written on batch 5, didn't expect it. Flow updated to check the sheet; not yet re-run |
+
+## Lane K, batch 8: device journeys for the rings and tiles (`ws9/e2e-batch8`, from `design/direction-ac` 676a7cb, 2026-12-22)
+
+**Waiting for `ws7/rings` (lane B) and `ws8/coin-tiles` (lane C):** neither is pushed yet.
+
+### testIDs, for lanes B and C
+
+`flow-ids.mjs` fails on the merged branch if one of the kept IDs goes.
+
+| ID | Where | Ask |
+|---|---|---|
+| `home-bridge-open`, `home-bridge`, `home-bridge-scene` | Home's level card, its content, the drawing | **Keep**, though the bridge is gone: 7 flows and the app's own tests select them. The card keeps its existing words-only label |
+| `level-scene`, `level-identity`, `reveal-ladder` | P-Level | **Keep** |
+| `level-up`, `level-up-scene`, `level-up-title`, `level-up-done` | P-LevelUp | **Keep** |
+| `rewards-badge-<code>`, `rewards-badge-sheet`, `rewards-badge-close` | Badge grid, P-BadgeSheet | **Keep** |
+| `home-coins-open`, `home-coins`, `home-coins-pending`, `coin-mark` | Coin pill | **Keep** |
+| `ladder-name-<identity>`, `ladder-sheet`, `ladder-sheet-close` | The tappable ladder on `ws8/coin-badges-ladder` | **Carry over** with the logic: `ladder-name-<identity>` on the row |
+| `home-next-step` | Home's "Next step" row | **New** |
+| `level-up-next` | "See what's next" | **New**: selected by its text until then |
+| `level-up-tick` | The tick in the rings | **New** |
+
+A new ID goes on the pressable element itself: iOS shows a button as one element and hides the IDs inside it (`home-streak`, iOS 51034253077).
+
+### Built now, on today's IDs
+
+| # | Item | Where |
+|---|---|---|
+| 1 | The level card's label is words only (no counts, no "ring", "arc" or "plank"); it opens P-Level | `home/02-money-level.yaml` |
+| 2 | Level-up on the test clock → See what's next → P-Level | `j07-level-up-clock/`, `e2e-nightly.yml` |
+| 3 | A badge in the grid opens P-BadgeSheet (the flow from `ws9/e2e-batch7`) | `rewards/02-badges.yaml` |
+| 4 | Screenshots, light and dark: `18-P-Home-level`, `19-P-LevelUp`, `77-P-Rewards-badges`. P-Level (`21`) and P-Rewards (`70`) were already in the pass | `screens/` |
+| 5 | iOS swipe: the opened row is kept as `j04-swipe-open-ios.png` | `j04-delete-undo/` |
+| 6 | From `ws9/e2e-batch7`, without its bridge art: Travel instead of Family, the add bar, the streak pill | cherry-picked |
+
+**Undo:** no change needed. `j04-delete-undo/` uses Undo inside its 5 s, and fails if the toast is still there 10 s after it opens.
+
+**To write once B and C push:** the "Next step" row, the ladder row's sheet, the tick, the coin pill's leaf.
+
+### Findings
+
+- **Lane H: `expo-symbols` can't just be removed.** No code of ours imports it, but `expo-router` does, for the Android tab bar: `md="home"` calls `requireExpoSymbols`, which throws when the package is missing (it is an optional peer dependency there). iOS's `sf` names don't use it. Keep the package, or first give the four Android tabs a `src` or `drawable`. The shots `20-P-Home` show the tab bar on both platforms, in both themes.
+- **iOS swipe: not checked on a simulator.** This lane has none; the screenshot in item 5 needs an iOS run and someone to look at it.
+- **iOS sheets** (51034253077): fix on `ws3/ios-sheets-fix`. Rewards badges opens a sheet too, so it can fail on iOS without that branch.
+
+**PROPOSED (docs silent):** P-LevelUp in the screenshot pass, and the test-clock level-up, both change J1's health cover to No and back to Yes, so the level ends where it was.
+
+**Device runs:** none yet on this branch.
