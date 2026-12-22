@@ -1,18 +1,18 @@
 /**
- * The clock behind the bridge's and the character's motion. Everything they do is read off one value
- * that runs once from 0 to `end` milliseconds on the UI thread and then rests, so it can all jump to
- * its last frame together: under Reduce Motion, and when it can't be seen (motion-haptics.md §6.3:
- * it comes back settled and never replays).
+ * How the bridge and its character move. Each piece runs once, from 0 to 1 on the UI thread, and then
+ * rests. When it may not move (Reduce Motion, or nobody can see it) it goes straight to its end, so it
+ * comes back settled and never replays (motion-haptics.md §6.3, §8).
  */
 import { useReduceMotion } from '@paisaroll/ui';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, AppState } from 'react-native';
+import { useEffect, useState, type ComponentRef, type RefObject } from 'react';
+import { AccessibilityInfo, AppState, Dimensions, type View } from 'react-native';
 import {
-  Easing,
   ReduceMotion,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
+  type WithTimingConfig,
 } from 'react-native-reanimated';
 
 /**
@@ -40,22 +40,55 @@ export function useMayMove(paused: boolean): boolean | null {
   return known ? !reduced : null;
 }
 
-export function useClock(end: number, move: boolean | null): SharedValue<number> {
-  const ms = useSharedValue(0);
+export interface Timing {
+  /** Milliseconds before it starts. */
+  delay?: number;
+  duration: number;
+  easing: WithTimingConfig['easing'];
+}
+
+export function useProgress(
+  move: boolean | null,
+  { delay = 0, duration, easing }: Timing,
+): SharedValue<number> {
+  const progress = useSharedValue(0);
   useEffect(() => {
     if (move === null) return;
-    const left = end - ms.get();
-    // The clock itself is even; what is read off it is eased. Reanimated only reads the phone's
-    // setting when the app starts, so `move` decides instead.
-    ms.set(
-      move && left > 0
-        ? withTiming(end, {
-            duration: left,
-            easing: Easing.linear,
-            reduceMotion: ReduceMotion.Never,
-          })
-        : end,
+    // Reanimated only reads the phone's setting when the app starts, so `move` decides instead.
+    const reduceMotion = ReduceMotion.Never;
+    progress.set(
+      move && progress.get() < 1
+        ? withDelay(delay, withTiming(1, { duration, easing, reduceMotion }), reduceMotion)
+        : 1,
     );
-  }, [end, move, ms]);
-  return ms;
+  }, [move, delay, duration, easing, progress]);
+  return progress;
+}
+
+const LOOK_EVERY_MS = 250;
+
+/**
+ * Whether `view` is scrolled out of the window. Only looked at while something may be moving: for
+ * `forMs` from the start, and again each time `change` does. Until it has been measured: in view.
+ */
+export function useOutOfView(
+  view: RefObject<ComponentRef<typeof View> | null>,
+  forMs: number,
+  change: unknown,
+) {
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    const look = () =>
+      view.current?.measureInWindow((_x, y, _width, height) => {
+        if (height > 0) setOut(y + height <= 0 || y >= Dimensions.get('window').height);
+      });
+    look();
+    const again = setInterval(look, LOOK_EVERY_MS);
+    const stop = setTimeout(() => clearInterval(again), forMs);
+    return () => {
+      clearInterval(again);
+      clearTimeout(stop);
+    };
+  }, [view, forMs, change]);
+  return out;
 }

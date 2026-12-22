@@ -391,6 +391,27 @@ describe('P-Home bridge card (PRD §6.2 row 7)', () => {
     for (const w of cardWords()) expect(w).not.toMatch(/\b(8|12|20)\b|\/|plank|score/i);
   });
 
+  it('the bridge draws the obstacle its caption names', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 200, body: PROFILE },
+      'GET /assessment': { status: 200, body: ASSESSMENT },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByText('Unexpected expenses could undo your progress.')).toBeVisible();
+    expect(screen.getByTestId('obstacle-emergency')).toBeOnTheScreen();
+  });
+
+  it('skip path: the bridge draws the signpost', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /profile/financial': { status: 404, body: NO_QUIZ },
+      'GET /assessment': { status: 404, body: NO_QUIZ },
+    });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('obstacle-unplanned')).toBeOnTheScreen();
+  });
+
   it('skip path: the no-quiz bridge with the "no clear monthly plan" obstacle, no identity', async () => {
     serve({
       'GET /tracker/summary': { status: 200, body: SUMMARY },

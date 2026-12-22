@@ -7,10 +7,10 @@
  */
 import { useTheme } from '@paisaroll/ui';
 import { StyleSheet, View, type DimensionValue } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
-import { useClock, useMayMove } from './scene-motion';
+import { useProgress, useMayMove } from './scene-motion';
 import { scenePalette, type ScenePalette } from './scene-palette';
 
 export type CharacterMood = 'idle' | 'happy' | 'thinking' | 'proud';
@@ -18,7 +18,8 @@ export type CharacterMood = 'idle' | 'happy' | 'thinking' | 'proud';
 /** Width over height. His feet touch the bottom edge. */
 export const CHARACTER_ASPECT = 0.6;
 const VIEW_BOX = '0 0 60 100';
-const BREATH_MS = 2000;
+export const BREATH_MS = 2000;
+const BREATH = { duration: BREATH_MS, easing: Easing.linear }; // the breath itself is a wave
 /** How far a breath lifts him, as a share of his height. */
 const BREATH_RISE = 1.8;
 
@@ -39,9 +40,9 @@ export function Character({
 }: CharacterProps) {
   const { scheme } = useTheme();
   const c = scenePalette[scheme];
-  const ms = useClock(BREATH_MS, useMayMove(paused));
+  const progress = useProgress(useMayMove(paused), BREATH);
   const breath = useAnimatedStyle(() => {
-    const lift = (1 - Math.cos((2 * Math.PI * ms.get()) / BREATH_MS)) / 2;
+    const lift = (1 - Math.cos(2 * Math.PI * progress.get())) / 2;
     return { transform: [{ translateY: `${-BREATH_RISE * lift}%` }] };
   });
   return (

@@ -81,6 +81,12 @@ describe('P-Level (PRD §4.8)', () => {
     for (const w of allWords()) expect(w).not.toMatch(/\bof 20\b|\/\s?20\b|plank|score|points/i);
   });
 
+  it('the bridge draws the obstacle that is stopping you', async () => {
+    serve({ status: 200, body: ASSESSMENT });
+    await renderRouter(APP, { initialUrl: '/level' });
+    expect(await screen.findByTestId('obstacle-emergency')).toBeOnTheScreen();
+  });
+
   it('the emergency-fund step suggests the goal', async () => {
     serve({ status: 200, body: ASSESSMENT });
     await renderRouter(APP, { initialUrl: '/level' });

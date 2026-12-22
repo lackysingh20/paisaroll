@@ -436,6 +436,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
               <BridgeScene
                 stage={bridge.stage}
                 highlightNext={bridge.next !== null}
+                obstacle={bridge.obstacleKey}
                 a11yLabel={bridge.a11yLabel}
                 testID="home-bridge-scene"
               />

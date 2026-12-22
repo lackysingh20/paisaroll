@@ -223,6 +223,13 @@ describe('P-LevelUp (PRD §4.9)', () => {
     expect(screen.queryByTestId('level-up')).toBeNull();
   });
 
+  it('highlights the next plank after the build (motion-haptics.md §6.2)', async () => {
+    serve({ assessment: () => ROSE });
+    await renderRouter(APP, { initialUrl: '/level-up' });
+    expect(await screen.findByTestId('level-up-scene')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('plank-next')).toHaveLength(1);
+  });
+
   it('never shows for a level-down', async () => {
     const down = apiAssessmentFor(PARITY, { previousIdentity: 'strategist' });
     serve({ assessment: () => down });
