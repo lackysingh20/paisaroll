@@ -20,6 +20,7 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 | 5.5 | `ws3/ix-yo1` | 2cefc87 | `ws9/batch-8` d6f5c05 | DONE |
 | 6 | `ws9/e2e-overnight` | 5f71002 | `ws9/batch-8` f05c072 | DONE (merge after `ws7/ix-ci1`) |
 | 7 | Review of the lane's `ws8/ix-*` branches | — | — | DONE (findings below) |
+| 8 | `ws8/ix-review-fixes` | 7a68aa5 | `ws9/batch-8` 251e29c | DONE: GD1's "Pick a date" link only (IN2 is an owner question; VO1 withdrawn) |
 
 ## What was built
 
@@ -172,6 +173,8 @@ $ five sweeps → 0 findings each; format:check clean
 ```
 
 `ws9/e2e-overnight` (5f71002): flow-ids 88 files, 0 unknown IDs; flow-order 3 configs, 0 problems; `node --test e2e/sweeps/*.test.mjs` 52 pass; both YAML files parse; format clean. Maestro itself isn't installed here: the integrator runs check-syntax.
+
+`ws8/ix-review-fixes` (7a68aa5): `goals.test.tsx` +1 (red first). mobile lint 0, typecheck 0; jest 1466 passed, 2 failed (the known two); chained checks pass; sweeps 0 findings; format clean.
 
 ## T-items handled
 
