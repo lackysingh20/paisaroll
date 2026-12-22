@@ -31,12 +31,10 @@ onFlowComplete:
       id: home-greeting
     timeout: 10000
 - setAirplaneMode: enabled
-- scrollUntilVisible:
-    element:
-      id: add-button
-    centerElement: true
-- tapOn:
-    id: add-button
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: add-button
 - extendedWaitUntil:
     visible:
       id: add-sheet
