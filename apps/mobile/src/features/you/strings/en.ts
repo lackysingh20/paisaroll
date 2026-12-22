@@ -320,5 +320,12 @@ export const youEn = {
     },
     empty: 'No invites yet. Share your code with a friend whose salary disappears by the 20th.',
     coinsNote: 'Coins have no cash value.', // PROPOSED short form of DIS-8
+    // notifications.md I09, split into a heading and a line (PROPOSED split).
+    sheet: {
+      title: 'Know someone whose salary disappears by the 20th?',
+      body: 'Invite them and earn {{coins}} coins when they set up.',
+      invite: 'Invite friends', // P-You row (PRD §10.2)
+      notNow: 'Not now', // copy-style §6 neutral choice
+    },
   },
 } as const;
