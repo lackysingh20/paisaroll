@@ -1,5 +1,7 @@
 # WS-3 status: Mobile foundation + design system
 
+_Branch `ws3/followups-b8` · updated 2026-12-22_
+
 _Branch `ws3/followups-b7` · updated 2026-12-22_
 
 _Branch `ws3/motion-pass` · updated 2026-12-22_
@@ -11,6 +13,63 @@ _Branch `ws3/shell-requests` · updated 2026-12-20_
 _Branch `ws3/ui-swap` · updated 2026-12-20_
 
 _Branch `ws3/foundation-complete` · updated 2026-12-20_
+
+## Batch 8, lane H: platform follow-ups (2026-12-22, branch `ws3/followups-b8`, from `design/direction-ac` 676a7cb)
+
+No new dependency, no contract change. Not checked on a device (the orchestrator runs the batch).
+
+| # | What | Where | Evidence |
+|---|---|---|---|
+| 1 | While a screen reader is on, a toast with an action stays until the action is used or it is closed; otherwise 5 s, as before (CL 102). Follows `screenReaderChanged` while the toast is open. A plain toast still closes after 4 s | `packages/ui/src/Toast.tsx`, `core/shell/AppToastHost.tsx` | `ToastScreenReader.test.tsx` (6), `app-overlays.test.tsx` (+1), red first |
+| 2 | `useMotionSetting` exported from `@paisaroll/ui`. **The app has no copies to switch:** `isReduceMotionEnabled` and `reduceMotionChanged` are read only in `useReduceMotion.ts`, and the app's screens already use `useReduceMotion`, which is built on it | `packages/ui/src/index.ts` | `useMotionSetting.test.ts` (1), red first |
+| 3 | 12 unused shell strings deleted: `home.emptyTitle`, `home.emptyBody`, `spends.emptyTitle`, `spends.emptyBody`, `goals.emptyTitle`, `goals.emptyBody`, `you.emptyTitle`, `you.emptyBody`, `flows.quiz`, `flows.reveal`, `flows.monthlyRead`, `flows.checkIn` | `core/strings/en.ts` | typecheck |
+| 4 | Art on P-SystemGate, for the update and for the pause | `core/shell/SystemGate.tsx` | `system-gate.test.tsx` (+2), red first |
+| 5 | **`expo-symbols` stays in the app.** The Android tab bar needs it, see below | none | read in expo-router 58.0.34 |
+
+**Who uses `expo-symbols`:** no code of ours. In expo-router, only `native-tabs/utils/materialIconConverter.android.js`, through `optional-libraries/expo-symbols.js`. It draws the `md` icons that `app/(tabs)/_layout.tsx` sets on all four tabs, and throws "NativeTabs.Trigger.Icon `md` icons on Android require 'expo-symbols'" when the package is missing. expo-router lists it as an optional peer, so an install without it gives no error. iOS uses the `sf` names and doesn't need it. ADR 0311 already says it stays for the tab bar.
+
+### PROPOSED
+
+- **A Close button** (the `close` icon, 48 × 48, after Undo) shows only while the toast stays open for a screen reader. Without it there would be no way to dismiss the toast. components.md §33 lists a Close.
+- **Screen reader turned off while the toast is open:** the full 5 s start then.
+- **`emptyArt.error` (the toolbox) for both gates.** Nothing in the set is made for an update.
+
+### Concerns
+
+1. **A delete is made only when its toast closes** (`features/spends/data/deletes.ts`). With a screen reader on, that can now be much later. If the app is closed first, the entry comes back.
+2. **Plain toasts wait behind an open Undo toast,** and are announced only when they show. With a screen reader on, "Saved ₹250" can stay silent until Undo is used or closed.
+
+### Open
+
+- `common.loading` in `core/strings/en.ts` has no users either. It wasn't in batch 7's list, so it is still there. Delete it?
+- `packages/ui/package.json` still lists `expo-symbols` (peer and dev), though nothing in the package imports it. Outside this lane's paths. Remove it there?
+
+### Requests
+
+- **WS8 / owner:** for concern 1, should a waiting delete be made when the app goes to the background?
+- **Docs owner:** components.md §33 and accessibility.md §2.2.1 don't have CL 102's rule yet (5 s without a screen reader).
+
+### Commands run after the last code change (2026-12-22, Node 24.24.0)
+
+```
+$ pnpm --filter @paisaroll/ui lint / typecheck       → exit 0
+$ pnpm --filter @paisaroll/ui test                   → 37 suites, 389 passed
+$ pnpm --filter @paisaroll/mobile lint / typecheck   → exit 0
+$ pnpm --filter @paisaroll/mobile test
+Test Suites: 144 passed, 144 total
+Tests:       1357 passed, 1357 total
+API types match openapi.json
+Database migrations match drizzle/
+Analytics events match docs/product/events.md (83 client events)
+Art credits match assets/art (33 files)
+$ node e2e/sweeps/no-score.mjs    → 214 files, 8897 strings checked, 0 findings
+$ node e2e/sweeps/copy-words.mjs  → 214 files, 2263 strings checked, 0 findings
+$ node e2e/sweeps/flow-ids.mjs    → 84 flow files, 0 unknown IDs
+$ node e2e/sweeps/flow-order.mjs  → 3 configs, 0 problems
+$ node e2e/sweeps/a11y.mjs        → 215 files, 0 findings
+$ node apps/admin/scripts/check-api-schema.mjs → match
+$ pnpm format:check               → exit 0
+```
 
 ## Lane D: interim art (2026-12-22, branch `design/interim-art`, from `ws9/batch-6` c4051dc, with `ws3/art-runtime` 47b0d66 merged in)
 
