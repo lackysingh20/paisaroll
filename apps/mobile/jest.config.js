@@ -24,6 +24,7 @@ module.exports = {
       { ...babelOptions, caller: { ...babelOptions.caller, supportsReactCompiler: true } },
     ],
   },
+  resolver: '<rootDir>/jest.resolver.js',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   // On CI's cold cache a file's first render took longer than Jest's 5 s default (P-Home's first
   // test). Same value as sign-in.test.tsx. jest.setup.ts now loads the routes before the first test.
