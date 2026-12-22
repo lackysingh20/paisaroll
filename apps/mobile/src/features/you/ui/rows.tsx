@@ -4,18 +4,29 @@
  * and screen readers read one label.
  */
 import { disabledOpacity, touchTarget } from '@paisaroll/design-tokens';
-import { Text, useTheme, Icon } from '@paisaroll/ui';
+import { Text, useTheme, Icon, IconTile, type IconName } from '@paisaroll/ui';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
+
+/** The leading icon tile (components.md §11; interaction-pass YO1). Decorative: the row has words. */
+export interface RowIcon {
+  name: IconName;
+  testID?: string;
+}
+
+const Lead = ({ icon }: { icon?: RowIcon }) =>
+  icon ? <IconTile name={icon.name} testID={icon.testID} /> : null;
 
 export function NavRow({
   label,
   value,
+  icon,
   onPress,
   disabled,
   testID,
 }: {
   label: string;
   value?: string;
+  icon?: RowIcon;
   onPress: () => void;
   disabled?: boolean;
   testID: string;
@@ -36,6 +47,7 @@ export function NavRow({
       ]}
       testID={testID}
     >
+      <Lead icon={icon} />
       <View style={styles.flex} importantForAccessibility="no-hide-descendants">
         <Text variant="body">{label}</Text>
         {value ? (
@@ -53,10 +65,12 @@ export function NavRow({
 export function InfoRow({
   label,
   value,
+  icon,
   testID,
 }: {
   label: string;
   value: string;
+  icon?: RowIcon;
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -67,6 +81,7 @@ export function InfoRow({
       style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
       testID={testID}
     >
+      <Lead icon={icon} />
       <Text variant="body" style={styles.flex}>
         {label}
       </Text>
@@ -80,6 +95,7 @@ export function InfoRow({
 export function SwitchRow({
   label,
   helper,
+  icon,
   value,
   onChange,
   disabled,
@@ -87,6 +103,7 @@ export function SwitchRow({
 }: {
   label: string;
   helper?: string;
+  icon?: RowIcon;
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
@@ -107,6 +124,7 @@ export function SwitchRow({
       ]}
       testID={testID}
     >
+      <Lead icon={icon} />
       <View style={styles.flex} importantForAccessibility="no-hide-descendants">
         <Text variant="body">{label}</Text>
         {helper ? (
@@ -124,6 +142,15 @@ export function SwitchRow({
         trackColor={{ false: colors['border.control'], true: colors.primary }}
       />
     </Pressable>
+  );
+}
+
+/** PROPOSED: a small group heading on P-You (interaction-pass YO1). */
+export function GroupHeader({ title }: { title: string }) {
+  return (
+    <Text variant="subhead" color="text.2" accessibilityRole="header" style={styles.group}>
+      {title}
+    </Text>
   );
 }
 
@@ -147,4 +174,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   disabled: { opacity: disabledOpacity },
   header: { marginTop: 8 },
+  group: { marginTop: 16 },
 });

@@ -19,6 +19,8 @@ export const youEn = {
     edit: 'Edit',
     editA11y: 'Edit your profile',
     noName: 'Add your name', // PROPOSED
+    // interaction-pass YO1, PROPOSED group names.
+    groups: { money: 'Your money', habits: 'Habits', app: 'App' },
     rows: {
       level: 'Your level',
       planInputs: 'Plan inputs',

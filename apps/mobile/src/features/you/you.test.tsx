@@ -200,6 +200,63 @@ describe('P-You (PRD §10.2)', () => {
     );
   });
 
+  it('three groups with a heading each, and an icon tile on every row (interaction-pass YO1)', async () => {
+    serve({});
+    await renderRouter(APP, { initialUrl: '/you' });
+    await screen.findByTestId('you-row-level');
+    const groups = ['you-group-money', 'you-group-habits', 'you-group-app'].map((id) =>
+      screen.getByTestId(id),
+    );
+    expect(groups.map((g) => within(g).getByRole('header').props.children)).toEqual([
+      'Your money',
+      'Habits',
+      'App',
+    ]);
+    const rowsIn = (group: (typeof groups)[number]) =>
+      within(group)
+        .getAllByTestId(/^you-(row|haptics)-/)
+        .map((r) => r.props.testID);
+    expect(rowsIn(groups[0]!)).toEqual([
+      'you-row-level',
+      'you-row-plan-inputs',
+      'you-row-salary',
+      'you-row-goals',
+      'you-row-bills',
+      'you-row-categories',
+    ]);
+    expect(rowsIn(groups[1]!)).toEqual(['you-row-rewards', 'you-row-invite', 'you-row-reminders']);
+    expect(rowsIn(groups[2]!)).toEqual([
+      'you-haptics-switch',
+      'you-row-appearance',
+      'you-row-privacy',
+      'you-row-help',
+      'you-row-emi',
+      'you-row-legal',
+    ]);
+    for (const key of [
+      'level',
+      'plan-inputs',
+      'salary',
+      'goals',
+      'bills',
+      'categories',
+      'rewards',
+      'invite',
+      'reminders',
+      'haptics',
+      'appearance',
+      'privacy',
+      'help',
+      'emi',
+      'legal',
+    ])
+      expect(
+        screen.getByTestId(`you-icon-${key}`, { includeHiddenElements: true }),
+      ).toBeOnTheScreen();
+    // The tile is decoration: each row still says only its words.
+    expect(screen.getByTestId('you-row-level')).toHaveAccessibleName('Your level');
+  });
+
   it.each([
     ['you-row-emi', '/tools/emi'],
     ['you-row-salary', '/you/salary'],

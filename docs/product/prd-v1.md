@@ -1036,6 +1036,8 @@ Earned badges show on P-You and goal cards; on share cards except ₹10K Saver (
 
 ### 10.2 P-You
 
+The rows sit in three groups, each with a small heading, and every row has an icon tile: **Your money** (Your level to Categories), **Habits** (Rewards, Invite friends, Reminders), **App** (Haptics to About & legal). The order below doesn't change (interaction-pass YO1; **Proposed** groups and icons).
+
 Rows in order (SH §14.1 adapted): profile card (initial avatar, name, masked mobile "+91 ••••• ••210", email, **Edit**) → P-ProfileEdit · Your level → P-Level · Plan inputs → P-PlanInputs · Salary and salary date → P-Setup (edit) · My goals → P-Goals · Bills & EMIs → P-Bills · Categories → P-CategoryMap · Rewards → P-Rewards · Invite friends → P-Referral · Reminders → P-Reminders · Haptics (Switch, default on) · Appearance "Follows your phone" (information only, D8) · Privacy & consents → P-Privacy · Help → P-Help · Tools: EMI calculator → P-EMI · About & legal → P-Legal · **Log out** (ConfirmSheet, §5.7 rule 4) · footer: app version and support ID. No plan card while Plus is off (plan C5).
 
 ### 10.3 P-ProfileEdit and P-PhoneChange
