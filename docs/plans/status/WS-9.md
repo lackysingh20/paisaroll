@@ -402,7 +402,9 @@ $ (apps/mobile) node scripts/licences.mjs --check dist → match the build (90 p
 | 51100438307 | Android (`e2e-nightly.yml`) | 52b7428 | **75 of 76 passed** (batch 7: 70 of 72). Main flows 50/50; screenshots light 9/9, dark 8/9; aged-account flows 7/7, then the clock flows 2/2 and 1/1. The one failure is T2 (app) |
 | 51119287908 | Android (`e2e-nightly.yml`) | 9245d37 (before T2) | **74 of 77 passed**. Main flows 48/50; screenshots light 8/9, dark 9/9; aged 9/9. Failures: Screens spends (T2: logcat SIGSEGV at 18:08:36, the same GWP-ASan stack); J7 level-up (launcher showing 8 s after launch) and Rewards (blank `android:id/content` 2 s after launch), both probably T2 too, but logcat's buffer only starts at 18:07, so it can't show |
 | 51164682285 | Android | 7407455 (T2, Rewards fix) | **77 of 77 passed**, run conclusion success. Main flows 50/50; screenshots light 9/9, dark 9/9; aged flows all passed; no `Fatal signal` in logcat. Rewards passes with the relaunch fix |
-| 51164687421 | iOS | 7407455 (Rewards fix; T3 not yet built) | in progress |
+| 51164687421 | iOS | 7407455 (Rewards fix) | **69 of 69 passed**, run conclusion success (batch 7: 54 of 65). Main flows 46/46; screenshots light 9/9, dark 9/9 (68 shots each); aged flows all passed. The api log still has four `verify 400`s, each followed by a 200 (21:28:44, 21:55:46, 22:09:36, 22:20:00), so T3 still happens but didn't fail a flow this time |
+| 51198346893 | iOS | 3897c13 (records the 400's error code) | in progress |
+| 51198351802 | Android | 3897c13 | in progress |
 | 51100444821 | iOS (`e2e-nightly-ios.yml`) | 52b7428 | **49 passed, 15 failed, 7 not run** (batch 7: 54 of 65). Main flows 31/46; screenshots light 9/9, dark 9/9 (68 shots each); the aged-account step stopped at its first fixture (psql exit 3: `+919000000002` was never set up, see J2). The sheets that didn't show in batch 7 all showed (`ws3/ios-sheets-fix` works). Failures: Rewards (flow), J2 (T3), and 13 flows after J2 that were never signed in (cascade of T3) |
 
 ### Failures and verdicts
