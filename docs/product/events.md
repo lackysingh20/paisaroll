@@ -147,7 +147,8 @@
 | `statement_applied` | s | Review applied | `salary_used` bool, `bills_added_n`, `history_months`, `current_rows_n`, `duplicates_skipped_n`, `plan_updated` bool |
 | `bill_added` | c | Bill saved | `category`, `source` (`manual`, `statement`, `emi_calc`, `quiz_prompt`) |
 | `bill_marked_paid` | c | Mark paid | `on_time` bool, `created_type` (`spend`, `card_bill_payment`) |
-| `bill_skipped` / `bill_deleted` | c | Bill skipped this month / deleted | — |
+| `bill_skipped` | c | Bill skipped this month | — |
+| `bill_deleted` | c | Bill deleted | — |
 
 ### 4.5 D. Goals
 
