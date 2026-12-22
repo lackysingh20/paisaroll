@@ -22,6 +22,7 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 | 7 | Review of the lane's `ws8/ix-*` branches | — | — | DONE (findings below) |
 | 8 | `ws8/ix-review-fixes` | 7a68aa5 | `ws9/batch-8` 251e29c | DONE: GD1's "Pick a date" link only (IN2 is an owner question; VO1 withdrawn) |
 | T2 | `ws3/t2-gwpasan` | 5983d5b | `ws9/batch-8` 9bb82f5 | DONE (end-to-end builds only; store builds are owner Q21) |
+| T3 | `ws2/t3-request-log-code` | 11e8258 | `ws9/batch-8` 7407455 | DONE_WITH_CONCERNS: diagnosis and a logging fix; the iOS cause is unconfirmed until the next nightly |
 
 ## What was built
 
@@ -179,8 +180,11 @@ $ five sweeps → 0 findings each; format:check clean
 
 T2 (`ws3/t2-gwpasan`, 5983d5b): plugin tests 3 and manifest sweep +1, both red first; `node --test e2e/sweeps/*.test.mjs` 53 pass; `expo config --type introspect` shows `gwpAsanMode: never` with `E2E_CLEARTEXT=1` and nothing without it; mobile lint 0, typecheck 0; jest 1466 passed, 2 failed (the known two); chained checks pass (art-credits and plugin tests 10 pass); sweeps 0 findings; format clean.
 
+T3 (`ws2/t3-request-log-code`, 11e8258): `apps/api` vitest (unit + integration, Postgres in Docker) 96 files, 1113 passed; api lint 0, typecheck 0; no-score and copy-words sweeps 0 findings; format clean.
+
 ## T-items handled
 
+- **T3** (iOS: `POST /auth/otp/verify` 400 for the right code in 3 of 6 sign-ins). From run 51100444821's job log: in J1 the same code verified 200 26 s after the 400 with no new send, so the first verify carried a wrong code. J2 sent one verify only. So it isn't the suspected double submit, and on iOS the SMS listener is a no-op (Android-only module). Garbled typing into the controlled field fits the evidence. The 400's code wasn't in any log: the api's request line had no `code`, so the nightly's code column was always empty. **Built:** the request line now carries the answered error's stable code (error answers only); `observability.md` lists it; integration tests +3, red first. **Not built:** the ref-based in-flight guard, which the evidence doesn't support. If the next iOS nightly shows `otp_invalid`, I suggest typing the code in two `inputText` steps in `phone-otp.yaml`, or making the code field uncontrolled.
 - **T2** (Android launch crash, about 1 in 100 on the nightly's Android 14 emulator: GWP-ASan trips inside Hermes): `apps/mobile/plugins/with-e2e-gwp-asan.js` sets `android:gwpAsanMode="never"` only when `E2E_CLEARTEXT=1`, the flag the nightly already sets at prebuild, so no workflow change was needed. **My call as WS3:** end-to-end builds only. Turning it off for store builds would hide real memory bugs from phones' reports and is owner question 21. `e2e/sweeps/android-manifest.mjs` now fails `gwpAsanMode="never"` on a store build. Only the next nightly can confirm the launch crash goes.
 - **T1** (three docs still quoted the old bridge copy): `copy-style.md` §3.1 High Roller app line, `prd-v1.md` P-Reveal row 5 and monthly-read card 5. The "PR-BR original" column keeps the source quote. Branch `docs/t1-bridge-copy`.
 
