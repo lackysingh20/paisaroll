@@ -1,7 +1,7 @@
 /** The accessibility pass (gate G3) for the Insights screens, P-MonthlyRead and P-Share. */
-import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native';
 
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
@@ -424,6 +424,24 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
     expect(flat(id).flexWrap).toBe('wrap');
   });
 });
+
+it.each([
+  [360, true],
+  [393, false],
+])(
+  'the weekday chart at %i dp scrolls sideways: %s, only where ₹1,150 would be cut',
+  async (width, scrolls) => {
+    const before = Dimensions.get('window');
+    const window = { width, height: 780, scale: 2, fontScale: 1 };
+    Dimensions.set({ window, screen: window });
+    await open('/insights/daymap');
+    const chart = within(await screen.findByTestId('daymap-weekdays'));
+    let n: ReturnType<typeof chart.getByText> | null = chart.getByText('₹1,150');
+    while (n && n.type !== 'RCTScrollView') n = n.parent;
+    expect(n?.props.horizontal === true).toBe(scrolls);
+    Dimensions.set({ window: before, screen: before });
+  },
+);
 
 it('the story cards’ tiles go one across at 200% text (§7), so an amount stays whole', async () => {
   await open('/monthly-read');

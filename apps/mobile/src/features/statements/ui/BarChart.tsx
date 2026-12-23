@@ -34,8 +34,9 @@ const HEIGHT = 120;
 const GAP = 8;
 /** The screen's side padding. */
 const PAGE = 16;
-/** One figure of `caption`, 12dp, rounded up. */
-const FIGURE = 8;
+/** About how wide an amount in `caption` is: its figures and its commas. */
+const roomFor = (text: string) =>
+  Math.ceil([...text].reduce((sum, c) => sum + (/[,.]/.test(c) ? 4 : 7.6), 0));
 
 export function BarChart(props: {
   title: string;
@@ -55,7 +56,7 @@ export function BarChart(props: {
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   /** What keeps the longest amount whole at 100% text, and whether the columns are narrower. */
-  const whole = FIGURE * Math.max(...props.bars.map((b) => b.valueText.length));
+  const whole = Math.max(...props.bars.map((b) => roomFor(b.valueText)));
   const tight = !props.onSelect && props.bars.length * (whole + GAP) - GAP > width - 2 * PAGE;
   const grown = fontScale > 1 || tight;
   const lines = grown ? undefined : 1;
