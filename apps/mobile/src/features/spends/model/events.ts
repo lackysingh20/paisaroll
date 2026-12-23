@@ -10,7 +10,9 @@ import { amountBand } from '@/features/emi/model/calculator';
 type Entry = Pick<LocalEntry, 'type' | 'category' | 'source' | 'amountPaise' | 'entryDate'>;
 
 /** The catalogue's `type`: the phone's `expense` is a `spend`; salary counts as income. */
-export function eventType(type: LocalEntry['type']): string {
+export function eventType(
+  type: LocalEntry['type'],
+): Exclude<LocalEntry['type'], 'expense' | 'salary'> | 'spend' | 'income' {
   if (type === 'expense') return 'spend';
   if (type === 'salary') return 'income';
   return type;
@@ -20,7 +22,8 @@ export function entryAddedProps(entry: Entry, ctx: { today: string; offline: boo
   return {
     type: eventType(entry.type),
     category: entry.category,
-    source: entry.source,
+    // events.md lists manual, voice, text, statement and bill; a system entry isn't the user's (E28).
+    source: entry.source === 'system' ? null : entry.source,
     amount_band: amountBand(entry.amountPaise),
     offline: ctx.offline,
     backdated: entry.entryDate < ctx.today,
@@ -55,6 +58,8 @@ export function entryDeletedProps(entry: Pick<LocalEntry, 'type' | 'entryDate'>,
 }
 
 /** The summary's outdated reason as the catalogue names it. */
-export function outdatedReason(outdated: 'salary_not_credited' | 'stale'): string {
+export function outdatedReason(
+  outdated: 'salary_not_credited' | 'stale',
+): 'salary_day' | 'eight_days' {
   return outdated === 'salary_not_credited' ? 'salary_day' : 'eight_days';
 }
