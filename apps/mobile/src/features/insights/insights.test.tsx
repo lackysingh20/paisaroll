@@ -754,6 +754,17 @@ describe('P-DayMap (PRD §8.5)', () => {
   });
 });
 
+// Conflict-log 107 C5: past reads through a "Past months" row (PRD §8.2 row 8).
+describe('Past months', () => {
+  it('a row under Your month so far opens the month picker', async () => {
+    serve({ 'GET /insights/summary': () => json(200, SUMMARY) });
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    await user().press(await screen.findByTestId('insights-past-months-open'));
+    await waitFor(() => expect(screen).toHavePathname('/cycles'));
+    expect(screen).toHaveSearchParams({ from: 'insights' });
+  });
+});
+
 describe('P-MoneyType (PRD §8.6)', () => {
   it('how it is decided, so far this month and the last 6 months', async () => {
     serve({

@@ -273,6 +273,32 @@ describe('P-CyclePicker (PRD §6.12)', () => {
   });
 });
 
+// Conflict-log 107 C5: from Insights' "Past months", a closed cycle opens its monthly read.
+describe('P-CyclePicker from Insights', () => {
+  it('a closed cycle opens its monthly read; this cycle goes back', async () => {
+    serve({
+      'GET /cycles': () =>
+        json(200, {
+          cycles: [
+            {
+              start: '2026-11-01',
+              end: '2026-11-30',
+              nextSalaryDate: '2026-12-01',
+              status: 'closed',
+              lateEntriesUntil: '2026-12-07',
+            },
+            SUMMARY.cycle,
+          ],
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/cycles?from=insights' });
+    const rows = await screen.findAllByTestId(/^cycle-/);
+    await user().press(rows[1]!);
+    await waitFor(() => expect(screen).toHavePathname('/monthly-read'));
+    expect(screen).toHaveSearchParams({ cycle: '2026-11-01', from: 'insights' });
+  });
+});
+
 describe('P-Balance (PRD §6.10)', () => {
   it('saves the balance and keeps the new summary for offline', async () => {
     const updated = { ...SUMMARY, outdated: null, balancePaise: 1_500_000 };

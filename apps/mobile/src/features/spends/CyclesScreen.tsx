@@ -14,7 +14,7 @@ import {
   useReflow,
   Pressable,
 } from '@paisaroll/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -50,6 +50,8 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const today = istToday(now());
+  // From Insights' Past months (conflict-log 107 C5), a closed cycle opens its monthly read.
+  const fromInsights = useLocalSearchParams<{ from?: string }>().from === 'insights';
   useErrorShown(
     state.kind === 'offline' ? NETWORK_ERROR : state.kind === 'error' ? state.failure : null,
   );
@@ -110,7 +112,15 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
                   key={c.start}
                   accessibilityRole="button"
                   accessibilityLabel={`${range}, ${status}`}
-                  onPress={() => (open ? router.back() : router.push(`/entries?cycle=${c.start}`))}
+                  onPress={() =>
+                    open
+                      ? router.back()
+                      : router.push(
+                          fromInsights
+                            ? `/monthly-read?cycle=${c.start}&from=insights`
+                            : `/entries?cycle=${c.start}`,
+                        )
+                  }
                   style={({ pressed }) => [
                     styles.row,
                     reflow.row,
