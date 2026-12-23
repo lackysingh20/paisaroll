@@ -671,3 +671,5 @@ No test line removed.
 Lane W's status says "the Sentry SDK isn't in code". The mobile app has it (`core/telemetry/sentry.ts` imports `@sentry/react-native`); the api has none. Worth correcting in lane W's file.
 
 Gate: api lint 0, typecheck 0, api unit Test Files 28 passed, Tests 263 passed (integration not run here; lane W reports 1152 passed on Postgres 16); admin Tests 111 passed, admin API types match; sweeps 0; format clean.
+
+**15:40 IST.** The orchestrator's checks on 91e3f4c: api integration tests (Postgres 17) 83 files, 1001/1001 passed; all 477 commits have Lacky Singh as author and committer; gitleaks no leaks. The retention-period flag is on the owner's legal-review list.
