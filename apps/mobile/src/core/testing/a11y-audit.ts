@@ -2,9 +2,9 @@
  * Test-only: reads a rendered screen as assistive tech would and lists what fails the rules of
  * docs/design/accessibility.md that code can check. The G3 device audit stays the real check.
  *
- * - `role`, `label`: a control with neither (§3.1).
- * - `size`: a control whose set height and hitSlop come to less than 48, or that sets none (2.5.8).
- * - `money`, `month`: "₹" or a short month in what is read out, where §4 asks for words.
+ * - `role`, `label`: a control without one; the text inside it counts as its label (§3.1).
+ * - `size`: a control whose set height and hitSlop come to less than 48 (2.5.8).
+ * - `money`, `month`: a "₹" amount in digits or a short month in what is read out, where §4 asks for words.
  * - `cut`: text that is limited to a number of lines, or that doesn't grow (1.4.4, §7).
  * - `hidden`: an element hidden from one screen reader but not the other.
  */
@@ -29,11 +29,14 @@ function words(n: Node): string {
   return n.children.map((c) => (typeof c === 'string' ? c : words(c))).join('');
 }
 
-function height(n: Node): number {
+/** The set height with its hitSlop, or null when the content decides it. */
+function height(n: Node): number | null {
   const s = styleOf(n);
+  const set = Math.max(px(s.height), px(s.minHeight));
+  if (!set) return null;
   const slop = n.props.hitSlop as number | { top?: number; bottom?: number } | null | undefined;
   const extra = typeof slop === 'number' ? 2 * slop : px(slop?.top) + px(slop?.bottom);
-  return Math.max(px(s.height), px(s.minHeight)) + extra;
+  return set + extra;
 }
 
 /** Findings under `root` (the whole screen by default), as `rule: what is read or its test ID`. */
@@ -43,13 +46,13 @@ export function auditA11y(root: Node | null = screen.root): string[] {
     found.add(`${rule}: ${text || String(n.props.testID ?? n.type)}`);
 
   const heard = (n: Node, text: string) => {
-    if (text.includes('₹')) say('money', n, text);
+    if (/₹\s?\d/.test(text)) say('money', n, text);
     if (MONTH.test(text)) say('month', n, text);
   };
 
   const walk = (n: Node, grouped: boolean) => {
     const p = n.props as Props;
-    if (hiddenIos(p) !== hiddenAndroid(p)) say('hidden', n);
+    if (!grouped && hiddenIos(p) !== hiddenAndroid(p)) say('hidden', n);
     if (hiddenIos(p) || hiddenAndroid(p)) return;
     const style = styleOf(n);
     if (style.display === 'none') return;
@@ -59,11 +62,15 @@ export function auditA11y(root: Node | null = screen.root): string[] {
       say('cut', n, words(n));
 
     const input = n.type === 'TextInput';
-    const control = input || (p.accessible !== false && typeof p.onClick === 'function');
+    const named = !!(p.accessibilityRole ?? p.role);
+    // A disabled row with no role is read-only: words, not a control.
+    const off = p.accessibilityState?.disabled === true && !named;
+    const control = input || (p.accessible !== false && typeof p.onClick === 'function' && !off);
     if (control && !grouped) {
-      if (!input && !p.accessibilityRole && !p.role) say('role', n);
-      if (!label) say('label', n);
-      if (!input && height(n) < touchTarget) say('size', n, label);
+      if (!input && !named) say('role', n);
+      const name = label || (input ? '' : words(n));
+      if (!name) say('label', n);
+      if (!input && (height(n) ?? touchTarget) < touchTarget) say('size', n, name);
     }
     const spoken = !grouped && p.accessible !== false;
     if (spoken && label) heard(n, label);
