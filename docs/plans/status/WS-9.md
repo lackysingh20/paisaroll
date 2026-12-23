@@ -903,3 +903,12 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/
 - Lane M's open LIC question goes to the owner.
 
 **04:16 IST.** Merged lane M's `ws5/ruff-isc004` ed602e9, which parenthesises the self_transfer pattern with no behaviour change. Parser ruff findings are back to 20, all older than lane M's work. Parser 798 passed; Lacky Singh; no `1c76b2a`.
+
+**04:25 IST.** Merged three builder branches for row-107 C items:
+- `ws7/c2-first-unknown` c2e738f (C2): the Provisional chip opens the first Not sure step. The orchestrator cleared its one test change, OQ-B2 → `/plan/inputs/2`.
+- `ws8/c5-past-months` 05b70db (C5): a "Past months" row on Insights opens `/cycles?from=insights`.
+- `ws6/c6-a-grade-at-close` 0c8158e (C6): the cycle close grants `a_grade` the first time. It adds an engine-spec row and a new integration test; the builder reports api 1390 on Postgres.
+
+Gate: Lacky Singh; no `1c76b2a`; C5 and C6 remove no test lines; turbo lint+typecheck 16/16; mobile 2128/2128, events match (87), node --test 20/20; api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean.
+- Approved test changes now: B2, G9, L4, M4, M10, M11, E3, K3, L1, L2, C2 and C4. C4's j06 edit still needs check-syntax.
+- Orchestrator confirmed d8a879c: api integration 1115/1115 on Postgres 17; 461 commits, all Lacky Singh; gitleaks clean; check-syntax 115 files, 0 errors.
