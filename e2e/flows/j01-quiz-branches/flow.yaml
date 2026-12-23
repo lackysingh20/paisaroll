@@ -28,6 +28,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: reveal-change
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reveal-change
 - tapOn:
     id: reveal-change
 - extendedWaitUntil:
@@ -88,6 +92,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: reveal-start-again
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reveal-start-again
 - tapOn:
     id: reveal-start-again
 - extendedWaitUntil:

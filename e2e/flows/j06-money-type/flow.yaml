@@ -38,6 +38,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: money-type-reveal-share
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: money-type-reveal-share
 - tapOn:
     id: money-type-reveal-share
 - extendedWaitUntil:

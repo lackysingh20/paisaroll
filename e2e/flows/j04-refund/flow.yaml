@@ -30,6 +30,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
 - tapOn:
     id: entry-save
 - scrollUntilVisible:
@@ -42,6 +46,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
 - tapOn:
     id: entry-save
 - extendedWaitUntil:
