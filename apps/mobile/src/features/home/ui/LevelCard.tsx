@@ -13,6 +13,7 @@ import {
   Text,
   type IconName,
 } from '@paisaroll/ui';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -73,7 +74,12 @@ export function LevelCard({
             </Text>
             {card.heading ? <Text variant="title2">{card.heading}</Text> : null}
             {card.provisional ? (
-              <ProvisionalChip label={tr('identity.provisional')} testID="home-provisional" />
+              <ProvisionalChip
+                label={tr('identity.provisional')}
+                hint={tr('identity.provisionalHint')}
+                onPress={() => router.push('/plan/inputs?open=unknown')}
+                testID="home-provisional"
+              />
             ) : null}
             {card.tagline ? (
               <Text variant="body" color="text.2">
