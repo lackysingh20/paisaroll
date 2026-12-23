@@ -4,37 +4,144 @@
  */
 import http from 'k6/http';
 import { check } from 'k6';
+import exec from 'k6/execution';
 
-/** [weight, name, request]. Weights are PROPOSED; tune from production analytics. */
+import { isLocal, uuid } from './env.js';
+
+/** Percent of calls. PROPOSED; tune from production analytics. */
+const REFRESH = 5;
 const MIX = [
-  [10, 'config', (b, h) => http.get(`${b}/config`, { headers: h, tags: { name: 'config' } })],
-  [5, 'refresh', null], // needs a refresh token per user; added with the seed (see load/README.md)
-  [25, 'entries.post', null], // needs a synthetic entry body per user; added with the seed
-  [
-    15,
-    'entries.get',
-    (b, h) => http.get(`${b}/entries`, { headers: h, tags: { name: 'entries.get' } }),
-  ],
-  [
-    15,
-    'tracker.summary',
-    (b, h) => http.get(`${b}/tracker/summary`, { headers: h, tags: { name: 'tracker.summary' } }),
-  ],
-  [
-    10,
-    'insights.today',
-    (b, h) => http.get(`${b}/insights/today`, { headers: h, tags: { name: 'insights.today' } }),
-  ],
-  [10, 'goals', (b, h) => http.get(`${b}/goals`, { headers: h, tags: { name: 'goals' } })],
-  [10, 'coins', (b, h) => http.get(`${b}/coins`, { headers: h, tags: { name: 'coins' } })],
-].filter(([, , req]) => req !== null);
-
+  [10, 'config', '/config'],
+  [25, 'entries.post', null],
+  [15, 'entries.get', '/entries'],
+  [15, 'tracker.summary', '/tracker/summary'],
+  [10, 'insights.today', '/insights/today'],
+  [10, 'goals', '/goals'],
+  [10, 'coins', '/coins'],
+];
 const TOTAL = MIX.reduce((s, [w]) => s + w, 0);
 
-export function signedInCall(base, accessToken) {
-  let pick = Math.random() * TOTAL;
-  const [, name, req] = MIX.find(([w]) => (pick -= w) < 0) ?? MIX[0];
-  const res = req(base, { Authorization: `Bearer ${accessToken}` });
+/** Every other signed-in read the app makes, for `scenarios/reads.js`. */
+export const READS = [
+  '/me',
+  '/me/moments',
+  '/consents',
+  '/devices',
+  '/notification-prefs',
+  '/entitlements',
+  '/profile/financial',
+  '/assessment',
+  '/plan/current',
+  '/plan/history',
+  '/tracker/profile',
+  '/tracker/summary',
+  '/cycles',
+  '/categories/map',
+  '/entries',
+  '/goals',
+  '/bills',
+  '/statements',
+  '/insights/summary',
+  '/insights/today',
+  '/insights/daymap',
+  '/insights/year',
+  '/insights/money-type',
+  '/insights/report-card',
+  '/insights/monthly-read',
+  '/insights/monthly-reads',
+  '/streak',
+  '/coins',
+  '/coins/history',
+  '/coins/pending',
+  '/badges',
+  '/themes',
+  '/referrals',
+  '/checkins/current',
+];
+
+/** One p95 and one failure threshold per route, which also makes k6 print each route's figures. */
+export function thresholds(names) {
+  const out = {
+    http_req_failed: ['rate<0.001'],
+    'http_req_duration{expected_response:true}': ['p(95)<300'],
+    checks: ['rate>0.999'],
+  };
+  for (const n of names) {
+    out[`http_req_duration{name:${n}}`] = ['p(95)<300'];
+    out[`http_req_failed{name:${n}}`] = ['rate<0.001'];
+  }
+  return out;
+}
+
+export const MIX_ROUTES = ['refresh', ...MIX.map(([, name]) => name)];
+export const SUMMARY_STATS = ['count', 'med', 'p(95)', 'p(99)', 'max'];
+
+const json = (accessToken) => ({
+  Authorization: `Bearer ${accessToken}`,
+  'Content-Type': 'application/json',
+});
+
+export function read(base, accessToken, name, path) {
+  const res = http.get(base + path, { headers: json(accessToken), tags: { name } });
   check(res, { [`${name}: 2xx`]: (r) => r.status >= 200 && r.status < 300 });
-  return res;
+}
+
+/** The outbox sending one new expense, as the phone does after a save. */
+function postEntry(base, user) {
+  const now = new Date();
+  const day = new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10); // IST
+  const body = {
+    deviceId: user.installId,
+    clientTime: now.toISOString(),
+    outboxOldestAgeSec: 0,
+    events: [
+      {
+        eventId: uuid(),
+        op: 'entry.create',
+        entityId: uuid(),
+        occurredAt: now.toISOString(),
+        payload: {
+          type: 'expense',
+          amountPaise: 100 * (10 + Math.floor(Math.random() * 490)),
+          category: 'food',
+          entryDate: day,
+          source: 'manual',
+        },
+      },
+    ],
+  };
+  const res = http.post(`${base}/entries`, JSON.stringify(body), {
+    headers: json(user.accessToken),
+    tags: { name: 'entries.post' },
+  });
+  check(res, {
+    'entries.post: applied': (r) => r.status === 200 && r.json('results.0.status') === 'applied',
+  });
+}
+
+/** A refresh token works once, so each is used once; past the last one the call is skipped. */
+function refresh(base, user, n) {
+  const headers = { 'Content-Type': 'application/json' };
+  // Every phone has its own address. Locally we can say so; elsewhere the per-IP limit applies.
+  if (isLocal(base))
+    headers['X-Forwarded-For'] = `10.${n >> 16}.${(n >> 8) & 255}.${n & 255}, 10.0.0.1`;
+  const res = http.post(
+    `${base}/auth/refresh`,
+    JSON.stringify({ refreshToken: user.refreshToken, deviceId: user.installId }),
+    { headers, tags: { name: 'refresh' } },
+  );
+  check(res, { 'refresh: 2xx': (r) => r.status === 200 });
+}
+
+/** One call for one signed-in user. `refreshes: false` for a second scenario in the same run. */
+export function signedInCall(base, tokens, { refreshes = true } = {}) {
+  const i = exec.scenario.iterationInTest;
+  const slot = (i * 37) % 100; // each hundred calls has every slot once, spread out
+  const n = Math.floor(i / 100) * REFRESH + slot;
+  if (refreshes && slot < REFRESH && n < tokens.length) return refresh(base, tokens[n], n);
+
+  const user = tokens[Math.floor(Math.random() * tokens.length)];
+  let pick = Math.random() * TOTAL;
+  const [, name, path] = MIX.find(([w]) => (pick -= w) < 0) ?? MIX[0];
+  return path ? read(base, user.accessToken, name, path) : postEntry(base, user);
 }

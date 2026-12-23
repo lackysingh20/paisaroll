@@ -8,7 +8,7 @@ import { SharedArray } from 'k6/data';
 import exec from 'k6/execution';
 
 import { baseUrl } from '../lib/env.js';
-import { signedInCall } from '../lib/mix.js';
+import { MIX_ROUTES, SUMMARY_STATS, signedInCall, thresholds } from '../lib/mix.js';
 
 const tokens = new SharedArray('tokens', () => {
   if (!__ENV.TOKENS) exec.test.abort('Set TOKENS to the seed output (load/README.md)');
@@ -17,6 +17,8 @@ const tokens = new SharedArray('tokens', () => {
 
 const STEADY = Number(__ENV.RATE ?? 500);
 const PEAK = Number(__ENV.PEAK ?? STEADY * 3);
+const HOLD = __ENV.HOLD ?? '5m';
+const RAMP = __ENV.RAMP ?? '1m';
 const spike = (startTime) => ({
   executor: 'ramping-arrival-rate',
   startTime,
@@ -25,18 +27,16 @@ const spike = (startTime) => ({
   preAllocatedVUs: 300,
   maxVUs: 3000,
   stages: [
-    { target: PEAK, duration: '1m' },
-    { target: PEAK, duration: '5m' },
-    { target: STEADY, duration: '1m' },
+    { target: PEAK, duration: RAMP },
+    { target: PEAK, duration: HOLD },
+    { target: STEADY, duration: RAMP },
   ],
 });
 
 export const options = {
-  scenarios: { salary_day_morning: spike('0s'), nudge_2100: spike('8m') },
-  thresholds: {
-    http_req_failed: ['rate<0.001'],
-    'http_req_duration{expected_response:true}': ['p(95)<300'],
-  },
+  scenarios: { salary_day_morning: spike('0s'), nudge_2100: spike(__ENV.SECOND ?? '8m') },
+  summaryTrendStats: SUMMARY_STATS,
+  thresholds: thresholds(MIX_ROUTES),
 };
 
 export function setup() {
@@ -44,5 +44,6 @@ export function setup() {
 }
 
 export default function ({ base }) {
-  signedInCall(base, tokens[exec.scenario.iterationInTest % tokens.length].accessToken);
+  // The first spike uses up the single-use refresh tokens.
+  signedInCall(base, tokens, { refreshes: exec.scenario.name === 'salary_day_morning' });
 }

@@ -7,6 +7,7 @@ Scenarios for testing.md §2.5. The tool choice is in ADR 0901 (accepted). k6 is
 | `scenarios/smoke.js` | 5 users for 30 s on `/health` and `/config` | local or staging | nothing |
 | `scenarios/steady.js` | 500 requests a second for 15 min, p95 < 300 ms, < 0.1% failed | staging | `TOKENS` |
 | `scenarios/spikes.js` | two spikes to 3× the steady rate | staging | `TOKENS` |
+| `scenarios/reads.js` | every signed-in read in equal shares, 100 a second for 1 min, so a slow route the mix leaves out still shows | local or staging | `TOKENS` |
 | `scenarios/otp-flood.js` | 120 OTP sends from one IP; the per-IP limit must turn the excess into 429s, with no 5xx | **local only** | nothing |
 
 ## Run
@@ -17,6 +18,13 @@ k6 run -e BASE_URL=http://localhost:8787 load/scenarios/smoke.js
 k6 run -e BASE_URL=http://localhost:8787 load/scenarios/otp-flood.js
 k6 run -e BASE_URL=https://api.staging.<domain> -e TOKENS=./tokens.json load/scenarios/steady.js
 ```
+
+Each signed-in scenario prints p50, p95, p99 and the failure rate per route, with a p95 and a failure threshold on each. Settings, all optional:
+
+| Scenario | Settings |
+|---|---|
+| steady, reads | `RATE` (a second), `DURATION` |
+| spikes | `RATE`, `PEAK`, `RAMP`, `HOLD`, `SECOND` (when the second spike starts) |
 
 `lib/env.js` stops the run (exit 108) when `BASE_URL` is missing, isn't http(s), or names a `paisaroll.com` host other than `api.staging.`. Production is never a target.
 
@@ -33,9 +41,24 @@ node apps/api/dist/load-seed.js <count> <file | gs://bucket/name>   # with the a
 - **No route is added.** It runs with the api's own config. It is refused when `APP_ENV` is `prod`. Tokens go to the file (mode 600) or the bucket object, never to a log.
 - **Timing:** access tokens last 30 minutes, so seed just before a run. The steady run is 15 minutes and the spike run about 15 minutes.
 - **On staging** it runs as a one-off Cloud Run job with the api's secrets, writing to a private bucket (WS4 request). Delete the object after the run.
-- `refresh` and `entries.post` in `lib/mix.js` stay left out. When `refresh` is added, `AUTH_LIMITS.refreshPerIp` (600 per 10 minutes) will limit a single load generator: 5% of 500 a second is 15,000 per 10 minutes.
+- **How many:** a refresh token works once, and 5% of the calls are refreshes, so seed `RATE` × seconds × 0.05 users: 1,500 for 500 a second for a minute, 22,500 for the full steady run. Past the last token the call becomes another one from the mix.
+- **Refresh limit:** `AUTH_LIMITS.refreshPerIp` is 600 per 10 minutes. Locally each user sends its own `X-Forwarded-For`; on staging one load generator goes past the limit, so expect 429s there or use several generators.
+- `entries.post` writes a real expense of ₹10–₹500 for the user, so run against a throwaway database.
 
 Never commit a tokens file.
+
+## A database with history
+
+An empty account makes every query look fast. The same script fills a database with users who have been using the app for months:
+
+```bash
+node apps/api/dist/load-seed.js history <users> <seed> [salary day]
+```
+
+- **What it makes:** each user has a plan, a tracker, goals with deposits, bills, entries, check-ins, streak days, coins and four closed cycles before the open one; 1 in 20 has about 1,000 entries. All of it is synthetic (testing.md §6), with `+915` numbers.
+- **Repeatable:** the same seed value and clock give the same rows. Users are numbered from 0, so the token step above signs in the same people.
+- **Salary day:** give one to put everybody on it, for timing `salary-credit` and `cycle-close`.
+- **Time:** 10,000 users (about 3.3 million entries, 2 GB) took 8 minutes on a local Postgres 17.
 
 ## Why the OTP flood is local only
 
@@ -48,6 +71,8 @@ testing.md says to run it on staging with the OTP test adapter. The API refuses 
 - A note to the owner before each run, since staging is shared.
 
 ## Results so far
+
+The runs of 2026-12-23 on 10,000 users with history are in [load-and-performance.md](../docs/qa/load-and-performance.md).
 
 Local, on 2026-12-16, k6 2.4.0, API built from `main` on a local Postgres 16:
 
