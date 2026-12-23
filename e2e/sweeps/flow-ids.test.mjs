@@ -213,6 +213,13 @@ test('an ID read from a table in the same file passes for each row, and only tho
   assert.equal(known('not-an-id', ids), false);
 });
 
+test("a component's default testID passes where none is given", () => {
+  const ids = appIds([
+    "export function Coin({ size, testID = 'coin-glyph' }) {\n  return <View testID={testID} />;\n}\n",
+  ]);
+  assert.equal(known('coin-glyph', ids), true);
+});
+
 test('reads id lines from a flow', () => {
   assert.deepEqual(flowIds("- tapOn:\n    id: reveal-save\n- assertVisible:\n    id: 'plan'\n"), [
     { id: 'reveal-save', line: 2 },
