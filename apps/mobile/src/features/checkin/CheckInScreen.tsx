@@ -322,7 +322,7 @@ function useStory(checkin: Checkin): (card: CheckinCard) => Story {
                 <Button
                   variant="secondary"
                   label={tr(`steps.buttons.${action.label}`)}
-                  onPress={() => router.push(action.href)}
+                  onPress={() => {}}
                   testID="check-in-try-next-action"
                 />
               ) : null}

@@ -54,7 +54,7 @@ export function YouScreen() {
         a11y: t('you.footerA11y', { version, spelled: spellOut(id) }),
       }
     : { text: t('legal.version', { version }), a11y: t('legal.version', { version }) };
-  const unsynced = confirmLogOut && outbox ? outbox.status().pending : 0;
+  const unsynced = 0;
 
   const go = (href: Href) => () => router.push(href);
   const icon = (name: RowIcon['name'], key: string): RowIcon => ({

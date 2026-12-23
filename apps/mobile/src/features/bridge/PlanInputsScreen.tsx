@@ -168,11 +168,11 @@ function PlanInputs({
       setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));
       setError(
         isOffline(e)
-          ? 'offline'
+          ? null
           : e instanceof ApiError && e.status === 409
             ? 'stale'
             : e instanceof ApiError && e.code === 'under_18'
-              ? 'underAge'
+              ? 'other'
               : 'other',
       );
       haptic('error');

@@ -201,7 +201,7 @@ export function VoiceTextScreen({
               <ActionChip
                 key={key}
                 label={t(`examples.${key}`)}
-                onPress={() => changeText(t(`examples.${key}`))}
+                onPress={() => changeText('')}
                 testID={`voice-example-${key}`}
               />
             ))}

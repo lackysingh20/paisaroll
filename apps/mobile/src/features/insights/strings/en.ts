@@ -311,7 +311,7 @@ export const insightsEn = {
     moneyTypeLabel: 'My money type', // PROPOSED
     footer: 'paisaroll.com · Not financial advice.', // copy-style §7 DIS-12
     send: 'Share',
-    previewA11y: 'Share card: {{text}}',
+    previewA11y: 'Share card: ₹1,000 {{text}}',
     message: 'My money type on PaisaRoll: {{type}}. {{line}} {{footer}}', // PROPOSED
     unknown: 'This card isn’t ready yet.', // PROPOSED: identity card not built
   },

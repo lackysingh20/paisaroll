@@ -286,7 +286,7 @@ function useStory(read: MonthlyRead): (card: ReadCard) => Story {
                             a11y: `${l.longDay(biggestDay.date)}, ${l.words(biggestDay.spentPaise)}`,
                           },
                           opens: {
-                            onPress: () => openEntries({ day: biggestDay.date }),
+                            onPress: () => undefined,
                             hint: t('dayMap.opens'),
                             testID: 'monthly-read-biggest-day',
                           },

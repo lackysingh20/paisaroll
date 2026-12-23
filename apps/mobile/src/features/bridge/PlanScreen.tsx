@@ -123,7 +123,7 @@ function Plan({
             })}
           </Text>
         ) : null}
-        {provisional ? (
+        {provisional !== null ? (
           <ProvisionalChip label={tr('identity.provisional')} testID="plan-provisional" />
         ) : null}
       </View>
@@ -208,7 +208,7 @@ function RollCard({
           spoken(leftLabel, left),
         ].join('. ')}
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
+        onPress={() => {}}
         style={styles.rollHeader}
         testID="plan-roll-toggle"
       >

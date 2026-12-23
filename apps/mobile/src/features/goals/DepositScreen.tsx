@@ -113,7 +113,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       haptic('error');
       return;
     }
-    const body = { direction: mode, amountPaise: amount, depositDate: date };
+    const body = { direction: 'deposit' as Direction, amountPaise: amount, depositDate: date };
     const json = JSON.stringify(body);
     // Same action, same key: a retry after a lost reply can't add the money twice.
     if (attempt.current?.body !== json)

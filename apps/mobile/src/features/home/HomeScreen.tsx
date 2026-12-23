@@ -293,7 +293,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     levelDown:
       !!latest?.previousIdentity &&
       IDENTITY_KEYS.indexOf(latest.previousIdentity) > IDENTITY_KEYS.indexOf(latest.identity) &&
-      shownLevelDown !== latest.id,
+      shownLevelDown !== latest.id &&
+      latest.id === '',
     freezeIntroSeen: seen ? seen.includes('freeze_intro') : null,
     inviteDue: !!seen?.includes('invite_prompt') && shownInvite === false,
     statementDue: higherCardsKnown && suggestion.due,

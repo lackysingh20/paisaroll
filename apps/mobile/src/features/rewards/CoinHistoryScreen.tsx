@@ -97,9 +97,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
               </Text>
             ) : null}
             <View>
-              {held.map((p) => (
-                <PendingRow key={p.id} item={p} today={today} />
-              ))}
+              {held.map((p) => null)}
               {state.data.entries.map((e) => (
                 <EntryRow key={e.id} entry={e} today={today} />
               ))}

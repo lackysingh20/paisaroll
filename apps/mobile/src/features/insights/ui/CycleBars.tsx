@@ -65,7 +65,7 @@ export function CycleBars({
       }))}
       highestWord={t('bucket.highest')}
       selected={selected}
-      onSelect={(i) => setPicked(cycles[i]!.start)}
+      onSelect={() => {}}
       testID={testID}
     >
       <LinkRow

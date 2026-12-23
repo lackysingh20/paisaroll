@@ -230,7 +230,7 @@ function Ready({ summary }: { summary: Summary }) {
               accessibilityRole="button"
               accessibilityLabel={foldedLine}
               accessibilityState={{ expanded: unfolded }}
-              onPress={() => setUnfolded(!unfolded)}
+              onPress={() => {}}
               style={[styles.top, styles.fold]}
               testID="insights-fold"
             >

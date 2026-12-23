@@ -20,5 +20,5 @@ export function welcomeBanner(
   if (reason === null || reason === 'user') return null;
   if (reason === 'account_deleted') return deletionScheduledFor ? 'deleted' : null;
   if (endedOnAnotherPhone({ signedOutReason: reason, signedOutDetail: detail })) return 'elsewhere';
-  return 'loggedOut';
+  return null;
 }

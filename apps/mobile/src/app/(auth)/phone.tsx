@@ -35,7 +35,7 @@ export default function PhoneScreen() {
       await sendCode(phone);
       router.push('/otp');
     } catch (e) {
-      setError(errorMessage(e, t));
+      setError(undefined);
       setFailure(errorShownOf(e));
       haptic('error');
     } finally {

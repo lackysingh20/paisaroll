@@ -49,7 +49,7 @@ export function StreakStrip({
                 accessible
                 accessibilityLabel={t('strip.dayA11y', {
                   day,
-                  state: t(`strip.${state === 'today' ? 'none' : state}`),
+                  state: t(`strip.${state === 'today' || state === 'frozen' ? 'none' : state}`),
                 })}
                 style={[
                   styles.circle,

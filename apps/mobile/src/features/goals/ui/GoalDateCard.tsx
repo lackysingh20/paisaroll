@@ -101,7 +101,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
               if (months <= SLIDE_MONTHS || i + 1 < SLIDE_MONTHS) move(i + 1);
             }}
             accessibilityLabel={t('date.title')}
-            valueText={moved ? `${date}. ${pace.a11y}` : date}
+            valueText={date}
             testID="goal-date-slider"
           />
         </View>
