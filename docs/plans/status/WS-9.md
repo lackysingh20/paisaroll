@@ -954,3 +954,5 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/
 - no add bar and no balance card.
 
 PRD §6.12 is updated. It adds new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2142/2142 (with lane P's windowed list), events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean. **Watch** `j07-late-entries` in the next pair: it scrolls the past cycle's list, which now has lane P's windowing and L3's new header.
+
+**05:35 IST.** Merged lane R's `ws8/conf-resync-time` 0994bee (lane D item 1). A re-pushed lost entry now sends its own saved `occurredAt`, not now; the entry id stays and the event id is new (G10). Adds a new test. Gate: Lacky Singh; no `1c76b2a`; mobile 2143/2143; tsc and eslint clean; prettier clean. Owner caveat, coming on lane R's docs branch: the server's 48-hour rule (engine-spec §12.2 rule 2) still dates an old re-pushed entry by the day it arrives.
