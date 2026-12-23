@@ -34,8 +34,14 @@ env:
       id: home-context-freshStart
 - assertVisible:
     text: 'New day, fresh start. Log one spend to begin a new streak.'
-# No repair and no purchase offer on the card.
+# No repair and no purchase offer on the card. By position: a plain card isn't its content's parent in
+# Android's view tree, so `childOf` found none of its words and passed whatever they said. The card is
+# the last thing on Home. Its own words first, by the same selector, to show that it sees the card.
+- assertVisible:
+    text: 'New day, fresh start. Log one spend to begin a new streak.'
+    below:
+      id: home-context-freshStart
 - assertNotVisible:
     text: '.*(freeze|coins|[Rr]epair|[Bb]uy).*'
-    childOf:
+    below:
       id: home-context-freshStart
