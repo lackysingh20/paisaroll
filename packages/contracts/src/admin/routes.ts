@@ -213,11 +213,13 @@ export const revealUser = createRoute({
   operationId: 'adminRevealUser',
   tags: ['admin'],
   summary: 'Show unmasked contact details (support or admin; reason logged)',
+  description:
+    'At most 30 reveals an hour per staff member (owner, conflict log 107 H2); past that, 429 rate_limited.',
   security: iapAuth,
   request: { params: UserIdParam, body: { content: json(RevealRequest), required: true } },
   responses: {
     200: { description: 'Contact details.', content: json(RevealedContact) },
-    ...errors(400, 401, 403, 404),
+    ...errors(400, 401, 403, 404, 429),
   },
 });
 
