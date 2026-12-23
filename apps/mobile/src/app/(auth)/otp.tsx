@@ -22,7 +22,9 @@ function formatCountdown(ms: number): string {
 }
 
 export default function OtpScreen() {
-  usePreventScreenCapture(); // FLAG_SECURE on Android; blocks capture on iOS (Plan §8).
+  // FLAG_SECURE on Android; blocks capture on iOS (Plan §8). Its own key, so that leaving another
+  // blocked screen (P-Consent, opened on top of this one) doesn't lift this block.
+  usePreventScreenCapture('otp');
   const { t } = useTranslation(AUTH);
   const flow = useAuthFlow();
   const [code, setCode] = useState('');
