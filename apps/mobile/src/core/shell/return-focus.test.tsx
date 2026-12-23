@@ -420,6 +420,7 @@ describe('a modal screen', () => {
 
   it.each([
     ['/spends', 'cycle-chip', '/cycles'],
+    ['/spends', 'card-edit', '/balance'],
     ['/', 'home-checkin-start', '/check-in'],
   ])('%s: %s → %s', async (path, control, to) => {
     const app = await renderRouter(APP, { initialUrl: path });
@@ -443,6 +444,19 @@ describe('a modal screen', () => {
     expect(focused()).toEqual([]);
     await back();
     expect(focused()).toEqual(['add-button']);
+  });
+
+  it.each([
+    ['welcome-login', '/phone'],
+    ['welcome-find', '/quiz'],
+  ])('signed out, %s → %s', async (control, to) => {
+    await signOut();
+    const app = await renderRouter(APP, { initialUrl: '/welcome' });
+    await press(control);
+    expect(app.getPathname()).toBe(to);
+    focused();
+    await back();
+    expect(focused()).toEqual([control]);
   });
 
   it('an entry, back to its row', async () => {
