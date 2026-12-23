@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { useOutbox } from '@/core/outbox';
 import { hapticsEnabled, setHapticsEnabled } from '@/core/prefs';
 import { useSession } from '@/core/session/SessionProvider';
@@ -67,6 +68,7 @@ export function YouScreen() {
   return (
     <View style={styles.fill}>
       <Screen scroll testID="you-screen">
+        <OfflineBanner tab="you" />
         <Text variant="title1" accessibilityRole="header">
           {t('you.title')}
         </Text>

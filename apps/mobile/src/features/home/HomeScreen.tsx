@@ -31,6 +31,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
@@ -343,6 +344,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   return (
     <View style={styles.fill}>
       <Screen>
+        <OfflineBanner tab="home" />
         <Text variant="title1" accessibilityRole="header" testID="home-greeting">
           {greeting}
         </Text>
