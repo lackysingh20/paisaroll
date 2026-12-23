@@ -53,14 +53,12 @@ env:
     file: ../common/shot.yaml
     env:
       NAME: 03-P-Reveal
-# Centred: at the screen's bottom edge the tap can land in the home-indicator zone and open
-# nothing (iOS run 51236726003, light pass).
-- scrollUntilVisible:
-    element:
-      id: reveal-how
-    centerElement: true
-- tapOn:
-    id: reveal-how
+# Clear of the home-indicator inset, where iOS reports it fully visible but a tap misses it
+# (iOS run 51236726003).
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: reveal-how
 - extendedWaitUntil:
     visible:
       id: how-calc
