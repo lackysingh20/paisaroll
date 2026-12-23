@@ -48,7 +48,13 @@ export async function cycleExpenses(
   span: CycleSpan,
 ): Promise<CycleExpense[]> {
   const rows = await db
-    .select()
+    .select({
+      amountPaise: entries.amountPaise,
+      entryDate: entries.entryDate,
+      category: entries.category,
+      source: entries.source,
+      occurredAtCorrected: entries.occurredAtCorrected,
+    })
     .from(entries)
     .where(
       and(
@@ -71,24 +77,19 @@ export async function cycleExpenses(
  * A short first cycle (joined mid-cycle) doesn't count (PQ-45, Proposed; GR-1a); a setup on a
  * salary day makes that first cycle full (GR-1).
  */
-export async function pastFullCycles(
-  db: DbOrTx,
-  userId: string,
+function pastFullCycles(
   tracker: Pick<TrackerRow, 'salaryDay' | 'trackingSince'>,
   cycle: CycleSpan,
-  count = PAST_CYCLES,
-): Promise<PastCycle[]> {
+): CycleSpan[] {
   const spans: CycleSpan[] = [];
   let start = cycle.start;
-  while (spans.length < count) {
+  while (spans.length < PAST_CYCLES) {
     const prev = cycleOf(addDays(start, -1), tracker.salaryDay);
     if (prev.start < tracker.trackingSince) break;
     spans.unshift(prev);
     start = prev.start;
   }
-  const out: PastCycle[] = [];
-  for (const s of spans) out.push({ start: s.start, expenses: await cycleExpenses(db, userId, s) });
-  return out;
+  return spans;
 }
 
 /** "No spend today" marks still standing in a span (a later spend cancels one, CL 70). */
@@ -189,7 +190,12 @@ export async function cycleFacts(
   const asOf = open ? today : span.end;
   const remaps = await getRemaps(db, userId);
   const totals = await cycleTotals(db, userId, span, remaps);
-  const expenses = await cycleExpenses(db, userId, span);
+  // This cycle's expenses and the earlier ones', in one read.
+  const past = pastFullCycles(tracker, span);
+  const read = await cycleExpenses(db, userId, { start: (past[0] ?? span).start, end: span.end });
+  const within = (s: CycleSpan) => read.filter((e) => e.on >= s.start && e.on <= s.end);
+  const expenses = within(span);
+  const previous: PastCycle[] = past.map((s) => ({ start: s.start, expenses: within(s) }));
   const plan = await planRowForCycle(db, userId, span.start);
   const basis = plan ? await planBasis(db, plan) : null;
   const buckets = basis ? bucketPlan(basis.answers, basis.result.plan) : null;
@@ -204,7 +210,6 @@ export async function cycleFacts(
           saving: { planned: planned as Paise, deposited: deposits.net as Paise },
         })
       : null;
-  const previous = await pastFullCycles(db, userId, tracker, span);
   const mt = moneyType({
     cycle: span,
     asOf,

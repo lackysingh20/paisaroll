@@ -150,13 +150,24 @@ export async function closeRecentDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, user
     state = res.state;
   }
 
-  await tx
-    .delete(streakDays)
+  // Every read of the streak or the coins comes through here, and most change nothing: write only
+  // what did (docs/qa/load-and-performance.md).
+  const stored = await tx
+    .select({ day: streakDays.day, outcome: streakDays.outcome })
+    .from(streakDays)
     .where(and(eq(streakDays.userId, userId), between(streakDays.day, from, yesterday)));
-  if (outcomes.length > 0) {
+  const before = new Map(stored.map((s) => [s.day, s.outcome]));
+  const same =
+    stored.length === outcomes.length && outcomes.every((o) => before.get(o.day) === o.outcome);
+  if (!same) {
     await tx
-      .insert(streakDays)
-      .values(outcomes.map((o) => ({ userId, day: o.day, outcome: o.outcome, closedAt: now })));
+      .delete(streakDays)
+      .where(and(eq(streakDays.userId, userId), between(streakDays.day, from, yesterday)));
+    if (outcomes.length > 0) {
+      await tx
+        .insert(streakDays)
+        .values(outcomes.map((o) => ({ userId, day: o.day, outcome: o.outcome, closedAt: now })));
+    }
   }
   for (const f of freezes) {
     const next = usedFor.get(f.id) ?? null;
@@ -171,6 +182,9 @@ export async function closeRecentDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, user
       .where(eq(streakFreezes.id, f.id));
   }
   const best = Math.max(row?.best ?? 0, state.best);
+  if (row?.current === state.current && row.best === best && row.lastClosedDay === yesterday) {
+    return { closed: state.current, best };
+  }
   await tx
     .insert(streaks)
     .values({ userId, current: state.current, best, lastClosedDay: yesterday, updatedAt: now })

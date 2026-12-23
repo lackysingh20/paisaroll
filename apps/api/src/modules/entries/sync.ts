@@ -114,7 +114,7 @@ export async function pushEntries(
   const authoritative = await deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
     const streak = await streakNow(tx, deps, userId);
-    return { streak, coins: await coinsNow(tx, deps, userId) };
+    return { streak, coins: await coinsNow(tx, deps, userId, streak) };
   });
   return { serverTime: deps.clock.now().toISOString(), results, authoritative };
 }

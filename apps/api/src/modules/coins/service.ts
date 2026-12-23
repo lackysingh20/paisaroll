@@ -23,13 +23,19 @@ type HistoryBody = z.infer<
 
 /**
  * The contract's CoinBalance with live tasks (PRD §9.2). Closes any unclosed streak days first, so
- * the weekly coins they earn are in the balance. The caller holds the user lock.
+ * the weekly coins they earn are in the balance; pass `streak` when the caller has just closed them.
+ * The caller holds the user lock.
  */
-export async function coinsNow(tx: Tx, deps: AppDeps, userId: string) {
-  const streak = await streakNow(tx, deps, userId);
+export async function coinsNow(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  streak?: Awaited<ReturnType<typeof streakNow>>,
+) {
+  const { current } = streak ?? (await streakNow(tx, deps, userId));
   const rows = await ledgerRows(tx, userId);
   const today = istToday(deps.clock);
-  const tasks = coinTasks({ ledger: toEngineLedger(rows), today, streakCurrent: streak.current });
+  const tasks = coinTasks({ ledger: toEngineLedger(rows), today, streakCurrent: current });
   const pending = await pendingCoins(tx, userId);
   // Sent only when there is something pending: absent means none (the field is optional).
   return {
