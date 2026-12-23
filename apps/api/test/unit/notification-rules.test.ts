@@ -149,6 +149,15 @@ describe('at most 2 class-N pushes an IST day, by priority (G4, §1.2)', () => {
     });
   });
 
+  // Conflict-log 107 G7: a deferred N16 (money type ready) is sent at the next 7 pm, its own slot.
+  it('defers a capped N16 to the next day at 7 pm', () => {
+    const r = recipient({ classNSentToday: 2 });
+    const moneyType = due('N16', NOON);
+    expect(outcome(NOON, r, [moneyType])).toEqual({
+      [moneyType.id]: { action: 'defer', until: ist('2026-12-16', '19:00') },
+    });
+  });
+
   it('stops deferring once a message has used its days', () => {
     const r = recipient({ classNSentToday: 2 });
     const reward = due('N19', NOON, 2);

@@ -41,7 +41,7 @@ Highest first. A message that loses is **deferred** (if marked) to the next allo
 | 2 | N14 Weekly check-in ready | defer to next day 7 pm, once |
 | 3 | N12 Daily log reminder | drop |
 | 4 | N13 Streak freeze used | drop (in-app card shows it) |
-| 5 | N16 Money type ready | defer up to 2 days |
+| 5 | N16 Money type ready | defer to the next 7 pm, up to 2 days (conflict-log 107 G7) |
 | 6 | N19 Referral reward | defer up to 2 days |
 | 7 | N18 Friend joined | drop |
 | 8 | N17 Coins expiring | defer up to 3 days, still ≥ 25 days before expiry |
