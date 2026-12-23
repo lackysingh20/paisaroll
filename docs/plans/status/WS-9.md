@@ -736,3 +736,8 @@ The orchestrator's check-syntax passed on 34990ed (108 files, 0 errors). It's he
 **20:42 IST.** iOS 51361739557 attempt 1 never ran: "The job was not acquired by Runner of type hosted even after multiple attempts" (macOS arm64 capacity), so no step executed. I re-ran the failed job (attempt 2, queued). Android 51361734396 is running.
 
 **21:07 IST wake-up.** No new branches. Android 51361734396 is on its main flows; iOS 51361739557 attempt 2 got a runner and is building the app. Held: C1 (L1), `ws9/flow-earned-badge-sheet` (L7).
+
+**22:07 IST wake-up (last scheduled). Batch-9 Android nightly 51361734396 (23a1a5f): 98/100.** Main flows 64/65; screenshots 9/9 light and 9/9 dark; aged phase 12/13; test clock and later phases 4/4. PRD-gap flows: 5/6 passed (offline saves, reveal share and phone titles, goals start card, achieved goals, provisional chips and How we calculated). Failures:
+- `rewards/03-earned-badge`: the known L7 mismatch; the fix waits on `ws9/flow-earned-badge-sheet`.
+- **`prd-gap/02-phone-offline`: a flow fault in the new flow, not an app bug.** The screen is right: under `phone-input-error` the child text reads "Needs internet to send your code." and `phone-submit` is disabled. The flow puts `id` and `text` on one selector, but the text is on a child node. Sent back to the builder to fix its own new flow (e.g. `text` with `childOf: id: phone-input-error`); it needs check-syntax again before merging.
+iOS 51361739557 attempt 2 is still on its main flows; T5 (Rewards badges coin glyph on iOS) waits for it. No new branches. Held: C1 (L1), `ws9/flow-earned-badge-sheet` (L7).
