@@ -610,3 +610,11 @@ Gate: mobile lint 0, typecheck 0, mobile test exit 0, Tests:       1725 passed, 
 None removes an assertion. The one conflict was `bridge/plan.test.tsx`, where A2 and A3 each added a test in the same place; I kept both (8 base + 1 + 1 = 10, all pass). No flow or test asserts the old OTP or "five" wording.
 
 **Gate on 27e8446, all green:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; engine 555 passed, 1 skipped; ui 527; contracts 41; api unit Test Files 27 passed, Tests 253 passed; admin 78; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 161 passed, Tests 1737 passed; `uv run pytest` → 656 passed; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; admin API types match; `pnpm format:check` clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90); authors only Lacky Singh; `1c76b2a` absent. Not run: api integration tests (no Docker).
+
+**14:20 IST.** Merged `ws7/prd-engine-error-copy` 6a2ba52 (lane B, A5: P-Reveal's engine-error title is "We couldn't work this out", per PRD §4.11; adds a test; no flow checks the title), `ws9/lane-b-status` 204b85d, and lane D's docs branches `docs/drift-copy` 5c7b468, `docs/drift-product` 505a465, `docs/drift-qa` 685444c, `docs/drift-design` 98ebde2, `docs/drift-offline-stuck` 2acde82, `docs/drift-summary` de59097 and `docs/lane-d-status` 8918c28.
+
+`docs/drift-qa` edits compliance docs, so I checked it cell by cell. In `privacy-data-map.md` only the "Where stored" and "On `main`" columns changed: no purpose, basis, retention or processor changed. The one storage fact that changed (DM-06: the install ID is in Keychain/Keystore, this device only) matches `core/api/device.ts`. In the store-listing drafts, only the Sentry status note changed.
+
+One conflict: `screens.md` P-HowCalc. A3 says `/reveal/how`, drift-product says "no route". The code has no such route: P-Plan and P-Level open `HowCalcFromSaved` as a sheet. The row now reads "sheet (no route): inside P-Reveal, and on the saved assessment from P-Plan and P-Level".
+
+Gate on f671d0a: mobile lint 0, typecheck 0, `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1738 passed; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; format clean.
