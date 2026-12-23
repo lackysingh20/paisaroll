@@ -16,7 +16,7 @@ Three directions were mocked: A "Quiet Ledger", B "Soft Prism" and C "Orbit". Th
 
 1. **Everyday screens are from A.** Calm cards on `bg`, the number first, one violet action colour, no scenery.
 2. **The money level is from C.** Five concentric rings, one per identity. The innermost ring is The Rookie and the outermost is The High Roller. Each ring is drawn as four arcs with small gaps, so 20 arcs in all.
-3. **Arcs replace planks one for one.** The arc count per stage is the plank count of components.md §20: no quiz 8, Rookie 2, Grinder 8, Strategist 12, Money Master 16, High Roller 20. Arcs fill from the innermost ring outward, clockwise from 12 o'clock.
+3. **Arcs replace planks one for one.** The arc count per stage is the plank count of components.md §20: no quiz 0 (every ring empty, conflict-log row 106), Rookie 2, Grinder 8, Strategist 12, Money Master 16, High Roller 20. Arcs fill from the innermost ring outward, clockwise from 12 o'clock.
 4. **No numbers.** Nothing on screen or in a label counts arcs or rings ("12 of 20", "ring 3"). The rings are one image element with the existing words-only label (components.md §20, Accessibility).
 5. **The obstacle is words.** The obstacle line and "Next: …" are shown as text under or beside the rings with a small Material Symbols icon. No props or scenery.
 6. **One coin.** The coin is a flat violet disc (`primary.light` to `primary`) with a white leaf glyph. It has no ₹ or other currency sign and no text, and is the same everywhere: the Home pill, Rewards, coin history and check-in.

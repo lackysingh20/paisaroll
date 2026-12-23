@@ -92,7 +92,7 @@ describe('P-Level (PRD §4.8)', () => {
     serve({ status: 404, body: NO_QUIZ });
     await renderRouter(APP, { initialUrl: '/level' });
     expect(await screen.findByText('Spends money without a clear monthly plan.')).toBeOnTheScreen();
-    expect(screen.getAllByTestId('plank-built')).toHaveLength(8);
+    expect(screen.queryAllByTestId('plank-built')).toHaveLength(0);
     expect(screen.queryByTestId('level-identity')).toBeNull();
     await user().press(screen.getByRole('button', { name: 'Find my money level' }));
     await waitFor(() => expect(screen).toHavePathname('/quiz'));
