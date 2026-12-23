@@ -601,13 +601,16 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
 
+function keptValue<T>(): RemoteCache<T> {
+  let kept: T | undefined;
+  return { read: () => kept, save: (value) => void (kept = value) };
+}
+
 /** The last loaded value, in memory while Home is mounted, for this user only. */
 function useKept<T>(userId: string | null): RemoteCache<T> {
-  return useMemo(() => {
-    let kept: T | undefined;
-    return { read: () => kept, save: (value) => void (kept = value) };
-    // A new user starts with nothing kept.
-  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new user starts with nothing kept.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => keptValue<T>(), [userId]);
 }
 
 /**
