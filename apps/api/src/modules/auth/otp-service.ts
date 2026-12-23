@@ -92,7 +92,9 @@ export async function sendOtp(
 /**
  * Records a send under the number's limits and lockout, then delivers the code if `deliver`.
  * The web deletion page passes `deliver: false` for a number with no account, so its answer and
- * limits are the same either way and no code goes out (website-setup.md §5).
+ * limits are the same either way and no code goes out (website-setup.md §5). `hideSendFailure` keeps
+ * that true when the provider fails: only a number with an account can fail, so an error would say
+ * it has one. The failure is still logged.
  */
 export async function issueOtp(
   deps: AppDeps,
@@ -103,6 +105,7 @@ export async function issueOtp(
     channel: OtpChannel;
     installId: string | null;
     deliver: boolean;
+    hideSendFailure?: boolean;
   },
   ctx: { ip: string | null },
 ) {
@@ -168,6 +171,12 @@ export async function issueOtp(
     });
   });
 
+  const issued = {
+    otpRequestId: id,
+    channel: input.channel,
+    expiresInSeconds: seconds(OTP_POLICY.validityMs),
+    resendAfterSeconds: seconds(OTP_POLICY.resendAfterMs),
+  };
   if (input.deliver) {
     try {
       await deps.otpSender.send({ phone: input.phone, code, channel: input.channel });
@@ -176,6 +185,7 @@ export async function issueOtp(
         { code: 'otp_send_failed', channel: input.channel, ...errorFields(err) },
         'otp send failed',
       );
+      if (input.hideSendFailure) return issued;
       throw errors.otpSendFailed();
     }
   }
@@ -187,12 +197,7 @@ export async function issueOtp(
     },
     input.deliver ? 'otp sent' : 'otp recorded, not sent: no account',
   );
-  return {
-    otpRequestId: id,
-    channel: input.channel,
-    expiresInSeconds: seconds(OTP_POLICY.validityMs),
-    resendAfterSeconds: seconds(OTP_POLICY.resendAfterMs),
-  };
+  return issued;
 }
 
 /** The number's OTP lock time while it is still in force, else null. Read-only (admin A-02, A-04). */

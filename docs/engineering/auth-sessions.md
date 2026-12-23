@@ -58,7 +58,7 @@ App                         api (/auth/otp/send)                      Postgres  
 The request and response follow `SendOtpRequest` / `SendOtpResponse` in `packages/contracts`. `purpose` is `login`, `export`, `delete` or `phone_change`; anything but `login` needs a signed-in user (contract).
 
 - **No account enumeration.** The response is the same whether or not the number already has an account. Whether the user is new comes back only after a correct code (§2.3) (**Proposed**).
-- **Provider timeouts.** The send call has a short timeout (**Proposed:** 5 s). A provider error returns a retryable error (**Proposed** `503 otp_send_failed`; the contract doesn't list `503` yet, §13). A failed send still counts against the number's limit, so retries can't be used to pump SMS (**Proposed**; see the outage exception in [otp-provider-outage §4](runbooks/otp-provider-outage.md#4-act)).
+- **Provider timeouts.** The send call has a short timeout (**Proposed:** 5 s). A provider error returns a retryable error (**Proposed** `503 otp_send_failed`; the contract doesn't list `503` yet, §13). A failed send still counts against the number's limit, so retries can't be used to pump SMS (**Proposed**; see the outage exception in [otp-provider-outage §4](runbooks/otp-provider-outage.md#4-act)). The web deletion page (`/web/privacy/delete/otp`) is the exception: it sends only to numbers with an account, so it logs `otp_send_failed` and still answers `202`; a `503` there would say the number has one.
 - **Delivery reports** from MSG91 are recorded against the request ID (with no phone number) for the OTP delivery metric ([observability §3](observability.md#3-metrics-and-slos)).
 
 ### 2.3 Verify

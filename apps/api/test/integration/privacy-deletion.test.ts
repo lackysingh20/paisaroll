@@ -189,6 +189,18 @@ describe('web deletion page (/web/privacy/delete)', () => {
     expect(h.sender.sent.map((s) => s.phone)).toEqual([PHONE]);
   });
 
+  it('answers the same when the SMS provider fails, which only a number with an account can cause', async () => {
+    await h.signIn(PHONE);
+    h.clock.advance(31_000);
+    h.sender.failNext();
+    const known = await webSend(PHONE);
+    const unknown = await webSend(OTHER);
+    expectContract(known, sendWebDeletionOtp, 202);
+    expect({ ...known.body, otpRequestId: 'x' }).toEqual({ ...unknown.body, otpRequestId: 'x' });
+    // Operations still see the failure.
+    expect(h.logs.lines.some((l) => l.includes('"code":"otp_send_failed"'))).toBe(true);
+  });
+
   it('applies the sign-in limits to every number, with or without an account', async () => {
     for (const phone of [PHONE, OTHER]) {
       for (let i = 0; i < 3; i++) {
