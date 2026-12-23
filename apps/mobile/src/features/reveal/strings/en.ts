@@ -228,8 +228,8 @@ export const revealEn = {
       "We don't have reference amounts for this yet, so your plan uses your own numbers.",
   },
   error: {
-    // PROPOSED
-    title: "We couldn't work out your result",
+    // Title: PRD v1 §4.11. Body and the "missing" strings: PROPOSED.
+    title: "We couldn't work this out",
     body: 'Your answers are still saved on this phone.',
     retry: 'Try again',
     missingTitle: 'Your answers are no longer on this phone',
