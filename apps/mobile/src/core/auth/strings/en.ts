@@ -11,10 +11,14 @@ export const authEn = {
     timeout: 'This is taking longer than usual. Try again.',
   },
   phone: {
-    title: 'Save your plan',
-    body: "We'll text a 6-digit code to your mobile. It keeps your plan safe and lets you sign in again later.",
+    // PRD v1 §5.2.
+    title: 'Enter your mobile number',
+    loginTitle: 'Welcome back',
+    body: "We'll send a code to save your plan.",
     label: 'Mobile number',
-    helper: 'We never ask for bank passwords or PINs.',
+    // copy-style §7 DIS-10
+    dis10:
+      'We never ask for your net-banking password, card PIN or UPI PIN, and we never sell your data.',
     invalid: 'Enter a valid 10-digit mobile number',
     submit: 'Send code',
   },
