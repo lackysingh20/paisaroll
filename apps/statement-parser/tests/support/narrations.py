@@ -144,14 +144,7 @@ CORPUS: tuple[Case, ...] = (
     spend("UPI/DR/412345678901/FITNESS ZONE/fitzone@ybl/gym", "health", "§9.1 gym", "upi"),
     spend("UPI/DR/412345678901/WELLNESS CHEMIST/wellness@ybl/medicines", "health", "§9.1 medicines/chemist", "upi"),
     spend("UPI/DR/412345678901/THE BREW PUB/brewpub@ybl/party", "fun", "§9.1 pub/party", "upi"),
-)
-
-# Dictionary words categories.md §9.1 lists but data/categories/v1/categories.json doesn't have yet.
-# The dictionary is WS1's (statement-parser.md: "Keywords from the shared dictionary ... curated by
-# WS1"), so these are a request to WS1, not a parser fix. A test keeps the list honest: each entry
-# must still fail, so the list shrinks when WS1 adds the word.
-DICTIONARY_GAPS: tuple[Case, ...] = (
-    spend("UPI/DR/412345678901/BLUE TOKAI/bluetokai@ybl/coffee", "food", "§9.1 coffee", "upi"),
+    # Dictionary words from lane R's second batch (ws1/conf-seed-words-2), formerly pinned as gaps.
     spend("UPI/DR/412345678901/NANDINI DAIRY/nandini@ybl/milk", "food", "§9.1 milk", "upi"),
     spend("UPI/DR/412345678901/CITY TAXI SERVICE/citytaxi@ybl/cab", "travel", "§9.1 cab", "upi"),
     spend("UPI/DR/412345678901/OM SAI SERVICE STATION/omsai@ybl/fuel", "travel", "§9.1 fuel", "upi"),
@@ -159,6 +152,15 @@ DICTIONARY_GAPS: tuple[Case, ...] = (
     spend("IMPS-412345678901-SURESH RAO-landlord", "rent", "§9.1 landlord", "imps"),
     spend("UPI/DR/412345678901/RAVI KUMAR/ravi@ybl/for parents", "family", "§9.1 parents", "upi"),
     spend("UPI/DR/412345678901/WELLNESS STORE/wellness@ybl/medicine", "health", "§9.1 medicine", "upi"),
+)
+
+# Dictionary words categories.md §9.1 lists but data/categories/v1/categories.json doesn't have yet.
+# The dictionary is WS1's (statement-parser.md: "Keywords from the shared dictionary ... curated by
+# WS1"), so these are a request to WS1, not a parser fix. A test keeps the list honest: each entry
+# must still fail, so the list shrinks when WS1 adds the word.
+# "coffee" is held back pending the owner (item L4: an engine test expects "other" for it).
+DICTIONARY_GAPS: tuple[Case, ...] = (
+    spend("UPI/DR/412345678901/BLUE TOKAI/bluetokai@ybl/coffee", "food", "§9.1 coffee", "upi"),
 )
 
 
