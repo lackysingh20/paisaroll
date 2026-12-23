@@ -38,9 +38,10 @@ import { INSIGHTS } from './strings';
 import { useInsightLabels } from './ui/labels';
 import { LinkRow } from './ui/LinkRow';
 
-export function InsightsView() {
+/** `cycle`: a closed cycle's start, for P-Spends in a past cycle (conflict-log 107 L3). */
+export function InsightsView({ cycle }: { cycle?: string } = {}) {
   const { t } = useTranslation(INSIGHTS);
-  const { state, refresh } = useInsightsSummary();
+  const { state, refresh } = useInsightsSummary(cycle);
   useRevealOnFirstUnlock();
 
   return (
