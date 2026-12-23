@@ -337,9 +337,11 @@ jobs:
             | grep -E '/(ActivityManager|ActivityTaskManager|DEBUG|libc) *\(' | tail -150 || true
           # T4: the tails above lost the app's deaths in long runs (51119287908, 51198351802). Every
           # death, native crash, Java crash or ANR of the app, with the 40 lines after it, wherever
-          # it is in the log. Only a FATAL EXCEPTION names the process on its next line.
+          # it is in the log. Only a FATAL EXCEPTION names the process on its next line. Native crash
+          # lines cut the process name to its last 15 characters (`m.paisaroll.app`), so the match is
+          # on `paisaroll.app`.
           echo "--- every death or crash of the app, with the 40 lines after it"
-          awk -v app='com\\.paisaroll\\.app' '
+          awk -v app='paisaroll\\.app' '
             { line[NR] = $0 }
             END {
               for (i = 1; i <= NR; i++) {
