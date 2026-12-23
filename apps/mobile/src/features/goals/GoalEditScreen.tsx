@@ -343,10 +343,9 @@ function SaveEvery({ monthly, daily }: { monthly: number; daily: number }) {
   );
 }
 
-/** The suggested emergency fund (PRD §7.4 suggested mode; plan §4 stage 4). */
-function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }) {
-  // The skip path has no assessment yet (404 quiz_not_taken): null, not an error.
-  const { state, refresh } = useRemote<Assessment | null>('assessment:suggested', async (api) => {
+/** The assessment behind the suggested emergency fund; null on the skip path (404 quiz_not_taken). */
+export function useSuggestedAssessment() {
+  return useRemote<Assessment | null>('assessment:suggested', async (api) => {
     try {
       return await unwrap(api.GET('/assessment'));
     } catch (e) {
@@ -354,6 +353,31 @@ function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }
       throw e;
     }
   });
+}
+
+const efAction = (a: Assessment) =>
+  a.next.actions.find((x) => EF_CAPS.includes(x.cap) && !x.confirm);
+
+/** "Reach ₹50,000 → The Strategist" (PRD §7.4 suggested mode), or null without such a milestone. */
+export function reachLine(
+  t: ReturnType<typeof useTranslation<typeof GOALS>>['t'],
+  labels: ReturnType<typeof useGoalLabels>,
+  a: Assessment,
+): { text: string; a11y: string } | null {
+  const action = efAction(a);
+  const identity = a.next.next as IdentityKey | null;
+  if (!action || !identity) return null;
+  const target = action.amountPaise ?? a.plan.emergencyTargetPaise;
+  const name = IDENTITIES[identity].name;
+  return {
+    text: labels.both((f) => t('edit.reach', { amount: f(target), identity: name })).text,
+    a11y: t('edit.reachA11y', { amount: labels.both((f) => f(target)).a11y, identity: name }),
+  };
+}
+
+/** The suggested emergency fund (PRD §7.4 suggested mode; plan §4 stage 4). */
+function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }) {
+  const { state, refresh } = useSuggestedAssessment();
   useErrorShown(remoteErrorShown(state));
   return (
     <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
@@ -400,28 +424,13 @@ function Suggestion({
       </View>
     );
   }
-  const action = a.next.actions.find((x) => EF_CAPS.includes(x.cap) && !x.confirm);
-  const target = action?.amountPaise ?? a.plan.emergencyTargetPaise;
-  const identity = a.next.next as IdentityKey | null;
-  const eta = action?.etaMonths ?? null;
-  const reach =
-    action && identity
-      ? labels.both((f) =>
-          t('edit.reach', { amount: f(target), identity: IDENTITIES[identity].name }),
-        )
-      : null;
-  const reachA11y =
-    action && identity
-      ? t('edit.reachA11y', {
-          amount: labels.both((f) => f(target)).a11y,
-          identity: IDENTITIES[identity].name,
-        })
-      : null;
+  const eta = efAction(a)?.etaMonths ?? null;
+  const reach = reachLine(t, labels, a);
   const monthly = a.plan.emergencyPaise;
   return (
     <View style={styles.section}>
       {reach ? (
-        <Text variant="headline" accessibilityLabel={reachA11y ?? undefined} style={styles.tabular}>
+        <Text variant="headline" accessibilityLabel={reach.a11y} style={styles.tabular}>
           {reach.text}
         </Text>
       ) : null}
