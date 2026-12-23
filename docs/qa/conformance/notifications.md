@@ -57,3 +57,24 @@ Status: **covered** · **added** (lane R) · **gap** (differs from the spec) · 
 3. **G9 for other kinds.** The server can't tell whether the app is open, so N13, N16, N18 and N19 can arrive while the user is in the app. Recommendation: accept this for V1 and note it in G9.
 4. **N16 deferral slot.** When N16 loses on the cap it defers to 8 am, not back to 7 pm. Recommendation: defer to the next 7 pm, as written.
 5. **"Bike 80000".** G2 says "no rupee amounts at all". A goal or bill name with digits but no ₹/Rs/INR passes the check. Recommendation: keep it as is (the check can't tell amounts from other numbers) and say so in G2.
+
+## Batch 3 (2026-12-23 evening): timing, quiet hours, caps, opt-outs, push vs in-app
+
+Base `ws9/batch-9` at `c3476b0`. Extra sources: `prd-v1.md` §10.4 (P-Reminders), §12 (push), §14 rule 4 (in-app first); `docs/compliance/consents.md` §2 (`reminders`).
+
+| Spec | Rule | Code | Test | Status |
+|---|---|---|---|---|
+| PRD §10.4 | The master switch is the `reminders` consent; withdrawing it stops class N at once | `rules.ts` `decide` (`no_consent`); `store.ts` reads the latest consent per type (`currentConsents`) | `notifications-dispatch.test.ts` "a withdrawn reminders consent stops class N" (grant, then withdraw) | added |
+| PRD §10.4, notifications §1.1 | Class T (login, security, privacy) is never a preference and needs no consent | `catalogue.ts` (`switch: null`), `rules.ts` | same test: N04 still goes out with every switch off and the consent withdrawn | added |
+| PRD §10.4 | Group switches (daily, salary day, check-in, goals and levels, coins and invites, bills) | `rules.ts` (`switched_off`) | `notifications-dispatch.test.ts` "skips class N without the reminders consent, and switched-off kinds" | covered |
+| PRD §10.4, AC 6 | Daily reminder 08:00–21:45 IST in 15-minute steps; 22:00–07:59 can't be chosen | contract `NotificationPrefs.dailyTime` | `notification-prefs.test.ts` "refuses a time outside 08:00–21:45" | covered |
+| CL 60 | The nudge runs every 15 minutes for the users whose time is in that slot | `producers.ts` | `pushes.test.ts`, `notifications-job.test.ts` | covered |
+| G3, §1.1 | Quiet hours hold every push to 8 am, OTP aside | `rules.ts` `inQuietHours` | `notifications-dispatch.test.ts` "holds a push due at 23:59 … sends it once at 8 am" | covered; N03 exemption is Proposed and not built |
+| G4 | At most 2 class N a day; class T doesn't count; counted per IST day | `rules.ts` `decide` | `notifications-dispatch.test.ts` cap tests | covered |
+| retention.md §7.2 | While deletion waits, nothing but N05 is sent | `rules.ts` | `notifications-dispatch.test.ts` "skips everything but N05 while the deletion waits" | covered |
+| PRD §14 r4, G9 | In-app first | Goal deposits only (CL 95) | — | open (batch 1 question N3) |
+| consents.md §2 vs notifications §1.1, G13 | Do bill reminders (N07/N08) stop when `reminders` is withdrawn? | N07/N08 are class T: only the `bills` switch stops them | — | **open: conflict** (question B3-N1) |
+
+### Owner questions (batch 3)
+
+B3-N1. **Bill reminders and the `reminders` consent.** `consents.md` §2 lists "bill reminders" among the pushes the `reminders` consent covers ("Reminder pushes stop at once"). `notifications.md` makes N07/N08 class T and G13 says class T doesn't need the consent, and the code follows that. So a user who withdraws reminders still gets bill reminders until they also turn off "Bill reminders". Recommendation: follow `consents.md`, the notice the user agreed to, and stop N07/N08 on withdrawal; keep them class T for quiet hours and the cap.
