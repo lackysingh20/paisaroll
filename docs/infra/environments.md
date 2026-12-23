@@ -66,9 +66,10 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | `DB_POOL_MAX` | Same | Per service from the connection budget (api 2, admin-api 2, worker 1, jobs 2, migrate 2) |
 | `TASKS_LOCATION`, `TASKS_WORKER_URL`, `TASKS_INVOKER_SA` | api, worker | Queue region, worker URL, `tasks-invoker` email |
 | `STATEMENT_PARSER_URL` | api | The parser's `https://` Cloud Run URL, also the ID-token audience; `run-api` holds `run.invoker` on the parser |
-| `EXPORTS_BUCKET` | api, jobs | `<project>-exports`: India only, private, objects deleted after 8 days; `run-jobs` creates and deletes objects through the custom role `exportsObjectWriter` (`storage.objects.create` and `storage.objects.delete` only, on this bucket), `run-api` reads them and signs V4 URLs as itself (WS2 request W3) |
+| `EXPORTS_BUCKET` | api, jobs, admin-api | `<project>-exports`: India only, private, objects deleted after 8 days; `run-jobs` and `run-admin-api` (A-05 retry, CL 107 H3) create and delete objects through the custom role `exportsObjectWriter` (`storage.objects.create` and `storage.objects.delete` only, on this bucket), `run-api` reads them and signs V4 URLs as itself (WS2 request W3) |
 | `MSG91_TEMPLATE_ID`, `SMS_APP_HASH` | api | The DLT-registered OTP template ID and the Android SMS Retriever hash of the release signing key. From `local.sms` in each env's `env.tf`; empty until the owner has them |
 | `MSG91_TEMPLATE_N05` | api, jobs | The DLT template ID of N05, the deletion notice (notifications.md §2.1). Same source |
+| `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `APPLE_TEAM_ID` | api | The WhatsApp Cloud API sending number's ID and approved OTP template name; the Apple developer team ID (App Attest). From `local.provider_ids` in each env's `env.tf`; empty until the owner has them |
 | `IAP_AUDIENCE` | admin-api | `/projects/<number>/global/backendServices/<id>` ([auth-sessions §8](../engineering/auth-sessions.md#8-admin-sign-in-iap)) |
 | `PORT` | All HTTP services | Set by Cloud Run (8080) |
 
@@ -85,7 +86,7 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | `phone-hmac-key`, `phone-encryption-key` | Fixed dev values | Generated; services read **version 1**, pinned (ADR 0201) | Generated; version 1, pinned |
 | `msg91-auth-key` → `MSG91_AUTH_KEY` (api, jobs) | Not used (test adapter) | Owner adds | Owner adds |
 | `whatsapp-token` → `WHATSAPP_TOKEN` | Not used | Owner adds | Owner adds |
-| `expo-access-token` → `EXPO_ACCESS_TOKEN` | Not used | Owner adds | Owner adds |
+| `expo-access-token` → `EXPO_ACCESS_TOKEN` (jobs send it to Expo; the worker gets it but sends no push yet) | Not used | Owner adds | Owner adds |
 | `sentry-dsn` → `SENTRY_DSN` | Empty (Sentry off) | Owner adds | Owner adds |
 | `revenuecat-webhook-secret` | Not used | Owner adds | Owner adds |
 | `otp-hmac-key` | Fixed dev value | Generated | Generated |
@@ -93,6 +94,7 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 - Owner-added secrets start as the placeholder `UNSET` after the first apply; real values are added as new versions with `gcloud secrets versions add`, and Terraform never reads them (WS4).
 - Local env files are gitignored and never hold real provider keys (CLAUDE.md §9).
 - Which service account can read which secret is in [security §3](../engineering/security.md#3-secrets).
+- What each service reads against what Terraform sets, both ways: [env-crosscheck.md](env-crosscheck.md).
 
 ## 6. Scheduled work
 

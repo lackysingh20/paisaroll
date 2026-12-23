@@ -176,6 +176,13 @@ locals {
     SMS_APP_HASH      = local.sms.sms_app_hash
   }
 
+  # The api's other provider ids (env.tf `provider_ids`), empty until the owner has them.
+  provider_ids_env = {
+    WHATSAPP_PHONE_NUMBER_ID = local.provider_ids.whatsapp_phone_number_id
+    WHATSAPP_TEMPLATE_NAME   = local.provider_ids.whatsapp_template_name
+    APPLE_TEAM_ID            = local.provider_ids.apple_team_id
+  }
+
   common_env = {
     APP_ENV        = local.env
     GCP_PROJECT_ID = var.project_id
@@ -236,7 +243,8 @@ module "exports_bucket" {
   delete_after_days = 8
   # The jobs replace a file a failed run left behind and delete files when the download window
   # ends or the account is erased (retention.md §8), so they need delete as well as create.
-  object_writers = [local.sa["run-jobs"]]
+  # admin-api builds an export at once on an A-05 retry (conflict log 91; owner, CL 107 H3).
+  object_writers = [local.sa["run-jobs"], local.sa["run-admin-api"]]
   writer_role_id = "exportsObjectWriter"
   object_viewers = [local.sa["run-api"]]
   labels         = local.labels
@@ -278,7 +286,7 @@ module "api" {
   concurrency           = local.run.api.concurrency
   memory                = local.run.api.memory
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env = merge(local.common_env, local.db_env, local.tasks_env, local.exports_env, local.otp_sms_env, local.n05_env, {
+  env = merge(local.common_env, local.db_env, local.tasks_env, local.exports_env, local.otp_sms_env, local.n05_env, local.provider_ids_env, {
     DB_POOL_MAX          = tostring(local.run.api.db_pool)
     STATEMENT_PARSER_URL = local.run_url["statement-parser"]
   })
@@ -303,7 +311,7 @@ module "admin_api" {
   max_instances         = local.run.admin_api.max
   concurrency           = local.run.admin_api.concurrency
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env = merge(local.common_env, local.db_env, {
+  env = merge(local.common_env, local.db_env, local.exports_env, {
     DB_POOL_MAX = tostring(local.run.admin_api.db_pool)
     # admin-api verifies the IAP JWT against this audience.
     IAP_AUDIENCE = "/projects/${data.google_project.this.number}/global/backendServices/${module.lb.backend_service_ids["admin-api"]}"
