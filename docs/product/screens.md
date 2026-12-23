@@ -2,7 +2,7 @@
 
 > Status: V1 product spec. The master list of every V1 screen, sheet and full-screen flow. Behaviour, elements and acceptance criteria for each screen are in `prd-v1.md` (section given in the "PRD" column). Components are the ones in `docs/design/components.md` §0.4. Shugyo IDs (`S-…`) refer to the Shugyo BRD §3.3 and the Shugyo App Journeys (SJ, page number).
 >
-> **Routes** are the Expo Router paths in `apps/mobile/src/app` (screen-view names: `apps/mobile/src/core/telemetry/screens.ts`). Where a built path differs from the logical one, the Route cell gives the built path. `(tabs)` is the native tab group (Home · Spends · Goals · You, plan §4 navigation). "Modal" = full-screen modal; "sheet" = form sheet / BottomSheet. Deep links use the `paisaroll://` scheme with the same paths (**Proposed**: the scheme and the universal-link paths are agreed with the website owner, plan D17).
+> **Routes** are the Expo Router paths in `apps/mobile/src/app` (screen-view names: `apps/mobile/src/core/telemetry/screens.ts`). Where a built path differs from the logical one, the Route cell gives the built path. `(tabs)` is the native tab group (Home · Spends · Goals · You, plan §4 navigation). "Modal" = full-screen modal; "sheet" = form sheet / BottomSheet. Deep links use the `paisaroll://` scheme with the same paths, except the few routes no link opens (`security.md` §7) (**Proposed**: the scheme and the universal-link paths are agreed with the website owner, plan D17).
 >
 > **Counts:** 72 app screens · 11 admin screens · 3 web pages = **86**.
 

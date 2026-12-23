@@ -123,7 +123,32 @@ jest.mock('expo-router/testing-library', () => {
     const routes = library.getMockContext('./src/app');
     routes.keys().forEach((file: string) => routes(file));
   });
-  return library;
+  // The library passes a folder with overrides on without file names' endings, and the router then
+  // refuses `+native-intent`, which it only knows by its full name. The same files as a plain list
+  // of modules keep it.
+  const renderRouter: typeof library.renderRouter = (context, options) => {
+    if (typeof context !== 'object' || !('appDir' in context)) {
+      return library.renderRouter(context, options);
+    }
+    const { appDir, overrides } = context as { appDir: string; overrides: Record<string, never> };
+    const files = library.getMockContext(appDir);
+    const modules = files
+      .keys()
+      .map((file: string) => [file.replace(/^\.\/|\.\w+$/g, ''), files(file)] as const);
+    return library.renderRouter({ ...Object.fromEntries(modules), ...overrides }, options);
+  };
+  return Object.create(library, { renderRouter: { value: renderRouter, enumerable: true } });
+});
+
+// `renderRouter({ initialUrl: '/plan' })` starts a test on a route: a place in the app, not a link
+// from the phone, so the link filter leaves it alone. Links with a scheme are filtered as in the app.
+// core/links/incoming.test.tsx uses the filter as it is.
+jest.mock('@/app/+native-intent', () => {
+  const real = jest.requireActual<typeof import('@/app/+native-intent')>('@/app/+native-intent');
+  return {
+    redirectSystemPath: (link: { path: string; initial: boolean }) =>
+      link.initial && link.path.startsWith('/') ? link.path : real.redirectSystemPath(link),
+  };
 });
 
 // The swipe itself runs on native gestures and Reanimated, which Jest has neither of: the stand-in
