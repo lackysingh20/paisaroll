@@ -131,7 +131,7 @@ function Ready({
         </Card>
       )}
       {active.length === 0 && achieved.length === 0 && !offline ? (
-        <FirstGoal onNew={newGoal} />
+        <FirstGoal />
       ) : (
         <>
           <AnimatedRows gap={12}>{active.map((g) => row(g, true))}</AnimatedRows>
@@ -168,10 +168,11 @@ function Ready({
 }
 
 /**
- * No custom goals yet (interaction-pass GL2): the goal tiles in place of a paragraph. Neutral: no
- * price, brand or amount on a tile. The emergency fund has its own card above.
+ * No custom goals yet (interaction-pass GL2): the goal tiles in place of a paragraph, and no New goal
+ * button: "Something else" does its job (owner, 2026-12-23). Neutral: no price, brand or amount on a
+ * tile. The emergency fund has its own card above.
  */
-function FirstGoal({ onNew }: { onNew: () => void }) {
+function FirstGoal() {
   const { t } = useTranslation(GOALS);
   return (
     <View style={styles.first}>
@@ -200,7 +201,6 @@ function FirstGoal({ onNew }: { onNew: () => void }) {
           </Card>
         ))}
       </View>
-      <Button label={t('list.newGoal')} onPress={onNew} testID="new-goal" />
     </View>
   );
 }

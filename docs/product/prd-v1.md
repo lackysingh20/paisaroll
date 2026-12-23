@@ -722,7 +722,7 @@ Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 da
 | Custom goals | GoalProgress, name, "₹6,000 of ₹15,000 · by Mar", "₹1,500 a month" → P-GoalDetail | SH §10.3 |
 | **New goal** | → P-GoalEdit. At 5 custom goals: disabled with "You can have 5 goals at a time. Finish or delete one to add another." (**Proposed** copy) | SH §11.3 (free, plan §2.3) |
 | Achieved | Collapsed group of finished goals with the badge | SH §13.6 |
-| Empty | "What are you saving for?" with the six custom tiles of §7.4; a tap opens P-GoalEdit with that tile chosen and no amount. **New goal** stays. No prices, brands or suggested amounts on a tile | plan §5.2; interaction-pass GL2 (CL 105) |
+| Empty | "What are you saving for?" with the six custom tiles of §7.4; a tap opens P-GoalEdit with that tile chosen and no amount. No **New goal** button here: "Something else" does its job (owner, 2026-12-23); the picture stays. No prices, brands or suggested amounts on a tile | plan §5.2; interaction-pass GL2 (CL 105) |
 
 ### 7.3 P-GoalDetail
 
