@@ -54,6 +54,7 @@ const TRACKER: TrackerSummary = {
 const NOV: Summary = {
   cycle: { start: '2026-11-01', end: '2026-11-30' },
   spentPaise: 1_480_000,
+  incomePaise: 0,
   vsLastCycleBps: null,
   buckets: [],
   saved: { plannedPaise: null, depositedPaise: 0 },
@@ -123,6 +124,20 @@ describe('P-Spends for a past cycle (conflict-log 107 L3)', () => {
     expect(screen.queryByRole('button', { name: /Shoes/ })).toBeNull();
     expect(screen.queryByTestId('left-until-salary')).toBeNull();
     expect(screen.queryByText('Add what you spent')).toBeNull();
+  });
+
+  it('shows the cycle’s Income beside Spent, from the same summary', async () => {
+    const served = (platformFetch as jest.Mock).getMockImplementation()!;
+    (platformFetch as jest.Mock).mockImplementation(async (req: Request) =>
+      new URL(req.url).pathname === '/insights/summary'
+        ? json(200, { ...NOV, incomePaise: 250_000 })
+        : served(req),
+    );
+    await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01' });
+    expect(await screen.findByTestId('past-cycle-income')).toHaveAccessibleName(
+      'Income, two thousand five hundred rupees',
+    );
+    expect(screen.getByTestId('past-cycle-spent')).toBeOnTheScreen();
   });
 
   it('the Insights segment shows that cycle', async () => {

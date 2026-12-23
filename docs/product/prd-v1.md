@@ -605,7 +605,7 @@ All entries of the selected cycle grouped by day (newest first), with type chips
 
 List of cycles ("1–30 Nov") newest first. A past cycle opens Spends and Insights read-only (SH §10.3); its plan, map and money type are the ones it closed with (categories §5 rule 3).
 
-A past cycle's Spends (owner, conflict-log 107 L3; OQ-B24): its range is the title, then what it spent (`/insights/summary?cycle=`), its entries read-only, and the Activity · Insights segment, where Insights shows that cycle. There's no balance card or add bar: the balance belongs to this cycle only. A list filtered to one category, bucket or day stays a plain list.
+A past cycle's Spends (owner, conflict-log 107 L3; OQ-B24): its range is the title, then its Income and Spent (`/insights/summary?cycle=`), its entries read-only, and the Activity · Insights segment, where Insights shows that cycle. There's no balance card or add bar: the balance belongs to this cycle only. A list filtered to one category, bucket or day stays a plain list.
 
 ### 6.13 P-StmtUpload
 

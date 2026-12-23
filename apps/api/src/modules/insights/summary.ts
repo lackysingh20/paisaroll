@@ -166,6 +166,7 @@ export async function insightsSummary(
   return {
     cycle: { start: span.start, end: span.end },
     spentPaise: f.totals.spentPaise,
+    incomePaise: f.totals.incomePaise,
     vsLastCycleBps: await vsLastCycle(deps, userId, f, before),
     buckets: Bucket.options.map((bucket) => ({
       bucket,
