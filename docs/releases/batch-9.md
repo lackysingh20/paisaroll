@@ -2,8 +2,6 @@
 
 _Branch `ws9/batch-9`, cut from the batch-8 release candidate (cdc5375). Batch 8 is on `main` (0d497b6). These notes cover what batch 9 adds on top of it, up to 24 December 2026. They are written by lane D from `git log origin/main..origin/ws9/batch-9` and the merged branches' own notes. Owner decisions are conflict-log row 107 ([owner-decisions-2026-12-24.md](../business/owner-decisions-2026-12-24.md))._
 
-Lane D branches that are pushed but not yet merged are marked _(pending merge)_.
-
 ## For people using the app
 
 **Getting started**
@@ -19,7 +17,7 @@ Lane D branches that are pushed but not yet merged are marked _(pending merge)_.
 - "How we calculated this" now opens from your plan and your money level as well as the result.
 - When some answers were "Not sure", the Provisional chip on Home, on your goals and on the emergency-fund suggestion takes you straight to those answers.
 - The quiz counts an insurance premium only when you've said you have some cover. Otherwise the premium no longer makes your result provisional.
-- The next steps on the result say "plan", not "budget" (E5) _(pending merge)_.
+- The next steps on the result say "plan", not "budget" (E5).
 
 **Tracking, goals and bills**
 
@@ -44,7 +42,7 @@ Lane D branches that are pushed but not yet merged are marked _(pending merge)_.
 **Words**
 
 - The quiz intro says "5 short questions" (copy-style numerals).
-- Owner decisions in conflict-log 107, _pending merge_:
+- Owner decisions in conflict-log 107:
   - Help says "We're available 9 am – 9 pm." (E3).
   - The Use coins row says "Themes for your month" (E6).
   - Insights says "Home & bills" (E7).
@@ -77,7 +75,7 @@ Lane D branches that are pushed but not yet merged are marked _(pending merge)_.
   - rotated or scanned pages are reported as an unsupported layout.
 - **Crash reports:** no install ID is sent to Sentry before sign-in, from JavaScript errors. Native crash reports still carry it (observability.md).
 - **Android:** minimum Android 8 (API 26), and the advertising-ID permission is blocked.
-- **Analytics (developers):** _(pending merge)_.
+- **Analytics (developers):**
   - The event catalogue now covers `theme_applied`, `daymap_opened`, `daymap_day_opened` and `export_downloaded`.
   - The freeze events send the values events.md lists.
   - With E28, typecheck rejects an event value the doc doesn't list.
@@ -89,7 +87,7 @@ Lane D branches that are pushed but not yet merged are marked _(pending merge)_.
 | L1 | Home's money card on the first day of tracking (Salary · Next salary · Spent) is built but held: it would break the nightly flow `home/01-pills-money-card`, and changing an existing flow needs the owner | Waiting for the owner; option (a) recommended |
 | L7 | The nightly flow `rewards/03-earned-badge` fails because the app now reads the badge name and "Earned …" separately. The flow fix is ready on `ws9/flow-earned-badge-sheet` | Waiting for the owner |
 | T5 | On iOS, Maestro's driver can die mid-run (`kAXErrorInvalidUIElement`), failing the flows after it with no assertion. This is in the test tool, not the app. Separately, `rewards/02-badges` can't find the 48-pt coin on iOS; the status files also call that "T5" | Open, outside the app; the second issue needs its own ID |
-| — | Not built yet, though approved: Share on the monthly read and on level-up (F4); the rooted-phone warning (Android, Play Integrity, C12); server analytics events and aggregates (E27; design note [server-analytics-note.md](../engineering/server-analytics-note.md), _pending merge_); deleting a user's PostHog data on account deletion (E38, WS2 before PostHog is switched on) | Scheduled |
+| — | Not built yet, though approved: Share on the monthly read and on level-up (F4); the rooted-phone warning (Android, Play Integrity, C12); server analytics events and aggregates (E27; design note [server-analytics-note.md](../engineering/server-analytics-note.md)); deleting a user's PostHog data on account deletion (E38, WS2 before PostHog is switched on) | Scheduled |
 | — | With several "Not sure" answers, the Provisional chip opens the list of answers, not the first unknown step as the owner decided (C2) | A code fix is needed |
 | — | "Add your spends by hand" also shows for a wrong statement password (any `422`) | Reported to the orchestrator |
 | — | P-PlanInputs still fails only after the tap when offline, rather than saying "Needs internet" up front (L2) | Open |
