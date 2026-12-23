@@ -80,7 +80,7 @@ Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *own
   1. Non-spend kinds (*owner*).
   2. Statement merchant names: UPI merchants, billers, apps.
   3. EMI/loan narration codes.
-  4. Keywords from the shared dictionary `data/categories/v1/categories.json` (curated by WS1).
+  4. Keywords from the shared dictionary `data/categories/v1/categories.json` (curated by WS1): each category's `keywords` only. Its `keywords_typed_only` (the family words and "food") are for typed entries, never statements, where they hit names such as "RAMESH BHAI PATEL" (owner, conflict-log 107, J7).
   5. NACH/ACH/ECS mandate tags (treated as `emis`).
   6. `other`.
 

@@ -81,17 +81,17 @@ LINES: tuple[Line, ...] = (
     Line('KOTAK', 'other', 'MB:SENT TO PRIYA SHARMA 412345678901', 'debit', expected=('other', 'spend'), today=('other', 'spend'), source='§2 other'),
     Line('HDFC', 'upi', 'UPI-NAVEEN BAKERY-naveenbakery@ybl-UTIB0001234-412345678901-snacks', 'debit', expected=('food', 'spend'), today=('other', 'spend'), source='§9.1 snack (plural)'),
     Line('HDFC', 'upi', 'UPI-KAMLA BAI-kamlabai@okaxis-SBIN0001234-412345678901-kiraya', 'debit', expected=('rent', 'spend'), today=('rent', 'spend'), source='§9.1 kiraya'),
-    Line('HDFC', 'upi', 'UPI-AMIT SINGH-amit.s@okhdfcbank-HDFC0001234-412345678901-bhai', 'debit', expected=('family', 'spend'), today=('other', 'spend'), source='§9.1 bhai'),
+    Line('HDFC', 'upi', 'UPI-AMIT SINGH-amit.s@okhdfcbank-HDFC0001234-412345678901-bhai', 'debit', expected=('other', 'spend'), today=('other', 'spend'), source='J7: family words are for typed entries only (owner, CL 107)'),
     Line('SBI', 'upi', 'TO TRANSFER-UPI/DR/412345678901/IRCTC/HDFC/irctc.payu@hdfcbank/train tickets--', 'debit', expected=('travel', 'spend'), today=('travel', 'spend'), source='§9.1 irctc, train'),
     Line('SBI', 'upi', 'TO TRANSFER-UPI/DR/412345678901/DR MEHTA CLINIC/SBIN/drmehta@oksbi/checkup--', 'debit', expected=('health', 'spend'), today=('health', 'spend'), source='§9.1 clinic, checkup'),
-    Line('SBI', 'upi', 'TO TRANSFER-UPI/DR/412345678901/SUNITA DEVI/SBIN/sunita@oksbi/ghar--', 'debit', expected=('family', 'spend'), today=('other', 'spend'), source='§9.1 ghar'),
+    Line('SBI', 'upi', 'TO TRANSFER-UPI/DR/412345678901/SUNITA DEVI/SBIN/sunita@oksbi/ghar--', 'debit', expected=('other', 'spend'), today=('other', 'spend'), source='J7: family words are for typed entries only (owner, CL 107)'),
     Line('ICICI', 'upi', 'UPI/412345678901/gym fee/fitzone@ybl/YES BANK/ICI1234', 'debit', expected=('health', 'spend'), today=('health', 'spend'), source='§9.1 gym'),
-    Line('ICICI', 'upi', 'UPI/412345678901/maa ke liye/rekha.d@oksbi/STATE BANK OF INDIA/ICI1234', 'debit', expected=('family', 'spend'), today=('other', 'spend'), source='§9.1 maa'),
+    Line('ICICI', 'upi', 'UPI/412345678901/maa ke liye/rekha.d@oksbi/STATE BANK OF INDIA/ICI1234', 'debit', expected=('other', 'spend'), today=('other', 'spend'), source='J7: family words are for typed entries only (owner, CL 107)'),
     Line('ICICI', 'upi', 'UPI/412345678901/breakfast/udupi.cafe@ybl/YES BANK/ICI1234', 'debit', expected=('eating_out', 'spend'), today=('eating_out', 'spend'), source='D5: a cafe beats a meal word'),
     Line('AXIS', 'upi', 'UPI/P2A/412345678901/SUNIL RAO/for mummy/HDFC', 'debit', expected=('family', 'spend'), today=('family', 'spend'), source='§9.1 mummy'),
     Line('AXIS', 'upi', 'UPI/P2M/412345678901/BHARAT GAS AGENCY/cylinder/ICICI', 'debit', expected=('bills', 'spend'), today=('bills', 'spend'), source='§9.1 cylinder'),
     Line('AXIS', 'upi', 'UPI/P2M/412345678901/CITY BAR AND KITCHEN/beer/ICICI', 'debit', expected=('fun', 'spend'), today=('fun', 'spend'), source='§9.1 beer'),
-    Line('KOTAK', 'upi', 'UPI/BREW HOUSE/412345678901/coffee', 'debit', expected=('food', 'spend'), today=('other', 'spend'), source='§9.1 coffee'),
+    Line('KOTAK', 'upi', 'UPI/BREW HOUSE/412345678901/coffee', 'debit', expected=('food', 'spend'), today=('food', 'spend'), source='§9.1 coffee (owner, CL 107, L4)'),
     Line('KOTAK', 'upi', 'UPI/MEGHA TRAVELS/412345678901/bus ticket', 'debit', expected=('travel', 'spend'), today=('travel', 'spend'), source='§9.1 bus'),
     Line('KOTAK', 'upi', 'UPI/SHREE MEDICAL/412345678901/medicines', 'debit', expected=('health', 'spend'), today=('health', 'spend'), source='§9.1 medicines'),
 )
@@ -103,12 +103,4 @@ MISSES: dict[str, str] = {
     "add ATL to the cash codes once a real statement confirms it",
     "UPI-NAVEEN BAKERY-naveenbakery@ybl-UTIB0001234-412345678901-snacks": "lane R: no plurals "
     "(G12); §9.1 lists snack only",
-    "UPI-AMIT SINGH-amit.s@okhdfcbank-HDFC0001234-412345678901-bhai": "owner (SW3): bhai held "
-    "back, it collides with names",
-    "TO TRANSFER-UPI/DR/412345678901/SUNITA DEVI/SBIN/sunita@oksbi/ghar--": "owner (SW3): ghar "
-    "held back",
-    "UPI/412345678901/maa ke liye/rekha.d@oksbi/STATE BANK OF INDIA/ICI1234": "owner (SW3): maa "
-    "held back",
-    "UPI/BREW HOUSE/412345678901/coffee": "owner (L4): coffee held back; an engine test expects "
-    "other for it",
 }

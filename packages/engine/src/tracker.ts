@@ -29,9 +29,9 @@ export function cycleOf(today: LocalDate, salaryDay: SalaryDay): Cycle {
 }
 
 /**
- * CL 63: the cycle that just closed takes entries for 7 days after its close. PROPOSED (engine-spec
- * §11.7 rule 2, G26): measured on the day the entry is received, counting salary day, so the last
- * accepted day is salary day + 6.
+ * CL 63: the cycle that just closed takes entries for 7 days after its close, measured on the day
+ * the entry is received, counting salary day, so the last accepted day is salary day + 6 (decided:
+ * CL 63, CL 83; engine-spec §11.7 rule 2).
  */
 export const LATE_ENTRY_DAYS = 7;
 

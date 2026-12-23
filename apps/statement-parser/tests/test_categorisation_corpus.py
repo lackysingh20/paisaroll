@@ -49,3 +49,23 @@ def test_a_payee_keeps_its_own_name(cat):
     # own payee stays as the narration names it, on its bill too.
     assert cat.classify("ACH D- HDFC LIFE-412345678901", "debit").merchant == "Hdfc Life"
     assert cat.classify("ACH D- LIC OF INDIA-412345678901", "debit").merchant == "LIC"
+
+
+def test_typed_only_words_never_categorise_a_statement():
+    # Owner, 2026-12-24 (conflict-log 107, J7): the family words and "food" count for typed entries
+    # only. The dictionary keeps them in `keywords_typed_only`, which the statement parser never reads:
+    # on statements they hit names such as "RAMESH BHAI PATEL" or "MAA TARA STORES".
+    dictionary = {
+        "fallback_category": "other",
+        "categories": [
+            {"id": "family", "keywords": ["school fees"], "keywords_typed_only": ["bhai", "maa"]},
+            {"id": "food", "keywords": ["milk"], "keywords_typed_only": ["food"]},
+            {"id": "other", "keywords": []},
+        ],
+    }
+    cat = Categoriser(dictionary)
+    for line in ("UPI/RAMESH BHAI PATEL/412345678901/", "POS 412345XXXXXX1234 MAA TARA STORES",
+                 "UPI/FOOD WORLD/412345678901/"):
+        assert cat.classify(line, "debit").category == "other", line
+    real = Categoriser.from_default_dictionary()
+    assert real.classify("UPI/RAMESH BHAI PATEL/412345678901/", "debit").category == "other"
