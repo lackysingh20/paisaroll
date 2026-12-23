@@ -594,7 +594,8 @@ describe('P-Bucket (PRD §8.3)', () => {
         }),
       );
       expect(screen).toHavePathname('/entries');
-      expect(screen).toHaveSearchParams({ cycle: '2026-11-01' });
+      // Only this bucket's entries (owner approval, 2026-12-23; owner question 18).
+      expect(screen).toHaveSearchParams({ cycle: '2026-11-01', bucket: 'lifestyle' });
     });
 
     it('this month opens the entries on the phone', async () => {
@@ -604,7 +605,7 @@ describe('P-Bucket (PRD §8.3)', () => {
         within(chart).getByRole('button', { name: 'Dec: six thousand rupees so far. See entries' }),
       );
       expect(screen).toHavePathname('/entries');
-      expect(screen).toHaveSearchParams({});
+      expect(screen).toHaveSearchParams({ bucket: 'lifestyle' });
     });
 
     it('year: large amounts are compact above the bars and full below', async () => {
