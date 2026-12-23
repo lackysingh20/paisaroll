@@ -42,6 +42,7 @@ import * as audit from './audit';
 import * as configService from './config';
 import * as contentService from './content';
 import type { AdminDeps } from './deps';
+import { refuseCrossSiteWrites, refuseUnknownKeys } from './guards';
 import { createAdminRouter, staffOf, type AdminEnv } from './http';
 import * as privacy from './privacy';
 import * as referrals from './referrals';
@@ -61,9 +62,12 @@ import * as usersService from './users';
 export function createAdminRoutes(deps: AdminDeps) {
   const app = createAdminRouter();
   app.use('/admin/*', authenticateStaff(deps));
+  app.use('/admin/*', refuseCrossSiteWrites());
   for (const route of adminRoutes as readonly RouteConfig[]) {
     if (!route.security?.length) continue;
     app.on(route.method.toUpperCase(), honoPath(route.path), requireRole(minRoleFor(route)));
+    const strict = refuseUnknownKeys(route);
+    if (strict) app.on(route.method.toUpperCase(), honoPath(route.path), strict);
   }
 
   app.openapi(getStaffMe, (c) => {
