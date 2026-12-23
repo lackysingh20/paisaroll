@@ -28,7 +28,7 @@ Postgres 17 on Cloud SQL (master plan §6). Drizzle defines the schema in TypeSc
 | `rate_limits` | Fixed-window counters | Per phone, IP and device; no cache at launch (plan §6) |
 | `app_config` | Remote config versions | The highest version is live; every publish records who and why |
 | `content` | Versioned FAQ, insight, notification, legal, template and system-gate copy | Key + locale + version. `status` draft → published → retired (a save is a draft), `published_at`, `published_by`, and `legal_signoff_on` for legal texts (migration `0004`) |
-| `staff_users` | Admin console users | Role viewer/support/admin; email unique regardless of case; `sub` (the Google subject from IAP, unique, pass 2) stays stable when an email changes |
+| `staff_users` | Admin console users | Role viewer/support/admin; email unique regardless of case; `sub` (the Google subject from IAP, unique, pass 2) stays stable when an email changes; `deactivated_at` is set when A-11 switches someone off and cleared when they are switched back on (migration 0005) |
 | `audit_log` | Staff and system actions | Never holds personal data; `target_user_id` has no foreign key, so entries outlive deleted users |
 | `privacy_requests` | Data export (72 hours) and deletion (after 30 days) | Status, due time, download object and its expiry |
 | `entitlements` | Plus entitlement per user | Kept in step with RevenueCat; inert while Plus is off (C5) |

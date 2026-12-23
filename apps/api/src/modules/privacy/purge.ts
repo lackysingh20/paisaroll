@@ -12,6 +12,7 @@ const {
   privacyRequests,
   rateLimits,
   sessions,
+  staffUsers,
   users,
   webhookEvents,
 } = schema;
@@ -72,7 +73,8 @@ export interface KeptRecordsResult {
  * Deletes rows kept past their use (retention.md §3.1; PROPOSED periods in core/policy.ts):
  * devices switched off and unseen for 90 days (their sessions go with them), webhook events after
  * 90 days, export requests after 1 year and deletion requests after 3 years, audit rows after
- * 3 years, and a deleted account's consents 3 years after the deletion.
+ * 3 years, and a deleted account's consents 3 years after the deletion. Only the counts come back,
+ * as in `purgeExpired`.
  */
 export async function purgeKeptRecords(
   deps: Pick<AppDeps, 'db' | 'clock'>,
@@ -82,12 +84,10 @@ export async function purgeKeptRecords(
   const p = RETENTION_POLICY;
   const dev = await deps.db
     .delete(devices)
-    .where(and(eq(devices.active, false), lt(devices.lastSeenAt, before(p.inactiveDevicesMs))))
-    .returning({ id: devices.id });
+    .where(and(eq(devices.active, false), lt(devices.lastSeenAt, before(p.inactiveDevicesMs))));
   const hooks = await deps.db
     .delete(webhookEvents)
-    .where(lt(webhookEvents.receivedAt, before(p.webhookEventsMs)))
-    .returning({ id: webhookEvents.eventId });
+    .where(lt(webhookEvents.receivedAt, before(p.webhookEventsMs)));
   const requests = await deps.db
     .delete(privacyRequests)
     .where(
@@ -101,27 +101,32 @@ export async function purgeKeptRecords(
           lt(privacyRequests.requestedAt, before(p.deletionRequestsMs)),
         ),
       ),
-    )
-    .returning({ id: privacyRequests.id });
-  const audit = await deps.db
-    .delete(auditLog)
-    .where(lt(auditLog.at, before(p.auditLogMs)))
-    .returning({ id: auditLog.id });
+    );
+  const audit = await deps.db.delete(auditLog).where(lt(auditLog.at, before(p.auditLogMs)));
   const erasedLongAgo = deps.db
     .select({ id: users.id })
     .from(users)
     .where(
       and(eq(users.status, 'deleted'), lt(users.deletedAt, before(p.consentsAfterDeletionMs))),
     );
-  const cons = await deps.db
-    .delete(consents)
-    .where(inArray(consents.userId, erasedLongAgo))
-    .returning({ id: consents.id });
+  const cons = await deps.db.delete(consents).where(inArray(consents.userId, erasedLongAgo));
   return {
-    devices: dev.length,
-    webhookEvents: hooks.length,
-    privacyRequests: requests.length,
-    auditLog: audit.length,
-    consents: cons.length,
+    devices: dev.rowCount ?? 0,
+    webhookEvents: hooks.rowCount ?? 0,
+    privacyRequests: requests.rowCount ?? 0,
+    auditLog: audit.rowCount ?? 0,
+    consents: cons.rowCount ?? 0,
   };
+}
+
+/**
+ * Deletes staff rows switched off more than 3 years ago (retention.md §3.1, PROPOSED). Until then
+ * audit entries, which name staff by id, can still be matched to a person.
+ */
+export async function purgeLeftStaff(deps: Pick<AppDeps, 'db' | 'clock'>): Promise<number> {
+  const cutoff = new Date(deps.clock.now().getTime() - RETENTION_POLICY.staffAfterLeavingMs);
+  const res = await deps.db
+    .delete(staffUsers)
+    .where(and(eq(staffUsers.active, false), lt(staffUsers.deactivatedAt, cutoff)));
+  return res.rowCount ?? 0;
 }

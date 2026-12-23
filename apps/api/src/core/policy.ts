@@ -116,6 +116,7 @@ export const RETENTION_POLICY = {
   deletionRequestsMs: 3 * 365 * DAY_MS,
   auditLogMs: 3 * 365 * DAY_MS,
   consentsAfterDeletionMs: 3 * 365 * DAY_MS,
+  staffAfterLeavingMs: 3 * 365 * DAY_MS,
 } as const;
 
 /**
