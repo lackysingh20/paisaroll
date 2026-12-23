@@ -9,7 +9,7 @@
 
 | Works offline | Needs the network ("No internet" state, SH §18.3) |
 |---|---|
-| Create, edit and delete **entries** (expense and income); mark **"No spend today"** (conflict-log 33; §5.1). Investment entries (prd P17) will use the same outbox. Both need a contract change (contracts pass 2). **Goal deposits** (adding money, not taking it out) are queued too when the server can't be reached (conflict-log 103; §11) | OTP, profile, consents, quiz save, creating, editing and deleting goals, taking money out of a goal, bills, balance updates, statement upload, coin redemption, streak-freeze purchase, referrals, privacy requests |
+| Create, edit and delete **entries** (expense and income); mark **"No spend today"** (conflict-log 33; §5.1). Investment entries (prd P17, categories.md §8.4, **Proposed**) use the same outbox. **Goal deposits** (adding money, not taking it out) are queued too when the server can't be reached (conflict-log 103; §11) | OTP, profile, consents, quiz save, creating, editing and deleting goals, taking money out of a goal, bills, balance updates, statement upload, coin redemption, streak-freeze purchase, referrals, privacy requests |
 | Read: current and previous cycle entries, last snapshots of tracker, plan, goals, coins, streak and config | Insights that need server data (money type, grade, monthly read) beyond what is cached |
 | Quiz and reveal (engine on the device, plan §6) | — |
 
@@ -35,10 +35,11 @@ Every user action writes the entry row and its outbox event **in one SQLite tran
 | Column | Type | Notes |
 |---|---|---|
 | `id` | TEXT | UUIDv7 made on the device; server-made entries keep their server ID |
-| `type` | TEXT | `expense`, `income`; `salary`, `goal_deposit` arrive from the server and are read-only offline (SH §16) |
+| `type` | TEXT | `expense`, `income`, `investment` from the device; `salary`, `card_bill_payment`, `goal_deposit` arrive from the server and are read-only offline (SH §16) |
 | `amount_paise` | INTEGER | ₹1–₹10,00,000 → 100–100,000,000 (SH §10.5) |
 | `category` | TEXT | D4 category ID |
 | `note` | TEXT | Optional, at most 40 characters (SH §10.5) |
+| `income_kind` | TEXT | Income only (contract `IncomeKind`) |
 | `entry_date` | TEXT | `YYYY-MM-DD`, an IST calendar date chosen by the user |
 | `source` | TEXT | `manual`, `voice`, `text` from the device; `statement`, `system` from the server |
 | `occurred_at` | INTEGER | Device clock, UTC milliseconds, when the user saved it |
@@ -60,19 +61,19 @@ Every user action writes the entry row and its outbox event **in one SQLite tran
 | `payload` | TEXT | JSON (see §5) |
 | `occurred_at` | INTEGER | Device clock, UTC ms |
 | `status` | TEXT | `queued`, `inflight`, `acked`, `rejected`, `stuck` |
-| `attempts`, `next_attempt_at`, `last_error` | | `last_error` holds a code only, never data |
+| `attempts`, `next_attempt_at`, `last_error`, `acked_at` | | `last_error` holds a code only, never data |
 
-**`sync_meta`**: `user_id`, `pull_cursor`, `sync_epoch`, `last_push_ok_at`, `last_pull_ok_at`, `schema_version`.
-**`snapshots`**: one JSON row each for coins, streak, referrals, tracker profile, current plan, goals and config, with `fetched_at`.
+**`sync_meta`**: `user_id`, `pull_cursor`, `sync_epoch`, `last_push_ok_at`, `last_pull_ok_at`. The local schema version is kept by Drizzle's migrator.
+**`snapshots`**: one JSON row each for coins, streak, referrals, tracker profile, current plan, goals and bills, with `fetched_at`. Remote config is cached separately (MMKV), not in this table.
 
-Retention (**Proposed**): acknowledged outbox rows are deleted after 7 days; entries older than the previous cycle are pruned from the device and fetched online when needed.
+Retention (**Proposed**, not built yet): acknowledged outbox rows are deleted after 7 days (today's "No spend today" state reads its acknowledged row, so keep at least the current day); entries older than the previous cycle are pruned from the device and fetched online when needed.
 
 ## 4. Identifiers and idempotency
 
 - **Entity ID:** UUIDv7 generated on the device (plan §6). Time-ordered IDs keep the server index compact.
 - **Event ID = idempotency key:** one UUIDv7 per mutation, reused on every retry of that mutation, never reused for another mutation.
 - **Server record:** the server stores each processed event ID with its outcome and returns that stored outcome on a replay (`duplicate`) with no further side effects. **Proposed:** keep these records for at least 90 days (table defined in `data-model.md`; an append-only `entry_events` log would also serve audit and debugging).
-- **Online-only mutations** that move coins or create requests (redeem, freeze purchase, privacy export) take an `Idempotency-Key` header (**Proposed**, defined in `api.md`).
+- **Online-only money and coin actions** take an `Idempotency-Key` header: freeze purchase, theme purchase, goal deposits and bill paid ([api.md](api.md) rule 8). A deposit queued offline reuses its event ID as that key (§11).
 
 ## 5. Event shapes
 
@@ -103,7 +104,7 @@ Retention (**Proposed**): acknowledged outbox rows are deleted after 7 days; ent
   "occurredAt": "2026-12-05T09:30:40.500Z" }
 ```
 
-Validation (server, from `contracts`; unknown fields are rejected):
+Validation (server, from `contracts`). Breaking one of these schema rules, or sending an unknown field, fails the whole request with `400 invalid_request`; the phone isolates the event (§11). Per-event `rejected` codes (`SyncRejectCode`) are for the business rules: cross-field checks (`invalid_entry`), the date window, read-only entries, markers, ID conflicts and tracker setup.
 
 | Field | Rule | Source |
 |---|---|---|
@@ -112,7 +113,7 @@ Validation (server, from `contracts`; unknown fields are rejected):
 | `note` | ≤ 40 characters | SH §10.5 |
 | `entryDate` | Not in the future (IST); inside the allowed window (§9) | SH §10.5 |
 | `source` | `manual`, `voice` or `text` only; the device can never claim `statement` or `system` | — |
-| `type` | `expense` or `income` from the device | SH §10.4 |
+| `type` | `expense`, `income` or `investment` from the device | SH §10.4 |
 
 ### 5.1 The "No spend today" marker
 
@@ -127,7 +128,6 @@ Conflict-log 33 (owner, 2026-12-06): the user taps "No spend today"; it counts a
 - At most one per IST day. The app offers it only while that day has no entry; the server rejects a second marker for the same day with `already_marked`.
 - `day` must be today in IST (the corrected `occurredAt`'s IST date). It can't be backdated, so it can't repair a streak (D6).
 - **Proposed:** a spend saved later for the same day cancels the marker. The streak day stays credited, but no no-spend coins are paid for that day.
-- Needs a contract change: the entries contract has no marker yet (contracts pass 2).
 
 ## 6. Push: `POST /entries`
 
@@ -151,7 +151,7 @@ Server processing:
 1. Authenticate. The user is the token's subject; the device must be the session's device (otherwise `403`).
 2. For each event, in array order, in its own short transaction holding a per-user lock (`pg_advisory_xact_lock` on the user ID):
    1. Look up the event ID. Seen before → `duplicate` with the stored outcome.
-   2. Validate (§5). Failure → `rejected` with a code.
+   2. Apply the business rules (§5.1, §8, §9). Failure → `rejected` with a `SyncRejectCode`.
    3. Apply the conflict rules (§8), increase `version`, assign `change_seq` from a database sequence, store the outcome.
 3. After the batch, recompute the server-authoritative values the batch touched (streak days, pending coin awards) and return them.
 
@@ -163,7 +163,7 @@ Response (`200` whenever the batch was processed, even if some events were rejec
   "results": [
     { "eventId": "…", "status": "applied",   "entity": { "id": "…", "version": 1, "changeSeq": 81234 } },
     { "eventId": "…", "status": "duplicate", "entity": { "id": "…", "version": 1, "changeSeq": 81234 } },
-    { "eventId": "…", "status": "rejected",  "code": "entry_date_out_of_range" },
+    { "eventId": "…", "status": "rejected",  "code": "cycle_closed" },
     { "eventId": "…", "status": "gone" }
   ],
   "authoritative": { "streak": { "…": "…" }, "coins": { "…": "…" } }
@@ -216,7 +216,7 @@ Response (`200` whenever the batch was processed, even if some events were rejec
 | Case | Rule | Client outcome |
 |---|---|---|
 | Create replayed (same event ID) | Idempotent | `duplicate` |
-| Create with an entity ID that already exists under a different event | Reject `id_conflict` | Generate a new ID and queue a fresh create (**Proposed**) |
+| Create with an entity ID that already exists under a different event | Reject `id_conflict` | Shown as rejected with Fix and Delete. **Proposed, not built:** generate a new ID and queue a fresh create |
 | Update, `baseVersion` equals server version | Apply | Synced |
 | Update, `baseVersion` older than server version | Field-level last-writer-wins in arrival order: fields in the patch overwrite, other fields keep the server value | Synced; replace the local row with the returned entity |
 | Update or delete after a server tombstone | Delete wins | `gone` |
@@ -262,7 +262,7 @@ Server side (**Proposed**):
 
 ## 11. Retries, backoff and ordering
 
-**When sync runs:** 2 seconds after a new event (debounced), on app foreground, when connectivity returns, every 15 minutes in the foreground, and before logout. Background tasks are best-effort only; the operating system may not run them.
+**When sync runs:** 2 seconds after a new event (debounced), on app foreground, when connectivity returns, every 15 minutes in the foreground, and before logout. There is no background sync: the operating system may not run it, so sync runs only while the app is open.
 
 **One loop at a time.** A mutex allows one sync loop per app; it pushes, then pulls until `hasMore` is false.
 
@@ -289,7 +289,7 @@ Once an event has been sent, it is never changed, because the server may already
 ## 12. Sessions, logout and shared devices
 
 - Outbox rows belong to one user and are pushed only with that user's token.
-- **Voluntary logout:** run a final sync. If events remain, warn: "N changes haven't synced yet. Logging out now removes them from this phone." It says changes, not entries, because goal deposits and "No spend today" marks wait in the outbox too (**Proposed** copy, product to confirm).
+- **Voluntary logout:** run a final sync. If events remain, warn: "N changes haven't synced yet. Logging out now removes them from this phone." It says changes, not entries, because goal deposits and "No spend today" marks wait in the outbox too (conflict-log 106, question 12).
 - **Forced logout** (the user signed in on another phone, SH §4.4): keep the local database encrypted on this phone. If the same user signs in here again, resume sync; if a different user signs in, delete the previous user's database first (**Proposed**).
 - **Lost key** (for example the Keychain was not restored to a new phone): the database cannot be opened, so the app deletes it and does a full resync. Unsynced events are lost; this is rare and the copy should say so.
 
@@ -371,7 +371,7 @@ So devices act as a recovery source for entries made after the restore point.
 | 20 | `429` with `Retry-After` | Waits as told |
 | 21 | App upgrade with a local schema migration while the outbox has events | Events survive and send |
 | 22 | SQLCipher key missing | Database reset; full resync; user told |
-| 23 | Device sends `source: statement` | Rejected |
-| 24 | Amount of 0 or above ₹10,00,000 | Rejected with the range code |
+| 23 | Device sends `source: statement` | `400` for the batch; the event is isolated as `stuck` |
+| 24 | Amount of 0 or above ₹10,00,000 | `400` for the batch; the event is isolated as `stuck` (the app's own amount check stops it first) |
 
 **Fault-injection switches** exist only in test builds and when `APP_ENV` is `local` or `test`; the API refuses to start with them enabled anywhere else (**Proposed**).
