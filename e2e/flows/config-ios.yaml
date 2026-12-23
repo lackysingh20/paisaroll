@@ -3,7 +3,7 @@
 # there, so the flows after it ran in any order (iOS run 50311721640: J19 ran after J3 and found its
 # reveal). Keep the two lists the same apart from the android-only flows
 # (J10 statement data delete, both J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
-# phone number offline, J4 pending coins offline).
+# phone number offline, J4 pending coins offline, PRD gap statement read by hand and salary confirm).
 flows:
   - 'j*/*'
   # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that

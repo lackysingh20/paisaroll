@@ -165,6 +165,7 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
             onChange={(salaryOn) =>
               salaryOn && salaryDiffers ? setConfirmSalary(true) : set({ salaryOn })
             }
+            testID="review-salary"
           />
           {salaryDiffers ? (
             <Text variant="footnote" color="text.2">

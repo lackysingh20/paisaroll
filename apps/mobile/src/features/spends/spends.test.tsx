@@ -454,3 +454,17 @@ describe('test IDs for end-to-end flows (testing.md §2.4)', () => {
     expect(await screen.findByTestId('waiting-to-sync')).toBeOnTheScreen();
   });
 });
+
+describe('P-Spends not-set-up test ID (e2e prd-gap 11, lane B C2)', () => {
+  it('names the card’s Set up button, which opens P-Setup', async () => {
+    serve({
+      'GET /tracker/summary': {
+        status: 404,
+        body: { error: { code: 'tracker_not_set_up', message: 'Set up first' } },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/spends' });
+    await user().press(await screen.findByTestId('card-set-up'));
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
+  });
+});
