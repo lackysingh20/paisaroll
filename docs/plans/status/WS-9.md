@@ -790,3 +790,11 @@ No e2e flow uses the old strings. Gate: Lacky Singh; no `1c76b2a`; mobile 1770/1
   - `Earned badge`: the known L7 issue. Its fix 34990ed was merged after this SHA.
   - **New, iOS only:** `J7 monthly read` and `links/02-monthly-read-link`: "Spent, seven hundred rupees" isn't visible. Android passed both on the same SHA, and iOS passed J7 on 6d6b87e. The run was cancelled before the hierarchy dump, and the e2e-ios artifact (17696940854) is 965 MB, too large to fetch here. Sent to the builder as **T10**.
 - The timeout is now the main iOS risk: the job grows with every flow added. It needs either a longer `timeout-minutes` or a phase split. That's a workflow change, so I've sent it to the orchestrator.
+
+**01:12 IST.** Merged lane R's `ws6/conf-insights` cdc9bf2. It fixes two api bugs:
+- A closed cycle's summary now returns the money type stored at the cycle close (`lockedMoneyType`; engine-spec §13.5).
+- In the setup cycle, the count of salary days until the first grade is now 4 (CL 73).
+
+It adds three integration tests and removes no test line except an import. Gate: Lacky Singh; no `1c76b2a`; api unit 263, tsc and eslint clean; no-score 0 findings; prettier clean. Lane R reports integration 1008 on Postgres 16. The keep-both merge left the lane R status file with duplicated "Batch 3 progress" rows and an odd fence count. I rebuilt it from batch-9's side, took lane R's newer rows as asked, and appended its `conf-insights` gate block; it now has 18 fences.
+
+Holding the builder's `ws3/k3-name-continue` 1ebd752 (K3, "Continue" on P-Name). It changes six existing tests (sign-in 4, error-shown 1, capture-blocking 1). Each change only swaps the button label they press, and the commit cites K3. K3 isn't on the orchestrator's list of approved test changes, so I've asked the orchestrator to confirm.
