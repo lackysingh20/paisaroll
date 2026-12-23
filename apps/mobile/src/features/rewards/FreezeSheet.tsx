@@ -27,6 +27,13 @@ import { useRewards } from './data/rewards';
 import { freezeBlock } from './model/rewards';
 import { REWARDS } from './strings';
 
+/** API error code → `freeze_purchase_failed.reason` (events.md §4.6). Other failures aren't a block. */
+const FAILED_REASON: Partial<Record<string, 'max_held' | 'insufficient_coins' | 'offline'>> = {
+  max_freezes_held: 'max_held',
+  insufficient_coins: 'insufficient_coins',
+  network: 'offline',
+};
+
 export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
   const { t } = useTranslation(REWARDS);
   const exit = useSheetExit();
@@ -69,7 +76,8 @@ export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
       close();
     } catch (e) {
       const code = errorCode(e);
-      track('freeze_purchase_failed', { reason: code });
+      const reason = FAILED_REASON[code];
+      if (reason) track('freeze_purchase_failed', { reason });
       setProblem(
         code === 'network'
           ? t('needsInternet')
