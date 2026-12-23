@@ -9,6 +9,11 @@
  *   - backup not off (MASVS-STORAGE-2), a debuggable build, or plain HTTP (MASVS-NETWORK-1),
  *     which only an end-to-end build may allow (`--e2e`; plugins/with-e2e-cleartext.js).
  *   - GWP-ASan turned off, which likewise only an end-to-end build may do (plugins/with-e2e-gwp-asan.js).
+ * On a build's merged manifest (`checkBuild`, what the command runs) it also fails on:
+ *   - a minimum SDK below Android 8 or a target below Play's requirement (MASVS-CODE-1);
+ *   - an exported component that isn't listed here with its guard (MASVS-PLATFORM-1);
+ *   - missing backup rules: from Android 12, `allowBackup="false"` alone doesn't stop a
+ *     phone-to-phone transfer (MASVS-STORAGE-2).
  * It also prints every permission, the SDK levels and the exported components, for the record.
  * No dependencies; run with `node e2e/sweeps/android-manifest.mjs <AndroidManifest.xml> [--e2e]`.
  */
@@ -34,6 +39,30 @@ export const ALLOWED = [
   // androidx core's signature permission for the app's own unexported receivers (PROPOSED in §8).
   'com.paisaroll.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
 ];
+
+/** Android 8+ (architecture.md §8; SH §18.3) and Play's target API (store-policies.md §10). */
+const MIN_SDK = 26;
+const TARGET_SDK = 36;
+
+/**
+ * Every component another app may reach, with the permission a caller must hold. MainActivity takes
+ * the launcher and the app's links; only the system holds the other two permissions.
+ */
+export const EXPORTED = {
+  'activity com.paisaroll.app.MainActivity': null,
+  'receiver com.google.firebase.iid.FirebaseInstanceIdReceiver':
+    'com.google.android.c2dm.permission.SEND',
+  'receiver androidx.profileinstaller.ProfileInstallReceiver': 'android.permission.DUMP',
+};
+
+/**
+ * expo-secure-store's rules: shared preferences only, without its own. The database (files/SQLite)
+ * and MMKV (files/mmkv) aren't included, so neither leaves the phone.
+ */
+const BACKUP_RULES = {
+  fullBackupContent: '@xml/secure_store_backup_rules', // Android 11 and lower
+  dataExtractionRules: '@xml/secure_store_data_extraction_rules', // Android 12 and higher
+};
 
 const COMPONENTS = ['activity', 'activity-alias', 'service', 'receiver', 'provider'];
 
@@ -89,6 +118,24 @@ export function check(facts, { e2e = false } = {}) {
   return problems;
 }
 
+/** `check`, plus what only a build's merged manifest can show. */
+export function checkBuild(facts, options) {
+  const problems = check(facts, options);
+  const { min, target } = facts.sdk;
+  if (min === null || min < MIN_SDK)
+    problems.push(`minSdkVersion ${min ?? 'not set'}, needs ${MIN_SDK}`);
+  if (target === null || target < TARGET_SDK)
+    problems.push(`targetSdkVersion ${target ?? 'not set'}, needs ${TARGET_SDK}`);
+  for (const component of facts.exported) {
+    if (EXPORTED[component] !== facts.guards[component])
+      problems.push(`exported ${component}, guarded by ${facts.guards[component] ?? 'nothing'}`);
+  }
+  for (const [name, rules] of Object.entries(BACKUP_RULES)) {
+    if (facts.application[`android:${name}`] !== rules) problems.push(`${name} is not ${rules}`);
+  }
+  return problems;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = process.argv[2];
   if (!file) {
@@ -97,7 +144,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const out = (line) => process.stdout.write(`${line}\n`);
   const facts = read(readFileSync(file, 'utf8'));
-  const problems = check(facts, { e2e: process.argv.includes('--e2e') });
+  const problems = checkBuild(facts, { e2e: process.argv.includes('--e2e') });
   out(`SDK: min ${facts.sdk.min ?? 'not set'}, target ${facts.sdk.target ?? 'not set'}`);
   out(`Permissions (${facts.permissions.length}):\n  ${facts.permissions.join('\n  ')}`);
   const exported = facts.exported.map((c) => `${c}, guarded by ${facts.guards[c] ?? 'nothing'}`);

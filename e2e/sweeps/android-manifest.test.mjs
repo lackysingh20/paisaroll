@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { check, read } from './android-manifest.mjs';
+import { check, checkBuild, read } from './android-manifest.mjs';
 
 const manifest = ({ permissions = [], application = '', components = '', sdk = '' } = {}) => `
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -116,4 +116,60 @@ test('reads the permission that guards each exported component (MASVS-PLATFORM-1
     'activity .MainActivity': null,
     'receiver c.Guarded': 'com.google.android.c2dm.permission.SEND',
   });
+});
+
+/** The release build's merged manifest, cut down to what `checkBuild` reads. */
+const release = ({
+  min = 26,
+  target = 36,
+  backup = `android:fullBackupContent="@xml/secure_store_backup_rules"
+      android:dataExtractionRules="@xml/secure_store_data_extraction_rules"`,
+  components = '',
+} = {}) =>
+  manifest({
+    sdk: `<uses-sdk android:minSdkVersion="${min}" android:targetSdkVersion="${target}"/>`,
+    application: backup,
+    components: `<receiver android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver"
+        android:exported="true" android:permission="com.google.android.c2dm.permission.SEND"/>
+    <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver"
+        android:exported="true" android:permission="android.permission.DUMP"/>
+    ${components}`,
+  }).replace('".MainActivity"', '"com.paisaroll.app.MainActivity"');
+
+test('a release build with the right SDK levels, backup rules and exported components passes', () => {
+  assert.deepEqual(checkBuild(read(release())), []);
+});
+
+test('a release build also fails on everything check() fails on', () => {
+  const xml = release({ backup: 'android:usesCleartextTraffic="true"' });
+  assert.ok(checkBuild(read(xml)).includes('usesCleartextTraffic'));
+  assert.ok(!checkBuild(read(xml), { e2e: true }).includes('usesCleartextTraffic'));
+});
+
+test('SDK levels: below Android 8 (API 26) or target 36, or missing, fails (MASVS-CODE-1)', () => {
+  assert.deepEqual(checkBuild(read(release({ min: 24 }))), ['minSdkVersion 24, needs 26']);
+  assert.deepEqual(checkBuild(read(release({ target: 35 }))), ['targetSdkVersion 35, needs 36']);
+  const missing = release().replace(/<uses-sdk[^>]*>/, '');
+  assert.deepEqual(checkBuild(read(missing)), [
+    'minSdkVersion not set, needs 26',
+    'targetSdkVersion not set, needs 36',
+  ]);
+});
+
+test('a new exported component, or one that lost its guard, fails (MASVS-PLATFORM-1)', () => {
+  const added = release({
+    components: '<service android:name="x.Open" android:exported="true"/>',
+  });
+  assert.deepEqual(checkBuild(read(added)), ['exported service x.Open, guarded by nothing']);
+  const unguarded = release().replace('android:permission="android.permission.DUMP"', '');
+  assert.deepEqual(checkBuild(read(unguarded)), [
+    'exported receiver androidx.profileinstaller.ProfileInstallReceiver, guarded by nothing',
+  ]);
+});
+
+test('without the backup rules, fails: allowBackup alone does not stop a phone-to-phone transfer', () => {
+  assert.deepEqual(checkBuild(read(release({ backup: '' }))), [
+    'fullBackupContent is not @xml/secure_store_backup_rules',
+    'dataExtractionRules is not @xml/secure_store_data_extraction_rules',
+  ]);
 });
