@@ -90,7 +90,9 @@ export const spendsEn = {
     outdatedSalary: 'You haven’t logged spends for a while, so we didn’t add your salary.',
     outdatedStale: 'Your balance hasn’t changed for a while. Update it to keep ₹ a day right.',
     notSetUpTitle: 'Track your salary and save for a goal',
-    notSetUpBody: 'Set up your money on the Home tab to start tracking.',
+    // PRD §6.19 "Set up your money to start tracking"; the button is PROPOSED.
+    notSetUpBody: 'Set up your money to start tracking.',
+    setUp: 'Set up',
     offline: 'You’re offline. Showing what we had saved.',
     error: 'Something went wrong on our side. Try again in a moment.',
     retry: 'Try again',
