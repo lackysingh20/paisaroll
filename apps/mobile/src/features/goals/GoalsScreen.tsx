@@ -159,7 +159,16 @@ function Ready({
             accessibilityState={{ expanded: showAchieved }}
             onPress={onToggleAchieved}
           />
-          {showAchieved ? achieved.map((g) => row(g, false)) : null}
+          {showAchieved
+            ? achieved.map((g) => (
+                <View key={g.id} style={styles.achieved} testID={`goal-achieved-${g.id}`}>
+                  <Text variant="caption" color="primary">
+                    {t('detail.achievedBadge')}
+                  </Text>
+                  {row(g, false)}
+                </View>
+              ))
+            : null}
         </View>
       ) : null}
     </View>
@@ -205,6 +214,7 @@ function FirstGoal() {
 }
 
 const styles = StyleSheet.create({
+  achieved: { gap: 4 },
   fill: { flex: 1 },
   section: { gap: 12 },
   first: { alignItems: 'center', gap: 12, paddingVertical: 24 },
