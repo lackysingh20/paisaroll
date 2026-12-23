@@ -173,7 +173,7 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 | Sweeps: no score shown, banned copy words, every Maestro flow `id:` exists in the app (`e2e/sweeps/`) | `ci.yml` | Every PR and push to `main` |
 | Maestro flows on an Android emulator against the local Compose stack (ADR 0900) | `e2e-nightly.yml` | Nightly, 03:10 IST; by hand |
 | App bundle: both platforms export, and each stays under its size budget | `apps/mobile` `build` through turbo in `ci.yml` | PRs that touch the app; every push to `main` |
-| Semgrep CE (chosen while the repo was private; CodeQL is free for public repos, to revisit with ADR 0401) | `ci.yml` | Every PR and push to `main` (ADR 0403) |
+| Semgrep CE; CodeQL (job `codeql`) | `ci.yml` | Every PR and push to `main` (ADR 0401, ADR 0403) |
 | Lockfile vulnerabilities (OSV-Scanner) | `security.yml` | PRs changing a lockfile; weekly |
 | Terraform and workflow static checks; plans | `infra.yml` | PRs touching `infra/**` or workflows |
 | Maestro E2E | `mobile.yml` or a nightly workflow (**Proposed**, §2.4) | Nightly; release candidates |

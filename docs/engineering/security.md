@@ -147,7 +147,7 @@ Rules:
 | Local database | expo-sqlite with SQLCipher; key in Keystore | expo-sqlite with SQLCipher; key in Keychain | plan §6; [offline-sync §3](offline-sync.md#3-client-storage) |
 | Tokens | expo-secure-store, unlocked-only, this-device-only | same | [auth-sessions §4.2](auth-sessions.md#42-refresh-token) |
 | Preferences | MMKV for non-sensitive preferences only; no personal or financial data | same | plan §6; **Proposed** rule |
-| Screenshots on OTP screen | `FLAG_SECURE` while the OTP screen is shown | iOS has no supported way to block screenshots; hide the code field content in the app-switcher snapshot (**Proposed**) | plan §8; SH §18.2 |
+| Screenshots on OTP screen | `FLAG_SECURE` while the OTP screen is shown | Blocked too: `expo-screen-capture` draws the screen inside a secure text field's layer, which iOS leaves blank in screenshots and recordings (`usePreventScreenCapture` in `apps/mobile/src/app/(auth)/otp.tsx`; WS3 recorded blank captures). It relies on how iOS treats secure fields, not on a public API, so recheck it on each iOS release. The app-switcher snapshot is separate and not hidden yet (**Proposed**, PQ-16) | plan §8; SH §18.2 |
 | Root / jailbreak | Warning only. Signal: Play Integrity device verdict | Warning only. Signal: App Attest failure | SH §18.2; [auth-sessions §3](auth-sessions.md#3-device-attestation) |
 | Backups | **Proposed:** exclude the database and secure storage from Android Auto Backup | Keychain items are this-device-only | — |
 | Permissions | No SMS, contacts or photo library; documents through the system picker; microphone only for voice entry, asked in context | same | product rule 8 |
@@ -241,7 +241,6 @@ Security incidents follow [incident-response](runbooks/incident-response.md): CE
 |---|---|
 | Renovate (plan §7) vs manual pin bumps (ADR 0401) | Orchestrator, WS4 |
 | The two EAS-held service-account keys (§3 rule 6; Q14) | Owner |
-| Database server-certificate verification (§5) | WS2 |
 | EAS Submit's Play service-account key vs "no service-account keys" (§3) | Owner |
 | CAA record and pin set (§7) | Owner (DNS, Q7), WS3 |
 | On-device speech recognition (§6) | WS8 |
