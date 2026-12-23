@@ -137,3 +137,15 @@ it('no digit in what is shown or read out', async () => {
   await wait(ALL + 500);
   expect(allWords('level-up').join(' ')).not.toMatch(/\d/);
 });
+
+it('starts with focus on the heading; See what’s next can’t be reached until it shows', async () => {
+  const focus = jest
+    .spyOn(AccessibilityInfo, 'setAccessibilityFocus')
+    .mockImplementation(() => undefined);
+  await render(page());
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId('level-up-next')).toBeNull();
+  expect(screen.getByTestId('level-up-done')).toBeOnTheScreen();
+  await wait(ALL + 500);
+  expect(screen.getByTestId('level-up-next')).toBeOnTheScreen();
+});

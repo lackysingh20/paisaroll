@@ -15,11 +15,13 @@ import {
   BottomSheet,
   haptic,
   useSheetExit,
+  Pressable,
+  StatusText,
 } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
@@ -145,9 +147,7 @@ function PlanInputs({
   if (!edit)
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite" testID="plan-inputs-load-error">
-          {t('inputs.loadError')}
-        </Text>
+        <StatusText text={t('inputs.loadError')} testID="plan-inputs-load-error" />
         <Button variant="secondary" label={t('setup.retry')} onPress={onRetry} />
       </Screen>
     );
@@ -210,11 +210,7 @@ function PlanInputs({
           <StepRow key={step} step={step} title={tq(TITLE_KEYS[step])} answers={edit.answers} />
         ))}
       </View>
-      {error ? (
-        <Text variant="body" accessibilityLiveRegion="polite" testID="plan-inputs-error">
-          {errorText[error]}
-        </Text>
-      ) : null}
+      {error ? <StatusText text={errorText[error]} testID="plan-inputs-error" /> : null}
       <Button
         label={t('inputs.save')}
         disabled={!isChanged(edit) || saving}

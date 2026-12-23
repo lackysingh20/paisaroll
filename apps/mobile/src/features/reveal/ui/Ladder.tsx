@@ -6,10 +6,10 @@
  */
 import { durations, easings, touchTarget } from '@paisaroll/design-tokens';
 import { IDENTITIES, IDENTITY_KEYS, type IdentityKey } from '@paisaroll/engine';
-import { BottomSheet, Button, Text, useTheme } from '@paisaroll/ui';
+import { BottomSheet, Button, Text, useTheme, Pressable } from '@paisaroll/ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { REVEAL } from '../strings';

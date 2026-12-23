@@ -16,8 +16,10 @@ function formatPhone(phone: string | null): string {
   return phone ? `${phone.slice(0, 3)} ${phone.slice(3, 8)} ${phone.slice(8)}` : '';
 }
 
+const secondsLeft = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
+
 function formatCountdown(ms: number): string {
-  const s = Math.max(0, Math.ceil(ms / 1000));
+  const s = secondsLeft(ms);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
@@ -119,7 +121,11 @@ export default function OtpScreen() {
       {canResend ? (
         <Button label={t('otp.resend')} variant="text" onPress={() => resend('sms')} />
       ) : (
-        <Text color="text.2" accessibilityLiveRegion="none">
+        <Text
+          color="text.2"
+          accessibilityLabel={t('otp.resendInA11y', { count: secondsLeft(waitMs) })}
+          accessibilityLiveRegion="none"
+        >
           {t('otp.resendIn', { time: formatCountdown(waitMs) })}
         </Text>
       )}

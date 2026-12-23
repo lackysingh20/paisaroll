@@ -20,6 +20,7 @@ export { useMotionSetting, useReduceMotion } from './useReduceMotion';
 export { useMotionValue, type Motion, type MotionOptions } from './useMotionValue';
 export { useStepMotion } from './useStepMotion';
 export { useSheetExit } from './useSheetExit';
+export { Pressable } from './Pressable';
 export { spokenMoney } from './spokenMoney';
 export { useAnnounce } from './useAnnounce';
 export { useFocusRing } from './useFocusRing';

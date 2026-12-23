@@ -23,6 +23,8 @@ export const authEn = {
     body: 'We sent it to {{phone}}.',
     label: 'One-time code, 6 digits',
     resendIn: "Didn't get it? Resend in {{time}}",
+    resendInA11y_one: "Didn't get it? Resend in {{count}} second",
+    resendInA11y_other: "Didn't get it? Resend in {{count}} seconds",
     resendReady: 'You can resend the code now',
     resend: 'Resend code',
     whatsapp: 'Get the code on WhatsApp',

@@ -11,6 +11,8 @@ import {
   Loaded,
   Button,
   haptic,
+  Heading,
+  type HeadingRef,
   MoneyRings,
   Screen,
   SkeletonBlock,
@@ -18,9 +20,16 @@ import {
   useMotionValue,
 } from '@paisaroll/ui';
 import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, AppState, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  AppState,
+  findNodeHandle,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { useSession } from '@/core/session/SessionProvider';
 import { ArtObject } from '@/features/art/ArtObject';
@@ -108,6 +117,13 @@ function LevelUp({
     if (focused && !AWAY.includes(AppState.currentState ?? 'active')) haptic('celebrate');
   };
 
+  // Start on the words, not on the picture above them (accessibility.md §3.4).
+  const words = useRef<HeadingRef>(null);
+  useEffect(() => {
+    const node = words.current && findNodeHandle(words.current);
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+  }, []);
+
   // Remember it was shown.
   useEffect(() => {
     if (already) return;
@@ -138,9 +154,7 @@ function LevelUp({
           <Text variant="caption" color="text.2" style={styles.overline}>
             {t('levelUp.overline')}
           </Text>
-          <Text variant="title1" accessibilityRole="header" testID="level-up-title">
-            {title}
-          </Text>
+          <Heading ref={words} variant="title1" text={title} testID="level-up-title" />
         </Animated.View>
         <Animated.View style={[styles.after, { opacity: after }]} testID="level-up-after">
           <Text variant="title3" color="text.2">
@@ -152,7 +166,11 @@ function LevelUp({
         </Animated.View>
       </View>
       {/* Done is there from the start, so there is always a way out. */}
-      <Animated.View style={{ opacity: after }}>
+      <Animated.View
+        style={{ opacity: after }}
+        accessibilityElementsHidden={!done}
+        importantForAccessibility={done ? 'auto' : 'no-hide-descendants'}
+      >
         <Button
           label={t('levelUp.seeNext')}
           onPress={() => router.replace('/level')}

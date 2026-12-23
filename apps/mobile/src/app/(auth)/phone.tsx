@@ -1,6 +1,6 @@
-import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
+import { Button, haptic, Screen, Text, TextField, type FieldRef } from '@paisaroll/ui';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
@@ -11,6 +11,7 @@ import { AUTH } from '@/core/auth/strings';
 export default function PhoneScreen() {
   const { t } = useTranslation(AUTH);
   const { sendCode } = useAuthFlow();
+  const field = useRef<FieldRef>(null);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string>();
   const [failure, setFailure] = useState<ErrorShown | null>(null);
@@ -27,6 +28,7 @@ export default function PhoneScreen() {
     setFailure(null);
     const phone = validate();
     if (!phone) {
+      field.current?.focus();
       haptic('error');
       return;
     }
@@ -62,6 +64,7 @@ export default function PhoneScreen() {
       </Text>
       <Text color="text.2">{t('phone.body')}</Text>
       <TextField
+        ref={field}
         label={t('phone.label')}
         prefix="+91"
         helper={t('phone.helper')}

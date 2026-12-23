@@ -10,8 +10,9 @@ import {
   QuizAmountInput,
   type QuizAmountInputStrings,
   Disclaimer,
+  useAnnounce,
 } from '@paisaroll/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -37,6 +38,20 @@ export interface StepProps {
 
 const inr = (p: number) => formatInr(paise(p));
 const words = (p: number) => amountToWords(paise(p));
+
+const TYPING_PAUSE_MS = 1_000;
+
+/** `line` once it has changed and typing has stopped, so VoiceOver isn't told of every digit. */
+function useSettled(line: string): string | null {
+  const [first] = useState(line);
+  const [settled, setSettled] = useState<string | null>(null);
+  useEffect(() => {
+    if (line === (settled ?? first)) return;
+    const timer = setTimeout(() => setSettled(line), TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [line, settled, first]);
+  return settled;
+}
 
 function useAmountError(field: AmountField, answers: QuizDraftAnswers): string | null {
   const { t } = useTranslation(QUIZ);
@@ -217,6 +232,7 @@ export function Step2({ answers, setAnswer }: StepProps) {
       left: words(left),
     });
   }
+  useAnnounce(useSettled(lineA11y));
   return (
     <>
       {SPENDS.map((f) => (

@@ -15,6 +15,7 @@ import {
   Text,
   Disclaimer,
   ProvisionalChip,
+  StatusText,
 } from '@paisaroll/ui';
 import { router, useIsFocused } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -65,9 +66,7 @@ function Level({
   if (state.kind !== 'ready')
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite" testID="level-load-error">
-          {t('level.loadError')}
-        </Text>
+        <StatusText text={t('level.loadError')} testID="level-load-error" />
         <Button variant="secondary" label={t('setup.retry')} onPress={refresh} />
       </Screen>
     );
