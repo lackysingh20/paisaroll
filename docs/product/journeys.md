@@ -104,7 +104,7 @@
 2. **System:** stores each as `unknown` (plan §5.1). The engine scores unknowns as 0 points with the weight kept, and the result is provisional (Q9 WS1-3). Any unknown expense, premium or investment caps the identity at The Money Master ("unconfirmed", Q9 WS1-4). Unknown critical protection blocks a confirmed High Roller (PR-BRD §06).
 3. **P-Reveal:** identity shows a **Provisional** chip and DIS-5 (copy-style §7). The reason names what is unknown in words, for example "We don't know your emergency fund yet." Next steps include confirming the missing answer. No follow-up question is forced (PR-ID §4).
 4. **Plan bars:** an unknown expense is left out of the plan maths and the plan is marked provisional (Q9 WS1-10). **Unknown salary:** plan bars are replaced by "Add your salary to see your plan"; the obstacle is "Spends money without a clear monthly plan" (Q9 WS1-11).
-5. **Later:** the Provisional chip on P-Plan, P-Level, Home's money level card and the emergency-fund suggestion (P-Goals, P-GoalEdit) opens **P-PlanInputs** at the step with the unknown. Saving a real answer recalculates (PR-BRD §04 "Unknown obligations: mark plan provisional; ask for missing data").
+5. **Later:** the Provisional chip on P-Plan, P-Level, Home's money level card and the emergency-fund suggestion (P-Goals, P-GoalEdit) opens **P-PlanInputs** at the step with the unknown; with several, the first in quiz order (conflict-log 107, C2). Saving a real answer recalculates (PR-BRD §04 "Unknown obligations: mark plan provisional; ask for missing data").
 6. **Unsupported city ("Other city")** or age over 60: shown as provisional with "Benchmarks for your city/age aren't available yet; we used your own numbers" (Q9 WS1-12; plan §2.3 age rule).
 7. **Events:** `reveal_viewed` (`provisional=true`), `plan_inputs_saved` (`unknowns_resolved`).
 
@@ -145,7 +145,7 @@
 
 1. **Trigger:** nightly check finds ≥ 10 spends and ≥ 15 days since the first spend (SH §12.7 step 1; "15 days of data" read as days since the first spend, **Proposed**).
 2. **System:** computes the type with the 7-step selection (SH §12.7), thresholds re-based on PaisaRoll buckets and kept in config (plan §2.3). `money_type_unlocked`.
-3. **Next open in the app:** P-MoneyTypeReveal as a story card (plan §4 stage 8). **Not in the app by 7 pm next day:** N16.
+3. **Next visit to Insights:** P-MoneyTypeReveal as a story card (plan §4 stage 8; conflict-log 107, C4). **Not in the app by 7 pm next day:** N16.
 4. **P-MoneyTypeReveal:** type name, proof line, one "also" type (SH §12.7 step 7). Share → P-Share (type only, no amounts, plan §3 F).
 5. **P-Insights:** money type card shows "So far this month" until salary day, when it locks for the monthly read (SH §12.7).
 6. **Before unlock:** the card on P-Insights reads "Your money type unlocks after 10 spends" (SH §12.7 step 1).
@@ -172,7 +172,7 @@
 **Branches**
 - **Level went down:** no P-LevelUp. Home shows I08 once: "Your level changed to {identity} because {reason}. Here's the way back." No celebration, no shame (plan §3 rule 5; **Proposed** copy).
 - **Not enough data for a full read** (fewer than 10 spends, SH §12.6 min data): a short read with the cards that have data and "Log a few more spends next month for a fuller read" (plan §5.2).
-- **Monthly read for an earlier month:** P-Insights → "Your month" list; read-only.
+- **Monthly read for an earlier month:** P-Insights → "Past months" → the month picker; read-only (conflict-log 107, C5).
 - **First (partial) cycle:** amounts are not prorated (**Proposed**); the read says "Your first month was short, so this read covers {n} days."
 
 ---
