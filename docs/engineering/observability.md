@@ -175,7 +175,7 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 | Item | Rule |
 |---|---|
 | Projects | Mobile app (`@sentry/react-native`) and the Node services. WS4 also gives the statement-parser the `sentry-dsn` secret, but the parser doesn't use Sentry yet (WS5's call, with an ADR) |
-| Personal data | `sendDefaultPii` off; a `beforeSend` hook strips request bodies, headers, query strings and user fields other than the internal user ID; Sentry's server-side scrubbing and "don't store IP addresses" turned on (**Proposed** settings). The app reports crashes from launch; before sign-in an event carries no user ID at all (owner, 2026-12-10, conflict log 77) |
+| Personal data | `sendDefaultPii` off; a `beforeSend` hook strips request bodies, headers, query strings and user fields other than the internal user ID; Sentry's server-side scrubbing and "don't store IP addresses" turned on (**Proposed** settings). The app reports crashes from launch; before sign-in an event carries no user ID at all (owner, 2026-12-10, conflict log 77), including the random per-install ID the native SDKs would fill in (`apps/mobile/src/core/telemetry/sentry.ts`, `scrub.ts`). Errors caught in JavaScript only: native crash reports don't pass `beforeSend` and still carry the install ID |
 | Breadcrumbs | Navigation and HTTP breadcrumbs keep route templates only; console breadcrumbs off in release |
 | Releases | Services: git SHA. App: version, build number and EAS Update ID, with source maps uploaded from CI (**Proposed**; [infra/cicd §6](../infra/cicd.md#6-mobileyml)) |
 | Environments | `APP_ENV` (`local`, `staging`, `prod`) |
