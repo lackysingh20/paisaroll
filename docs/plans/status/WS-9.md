@@ -642,3 +642,13 @@ Merged:
 None removes a test line. Lane R's progress table merged into duplicate rows again; it is now one table with the newest row for each area.
 
 **Gate on e051bc0, all green:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; contracts 41; `pnpm openapi` gives no diff; api unit 253; admin 78, admin API types match; ui 527; engine 555 passed, 1 skipped; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1743 passed, API types match; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; format clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90); authors only Lacky Singh; `1c76b2a` absent.
+
+**15:00 IST.** Merged `ws7/prd-share-identity` at 740bb80 (lane B, A7, now passing the a11y sweep: the six `maxFontSizeMultiplier` caps are dropped and nothing is exempted, as the orchestrator asked; "Share on WhatsApp" on P-Reveal opens the identity share card, text only, with no amounts) and `ws2/export-retry-wiring` b3b8c83 (W: an admin-api wiring test of the export retry with the real GCS adapter on a fake fetch; test only, and two mutations proved it). **Not merged:** `ws7/prd-share-identity-v2` (the same change) and `ws7/prd-share-identity-b9` (commit 3dd1892 has committer "Claude <noreply@anthropic.com>"; never merge it; deleting it from origin is the owner's call).
+
+**New check, before every push:** committers as well as authors (`git log --format='%cn <%ce>'`). Run now over both batch branches: `ws9/batch-8`, 190 commits since 676a7cb, and `ws9/batch-9`, 360, are all committed by Lacky Singh.
+
+**Privacy data map (orchestrator, 14:38 IST):** `docs/drift-qa` stays merged. Its "On `main`" cells become true when batch-9 merges as a whole. **If batch-9 is ever split, re-check those cells first.**
+
+**Owner/WS4 item from lane W (I-1):** the exports bucket grants `run-jobs` only objectCreator. Today the hourly export-expiry and erasure deletes fail with 403, and a retry after an upload-then-commit failure can't overwrite `<id>.json`. Details are in `lane-W-2026-12-23.md` (I-1 to I-4).
+
+Gate on the merge: mobile and api lint 0, typecheck 0; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 163 passed, Tests 1744 passed; five sweeps 0 findings (a11y 227 files); flow-ids 105 files 0 unknown; format clean; authors and committers only Lacky Singh.
