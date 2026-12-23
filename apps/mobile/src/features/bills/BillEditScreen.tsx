@@ -17,6 +17,7 @@ import {
   AmountInput,
   showToast,
   categoryIcons,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -219,13 +220,13 @@ function Form({
           onChange={(d) => setDueDay(+d)}
           testID="bill-due-day"
         />
-        <Text
-          variant="footnote"
-          color={submitted && errors.dueDay ? 'error' : 'text.3'}
-          accessibilityLiveRegion="polite"
-        >
-          {submitted && errors.dueDay ? t('edit.dueDayRequired') : t('edit.dueDayHelper')}
-        </Text>
+        {submitted && errors.dueDay ? (
+          <StatusText tone="error" variant="footnote" text={t('edit.dueDayRequired')} />
+        ) : (
+          <Text variant="footnote" color="text.3">
+            {t('edit.dueDayHelper')}
+          </Text>
+        )}
       </View>
       <SwitchRow label={t('edit.repeat')} value={repeats} onChange={setRepeats} />
       <View style={styles.gap}>
@@ -250,11 +251,7 @@ function Form({
         />
       ) : null}
       <SwitchRow label={t('edit.remind')} value={remind} onChange={setRemind} />
-      {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem}
-        </Text>
-      ) : null}
+      {problem ? <StatusText tone="error" text={problem} /> : null}
       <Button label={t('edit.save')} onPress={save} disabled={saving} testID="bill-save" />
       {existing ? (
         <Button variant="text" label={t('edit.delete')} onPress={() => setConfirmDelete(true)} />

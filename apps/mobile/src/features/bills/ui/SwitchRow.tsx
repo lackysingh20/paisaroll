@@ -4,8 +4,8 @@
  * anywhere on it toggles.
  */
 import { touchTarget } from '@paisaroll/design-tokens';
-import { Text, useTheme } from '@paisaroll/ui';
-import { Pressable, StyleSheet, Switch } from 'react-native';
+import { Text, useTheme, Pressable } from '@paisaroll/ui';
+import { StyleSheet, Switch } from 'react-native';
 
 export function SwitchRow(props: {
   label: string;

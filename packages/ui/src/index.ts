@@ -24,7 +24,7 @@ export { Pressable } from './Pressable';
 export { spokenMoney } from './spokenMoney';
 export { ScreenInFront, useAnnounce } from './useAnnounce';
 export { useFocusRing } from './useFocusRing';
-export { useLargeText } from './useLargeText';
+export { useLargeText, useReflow } from './useLargeText';
 export { StatusText, type StatusTextProps } from './StatusText';
 export { TextField, type FieldRef, type TextFieldProps } from './TextField';
 export { Checkbox, type CheckboxProps } from './Checkbox';

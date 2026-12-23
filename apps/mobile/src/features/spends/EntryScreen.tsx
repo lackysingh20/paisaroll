@@ -21,6 +21,7 @@ import {
   Lottie,
   AmountInput,
   showToast,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -256,9 +257,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
             testID="entry-source"
           />
           {submitted && errors.incomeKind ? (
-            <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
-              {t('form.sourceRequired')}
-            </Text>
+            <StatusText tone="error" variant="footnote" text={t('form.sourceRequired')} />
           ) : null}
         </View>
       ) : null}

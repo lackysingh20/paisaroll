@@ -15,6 +15,7 @@ import {
   TextField,
   haptic,
   showToast,
+  StatusText,
 } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -225,11 +226,7 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
             </View>
           ))
         : null}
-      {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem}
-        </Text>
-      ) : null}
+      {problem ? <StatusText tone="error" text={problem} /> : null}
       <Button label={t('review.apply')} onPress={apply} disabled={busy} testID="review-apply" />
     </View>
   );
