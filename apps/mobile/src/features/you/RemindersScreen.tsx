@@ -293,7 +293,6 @@ function TimeSheet({
       <View accessibilityRole="radiogroup">
         {DAILY_TIME_SLOTS.map((slot) => {
           const on = slot === selected;
-          const id = `reminders-time-${slot.replace(':', '')}`;
           return (
             <Pressable
               key={slot}
@@ -302,12 +301,18 @@ function TimeSheet({
               accessibilityState={{ checked: on }}
               onPress={() => onPick(slot)}
               style={[styles.slot, on ? { backgroundColor: colors.tint } : null]}
-              testID={id}
+              testID={`reminders-time-${slot.replace(':', '')}`}
             >
               <Text variant={on ? 'headline' : 'body'} style={styles.slotText}>
                 {formatSlot(slot)}
               </Text>
-              {on ? <Icon name="check" size={20} testID={`${id}-check`} /> : null}
+              {on ? (
+                <Icon
+                  name="check"
+                  size={20}
+                  testID={`reminders-time-${slot.replace(':', '')}-check`}
+                />
+              ) : null}
             </Pressable>
           );
         })}
