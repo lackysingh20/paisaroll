@@ -4,13 +4,22 @@
  * This cycle is read from the phone; a past cycle is
  * read from the server and can't be changed (PRD §6.12).
  */
-import { CATEGORY_IDS, localDate, type CategoryId, type LocalDate } from '@paisaroll/engine';
+import {
+  amountToWords,
+  CATEGORY_IDS,
+  localDate,
+  paise,
+  type CategoryId,
+  type LocalDate,
+} from '@paisaroll/engine';
 import {
   Loaded,
+  AmountText,
   AnimatedList,
   Button,
   ChipGroup,
   Screen,
+  SegmentedControl,
   SkeletonBlock,
   Text,
   StatusText,
@@ -39,10 +48,12 @@ import {
 } from '@/core/telemetry/screens';
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
-import { useCategoryMap } from '@/features/insights/data/insights';
+import { InsightsView } from '@/features/insights/InsightsView';
+import { useCategoryMap, useInsightsSummary } from '@/features/insights/data/insights';
 import { BUCKETS, DEFAULT_BUCKET } from '@/features/insights/model/insights';
 import { INSIGHTS } from '@/features/insights/strings';
 import { DayHeading, LocalEntryRow } from './ui/LocalEntryRow';
+import { useDateLabels } from './ui/labels';
 
 type Filter = 'all' | 'expense' | 'income';
 type ServerEntry = components['schemas']['Entry'];
@@ -140,8 +151,11 @@ export function EntryListScreen({
   const { state: summary } = useTrackerSummary(stableOutbox);
   const past = usePastCycle(cycleStart);
   const [filter, setFilter] = useState<Filter>('all');
+  const [view, setView] = useState<'activity' | 'insights'>('activity');
   const today = istToday(now());
   const readOnly = cycleStart !== undefined;
+  // A whole closed cycle is P-Spends read-only (conflict-log 107 L3); a filtered list stays a list.
+  const pastSpends = readOnly && !category && !bucket && !day;
   useErrorShown(
     !readOnly
       ? null
@@ -170,62 +184,91 @@ export function EntryListScreen({
   );
   const days = [...new Set(shown.map((e) => e.entryDate))].sort().reverse() as LocalDate[];
   const loading = readOnly && past.state.kind === 'loading';
-  const items: Item[] = days.flatMap((d) => [
+  const items: Item[] = (view === 'insights' ? [] : days).flatMap((d) => [
     { day: d },
     ...shown.filter((e) => e.entryDate === d).map((entry) => ({ entry })),
   ]);
 
+  const back = (
+    <Button
+      variant="text"
+      label={t('list.back')}
+      onPress={() => router.back()}
+      testID="entry-list-back"
+    />
+  );
   const header = (
     <View style={styles.top}>
-      <View style={styles.header}>
-        <Text
-          variant="title2"
-          accessibilityRole="header"
-          style={styles.flex}
-          testID="entry-list-title"
-        >
-          {isCategory(category)
-            ? t(`categories.${category}`)
-            : isBucket(bucket)
-              ? ti(`buckets.${bucket}`)
-              : t('list.title')}
-        </Text>
-        <Button
-          variant="text"
-          label={t('list.back')}
-          onPress={() => router.back()}
-          testID="entry-list-back"
-        />
-      </View>
+      {pastSpends ? (
+        <PastCycleHead cycleStart={cycleStart} today={today} back={back} />
+      ) : (
+        <View style={styles.header}>
+          <Text
+            variant="title2"
+            accessibilityRole="header"
+            style={styles.flex}
+            testID="entry-list-title"
+          >
+            {isCategory(category)
+              ? t(`categories.${category}`)
+              : isBucket(bucket)
+                ? ti(`buckets.${bucket}`)
+                : t('list.title')}
+          </Text>
+          {back}
+        </View>
+      )}
       {readOnly ? (
         <Text variant="body" color="text.2">
           {t('list.readOnly')}
         </Text>
       ) : null}
-      <ChipGroup<Filter>
-        label={t('list.title')}
-        options={[
-          { value: 'all', label: t('list.all') },
-          { value: 'expense', label: t('list.spends') },
-          { value: 'income', label: t('list.income') },
-        ]}
-        value={filter}
-        onChange={setFilter}
-      />
-      <Loaded skeleton={loading ? <SkeletonBlock height={240} /> : null}>
-        {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
-          <View style={styles.section}>
-            <ArtObject source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <StatusText text={t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')} />
-            <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
-          </View>
-        ) : null}
-        {source && shown.length === 0 ? (
-          <Text variant="body" color="text.2">
-            {t('list.empty')}
-          </Text>
-        ) : null}
-      </Loaded>
+      {pastSpends ? (
+        <SegmentedControl<'activity' | 'insights'>
+          role="tab"
+          label={ti('segment.label')}
+          options={[
+            { value: 'activity', label: ti('segment.activity') },
+            { value: 'insights', label: ti('segment.insights') },
+          ]}
+          value={view}
+          onChange={setView}
+          testID="past-cycle-segment"
+        />
+      ) : null}
+      {view === 'insights' ? <InsightsView cycle={cycleStart} /> : null}
+      {view === 'insights' ? null : (
+        <>
+          <ChipGroup<Filter>
+            label={t('list.title')}
+            options={[
+              { value: 'all', label: t('list.all') },
+              { value: 'expense', label: t('list.spends') },
+              { value: 'income', label: t('list.income') },
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
+          <Loaded skeleton={loading ? <SkeletonBlock height={240} /> : null}>
+            {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
+              <View style={styles.section}>
+                <ArtObject
+                  source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
+                />
+                <StatusText
+                  text={t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
+                />
+                <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
+              </View>
+            ) : null}
+            {source && shown.length === 0 ? (
+              <Text variant="body" color="text.2">
+                {t('list.empty')}
+              </Text>
+            ) : null}
+          </Loaded>
+        </>
+      )}
     </View>
   );
 
@@ -270,6 +313,54 @@ export function EntryListScreen({
         />
       </Screen>
     </GestureHandlerRootView>
+  );
+}
+
+/**
+ * A closed cycle's head (conflict-log 107 L3): its range as the title and what it spent, from
+ * `/insights/summary?cycle=`. No balance card: the balance is this cycle's only.
+ */
+function PastCycleHead({
+  cycleStart,
+  today,
+  back,
+}: {
+  cycleStart: string;
+  today: LocalDate;
+  back: React.ReactNode;
+}) {
+  const { t } = useTranslation(SPENDS);
+  const labels = useDateLabels();
+  const { state } = useInsightsSummary(cycleStart);
+  const summary = state.kind === 'ready' ? state.data : null;
+  return (
+    <View style={styles.section}>
+      <View style={styles.header}>
+        <Text
+          variant="title2"
+          accessibilityRole="header"
+          style={styles.flex}
+          testID="entry-list-title"
+        >
+          {summary
+            ? labels.cycle(localDate(summary.cycle.start), localDate(summary.cycle.end), today)
+            : t('list.title')}
+        </Text>
+        {back}
+      </View>
+      {summary ? (
+        <View
+          accessible
+          accessibilityLabel={`${t('card.spent')}, ${amountToWords(paise(summary.spentPaise))}`}
+          testID="past-cycle-spent"
+        >
+          <Text variant="footnote" color="text.2">
+            {t('card.spent')}
+          </Text>
+          <AmountText paise={paise(summary.spentPaise)} variant="amountM" />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
