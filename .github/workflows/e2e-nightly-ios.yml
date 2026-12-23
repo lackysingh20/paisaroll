@@ -237,6 +237,8 @@ jobs:
           }
           age tracker-day-10
           flows suggestion j10-suggestion
+          # Past day 1, the money card's Lifestyle left (conflict-log 107 L1).
+          flows lifestyle-left home/03-lifestyle-left.yaml
           age week-logged
           flows checkin j05-checkin
           flows earned-badge rewards/03-earned-badge.yaml

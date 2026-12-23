@@ -1,0 +1,30 @@
+# Home, batch 7 (interaction-pass.md HM2), moved here by conflict-log 107 L1: on a money card past
+# day 1, Lifestyle left opens its bucket. J1 starts tracking on the day of the run, so its card
+# shows the day-1 stats instead (home/01); this runs in the nightly's aged-account phase only (tag
+# `aged`, not `nightly`), after e2e/fixtures/age-account.mjs `tracker-day-10` and J10 suggestion,
+# which leaves J2's user (number 2, with a quiz plan) signed in.
+appId: com.paisaroll.app
+name: Home Lifestyle left on an aged account
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- assertNotVisible:
+    id: card-next-salary
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: card-lifestyle
+- extendedWaitUntil:
+    visible:
+      id: bucket-screen
+    timeout: 10000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible:
+      id: card-open
+    timeout: 10000
