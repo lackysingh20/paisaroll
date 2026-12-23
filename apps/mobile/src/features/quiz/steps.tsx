@@ -279,15 +279,19 @@ export function Step3({ answers, setAnswer }: StepProps) {
         value={answers.term}
         onChange={(v) => setAnswer('term', v)}
       />
-      <Amount
-        field="premium"
-        scale="premium"
-        label={t('step3.premium.label')}
-        helper={t('step3.premium.helper')}
-        optional
-        answers={answers}
-        setAnswer={setAnswer}
-      />
+      {/* Conflict-log 107 G1: shown once some cover is Yes, as paisaroll.com does; a premium
+          counts only then (engine-spec §4.1 rule 2), so the field would otherwise be ignored. */}
+      {[answers.selfHealth, answers.familyHealth, answers.term].includes('yes') ? (
+        <Amount
+          field="premium"
+          scale="premium"
+          label={t('step3.premium.label')}
+          helper={t('step3.premium.helper')}
+          optional
+          answers={answers}
+          setAnswer={setAnswer}
+        />
+      ) : null}
       <Disclaimer text={t('disInsurance')} />
     </>
   );

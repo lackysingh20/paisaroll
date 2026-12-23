@@ -252,7 +252,7 @@ The amount box accepts any whole rupee up to ₹10,00,000 a month, or ₹10,00,0
 | Your own health insurance | Yes / No / Not sure | No "Not applicable": own cover always applies (Q9 WS1-5). Cover through an employer counts as Yes (**Proposed**, Q1) | PR-BRD §01; Q1 |
 | Family health insurance | Yes / No / Not sure / No family to cover | "No family to cover" = not applicable, weight excluded | PR-BRD §06 |
 | Term life insurance | Yes / No / Not sure / No one depends on my income | "No one depends…" = not applicable | PR-BRD §06 |
-| Total premium per month (optional) | AmountInput | Helper "Paying yearly? Divide by 12. Don't add this again in step 2." Counted once in mandatory expenses | PR-BRD §01 "prevent double counting insurance" |
+| Total premium per month (optional) | AmountInput, shown once any cover is Yes (conflict-log 107 G1) | Helper "Paying yearly? Divide by 12. Don't add this again in step 2." Counted once in mandatory expenses, and only when some cover is Yes (engine-spec §4.1 rule 2) | PR-BRD §01 "prevent double counting insurance" |
 | Disclaimer | DIS-4 | — | plan §8 IRDAI |
 
 **P-Quiz4: Emergency fund** (PR-BRD §01 screen 4)
