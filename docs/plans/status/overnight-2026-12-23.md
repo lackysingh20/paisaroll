@@ -99,7 +99,7 @@ $ git merge-base --is-ancestor 1c76b2a HEAD → exit 128 (absent)
 | **51164682285** | **Android** | **7407455** | **77 of 77, success.** No native crash |
 | **51164687421** | **iOS** | **7407455** | **69 of 69, success.** Four `verify 400`s, each followed by a 200 (T3) |
 | 51198346893 | iOS | 3897c13 | Running when written; its api log names the 400's code |
-| 51198351802 | Android | 3897c13 | Running when written |
+| 51198351802 | Android | 3897c13 | 76 of 77. J1 quiz branches: the app's process died after "Start again" (T4). No native crash; every OTP verify 200 |
 
 Batch 7 baselines: Android 70 of 72, iOS 54 of 65.
 
@@ -118,6 +118,7 @@ Everything else was status documentation. No test was edited, skipped or weakene
 | T1 | **Done** (`docs/t1-bridge-copy`) | Three product docs quoted the old bridge strings |
 | T2 | **Done for end-to-end builds** (`ws3/t2-gwpasan`) | Native crash at launch, about 1 in 100 on the Android 14 emulator: GWP-ASan trips on a free inside Hermes (issue #2225). Batch 7 found it, but the request to WS3 was only on the held-out `ws9/e2e-batch7`. Fixed for the nightly's builds only; store builds are owner question 21. Android had 0 crashes in 77 flows after it |
 | T3 | **Open, intermittent, cause not confirmed** | On iOS, `POST /auth/otp/verify` returns 400 for the correct test code in about a third of sign-ins (0 on Android). Usually a second verify then gets 200 and the flow goes on; in one run J2 didn't recover and 14 flows failed behind it. The builder showed it isn't a double submit (the first verify carried a wrong code), so garbled typing on iOS is likely. Since 3897c13 the api's request log records the error code. **Next:** read the code in run 51198346893. If it's `otp_invalid`, the integrator fixes `common/phone-otp.yaml` (flow fault). If it's `invalid_request`, it goes back to the builder (app) |
+| T4 | **Open** (sent to the builder at 06:25 IST) | Android: the app's process died once after "Start again" on the reveal (1 run in 4; no app change since the 77/77 run). The cause isn't visible because the nightly prints only the tail of the device log. Asked: print every process death and native crash in full, then fix the cause |
 
 ## Owner questions, with a recommendation each
 
