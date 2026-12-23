@@ -16,6 +16,7 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 | [store-listing/app-store-privacy-labels-draft.md](store-listing/app-store-privacy-labels-draft.md) | Draft, for business and legal review | App Store privacy label answers, from the data map |
 | [release-checklist.md](release-checklist.md) | Draft | Play internal → closed testing → production and TestFlight → App Store, with the business release gates and owners |
 | [accessibility-audit-plan.md](accessibility-audit-plan.md) | Plan | G3 per-screen and per-flow checklist to run on devices |
+| [conformance/admin.md](conformance/admin.md) | Done (lane W, 2026-12-23) | Admin console: every A-screen and admin route, spec → built → tests, role and audit checks, masking, security, SPA states and accessibility |
 | [accessibility-audit.md](accessibility-audit.md) | Draft | G3 results, code level so far: contrast in both themes. On devices, still to come: TalkBack, VoiceOver, 200% text, Reduce Motion, haptics off, landscape |
 | [`device-matrix.md`](device-matrix.md) | Started (size, emulator cold start) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
 | `load-test-reports/` | Planned | k6 runs. Target: 500 rps with p95 under 300 ms |

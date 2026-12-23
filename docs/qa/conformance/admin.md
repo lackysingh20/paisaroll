@@ -1,0 +1,109 @@
+# Admin console conformance (A-01 to A-11, admin-api)
+
+_Lane W, 2026-12-23. Checked against `docs/product/screens.md` §11, `docs/product/prd-v1.md` §13, `docs/engineering/api.md` (admin-api), `docs/engineering/auth-sessions.md` §8 and `docs/engineering/security.md` §8. Code at `ws10/admin-conformance`, which holds lane W's branches 1–3._
+
+**Result:** every A-screen and every admin route the docs define is built and tested. The open items are owner questions (W-1, W-2) and one contract proposal (P-1), listed at the end. Nothing is missing that the spec defines.
+
+## 1. Screens (spec → built → tests)
+
+States are screens.md's: L loading, E empty, Er error. "Tested" means a test asserts that state.
+
+| ID | Spec | SPA | admin-api | States: spec / built / tested | SPA tests | api tests |
+|---|---|---|---|---|---|---|
+| A-01 User search | screens.md; PRD §13.2 | `screens/UserSearch.tsx` | `admin/users.ts` | E, Er / L, E, Er / E (`users`), Er (`states`) | `users.test.tsx` (A-01), `states` | `admin-find-user`, `admin-users` |
+| A-02 User detail and tabs | §13.3 | `screens/UserDetail.tsx` | `admin/users.ts`, `admin/user-tabs.ts` | L, Er / L, E, Er on every tab / all (`states`) | `users`, `user-tabs`, `privacy-actions`, `states` | `admin-users`, `admin-user-tabs`, `admin-user-tracker`, `admin-privacy-actions` |
+| A-03 Reveal | §13.3 | `screens/user-dialogs.tsx` | `admin/users.ts` | Er / Er / Er | `users.test.tsx` (A-03, 2 blocks) | `admin-users`, `admin-reveal-field` |
+| A-04 Sessions and OTP | §13.4 | `screens/UserDetail.tsx` | `admin/users.ts` | Er / Er / Er (`states`) | `users.test.tsx` (A-04), `states` | `admin-users` |
+| A-05 Privacy queue | §13.5; CL 88, 91 | `screens/PrivacyQueue.tsx` | `admin/privacy.ts` | E, L, Er / all / all (`queues`, `states`) | `queues`, `privacy-actions`, `privacy-retry`, `states` | `admin-queues`, `admin-privacy-actions`, `admin-privacy-retry`, `admin-privacy-retry-build`, `admin-export-wiring` |
+| A-06 Coin adjustment | §13.6; CL 87 | `screens/user-dialogs.tsx` | `admin/routes.ts` → WS6 `adjustCoins` | Er / Er / Er (`states`) | `users.test.tsx` (A-06), `states` | `admin-coins` |
+| A-07 Referral review | §13.7 | `screens/ReferralReview.tsx` | `admin/referrals.ts` | E, L / L, E, Er / all (`states`) | `queues`, `states` | `admin-referrals` |
+| A-08 Flags and config | §13.8 | `screens/Config.tsx` | `admin/config.ts` | L, Er / L, Er / L, Er (`states`; a publish conflict in `queues`) | `queues` (A-08), `config-spec`, `states` | `admin-config-content`, `admin-config-spec`, `admin-config-versions`, `unit/admin-config-specs` |
+| A-09 Content | §13.9 | `screens/Content.tsx` | `admin/content.ts` | L, Er / L, E, Er / all (`states`) | `queues` (A-09, 2 blocks), `states` | `admin-config-content`, `admin-content-publish` |
+| A-10 Audit log | §13.10 | `screens/AuditLog.tsx` | `admin/audit.ts` | E, L / L, E, Er / all (`queues`, `states`) | `queues` (3 blocks), `privacy-retry`, `states` | `admin-audit`, `admin-queues`, `admin-security` |
+| A-11 Staff and roles | §13.11 | `screens/Staff.tsx` | `admin/staff.ts` | L, Er / L, E, Er / all (`states`) | `staff`, `states` | `admin-staff`, `admin-authz` |
+| Shell and sign-in | auth-sessions §8 | `App.tsx`, `router.tsx`, `auth.tsx` | `admin/iap.ts`, `admin/staff.ts` | — | `App.test.tsx` | `admin-authz`, `admin-entry`, `unit/admin-iap` |
+
+A-08's config "change history" is the per-key history. A list of whole versions isn't drawn anywhere, so the SPA has none (owner question W-1). Its route, `GET /admin/config/versions`, is built.
+
+## 2. Routes (spec → built → role → audit → tests)
+
+Every route below is mounted in `apps/api/src/admin/routes.ts`. Its role is in `MIN_ROLE` (`admin/roles.ts`), and `admin-authz.test.ts` checks every route against every role from its own copy of the spec table: 401 without or with a forged assertion, 403 below the role, and not 401/403 at or above it.
+
+| Method and path | Operation | Lowest role | Audit row (write) | api tests |
+|---|---|---|---|---|
+| GET /admin/me | adminGetMe | viewer | — | admin-authz |
+| GET /admin/users/search (deprecated) | adminSearchUsers | viewer | not audited (open question 5) | admin-users, admin-find-user |
+| POST /admin/users/search | adminFindUser | viewer | not audited (open question 5) | admin-find-user |
+| GET /admin/users/{id} | adminGetUser | viewer | — | admin-users |
+| GET /admin/users/{id}/tracker | adminGetUserTracker | viewer | — | admin-user-tracker |
+| GET /admin/users/{id}/coins | adminListUserCoins | viewer | — | admin-user-tabs |
+| GET /admin/users/{id}/referrals | adminListUserReferrals | viewer | — | admin-user-tabs |
+| GET /admin/users/{id}/notifications | adminListUserNotifications | viewer | — | admin-user-tracker |
+| POST /admin/users/{id}/reveal | adminRevealUser | support | `user.reveal` | admin-users, admin-reveal-field |
+| POST /admin/users/{id}/sessions/revoke | adminRevokeSessions | support | `user.sessions.revoke` | admin-users |
+| POST /admin/users/{id}/otp/unlock | adminUnlockOtp | support | `user.otp.unlock` | admin-users |
+| POST /admin/users/{id}/consents/{type}/withdraw | adminWithdrawConsent | support | `consent.withdraw` | admin-privacy-actions |
+| GET /admin/privacy/requests | adminListPrivacyRequests | viewer | — | admin-queues |
+| POST /admin/privacy/requests/{id}/retry | adminRetryPrivacyRequest | support | `privacy_request.retry` | admin-privacy-retry, admin-privacy-retry-build, admin-export-wiring |
+| GET /admin/privacy/requests/{id}/notes | adminListPrivacyNotes | support | — | admin-privacy-actions |
+| POST /admin/privacy/requests/{id}/notes | adminAddPrivacyNote | support | `privacy_request.note` | admin-privacy-actions |
+| POST /admin/coins/adjust | adminAdjustCoins | admin (CL 87) | `coins.adjust` | admin-coins |
+| GET /admin/referrals/review | adminListReferralReviews | viewer | — | admin-referrals |
+| POST /admin/referrals/{id}/decision | adminDecideReferral | support | `referral.decide` | admin-referrals |
+| GET /admin/config | adminGetConfig | viewer | — | admin-config-content |
+| PUT /admin/config | adminPublishConfig | admin | `config.publish`, one `config.key.change` per key | admin-config-content, admin-config-spec |
+| GET /admin/config/versions | adminListConfigVersions | viewer | — | admin-config-versions |
+| GET /admin/config/schema | adminGetConfigSchema | viewer | — | admin-config-spec |
+| GET /admin/config/keys/{key}/history | adminListConfigKeyHistory | viewer | — | admin-config-spec |
+| GET /admin/content | adminListContent | viewer | — | admin-queues |
+| PUT /admin/content/{key} | adminPutContent | support | `content.save` | admin-config-content, admin-content-publish |
+| POST /admin/content/{key}/publish | adminPublishContent | admin | `content.publish` | admin-content-publish |
+| POST /admin/content/{key}/rollback | adminRollbackContent | admin | `content.rollback` | admin-content-publish |
+| GET /admin/content/{key}/versions | adminListContentVersions | viewer | — | admin-content-publish |
+| GET /admin/audit | adminListAudit | viewer | — | admin-audit, admin-queues |
+| GET /admin/audit/export | adminExportAudit | admin | `audit.export` | admin-audit, admin-security |
+| GET /admin/staff | adminListStaff | admin | — | admin-staff |
+| POST /admin/staff | adminCreateStaff | admin | `staff.create` | admin-staff, admin-security |
+| PATCH /admin/staff/{id} | adminUpdateStaff | admin | `staff.update` | admin-staff |
+| (first sign-in) | — | — | `staff.bind` | admin-authz |
+
+**Every write is audited, with a test.** Each audit action above is asserted by name in the listed test file: one row per write, none on a refusal. `admin-authz` also checks that a refused role writes nothing. Audit rows hold IDs, never personal data (`admin-users`, `admin-audit`).
+
+## 3. Personal data in lists (PRD §13.1: masked by default)
+
+Checked against each list response schema in the contract (`packages/contracts/src/admin/routes.ts`), which `expectContract` enforces in every api test (extra fields fail):
+
+| Response | Member data it carries |
+|---|---|
+| User search, user detail | `phoneMasked` ("+91 ••••• ••210"), `nameInitials`, `emailMasked`; a deleted account shows no digits. The plain values only come from the audited reveal |
+| Tracker, coins, referrals, notifications tabs | IDs, statuses, counts, dates, coin numbers. No amounts, entry notes, message text or score |
+| Privacy queue, referral review | Member IDs only |
+| Audit list and CSV | Staff and member IDs, action names and the staff member's written reason |
+| Staff, config history, content | Staff emails (staff data, shown to staff by design) |
+
+No list carries a phone number, name or email of a member. The SPA keeps a searched number out of the address bar (`users.test.tsx`).
+
+## 4. Security (security.md §8)
+
+| Control | Where | Tests |
+|---|---|---|
+| IAP assertion: missing, forged, wrong audience, expired; unsigned `x-goog-authenticated-user-*` ignored | `admin/iap.ts`, `admin/staff.ts` | `admin-authz`, `unit/admin-iap` |
+| CSRF: cross-site or same-site writes, or a foreign `Origin`, are 403; form and plain-text bodies are 400 | `admin/guards.ts` | `admin-security` |
+| Input: every handler uses the contract schema; unknown top-level body keys are 400 | `admin/routes.ts`, `admin/guards.ts` | `admin-security`, each route's tests |
+| CSV formula escaping (`=`, `+`, `-`, `@`, tab, CR) | `admin/audit.ts` | `admin-audit`, `admin-security` |
+| Page size 1–100 on all 9 lists; CSV export at most 10,000 rows | contract `Paging`; `AUDIT_EXPORT_MAX_ROWS` | `admin-security`, `admin-audit` |
+| Rate limits | Not built: none is set by a document (owner question W-2) | — |
+
+## 5. SPA quality
+
+- **States:** every view and tab has loading, empty (where it lists) and error with "Try again". `apps/admin/test/states.test.tsx` covers 11 views and tabs, plus the errors inside A-01's search, A-04's and A-06's dialogs: 33 tests. A mutation removing "Try again" and the empty text turned 19 of them red; the rest test loading and in-dialog errors.
+- **Accessibility, in Chromium (WCAG 2.2 AA subset):** 15 views (A-01, A-02 and its 8 tabs, A-05, A-07, A-08, A-09, A-10, A-11), each in light and dark, against the local admin-api. Checked: every control has an accessible name, text contrast is at least 4.5:1 (3:1 for large text), focus is visible on every Tab stop, every focusable element is reachable by Tab, `lang` is set, and there is one `h1`. Result: **0 findings**. On A-02, the inactive tabs are reached with the arrow keys (roving tabindex, WAI-ARIA tabs), as `users.test.tsx` tests. A same-origin write from the console page was accepted (201), so the CSRF check doesn't block the console. The script isn't committed: it is not an approved tool, and its checks partly overlap axe-core, which isn't a dependency.
+- **Admin schema check:** `node apps/admin/scripts/check-api-schema.mjs` → "Admin API types match admin-openapi.json".
+
+## 6. Open items
+
+| # | Item | Owner |
+|---|---|---|
+| W-1 | Whole-version list in A-08's SPA (no design) | Owner |
+| W-2 | Admin rate limits (none set; reveal per staff member proposed) | Owner |
+| P-1 | `z.strictObject` for admin request bodies, so nested keys are refused too | Orchestrator (contracts) |
