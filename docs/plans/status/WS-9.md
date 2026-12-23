@@ -754,3 +754,5 @@ iOS 51361739557 attempt 2 is still on its main flows; T5 (Rewards badges coin gl
 - `docs/adr-cert-pinning` 219f3f7 (C15/M1, ADR 0314). The ADR and its README row still read "Proposed; the owner decides". Row 107 accepts it, so lane S should change both to Accepted.
 
 Gate: Lacky Singh; no `1c76b2a`; prettier clean; flow-ids 0 unknown; flow-order 0 problems; no-score and copy-words 0 findings. C1 `ws8/prd-money-card-day1` c0a6aa0 waits for the builder's flow-move branch for L1 (option a), which needs the orchestrator's check-syntax, so the two merge together. Approved edits to existing flows are L1, L2, L7 and M11, each after check-syntax. Approved test changes from row 107 are B2, G9, L4, M4, M10 and M11; each branch must say which item it applies.
+
+**00:23 IST.** Merged the orchestrator's `docs/adr-0314-accepted` 3c6244b: ADR 0314 and its README row now read Accepted (conflict-log 107). Lacky Singh; no `1c76b2a`; prettier clean.
