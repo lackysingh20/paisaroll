@@ -893,3 +893,11 @@ Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-pla
 Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/16; mobile 2126/2126, events match (87), node --test 20/20; ui 550; api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean. **Watch in the next pair:** j04, j07 and any flow that scrolls to an older entry. If a flow there fails with "element not found", the windowed list is the likely cause; it goes to lane P and the builder.
 
 **04:05 IST.** Merged the builder's `docs/c3-invite-field` fad7396 (C3): PRD PQ-14 now says the invite code field is on P-Consent (§5.4). Docs only; Lacky Singh; no `1c76b2a`; prettier clean. Holding `ws7/c2-first-unknown` c2e738f (C2) until the orchestrator confirms its test change: the several-unknowns case in plan-inputs.test now expects `/plan/inputs/2` instead of the list. That test was written to describe owner question OQ-B2, which C2 answers. Not for merge yet: `ws8/c4-money-type-reveal` d79ba32d, which waits for the orchestrator.
+
+**04:12 IST.** Merged lane M's `ws5/merchant-mappings` b4d0e20 (D5, D6; `gateway-pg` and `bank-narrations` were already in).
+- Mappings: Bundl Technologies → eating_out; Amazon Fresh and JioMart → food; Ola Electric → shopping; Google Play → fun; wallet top-ups → self_transfer (non-spend).
+- Restaurant, hotel, cafe and dhaba words beat meal words. Eternal alone and Reliance Retail stay other. No insurer names are added.
+- The old "Ambiguous" pins become the approved answers, with the corpus changes citing D5 and D6.
+- Gate: Lacky Singh; no `1c76b2a`; parser 798 passed; no-score 0 findings; prettier clean; lane M status file has 12 fences.
+- Nit: ruff (not in CI) finds one new ISC004 in `app/categorise.py:28`, the wallet regex split over two lines inside the tuple. That's style, not a bug; the batch-9 count goes from 20 to 21. Passed to lane M.
+- Lane M's open LIC question goes to the owner.
