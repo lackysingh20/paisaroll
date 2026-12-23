@@ -874,3 +874,5 @@ Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-pla
   - Lane P's `ws2/perf-export-connection` 53bc357, `ws6/perf-entry-list-2` dc278bc and `ws9/load-soak` 69bf28f: there's no `lane-P-2026-12-24.md` hand-off yet.
   - `proposal/*`: never.
 - **New owner questions** from lane S's file: Q1 (the quiz-draft key) and Q2 (keep a coded device marker for 12 months after the device purge, so referrals can't be earned twice; recommended yes). From lane E's file: J18 card check, and T9 on Android only (both recommended yes).
+
+**03:25 IST.** Merged lane R's `ws6/conf-goals-bills` d9a1509. It adds one api integration test (two bills due the same day get one reminder each, PRD §6.19) and the goals and bills conformance tables, with no source change. Lacky Singh; no `1c76b2a`; no removed test lines; api tsc and eslint clean; no-score 0 findings; prettier clean. Lane R reports integration all passed on Postgres 16.
