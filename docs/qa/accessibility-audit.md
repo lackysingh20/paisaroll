@@ -1,7 +1,7 @@
 # Accessibility audit (gate G3): results
 
-> **Status:** draft 1, 2026-12-23. **Code level only.** Nothing here was run on a phone, so no pass A–F of the [audit plan](accessibility-audit-plan.md) is ticked and G3 is not signed off.
-> **Read from:** `ws9/batch-8` at `d94efee`. **Standard:** [accessibility.md](../design/accessibility.md), WCAG 2.2 AA in both themes.
+> **Status:** draft 2, 2026-12-23. **Code level only.** Nothing here was run on a phone, so no pass A–F of the [audit plan](accessibility-audit-plan.md) is ticked and G3 is not signed off.
+> **Read from:** `ws9/batch-8` at `d94efee` (contrast, plan) and `34d07c3` (fixes). The fixes are on seven stacked branches, not merged yet: [lane A status](../plans/status/lane-A-2026-12-23.md). **Standard:** [accessibility.md](../design/accessibility.md), WCAG 2.2 AA in both themes.
 
 ## 1. Contrast, every text and background pair in both themes
 
@@ -34,6 +34,9 @@ All pairs in `packages/design-tokens/src/pairs.ts`. CI tests them.
 | `text.3` | `tint` | normal | 5.69 | 6.00 | Pass |
 | `primary` | `tint` | normal | 5.29 | 8.09 | Pass |
 | `error.strong` | `tint` | normal | 6.16 | 8.40 | Pass |
+| `ink` | `surface.neutral` | normal | 14.40 | 9.48 | Pass |
+| `text.2` | `surface.neutral` | normal | 8.01 | 7.20 | Pass |
+| `text.3` | `surface.neutral` | normal | 5.67 | 5.13 | Pass |
 | `ink` | `surface.blue` | normal | 11.91 | 11.07 | Pass |
 | `text.2` | `surface.blue` | normal | 6.62 | 8.42 | Pass |
 | `ink` | `surface.lavender` | normal | 9.58 | 11.07 | Pass |
@@ -69,7 +72,7 @@ Found by reading the components and screens. `brand-and-tokens.md` §3.6 says a 
 | `primary.light` | `surface.cool` | nonText | 3.74 | 9.61 | Pass | MoneyRings on the Home card |
 | `border.control` | `tint` | nonText | 3.42 | 6.00 | Pass | Outlined chip or secondary Button while pressed |
 | `text.3` | `bg` | nonText | 6.46 | 7.77 | Pass | Chevrons, dashes |
-| `text.3` | `surface.cool` | nonText | 6.19 | 7.12 | Pass | Locked badge glyph |
+| `surface.neutral` | `bg` | nonText | 1.14 | 1.51 | Exempt (decorative) | Fill of a locked badge tile; the lock and the word "Locked" say it |
 | `text.2` | `tint.pressed` | nonText | 5.33 | 5.48 | Pass | "+20 pending" and the syncing clock on a pressed pill |
 | `primary` | `tint.pressed` | nonText | 3.51 | 5.26 | Pass | Coin and flame on a pressed pill |
 | `primary` | `surface.lavender` | nonText | 3.51 | 8.09 | Pass | Snowflake and frozen day in the streak strip |
@@ -96,3 +99,88 @@ One text pair fails AA: `error` on `tint`, 4.32 in the light theme. No token nee
 | `text.onInverse` on a pressed hero card (12% `tint`) | the blended fill | 12.01 | 11.08 | Pass | Text, 4.5 needed |
 | `onDark.muted` on the same | | 7.53 | 8.42 | Pass | |
 | `accent.onInverse` on the same | | 7.01 | 8.10 | Pass | |
+
+## 2. Results by screen, in code
+
+"Audited" means a test opens the screen at 200% text and reads the rendered tree as a screen reader would (`apps/mobile/src/core/testing/a11y-audit.ts`). It fails on: a control with no role or name; a set size under 48 with its hit area; "₹" digits or a short month where words are due; text that is cut or doesn't grow; anything hidden from only one screen reader. What an existing test pins (§5) is listed in that test file as known.
+
+| Area | Screens audited | Also tested | Test file |
+|---|---|---|---|
+| Shell, UI kit | P-SystemGate | Loading said once, and only by the screen in front; focus ring on every control; sheets close with VoiceOver's escape; errors announced with an icon | `core/shell/a11y.test.tsx`, `packages/ui/test/a11y.test.tsx` |
+| Intro, sign-in, quiz, reveal, plan, Home | P-Intro, P-Welcome, P-Phone, P-Consent, P-Name, P-Quiz1–5, P-Reveal, P-HowCalc, P-Plan, P-PlanInputs, P-Level, P-LevelUp, P-Home, P-Setup, P-FirstSpend (on Home), P-NotifPrime, P-AnalyticsCard, P-AddSheet | P-OTP countdown in seconds; focus goes to the first field in error; the quiz total is said once typing stops; reading order of P-Home, P-Consent, P-Quiz2, P-Reveal; landscape | `features/home/a11y.test.tsx` |
+| Spends, bills, message, statements | P-Spends, P-CyclePicker, P-EntryList, P-Entry, P-Balance, P-Bills, P-BillEdit, P-VoiceText, P-StmtUpload, P-StmtPattern, P-StmtReview | Errors and load failures announced; Mark paid and Skip name their bill; reflow; reading order of P-Entry; landscape | `features/spends/a11y.test.tsx` |
+| Goals | P-Goals, P-GoalDetail, P-GoalEdit, P-Deposit, the milestone sheet | The new date and pace are said after −/+; visible field labels; reflow; landscape | `features/goals/a11y.test.tsx` |
+| Insights | P-Insights, P-Bucket, P-CategoryMap, P-DayMap (map and list), P-MoneyType, P-MoneyTypeReveal, P-Grade, P-MonthlyRead (every card), P-Share | Load failures announced; a category row says whether it is open; reflow; reading order of P-DayMap and P-MonthlyRead; landscape | `features/insights/a11y.test.tsx` |
+| Rewards, check-in, EMI | P-Rewards, P-BadgeSheet, P-FreezeSheet, streak sheet, P-CoinHistory, P-Themes, P-CheckIn (every card), P-EMI | Use and Buy name their theme; failed purchases announced; the EMI is said once inputs settle; reflow; landscape | `features/rewards/a11y.test.tsx` |
+| You | P-You, profile, phone change, P-Reminders and its times, P-Privacy, P-Export, P-Delete, P-Help, article, P-Legal, licences, P-Referral | A sent code is announced; the wait is in seconds; Delete names its statement; the chosen time has a check; reflow; landscape | `features/you/a11y.test.tsx` |
+
+Not audited: P-RootWarning, P-Plus and P-PlusActive (not built); P-Splash's loading and retry view (not built); P-Share's picture (its text size is capped on purpose, `accessibility.md` §7). The invite sheet is made only of audited kit parts and has no audit test of its own.
+
+**Reduce Motion:** every animated component in `apps/mobile/src` and `packages/ui/src` reads the setting through `useReduceMotion`, `useMotionSetting` or `useMotionValue`, or is told by its parent (Ladder, PlanBars, RevealChecklist). No fix was needed; the existing `motion.test.tsx` files cover it.
+
+**Landscape:** each area's screens scroll to a control low on the page in a 740 × 360 window at 200% text. No layout reads the orientation. No fix was needed.
+
+## 3. What failed and was fixed
+
+| Class | WCAG | Fix |
+|---|---|---|
+| Errors, load failures, offline notes and results were live regions only, which iOS doesn't have, or plain text | 4.1.3 | `StatusText` and `useAnnounce` |
+| Errors told by colour alone | 1.4.1 | An icon beside every error |
+| Short dates, "₹" digits and "0:27" read as written | 1.3.1, `accessibility.md` §4 | Spoken labels in full, in every place no existing test pins |
+| Names that don't say what they act on ("Use", "Buy", "Delete data from this statement") | 2.4.6 | The object is in the name |
+| No visible focus for keyboards and switches | 2.4.7 | A 2 dp ring in the kit's `Pressable`, used across the app |
+| Rows squeezed or text cut at 200% | 1.4.4, 1.4.10 | `useReflow` puts the value underneath; no fixed line counts |
+| Day map cells 44 high with no hit area | 2.5.8 and `accessibility.md` §8 | 48 with `hitSlop` |
+| Expandable buttons that didn't say so; a heading swallowed by its group; content hidden on one platform only | 4.1.2, 1.3.1 | State, headings and hiding set on both platforms |
+| `error` on `tint` at 4.32 while a destructive text button is pressed | 1.4.3 | `error.strong` while pressed |
+
+Small visible changes that came with these: the error icon, the focus ring, a check beside the chosen reminder time, and visible "What are you saving for?" and "By when" labels on the goal form.
+
+## 4. The sweep
+
+`e2e/sweeps/a11y.mjs` now also fails on `ios-silent`, `silent-error`, `silent-skeleton`, `colour-only`, `text-scale`, `cut-text`, `hidden-one-platform` and `no-focus-ring`. On `ws9/batch-8` at `34d07c3` it reports 147 findings; on the last branch, 0. It exits 1 on any finding, so it can only merge after the six area branches.
+
+It reads source, not screens. It can't tell whether a name is a good one, and `ios-silent` is satisfied by any announcement in the same file.
+
+## 5. Fixes that existing tests block
+
+Stopped, not worked around. Each fix is small once the test may change.
+
+| What stays wrong | Pinned by |
+|---|---|
+| Short months in spoken labels: the cycle chip and cycle rows, goal months and deposits, earned badges, coin history, required consents, the bars and history in Insights | `spends.test`, `lists.test`, `goals.test`, `rewards.test`, `coin-badge-art.test`, `insights.test`, `you.test`, `welcome-banners.test` |
+| "₹" digits in spoken labels: statement review switches, the ₹10K Saver badge tile | `statements.test`, `coin-badge-art.test` |
+| P-DayMap opens on the calendar at large text; `accessibility.md` §7 says the list | `insights.test`, and the Maestro flows that tap a day |
+| "+91" is its own stop instead of part of the phone field's name | `packages/ui` `TextField.test` |
+| Badges stay two to a row at 200%. Nothing is cut; names wrap | `coin-badge-art.test` |
+
+Two smaller limits: touching a toast reads its amount in digits, though its announcement is in words; and P-VoiceText's "before last cycle" error has no test, because the reader can't produce it today.
+
+## 6. Needs a device
+
+None of these is passed. They run in the plan's passes A–F.
+
+- TalkBack and VoiceOver on every screen: the real spoken output, the order, and that announcements aren't talked over.
+- Focus landing on a new screen's or sheet's heading, and returning when a sheet closes.
+- Rows reflowing without clipping at 200% on real fonts, and at iOS's largest sizes. The tests have no layout engine: they check the styles, not the pixels.
+- Landscape on phones with a notch, and with the keyboard open.
+- Focus rings and order with a keyboard, Switch Access and Full Keyboard Access.
+- Accessibility Scanner, Accessibility Inspector, and the greyscale review.
+- Reduce Motion and haptics off in the hand; frame rate with TalkBack on the low-end phone.
+- Pronunciation of Hinglish lines and Indian amounts by each voice.
+
+## 7. Owner questions, recommendation first
+
+| # | Recommendation | Why |
+|---|---|---|
+| OQ-1 | Draw MoneyRings' passed rings at 100%, not 70% | 2.30–2.50:1 in the light theme, under 3:1; at 100% it is 3.44–3.91 |
+| OQ-2 | Let the tests in §5 change, so dates and amounts are read in full everywhere | The standard asks for it; only the tests stop it |
+| OQ-3 | Open P-DayMap as a list at large text, and change its tests and flows with it | `accessibility.md` §7 |
+| OQ-4 | Keep badges two to a row at large text | Nothing is cut, and the grid stays short |
+| OQ-5 | Use `accent.onInverse` for the focus ring on hero cards | `primary` there is 2.72:1 in the light theme, under 3:1 |
+| OQ-6 | Declare the undeclared pairs of §1.2 in `packages/design-tokens` | `brand-and-tokens.md` §3.6; CI then tests them |
+| OQ-7 | Accept the two Proposed rules: toasts wait while touched and plain ones stay longer; story cards never advance by themselves | The app already doesn't advance cards |
+| OQ-8 | In `accessibility.md` §6, put Close first for P-MonthlyRead | It is at the top of the screen; focus still starts on the card's heading |
+| OQ-9 | Keep the ladder's rows tappable (conflict log 98) and correct `components.md` §19, which says it is one element | The two disagree |
+| OQ-10 | On P-Consent, move the "Tick all three to continue" hint above Continue, and say which three: there are four ticks, one optional | A screen reader meets the disabled button before the reason |
+| OQ-11 | Give the load errors on P-GoalDetail and P-You a Try again button | Other load errors have one; these need the screen to be left and opened again |
