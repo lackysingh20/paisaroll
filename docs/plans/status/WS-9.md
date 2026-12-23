@@ -528,3 +528,5 @@ Gate on 079c508 (`ws2/t3-request-log-code` merged): api lint 0, typecheck 0, bui
 **Wake-up 07:07 IST (23 Dec).** Merged the builder's updated report. iOS 51198346893 (3897c13): its main-flows step failed; the log can be read when the job ends (it is in the screenshot pass). Android 51213069689 (abb5546) is in its main flows.
 
 **07:56 IST (23 Dec).** iOS 51198346893 read: 66 of 69, with two intermittent iOS timeouts (J15's link, J4's Home skeleton) and one cascade. Neither is a flow fault I can fix without lengthening waits on a single failure, so I left the flows as they are. T3 closed (`consents_required` is the designed answer).
+
+**Wake-up 08:07 IST (23 Dec).** Merged the builder's report update (its T3 diagnosis corrected to `consents_required`). No other new branches; no runs in flight.
