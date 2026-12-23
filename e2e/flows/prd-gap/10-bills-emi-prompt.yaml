@@ -1,0 +1,21 @@
+# PRD gap C6 (PRD §6.16, Proposed): with the quiz's EMIs above ₹0 and no bill in EMIs, P-Bills says
+# "You told us you pay EMIs. Add them for reminders." Every nightly quiz answers EMIs ₹0, so tag
+# `aged`: the aged phase first runs age-account.mjs `emis-answered` on J2's account (EMIs ₹5,000).
+appId: com.paisaroll.app
+name: PRD gap bills EMI prompt
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills
+- extendedWaitUntil:
+    visible:
+      id: bills-title
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: bills-emi-prompt
+    timeout: 10000
