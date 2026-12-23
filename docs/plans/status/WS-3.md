@@ -953,3 +953,9 @@ Not the cause: the toast host, `Loaded`, Lottie and `ArtImage`. None of them is 
 **Tests, red first (`motion.test.tsx`):** the sheet moves by the same nodes from start to end, whatever its layout reports; nothing is animated on it until the setting is known.
 
 **Still open:** an iOS run on this branch (Rewards, Screens rewards, J13). `AnimatedRows`, `SegmentedControl` and `ProgressFill` also build their distance from `onLayout`; no failure has been seen there, so they are unchanged.
+
+## Q21: GWP-ASan off in store builds too (`ws3/t2-gwpasan-store`)
+
+The owner approved conflict-log row 106, question 21. `plugins/with-e2e-gwp-asan.js` now sets `android:gwpAsanMode="never"` in every Android build, not only when `E2E_CLEARTEXT=1`. This stops the rare Hermes crash at launch (T2, Hermes #2225). Store builds lose GWP-ASan's memory-bug reports. Revisit at the next React Native upgrade, or once Hermes fixes #2225.
+
+**Test, red first:** the store-build case in `with-e2e-gwp-asan.test.mjs` asked for no manifest change. It now asks for one, as row 106 decided. It failed against the old plugin (`actual: 'undefined', expected: 'function'`) and passes now: 3 of 3.
