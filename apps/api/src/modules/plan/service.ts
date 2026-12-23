@@ -138,7 +138,8 @@ export async function rollOpeningNow(tx: DbOrTx, deps: Pick<AppDeps, 'clock'>, u
   return (plan?.rollOpeningPaise ?? (await openingRollFor(tx, userId, cycle.start))) as Paise;
 }
 
-function planLines(result: AssessmentResult) {
+/** The plan lines a cycle starts with, from its assessment (also the load seed). */
+export function planLines(result: AssessmentResult) {
   const p = result.plan;
   return {
     provisional: result.provisional,
