@@ -335,6 +335,24 @@ jobs:
           echo "--- the app's process (start, death, ANR) and native crashes"
           grep -E 'com\.paisaroll\.app|DEBUG|libc' "$RUNNER_TEMP/app-js.log" \
             | grep -E '/(ActivityManager|ActivityTaskManager|DEBUG|libc) *\(' | tail -150 || true
+          # T4: the tails above lost the app's deaths in long runs (51119287908, 51198351802). Every
+          # death, native crash, Java crash or ANR of the app, with the 40 lines after it, wherever
+          # it is in the log. Only a FATAL EXCEPTION names the process on its next line. Native crash
+          # lines cut the process name to its last 15 characters (`m.paisaroll.app`), so the match is
+          # on `paisaroll.app`.
+          echo "--- every death or crash of the app, with the 40 lines after it"
+          awk -v app='paisaroll\\.app' '
+            { line[NR] = $0 }
+            END {
+              for (i = 1; i <= NR; i++) {
+                ours = line[i] ~ /has died|Fatal signal|ANR in/ && line[i] ~ app
+                ours = ours || (line[i] ~ /FATAL EXCEPTION/ && line[i + 1] ~ app)
+                if (!ours) continue
+                print "-----"
+                for (j = i; j <= i + 40 && j <= NR; j++) print line[j]
+                i = j - 1
+              }
+            }' "$RUNNER_TEMP/app-js.log" || true
           echo "--- the app's process and the focused window, every 5 s"
           cat "$RUNNER_TEMP/focus.log" || true
 
