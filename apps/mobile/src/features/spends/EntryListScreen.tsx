@@ -185,7 +185,12 @@ export function EntryListScreen({
                 ? ti(`buckets.${bucket}`)
                 : t('list.title')}
           </Text>
-          <Button variant="text" label={t('list.back')} onPress={() => router.back()} />
+          <Button
+            variant="text"
+            label={t('list.back')}
+            onPress={() => router.back()}
+            testID="entry-list-back"
+          />
         </View>
         {readOnly ? (
           <Text variant="body" color="text.2">
