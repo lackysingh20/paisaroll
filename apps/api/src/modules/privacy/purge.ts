@@ -16,6 +16,7 @@ export interface PurgeResult {
  * Deletes expired security rows (retention.md §3.1; PROPOSED periods in core/policy.ts): OTP
  * requests after 30 days, sessions 30 days after they expired or were revoked, lockouts and
  * rate-limit windows a day after they ended. None of these rows is referenced by another table.
+ * Only the counts come back: a backlog of millions of rows has to fit in the job's 512 MB.
  */
 export async function purgeExpired(deps: Pick<AppDeps, 'db' | 'clock'>): Promise<PurgeResult> {
   const now = deps.clock.now().getTime();
@@ -24,8 +25,7 @@ export async function purgeExpired(deps: Pick<AppDeps, 'db' | 'clock'>): Promise
   const sessionCutoff = before(p.sessionsAfterEndMs);
   const otp = await deps.db
     .delete(otpRequests)
-    .where(lt(otpRequests.createdAt, before(p.otpRequestsMs)))
-    .returning({ id: otpRequests.id });
+    .where(lt(otpRequests.createdAt, before(p.otpRequestsMs)));
   const sess = await deps.db
     .delete(sessions)
     .where(
@@ -33,21 +33,18 @@ export async function purgeExpired(deps: Pick<AppDeps, 'db' | 'clock'>): Promise
         lt(sessions.expiresAt, sessionCutoff),
         and(isNotNull(sessions.revokedAt), lt(sessions.revokedAt, sessionCutoff)),
       ),
-    )
-    .returning({ id: sessions.id });
+    );
   const locks = await deps.db
     .delete(otpLockouts)
-    .where(lt(otpLockouts.lockedUntil, before(p.otpLockoutsAfterEndMs)))
-    .returning({ phoneHmac: otpLockouts.phoneHmac });
+    .where(lt(otpLockouts.lockedUntil, before(p.otpLockoutsAfterEndMs)));
   // A window that started before this has ended at least `rateLimitsAfterEndMs` ago.
   const limits = await deps.db
     .delete(rateLimits)
-    .where(lt(rateLimits.windowStart, before(p.longestRateWindowMs + p.rateLimitsAfterEndMs)))
-    .returning({ key: rateLimits.key });
+    .where(lt(rateLimits.windowStart, before(p.longestRateWindowMs + p.rateLimitsAfterEndMs)));
   return {
-    otpRequests: otp.length,
-    sessions: sess.length,
-    otpLockouts: locks.length,
-    rateLimits: limits.length,
+    otpRequests: otp.rowCount ?? 0,
+    sessions: sess.rowCount ?? 0,
+    otpLockouts: locks.rowCount ?? 0,
+    rateLimits: limits.rowCount ?? 0,
   };
 }

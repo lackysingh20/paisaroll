@@ -46,8 +46,31 @@ export async function cycleTotals(
   cycle: { start: string; end: string },
   remaps: Remaps,
 ): Promise<CycleTotals> {
-  const rows = await db
+  return totalsOf(await liveEntries(db, userId, cycle), remaps);
+}
+
+/** `cycleTotals` for several cycles, given oldest first, in one read. */
+export async function totalsByCycle(
+  db: DbOrTx,
+  userId: string,
+  cycles: readonly { start: string; end: string }[],
+  remaps: Remaps,
+): Promise<CycleTotals[]> {
+  const [first, last] = [cycles[0], cycles.at(-1)];
+  if (!first || !last) return [];
+  const rows = await liveEntries(db, userId, { start: first.start, end: last.end });
+  return cycles.map((c) =>
+    totalsOf(
+      rows.filter((r) => r.on >= c.start && r.on <= c.end),
+      remaps,
+    ),
+  );
+}
+
+function liveEntries(db: DbOrTx, userId: string, span: { start: string; end: string }) {
+  return db
     .select({
+      on: entries.entryDate,
       type: entries.type,
       amountPaise: entries.amountPaise,
       category: entries.category,
@@ -60,10 +83,12 @@ export async function cycleTotals(
       and(
         eq(entries.userId, userId),
         eq(entries.deleted, false),
-        between(entries.entryDate, cycle.start, cycle.end),
+        between(entries.entryDate, span.start, span.end),
       ),
     );
+}
 
+function totalsOf(rows: Awaited<ReturnType<typeof liveEntries>>, remaps: Remaps): CycleTotals {
   const spend = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
   const refunds = { ...spend };
   const out = {
