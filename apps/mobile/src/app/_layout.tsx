@@ -14,6 +14,7 @@ import { useNotificationTaps } from '@/core/push/notification-taps';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { AppToastHost } from '@/core/shell/AppToastHost';
+import { ReturnFocus } from '@/core/shell/ReturnFocus';
 import { SystemGateBoundary } from '@/core/shell/SystemGate';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
 import { useReceivedLinkLog } from '@/core/telemetry/received-links';
@@ -87,7 +88,9 @@ export default function RootLayout() {
               <SystemGateBoundary>
                 <LoadingLabel value={t('common.loading')}>
                   <ScreenInFront value={useIsFocused}>
-                    <AppNavigator />
+                    <ReturnFocus>
+                      <AppNavigator />
+                    </ReturnFocus>
                   </ScreenInFront>
                 </LoadingLabel>
               </SystemGateBoundary>

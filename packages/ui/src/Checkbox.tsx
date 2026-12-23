@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useOpener } from './returnFocus';
 import { useFocusRing } from './useFocusRing';
 
 export interface CheckboxProps {
@@ -24,6 +25,7 @@ export function Checkbox({ label, checked, onChange, error, disabled, testID }: 
   const { colors } = useTheme();
   const isDisabled = disabled === true;
   const { focus, ring } = useFocusRing();
+  const opener = useOpener(() => onChange(!checked));
   return (
     <Pressable
       {...focus}
@@ -32,7 +34,7 @@ export function Checkbox({ label, checked, onChange, error, disabled, testID }: 
       accessibilityLabel={label}
       accessibilityState={{ checked, disabled: isDisabled }}
       disabled={isDisabled}
-      onPress={() => onChange(!checked)}
+      {...opener.props}
       style={[styles.row, isDisabled && styles.disabled, ring]}
     >
       <View

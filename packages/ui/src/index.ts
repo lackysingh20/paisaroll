@@ -24,6 +24,7 @@ export { Pressable } from './Pressable';
 export { spokenMoney } from './spokenMoney';
 export { ScreenInFront, useAnnounce, useSettled } from './useAnnounce';
 export { useFocusRing } from './useFocusRing';
+export { CurrentRoute, useReturnFocus } from './returnFocus';
 export { useLargeText, useReflow } from './useLargeText';
 export { StatusText, type StatusTextProps } from './StatusText';
 export { TextField, type FieldRef, type TextFieldProps } from './TextField';

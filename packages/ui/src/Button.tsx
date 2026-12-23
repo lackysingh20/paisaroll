@@ -18,6 +18,7 @@ import {
 
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useOpener } from './returnFocus';
 import { useFocusRing } from './useFocusRing';
 import { usePressScale } from './usePressScale';
 
@@ -71,6 +72,7 @@ export function Button({
   variant = 'primary',
   disabled,
   style,
+  onPress,
   onPressIn,
   onPressOut,
   testOnly_pressed,
@@ -82,6 +84,7 @@ export function Button({
   const pressed = testOnly_pressed ?? pressedNow;
   const pressScale = usePressScale(pressed);
   const { focus, ring } = useFocusRing();
+  const opener = useOpener(onPress);
   // `error` on `tint` is 4.3:1 (brand-and-tokens.md §3.5 rule 2).
   const color = variant === 'destructiveText' && pressed ? 'error.strong' : labelColor[variant];
 
@@ -92,6 +95,7 @@ export function Button({
       disabled={isDisabled}
       {...focus}
       {...rest}
+      {...opener.props}
       onPressIn={(e: GestureResponderEvent) => {
         setPressedNow(true);
         onPressIn?.(e);

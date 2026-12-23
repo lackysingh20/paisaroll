@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from './theme';
+import { useOpener } from './returnFocus';
 import { useFocusRing } from './useFocusRing';
 import { usePressScale } from './usePressScale';
 
@@ -63,6 +64,7 @@ function PressableCard({
   hero,
   base,
   disabled,
+  onPress,
   children,
   ...rest
 }: Omit<CardProps, 'variant' | 'style'> & { hero: boolean; base: StyleProp<ViewStyle> }) {
@@ -70,12 +72,14 @@ function PressableCard({
   const [pressed, setPressed] = useState(false);
   const pressScale = usePressScale(pressed);
   const { focus, ring } = useFocusRing();
+  const opener = useOpener(onPress);
   return (
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled === true }}
       {...focus}
       {...rest}
+      {...opener.props}
       disabled={disabled}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
