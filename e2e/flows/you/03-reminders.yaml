@@ -25,6 +25,10 @@ tags:
 - tapOn:
     text: Allow
     optional: true
+# A wait's timeout counts from the last tap or launch, not from the wait, so the optional step above
+# has already used about 7 s of the next one. This starts the count again (README).
+- waitForAnimationToEnd:
+    timeout: 3000
 # The daily time is enabled only once the switch is on and saved.
 - extendedWaitUntil:
     visible:
