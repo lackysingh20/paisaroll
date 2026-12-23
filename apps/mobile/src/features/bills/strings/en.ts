@@ -30,6 +30,7 @@ export const billsEn = {
   paidGroup: 'Paid this cycle',
   emptyTitle: 'No bills yet', // PROPOSED
   emptyBody: 'Add rent, EMIs and bills, and we’ll remind you before they’re due.',
+  emiPrompt: 'You told us you pay EMIs. Add them for reminders.', // PRD §6.16 (Proposed)
   markSheet: {
     title: 'Mark {{name}} paid?', // PROPOSED
     body: 'We’ll add it as a spend in {{category}}. You can change it later.', // PROPOSED (PRD §6.16 "creates a spend in the bill's category, editable")

@@ -42,7 +42,7 @@ import { SPENDS } from '@/features/spends/strings';
 
 import { remoteErrorShown } from '@/features/goals/data/goals';
 
-import { useBills } from './data/bills';
+import { useBills, useQuizPaysEmis } from './data/bills';
 import { dueStatus, sortBills, type Bill } from './model/bills';
 import { BILLS } from './strings';
 import { useBillLabels } from './ui/labels';
@@ -51,6 +51,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(BILLS);
   const { api } = useSession();
   const { state, refresh, set } = useBills();
+  const paysEmis = useQuizPaysEmis();
   useErrorShown(remoteErrorShown(state));
   const [paying, setPaying] = useState<Bill | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -112,6 +113,11 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
               <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
               <Button variant="secondary" label={t('retry')} onPress={refresh} />
             </View>
+          ) : null}
+          {state.kind === 'ready' && paysEmis && !bills.some((b) => b.category === 'emis') ? (
+            <Text variant="body" color="text.2" testID="bills-emi-prompt">
+              {t('emiPrompt')}
+            </Text>
           ) : null}
           {state.kind === 'ready' && bills.length === 0 && !offline ? (
             <EmptyState
