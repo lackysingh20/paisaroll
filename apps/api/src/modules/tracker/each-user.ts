@@ -1,6 +1,6 @@
 import type { Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
-import { errorFields } from '../../core/logger';
+import { errorFields, type Logger } from '../../core/logger';
 import { lockUser } from './lock';
 
 /**
@@ -26,11 +26,16 @@ export async function eachUser<T>(
       count?.(result);
     } catch (err) {
       failed += 1;
-      deps.logger.error(
-        { code: 'job_user_failed', job, user_id: userId, ...errorFields(err) },
-        'job failed for one user; the others go on',
-      );
+      logUserFailed(deps.logger, job, userId, err);
     }
   }
   return failed ? { failed } : {};
+}
+
+/** For a job that loops on its own lock. Codes only: a database error carries the row's values. */
+export function logUserFailed(logger: Logger, job: string, userId: string, err: unknown) {
+  logger.error(
+    { code: 'job_user_failed', job, user_id: userId, ...errorFields(err) },
+    'job failed for one user; the others go on',
+  );
 }

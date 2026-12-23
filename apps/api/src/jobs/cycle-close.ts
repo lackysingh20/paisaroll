@@ -32,11 +32,12 @@ export async function cycleCloseJob() {
         already_closed: s.alreadyClosed,
         not_tracked: s.notTracked,
         pushes: p.scheduled,
+        pushes_failed: p.failed,
       },
       'cycle close run finished',
     );
     // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
-    if (s.failed) process.exitCode = 1;
+    if (s.failed || p.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

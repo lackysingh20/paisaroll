@@ -32,11 +32,12 @@ export async function coinsJob() {
         failed: s.failed,
         freeze_pushes: freeze.scheduled,
         money_type_pushes: moneyType.scheduled,
+        pushes_failed: (freeze.failed ?? 0) + (moneyType.failed ?? 0) || undefined,
       },
       'coins run finished',
     );
     // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
-    if (s.failed) process.exitCode = 1;
+    if (s.failed || freeze.failed || moneyType.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }
