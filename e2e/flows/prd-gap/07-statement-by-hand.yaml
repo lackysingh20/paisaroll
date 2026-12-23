@@ -1,0 +1,66 @@
+# PRD gap C4 (PRD §6.19): a statement the parser can't read gets "Add your spends by hand", which
+# opens P-Entry for a spend. The PDF is synthetic (e2e/fixtures/make-prd-gap-statements.py: a scanned
+# statement with no text, so the parser answers 422 unsupported_layout), pushed to the emulator's
+# Download folder by the nightly. The system document picker has no testIDs (ADR 0900): it is driven
+# by its visible text, as in J10. Android only: the iOS simulator's picker has no file to offer.
+# J1's user, after the J10 statement flows: the second of the day's 5 parse attempts.
+appId: com.paisaroll.app
+name: PRD gap statement read by hand
+tags:
+  - nightly
+  - android-only
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://statement/upload
+- extendedWaitUntil:
+    visible:
+      id: statement-choose
+    timeout: 10000
+- tapOn:
+    id: statement-consent
+- tapOn:
+    id: statement-choose
+# The picker opens on Recent or on the folder it used last.
+- extendedWaitUntil:
+    visible:
+      text: 'paisaroll-unreadable\.pdf'
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        text: 'paisaroll-unreadable\.pdf'
+    commands:
+      - tapOn: 'Show roots'
+      - tapOn: 'Downloads'
+- tapOn:
+    text: 'paisaroll-unreadable\.pdf'
+# Back in the app: the file is chosen and the tick is still on.
+- extendedWaitUntil:
+    visible:
+      text: 'paisaroll-unreadable\.pdf'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: statement-submit
+- tapOn:
+    id: statement-submit
+# The parse is refused (422): the parser's message and the by-hand link, just above the submit
+# button the screen is scrolled to. 30 s target for a parse, so a minute's wait.
+- extendedWaitUntil:
+    visible:
+      id: statement-by-hand
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: statement-by-hand
+- tapOn:
+    id: statement-by-hand
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+# Nothing is saved: the next flow starts by relaunching the app on Home.
