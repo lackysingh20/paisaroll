@@ -56,6 +56,7 @@ import {
 } from './model/goals';
 import { GOALS } from './strings';
 import { useGoalLabels } from './ui/labels';
+import { SuggestionChip } from './ui/SuggestionChip';
 
 type Assessment = components['schemas']['Assessment'];
 const EF_CAPS = ['ef1', 'ef3', 'ef6'];
@@ -434,6 +435,7 @@ function Suggestion({
           {reach.text}
         </Text>
       ) : null}
+      {a.provisional ? <SuggestionChip testID="goal-suggested-provisional" /> : null}
       {monthly > 0 ? <SaveEvery monthly={monthly} daily={dailyTarget(paise(monthly))} /> : null}
       {eta !== null ? (
         <View style={styles.gap}>
