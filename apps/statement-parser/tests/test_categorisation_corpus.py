@@ -5,7 +5,7 @@ merchants."""
 import pytest
 
 from app.categorise import Categoriser
-from tests.support.narrations import AMBIGUOUS, CORPUS, DICTIONARY_GAPS
+from tests.support.narrations import AMBIGUOUS, CORPUS, DICTIONARY_GAPS, PAYMENT_GATEWAY_PG
 
 
 @pytest.fixture(scope="module")
@@ -36,3 +36,9 @@ def test_dictionary_gaps_are_still_gaps(cat, case):
 def test_ambiguous_narrations_stay_out_of_the_measured_corpus():
     measured = {c.description for c in (*CORPUS, *DICTIONARY_GAPS)}
     assert not measured & {a.description for a in AMBIGUOUS}
+
+
+@pytest.mark.parametrize("description, today", PAYMENT_GATEWAY_PG, ids=lambda v: str(v)[:40])
+def test_payment_gateway_pg_narrations_keep_todays_answer(cat, description, today):
+    # Pinned, not endorsed: the owner decides how "<gateway> PG" lines are categorised (M-Q7).
+    assert cat.classify(description, "debit").category == today
