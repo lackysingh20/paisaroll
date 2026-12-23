@@ -1,0 +1,38 @@
+# Environment variables: code against Terraform
+
+_Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read in the api is there) and each entry point in `apps/api/src/entrypoints/`. Terraform: `infra/terraform/envs/{staging,prod}/main.tf` and `env.tf`, which set the same names in both environments. Re-check this table when either side changes._
+
+**Result:** every setting a service needs to run in staging is set by Terraform. The gaps below were either fixed (branch `ws4/env-crosscheck`) or are listed with a recommendation.
+
+## 1. What each service reads, and where Terraform sets it
+
+`common` is `local.common_env` (`APP_ENV`, `GCP_PROJECT_ID`, `GCP_REGION`, `LOG_LEVEL`). `db` is `local.db_env` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SSL`, `DB_CA_CERT`, `DB_SSL_SERVERNAME`), plus `DB_POOL_MAX` per service and the `db-password` secret. `K_REVISION` and `PORT` are set by Cloud Run.
+
+| Service (entry) | Reads | Set by Terraform |
+|---|---|---|
+| api (`server.ts`) | common; db; `JWT_SIGNING_KEY`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY`, `OTP_HMAC_KEY` | Yes: `local.secret_env.api` |
+| | `MSG91_AUTH_KEY`, `WHATSAPP_TOKEN`, `SENTRY_DSN`, `REVENUECAT_WEBHOOK_SECRET` | Yes: secrets, `UNSET` until the owner adds them |
+| | `MSG91_TEMPLATE_ID`, `SMS_APP_HASH`, `MSG91_TEMPLATE_N05` | Yes: `local.sms` (empty until the owner has them) |
+| | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `APPLE_TEAM_ID` | **Fixed:** now `local.provider_ids` (empty until the owner has them). Before, nothing set them |
+| | `TASKS_LOCATION`, `TASKS_WORKER_URL`, `TASKS_INVOKER_SA`, `STATEMENT_PARSER_URL`, `EXPORTS_BUCKET` | Yes |
+| | `JWT_SIGNING_KEY_PREVIOUS` | Only during a key rotation (`docs/infra/runbooks/secret-rotation.md`) |
+| | `EXTERNAL_PROVIDERS`, `OTP_TEST_NUMBERS`, `OTP_TEST_CODE`, `TEST_CLOCK_OFFSET_DAYS` | Not set, on purpose: test-only, and refused in staging and prod. Unset means live providers |
+| admin-api (`admin.ts`) | common; db; `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY`, `IAP_AUDIENCE`, `SENTRY_DSN` | Yes |
+| | `EXPORTS_BUCKET` | **Fixed** (owner's approval, conflict log 107 H3): `local.exports_env`, and `run-admin-api` is an object writer on the bucket |
+| worker (`worker.ts`) | common; `TASKS_WORKER_URL`, `TASKS_INVOKER_SA`, `SENTRY_DSN` | Yes (`SENTRY_DSN` is read since branch `ws4/provider-settings`) |
+| jobs (`jobs.ts`, 9 jobs) | common; db; `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY`, `EXPORTS_BUCKET`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_N05`, `SENTRY_DSN` | Yes |
+| | `EXPO_ACCESS_TOKEN` | **Fixed:** set before but never read; the jobs now read it and send it to Expo |
+| | `EXTERNAL_PROVIDERS`, `TEST_CLOCK_OFFSET_DAYS` | Not set, on purpose (as for the api) |
+| migrate (`migrate.ts`) | db | Yes |
+| load-seed (`load-seed.ts`) | as the api | Not deployed by Terraform: load tests only, refused in prod (WS-2 request to WS4) |
+
+## 2. Set by Terraform but read by nothing
+
+| Setting | Given to | Recommendation |
+|---|---|---|
+| `GCP_REGION` | every service and job (`common_env`) | **Question W-5.** Nothing reads it (`TASKS_LOCATION` carries the region where it's needed). Recommend leaving it: it is harmless, and logging or Sentry may want it |
+| `EXPO_ACCESS_TOKEN` | worker | Nothing in the worker sends push yet (`app.ts`: "push fan-out" is planned). **Question W-6:** recommend removing it from the worker until it does, for least privilege |
+| `db` settings, `db-password`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` | worker | The worker connects to no database and reads no phone key today. **Question W-6:** as above |
+| `EXPO_ACCESS_TOKEN` | jobs | **Fixed** (read since this branch) |
+
+The statement parser (Python, WS5) is outside this check. It receives `SENTRY_DSN` and has no Sentry code yet (security.md §3).

@@ -22,7 +22,11 @@ export async function notificationsDispatchJob() {
   try {
     const deps = buildJobDeps({ config, db, logger });
     // The same test or live choice as SMS (EXTERNAL_PROVIDERS; test refused in staging and prod).
-    const push = createPushSender({ appEnv: config.appEnv, providers: config.sms.providers });
+    const push = createPushSender({
+      appEnv: config.appEnv,
+      providers: config.sms.providers,
+      accessToken: config.expoAccessToken,
+    });
     const s = await dispatchDue({ ...deps, push });
     logger.info(
       {

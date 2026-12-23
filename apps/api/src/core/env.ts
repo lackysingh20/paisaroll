@@ -246,6 +246,8 @@ const JobsEnv = CommonEnv.extend({
   MSG91_AUTH_KEY: ThirdPartySecret,
   MSG91_TEMPLATE_N05: Optional,
   SENTRY_DSN: ThirdPartySecret,
+  /** Expo push with access-token security on (security.md §3): the dispatcher sends it. */
+  EXPO_ACCESS_TOKEN: ThirdPartySecret,
 });
 
 export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -260,6 +262,7 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
     exportsBucket: e.EXPORTS_BUCKET,
     sentryDsn: e.SENTRY_DSN,
+    expoAccessToken: e.EXPO_ACCESS_TOKEN,
     sms: {
       appEnv: e.APP_ENV,
       providers,
