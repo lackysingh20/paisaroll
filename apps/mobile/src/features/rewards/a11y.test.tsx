@@ -6,6 +6,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -340,5 +341,28 @@ describe('on its side, at 200% text (1.3.4)', () => {
     await screen.findByTestId(id);
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
+  });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/rewards', 'rewards-balance'],
+    ['/rewards/badge/saver_10k', 'rewards-badge-sheet'],
+    ['/rewards/freeze', 'rewards-freeze-confirm'],
+    ['/rewards/streak', 'rewards-streak-sheet'],
+    ['/rewards/history', 'rewards-history-more'],
+    ['/rewards/themes', 'rewards-theme-classic'],
+    ['/check-in', 'check-in-next'],
+    ['/tools/emi', 'emi-result'],
+  ])('%s', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
   });
 });

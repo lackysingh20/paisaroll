@@ -5,6 +5,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, Platform, StyleSheet, TextInput } from 'react-native';
 
 import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
 import { MilestoneSheet } from '@/features/goals/ui/MilestoneSheet';
 import { markIntroSeen } from '@/features/intro/model/introSeen';
@@ -388,4 +389,51 @@ it('a focus ring shows on Home’s pills for a keyboard or switch (2.4.7)', asyn
   expect(flat('home-coins-open')).toMatchObject({ outlineWidth: 2 });
   await fireEvent(pill, 'blur');
   expect(flat('home-coins-open').outlineWidth).toBeUndefined();
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/', 'home-greeting'],
+    ['/setup', 'setup-save'],
+    ['/you/salary', 'salary-edit-salary'],
+    ['/level', 'level-identity'],
+    ['/plan', 'plan-roll-card'],
+    ['/plan/inputs', 'plan-inputs-save'],
+    ['/quiz?step=1', 'quiz-step-1'],
+    ['/quiz?step=2', 'quiz-step-2'],
+    ['/quiz?step=3', 'quiz-step-3'],
+    ['/quiz?step=4', 'quiz-step-4'],
+    ['/quiz?step=5', 'quiz-step-5'],
+    ['/reveal', 'reveal'],
+    ['/phone', 'phone-input'],
+    ['/profile', 'name-input'],
+    ['/consents', 'consents-submit'],
+    ['/intro', 'intro-next'],
+    ['/welcome', 'welcome-later'],
+  ])('%s', async (path, id) => {
+    serve(ROUTES());
+    if (/quiz|reveal/.test(path)) await saveDraft({ answers: PARITY, step: 5, finished: true });
+    if (/phone|consents|intro|welcome/.test(path)) await signOut();
+    await renderRouter(APP, { initialUrl: path });
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
+  });
+
+  it.each([
+    ['/reveal', 'reveal-how', 'how-calc'],
+    ['/', 'add-button', 'add-sheet'],
+  ])('%s: the sheet from %s', async (path, opener, sheet) => {
+    serve(ROUTES());
+    if (path === '/reveal') await saveDraft({ answers: PARITY, step: 5, finished: true });
+    await renderRouter(APP, { initialUrl: path });
+    await user().press(await screen.findByTestId(opener));
+    expect(await screen.findByTestId(sheet)).toBeOnTheScreen();
+    expect(whatDoesntFit()).toEqual([]);
+  });
 });

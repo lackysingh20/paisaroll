@@ -51,13 +51,25 @@ const SWIPE = 40;
 /** How far a card slides in from, in the direction of travel. */
 const SLIDE = 24;
 
+/** PROPOSED: under this much height for its text size, a fixed header leaves the card no room. */
+const SHORT = 240;
+
+/** Whether the window is too short for a header that stays put, as in a split screen at large text. */
+export function useShortWindow(): boolean {
+  const { height, fontScale } = useWindowDimensions();
+  return height / fontScale < SHORT;
+}
+
 export function StoryCards<C extends string>({
   testID,
+  header,
   cards,
   footer,
   onView,
 }: {
   testID: string;
+  /** What is above the cards, when it has to scroll with them (`useShortWindow`). */
+  header?: ReactNode;
   cards: readonly Story<C>[];
   /** Under the last card, in place of Next. */
   footer: ReactNode;
@@ -125,6 +137,8 @@ export function StoryCards<C extends string>({
   );
 
   // `pageX`, not `locationX`: the latter is relative to whichever tile was touched.
+  const progressBar = <StepProgress step={index + 1} total={cards.length} />;
+
   const onRelease = (e: GestureResponderEvent) => {
     const x = e.nativeEvent.pageX;
     const dx = x - touchStart.current;
@@ -136,9 +150,15 @@ export function StoryCards<C extends string>({
   const slide = reduceMotion ? 0 : SLIDE * nav.dir;
   return (
     <>
-      <StepProgress step={index + 1} total={cards.length} />
+      {header ? null : progressBar}
       {/* Keyed, so each card starts at its top. The caller's header stays put above it. */}
       <ScrollView key={card.code} style={styles.fill} contentContainerStyle={styles.content}>
+        {header ? (
+          <View style={styles.header}>
+            {header}
+            {progressBar}
+          </View>
+        ) : null}
         <Animated.View
           style={[
             styles.card,
@@ -207,6 +227,7 @@ export function StoryCards<C extends string>({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1 },
+  header: { gap: 24 },
   card: { flex: 1, justifyContent: 'center', gap: 16, paddingVertical: 24 },
   footer: { gap: 12 },
 });

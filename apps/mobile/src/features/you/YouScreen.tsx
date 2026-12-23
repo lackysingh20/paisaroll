@@ -269,8 +269,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
-    width: AVATAR,
-    height: AVATAR,
+    minWidth: AVATAR,
+    minHeight: AVATAR,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',

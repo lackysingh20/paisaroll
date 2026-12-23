@@ -7,6 +7,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { keepPreview, resetPreviewsForTests } from '@/features/statements/data/preview';
 
 import { resetMemoryCacheForTests } from './data/remote';
@@ -419,5 +420,34 @@ describe('on its side, at 200% text (1.3.4)', () => {
     await screen.findByTestId(id);
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
+  });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/spends', 'cycle-chip'],
+    ['/cycles', 'cycle-2026-12-01'],
+    ['/entries?cycle=2026-10-28', /^entry-0193/],
+    ['/entry/new?type=expense', 'entry-save'],
+    ['/entry/new?type=income', 'entry-source-freelance'],
+    ['/balance', 'balance-amount'],
+    ['/bills', `bill-row-${RENT.id}`],
+    ['/bills/new', 'bill-save'],
+    [`/bills/${RENT.id}`, 'bill-save'],
+    ['/voice?text=Lunch%20250%2C%20xyz%2080', 'voice-save'],
+    ['/statement/upload', 'statement-submit'],
+    [`/statement/${STATEMENT}/pattern`, 'pattern-use'],
+    [`/statement/${STATEMENT}/review`, 'review-apply'],
+  ])('%s', async (path, id) => {
+    keepPreview(PREVIEW);
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
   });
 });
