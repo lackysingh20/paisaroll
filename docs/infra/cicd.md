@@ -2,7 +2,7 @@
 
 > Status: v2 (2026-12-14). Owner: WS4, who owns `.github/workflows/**` and keeps this doc current.
 > Sources: plan §7 (workflows table, GitHub plan check), §9, §10, §11; WS4 brief (`docs/plans/workstreams/WS-4.md`); `infra/README.md`, ADR 0400, ADR 0401 (revised 2026-12-14 for the public repo), ADR 0403, and the workflows in `.github/workflows/`; CLAUDE.md §9–§10. Items marked **Proposed** go beyond those sources and need WS4 or orchestrator sign-off.
-> Related: [environments](environments.md) · [terraform](terraform.md) · [deploy-and-rollback runbook](../engineering/runbooks/deploy-and-rollback.md).
+> Related: [environments](environments.md) · [terraform](terraform.md) · [deploy-and-rollback runbook](../engineering/runbooks/deploy-and-rollback.md) · [infra runbooks](runbooks/README.md).
 
 ---
 
