@@ -539,3 +539,5 @@ Gate on 079c508 (`ws2/t3-request-log-code` merged): api lint 0, typecheck 0, bui
 
 **09:10 IST (23 Dec).** Merged `ws8/short-first-month` e8ec007 (Q4: J7's wording "Your first month was short, so this read covers {n} days."; three expectations follow the wording, and the "not shown" check's pattern is lowercased so it still matches the new sentence). Gate: mobile lint 0, typecheck 0, mobile test exit 0 (see below); sweeps 0; format clean.
 Tests:       1470 passed, 1470 total
+
+**09:15 IST (23 Dec).** Merged `ws3/locked-grey-token` 706e606 (Q2: new token `surface.neutral`, light #ECECEE, dark #36343A, declared contrast pair; locked badge tiles use it; two expectations changed, each citing owner question 2 and row 106) and `docs/drop-badge-new-tag` 6900564 (Q3: no "New" tag in V1, docs only). Gate on 2a2be49: turbo lint and typecheck 16/16; design-tokens Tests 107 passed; ui Tests 471 passed; mobile test exit 0, Tests 1470 passed; sweeps 0 findings; format clean. New today (orchestrator): lane S (security) and lane A (accessibility) branches, to be gated the same way. A branch that edits an existing test without citing an owner decision is rejected.
