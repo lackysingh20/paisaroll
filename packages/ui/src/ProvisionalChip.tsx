@@ -5,8 +5,9 @@
  * answers are added (journeys J3 step 5).
  */
 import { radii, spacing } from '@paisaroll/design-tokens';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from './Pressable';
 import { Text } from './Text';
 import { useTheme } from './theme';
 
