@@ -227,7 +227,7 @@ export function VoiceTextScreen({
               problem === null
                 ? null
                 : problem === 'required'
-                  ? t('noAmount', { part: item.part ?? '' })
+                  ? t('noAmount')
                   : ts(problem === 'tooSmall' ? 'form.amountTooSmall' : 'form.amountTooLarge');
             return (
               <View

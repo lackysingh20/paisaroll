@@ -592,7 +592,7 @@ A spend larger than the balance is allowed; the balance goes negative and the mo
 | **Save N spends** | Saves all; toast "Saved 2 spends" | SH §11.3 |
 | First correction | Changing a parsed category for the first time shows the parser-improvement prompt once (consents §4.4) | consents §3 |
 | Limits | Unlimited while Plus is off; at most 10 items per message (**Proposed**) | plan §2.3 |
-| Errors | No amount found: "We couldn't find an amount. Try 'Lunch 250'." Mic denied: typing still works + "Turn on the microphone in settings". Recogniser unavailable: mic hidden | copy-style §9.2 |
+| Errors | No amount found: the part is a row with an empty amount box and "Add an amount" under it (interaction-pass VO2; owner, 2026-12-23). Mic denied: typing still works + "Turn on the microphone in settings". Recogniser unavailable: mic hidden | copy-style §9.2 |
 
 ### 6.10 P-Balance
 
