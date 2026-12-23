@@ -223,7 +223,7 @@ Money is stored as integer paise and shown as rounded rupees (plan §3 rule 4). 
 ### 9.3 Empty states (what will appear + one action)
 Pattern (NN/g via plan §5.2 "Home"): a short title, one line on what will show here, one button.
 - Spends: "No spends yet" · "Add what you spent today. Log for 7 days in a row to earn 20 coins." · "Add a spend" (adapted from SH journeys p.11).
-- Goals: "Save for what matters" · "Start with an emergency fund or a goal of your own." · "New goal".
+- Goals: "Save for what matters" · "Start with an emergency fund or a goal of your own." · then the goal tiles (no "New goal" on the empty screen; GL2, owner 2026-12-23).
 - Insights (too little data): "Add a few more spends to unlock your insights" (SH §12.6).
 
 ### 9.4 Notifications

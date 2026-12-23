@@ -149,14 +149,19 @@ describe('P-Goals (PRD §7.2)', () => {
     serve({ 'GET /goals': () => json(200, { goals: [] }) });
     await renderRouter(APP, { initialUrl: '/goals' });
     expect(await screen.findByRole('header', { name: 'Save for what matters' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'New goal' })).toBeOnTheScreen();
+    // GL2: the tiles start a goal; "Something else" does New goal's job (owner approval,
+    // 2026-12-23; owner question 14).
+    expect(screen.queryByRole('button', { name: 'New goal' })).toBeNull();
+    expect(screen.getByTestId('goal-start-other')).toBeOnTheScreen();
   });
 
-  it('only the emergency fund: New goal in the empty state has its test ID (J16, ADR 0900)', async () => {
+  it('only the emergency fund: the empty state starts goals from its tiles, with no New goal (GL2)', async () => {
     serve({ 'GET /goals': () => json(200, { goals: [EF] }) });
     await renderRouter(APP, { initialUrl: '/goals' });
     expect(await screen.findByRole('header', { name: 'Save for what matters' })).toBeOnTheScreen();
-    expect(screen.getByTestId('new-goal')).toBeOnTheScreen();
+    // Owner approval, 2026-12-23 (owner question 14): New goal goes, the picture stays.
+    expect(screen.queryByTestId('new-goal')).toBeNull();
+    expect(screen.getByTestId('goal-start-trip')).toBeOnTheScreen();
   });
 
   // interaction-pass.md GL2.
