@@ -12,6 +12,17 @@ tags:
     file: ../common/open-link.yaml
     env:
       LINK: paisaroll://spends?view=insights
+# The first Insights visit after the unlock opens P-MoneyTypeReveal on top (conflict-log 107 C4);
+# See my insights goes back to Insights, where the card shows.
+- extendedWaitUntil:
+    visible:
+      id: money-type-reveal
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: money-type-reveal-insights
+- tapOn:
+    id: money-type-reveal-insights
 - extendedWaitUntil:
     visible:
       id: insights
