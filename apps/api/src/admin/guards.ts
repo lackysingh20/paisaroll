@@ -1,6 +1,4 @@
-import type { RouteConfig, z } from '@hono/zod-openapi';
 import type { MiddlewareHandler } from 'hono';
-import { errors } from '../core/errors';
 import { adminErrors, type AdminEnv } from './http';
 
 const SAFE = /^(GET|HEAD|OPTIONS)$/;
@@ -32,28 +30,4 @@ function hostOf(origin: string): string | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Strict bodies (security.md §8: "unknown keys rejected"). The contract's objects strip unknown
- * keys, so a key it doesn't have is a 400 here, checked at the top level of the JSON body.
- */
-export function refuseUnknownKeys(route: RouteConfig): MiddlewareHandler<AdminEnv> | null {
-  const media = route.request?.body?.content?.['application/json'] as
-    { schema?: z.ZodType } | undefined;
-  const shape = (media?.schema as { shape?: Record<string, unknown> } | undefined)?.shape;
-  if (!shape) return null;
-  const known = new Set(Object.keys(shape));
-  return async (c, next) => {
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      body = undefined; // Not JSON: the route's own validation answers 400.
-    }
-    if (body && typeof body === 'object' && !Array.isArray(body)) {
-      if (Object.keys(body).some((k) => !known.has(k))) throw errors.invalidRequest();
-    }
-    await next();
-  };
 }

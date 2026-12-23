@@ -241,6 +241,7 @@
             "description": "The member's own invite code, any case."
           }
         },
+        "additionalProperties": false,
         "description": "Exactly one of `phone`, `userId` or `inviteCode`. Searches are not audited (WS-10 open question 5)."
       },
       "AdminUserDetail": {
@@ -809,7 +810,8 @@
         },
         "required": [
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminRevealField": {
         "type": "string",
@@ -841,7 +843,8 @@
         },
         "required": [
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminPrivacyRequest": {
         "type": "object",
@@ -972,7 +975,8 @@
           "coins",
           "reasonCode",
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminReferralReviewItem": {
         "type": "object",
@@ -1141,7 +1145,8 @@
             "required": [
               "android",
               "ios"
-            ]
+            ],
+            "additionalProperties": false
           },
           "reason": {
             "type": "string",
@@ -1156,7 +1161,8 @@
           "values",
           "minSupportedAppVersion",
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminConfigVersionSummary": {
         "type": "object",
@@ -2488,7 +2494,8 @@
                 "required": [
                   "reason",
                   "ticketRef"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -2888,7 +2895,8 @@
                 },
                 "required": [
                   "note"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -3206,7 +3214,8 @@
                 "required": [
                   "decision",
                   "reason"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -3844,7 +3853,8 @@
                   "kind",
                   "body",
                   "baseVersion"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -3962,7 +3972,8 @@
                   "locale",
                   "version",
                   "reason"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -4083,7 +4094,8 @@
                   "locale",
                   "toVersion",
                   "reason"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -4629,7 +4641,8 @@
                   "email",
                   "role",
                   "reason"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -4735,7 +4748,8 @@
                 },
                 "required": [
                   "reason"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }

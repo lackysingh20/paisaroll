@@ -79,7 +79,7 @@ export const searchUsers = createRoute({
 });
 
 export const FindUserRequest = z
-  .object({
+  .strictObject({
     phone: z
       .string()
       .min(1)
@@ -178,7 +178,7 @@ export const getUser = createRoute({
   },
 });
 
-export const ReasonRequest = z.object({ reason: Reason }).openapi('AdminReasonRequest');
+export const ReasonRequest = z.strictObject({ reason: Reason }).openapi('AdminReasonRequest');
 
 export const RevealField = z.enum(['phone', 'email', 'name']).openapi('AdminRevealField');
 
@@ -187,7 +187,7 @@ export const RevealReasonCode = z
   .openapi('AdminRevealReasonCode');
 
 export const RevealRequest = z
-  .object({
+  .strictObject({
     reason: Reason,
     field: RevealField.optional().openapi({
       description:
@@ -284,7 +284,7 @@ export const listPrivacyRequests = createRoute({
 });
 
 export const CoinAdjustRequest = z
-  .object({
+  .strictObject({
     userId: Uuid,
     coins: z
       .number()
@@ -368,7 +368,7 @@ export const decideReferral = createRoute({
   request: {
     params: z.object({ id: Uuid }),
     body: {
-      content: json(z.object({ decision: z.enum(['approve', 'reject']), reason: Reason })),
+      content: json(z.strictObject({ decision: z.enum(['approve', 'reject']), reason: Reason })),
       required: true,
     },
   },
@@ -406,14 +406,14 @@ export const getAdminConfig = createRoute({
 });
 
 export const PublishConfigRequest = z
-  .object({
+  .strictObject({
     baseVersion: z
       .number()
       .int()
       .openapi({ description: 'Rejected with 409 if the live version moved on.' }),
     flags: z.record(z.string(), z.boolean()),
     values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
-    minSupportedAppVersion: z.object({ android: z.string(), ios: z.string() }),
+    minSupportedAppVersion: z.strictObject({ android: z.string(), ios: z.string() }),
     reason: Reason,
   })
   .openapi('AdminPublishConfigRequest');
@@ -636,7 +636,7 @@ export const putContent = createRoute({
     params: z.object({ key: ContentItem.shape.key }),
     body: {
       content: json(
-        z.object({
+        z.strictObject({
           locale: ContentItem.shape.locale,
           kind: ContentItem.shape.kind,
           body: z.string().min(1).max(5000),
@@ -668,7 +668,7 @@ export const publishContent = createRoute({
     params: ContentKeyParam,
     body: {
       content: json(
-        z.object({
+        z.strictObject({
           locale: ContentItem.shape.locale,
           version: z.number().int().positive(),
           legalSignoffOn: IsoDate.optional(),
@@ -695,7 +695,7 @@ export const rollbackContent = createRoute({
     params: ContentKeyParam,
     body: {
       content: json(
-        z.object({
+        z.strictObject({
           locale: ContentItem.shape.locale,
           toVersion: z.number().int().positive(),
           reason: Reason,
@@ -817,7 +817,7 @@ export const createStaff = createRoute({
   security: iapAuth,
   request: {
     body: {
-      content: json(z.object({ email: z.email(), role: StaffRole, reason: Reason })),
+      content: json(z.strictObject({ email: z.email(), role: StaffRole, reason: Reason })),
       required: true,
     },
   },
@@ -840,7 +840,11 @@ export const updateStaff = createRoute({
     params: z.object({ id: Uuid }),
     body: {
       content: json(
-        z.object({ role: StaffRole.optional(), active: z.boolean().optional(), reason: Reason }),
+        z.strictObject({
+          role: StaffRole.optional(),
+          active: z.boolean().optional(),
+          reason: Reason,
+        }),
       ),
       required: true,
     },
@@ -911,7 +915,7 @@ export const addPrivacyNote = createRoute({
   security: iapAuth,
   request: {
     params: PrivacyRequestIdParam,
-    body: { content: json(z.object({ note: z.string().min(1).max(1000) })), required: true },
+    body: { content: json(z.strictObject({ note: z.string().min(1).max(1000) })), required: true },
   },
   responses: {
     201: { description: 'Added.', content: json(PrivacyNote) },
@@ -934,7 +938,7 @@ export const withdrawConsent = createRoute({
     params: z.object({ id: Uuid, type: ConsentType }),
     body: {
       content: json(
-        z.object({
+        z.strictObject({
           reason: Reason,
           ticketRef: z
             .string()

@@ -89,7 +89,7 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
 |---|---|---|
 | IAP assertion: missing, forged, wrong audience, expired; unsigned `x-goog-authenticated-user-*` ignored | `admin/iap.ts`, `admin/staff.ts` | `admin-authz`, `unit/admin-iap` |
 | CSRF: cross-site or same-site writes, or a foreign `Origin`, are 403; form and plain-text bodies are 400 | `admin/guards.ts` | `admin-security` |
-| Input: every handler uses the contract schema; unknown top-level body keys are 400 | `admin/routes.ts`, `admin/guards.ts` | `admin-security`, each route's tests |
+| Input: every handler uses the contract schema; every admin request body is a strict object, nested ones included, so an unknown key is 400 | `packages/contracts/src/admin/routes.ts` | `contracts/test/admin-strict.test.ts`, `admin-security`, each route's tests |
 | CSV formula escaping (`=`, `+`, `-`, `@`, tab, CR) | `admin/audit.ts` | `admin-audit`, `admin-security` |
 | Page size 1–100 on all 9 lists; CSV export at most 10,000 rows | contract `Paging`; `AUDIT_EXPORT_MAX_ROWS` | `admin-security`, `admin-audit` |
 | Rate limits | Not built: none is set by a document (owner question W-2) | — |
@@ -106,4 +106,3 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
 |---|---|---|
 | W-1 | Whole-version list in A-08's SPA (no design) | Owner |
 | W-2 | Admin rate limits (none set; reveal per staff member proposed) | Owner |
-| P-1 | `z.strictObject` for admin request bodies, so nested keys are refused too | Orchestrator (contracts) |
