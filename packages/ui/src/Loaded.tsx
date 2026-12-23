@@ -2,10 +2,14 @@
  * What a screen shows once its data is in: the skeleton fades out on top as the content fades in, over
  * `short` (motion-haptics.md §5). Reduce Motion: instant. Content that needed no loading just appears.
  */
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
+import { Skeleton } from './Skeleton';
 import { useMotionValue } from './useMotionValue';
+
+/** "Loading", translated: what every `Loaded` below says while its skeleton shows (components.md §32). */
+export const LoadingLabel = createContext<string | null>(null);
 
 export interface LoadedProps {
   /** The skeleton while loading, else null. The children are not mounted while it is given. */
@@ -19,6 +23,7 @@ export interface LoadedProps {
 
 export function Loaded({ skeleton, children, gap = 24, fill = false }: LoadedProps) {
   const loading = skeleton !== null;
+  const label = useContext(LoadingLabel);
   const [shown, setShown] = useState({ loading, skeleton, turn: 0 });
   if (loading !== shown.loading)
     setShown({
@@ -62,7 +67,13 @@ export function Loaded({ skeleton, children, gap = 24, fill = false }: LoadedPro
             !loading && [styles.leaving, fill && styles.leavingFill, { opacity: across(1, 0) }],
           ]}
         >
-          {old}
+          {label !== null && loading ? (
+            <Skeleton accessibilityLabel={label} style={fill && styles.fill}>
+              {old}
+            </Skeleton>
+          ) : (
+            old
+          )}
         </Animated.View>
       ) : null}
     </View>

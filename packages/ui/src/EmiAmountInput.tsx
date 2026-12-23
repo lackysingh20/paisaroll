@@ -15,6 +15,7 @@ import { Icon } from './Icon';
 import { Slider } from './Slider';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useAnnounce } from './useAnnounce';
 
 export interface EmiAmountInputProps {
   label: string;
@@ -45,6 +46,7 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
   const [focused, setFocused] = useState(false);
   const [left, setLeft] = useState(false);
   const shownError = left && !focused ? props.error : null;
+  useAnnounce(shownError);
   const border = shownError
     ? { borderColor: colors.error, borderWidth: 2 }
     : focused
@@ -69,7 +71,7 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
       >
         {shownError ? <FieldErrorBorder /> : null}
         {props.prefix ? (
-          <Text variant="amountM" color="text.2" importantForAccessibility="no">
+          <Text variant="amountM" color="text.2" accessible={false} importantForAccessibility="no">
             {props.prefix}
           </Text>
         ) : null}
@@ -90,7 +92,7 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
           style={[styles.input, amountFont]}
         />
         {props.suffix ? (
-          <Text variant="amountM" color="text.2" importantForAccessibility="no">
+          <Text variant="amountM" color="text.2" accessible={false} importantForAccessibility="no">
             {props.suffix}
           </Text>
         ) : null}

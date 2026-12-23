@@ -1,9 +1,10 @@
-import '@/core/strings';
+import { SHELL } from '@/core/strings';
 
-import { ThemeProvider, useTheme } from '@paisaroll/ui';
+import { LoadingLabel, ThemeProvider, useTheme } from '@paisaroll/ui';
 import { Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { captureInstallReferrer } from '@/core/auth/referral';
 import { ConfigProvider } from '@/core/config';
@@ -64,6 +65,7 @@ function AppNavigator() {
 }
 
 export default function RootLayout() {
+  const { t } = useTranslation(SHELL);
   useReceivedLinkLog();
   useEffect(() => {
     applyStoredPrefs();
@@ -77,7 +79,9 @@ export default function RootLayout() {
             <OutboxProvider options={OUTBOX_OPTIONS}>
               {/* P-SystemGate stands in for every route while it applies (PRD §12.1). */}
               <SystemGateBoundary>
-                <AppNavigator />
+                <LoadingLabel value={t('common.loading')}>
+                  <AppNavigator />
+                </LoadingLabel>
               </SystemGateBoundary>
             </OutboxProvider>
           </TelemetryProvider>

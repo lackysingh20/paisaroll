@@ -6,12 +6,15 @@
  */
 import { radii, touchTarget, typeScale } from '@paisaroll/design-tokens';
 import { amountToWords, formatInr, paise } from '@paisaroll/engine';
+import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
+import { Icon } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useAnnounce } from './useAnnounce';
 
 /** Up to ₹9,99,99,999: more than any amount the engine accepts. */
 const MAX_DIGITS = 8;
@@ -54,6 +57,8 @@ export function AmountInput({
   testID,
 }: AmountInputProps) {
   const { colors, scheme } = useTheme();
+  const [focused, setFocused] = useState(false);
+  useAnnounce(compact ? null : error);
   const shown = value === null ? '' : formatInr(paise(value)).replace('₹', '');
   const size = compact ? 'amountM' : 'amountL';
   const words = value === null ? '' : amountToWords(paise(value));
@@ -67,20 +72,24 @@ export function AmountInput({
           compact && styles.compact,
           {
             backgroundColor: scheme === 'dark' ? colors['surface.cool'] : colors.bg,
-            borderColor: error ? colors.error : colors['border.control'],
-            borderWidth: error ? 2 : 1,
+            borderColor: error ? colors.error : focused ? colors.primary : colors['border.control'],
+            borderWidth: error || focused ? 2 : 1,
           },
         ]}
       >
         {error ? <FieldErrorBorder /> : null}
-        <Text variant={size} color="text.2" importantForAccessibility="no">
+        <Text variant={size} color="text.2" accessible={false} importantForAccessibility="no">
           ₹
         </Text>
         <TextInput
           testID={testID}
           value={shown}
           onChangeText={(text) => onChange(digitsToPaise(text))}
-          onBlur={onBlur}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
           autoFocus={autoFocus}
           keyboardType="number-pad"
           inputMode="numeric"
@@ -98,8 +107,19 @@ export function AmountInput({
         />
       </View>
       {compact ? null : error ? (
-        <FieldErrorMessage>
-          <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
+        <FieldErrorMessage style={styles.message}>
+          <Icon
+            name="error"
+            size={16}
+            color="error"
+            testID={testID ? `${testID}-error-icon` : undefined}
+          />
+          <Text
+            variant="footnote"
+            color="error"
+            accessibilityLiveRegion="polite"
+            style={styles.flex}
+          >
             {error}
           </Text>
         </FieldErrorMessage>
@@ -123,5 +143,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   compact: { minHeight: touchTarget, borderRadius: radii.md, paddingHorizontal: 12, gap: 4 },
+  message: { flexDirection: 'row', gap: 4, alignItems: 'flex-start' },
+  flex: { flex: 1 },
   input: { flex: 1, minWidth: 0, paddingVertical: 12, fontVariant: ['tabular-nums'] },
 });

@@ -67,7 +67,7 @@ export function TextField({
       >
         {error ? <FieldErrorBorder /> : null}
         {prefix ? (
-          <Text variant="body" color="text.2" importantForAccessibility="no">
+          <Text variant="body" color="text.2">
             {prefix}
           </Text>
         ) : null}

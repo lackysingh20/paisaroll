@@ -19,6 +19,7 @@ import { nearestIndex } from './nearestIndex';
 import { Slider } from './Slider';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useAnnounce } from './useAnnounce';
 
 /** Ten digits is above every range (₹10 crore), so a long paste can't overflow. */
 const MAX_DIGITS = 10;
@@ -81,6 +82,7 @@ export function QuizAmountInput({
   const [focused, setFocused] = useState(false);
   const [left, setLeft] = useState(false);
   const shownError = left && !focused ? (error ?? null) : null;
+  useAnnounce(shownError);
 
   const unknown = value?.kind === 'unknown';
   const rupees = value?.kind === 'amount' ? value.paise / 100 : value?.kind === 'none' ? 0 : null;
@@ -139,7 +141,7 @@ export function QuizAmountInput({
         ]}
       >
         {shownError ? <FieldErrorBorder /> : null}
-        <Text variant="amountM" color="text.2" importantForAccessibility="no">
+        <Text variant="amountM" color="text.2" accessible={false} importantForAccessibility="no">
           ₹
         </Text>
         <TextInput

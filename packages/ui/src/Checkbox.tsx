@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
 
 export interface CheckboxProps {
   /** States exactly what is agreed. */
@@ -22,15 +23,17 @@ const BOX = 24;
 export function Checkbox({ label, checked, onChange, error, disabled, testID }: CheckboxProps) {
   const { colors } = useTheme();
   const isDisabled = disabled === true;
+  const { focus, ring } = useFocusRing();
   return (
     <Pressable
+      {...focus}
       testID={testID}
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked, disabled: isDisabled }}
       disabled={isDisabled}
       onPress={() => onChange(!checked)}
-      style={[styles.row, isDisabled && styles.disabled]}
+      style={[styles.row, isDisabled && styles.disabled, ring]}
     >
       <View
         style={[

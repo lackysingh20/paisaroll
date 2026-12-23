@@ -18,6 +18,7 @@ import {
 
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
 import { usePressScale } from './usePressScale';
 
 /**
@@ -80,12 +81,16 @@ export function Button({
   const [pressedNow, setPressedNow] = useState(false);
   const pressed = testOnly_pressed ?? pressedNow;
   const pressScale = usePressScale(pressed);
+  const { focus, ring } = useFocusRing();
+  // `error` on `tint` is 4.3:1 (brand-and-tokens.md §3.5 rule 2).
+  const color = variant === 'destructiveText' && pressed ? 'error.strong' : labelColor[variant];
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
+      {...focus}
       {...rest}
       onPressIn={(e: GestureResponderEvent) => {
         setPressedNow(true);
@@ -101,9 +106,10 @@ export function Button({
         pressScale,
         isDisabled && styles.disabled,
         style,
+        ring,
       ]}
     >
-      <Text variant="headline" color={labelColor[variant]} style={styles.label}>
+      <Text variant="headline" color={color} style={styles.label}>
         {label}
       </Text>
     </AnimatedPressable>

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from './theme';
+import { useAnnounce } from './useAnnounce';
 import { useReduceMotion } from './useReduceMotion';
 
 export interface SkeletonProps {
@@ -21,11 +22,13 @@ export interface SkeletonProps {
 
 /** Placeholder layout for a first load. Screen readers hear one busy "Loading"; blocks are hidden. */
 export function Skeleton({ accessibilityLabel, children, style }: SkeletonProps) {
+  useAnnounce(accessibilityLabel);
   return (
     <View
       accessible
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ busy: true }}
+      accessibilityLiveRegion="polite"
       style={style}
     >
       {children}

@@ -7,6 +7,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
 
 const HEIGHT = 40;
 const HIT_SLOP = (touchTarget - HEIGHT) / 2;
@@ -21,8 +22,10 @@ export interface ActionChipProps {
 
 export function ActionChip({ label, onPress, accessibilityLabel, testID }: ActionChipProps) {
   const { colors, scheme } = useTheme();
+  const { focus, ring } = useFocusRing();
   return (
     <Pressable
+      {...focus}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
@@ -37,6 +40,7 @@ export function ActionChip({ label, onPress, accessibilityLabel, testID }: Actio
               ? colors['surface.cool']
               : colors.bg,
         },
+        ring,
       ]}
       testID={testID}
     >

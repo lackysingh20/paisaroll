@@ -11,6 +11,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { haptic } from './haptics';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
 import { useMotionValue } from './useMotionValue';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -69,32 +70,58 @@ export function SegmentedControl<T extends string>({
           ]}
         />
       ) : null}
-      {options.map((o) => {
-        const selected = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole={role}
-            accessibilityState={role === 'tab' ? { selected } : { checked: selected }}
-            accessibilityLabel={o.label}
-            hitSlop={4}
-            onPress={() => {
-              if (selected) return;
-              haptic('selection');
-              onChange(o.value);
-            }}
-            style={styles.segment}
-            testID={testID ? `${testID}-${o.value}` : undefined}
-          >
-            {/* Until the track is measured, and under Reduce Motion. */}
-            {slides ? null : <FadingFill on={selected} />}
-            <Text variant="callout" color={selected ? 'onPrimary' : 'text.2'} numberOfLines={1}>
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {options.map((o) => (
+        <Segment
+          key={o.value}
+          label={o.label}
+          role={role}
+          selected={o.value === value}
+          // Until the track is measured, and under Reduce Motion.
+          fades={!slides}
+          onPress={() => {
+            if (o.value === value) return;
+            haptic('selection');
+            onChange(o.value);
+          }}
+          testID={testID ? `${testID}-${o.value}` : undefined}
+        />
+      ))}
     </View>
+  );
+}
+
+function Segment({
+  label,
+  role,
+  selected,
+  fades,
+  onPress,
+  testID,
+}: {
+  label: string;
+  role: 'tab' | 'radio';
+  selected: boolean;
+  fades: boolean;
+  onPress: () => void;
+  testID?: string | undefined;
+}) {
+  const { focus, ring } = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={role === 'tab' ? { selected } : { checked: selected }}
+      accessibilityLabel={label}
+      hitSlop={4}
+      onPress={onPress}
+      {...focus}
+      style={[styles.segment, ring]}
+      testID={testID}
+    >
+      {fades ? <FadingFill on={selected} /> : null}
+      <Text variant="callout" color={selected ? 'onPrimary' : 'text.2'} style={styles.label}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -122,6 +149,7 @@ const styles = StyleSheet.create({
     left: PADDING,
     borderRadius: radii.pill,
   },
+  label: { textAlign: 'center' },
   fill: { ...StyleSheet.absoluteFill, borderRadius: radii.pill },
   segment: {
     flex: 1,
