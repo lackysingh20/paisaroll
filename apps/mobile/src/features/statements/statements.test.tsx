@@ -370,6 +370,22 @@ describe('P-StmtReview (PRD §6.15)', () => {
     expect(sent[0]).toHaveProperty('salary');
   });
 
+  it('names the found salary’s switch for Maestro (e2e prd-gap 08, lane B C3)', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, summary),
+      'GET /profile/financial': () =>
+        json(200, { version: 1, answers: { salary: { status: 'known', value: 4_500_000 } } }),
+    });
+    keepPreview(PREVIEW);
+    await renderRouter(APP, { initialUrl: `/statement/${ID}/review` });
+    await screen.findByRole('switch', { name: 'Salary ₹50,000, paid on day 1' });
+    const salary = screen.getByTestId('review-salary');
+    expect(salary).toHaveProp('accessibilityRole', 'switch');
+    await user().press(salary);
+    expect(await screen.findByTestId('review-salary-confirm-sheet')).toBeOnTheScreen();
+    expect(screen.getByTestId('review-salary-confirm-cancel')).toBeOnTheScreen();
+  });
+
   it('sets the tracker up from the statement when there is none, and needs salary and balance for it', async () => {
     const sent: unknown[] = [];
     serve({
