@@ -1,0 +1,45 @@
+# IN3 (interaction-pass.md): buckets with nothing planned and nothing spent sit in one row, which
+# opens them in place. J1's user planned zero for Family and for Loans & EMIs (common/quiz.yaml).
+appId: com.paisaroll.app
+name: Insights fold row
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: insights-fold
+    centerElement: true
+- assertNotVisible:
+    id: insights-bucket-family
+- assertNotVisible:
+    id: insights-bucket-loans_emis
+- tapOn:
+    id: insights-fold
+- scrollUntilVisible:
+    element:
+      id: insights-bucket-family
+- scrollUntilVisible:
+    element:
+      id: insights-bucket-loans_emis
+# The row closes them again.
+- scrollUntilVisible:
+    element:
+      id: insights-fold
+    direction: UP
+- tapOn:
+    id: insights-fold
+- extendedWaitUntil:
+    notVisible:
+      id: insights-bucket-family
+    timeout: 5000
+- assertVisible:
+    id: insights-fold

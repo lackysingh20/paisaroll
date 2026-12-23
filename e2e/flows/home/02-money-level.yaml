@@ -15,6 +15,9 @@ tags:
 - assertVisible:
     id: home-bridge-open
     text: 'You are The [A-Za-z ]+\. .+'
+# Some of the rings are filled, unlike before the quiz (J2 checks that).
+- assertVisible:
+    id: rings-built
 - assertNotVisible:
     id: home-bridge-open
     text: '.*([0-9]+ ?(/|%|of ?[0-9])|\b([Pp]lank|[Rr]ing|[Aa]rc)s?\b).*'

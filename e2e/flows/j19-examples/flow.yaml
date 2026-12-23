@@ -1,0 +1,77 @@
+# VO1 and VO2 (interaction-pass.md), typed: the examples show only while the box is empty and one tap
+# fills it; "chai" reads as Food (conflict-log 106, #15). A line with no amount gets an empty box that
+# says "Add an amount" (#20) and holds Save back until it is filled. J1's user, after J19.
+appId: com.paisaroll.app
+name: J19 examples and a missing amount
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://voice
+- extendedWaitUntil:
+    visible:
+      id: voice-example-several
+    timeout: 10000
+- assertVisible:
+    id: voice-example-one
+- assertVisible:
+    id: voice-example-hinglish
+- tapOn:
+    id: voice-example-several
+- extendedWaitUntil:
+    visible: 'chai, Food, twenty rupees, Today'
+    timeout: 5000
+- assertVisible:
+    id: voice-text
+    text: '.*Auto 80, chai 20.*'
+- assertNotVisible:
+    id: voice-example-one
+# Emptied, the examples come back.
+- tapOn:
+    id: voice-text
+- eraseText: 30
+- extendedWaitUntil:
+    visible:
+      id: voice-example-one
+    timeout: 5000
+- inputText: 'Lunch 250, milk'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: item-2-problem
+- assertVisible:
+    id: item-2-problem
+    text: 'Add an amount'
+- scrollUntilVisible:
+    element:
+      id: voice-save
+- assertVisible:
+    id: voice-save
+    enabled: false
+- scrollUntilVisible:
+    element:
+      id: item-2-amount
+    direction: UP
+- tapOn:
+    id: item-2-amount
+- inputText: '60'
+- runFlow: ../common/hide-keyboard.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: item-2-problem
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: voice-save
+- assertVisible:
+    id: voice-save
+    enabled: true
+- tapOn:
+    id: voice-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000

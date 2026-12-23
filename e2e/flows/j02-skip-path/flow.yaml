@@ -51,6 +51,11 @@ env:
 - scrollUntilVisible:
     element:
       id: home-bridge
+# No quiz yet, so none of the money rings is filled (conflict-log 106, decision 1).
+- assertVisible:
+    id: rings-empty
+- assertNotVisible:
+    id: rings-built
 - scrollUntilVisible:
     element:
       id: home-find-level-start

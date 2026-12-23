@@ -228,6 +228,7 @@ jobs:
           age week-logged
           flows checkin-offline j05-checkin-offline
           flows checkin j05-checkin
+          flows earned-badge rewards/03-earned-badge.yaml
           age salary-day
           $compose run --rm --no-deps api dist/jobs.js salary-credit
           $compose run --rm --no-deps api dist/jobs.js cycle-close
@@ -237,6 +238,8 @@ jobs:
             "SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '1 month')::date")
           flows monthly-read-link links/02-monthly-read-link.yaml -e CYCLE="$cycle"
           flows late-entries j07-late-entries
+          flows read-tiles insights/04-monthly-read-tiles.yaml
+          flows bucket-bars insights/05-bucket-bars.yaml
           exit "$rc"
 
       # The test clock (WS2, env.ts): the api and the jobs move ahead whole days; the phone keeps
