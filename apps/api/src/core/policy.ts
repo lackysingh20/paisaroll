@@ -109,6 +109,13 @@ export const RETENTION_POLICY = {
   otpLockoutsAfterEndMs: DAY_MS,
   rateLimitsAfterEndMs: DAY_MS,
   longestRateWindowMs: DAY_MS,
+  /** Rows kept past their use (retention.md §3.1, all PROPOSED there). A year is 365 days. */
+  inactiveDevicesMs: 90 * DAY_MS,
+  webhookEventsMs: 90 * DAY_MS,
+  exportRequestsMs: 365 * DAY_MS,
+  deletionRequestsMs: 3 * 365 * DAY_MS,
+  auditLogMs: 3 * 365 * DAY_MS,
+  consentsAfterDeletionMs: 3 * 365 * DAY_MS,
 } as const;
 
 /**
