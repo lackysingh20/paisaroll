@@ -23,7 +23,7 @@ export const introEn = {
     three: {
       title: "Let's roll.",
       // PROPOSED
-      body: 'Five short questions turn your salary into a plan. Your answers stay on this phone.',
+      body: '5 short questions turn your salary into a plan. Your answers stay on this phone.',
     },
   },
   findLevel: 'Find my money level',
