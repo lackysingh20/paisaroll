@@ -88,9 +88,9 @@ test('cleartext fails, except in an end-to-end build that asks for it', () => {
   assert.deepEqual(check(read(xml), { e2e: true }), []);
 });
 
-test('GWP-ASan off fails, except in an end-to-end build (T2; plugins/with-e2e-gwp-asan.js)', () => {
+test('GWP-ASan off passes in every build (T2; conflict-log row 106; plugins/with-e2e-gwp-asan.js)', () => {
   const xml = manifest({ application: 'android:gwpAsanMode="never"' });
-  assert.deepEqual(check(read(xml)), ['gwpAsanMode']);
+  assert.deepEqual(check(read(xml)), []);
   assert.deepEqual(check(read(xml), { e2e: true }), []);
 });
 

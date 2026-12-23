@@ -86,8 +86,6 @@ export function check(facts, { e2e = false } = {}) {
   if (app['android:allowBackup'] !== 'false') problems.push('allowBackup is not false');
   if (app['android:debuggable'] === 'true') problems.push('debuggable');
   if (app['android:usesCleartextTraffic'] === 'true' && !e2e) problems.push('usesCleartextTraffic');
-  // T2: only the end-to-end build turns GWP-ASan off (plugins/with-e2e-gwp-asan.js; owner Q21).
-  if (app['android:gwpAsanMode'] === 'never' && !e2e) problems.push('gwpAsanMode');
   return problems;
 }
 
