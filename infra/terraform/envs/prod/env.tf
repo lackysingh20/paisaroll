@@ -38,6 +38,15 @@ locals {
 
   waf_preview = false
 
+  # MSG91 DLT ids, not secrets: the OTP template, the N05 deletion-notice template, and the Android
+  # SMS Retriever hash of the release signing key. Empty until the owner has them (D14); prod
+  # refuses to start the api and jobs without them (checkProductionSettings).
+  sms = {
+    msg91_template_id  = ""
+    msg91_template_n05 = ""
+    sms_app_hash       = ""
+  }
+
   # PROPOSED: about US$450 (master plan section 7). Currency must match the
   # billing account's.
   budget = { amount = 40000, currency_code = "INR" }

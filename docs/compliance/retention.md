@@ -46,7 +46,7 @@ Columns are in `docs/engineering/data-model.md`. "On deletion" is what the erasu
 |---|---|---|---|---|
 | `users` | `phone_enc`, `phone_hmac`, `name`, `email`, `referral_code`, `referred_by` | Life of the account | **Pseudonymised tombstone** (§7.3): name and email set to null; phone fields and referral code replaced with random values; `status = deleted`, `deleted_at` set. Row kept as the anchor for consents and audit (C1) | Consent (`terms_privacy`) |
 | `consents` | Type, status, document version, install ID, app version, IP | Life of the account | Kept for 3 years after deletion (**Proposed**), then deleted | Proving consent, Act s.6(10) (**Proposed**) |
-| `devices` | Install ID, model, OS, app version, Expo push token, attestation | While signed in. Inactive rows deleted 90 days after `last_seen_at` (**Proposed**) | Deleted | Consent (`terms_privacy`); security |
+| `devices` | Install ID, model, OS, app version, Expo push token, attestation | While signed in. Rows switched off (`active = false`) are deleted, with their sessions, 90 days after `last_seen_at` (**Proposed**). "Inactive" means switched off: an active device is kept however long it is unseen (owner, conflict-log 107) | Deleted | Consent (`terms_privacy`); security |
 | `sessions` | Hashed refresh tokens, device link | Expired or revoked rows deleted 30 days after expiry (**Proposed**) | Deleted | Security |
 | `otp_requests` | `phone_hmac`, code hash, install ID, IP | 30 days (**Proposed**; `auth-sessions.md` §9) | Not linked to a user ID; ages out on schedule | Security; the user's own request |
 | `otp_lockouts` | `phone_hmac` | Deleted 1 day after `locked_until` (**Proposed**) | Ages out | Security |

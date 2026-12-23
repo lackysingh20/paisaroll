@@ -122,6 +122,6 @@ export const authEn = {
     nameInvalid: 'Use 2 to 50 letters and spaces',
     emailLabel: 'Email',
     emailInvalid: 'Enter a valid email, or leave it empty',
-    submit: 'Save',
+    submit: 'Continue', // PRD §5.5; conflict-log 107 K3
   },
 } as const;

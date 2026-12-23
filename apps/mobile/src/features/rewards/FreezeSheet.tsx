@@ -34,7 +34,7 @@ const FAILED_REASON: Partial<Record<string, 'max_held' | 'insufficient_coins' | 
   network: 'offline',
 };
 
-export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
+export function FreezeSheet({ from = 'rewards' }: { from?: 'checkin' | 'rewards' | 'home_card' }) {
   const { t } = useTranslation(REWARDS);
   const exit = useSheetExit();
   const close = () => exit.leave(() => router.back());

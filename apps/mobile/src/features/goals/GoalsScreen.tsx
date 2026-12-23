@@ -239,12 +239,15 @@ function SuggestedTarget() {
     );
   }
   const reach = reachLine(t, labels, state.data);
-  return reach ? (
+  return (
     <>
-      <Text variant="headline" accessibilityLabel={reach.a11y}>
-        {reach.text}
-      </Text>
+      {reach ? (
+        <Text variant="headline" accessibilityLabel={reach.a11y}>
+          {reach.text}
+        </Text>
+      ) : null}
+      {/* D4 (PRD §7.7): on any provisional result, with or without a target line. */}
       {state.data.provisional ? <SuggestionChip testID="goals-ef-provisional" /> : null}
     </>
-  ) : null;
+  );
 }

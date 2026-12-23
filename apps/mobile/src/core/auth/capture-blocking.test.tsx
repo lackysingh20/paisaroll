@@ -112,7 +112,7 @@ describe('screen capture while a one-time code is on screen (PRD §3.7)', () => 
     for (const id of TICKS) await user.press(screen.getByTestId(id));
     await user.press(screen.getByTestId('consents-submit'));
     await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
-    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(screen).toHavePathname('/setup'));
     expect(mockCapture.blocked).toBe(false);
   });

@@ -168,7 +168,7 @@ function Read({
     if (userId && newest) markReadOpened(userId, read.cycle.start);
   }, [userId, newest, read.cycle.start]);
 
-  const onView = (card: StoryView) => {
+  const onView = (card: StoryView<ReadCard['kind']>) => {
     track('monthly_read_card_viewed', { card_index: card.index, card_code: card.code });
     if (card.last) track('monthly_read_completed', { cards_seen: card.seen, theme_code: theme });
   };
@@ -231,7 +231,7 @@ function Read({
 }
 
 /** Each card's heading and content. */
-function useStory(read: MonthlyRead): (card: ReadCard) => Story {
+function useStory(read: MonthlyRead): (card: ReadCard) => Story<ReadCard['kind']> {
   const { t } = useTranslation(INSIGHTS);
   const { t: tr } = useTranslation(REVEAL);
   const l = useInsightLabels();
