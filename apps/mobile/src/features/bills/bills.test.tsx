@@ -149,6 +149,61 @@ describe('P-Bills (PRD §6.16)', () => {
     expect(screen.getByRole('header', { name: 'Paid this cycle' })).toBeOnTheScreen();
   });
 
+  // Conflict-log 107 C11; categories.md §8.5: only a bill named "card" or "credit" asks.
+  describe('a card bill asks whether its spends were added one by one', () => {
+    const CARD = bill('6', 'HDFC Credit Card', '2026-12-15');
+    const open = async () => {
+      const sent: unknown[] = [];
+      serve({
+        'GET /bills': () => json(200, { bills: [CARD] }),
+        [`POST /bills/${CARD.id}/paid`]: async (req) => {
+          sent.push(await req.json());
+          return json(200, {
+            bill: {
+              ...CARD,
+              current: { ...CARD.current, status: 'paid', settledOn: '2026-12-10' },
+            },
+            entry: null,
+          });
+        },
+      });
+      await renderRouter(APP, { initialUrl: '/bills' });
+      await user().press(await screen.findByRole('button', { name: 'Mark paid' }));
+      return sent;
+    };
+
+    it('Yes keeps only a record: no spend twice', async () => {
+      const sent = await open();
+      expect(
+        await screen.findByText('Did you add these card spends one by one?'),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId('mark-paid-confirm')).toBeDisabled();
+      await user().press(screen.getByRole('radio', { name: 'Yes' }));
+      await user().press(screen.getByTestId('mark-paid-confirm'));
+      await waitFor(() =>
+        expect(sent).toEqual([{ record: 'card_bill_payment', amountPaise: 150_000 }]),
+      );
+    });
+
+    it('No adds the amount as one spend, in Shopping unless another category is picked', async () => {
+      const sent = await open();
+      await user().press(await screen.findByRole('radio', { name: 'No' }));
+      expect(screen.getByRole('radio', { name: /Shopping/ })).toBeChecked();
+      await user().press(screen.getByTestId('mark-paid-confirm'));
+      await waitFor(() =>
+        expect(sent).toEqual([{ record: 'spend', amountPaise: 150_000, category: 'shopping' }]),
+      );
+    });
+
+    it('a bill not named card or credit doesn’t ask', async () => {
+      serve({ 'GET /bills': () => json(200, { bills: [WIFI] }) });
+      await renderRouter(APP, { initialUrl: '/bills' });
+      await user().press(await screen.findByRole('button', { name: 'Mark paid' }));
+      await screen.findByTestId('mark-paid-amount');
+      expect(screen.queryByText('Did you add these card spends one by one?')).toBeNull();
+    });
+  });
+
   it('Skip this month moves the bill down without a spend', async () => {
     serve({
       'GET /bills': () => json(200, { bills: [EMI] }),
