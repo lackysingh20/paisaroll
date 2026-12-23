@@ -59,19 +59,19 @@
       "id": "eating_out",
       "label": "Eating out",
       "bucket": "lifestyle",
-      "keywords": ["swiggy", "zomato", "restaurant"]
+      "keywords": ["swiggy", "zomato", "restaurant", "cafe", "dhaba"]
     },
     {
       "id": "travel",
       "label": "Travel",
       "bucket": "daily_needs",
-      "keywords": ["auto", "uber", "ola", "metro", "petrol"]
+      "keywords": ["auto", "uber", "ola", "metro", "petrol", "bus", "diesel", "parking"]
     },
     {
       "id": "shopping",
       "label": "Shopping",
       "bucket": "lifestyle",
-      "keywords": ["amazon", "myntra"]
+      "keywords": ["amazon", "myntra", "shoes"]
     },
     {
       "id": "bills",
@@ -86,20 +86,21 @@
         "gas",
         "insurance",
         "dth",
-        "bijli"
+        "bijli",
+        "maintenance"
       ]
     },
     {
       "id": "rent",
       "label": "Rent",
       "bucket": "home_bills",
-      "keywords": ["rent", "kiraya"]
+      "keywords": ["rent", "kiraya", "pg"]
     },
     {
       "id": "family",
       "label": "Family",
       "bucket": "family",
-      "keywords": []
+      "keywords": ["mummy", "school fees", "tuition"]
     },
     {
       "id": "emis",
@@ -111,13 +112,24 @@
       "id": "health",
       "label": "Health",
       "bucket": "daily_needs",
-      "keywords": ["hospital", "clinic", "pharmacy", "medical", "doctor", "diagnostic", "dawai"]
+      "keywords": [
+        "hospital",
+        "clinic",
+        "pharmacy",
+        "medical",
+        "doctor",
+        "diagnostic",
+        "dawai",
+        "gym",
+        "medicines",
+        "chemist"
+      ]
     },
     {
       "id": "fun",
       "label": "Fun",
       "bucket": "lifestyle",
-      "keywords": ["movie", "cinema"]
+      "keywords": ["movie", "cinema", "pub", "party"]
     },
     {
       "id": "other",

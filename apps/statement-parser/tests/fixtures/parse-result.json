@@ -221,7 +221,7 @@
    "amount_paise": 283000,
    "direction": "debit",
    "balance_paise": 63033968,
-   "category": "other",
+   "category": "eating_out",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -375,7 +375,7 @@
    "amount_paise": 599072,
    "direction": "debit",
    "balance_paise": 57227217,
-   "category": "other",
+   "category": "eating_out",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -397,7 +397,7 @@
    "amount_paise": 442906,
    "direction": "debit",
    "balance_paise": 56261211,
-   "category": "other",
+   "category": "eating_out",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -916,7 +916,7 @@
   "average_by_category": [
    {
     "category": "other",
-    "amount_paise": 773950000
+    "amount_paise": 773500000
    },
    {
     "category": "emis",
@@ -931,6 +931,10 @@
     "amount_paise": 650000
    },
    {
+    "category": "eating_out",
+    "amount_paise": 450000
+   },
+   {
     "category": "bills",
     "amount_paise": 200000
    }
@@ -938,7 +942,7 @@
   "top_categories": [
    {
     "category": "other",
-    "amount_paise": 773915491,
+    "amount_paise": 773477132,
     "percent": 100
    },
    {
