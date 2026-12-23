@@ -232,7 +232,7 @@ describe('P-StmtUpload (PRD §6.13)', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/entry/new'));
   });
 
-  it('no by-hand link for a file refused before reading, or when offline', async () => {
+  it('no by-hand link for a file refused before reading (413)', async () => {
     uploadAnswer = () => problem(413, 'statement_too_large', 'This file is too big.');
     pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
     await renderRouter(APP, { initialUrl: '/statement/upload' });
