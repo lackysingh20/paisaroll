@@ -205,6 +205,15 @@ def _mark(text: str) -> int | None:
     return None
 
 
+def _is_continuation(line: list[Word], cells: dict[str, str]) -> bool:
+    """A text-only line of narration (a wrapped part of a row), not a footer."""
+    return (
+        set(cells) <= {"description", "ref", "value_date"}
+        and "description" in cells
+        and not _FOOTER.match(" ".join(w.text for w in line))
+    )
+
+
 def _pending_row(day: date, cells: dict[str, str]) -> _Pending | None:
     balance = None
     if parsed := parse_amount(cells.get("balance", "")):
@@ -244,6 +253,8 @@ def read_rows(pages) -> Extraction:
     columns: list[Column] | None = None
     preamble = ""
 
+    current: _Pending | None = None
+    open_row: _Pending | None = None  # the row still open at the last non-footer line
     for page_number, page in enumerate(pages):
         raw = page.extract_words(x_tolerance=1.5, y_tolerance=2, keep_blank_chars=False)
         if not raw:
@@ -251,7 +262,11 @@ def read_rows(pages) -> Extraction:
             raise ParseError("unsupported_layout" if page.images else "unreadable")
         lines = _lines([Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in raw])
 
-        current: _Pending | None = None
+        # The last row of the previous page may carry on at the top of this one: in the first line
+        # after this page's header, or in its first line if the page repeats no header. Lines above
+        # a repeated header (a page banner) never continue it.
+        carried, current, open_row = open_row, None, None
+        may_continue = carried is not None and not any(_header(ln, aliases) for ln in lines)
         previous_bottom: float | None = None
         i = 0
         while i < len(lines):
@@ -265,6 +280,7 @@ def read_rows(pages) -> Extraction:
                 if columns is None and page_number == 0:
                     preamble = "\n".join(" ".join(w.text for w in ln) for ln in lines[:line_index])
                 columns, current = header, None
+                may_continue = carried is not None
                 continue
             if columns is None:
                 continue
@@ -275,18 +291,22 @@ def read_rows(pages) -> Extraction:
                 current = _pending_row(day, cells)
                 if current:
                     pending.append(current)
+            elif may_continue and _is_continuation(line, cells):
+                carried.description = join_wrapped(carried.description, cells["description"])
+                current = carried
             elif (
                 current is not None
-                and set(cells) <= {"description", "ref", "value_date"}
-                and "description" in cells
+                and _is_continuation(line, cells)
                 and previous_bottom is not None
                 and line[0].top - previous_bottom <= 0.8 * line_height
-                and not _FOOTER.match(" ".join(w.text for w in line))
             ):
                 current.description = join_wrapped(current.description, cells["description"])
             else:
                 current = None
+            may_continue = False
             previous_bottom = max(w.bottom for w in line)
+            if not _FOOTER.match(" ".join(w.text for w in line)):
+                open_row = current
 
     if columns is None:
         raise ParseError("unsupported_layout")
