@@ -208,7 +208,11 @@ export function toEngineAnswers(d: QuizDraftAnswers): QuizAnswers | null {
       selfHealth: cover(d.selfHealth),
       familyHealth: cover(d.familyHealth),
       term: cover(d.term),
-      premium: amountAnswer(d.premium, true),
+      // engine-spec §4.1 rule 2 (Site levelquiz.js premiumOf): a premium counts only when some
+      // cover is Yes; otherwise it is nothing to add, never an unknown.
+      premium: [d.selfHealth, d.familyHealth, d.term].includes('yes')
+        ? amountAnswer(d.premium, true)
+        : NOT_APPLICABLE,
     },
     emergencyFund: amountAnswer(d.emergencyFund, false),
     monthlyInvestments: amountAnswer(d.monthlyInvestments, false),

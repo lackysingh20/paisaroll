@@ -123,6 +123,26 @@ describe('mapping to the engine', () => {
     expect(toEngineAnswers({ ...PARITY, premium: NOT_SURE })!.insurance.premium).toEqual(UNKNOWN);
   });
 
+  it('engine-spec §4.1 rule 2: the premium counts only when some cover is Yes (site premiumOf)', () => {
+    const noCover = { selfHealth: 'no', familyHealth: 'unknown', term: 'na' } as const;
+    // Not sure on the premium with no cover is not an unknown: nothing is provisional.
+    const unsure = toEngineAnswers({ ...PARITY, ...noCover, premium: NOT_SURE })!;
+    expect(unsure.insurance.premium.status).toBe('not_applicable');
+    // A typed premium with no cover is left out of Essentials.
+    const typed = assess(toEngineAnswers({ ...PARITY, ...noCover, premium: amount(2_000) })!);
+    const blank = assess(toEngineAnswers({ ...PARITY, ...noCover, premium: undefined })!);
+    expect(typed.result.plan.essentials).toBe(blank.result.plan.essentials);
+    expect(typed.result.flags).not.toContain('premium_unknown');
+    // With any cover Yes it counts.
+    const withTerm = toEngineAnswers({
+      ...PARITY,
+      ...noCover,
+      term: 'yes',
+      premium: amount(2_000),
+    })!;
+    expect(withTerm.insurance.premium).toEqual({ status: 'known', value: rupees(2_000) });
+  });
+
   it('maps cover answers, including "No family to cover" as not applicable', () => {
     const a = toEngineAnswers({ ...PARITY, selfHealth: 'no', familyHealth: 'unknown' })!;
     expect(a.insurance.selfHealth).toEqual({ status: 'known', value: false });
