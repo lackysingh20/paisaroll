@@ -510,7 +510,7 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 |---|---|
 | Purpose | Recognise healthy milestones: Goal Achiever, 7-Day Streak, No-Spend Hero, ₹10K Saver, A Grade, Squad Builder (Plan §3 E). |
 | Anatomy | Round medallion with an icon (Goal Achiever's icon follows the goal, BRD §13.6) · name (`subhead`) · line below (`caption`): "Earned 12 Nov" or "Locked" + how to earn it. |
-| States | **Earned**: full colour with a lavender ring (the BRD's "gold ring" mapped to the site's coin colour, `--pr-gold: #C5BAFF`). **Locked**: `text.3` icon on `tint`, lock icon, the word "Locked" (BRD §13.6). **New**: "New" tag until viewed. |
+| States | **Earned**: full colour with a lavender ring (the BRD's "gold ring" mapped to the site's coin colour, `--pr-gold: #C5BAFF`). **Locked**: `text.3` icon on `tint`, lock icon, the word "Locked" (BRD §13.6). No "New" tag in V1 (owner, 2026-12-23): earning one shows the I02 toast. |
 | Tokens | Earned: `surface.lavender` medallion + `ink` icon. Locked: `tint` + `text.3`. Dark: earned `surface.raised` + `primary` ring + `ink` icon; locked `surface` + `text.3`. |
 | Accessibility | "7-Day Streak badge, earned 12 November." / "No-Spend Hero badge, locked. Mark 8 no-spend days in a cycle to earn it." State in words, not only colour. |
 | Motion and haptics | When earned: the medallion scales in over `medium`, `emphasizedDecelerate`, with a Toast. No success haptic (Plan §5.5; §0.6 S1, resolved). Reduce Motion: fade. |
