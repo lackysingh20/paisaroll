@@ -85,7 +85,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 
 ```bash
 maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml \
-  e2e/flows/{home,insights,links,rewards,spends,you,screens}/*.yaml   # Maestro 2.14.0
+  e2e/flows/{home,insights,links,plan,prd-gap,rewards,spends,you,screens}/*.yaml   # Maestro 2.14.0
 node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes; hyphenated template values (`replace(…, '-')`), own-ID suffixes and record-id patterns allowed
 node e2e/sweeps/flow-order.mjs                                     # every name in a config's flowsOrder is a flow its globs pick up; no wait's time is used up by an optional step before it
 ```

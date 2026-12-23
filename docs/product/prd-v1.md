@@ -615,7 +615,7 @@ List of cycles ("1–30 Nov") newest first. A past cycle opens Spends and Insigh
 | Statement tick (required, every upload) | Text per consents §4.5 | consents §4.5 |
 | **Show my pattern** | Enabled with a file and the tick; uploads and parses (target ≤ 30 s, §3.4) | SH §11.5 |
 | Limits | PDF only, ≤ 10 MB, 3–6 months (longer statements are trimmed to the latest 6). 5 parse attempts an IST day: every upload that reaches the parser counts, wrong-password and failed ones included, which also caps PDF password guessing at 5 a day. Uploads refused earlier (no tick, over 10 MB, not a PDF) don't count | parser Rules; SH §11.6, §18.2; owner (2026-12-12) |
-| Errors | Parser messages shown as is: password required, password incorrect, not a PDF, too large, too short ("Upload at least 3 months"), no transactions, unsupported layout, unreadable | parser Errors |
+| Errors | Parser messages shown as is: password required, password incorrect, not a PDF, too large, too short ("Upload at least 3 months"), no transactions, unsupported layout, unreadable. When the statement couldn't be read, the message carries **Add your spends by hand** → P-Entry (§6.19) | parser Errors |
 | DIS-9 | Visible | copy-style §7 |
 
 Banks with templates first: HDFC, SBI, ICICI, Axis, Kotak; others through the generic parser (plan §3 C; parser Banks).
@@ -628,7 +628,7 @@ Average monthly spend; 6 monthly bars with the highest highlighted (partial mont
 
 | Row | Default | Rule | Source |
 |---|---|---|---|
-| Salary and salary day | On if no salary is saved; off when it differs from the saved salary, with "Your saved salary is ₹50,000" | Turning it on with a different amount is a salary change (§4.10 rule 8). **No tracker yet:** Apply sets the tracker up from the statement's salary day and today's balance, like P-Setup (+50 setup coins and the first plan; J10 "Your tracker is set up from your statement"). Salary and balance are then required | SH §11.6; Q6; owner (2026-12-12) |
+| Salary and salary day | On if no salary is saved; off when it differs from the saved salary, with "Your saved salary is ₹50,000" | Turning it on with a different amount first asks with the salary-change ConfirmSheet ("Change your salary?", as P-Setup edit; **Keep my salary** leaves it off) and is then a salary change (§4.10 rule 8). **No tracker yet:** Apply sets the tracker up from the statement's salary day and today's balance, like P-Setup (+50 setup coins and the first plan; J10 "Your tracker is set up from your statement"). Salary and balance are then required | SH §11.6; Q6; owner (2026-12-12) |
 | Each bill found | On | Created as a bill with `source = statement`; editable | SH §11.4, §11.6 |
 | Today's balance | On, only if the statement ended within the last 7 days; otherwise a field "What's your balance today?" | | SH §11.6; parser `closing_balance_paise` |
 | Also add this cycle's spends | **Off** | When on, lists this cycle's debits with likely duplicates of existing entries unticked ("Looks like you already added this"). Only the ticked debits are added | Owner (2026-12-12); the duplicate rule is **Proposed** |
@@ -858,7 +858,7 @@ Rules: a card appears only when it has enough data (plan §5.2); the selected Wr
 
 ### 8.10 P-Share
 
-ShareCard preview with the user's theme and PaisaRoll branding; content: identity, tagline and next milestone name only (plan §3 F; owner, 2026-12-07, conflict-log 67). From P-MoneyTypeReveal the card shows the money type name and its one-line description instead; **never** amounts, salary, balance or grade details (plan §3 F; SH §12.9 "no balance or salary"). Footer DIS-12. Font scaling capped on the image only (plan §5.4). **Share on WhatsApp** / system share sheet.
+ShareCard preview with the user's theme and PaisaRoll branding; content: identity, tagline and next milestone name only (plan §3 F; owner, 2026-12-07, conflict-log 67). From P-MoneyTypeReveal the card shows the money type name and its one-line description instead; **never** amounts, salary, balance or grade details (plan §3 F; SH §12.9 "no balance or salary"). Footer DIS-12. **Share on WhatsApp** / system share sheet. V1 shares the identity variant as text (the card is an on-screen preview, so its text scales normally); an image share needs a capture library and an ADR (**Proposed**). The next milestone name is the next level's name, e.g. "Next: The Strategist" (owner, conflict-log 107).
 
 ### 8.11 Insight pool (Home micro-insight and Insights tiles)
 
