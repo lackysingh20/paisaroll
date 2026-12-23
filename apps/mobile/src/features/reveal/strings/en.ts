@@ -19,6 +19,7 @@ export const revealEn = {
   identity: {
     heading: 'You are {{identity}}',
     provisional: 'Provisional',
+    provisionalHint: 'Opens your Not sure answers to add them', // PROPOSED (journeys J3 step 5)
   },
   ladder: {
     a11y: 'Money levels: {{levels}}.',
