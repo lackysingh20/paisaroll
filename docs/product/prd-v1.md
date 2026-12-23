@@ -1389,7 +1389,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-11 | A | First (partial) cycle | Plan applies in full, not prorated; Roll opening ₹0 | journeys J2, J7 |
 | PQ-12 | A | Re-install with new quiz answers on an existing account | Ask before replacing saved answers | journeys J1 |
 | PQ-13 | B | OTP auto-verify at 6 digits | Yes | §5.3 |
-| PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200) | §5.5, §9.8 |
+| PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200). The field is on P-Consent (conflict-log 107 C3) | §5.4, §9.8 |
 | PQ-15 | B | Attestation failure at sign-up | Allowed; account can't trigger referral rewards | §5.7 |
 | PQ-16 | B | ~~Hide OTP screens in the iOS app switcher?~~ Decided: yes (conflict-log 107, M9) | Hide content in the app switcher | §3.7 |
 | PQ-17 | C | Balance definition | Spending money only (salary account + cash); goal money excluded | §6.18 r2; P5 |
