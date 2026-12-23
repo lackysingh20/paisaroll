@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native';
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import * as analytics from '@/core/telemetry/analytics';
 
 import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
 import { clearDraft, loadDraft, saveDraft } from '@/features/quiz/model/draft-store';
@@ -845,6 +846,30 @@ describe('P-Home contextual card (journeys §4)', () => {
       ),
     ).toBeOnTheScreen();
     await waitFor(() => expect(requested).toContain('PUT /me/moments/freeze_intro'));
+  });
+
+  it('the freeze intro opens the freeze sheet from the Home card (events.md §4.6 from=home_card)', async () => {
+    const track = jest.spyOn(analytics, 'track').mockImplementation(() => undefined);
+    try {
+      serve({
+        ...BASE,
+        'GET /streak': {
+          status: 200,
+          body: { current: 7, best: 7, freezesHeld: 0, todayLogged: true, lastLoggedDay: null },
+        },
+        'GET /me/moments': { status: 200, body: { seen: [] } },
+      });
+      await renderRouter(APP, { initialUrl: '/' });
+      await user().press(await screen.findByTestId('home-freeze-get'));
+      await waitFor(() => expect(screen).toHavePathname('/rewards/freeze'));
+      await waitFor(() =>
+        expect(track.mock.calls.filter(([name]) => name === 'freeze_offer_viewed')).toEqual([
+          ['freeze_offer_viewed', { from: 'home_card' }],
+        ]),
+      );
+    } finally {
+      track.mockRestore();
+    }
   });
 
   it('a streak that reset: fresh start, never a broken-streak message', async () => {

@@ -516,7 +516,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                 <Button
                   variant="secondary"
                   label={t('context.getFreeze')}
-                  onPress={() => router.push('/rewards/freeze?from=home')}
+                  onPress={() => router.push('/rewards/freeze?from=home_card')}
                   testID="home-freeze-get"
                 />
               </>
