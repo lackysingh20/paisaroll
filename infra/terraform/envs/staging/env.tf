@@ -33,6 +33,15 @@ locals {
     "phone-encryption-key" = "1"
   }
 
+  # MSG91 DLT ids, not secrets: the OTP template, the N05 deletion-notice template, and the Android
+  # SMS Retriever hash of the release signing key. Empty until the owner has them (D14); the api
+  # and jobs then start in staging, and refuse to start in prod.
+  sms = {
+    msg91_template_id  = ""
+    msg91_template_n05 = ""
+    sms_app_hash       = ""
+  }
+
   # Tune WAF false positives here first, then enforce in prod.
   waf_preview = true
 

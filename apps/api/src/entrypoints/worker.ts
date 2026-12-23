@@ -1,6 +1,6 @@
 import { createWorkerApp } from '../app';
 import { systemClock } from '../core/clock';
-import { readWorkerConfig } from '../core/env';
+import { checkProductionSettings, readWorkerConfig } from '../core/env';
 import { createLogger } from '../core/logger';
 import { serveApp } from '../core/serve';
 import { createTaskTokenVerifier } from '../core/tasks-oidc';
@@ -8,6 +8,7 @@ import { createTaskTokenVerifier } from '../core/tasks-oidc';
 let config;
 try {
   config = readWorkerConfig();
+  checkProductionSettings('worker', config);
 } catch (err) {
   // Fail fast with the names of the bad settings only (never their values).
   console.error(JSON.stringify({ severity: 'CRITICAL', message: (err as Error).message }));
