@@ -20,6 +20,7 @@ import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { istToday } from '../tracker/dates';
+import { eachUser } from '../tracker/each-user';
 import { lockUser } from '../tracker/lock';
 
 const { coinLedger, users } = schema;
@@ -286,7 +287,7 @@ export function coinBalanceBody(
  * date has come (engine `expireDue`), for users not waiting for deletion. Idempotent: the award key
  * is the lot, and a lot already expired has nothing left.
  */
-export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock'>) {
+export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
   const today = istToday(deps.clock);
   const owners = await deps.db
     .selectDistinct({ userId: coinLedger.userId })
@@ -301,9 +302,11 @@ export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock'>) {
     )
     .orderBy(asc(coinLedger.userId));
   let expired = 0;
-  for (const { userId } of owners) {
-    expired += await deps.db.transaction(async (tx) => {
-      await lockUser(tx, userId);
+  const failed = await eachUser(
+    deps,
+    'coin-expiry',
+    owners.map((o) => o.userId),
+    async (tx, userId) => {
       const rows = await ledgerRows(tx, userId);
       const due = expireDue(toEngineLedger(rows), today, () => randomUUID());
       let stamp = nextStamp(rows, deps.clock.now());
@@ -329,9 +332,12 @@ export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock'>) {
         stamp = new Date(stamp.getTime() + 1);
       }
       return n;
-    });
-  }
-  return { users: owners.length, expired };
+    },
+    (n) => {
+      expired += n;
+    },
+  );
+  return { users: owners.length, expired, ...failed };
 }
 
 /** Coins left in lots that expire on `day` (for N17). */

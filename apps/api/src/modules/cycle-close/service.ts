@@ -19,10 +19,10 @@ import { cycleFacts } from '../insights/facts';
 import { closePlan, ensureCurrentPlan } from '../plan';
 import {
   balanceNow,
+  eachUser,
   getTrackerRow,
   istDateOf,
   istToday,
-  lockUser,
   outdatedDuring,
   type TrackerRow,
 } from '../tracker';
@@ -30,6 +30,7 @@ import {
 const { trackerProfiles, users, entries, monthlySummaries, userThemes } = schema;
 
 type Deps = Pick<AppDeps, 'db' | 'clock'>;
+type JobRunDeps = Pick<AppDeps, 'db' | 'clock' | 'logger'>;
 
 /** The salary days whose salary date is `today`: 29–31 fall on the last day of a short month. */
 export function salaryDaysOn(today: LocalDate): SalaryDay[] {
@@ -114,20 +115,24 @@ export async function creditSalary(
 }
 
 /** Job `salary-credit` (00:05 IST): every user whose salary date is today, one transaction each. */
-export async function creditSalaries(deps: Deps) {
+export async function creditSalaries(deps: JobRunDeps) {
   const today = istToday(deps.clock);
   const out = { credited: 0, skipped: 0, notDue: 0 };
-  for (const userId of await salaryDayUsers(deps.db, today)) {
-    const r = await deps.db.transaction(async (tx) => {
-      await lockUser(tx, userId);
+  const failed = await eachUser(
+    deps,
+    'salary-credit',
+    await salaryDayUsers(deps.db, today),
+    async (tx, userId): Promise<SalaryOutcome> => {
       const row = await getTrackerRow(tx, userId);
       return row ? creditSalary(tx, deps, row, today) : 'not_due';
-    });
-    if (r === 'credited') out.credited += 1;
-    else if (r === 'skipped') out.skipped += 1;
-    else out.notDue += 1;
-  }
-  return out;
+    },
+    (r) => {
+      if (r === 'credited') out.credited += 1;
+      else if (r === 'skipped') out.skipped += 1;
+      else out.notDue += 1;
+    },
+  );
+  return { ...out, ...failed };
 }
 
 async function selectedTheme(tx: Tx, userId: string) {
@@ -236,18 +241,22 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
 }
 
 /** Job `cycle-close` (00:10 IST): every user whose salary date is today, one transaction each. */
-export async function closeCycles(deps: Deps) {
+export async function closeCycles(deps: JobRunDeps) {
   const today = istToday(deps.clock);
   const out = { closed: 0, alreadyClosed: 0, notTracked: 0 };
-  for (const userId of await salaryDayUsers(deps.db, today)) {
-    const r = await deps.db.transaction(async (tx) => {
-      await lockUser(tx, userId);
+  const failed = await eachUser(
+    deps,
+    'cycle-close',
+    await salaryDayUsers(deps.db, today),
+    async (tx, userId) => {
       const row = await getTrackerRow(tx, userId);
       return row ? closeCycle(tx, deps, row, today) : 'not_tracked';
-    });
-    if (r === 'closed') out.closed += 1;
-    else if (r === 'already_closed') out.alreadyClosed += 1;
-    else out.notTracked += 1;
-  }
-  return out;
+    },
+    (r) => {
+      if (r === 'closed') out.closed += 1;
+      else if (r === 'already_closed') out.alreadyClosed += 1;
+      else out.notTracked += 1;
+    },
+  );
+  return { ...out, ...failed };
 }

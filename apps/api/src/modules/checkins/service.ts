@@ -18,6 +18,7 @@ import { planRowForCycle } from '../plan';
 import { streakNow } from '../streaks';
 import {
   cycleAt,
+  eachUser,
   getTrackerRow,
   istMidnight,
   istToday,
@@ -266,9 +267,9 @@ export async function completeCheckin(deps: AppDeps, userId: string, id: string)
  * tracker user who has had their first, not waiting for deletion. Available until next Sunday's.
  * Idempotent: one per user and week ending.
  */
-export async function generateCheckins(deps: Deps) {
+export async function generateCheckins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
   const today = istToday(deps.clock);
-  const out = { created: 0, skipped: 0 };
+  const out: { created: number; skipped: number; failed?: number } = { created: 0, skipped: 0 };
   if (dayOfWeek(today) !== SUNDAY) return out;
   const rows = await deps.db
     .select({ userId: trackerProfiles.userId })
@@ -277,15 +278,19 @@ export async function generateCheckins(deps: Deps) {
     .where(eq(users.status, 'active'))
     .orderBy(asc(trackerProfiles.userId));
   const window = { from: generatedAt(today), until: generatedAt(addDays(today, 7)) };
-  for (const { userId } of rows) {
-    const made = await deps.db.transaction(async (tx) => {
-      await lockUser(tx, userId);
+  const failed = await eachUser(
+    deps,
+    'weekly-checkin',
+    rows.map((r) => r.userId),
+    async (tx, userId) => {
       if (!(await hasAny(tx, userId))) return null;
       const tracker = await getTrackerRow(tx, userId);
       return tracker ? insertCheckin(tx, deps, tracker, today, window, false) : null;
-    });
-    if (made) out.created += 1;
-    else out.skipped += 1;
-  }
-  return out;
+    },
+    (made) => {
+      if (made) out.created += 1;
+      else out.skipped += 1;
+    },
+  );
+  return { ...out, ...failed };
 }
