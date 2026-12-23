@@ -884,3 +884,10 @@ Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-pla
 **03:50 IST.** Merged lane E's `ws9/e2e-home-bar-taps` 4b9d925, which the orchestrator cleared: check-syntax on the merge 115 files, 0 errors. It adds a `common/clear-home-bar.yaml` step before 100 iPhone taps near the home bar. It adds 433 flow lines and removes none, so no selector or assertion changes. `e2e-nightly-ios.yml` conflicted only on the timeout line, where both sides say 240 (M24); I kept batch-9's side. Gate: Lacky Singh; no `1c76b2a`; YAML parses, timeout 240; flow-ids 118 files, 0 unknown; flow-order 0 problems; sweep self-tests 79/79; prettier clean.
 - Orchestrator confirmed c82bd90: api integration 1110/1110 on Postgres 17; gitleaks clean; 434 commits, all Lacky Singh; check-syntax 114 files, 0 errors; actionlint only SC2337.
 - Still held: `ws9/rewards-badges-ios` (owner, T9); `ws9/j18-card-check` (owner); lane P's three branches, which the orchestrator is checking now.
+
+**03:58 IST.** Merged lane P's three branches, which the orchestrator cleared at 03:50 (lane P's brief is owner-approved, so no hand-off file is needed):
+- `ws2/perf-export-connection` 53bc357: an export no longer holds a DB connection while it uploads. Adds a new integration test.
+- `ws6/perf-entry-list-2` dc278bc: the entry list draws only the rows near the screen. Changes ui `AnimatedRows`; adds new tests.
+- `ws9/load-soak` 69bf28f: a k6 soak scenario.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/16; mobile 2126/2126, events match (87), node --test 20/20; ui 550; api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean. **Watch in the next pair:** j04, j07 and any flow that scrolls to an older entry. If a flow there fails with "element not found", the windowed list is the likely cause; it goes to lane P and the builder.
