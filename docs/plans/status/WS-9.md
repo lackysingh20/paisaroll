@@ -652,3 +652,5 @@ None removes a test line. Lane R's progress table merged into duplicate rows aga
 **Owner/WS4 item from lane W (I-1):** the exports bucket grants `run-jobs` only objectCreator. Today the hourly export-expiry and erasure deletes fail with 403, and a retry after an upload-then-commit failure can't overwrite `<id>.json`. Details are in `lane-W-2026-12-23.md` (I-1 to I-4).
 
 Gate on the merge: mobile and api lint 0, typecheck 0; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 163 passed, Tests 1744 passed; five sweeps 0 findings (a11y 227 files); flow-ids 105 files 0 unknown; format clean; authors and committers only Lacky Singh.
+
+**15:10 IST.** Merged `ws6/conf-cycles-coins` 1ee699b (R: tests and docs only. A late goal deposit marks the closed cycle's read without moving the Roll, and coins carry no money anywhere in either API document; no bugs found). Lane R's progress table is lane R's current version. Gate: api lint 0, typecheck 0, api unit Test Files 28 passed, Tests 263 passed; sweeps 0; format clean.
