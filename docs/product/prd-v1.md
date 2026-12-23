@@ -104,7 +104,7 @@ Plus switched on, Hindi UI, web-quiz import (early-access users retake the quiz,
 | Empty | Says what will appear and offers one action (plan §5.2; NN/g). Copy pattern: `copy-style.md` §9.3 |
 | Loading | Skeleton on first load of a screen with server data; never a blank screen or spinner-only page for more than 300 ms (**Proposed** threshold). Cached data shows immediately with a quiet refresh |
 | Error | Inline message saying what happened and what to do, with Retry; user input is kept (`copy-style.md` §9.2). Server messages from the API error catalogue are shown as is only when marked user-facing (parser errors are, parser "Errors") |
-| Offline | Cached content + offline banner (SH §18.3). Offline-capable actions per sync §1 (entries, quiz, reveal). Every other action is disabled with "Needs internet", never a silent failure |
+| Offline | Cached content + offline banner (SH §18.3): on the four tabs, one line at the top, "You're offline. Showing what was saved." (conflict-log 107, C1). Offline-capable actions per sync §1 (entries, quiz, reveal). Every other action is disabled with "Needs internet", never a silent failure |
 | Provisional | Provisional chip + DIS-5 wherever an identity, plan line or milestone built on unknowns is shown (plan §3 rule 2) |
 | Dark | Follows the phone setting (D8); every screen, chart and illustration has a dark variant; tokens per plan §5.3 |
 
@@ -803,7 +803,7 @@ Amount (₹1 upwards; deposits above the target are allowed and progress stops a
 | 5 | Insight tiles ×2 | Two highest-scoring insights from the pool (§8.11); tap → P-EntryList filtered | SH §12.3, §12.6 |
 | 6 | Goal tip | "Cut 2 food orders a week and your phone comes 3 weeks early" → P-GoalEdit; shown only if it moves the date ≥ 2 weeks | SH §12.6 |
 | 7 | Day by day | → P-DayMap | SH §12.3 |
-| 8 | Your month | "Your month so far" and past reads → P-MonthlyRead | SH §12.9 |
+| 8 | Your month | "Your month so far" → P-MonthlyRead; a "Past months" row opens the month picker for earlier reads (conflict-log 107, C5) | SH §12.9 |
 | 9 | Report card | → P-Grade | SH §12.8 |
 | — | No-plan state (skip path) | Buckets show actuals only + "Find your money level to see your plan"; Roll card hidden | D2; categories §3 note 4 |
 | — | Too little data | Fewer than 10 spends in the cycle: tiles replaced by "Add a few more spends to unlock your insights" | SH §12.6 |
@@ -836,7 +836,7 @@ How the type is decided, in words; the last 6 months' types; "So far this month"
 
 ### 8.7 P-MoneyTypeReveal
 
-Story card on first unlock (plan §4 stage 8): type name, art, proof line, "also" type; **Share** → P-Share (type name only); **See my insights** → P-Insights. Shown once (journeys AR8).
+Story card, shown the first time Insights opens after the unlock (plan §4 stage 8; conflict-log 107, C4): type name, art, proof line, "also" type; **Share** → P-Share (type name only); **See my insights** → P-Insights. Shown once (journeys AR8).
 
 ### 8.8 P-Grade (report card)
 
