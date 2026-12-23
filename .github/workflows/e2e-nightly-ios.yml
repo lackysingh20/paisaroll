@@ -251,6 +251,14 @@ jobs:
           flows late-entries j07-late-entries
           flows read-tiles insights/04-monthly-read-tiles.yaml
           flows bucket-bars insights/05-bucket-bars.yaml
+          age held-referral
+          flows held-coins j04-held-coins
+          age freeze-used
+          flows freeze-used j18-freeze-used
+          age money-type
+          flows money-type j06-money-type
+          # Last: it switches J2's account off.
+          flows under-18 j20-account-under-18
           exit "$rc"
 
       # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the built app's

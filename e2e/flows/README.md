@@ -10,7 +10,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j04-daily-habit/` | J4: + → Add a spend → amount, Food → save → toast. Runs after J1 | local Compose stack |
 | `j11-returning/` | J11 case C: new install → I already have an account → phone and code → Home, with no consent or name. Runs after J1 (same number) | local Compose stack |
 | `j07-salary-day/` | J7 steps 8–9: P-PlanInputs → health cover Yes → Rookie rises to Grinder → P-LevelUp → Done → the invite sheet (I09) → Not now → Home's invite card, for one visit. Run after J1 and J15 (J15 leaves the user at Rookie) | local Compose stack |
-| `j07-invite-once/` | J7 step 9: a second level-up brings no invite sheet. Straight after `j07-salary-day/` | local Compose stack |
+| `j07-invite-once/` | J7 step 9: a second level-up brings no invite sheet; on the way, J15 step 5: the level going down shows card I08 once and no P-LevelUp. Straight after `j07-salary-day/` | local Compose stack |
 | `j07-level-up-clock/` | J7 step 8 on the test clock: a rise → P-LevelUp → See what's next → P-Level. J1's user, signed in by J18. Tag `clock` | local stack, test clock |
 | `j10-suggestion/` | J10 steps 1–2: Home's I05 card on tracker day 10 → Upload statement → P-StmtUpload; not shown on the next visit. J2's user. Tag `aged` | local stack, aged account |
 | `j05-checkin-offline/` | J5 step 6 offline (Android only): P-CheckIn with no saved copy, Try again, then Done offline. Tag `aged` | local stack, aged account |
@@ -22,6 +22,16 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j12-offline/` | J12 (Android only): airplane mode → add a spend → Waiting to sync → network back → synced. Runs after J1 | local Compose stack |
 | `j15-plan-inputs/` | J15: change home bills in plan inputs and see what changed (the Essentials line). Runs after J1 on the same device | local Compose stack |
 | `j16-goals/` | J16: the Trip tile on P-Goals, with no New goal button → new Trip goal ₹6,000 → add ₹1,500 → 25% milestone sheet. Runs after J1 | local Compose stack |
+| `j16-take-out/` | J16 steps 4 and 7: ₹400 in, ₹100 out, then 100%: the sheet, the goal done, the Goal Achiever badge. Test number 3, before J13 | local Compose stack |
+| `j01-phone-offline/` | J1 step 12 with no internet (Android only): the message under the number, no code sent | local Compose stack |
+| `j03-missing-answer/` | J3 step 5: Provisional on P-Plan and P-Level; the emergency fund answered from P-Level's step takes it away. Test number 3 | local Compose stack |
+| `j04-held-coins/` | J4: held referral coins on P-Rewards and in coin history. Tag `aged` | local stack, aged account |
+| `j06-money-type/` | J6 steps 4–5: the Foodie card, its reveal and its share card, with no amount on it. Tag `aged` | local stack, aged account |
+| `j11-session-expired/` | J11 case B: 31 more days on the test clock → P-Welcome's logged-out banner. Tag `clock`, last | local stack, test clock |
+| `j12-log-out-unsynced/` | J12 step 8 (Android only): the sheet counts the unsynced change; Stay logged in; it syncs | local Compose stack |
+| `j15-offline-save/` | J15 step 6 (Android only): Save says it needs internet, nothing changes | local Compose stack |
+| `j18-freeze-used/` | J18 step 2: "Freeze used" on the strip. Tag `aged` | local stack, aged account |
+| `j20-account-under-18/` | J20 step 3: age 16 in plan inputs → told why → signed out. Ends J2's account. Tag `aged`, last | local stack, aged account |
 | `j16-goal-date/` | GD1, GD2 on J16's Trip goal: both amount chips fill the box and save nothing; the date slider by its buttons, a tap and a drag, with the month and amount it speaks; Use this date is kept after a restart. Straight after J16 | local Compose stack |
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |

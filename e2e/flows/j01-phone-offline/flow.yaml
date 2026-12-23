@@ -1,0 +1,36 @@
+# J1 step 12 with no internet (journeys.md J1): P-Phone says so under the number and stays there. No code
+# is sent, so this uses none of the number's sends. Android only (airplane mode).
+appId: com.paisaroll.app
+name: J1 phone number offline
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 10000
+- tapOn:
+    id: phone-input
+- inputText: '9000000001'
+- runFlow: ../common/hide-keyboard.yaml
+- assertNotVisible:
+    id: phone-input-error
+- setAirplaneMode: enabled
+- tapOn:
+    id: phone-submit
+- extendedWaitUntil:
+    visible:
+      id: phone-input-error
+    timeout: 20000
+- assertNotVisible:
+    id: otp-input
+- assertVisible:
+    id: phone-submit

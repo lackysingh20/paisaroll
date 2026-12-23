@@ -1,0 +1,29 @@
+# J4, batch 4: referral coins held for review show as pending on P-Rewards and in P-CoinHistory, with
+# neither name nor number of the friend (PRD §9.3). Aged-account phase, after age-account.mjs
+# `held-referral`: the friend is another account of the run, so nobody new signs up.
+appId: com.paisaroll.app
+name: J4 held referral coins
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-pending
+    timeout: 15000
+- assertVisible:
+    id: rewards-pending
+    text: '.*100 coins pending.*'
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: rewards-open-history
+- extendedWaitUntil:
+    visible:
+      id: 'rewards-history-pending-[0-9a-f]{8}-[0-9a-f-]+'
+      text: 'Pending.*'
+    timeout: 10000
