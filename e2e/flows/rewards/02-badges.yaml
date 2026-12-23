@@ -16,10 +16,11 @@ tags:
       id: rewards-balance
     timeout: 10000
 # The coin tiles (components.md §26): the balance has its coin, and so has each way to earn.
+# By position: a plain card isn't its content's parent in Android's view tree (run 51239541246).
 - assertVisible:
     id: coin-glyph
-    childOf:
-      id: rewards-balance
+    above:
+      id: rewards-streak
 - runFlow:
     file: ../common/scroll-tap.yaml
     env:
