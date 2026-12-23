@@ -1,14 +1,17 @@
 # Load and performance
 
-The WS9 M2 runs of 2026-12-23 (brief items 6–9; [testing.md](../engineering/testing.md) §2.3, §2.5). Budget: p95 under 300 ms, under 0.1% failed.
+The WS9 M2 runs of 2026-12-23 and 2026-12-24 (brief items 6–9; [testing.md](../engineering/testing.md) §2.3, §2.5). Budget: p95 under 300 ms, under 0.1% failed.
 
 **In short, on one 4-core box:**
 
-- One api process holds 300 requests a second at p95 73 ms with the fixes, and couldn't hold 250 without them.
+- In 15-second runs one api process holds 300 requests a second at p95 73 ms with the fixes, and couldn't hold 250 without them. For hours, plan on about 150.
 - 500 a second was not reached: the box runs out of CPU near 380. The 500 target still needs staging.
 - No route is over budget at a rate the box can hold.
-- Cycle close for 10,000 users takes 8 minutes; its limit is 30.
-- The full entry list draws 428 nodes instead of 5,583.
+- Cycle close for 10,000 users takes 7 minutes; its limit is 30.
+- **No leak found:** in an hour at 200 a second (714,000 requests, none failed) the api's live memory stayed at 21 to 22 MB. But at that rate one process is about 90% busy, and short stalls grew into queues: p95 broke 300 ms in 4 of the 12 five-minute windows. At 150 a second it didn't in any.
+- `ws9/batch-9` is as fast as day one's build.
+- **One index is needed:** the new device purge reads the whole sessions table once per device. With it, 1,000 devices take 0.02 s instead of 68 s ([below](#the-purges)).
+- The full entry list draws 431 nodes instead of 5,586.
 
 These figures compare one build with another. They don't predict production.
 
@@ -24,7 +27,9 @@ These figures compare one build with another. They don't predict production.
 
 **Data:** `load-seed.js history 10000 <seed>`: 10,000 synthetic users over five cycles, 3,285,680 entries, 2.1 GB. Entries a user: median 316, p95 398, most 1,376. A second database puts all 10,000 on one salary day.
 
-**Shorter than the plan:** steady ran 15–60 s instead of 15 minutes, and spikes 40 s each instead of 7 minutes. So slow leaks and table bloat were not looked for.
+**Shorter than the plan:** the standard scenarios ran 15–60 s, and spikes 40 s each instead of 7 minutes, unless a table says otherwise. The soaks below look for slow growth.
+
+**Day two** ran on another box of the same size, so its figures compare with each other, not with day one's tables. Its api connected to Postgres directly: Docker's port proxy took a third of a core, and through it one process couldn't hold 250 a second.
 
 **Warm-up matters.** In the first seconds after a start, p95 can pass 500 ms at 200 a second, and it varied between runs of the same build. The comparisons below start after 10 s of warm-up and were alternated between builds.
 
@@ -50,6 +55,51 @@ With the fixes, two api processes. "Dropped" is requests k6 couldn't start on ti
 
 - **At 400 and over, the box is full** (about 90% busy, with the api processes at 80% of a core each). Requests wait for a database connection, so a route that sends more queries waits more often.
 - **otp-flood:** 60 accepted and 60 refused with 429, as documented.
+
+### Day two: batch-9 against day one
+
+The build of `ws2/perf-queries` (day one's best) and `ws9/batch-9` (0cb5d0b), alternated on one box and one database. 0% failed in every run but the full-length spikes, explained below. Two figures are two runs.
+
+| Run | Day one's build: p95 | batch-9: p95 | batch-9: p99 |
+|---|---|---|---|
+| one process, 150 a second | 28.5 and 22.9 ms | 31.2 and 26.4 ms | 47 and 52 ms |
+| one process, 200 | 28.2 and 32.9 ms | 21.9 and 29.0 ms | 27 and 38 ms |
+| one process, 250 | 43.3 and 172.7 ms | 37.8 and 45.5 ms | 53 and 88 ms |
+| one process, 100, pool of 2 | 25.9 ms | 28.2 ms | 39 ms |
+| every signed-in read, 100 | 18.4 and 19.7 ms | 17.9 and 20.4 ms | 23 and 26 ms |
+| two processes, spikes 100 to 300, twice | 90.6 ms | 52.1 ms | 333 ms |
+| two processes, spikes at full length (batch-9 and the day-two fixes) | not run | **591 ms** | 1,737 ms |
+| two processes, 400 | **4,431 ms**, 742 dropped | **2,518 ms**, 399 dropped | 3,826 ms |
+| two processes, 500 (about 360 reached) | **8,938 ms**, 5,232 dropped | **9,118 ms**, 5,485 dropped | 10,728 ms |
+| smoke | not run | 7.9 ms | – |
+| otp-flood | not run | 60 accepted, 60 refused | – |
+
+- **No difference** beyond the spread between two runs of one build. At 400 and over the box is full, as on day one.
+- **Full-length spikes** (15 minutes, twice 5 minutes at 300 a second) put 227,929 requests through and broke the budget: like the soak at 200, two processes, k6 and Postgres on 4 cores queue when the peak lasts. A 20-second peak hides that.
+- **1,234 of those requests (0.54%) failed because of the test, not the api.** The warm-up had already used 51 of the 5,000 refresh tokens. The run reached them again, and the api treated them as stolen and ended those people's sessions, as it should. The api logged exactly 51 `refresh_reused`. The other 1,183 fit the calls those people would have made afterwards; their status codes weren't recorded.
+- **The new work adds no paths to the api; it changes existing ones.** `GET /tracker/profile` now also reads the salary: p95 4.1 and 4.5 ms, from 3.2 and 3.4 ms.
+- **Admin,** one request at a time on the 10,000-user database: switching staff off or on takes p95 6.2 ms (7 queries), and a body with an unknown field is refused in 1.5 ms. The slowest admin read measured is a user's tracker, p95 33 ms.
+
+### Soaks
+
+One process with a pool of 10, warmed up first, `scenarios/soak.js`. The api was measured from inside: its memory after a forced clean-up every 5 minutes ("live"), and how long each query waited for a connection.
+
+| | 150 a second, 45 min (batch-9) | 200 a second, 60 min (batch-9 and the day-two fixes) |
+|---|---|---|
+| Requests, failed, dropped | 405,000, 0, 0 | 714,242, 0, 5,759 |
+| p95, all | 45.5 ms | **688 ms** |
+| p95 by 5 minutes | 112 ms, then 34 to 46 ms | 37 to 187 ms in 8 windows; 883 to 3,210 ms in 4 |
+| Live memory, first to last | 21.4 to 21.7 MB | 21.8 to 21.7 MB |
+| Process memory (RSS) | 242 to 251 MB | 244 to 269 MB, then level |
+| CPU, one core | about 80% | about 90%; over 100% in a queue |
+| Wait for a connection, p95 | 0.2 ms | about 0.1 ms when calm, up to 261 ms in a queue |
+
+- **Nothing grew with time.** Memory, waits and p95 were as good in the last window as in the first calm one.
+- **The slow windows are queues, not growth.** Ten times in the hour the queue passed 60 requests, for 10 seconds to 4 minutes. While it lasts each query costs about 20% more CPU, so at 90% busy it drains slowly. The routes with the most queries suffer most: `/insights/today` reached p95 3.4 s.
+- **What starts a queue wasn't found.** The times don't match Postgres' checkpoints. The box is shared, and other machines took about 2% of its CPU time.
+- **At 250 a second** a process held 15-second runs, but in a longer one it was 100% busy and queued within minutes, with a few small commands running beside it, so no soak was run at that rate.
+- **So plan for about 150 a second for each core here,** not the most a short run reaches. architecture.md's planning figure is 100 to 250 for each instance.
+- **Postgres kept up:** `entries` and `streak_days` had almost no dead rows, and autovacuum cleaned the busy tables (`sessions` 4% dead at the end, `devices` 17%). In the hour `rate_limits` grew to 183,000 rows; the hourly purge clears them after a day.
 
 ### One process, before and after the query fix
 
@@ -103,7 +153,7 @@ Per route at 150 a second, first run of each; 0% failed:
 
 **In the number of queries.** Each costs the api CPU to build, send and read, and one wait for a connection. The fix took saving an entry from 49 queries to 28, `/coins` from 21 to 16, `/insights/summary` from 28 to 25, `/insights/today` from 24 to 21 and `/insights/year` from 9 to 5.
 
-**No index is proposed.** The one candidate was `rate_limits (window_start)` for the hourly purge. With 2 million live rows and 20,000 expired, the purge takes 351 ms without it and 8 ms with it. Saving a third of a second an hour isn't worth another index on a table nearly every write touches.
+**No index is proposed for the user-facing routes.** Day two found one for the [purges](#the-purges). On day one the only candidate was `rate_limits (window_start)` for the hourly purge. With 2 million live rows and 20,000 expired, the purge takes 351 ms without it and 8 ms with it. Saving a third of a second an hour isn't worth another index on a table nearly every write touches.
 
 ## Fixes
 
@@ -112,7 +162,9 @@ Per route at 150 a second, first run of each; 0% failed:
 | Streaks and coins write only when a day changed; insights and the year view read their cycles in one query; a save closes the streak once | `/coins` rewrote the last 3 streak days on every read; p95 54–57 ms at 150 a second | no writes on a read; p95 27–28 ms | `ws2/perf-queries` |
 | The retention purge counts rows instead of loading them | 591 MB peak for 2.6 million rows, over the job's 512 MB | 79 MB | `ws2/perf-queries` |
 | One user's failure no longer stops a job for everyone after them | the salary-day jobs never came back for the rest | the others finish; the job logs the failure and exits 1 | `ws2/perf-jobs` |
-| The entry list draws only the rows near the screen | 250 rows: 5,583 nodes, 989 ms to open; a save drew 251 rows in 400 ms | 428 nodes, 239 ms; 20 rows in 29 ms | `ws6/perf-entry-list` |
+| The entry list draws only the rows near the screen | 250 rows: 5,586 nodes; a save drew 251 rows | 431 nodes; a save draws 20 | `ws6/perf-entry-list-2`, on lane A's accessibility work |
+| One user's failure no longer stops the pushes for everyone after them | one row that couldn't be written stopped every push after it, in all 7 jobs that plan or send them | the others go; the job logs the failure and exits 1 | `ws6/perf-push-senders` |
+| Building an export holds no connection while the file uploads | one of admin-api's 2 connections, for up to 30 s | none; tested with a pool of 1 | `ws2/perf-export-connection` |
 
 Each has a test that failed first. `query-counts.test.ts` pins the query counts.
 
@@ -124,15 +176,44 @@ Each has a test that failed first. `query-counts.test.ts` pins the query counts.
 | Deposits and withdrawals racing, with one key or several | one deposit a key; never below zero |
 | OTP per number, device and IP; three wrong codes; refresh, sync and funnel limits | as documented, with one gap below |
 | `salary-credit`, 10,000 users | 75 s, 213 MB |
-| `cycle-close`, 10,000 users on one salary day | 489 s, 224 MB, all 10,000 closed; the timeout is 1,800 s and the coins job starts 50 minutes later |
+| `cycle-close`, 10,000 users on one salary day | 489 s, 224 MB, all 10,000 closed; the timeout is 1,800 s and the coins job starts 50 minutes later. Day two, alone on the box: [below](#jobs-day-two) |
 | Retention purge, 2.6 million expired rows | 2.0 s, 79 MB, with the fix (3.8 s and 591 MB without) |
 | The api integration suite with one database connection | 952 of 955 pass: no request needs a second connection while it holds one, so a pool of 2 can't deadlock that way |
 
-The cycle-close time is an upper bound: tests ran beside it. It grows with the number of users on one salary day, so on this box about 36,000 would fill the 30 minutes.
+The day-one cycle-close time is an upper bound: tests ran beside it.
 
-Of the 3 that fail with one connection, 2 are tests that hold a connection themselves. The third is a finding: the admin's "retry export" keeps its transaction, and so one of the pool's connections, open while the export file uploads. Not changed.
+Of the 3 that fail with one connection, 2 are tests that hold a connection themselves. The third found the admin's "retry export" keeping a connection while its file uploads, fixed on day two.
 
 **Gap:** [auth-sessions.md](../engineering/auth-sessions.md) §2.5 proposes at most 3 different numbers a device a day. The api enforces only the 10 sends a day, and an existing test sends to 10 numbers from one device.
+
+## Jobs, day two
+
+10,000 users on one salary day, nothing else running, a pool of 2 and a 400 MB heap. "With the fix" is batch-9 plus the four day-two branches.
+
+| Job | batch-9 | With the fix |
+|---|---|---|
+| `salary-credit` | 73 s, 216 MB | 71 s, 214 MB |
+| `cycle-close`, all closed and 10,000 pushes planned | 415 s, 229 MB | 397 s, 229 MB |
+| `cycle-close` again, nothing to do | not run | 125 s, 218 MB |
+| `coins`, with 10,000 money-type pushes | not run | 183 s, 217 MB |
+
+- **One transaction a user for the pushes costs nothing measurable.**
+- `cycle-close` takes about 40 ms a user, so about 43,000 users on one salary day would fill its 30 minutes on this box. The salary days people really have spread that load.
+- The purges don't run in `cycle-close`. They run in the hourly `privacy-requests` job, measured next.
+
+### The purges
+
+A million live sessions, and a backlog in every table the new purges clean: 1,000 devices, 200,000 webhook events, 500,000 audit rows, 10,000 export requests and 200 staff.
+
+| | Without the index | With it |
+|---|---|---|
+| `privacy-requests`, the whole run | **70.8 s**, 87 MB | 0.8 s, 87 MB |
+| of it: 1,000 devices | **68.0 s** | 0.02 s |
+| one account's devices, at erasure | 96 ms | 2 ms |
+
+- **The other purges are fast:** 500,000 audit rows 0.17 s, 200,000 webhook events 0.08 s, export requests, consents and staff under 5 ms. The staff purge needs nothing.
+- **Why devices are slow:** deleting a device deletes its sessions, and `sessions.device_id` has no index, so Postgres reads all sessions for each device. The time is devices × sessions, and both grow. Every refresh adds a session row that stays about 60 days.
+- **The fix** is `sessions_device_idx`, 7 MB for a million sessions, on `proposal/sessions-device-index` for the orchestrator. The table has 4 indexes now, and a refresh writes one row to it, so the cost of a fifth is small.
 
 ## The app
 
@@ -144,7 +225,8 @@ Measured in jest for a user with 1,000 entries over 6 months, 250 in the open cy
 | Spends | 298 nodes | 5 rows |
 | Insights | 6 commits, 255 nodes | nothing |
 | Goals | 160 nodes | 1 commit |
-| All entries | 5,583 nodes, now 428 | 251 rows, now 20 |
+| All entries, this cycle | 5,586 nodes, now 431 | 251 rows, now 20 |
+| All entries, a past cycle | 3,337 nodes, now 342 | can't be changed |
 
 - **Coin history** isn't virtualized and doesn't need to be: it loads 50 rows at a time, "Show more" draws only the new 50, and a typical seeded ledger has 38 to 63 rows.
 - **MoneyRings and BarChart** aren't drawn again by a save; the React Compiler memoises them. `render-counts.test.tsx` guards this, and fails for the rings and coin history with the compiler off.
@@ -175,5 +257,4 @@ Cold start and APK size from the Android nightly are in [device-matrix.md](devic
 
 - **Real phones:** cold start, scrolling and screen times. No device or emulator was available here, so the entry list's new scrolling hasn't been seen on one.
 - **500 a second** and production sizing: needs staging, which needs WS4 and GCP (owner).
-- **15-minute steady and full-length spikes**, for leaks and bloat.
 - **Cloud Armor's per-IP limits**, which exist only on staging and production.
