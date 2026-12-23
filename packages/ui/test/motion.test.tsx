@@ -329,6 +329,19 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('One')).toBeNull();
     expect(screen.getByText('Two')).toBeOnTheScreen();
   });
+
+  // Turning `pointerEvents` to none makes a view a stacking context, and React Native then moves its
+  // children into it. A screen closing under the sheet makes Android refuse the move, and the app
+  // dies: "The specified child already has a parent" (T4, Android run 51198351802).
+  it('keeps its frame a stacking context, so leaving never moves the scrim to a new parent', async () => {
+    mockReduceMotion(false);
+    const view = await renderThemed(sheet(true, 'In'));
+    expect(screen.getByTestId('sheet-frame')).toHaveProp('collapsable', false);
+    timing.mockImplementation(() => ({ start: jest.fn(), stop: jest.fn() }));
+    await view.rerender(themed(sheet(false, 'In')));
+    expect(screen.getByTestId('sheet-frame')).toHaveProp('pointerEvents', 'none');
+    expect(screen.getByTestId('sheet-frame')).toHaveProp('collapsable', false);
+  });
 });
 
 describe('BottomSheet edge cases', () => {

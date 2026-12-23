@@ -4,6 +4,12 @@
  * flow that needs J1's signed-in user can run after one that signed out (iOS run 50311721640, J12;
  * Android run 50576280358, J16). Static: reads e2e/flows/config*.yaml and each flow's `name:`.
  *
+ * It also finds starved waits. Maestro counts a wait's timeout from the last tap, launch or link, not
+ * from the wait, so an optional step that finds nothing (about 7 s) is paid for by the wait after it:
+ * J4's 10 s wait for Home had 2.3 s left (iOS run 51198346893). A `waitForAnimationToEnd` between
+ * the two starts the count again. A subflow in common/ can't end with such a step either, since the
+ * caller's next wait would pay.
+ *
  * Run: node e2e/sweeps/flow-order.mjs
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -48,6 +54,46 @@ export function readConfig(text) {
   return { globs, order };
 }
 
+/** A flow's commands as `{ line, name, indent, body }`; `body` is the command's own text. */
+function commands(yaml) {
+  const lines = yaml.split('\n');
+  const out = [];
+  lines.forEach((text, i) => {
+    const m = /^(\s*)- (\w+)(:.*)?$/.exec(text);
+    if (!m || lines.slice(0, i).every((l) => l !== '---')) return;
+    const indent = m[1].length;
+    let end = i + 1;
+    while (end < lines.length && (!lines[end].trim() || lines[end].search(/\S/) > indent)) end++;
+    out.push({ line: i + 1, name: m[2], indent, end, body: lines.slice(i + 1, end) });
+  });
+  return out;
+}
+
+/** Whether a step can look for something in vain: it's optional, or a `when: visible` block. */
+function mayFindNothing({ name, indent, body }) {
+  const at = (n, re) => body.some((l) => l.search(/\S/) === indent + n && re.test(l));
+  if (at(4, /^\s*optional: true/)) return true;
+  if (name !== 'runFlow') return false;
+  const when = body.findIndex((l) => l.search(/\S/) === indent + 4 && /^\s*when:/.test(l));
+  return when !== -1 && /^\s*visible:/.test(body[when + 1] ?? '');
+}
+
+/**
+ * Waits that an optional step just before them has used up, as `{ line, step }`: the line of the wait
+ * and of the step. With `common`, also a step that ends the subflow (`line` null).
+ */
+export function starvedWaits(yaml, { common = false } = {}) {
+  const out = [];
+  const all = commands(yaml);
+  for (const step of all.filter(mayFindNothing)) {
+    const after = all.find((c) => c.line > step.end);
+    const sibling = after && after.indent === step.indent ? after : null;
+    if (sibling?.name === 'extendedWaitUntil') out.push({ line: sibling.line, step: step.line });
+    else if (!after && common) out.push({ line: null, step: step.line });
+  }
+  return out;
+}
+
 function flowFiles() {
   const out = [];
   for (const dir of readdirSync(FLOWS)) {
@@ -69,6 +115,18 @@ function main() {
     const found = problems(readConfig(readFileSync(join(FLOWS, file), 'utf8')), flows);
     for (const p of found) console.log(`${file}: ${p}`);
     failed += found.length;
+  }
+  for (const dir of readdirSync(FLOWS).filter((d) => statSync(join(FLOWS, d)).isDirectory())) {
+    for (const file of readdirSync(join(FLOWS, dir)).filter((f) => f.endsWith('.yaml'))) {
+      const yaml = readFileSync(join(FLOWS, dir, file), 'utf8');
+      for (const { line, step } of starvedWaits(yaml, { common: dir === 'common' })) {
+        console.log(
+          `${dir}/${file}:${line ?? step}: the step on line ${step} can use up ` +
+            `${line ? 'this wait' : "the caller's next wait"}; put waitForAnimationToEnd after it`,
+        );
+        failed += 1;
+      }
+    }
   }
   console.log(`flow-order: ${configs.length} configs, ${failed} problems`);
   if (failed) process.exitCode = 1;

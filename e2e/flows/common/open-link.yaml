@@ -1,6 +1,10 @@
 # Opens ${LINK} in the app. On iOS a custom-scheme link first asks "Open in “PaisaRoll”?"; left
 # open, that prompt covers every later launch. Android opens the app straight away, and its Home
 # has an "Open" button of its own, so the prompt is only answered on iOS.
+# iOS asks at the first link of a run. Its link service then hands the link over when it likes: 4 to 6 s
+# after the request in four runs, 20 s in 51198346893 (lsd held it for 15 s after "Open"; the app
+# opened P-Plan 0.1 s after it came). Until then the app shows the screen it was on, so the prompt's
+# branch waits for Home, where every flow that can meet the prompt starts, to go.
 appId: com.paisaroll.app
 ---
 - openLink: ${LINK}
@@ -8,6 +12,19 @@ appId: com.paisaroll.app
     when:
       platform: iOS
     commands:
-      - tapOn:
-          text: Open
-          optional: true
+      - runFlow:
+          when:
+            visible:
+              text: Open
+          commands:
+            - tapOn:
+                text: Open
+            - extendedWaitUntil:
+                notVisible:
+                  id: home-greeting
+                timeout: 30000
+                optional: true
+      # The caller's wait counts from the last tap or launch, and looking for the prompt used about
+      # 7 s of it. This starts the count again (README).
+      - waitForAnimationToEnd:
+          timeout: 3000

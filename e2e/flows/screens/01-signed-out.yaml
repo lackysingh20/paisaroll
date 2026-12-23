@@ -41,6 +41,10 @@ env:
 - tapOn:
     id: reveal-skip
     optional: true
+# A wait's timeout counts from the last tap or launch, not from the wait, so the optional step above
+# has already used about 7 s of the next one. This starts the count again (README).
+- waitForAnimationToEnd:
+    timeout: 3000
 - extendedWaitUntil:
     visible:
       id: reveal-identity
@@ -120,6 +124,9 @@ env:
             NAME: 07-ConfirmSheet-replace-plan
       - tapOn:
           id: home-replace-plan-cancel
+# Starts the next wait's count again: it counts from the last tap or launch (README).
+- waitForAnimationToEnd:
+    timeout: 3000
 # The analytics card shows once on a new install, also over Home.
 - extendedWaitUntil:
     visible:
@@ -137,6 +144,9 @@ env:
             NAME: 08-P-AnalyticsCard
       - tapOn:
           id: home-analytics-not-now
+# Starts the next wait's count again: it counts from the last tap or launch (README).
+- waitForAnimationToEnd:
+    timeout: 3000
 - extendedWaitUntil:
     visible:
       id: home-greeting

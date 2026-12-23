@@ -69,7 +69,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml \
   e2e/flows/{home,insights,links,rewards,spends,you,screens}/*.yaml   # Maestro 2.14.0
 node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes; hyphenated template values (`replace(…, '-')`), own-ID suffixes and record-id patterns allowed
-node e2e/sweeps/flow-order.mjs                                     # every name in a config's flowsOrder is a flow its globs pick up
+node e2e/sweeps/flow-order.mjs                                     # every name in a config's flowsOrder is a flow its globs pick up; no wait's time is used up by an optional step before it
 ```
 
 `flow-ids.mjs` fails when a flow selects an ID the app no longer has. It can't tell whether the screen shows that ID at that moment; only a device run can.
@@ -95,4 +95,6 @@ The app must point at the local api. `.github/workflows/e2e-nightly.yml` does al
 
 - Maestro taps only what's on screen and doesn't scroll by itself. Before an element below the fold (a Next, Save or Continue button, the consent ticks under the privacy notice), add `scrollUntilVisible` for it; it returns at once when the element is already visible.
 - Open a link (`openLink`) only once the app shows its first screen. A link sent while the app is still starting is lost, and the app stays on Home.
+- A wait's `timeout` counts from the last tap, launch, link or `waitForAnimationToEnd`, not from the wait itself. An optional step, or a `when: visible` block, that finds nothing takes about 7 s and doesn't restart the count, so the wait after it is left with the rest: J4's 10 s wait for Home had 2.3 s (iOS run 51198346893). Put `waitForAnimationToEnd` (`timeout: 3000`) between the two; `flow-order.mjs` fails without it.
+- iOS asks "Open in PaisaRoll?" at a run's first link, and can hold the link for 15 s after the answer. `open-link.yaml` waits for that; don't open links any other way.
 - A flow that turns airplane mode on turns it off again in `onFlowComplete`, which runs even when a step fails, so the next flow isn't offline.
