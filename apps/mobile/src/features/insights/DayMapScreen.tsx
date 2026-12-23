@@ -3,7 +3,7 @@
  * facts as text (no-spend days vs last cycle, biggest day, biggest weekday average), weekday
  * average bars, and a list view with the same days. A day with spends opens that day's entries.
  */
-import { Loaded, Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, Button, Screen, SkeletonBlock, Text, StatusText, useReflow } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -51,17 +51,13 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
         ) : null}
         {state.kind === 'ready' ? (
           <>
-            {state.offline ? (
-              <Text variant="body" color="text.2">
-                {t('offlineCached')}
-              </Text>
-            ) : null}
+            {state.offline ? <StatusText color="text.2" text={t('offlineCached')} /> : null}
             <Button
               variant="secondary"
               label={t(list ? 'dayMap.calendarView' : 'dayMap.listView')}
@@ -80,6 +76,7 @@ function Ready({ map, today, list }: { map: DayMap; today: string; list: boolean
   const { t } = useTranslation(INSIGHTS);
   const { t: ts } = useTranslation(SPENDS);
   const l = useInsightLabels();
+  const reflow = useReflow();
 
   const open = (day: string) => router.push({ pathname: '/entries', params: { day } });
   const label = (d: DayMap['days'][number]) => {
@@ -129,10 +126,10 @@ function Ready({ map, today, list }: { map: DayMap; today: string; list: boolean
                   key={d.date}
                   accessible
                   accessibilityLabel={label(d)}
-                  style={styles.row}
+                  style={[styles.row, reflow.row]}
                   testID={`daymap-row-${d.date}`}
                 >
-                  <Text variant="headline" style={styles.flex}>
+                  <Text variant="headline" style={reflow.main}>
                     {l.shortDay(d.date)}
                   </Text>
                   <Text variant="subhead" color="text.2">
@@ -203,12 +200,16 @@ function Ready({ map, today, list }: { map: DayMap; today: string; list: boolean
         </Text>
         {map.biggestDay ? (
           <Fact
-            line={l.both((f) =>
-              t('dayMap.biggestDay', {
-                day: l.shortDay(map.biggestDay!.date),
-                amount: f(map.biggestDay!.spentPaise),
+            line={{
+              text: t('dayMap.biggestDay', {
+                day: l.shortDay(map.biggestDay.date),
+                amount: l.inr(map.biggestDay.spentPaise),
               }),
-            )}
+              a11y: t('dayMap.biggestDay', {
+                day: l.longDay(map.biggestDay.date),
+                amount: l.words(map.biggestDay.spentPaise),
+              }),
+            }}
           />
         ) : null}
         {top.averagePaise > 0 ? (

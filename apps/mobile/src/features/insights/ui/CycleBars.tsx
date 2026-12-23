@@ -56,6 +56,10 @@ export function CycleBars({
     <BarChart
       title={title}
       summary={t('bucket.monthsSummary', { month: l.month(top.start), amount: l.words(top.paise) })}
+      summaryA11y={t('bucket.monthsSummary', {
+        month: l.fullMonth(top.start),
+        amount: l.words(top.paise),
+      })}
       bars={cycles.map((c) => ({
         label: l.month(c.start),
         value: c.paise,

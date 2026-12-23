@@ -3,7 +3,16 @@
  * type, "So far this month" mid-cycle, how the type is decided in words, and the last 6 months.
  * Locked until 10 spends (PRD §8.2 row 4).
  */
-import { Loaded, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  Card,
+  Screen,
+  SkeletonBlock,
+  Text,
+  StatusText,
+  useReflow,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -18,6 +27,7 @@ import { useInsightLabels } from './ui/labels';
 export function MoneyTypeScreen() {
   const { t } = useTranslation(INSIGHTS);
   const l = useInsightLabels();
+  const reflow = useReflow();
   const { state, refresh } = useMoneyType();
 
   return (
@@ -38,7 +48,7 @@ export function MoneyTypeScreen() {
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
         ) : null}
@@ -99,10 +109,10 @@ export function MoneyTypeScreen() {
                       month: l.month(h.cycleStart),
                       type: l.type(h.type),
                     })}
-                    style={styles.row}
+                    style={[styles.row, reflow.row]}
                     testID={`money-type-history-${h.cycleStart}`}
                   >
-                    <Text variant="headline" style={styles.flex}>
+                    <Text variant="headline" style={reflow.main}>
                       {l.type(h.type)}
                     </Text>
                     <Text variant="subhead" color="text.2">
