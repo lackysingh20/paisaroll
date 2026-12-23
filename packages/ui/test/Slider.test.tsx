@@ -1,7 +1,8 @@
-import { colors } from '@paisaroll/design-tokens';
+import { colors, durations } from '@paisaroll/design-tokens';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Animated } from 'react-native';
 
-import { nearestIndex, Slider } from '../src';
+import { nearestIndex, Slider, ThemeProvider } from '../src';
 import { mockReduceMotion, renderThemed } from './utils';
 
 /** A 328-wide slider with 11 positions: x = 14 + 30 × index. */
@@ -39,6 +40,23 @@ describe('Slider', () => {
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
+
+  it.each([false, true])(
+    'Reduce Motion %s: a typed value moves the thumb over short, or at once',
+    async (reduced) => {
+      mockReduceMotion(reduced);
+      const timing = jest.spyOn(Animated, 'timing');
+      const at = (index: number) => (
+        <Slider steps={11} index={index} onChange={jest.fn()} accessibilityLabel="S" valueText="" />
+      );
+      const view = await renderThemed(at(0));
+      timing.mockClear();
+      await view.rerender(<ThemeProvider scheme="light">{at(5)}</ThemeProvider>);
+      expect(timing.mock.calls.map(([, c]) => [c.toValue, c.duration])).toEqual(
+        reduced ? [] : [[0.5, durations.short]],
+      );
+    },
+  );
 
   it('a tap on the track picks that position, on release (WCAG 2.5.7)', async () => {
     const { onChange, slider, touch } = await setup();

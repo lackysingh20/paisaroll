@@ -10,7 +10,7 @@ import {
   Button,
   Screen,
   Text,
-  useReduceMotion,
+  useMotionSetting,
   Heading,
   type HeadingRef,
   StepProgress,
@@ -48,9 +48,10 @@ type Exit = 'quiz' | 'later' | 'login';
 export function IntroScreen() {
   const { t } = useTranslation(INTRO);
   const { api } = useSession();
-  const reduceMotion = useReduceMotion();
+  const reduceMotion = useMotionSetting();
   const [nav, setNav] = useState({ index: 0, dir: 1, first: true });
   const [progress] = useState(() => new Animated.Value(0));
+  const entered = useRef<object | null>(null);
   const [width, setWidth] = useState(0);
   const heading = useRef<HeadingRef>(null);
   const viewed = useRef(new Set<number>());
@@ -59,7 +60,11 @@ export function IntroScreen() {
   const card = CARDS[index] ?? 'one';
 
   // Each card enters from the direction of travel; Reduce Motion crossfades (motion-haptics.md §6.4).
+  // It waits for the setting; one changed later jumps to the end (§8.3).
   useEffect(() => {
+    if (reduceMotion === null) return;
+    if (entered.current === nav) return progress.setValue(1);
+    entered.current = nav;
     progress.setValue(0);
     Animated.timing(progress, {
       toValue: 1,
@@ -113,7 +118,7 @@ export function IntroScreen() {
   };
 
   const title = t(`cards.${card}.title`);
-  const slide = reduceMotion ? 0 : SLIDE * nav.dir;
+  const slide = reduceMotion !== false ? 0 : SLIDE * nav.dir;
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']} testID="intro">

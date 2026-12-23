@@ -4,7 +4,7 @@
  * Each card is announced like a screen, heading first. Motion: motion-haptics.md §6.4; no haptic.
  */
 import { durations, easings } from '@paisaroll/design-tokens';
-import { Button, Heading, StepProgress, useReduceMotion, type HeadingRef } from '@paisaroll/ui';
+import { Button, Heading, StepProgress, useMotionSetting, type HeadingRef } from '@paisaroll/ui';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,9 +66,10 @@ export function StoryCards({
 }) {
   const { t } = useTranslation(INSIGHTS);
   const { width } = useWindowDimensions();
-  const reduceMotion = useReduceMotion();
+  const reduceMotion = useMotionSetting();
   const [nav, setNav] = useState({ index: 0, dir: 1, first: true });
   const [progress] = useState(() => new Animated.Value(0));
+  const entered = useRef<object | null>(null);
   const heading = useRef<HeadingRef>(null);
   const viewed = useRef(new Set<string>());
   const touchStart = useRef(0);
@@ -79,7 +80,11 @@ export function StoryCards({
   const index = Math.min(nav.index, last);
   const card = cards[index]!;
 
+  // It waits for the setting; one changed later jumps to the end (§8.3).
   useEffect(() => {
+    if (reduceMotion === null) return;
+    if (entered.current === nav) return progress.setValue(1);
+    entered.current = nav;
     progress.setValue(0);
     Animated.timing(progress, {
       toValue: 1,
@@ -133,7 +138,7 @@ export function StoryCards({
     else if (!takenOver.current) go(x < width / 2 ? index - 1 : index + 1);
   };
 
-  const slide = reduceMotion ? 0 : SLIDE * nav.dir;
+  const slide = reduceMotion !== false ? 0 : SLIDE * nav.dir;
   return (
     <>
       <StepProgress step={index + 1} total={cards.length} />

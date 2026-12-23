@@ -61,6 +61,7 @@ export function RevealChecklist({ reduceMotion, onDone }: RevealChecklistProps) 
           phase >= i * 2 + 1 ? (
             <CheckLine
               key={key}
+              testID={`reveal-check-${key}`}
               label={t(`checks.${key}`)}
               done={phase >= i * 2 + 2}
               reduceMotion={reduceMotion}
@@ -76,10 +77,12 @@ function CheckLine({
   label,
   done,
   reduceMotion,
+  testID,
 }: {
   label: string;
   done: boolean;
   reduceMotion: boolean;
+  testID: string;
 }) {
   const { colors } = useTheme();
   const [enter] = useState(() => new Animated.Value(0));
@@ -96,6 +99,7 @@ function CheckLine({
   const rise = reduceMotion ? 0 : 8;
   return (
     <Animated.View
+      testID={testID}
       style={[
         styles.line,
         {
