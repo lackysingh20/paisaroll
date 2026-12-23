@@ -406,7 +406,7 @@ WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan 
 |---|---|---|
 | Title | "Enter your mobile number"; line "We'll send a code to save your plan." (log-in mode: "Welcome back") | plan §5.1 rule 4 |
 | Mobile number | +91 fixed; 10 digits; must start 6–9; numeric keypad; error on leave "Enter a valid 10-digit mobile number" | SH §4.2 |
-| **Send code** | Enabled when valid; sends a 6-digit code by SMS (N01) | SH §4.2 |
+| **Send code** | Always enabled (except offline, below); an invalid number shows the number error and puts the cursor back in the field; a valid one gets a 6-digit code by SMS (N01) (owner, conflict-log 107 K1) | SH §4.2 |
 | DIS-10 | "We never ask for your net-banking password, card PIN or UPI PIN…" | copy-style DIS-10 |
 | Rate limits | 3 sends per 10 minutes, 5 per day per number (SH §4.2): "You've asked for a few codes already. Try again in {n} minutes." / "Try again tomorrow, or contact support." (conflict-log 107 K2) | SH §4.2 |
 | Offline | Button disabled: "Needs internet to send your code." The quiz result stays on the phone | sync §1 |
