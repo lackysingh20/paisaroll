@@ -1,7 +1,7 @@
 import type { z } from '@hono/zod-openapi';
 import { CONFIG_KEY_SPECS, type ConfigKeySpec } from '@paisaroll/contracts/admin';
 import { schema } from '@paisaroll/db';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, lt, sql } from 'drizzle-orm';
 import { isUniqueViolation } from '../core/db';
 import { errors } from '../core/errors';
 import { liveConfig } from '../modules/config/config-service';
@@ -188,6 +188,34 @@ export async function publishConfig(deps: AdminDeps, draft: ConfigDraft, action:
     if (isUniqueViolation(err, 'app_config_pkey')) throw adminErrors.versionConflict();
     throw err;
   }
+}
+
+/** Config versions are positive integers; a cursor holds the last one shown. */
+const VERSION = /^[1-9]\d{0,9}$/;
+
+/** A-08 change history: every published version newest first, with who and why. */
+export async function listConfigVersions(
+  deps: AdminDeps,
+  query: { limit: number; cursor?: string | undefined },
+) {
+  const [before] = query.cursor ? decodeCursor(query.cursor, [VERSION]) : [];
+  const rows = await deps.db
+    .select({
+      version: appConfig.version,
+      publishedAt: appConfig.publishedAt,
+      publishedBy: appConfig.publishedBy,
+      reason: appConfig.reason,
+    })
+    .from(appConfig)
+    .where(before === undefined ? undefined : lt(appConfig.version, Number(before)))
+    .orderBy(desc(appConfig.version))
+    .limit(query.limit + 1);
+  return pageOf(
+    rows,
+    query.limit,
+    (r) => ({ ...r, publishedAt: r.publishedAt.toISOString() }),
+    (r) => [String(r.version)],
+  );
 }
 
 /** A-08: every key's spec (contracts `CONFIG_KEY_SPECS`), for the editor's help text and checks. */

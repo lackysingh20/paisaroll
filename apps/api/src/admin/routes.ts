@@ -14,6 +14,7 @@ import {
   getUserTracker,
   listAudit,
   listConfigKeyHistory,
+  listConfigVersions,
   listContent,
   listContentVersions,
   listPrivacyNotes,
@@ -182,6 +183,10 @@ export function createAdminRoutes(deps: AdminDeps) {
   app.openapi(publishConfig, async (c) => {
     const { reason, ...draft } = c.req.valid('json');
     return c.json(await configService.publishConfig(deps, draft, actionOf(c, reason)), 200);
+  });
+
+  app.openapi(listConfigVersions, async (c) => {
+    return c.json(await configService.listConfigVersions(deps, c.req.valid('query')), 200);
   });
 
   app.openapi(getConfigSchema, (c) => c.json(configService.configSchema(), 200));
