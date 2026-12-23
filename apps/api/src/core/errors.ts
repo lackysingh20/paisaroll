@@ -88,11 +88,19 @@ export const errors = {
       `Too many tries. Try again in ${minutes(seconds)}.`,
       retryAfter(seconds),
     ),
+  // PRD §5.2 send limits (conflict-log 107 K2): the 10-minute window, then the IST day.
   otpRateLimited: (seconds: number) =>
     new AppError(
       429,
       'otp_rate_limited',
-      `Too many codes. Try again in ${minutes(seconds)}.`,
+      `You've asked for a few codes already. Try again in ${minutes(seconds)}.`,
+      retryAfter(seconds),
+    ),
+  otpDailyLimit: (seconds: number) =>
+    new AppError(
+      429,
+      'otp_rate_limited',
+      'Try again tomorrow, or contact support.',
       retryAfter(seconds),
     ),
   otpResendTooSoon: (seconds: number) =>
