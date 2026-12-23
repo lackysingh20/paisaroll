@@ -12,7 +12,7 @@
 | Input | What we take from it | What we don't take |
 |---|---|---|
 | Shugyo App Journeys + BRD (29 Nov) | Screen layouts and flows: the business-approved structure of every screen (Plan §5) | The orange/gold palette, cream background, 5-tab bar, loan/card/score screens, donut chart, 6-box OTP, PLUS locks (BRD §3.2; Plan C5, C6, §4) |
-| paisaroll.com (live) | The brand in use: palette, Plus Jakarta Sans, pill buttons, 24px cards, violet slider, 5-step ladder, Hinglish voice, 3D Indian town and character (Site) | The quiz card's blurred translucent background (no glass in the content layer, §8); prefilled quiz amounts (Plan §5.2 forbids them) |
+| paisaroll.com (live) | The brand in use: palette, Plus Jakarta Sans, pill buttons, 24px cards, violet slider, 5-step ladder, Hinglish voice (Site) | The quiz card's blurred translucent background (no glass in the content layer, §8); prefilled quiz amounts (Plan §5.2 forbids them); the 3D town and character (storybook look retired, conflict-log 101, 104) |
 | `color.jpeg` | The core palette: `#FBFBFB` `#E8F9FF` `#C4D9FF` `#C5BAFF` (Plan C7) | — |
 
 When sources disagree, the newest wins: PaisaRoll docs > paisaroll.com > Shugyo site v6.5 > Shugyo BRD/Journeys, and the owner's direct decisions override all of them (Plan C2). So the Shugyo BRD §3.2 colours (cream `#FBF4EE`, orange `#D9480F`, gold gradient, dark cards `#151515`) are replaced by the tokens below, while the Journeys layouts stay.
@@ -136,6 +136,8 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | `surface.raised` | ✓ 11.1 | ✓ 8.4 | ✓ 6.0 | ✓ 8.1 | ✓ 6.7 | ✓ 8.1 | ✓ 7.6 | ✓ 8.4 | ✗ 1.1 | ✗ 1.5 |
 | `primary` | ✗ 1.4 | ✗ 1.0 | ✗ 1.3 | — | ✗ 1.2 | ✗ 1.0 | ✗ 1.1 | ✗ 1.0 | ✓ 7.4 | ✓ 5.3 |
 
+`surface.neutral` (locked badge tiles only): `ink`, `text.2` and `text.3` pass (packages/design-tokens `pairs.ts`).
+
 **Rules that override the numbers**
 1. **Text on `surface.blue` and `surface.lavender` is `ink`.** `text.2` is allowed for secondary text (5.3–6.6:1). No violet, `text.3`, `muted` or semantic-colour text on lavender, even where the ratio says L (Plan §5.3).
 2. `surface.cool` and `tint` are near-white and follow the `bg` rules, except `error` text on `tint` (use `error.strong`). **Proposed clarification — needs sign-off:** Plan §5.3 says "text on any pastel is `ink`"; this doc reads that as applying to blue and lavender, because cards on `surface.cool` need secondary text.
@@ -200,7 +202,7 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | `callout` | 15/20 | 500 | No | Chip labels; small button labels; secondary emphasis |
 | `subhead` | 14/20 | 500 | No | Field labels; list-row subtitles; section labels |
 | `footnote` | 13/18 | 400 | No | Helper text; disclaimers; timestamps |
-| `caption` | 12/16 | 500 | No | Ladder level names; chart axis labels; legends; badge sublabels. The smallest size in the app |
+| `caption` | 12/16 | 500 | No | "You're here" on the ladder; chart axis labels; legends; badge sublabels. The smallest size in the app |
 | `amountXL` | 40/48 | 800 | Yes | The hero amount (₹ a day, left until salary) |
 | `amountL` | 28/34 | 700 | Yes | Card amounts (goal target, plan total, reveal amounts) |
 | `amountM` | 20/26 | 700 | Yes | List and bar values; amount box text |
@@ -234,7 +236,7 @@ Values: `0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64` (dp). **Proposed defaults**
 | Gap between chips, and between a label and its field | 8 |
 | Icon-to-text gap | 8 (4 inside chips) |
 | List-row vertical padding | 12 |
-| Hairline gaps (progress segments, ladder rungs) | 2–4 |
+| Hairline gaps (progress segments) | 2–4 |
 
 **One-screen layouts.** The Shugyo BRD wants every screen to fit a 390×844 screen without scrolling, with long lists moving to "See all" pages (BRD §3.2). Keep that at the default text size. At larger text sizes screens scroll, because 200% text can't fit one screen (conflict-log 35, settled).
 
@@ -243,7 +245,7 @@ Values: `0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64` (dp). **Proposed defaults**
 | Token | Value | Use |
 |---|---|---|
 | `xs` | 6 | Small tags and status labels |
-| `sm` | 8 | Progress bars' inner shapes, ladder rungs (Site `.lq-ladder i` uses 8px), heatmap cells |
+| `sm` | 8 | Progress bars' inner shapes, heatmap cells |
 | `md` | 12 | Icon tiles; small thumbnails |
 | `lg` | 16 | Text fields, list groups, small cards, info notes (Site `--radius-sm: 16px`) |
 | `xl` | 24 | Cards, sheets (top corners), story cards (Site `--radius: 24px`, `.card`) |
@@ -278,8 +280,8 @@ Shadows are tinted with `ink` (27, 22, 64), as on the site. In dark mode there a
 | Meaning | An icon is paired with a text label, except universal controls (back, close, add, more), which carry an accessibility label | [Apple accessibility][apple-a11y] |
 | Category icons | One icon per category (Plan D4 and conflict-log 61, 11 categories: Food, Eating out, Travel, Shopping, Bills, Rent, Family, EMIs, Health, Fun, Other), the same everywhere (chips, rows, insights); names in categories.md §2 (Food `grocery`, Eating out `restaurant`). The Journeys show the starting set: fork and knife for Food (now Eating out's `restaurant`), bus for Travel, bag for Shopping, receipt for Bills, home for Rent, dots for Other | Journeys p.12, p.14 |
 | Icon tiles | 40×40, `md` radius, `tint` fill with a `primary` icon (5.3:1) in light; `surface.raised` with a `primary` icon (8.1:1) in dark | Journeys rows *(computed)* |
-| 3D icons | paisaroll.com uses small 3D category icons. They aren't in the art commission; adding them is an open question ([art-direction.md](art-direction.md) §4.3) | Site |
-| Tab bar on iOS | Native tabs on iOS normally use SF Symbols. **Proposed — needs sign-off:** SF Symbols in the iOS system tab bar, Material Symbols Rounded everywhere else | Plan §4 |
+| 3D icons | paisaroll.com uses small 3D category icons. They are A13 of the art brief, which stays in it (conflict-log 105; [art-direction.md](art-direction.md) §4.5); until then Material Symbols Rounded | Site |
+| Tab bar on iOS | SF Symbols in the iOS system tab bar; Material Symbols Rounded everywhere else (conflict-log 93) | Plan §4 |
 
 ## 8. Liquid Glass and system materials (iOS 26)
 
@@ -294,10 +296,10 @@ Shadows are tinted with `ink` (27, 22, 64), as on the site. In dark mode there a
 
 ## 9. Illustration and 3D art
 
-The look: the paisaroll.com 3D isometric Indian town, a 3D young Indian character in a lavender shirt, soft light, pastel lavender and blue, deep-indigo shadows (Site). The commission brief, Rive View Model contract, budgets and review gates are in [art-direction.md](art-direction.md). Rules that touch tokens:
+The look is direction A + C ([direction-ac.md](direction-ac.md), conflict-log 104): calm cards and no scenery or characters; the money level, the coin and the badges are drawn in code. Interim pictures are in [interim-art.md](interim-art.md) (conflict-log 97); the art brief (A5–A9, A13) is [art-direction.md](art-direction.md). Rules that touch tokens:
 - Art never carries text, numbers or scores. All words are UI text, so they translate, scale and reach screen readers (Identity §1; Plan §3 rule 1).
 - Art sits on `bg` or `surface.cool` in light and `bg` or `surface` in dark, and is checked on both.
-- Total art ≤ ~4MB so the app stays under 30MB (Plan §5.8; BRD §18.3).
+- All art and animation files together ≤ 4 MB; each Lottie file ≤ 50 KB (conflict-log 100).
 
 ## 10. App icon and splash notes
 
@@ -325,7 +327,7 @@ The look: the paisaroll.com 3D isometric Indian town, a 3D young Indian characte
 | 5 | ₹ glyph in Plus Jakarta Sans (§4.1) | Phase 0 check |
 | 6 | iOS Bold Text weight step (§4.1) | Proposed — needs sign-off |
 | 7 | Scrolling allowed at large text despite the BRD's one-screen rule (§5.1) | Settled: conflict-log 35 |
-| 8 | SF Symbols in the iOS tab bar (§7) | Proposed — needs sign-off |
+| 8 | SF Symbols in the iOS tab bar (§7) | Decided: conflict-log 93 |
 | 9 | Hex-literal lint rule (§11) | Proposed — needs sign-off |
 
 [monzo-tone]: https://monzo.com/tone-of-voice/
