@@ -622,7 +622,7 @@ Banks with templates first: HDFC, SBI, ICICI, Axis, Kotak; others through the ge
 
 ### 6.14 P-StmtPattern
 
-Average monthly spend; 6 monthly bars with the highest highlighted (partial months labelled); **Where it goes**: top 4 categories with ₹ and %; **Your usual spend**: monthly average per category (rounded up to ₹500), shown as a pattern, not a budget (Q6 **Proposed**); **We found**: salary + date, EMIs and bills, subscriptions (SH §11.7; parser fields). A `balance_mismatch` warning shows "Some rows didn't add up. Check what we found before using it." (**Proposed**). **Use this to set up my tracker** → P-StmtReview.
+Average monthly spend; 6 monthly bars with the highest highlighted (partial months labelled); **Where it goes**: top 4 categories with ₹ and %; **Your usual spend**: monthly average per category (rounded up to ₹500), shown as a pattern, not a budget (Q6 **Proposed**); **We found**: salary + date, EMIs and bills (SH §11.7; parser fields). No separate "subscriptions" in V1: regular payments are offered as bills (conflict-log 107 C10). A `balance_mismatch` warning shows "Some rows didn't add up. Check what we found before using it." (**Proposed**). **Use this to set up my tracker** → P-StmtReview.
 
 ### 6.15 P-StmtReview ("Check what we found")
 
