@@ -150,6 +150,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
 - `tests/test_hardening.py`: limits, bombs, timeouts, passwords, temporary files and error bodies.
 - `tests/test_categorisation_corpus.py`: the categoriser against categories.md. Dictionary gaps are pinned for WS1.
+- `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
 
 ## Privacy and hardening

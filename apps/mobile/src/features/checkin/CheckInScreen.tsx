@@ -148,7 +148,7 @@ function Cards({
     track('checkin_opened', { source });
   }, [source]);
 
-  const onView = (card: StoryView) => {
+  const onView = (card: StoryView<CheckinCard['kind']>) => {
     seen.current = card.seen;
     track('checkin_card_viewed', { card_index: card.index, card_code: card.code });
   };
@@ -240,7 +240,7 @@ function Cards({
 }
 
 /** Each card's heading and content. */
-function useStory(checkin: Checkin): (card: CheckinCard) => Story {
+function useStory(checkin: Checkin): (card: CheckinCard) => Story<CheckinCard['kind']> {
   const { t } = useTranslation(CHECKIN);
   const { t: tr } = useTranslation(REVEAL);
   const l = useInsightLabels();

@@ -120,7 +120,7 @@ module "secrets" {
     "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
     "otp-hmac-key"              = { generated = true, accessors = [local.sa["run-api"]] }
     "phone-encryption-key"      = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
-    "msg91-auth-key"            = { accessors = [local.sa["run-api"]] }
+    "msg91-auth-key"            = { accessors = [local.sa["run-api"], local.sa["run-jobs"]] }
     "whatsapp-token"            = { accessors = [local.sa["run-api"]] }
     "expo-access-token"         = { accessors = [local.sa["run-worker"], local.sa["run-jobs"]] }
     "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-statement-parser"]] }
@@ -166,6 +166,16 @@ locals {
     EXPORTS_BUCKET = module.exports_bucket.name
   }
 
+  # MSG91 DLT ids (env.tf `sms`). Empty until the owner registers the templates; production
+  # refuses to start without them (checkProductionSettings in apps/api/src/core/env.ts).
+  n05_env = {
+    MSG91_TEMPLATE_N05 = local.sms.msg91_template_n05
+  }
+  otp_sms_env = {
+    MSG91_TEMPLATE_ID = local.sms.msg91_template_id
+    SMS_APP_HASH      = local.sms.sms_app_hash
+  }
+
   common_env = {
     APP_ENV        = local.env
     GCP_PROJECT_ID = var.project_id
@@ -209,6 +219,7 @@ locals {
       PHONE_HMAC_KEY       = "phone-hmac-key"
       PHONE_ENCRYPTION_KEY = "phone-encryption-key"
       EXPO_ACCESS_TOKEN    = "expo-access-token"
+      MSG91_AUTH_KEY       = "msg91-auth-key"
       SENTRY_DSN           = "sentry-dsn"
     }
   }
@@ -267,7 +278,7 @@ module "api" {
   concurrency           = local.run.api.concurrency
   memory                = local.run.api.memory
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env = merge(local.common_env, local.db_env, local.tasks_env, local.exports_env, {
+  env = merge(local.common_env, local.db_env, local.tasks_env, local.exports_env, local.otp_sms_env, local.n05_env, {
     DB_POOL_MAX          = tostring(local.run.api.db_pool)
     STATEMENT_PARSER_URL = local.run_url["statement-parser"]
   })
@@ -461,7 +472,7 @@ module "jobs" {
   service_account_email = module.iam.emails["run-jobs"]
   invoker_members       = [local.sa["scheduler-invoker"]]
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, local.exports_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
   secret_env            = local.secret_env.jobs
   secret_versions       = local.secret_versions
   labels                = local.labels

@@ -20,8 +20,8 @@ Order below is the default chip order on the add screen before the user has hist
 | 2 | `eating_out` | Eating out | Restaurants, cafés, food delivery, takeaway, dhaba (owner decision 2026-12-06, conflict-log 61) | `restaurant` | Lifestyle |
 | 3 | `travel` | Travel | Auto, cab, metro, bus, train, fuel, parking, tolls, travel to work | `directions_bus` | Daily needs |
 | 4 | `shopping` | Shopping | Clothes, shoes, gadgets, online orders, home items | `shopping_bag` | Lifestyle |
-| 5 | `bills` | Bills | Electricity, water, gas, internet, mobile recharge, DTH, society maintenance, insurance premiums | `receipt_long` | Home & Bills |
-| 6 | `rent` | Rent | House or PG rent, home-loan EMI if that's how you pay for your home | `home` | Home & Bills |
+| 5 | `bills` | Bills | Electricity, water, gas, internet, mobile recharge, DTH, society maintenance, insurance premiums | `receipt_long` | Home & bills |
+| 6 | `rent` | Rent | House or PG rent, home-loan EMI if that's how you pay for your home | `home` | Home & bills |
 | 7 | `family` | Family | Money sent home, support for parents, children's school fees | `family_restroom` | Family |
 | 8 | `emis` | EMIs | Bike, car, phone, personal-loan and card EMIs, other loan repayments | `event_repeat` | Loans & EMIs |
 | 9 | `health` | Health | Medicines, doctor, tests, hospital, gym | `medical_services` | Daily needs |
@@ -41,7 +41,7 @@ The buckets are the five spending lines of quiz step 2 (site; PR-BRD §01 screen
 
 | Bucket key | Label | What the plan amount is | Where the planned amount comes from |
 |---|---|---|---|
-| `home_bills` | Home & Bills | User's own committed amount | Quiz step 2 "Home & bills" answer, plus the monthly insurance premium from step 3 if given (**Proposed — needs business sign-off**: premium sits in this bucket so it is counted once) |
+| `home_bills` | Home & bills | User's own committed amount | Quiz step 2 "Home & bills" answer, plus the monthly insurance premium from step 3 if given (**Proposed — needs business sign-off**: premium sits in this bucket so it is counted once) |
 | `daily_needs` | Daily needs | User's own committed amount | Quiz step 2 "Daily needs" |
 | `family` | Family | User's own committed amount | Quiz step 2 "Family" |
 | `loans_emis` | Loans & EMIs | User's own committed amount | Quiz step 2 "Loans & EMIs" |
@@ -57,7 +57,7 @@ Notes:
 
 | Category | Default bucket |
 |---|---|
-| Rent, Bills | Home & Bills |
+| Rent, Bills | Home & bills |
 | Food, Travel, Health | Daily needs |
 | Family | Family |
 | EMIs | Loans & EMIs |
@@ -148,6 +148,8 @@ The text/voice parser is rules-only and runs on the device; no AI service sees e
 | Fun | movie, film, cinema, netflix, prime, hotstar, spotify, ott, party, drinks, beer, pub, outing, concert, game, trip, holiday, vacation |
 | Other | No match. The item is saved as Other with a "Check category" chip (edit before save). |
 
+Built dictionary (`data/categories/v1/categories.json`): every word above except *test, lab, local, sale, game, prime, bill, parcel*, *hotel (meal)* and *ticket (with train/bus)*, *bhai, maa, didi, papa, behen, ghar, kids, food* (held for the owner, SW3) and *coffee* (owner item L4). It also has *medical* and *diagnostic* (Health). A two-word keyword ("school fees") is matched before the word it starts with.
+
 Ambiguous words and their defaults (**Proposed — needs business sign-off**):
 
 | Word | Default | Why |
@@ -156,7 +158,7 @@ Ambiguous words and their defaults (**Proposed — needs business sign-off**):
 | trip, holiday | Fun | A holiday is discretionary; daily commuting words map to Travel |
 | flight | Travel | Usually transport; the user can change it |
 | fees, school fees | Family | Most salaried users pay these for children or siblings |
-| insurance, premium | Bills | Keeps premiums in Home & Bills, where the quiz premium is planned (§3) |
+| insurance, premium | Bills | Keeps premiums in Home & bills, where the quiz premium is planned (§3) |
 | gift | Other | Could be family or friends; Other asks the user to check |
 | emi with a shopping word ("phone emi") | EMIs | The repayment is the commitment, not the purchase |
 | card bill, credit card bill | not a spend | Suggests "Card bill payment" (§8.5) |

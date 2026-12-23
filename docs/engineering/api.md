@@ -50,7 +50,7 @@ Built by WS6 on `@paisaroll/engine`. Contract files are in `packages/contracts/s
 | Area | Routes | File |
 |---|---|---|
 | Assessment and plan | `GET/PUT /profile/financial` (`baseVersion` guards against stale edits: `409`), `GET /assessment`, `GET /plan/current`, `GET /plan/history` | `assessment.ts` |
-| Tracker | `GET/PUT /tracker/profile`, `GET /tracker/summary`, `PUT /tracker/balance`, `GET /cycles`, `GET/PUT /categories/map` | `tracker.ts` |
+| Tracker (`TrackerProfile.salaryPaise` is the known monthly salary, from the quiz or setup, `null` when it is "Not sure"; it lets the quiz pre-fill the salary on the skip path, where `GET /profile/financial` is 404) | `GET/PUT /tracker/profile`, `GET /tracker/summary`, `PUT /tracker/balance`, `GET /cycles`, `GET/PUT /categories/map` | `tracker.ts` |
 | Entries and sync | `POST /entries` (batch of up to 100 outbox events; per-event `applied`, `duplicate`, `rejected` or `gone`, plus the authoritative streak and coins), `GET /entries?cursor=` (changes since the cursor, tombstones included; `410 cursor_expired` means a full resync), `GET /cycles/{start}/entries`, `POST /parser/corrections` (needs the `parser_improvement` consent) | `entries.ts`, `extras.ts` |
 | Goals | `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `GET/POST /goals/{id}/deposits` | `goals.ts` |
 | Bills | `GET/POST /bills`, `PATCH/DELETE /bills/{id}`, `POST /bills/{id}/paid`, `POST /bills/{id}/skip` | `goals.ts` |
@@ -76,7 +76,7 @@ Added in contracts pass 3 (WS-10 CC-1, 2026-12-14):
 - **A-08:** `GET /admin/config/schema` serves `CONFIG_KEY_SPECS` from the contracts package. `GET /admin/config/keys/{key}/history` (viewer and up, paged, newest first) lists each change to one key: who, when, old and new value, and reason; `404` for a key with no spec. `GET /admin/config/versions` (viewer and up, paged by version, newest first) lists every published version with who published it (`publishedBy`) and why (`reason`); no flags or values. A forged cursor is a `400`.
 - **A-09:** `PUT /admin/content/{key}` saves a draft. `POST …/publish` (legal items need `legalSignoffOn`), `POST …/rollback` and `GET …/versions` are added. Two new kinds: `template` and `system_gate`.
 - **A-10:** audit filters `action`, `from` and `to`, plus `GET /admin/audit/export` (CSV, at most 10,000 rows, PROPOSED).
-- **A-11:** `GET`/`POST /admin/staff` and `PATCH /admin/staff/{id}` (`409 staff_exists`, `409 last_admin`). `StaffMe` gains `id`.
+- **A-11:** `GET`/`POST /admin/staff` and `PATCH /admin/staff/{id}` (`409 staff_exists`, `409 last_admin`). `StaffMe` gains `id`. Switching someone off records when (`staff_users.deactivated_at`); switching them on clears it; staff switched off for 3 years are deleted by the hourly `privacy-requests` job (retention.md §3.1, **Proposed**).
 
 ## Changing a contract
 

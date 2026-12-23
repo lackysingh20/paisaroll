@@ -55,7 +55,7 @@ From plan §8 and SH §18.2:
 | `jwt-signing-key` | Terraform, generated | `run-api` | Access-token signing ([auth-sessions §4.1](auth-sessions.md#41-access-token)) |
 | `phone-hmac-key` | Terraform, generated | api, admin-api, worker, jobs | Phone lookup HMAC (§6) |
 | `phone-encryption-key` | Terraform, generated | api, admin-api, worker, jobs | Phone encryption (§6) |
-| `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api` | SMS OTP |
+| `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api`, `run-jobs` | SMS OTP (api); N05, the deletion notice, sent later by the jobs |
 | `whatsapp-token` | Owner, by hand | `run-api` | WhatsApp OTP fallback |
 | `expo-access-token` | Owner, by hand | `run-worker`, `run-jobs` | Expo push with access-token security on (plan §6) |
 | `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, statement-parser | The parser receives it but has no Sentry code yet; adopting Sentry there is WS5's call, with an ADR |
@@ -171,6 +171,7 @@ Rules:
 | Idempotency | Sync events and coin-moving calls are idempotent | [offline-sync §4](offline-sync.md#4-identifiers-and-idempotency) |
 | Errors | Generic messages with a code; no stack traces or SQL in responses | **Proposed** |
 | CORS | `api` serves no browser clients, so no CORS headers; admin-web calls admin-api on the same origin | **Proposed** |
+| Admin cross-site writes | admin-api answers `403 forbidden` to a `POST`, `PUT` or `PATCH` whose `Sec-Fetch-Site` isn't `same-origin`, or, without it, whose `Origin` names another host; requests with neither header are left to IAP (`apps/api/src/admin/guards.ts`) | **Proposed**; api.md admin request checks |
 | Admin web headers | Strict Content Security Policy, `frame-ancestors 'none'`, HSTS, `Referrer-Policy: no-referrer` | **Proposed** |
 | Webhooks | RevenueCat webhook checks its authorisation header against `revenuecat-webhook-secret`, is idempotent, and re-fetches the subscriber after each event (plan §6) | plan §6 |
 | Statement parsing | Parser is internal, invokable only by `run-api`, isolated in a child process with time and memory limits, no network calls, no files | `statement-parser.md`; WS4 |
