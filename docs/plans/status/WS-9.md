@@ -1008,3 +1008,5 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the
 - Orchestrator confirmed 6c169b6: api integration 1136/1136 on Postgres 17; 544 commits, all Lacky Singh; gitleaks clean; check-syntax 115 files, 0 errors. L3 Income d254484 is cleared and merged.
 
 **04:50 IST.** Merged lane R's `ws6/conf-n16-evening` 668ad7b (G7): a capped N16 defers to the next 7 pm 'evening' slot, for up to 2 days, and notifications.md §1.2 says so. Adds a new unit test. Lacky Singh; no `1c76b2a`; api unit 278 (in a single run here, so lane R's two timeouts with parallel gates didn't recur); tsc and eslint clean; format:check clean. Holding lane W's `ws10/reveal-rate-limit` edc85e9 (H2: admin reveal limited to 30/hour per staff member) for the orchestrator. It changes `packages/contracts` (the admin reveal route declares 429; admin-openapi.json regenerated).
+
+**04:55 IST.** Orchestrator confirmed 8a0b5de: api integration 1138/1138 on Postgres 17 (insights-summary income, goals, streaks, push-failures); 554 commits, all Lacky Singh; gitleaks clean.
