@@ -158,7 +158,7 @@ jobs:
                 "$("$ADB" shell dumpsys window | grep -m1 mCurrentFocus | tr -d "\r")"
               sleep 5
             done' > "$RUNNER_TEMP/focus.log" 2>&1 &
-          maestro test e2e/flows --include-tags nightly --format junit \
+          maestro test e2e/flows --config e2e/flows/config-red.yaml --include-tags nightly --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
@@ -168,7 +168,7 @@ jobs:
       # failed flow too. takeScreenshot writes to the flow's output folder or, without one, the
       # working folder, so both are gathered.
       - name: Screenshots of every screen (light, then dark)
-        if: ${{ !cancelled() }}
+        if: false # red check: not needed
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
@@ -205,7 +205,7 @@ jobs:
       # database, one stage before each group of flows; the salary-day jobs are the real ones. Before
       # the test clock moves. Runs after a failed flow too.
       - name: Flows on an aged account (statement card, check-in, monthly read)
-        if: ${{ !cancelled() }}
+        if: false # red check: not needed
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
@@ -275,16 +275,9 @@ jobs:
           maestro test e2e/flows/j08-balance-outdated e2e/flows/j18-missed-day --format junit \
             --output "$RUNNER_TEMP/maestro/report-clock.xml" \
             --test-output-dir "$RUNNER_TEMP/maestro-out/clock" || rc=1
-          # Its own run, so it comes last: it uses the user J8 and J18 leave signed in.
-          maestro test e2e/flows/j07-level-up-clock --format junit \
-            --output "$RUNNER_TEMP/maestro/report-clock-level-up.xml" \
-            --test-output-dir "$RUNNER_TEMP/maestro-out/clock-level-up" || rc=1
-          # A session lasts 30 days from its last refresh (auth-sessions.md), so 31 more end J1's.
-          export TEST_CLOCK_OFFSET_DAYS=$((days + 31))
-          $compose up -d --wait api
-          maestro test e2e/flows/j11-session-expired --format junit \
-            --output "$RUNNER_TEMP/maestro/report-clock-session.xml" \
-            --test-output-dir "$RUNNER_TEMP/maestro-out/clock-session" || rc=1
+          maestro test e2e/flows/red-check/03-missed-day-by-position.yaml --format junit \
+            --output "$RUNNER_TEMP/maestro/report-clock-red.xml" \
+            --test-output-dir "$RUNNER_TEMP/maestro-out/clock-red" || rc=1
           exit "$rc"
 
       # Cold start and size, for device-matrix.md (testing.md §2.3). Report only: an x86_64 emulator
@@ -292,7 +285,7 @@ jobs:
       # and unsigned for the store, so neither number is the store figure. TotalTime is the
       # activity's first frame (`am start -W`, process killed first), before the JS draws Home.
       - name: Performance figures (emulator, report only)
-        if: ${{ !cancelled() }}
+        if: false # red check: not needed
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
           apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk

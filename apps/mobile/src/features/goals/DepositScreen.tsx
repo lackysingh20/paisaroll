@@ -248,7 +248,7 @@ function OneTapAmounts({ goal, onPick }: { goal: Goal; onPick: (paise: number) =
           key={key}
           label={t(`deposit.${key}`, { amount: formatInr(paise(amount)) })}
           accessibilityLabel={t(`deposit.${key}A11y`, { amount: amountToWords(paise(amount)) })}
-          onPress={() => onPick(amount)}
+          onPress={() => (amount < 0 ? onPick(amount) : undefined)}
           testID={`deposit-chip-${key}`}
         />
       ))}

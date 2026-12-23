@@ -1,0 +1,29 @@
+# Never merge. J18's last check by position. The card is broken on this branch (it offers a freeze):
+# J18 itself, just before this, passes; this one has to fail at its last step.
+appId: com.paisaroll.app
+name: Red check missed day by position
+tags:
+  - clock
+---
+- runFlow: ../common/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-streak
+      text: 'Start a streak'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: home-context-freshStart
+- assertVisible:
+    text: 'New day, fresh start. Log one spend to begin a new streak.'
+# No repair and no purchase offer on the card.
+# The same selector finds the card's own words first: a selector that sees nothing would pass the
+# check after it.
+- assertVisible:
+    text: 'New day, fresh start.*'
+    below:
+      id: home-context-freshStart
+- assertNotVisible:
+    text: '.*(freeze|coins|[Rr]epair|[Bb]uy).*'
+    below:
+      id: home-context-freshStart

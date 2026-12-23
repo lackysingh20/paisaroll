@@ -1,0 +1,16 @@
+# Never merge. The red check of GD2, GL2 and Q1: only the flows it needs, in this order.
+flows:
+  - 'j01-first-open/*'
+  - 'j02-skip-path/*'
+  - 'j16-goals/*'
+  - 'j16-goal-date/*'
+  - 'red-check/*'
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - J1 first open
+    - J16 goals
+    - Red check makes the Trip goal
+    - J16 goal date and amount chips
+    - Red check monthly chip
+    - J2 skip path

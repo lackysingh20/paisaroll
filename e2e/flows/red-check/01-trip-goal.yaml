@@ -1,0 +1,69 @@
+# Never merge. J16 goals without its New goal check, so the flows after it still get the Trip goal.
+# J16 steps 1–3: create a Trip goal, add money, see the 25% milestone sheet (journeys.md J16).
+# ₹1,500 of ₹6,000 is exactly 25%. Starts from J1's state: a signed-in user on this device.
+appId: com.paisaroll.app
+name: Red check makes the Trip goal
+tags:
+  - nightly
+---
+- launchApp
+# Open the link once the app is up: a link sent while it is still starting is lost.
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+# No custom goals yet: the tiles show (interaction-pass.md GL2), and one opens
+# the form with it chosen (saving below would fail without a tile).
+- scrollUntilVisible:
+    element:
+      id: goal-start-trip
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: goal-start-trip
+    direction: UP
+- tapOn:
+    id: goal-start-trip
+- extendedWaitUntil:
+    visible:
+      id: goal-tile-trip
+    timeout: 10000
+- tapOn:
+    id: goal-target
+- inputText: '6000'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: goal-by-6
+- scrollUntilVisible:
+    element:
+      id: goal-save
+- tapOn:
+    id: goal-save
+# Saving opens P-GoalDetail.
+- extendedWaitUntil:
+    visible:
+      id: goal-add-money
+    timeout: 10000
+- tapOn:
+    id: goal-add-money
+- tapOn:
+    id: deposit-amount
+- inputText: '1500'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: milestone-sheet
+    timeout: 10000
+- tapOn:
+    id: milestone-ok
+- assertVisible:
+    id: goal-progress

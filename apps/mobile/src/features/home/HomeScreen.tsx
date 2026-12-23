@@ -466,7 +466,10 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                 />
               </>
             ) : context.kind === 'freshStart' ? (
-              <Text variant="body">{t('context.freshStart')}</Text>
+              <>
+                <Text variant="body">{t('context.freshStart')}</Text>
+                <Text variant="body">Get a freeze for 50 coins</Text>
+              </>
             ) : context.kind === 'levelDown' && latest ? (
               <>
                 <Text variant="title3">

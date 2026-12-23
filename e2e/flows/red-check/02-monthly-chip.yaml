@@ -1,0 +1,38 @@
+# Never merge. The monthly chip on its own: the J16 flow stops at the chip before it.
+# GD2 and GD1 (interaction-pass.md) on J16's Trip goal, straight after "J16 goals" (₹1,500 of ₹6,000).
+# The amount chips fill the box and save nothing. The date slider shows and speaks the month and the
+# amount for it; only "Use this date" saves it.
+appId: com.paisaroll.app
+name: Red check monthly chip
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- scrollUntilVisible:
+    element:
+      text: 'Trip: 25 percent.*'
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Trip: 25 percent.*'
+- extendedWaitUntil:
+    visible:
+      id: goal-add-money
+    timeout: 10000
+- tapOn:
+    id: goal-add-money
+- extendedWaitUntil:
+    visible:
+      id: deposit-chip-again
+    timeout: 10000
+- tapOn:
+    id: deposit-chip-monthly
+- assertNotVisible:
+    id: deposit-amount
+    text: '.*one thousand five hundred.*'
+- assertVisible:
+    id: deposit-amount
+    text: '.*rupees.*'

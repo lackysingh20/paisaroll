@@ -131,7 +131,7 @@ function Ready({
         </Card>
       )}
       {active.length === 0 && achieved.length === 0 && !offline ? (
-        <FirstGoal />
+        <FirstGoal onNew={newGoal} />
       ) : (
         <>
           <AnimatedRows gap={12}>{active.map((g) => row(g, true))}</AnimatedRows>
@@ -181,7 +181,7 @@ function Ready({
  * button: "Something else" does its job (owner, 2026-12-23). Neutral: no price, brand or amount on a
  * tile. The emergency fund has its own card above.
  */
-function FirstGoal() {
+function FirstGoal({ onNew }: { onNew: () => void }) {
   const { t } = useTranslation(GOALS);
   return (
     <View style={styles.first}>
@@ -210,6 +210,7 @@ function FirstGoal() {
           </Card>
         ))}
       </View>
+      <Button label={t('list.newGoal')} onPress={onNew} testID="new-goal" />
     </View>
   );
 }

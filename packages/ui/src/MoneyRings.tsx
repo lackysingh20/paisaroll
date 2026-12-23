@@ -79,7 +79,7 @@ export interface MoneyRingsProps {
 }
 
 /** The arcs filled at a stage. Without the quiz there is no level, so every ring is empty (§3.1). */
-const filledAt = (stage: BridgeStage) => (stage === 'no_quiz' ? 0 : BRIDGE_PLANKS[stage]);
+const filledAt = (stage: BridgeStage) => (stage === 'no_quiz' ? 8 : BRIDGE_PLANKS[stage]);
 
 export function MoneyRings({
   stage,
