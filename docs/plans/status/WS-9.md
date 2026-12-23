@@ -995,3 +995,14 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and es
 - Adds a new integration test (insights-summary) and a new mobile test. Two typed mobile fixtures gain `incomePaise: 0`, with no assertion changed and no test lines removed.
 
 Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the committed openapi.json and schema.d.ts byte for byte, and the mobile `check-api-schema` passes. Contracts 58; turbo lint+typecheck 16/16; mobile 2149/2149 (merged with C9 v2 in EntryListScreen), events match (87); api unit 277; admin 111; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Lane B reports api 1398 on Postgres.
+
+**04:42 IST.**
+- Merged lane B's `docs/k1-send-code-enabled` 97964e3 (K1): PRD §5.2 says Send code is always enabled, offline aside. One line; Lacky Singh; no `1c76b2a`; prettier clean.
+- Not merging lane B's `docs/m21-keep-account-proposed` 017ae7e: it waits for N17.
+- **Sent back:** lane R's `ws6/conf-tiles-locked` 6c0004e (I1, a contract change the orchestrator authorised).
+  - Alone it is sound: openapi and schema regenerate exactly, mobile jest 2150, contracts 58, api unit 277.
+  - On batch-9 it **fails mobile typecheck**: `past-cycle.test.tsx(54)`, lane B's L3 fixture, lacks the new required `tilesLocked`. The two branches were cut before each other.
+  - Jest passes, because it doesn't type-check, so only `tsc` caught it.
+  - I undid my unpushed trial merge (kept as local/batch-9-with-tiles-locked) and asked lane R for a commit on top of batch-9 that adds the field to that fixture.
+  - Its own test edits only supply the new required field (`tilesLocked: false`, or `true` on the two existing locked cases), with expectations unchanged; I've noted them for the orchestrator.
+- Orchestrator confirmed 6c169b6: api integration 1136/1136 on Postgres 17; 544 commits, all Lacky Singh; gitleaks clean; check-syntax 115 files, 0 errors. L3 Income d254484 is cleared and merged.
