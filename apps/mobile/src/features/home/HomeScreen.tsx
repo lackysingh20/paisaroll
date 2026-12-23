@@ -51,6 +51,7 @@ import { REVEAL } from '@/features/reveal/strings';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
 import { useRemote, type RemoteCache } from '@/features/spends/data/remote';
 import { usePendingCoins, usePendingStreak } from '@/features/rewards/data/pending';
+import type { CoinBalance, Streak } from '@/features/rewards/model/rewards';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
@@ -162,8 +163,16 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
 
   const me = useRemote('home:me', (c) => unwrap(c.GET('/me'))).state;
   // The pills keep the last values when a refresh fails (PRD §3.2 "Cached content").
-  const coins = useRemote('home:coins', (c) => unwrap(c.GET('/coins')), useKept(userId)).state;
-  const streak = useRemote('home:streak', (c) => unwrap(c.GET('/streak')), useKept(userId)).state;
+  const coins = useRemote(
+    'home:coins',
+    (c) => unwrap(c.GET('/coins')),
+    useKept<CoinBalance>(userId),
+  ).state;
+  const streak = useRemote(
+    'home:streak',
+    (c) => unwrap(c.GET('/streak')),
+    useKept<Streak>(userId),
+  ).state;
   // "+N pending" as P-Rewards shows it (PRD §6.2 row 2; offline-sync §10).
   const pendingCoins = usePendingCoins(
     coins.kind === 'ready' ? coins.data : null,
