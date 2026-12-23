@@ -12,6 +12,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { Icon } from './Icon';
+import { spokenMoney } from './spokenMoney';
 import { Text } from './Text';
 import type { FieldRef } from './TextField';
 import { useTheme } from './theme';
@@ -66,6 +67,8 @@ export function AmountInput({
   const shown = value === null ? '' : formatInr(paise(value)).replace('₹', '');
   const size = compact ? 'amountM' : 'amountL';
   const words = value === null ? '' : amountToWords(paise(value));
+  const hint = error ?? helper;
+
   return (
     <View style={styles.root}>
       {compact ? null : <Text variant="subhead">{label}</Text>}
@@ -99,7 +102,7 @@ export function AmountInput({
           keyboardType="number-pad"
           inputMode="numeric"
           accessibilityLabel={words ? a11yLabel(label, words) : label}
-          accessibilityHint={error ?? helper}
+          accessibilityHint={hint === undefined ? undefined : spokenMoney(hint)}
           aria-invalid={error ? true : undefined}
           style={[
             styles.input,

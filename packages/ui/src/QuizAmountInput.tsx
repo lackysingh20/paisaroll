@@ -17,6 +17,7 @@ import { fontFor } from './fonts';
 import { Icon } from './Icon';
 import { nearestIndex } from './nearestIndex';
 import { Slider } from './Slider';
+import { spokenMoney } from './spokenMoney';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useAnnounce } from './useAnnounce';
@@ -117,6 +118,8 @@ export function QuizAmountInput({
       ? { borderColor: colors.primary, borderWidth: 2 }
       : { borderColor: colors['border.control'], borderWidth: 1 };
 
+  const hint = shownError ?? undefined;
+
   return (
     <View style={styles.root} testID={testID}>
       <View style={styles.text}>
@@ -154,7 +157,7 @@ export function QuizAmountInput({
           placeholder={unknown ? strings.notSure : undefined}
           placeholderTextColor={colors['text.3']}
           accessibilityLabel={words ? strings.amountA11y(fullLabel, words) : fullLabel}
-          accessibilityHint={shownError ?? undefined}
+          accessibilityHint={hint === undefined ? undefined : spokenMoney(hint)}
           aria-invalid={shownError ? true : undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => {

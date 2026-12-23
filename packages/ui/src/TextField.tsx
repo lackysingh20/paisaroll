@@ -5,6 +5,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { Icon } from './Icon';
+import { spokenMoney } from './spokenMoney';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useAnnounce } from './useAnnounce';
@@ -59,6 +60,8 @@ export function TextField({
   const accessibleName = optionalText ? `${label} ${optionalText}` : label;
   useAnnounce(error);
 
+  const hint = error ?? helper;
+
   return (
     <View style={styles.root}>
       <Text variant="subhead">
@@ -84,7 +87,7 @@ export function TextField({
           testID={testID}
           editable={editable}
           accessibilityLabel={accessibleName}
-          accessibilityHint={error ?? helper}
+          accessibilityHint={hint === undefined ? undefined : spokenMoney(hint)}
           aria-invalid={error ? true : undefined}
           placeholderTextColor={colors['text.3']}
           onFocus={(e) => {

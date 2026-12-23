@@ -1,7 +1,9 @@
 import { typeScale, type ColorName, type TypeStyleName } from '@paisaroll/design-tokens';
+import type { ReactNode } from 'react';
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
 import { fontFor } from './fonts';
+import { spokenMoney } from './spokenMoney';
 import { useTheme } from './theme';
 
 export interface TextProps extends RNTextProps {
@@ -11,13 +13,27 @@ export interface TextProps extends RNTextProps {
   color?: ColorName;
 }
 
-/** Text on the type scale. Font scaling stays on (allowFontScaling is never turned off). */
+/** The words of a plain text, or null when it has other elements inside. */
+function plain(children: ReactNode): string | null {
+  const parts = [children].flat();
+  return parts.every((c) => typeof c === 'string' || typeof c === 'number') ? parts.join('') : null;
+}
+
+/**
+ * Text on the type scale. Font scaling stays on (allowFontScaling is never turned off). An amount in
+ * it is read as words unless it has a label of its own (accessibility.md §4).
+ */
 export function Text({ variant = 'body', color = 'ink', style, ...rest }: TextProps) {
   const { colors } = useTheme();
   const t = typeScale[variant];
+  const text = plain(rest.children);
+  const inWords = text?.includes('₹') ? spokenMoney(text) : text;
   return (
     <RNText
       {...rest}
+      {...(inWords !== text && !rest.accessibilityLabel
+        ? { accessibilityLabel: inWords ?? undefined }
+        : null)}
       style={[
         {
           fontSize: t.fontSize,

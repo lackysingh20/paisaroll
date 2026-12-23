@@ -13,6 +13,7 @@ import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { Icon } from './Icon';
 import { Slider } from './Slider';
+import { spokenMoney } from './spokenMoney';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useAnnounce } from './useAnnounce';
@@ -58,6 +59,8 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
     ...fontFor(typeScale.amountM.fontWeight),
   };
 
+  const hint = shownError ?? undefined;
+
   return (
     <View style={styles.root}>
       <Text variant="subhead">{props.label}</Text>
@@ -82,7 +85,7 @@ export function EmiAmountInput(props: EmiAmountInputProps) {
           keyboardType={props.keyboardType}
           inputMode={props.keyboardType === 'decimal-pad' ? 'decimal' : 'numeric'}
           accessibilityLabel={props.boxA11y}
-          accessibilityHint={shownError ?? undefined}
+          accessibilityHint={hint === undefined ? undefined : spokenMoney(hint)}
           aria-invalid={shownError ? true : undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => {

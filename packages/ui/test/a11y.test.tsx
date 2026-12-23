@@ -138,7 +138,9 @@ describe('errors are announced on iOS too, and have an icon (§2.1 1.4.1, §3.3)
     await renderThemed(quiz('Enter an amount from ₹1,000'));
     expect(announce).not.toHaveBeenCalled();
     await fireEvent(screen.getByTestId('salary-box'), 'blur');
-    expect(announce).toHaveBeenCalledWith('Enter an amount from ₹1,000', { queue: true });
+    expect(announce).toHaveBeenCalledWith('Enter an amount from one thousand rupees', {
+      queue: true,
+    });
   });
 
   it('EmiAmountInput, once the box is left', async () => {

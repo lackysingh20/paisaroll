@@ -170,7 +170,7 @@ Prefer a visible element with a live region on Android over one-off announcement
 
 ## 4. Amounts, numbers and dates read aloud
 
-**Rule:** every amount is read as words (Plan §5.6; PRD §3.3 rule 4). WS3's `AmountText` sets the label from the engine's `amountToWords`, which uses the Indian system (thousand, lakh, crore) and the rounded rupee value. Screen readers don't read Indian digit grouping reliably across voices and languages, so the app supplies the words itself.
+**Rule:** every amount is read as words (Plan §5.6; PRD §3.3 rule 4). WS3's `AmountText` sets the label from the engine's `amountToWords`, which uses the Indian system (thousand, lakh, crore) and the rounded rupee value. Screen readers don't read Indian digit grouping reliably across voices and languages, so the app supplies the words itself. A "₹" amount inside a sentence is covered too: `Text`, `useAnnounce`, `showToast` and field hints pass it through `spokenMoney` (`packages/ui`) unless the caller gives a label of its own.
 
 | On screen | Engine `amountToWords` today | Copy §8 style | Notes |
 |---|---|---|---|
