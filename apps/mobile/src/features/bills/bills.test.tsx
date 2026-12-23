@@ -161,6 +161,42 @@ describe('P-Bills (PRD §6.16)', () => {
     expect(screen.queryByRole('button', { name: 'Mark paid' })).toBeNull();
   });
 
+  it('the quiz says EMIs and no EMI bill exists: suggests adding them (PRD §6.16, Proposed)', async () => {
+    const profile = (emis: number) => () =>
+      json(200, {
+        version: 1,
+        answers: { expenses: { emis: { status: 'known', value: emis } } },
+      });
+    const LINE = 'You told us you pay EMIs. Add them for reminders.';
+
+    serve({
+      'GET /bills': () => json(200, { bills: [RENT] }),
+      'GET /profile/financial': profile(500_000),
+    });
+    const first = await renderRouter(APP, { initialUrl: '/bills' });
+    expect(await screen.findByText(LINE)).toBeOnTheScreen();
+    await first.unmount();
+
+    resetMemoryCacheForTests();
+    serve({
+      'GET /bills': () => json(200, { bills: [RENT, EMI] }),
+      'GET /profile/financial': profile(500_000),
+    });
+    const second = await renderRouter(APP, { initialUrl: '/bills' });
+    expect(await screen.findByText('Bike EMI')).toBeOnTheScreen();
+    expect(screen.queryByText(LINE)).toBeNull();
+    await second.unmount();
+
+    resetMemoryCacheForTests();
+    serve({
+      'GET /bills': () => json(200, { bills: [RENT] }),
+      'GET /profile/financial': profile(0),
+    });
+    await renderRouter(APP, { initialUrl: '/bills' });
+    expect((await screen.findAllByText('Rent')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(LINE)).toBeNull();
+  });
+
   it('empty: says what will appear, with one action', async () => {
     serve({ 'GET /bills': () => json(200, { bills: [] }) });
     await renderRouter(APP, { initialUrl: '/bills' });
