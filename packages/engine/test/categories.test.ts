@@ -81,6 +81,10 @@ describe('categories v1 (D4, master plan §2.3)', () => {
     expect(categorize(['doodh'])).toBe('food');
   });
 
+  it('chai is Food (owner, 2026-12-23; categories.md §2 lists chai under Food)', () => {
+    expect(categorize(['chai'])).toBe('food');
+  });
+
   it('PROPOSED (G28): Eating out beats Food when both appear in the same part', () => {
     expect(categorize(['lunch', 'from', 'swiggy'])).toBe('eating_out');
     expect(categorize(['zomato', 'dinner'])).toBe('eating_out');
