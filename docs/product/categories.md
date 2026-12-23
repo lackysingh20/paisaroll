@@ -148,6 +148,8 @@ The text/voice parser is rules-only and runs on the device; no AI service sees e
 | Fun | movie, film, cinema, netflix, prime, hotstar, spotify, ott, party, drinks, beer, pub, outing, concert, game, trip, holiday, vacation |
 | Other | No match. The item is saved as Other with a "Check category" chip (edit before save). |
 
+Built dictionary (`data/categories/v1/categories.json`): every word above except *test, lab, local, sale, game, prime, bill, parcel*, *hotel (meal)* and *ticket (with train/bus)*, *bhai, maa, didi, papa, behen, ghar, kids, food* (held for the owner, SW3) and *coffee* (owner item L4). It also has *medical* and *diagnostic* (Health). A two-word keyword ("school fees") is matched before the word it starts with.
+
 Ambiguous words and their defaults (**Proposed — needs business sign-off**):
 
 | Word | Default | Why |

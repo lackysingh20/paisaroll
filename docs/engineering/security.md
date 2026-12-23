@@ -171,6 +171,7 @@ Rules:
 | Idempotency | Sync events and coin-moving calls are idempotent | [offline-sync §4](offline-sync.md#4-identifiers-and-idempotency) |
 | Errors | Generic messages with a code; no stack traces or SQL in responses | **Proposed** |
 | CORS | `api` serves no browser clients, so no CORS headers; admin-web calls admin-api on the same origin | **Proposed** |
+| Admin cross-site writes | admin-api answers `403 forbidden` to a `POST`, `PUT` or `PATCH` whose `Sec-Fetch-Site` isn't `same-origin`, or, without it, whose `Origin` names another host; requests with neither header are left to IAP (`apps/api/src/admin/guards.ts`) | **Proposed**; api.md admin request checks |
 | Admin web headers | Strict Content Security Policy, `frame-ancestors 'none'`, HSTS, `Referrer-Policy: no-referrer` | **Proposed** |
 | Webhooks | RevenueCat webhook checks its authorisation header against `revenuecat-webhook-secret`, is idempotent, and re-fetches the subscriber after each event (plan §6) | plan §6 |
 | Statement parsing | Parser is internal, invokable only by `run-api`, isolated in a child process with time and memory limits, no network calls, no files | `statement-parser.md`; WS4 |
