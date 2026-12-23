@@ -901,3 +901,5 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/
 - Gate: Lacky Singh; no `1c76b2a`; parser 798 passed; no-score 0 findings; prettier clean; lane M status file has 12 fences.
 - Nit: ruff (not in CI) finds one new ISC004 in `app/categorise.py:28`, the wallet regex split over two lines inside the tuple. That's style, not a bug; the batch-9 count goes from 20 to 21. Passed to lane M.
 - Lane M's open LIC question goes to the owner.
+
+**04:16 IST.** Merged lane M's `ws5/ruff-isc004` ed602e9, which parenthesises the self_transfer pattern with no behaviour change. Parser ruff findings are back to 20, all older than lane M's work. Parser 798 passed; Lacky Singh; no `1c76b2a`.
