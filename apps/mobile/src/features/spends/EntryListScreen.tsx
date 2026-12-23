@@ -7,7 +7,7 @@
 import { CATEGORY_IDS, localDate, type CategoryId, type LocalDate } from '@paisaroll/engine';
 import {
   Loaded,
-  AnimatedRows,
+  AnimatedList,
   Button,
   ChipGroup,
   Screen,
@@ -168,97 +168,121 @@ export function EntryListScreen({
       (!day || e.entryDate === day),
   );
   const days = [...new Set(shown.map((e) => e.entryDate))].sort().reverse() as LocalDate[];
+  const loading = readOnly && past.state.kind === 'loading';
+  const items: Item[] = days.flatMap((d) => [
+    { day: d },
+    ...shown.filter((e) => e.entryDate === d).map((entry) => ({ entry })),
+  ]);
+
+  const header = (
+    <View style={styles.top}>
+      <View style={styles.header}>
+        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          {isCategory(category)
+            ? t(`categories.${category}`)
+            : isBucket(bucket)
+              ? ti(`buckets.${bucket}`)
+              : t('list.title')}
+        </Text>
+        <Button variant="text" label={t('list.back')} onPress={() => router.back()} />
+      </View>
+      {readOnly ? (
+        <Text variant="body" color="text.2">
+          {t('list.readOnly')}
+        </Text>
+      ) : null}
+      <ChipGroup<Filter>
+        label={t('list.title')}
+        options={[
+          { value: 'all', label: t('list.all') },
+          { value: 'expense', label: t('list.spends') },
+          { value: 'income', label: t('list.income') },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
+      <Loaded skeleton={loading ? <SkeletonBlock height={240} /> : null}>
+        {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
+          <View style={styles.section}>
+            <ArtObject source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <Text variant="body">
+              {t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
+            </Text>
+            <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
+          </View>
+        ) : null}
+        {source && shown.length === 0 ? (
+          <Text variant="body" color="text.2">
+            {t('list.empty')}
+          </Text>
+        ) : null}
+      </Loaded>
+    </View>
+  );
 
   return (
     <GestureHandlerRootView style={styles.fill}>
-      <Screen edges={['top', 'left', 'right', 'bottom']}>
-        <View style={styles.header}>
-          <Text variant="title2" accessibilityRole="header" style={styles.flex}>
-            {isCategory(category)
-              ? t(`categories.${category}`)
-              : isBucket(bucket)
-                ? ti(`buckets.${bucket}`)
-                : t('list.title')}
-          </Text>
-          <Button variant="text" label={t('list.back')} onPress={() => router.back()} />
-        </View>
-        {readOnly ? (
-          <Text variant="body" color="text.2">
-            {t('list.readOnly')}
-          </Text>
-        ) : null}
-        <ChipGroup<Filter>
-          label={t('list.title')}
-          options={[
-            { value: 'all', label: t('list.all') },
-            { value: 'expense', label: t('list.spends') },
-            { value: 'income', label: t('list.income') },
-          ]}
-          value={filter}
-          onChange={setFilter}
-        />
-        <Loaded
-          skeleton={
-            readOnly && past.state.kind === 'loading' ? <SkeletonBlock height={240} /> : null
-          }
-        >
-          {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
-            <View style={styles.section}>
-              <ArtObject
-                source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
+      <Screen
+        edges={['top', 'left', 'right', 'bottom']}
+        scroll={false}
+        contentStyle={styles.screen}
+      >
+        <AnimatedList
+          items={items}
+          keyOf={keyOf}
+          // A new filter or range is a new list: only saves and deletes animate.
+          listKey={`${filter}-${from}`}
+          loading={loading}
+          gap={GAP}
+          header={header}
+          contentContainerStyle={styles.content}
+          renderItem={(item) =>
+            'day' in item ? (
+              <View style={styles.day}>
+                <DayHeading day={item.day} today={today} />
+              </View>
+            ) : (
+              <LocalEntryRow
+                entry={item.entry}
+                onPress={
+                  !readOnly && isEditable(item.entry)
+                    ? () => router.push(`/entry/${item.entry.id}`)
+                    : undefined
+                }
+                onDelete={
+                  !readOnly && isEditable(item.entry)
+                    ? () => deleteWithUndo(stableOutbox!, item.entry, today)
+                    : undefined
+                }
               />
-              <Text variant="body">
-                {t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
-              </Text>
-              <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
-            </View>
-          ) : null}
-          {source && shown.length === 0 ? (
-            <Text variant="body" color="text.2">
-              {t('list.empty')}
-            </Text>
-          ) : null}
-          {(readOnly ? source : outbox) ? (
-            // A new filter or range is a new list: only saves and deletes animate.
-            <AnimatedRows key={`${filter}-${from}`} gap={24}>
-              {days.map((day) => (
-                <View key={day} style={styles.section}>
-                  <DayHeading day={day} today={today} />
-                  <AnimatedRows gap={4}>
-                    {shown
-                      .filter((e) => e.entryDate === day)
-                      .map((e) => (
-                        <LocalEntryRow
-                          key={e.id}
-                          entry={e}
-                          onPress={
-                            !readOnly && isEditable(e)
-                              ? () => router.push(`/entry/${e.id}`)
-                              : undefined
-                          }
-                          onDelete={
-                            !readOnly && isEditable(e)
-                              ? () => deleteWithUndo(stableOutbox!, e, today)
-                              : undefined
-                          }
-                        />
-                      ))}
-                  </AnimatedRows>
-                </View>
-              ))}
-            </AnimatedRows>
-          ) : null}
-        </Loaded>
+            )
+          }
+        />
       </Screen>
     </GestureHandlerRootView>
   );
 }
+
+/** A day's heading, then its entries: one flat list, so a long month can be mounted in parts. */
+type Item = { day: LocalDate } | { entry: LocalEntry };
+const keyOf = (item: Item) => ('day' in item ? item.day : item.entry.id);
+
+/** Under each row and heading. */
+const GAP = 4;
+/** Between two days, and above the first. */
+const DAY_GAP = 24;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   section: { gap: 4 },
+  // The list scrolls instead of the Screen, with the Screen's own padding and gap.
+  screen: { padding: 0 },
+  content: { flexGrow: 1, padding: 16 },
+  // The empty Loaded's gap is the first day's: together with the day's own it is DAY_GAP.
+  top: { gap: DAY_GAP, marginBottom: GAP - DAY_GAP },
+  day: { paddingTop: DAY_GAP - GAP },
 });
 
 type Bucket = (typeof BUCKETS)[number];
