@@ -100,6 +100,8 @@ export const authEn = {
     marketing:
       'Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time.',
     hint: 'Tick all three to continue.',
+    /** consents.md §9, item 2: shown when the 18+ tick is taken away. */
+    adultsOnly: 'PaisaRoll is for people 18 and over.',
     inviteToggle: 'Have an invite code?',
     inviteLabel: 'Invite code',
     inviteApplied: 'Invite code applied: {{code}}',
