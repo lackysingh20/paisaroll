@@ -48,6 +48,7 @@ The four `color.jpeg` colours all fail 3:1 against white and reach only 1.04–1
 | `surface.cool` | `#E8F9FF` | Cards | `ink` 15.7, `text.2` 8.7, `text.3` 6.2, `primary` 5.8 *(computed)* | Very light: follows `bg` rules |
 | `surface.blue` | `#C4D9FF` | Secondary container; labelled chart fills | `ink` 11.9, `text.2` 6.6 *(computed)* | `primary` text only 4.36:1 ✗ |
 | `surface.lavender` | `#C5BAFF` | Primary container; highlights; accent text on `ink` cards (9.6:1) | `ink` 9.6, `text.2` 5.3 | Violet text on it only 3.5:1 ✗; `text.3` 3.8:1 ✗ |
+| `surface.neutral` | `#ECECEE` | Locked badge tiles (owner, 2026-12-23) | `text.3` 5.67 | Not for cards or pastel accents |
 | `tint` | `#EEEAFF` | Subtle fills: tracks, icon tiles, skeletons, pressed states | `ink` 14.4, `text.2` 8.0, `text.3` 5.7, `primary` 5.3 *(computed)* | `error` text only 4.32:1 ✗: use `error.strong` (6.2) |
 | `primary` | `#5B45E0` | Buttons, links, selected states, focus ring on light backgrounds | `onPrimary` only (6.2:1) | 6.0:1 on `bg` |
 | `primary.pressed` | `#4B36C8` | Pressed state of `primary`; current-level label on the ladder | `onPrimary` 7.9 *(computed)* | 7.6:1 on `bg` *(computed)* |
@@ -99,6 +100,7 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | `surface.cool` (cards) | `#E8F9FF` | `surface` `#1D1B22` | Cards |
 | `surface.blue`, `surface.lavender`, `tint` | pastel value | `surface.raised` `#2B2930` | Pastels are accents in dark, not fills |
 | `primary.light` | `#7B66FF` | `primary` `#C5BAFF` | Decoration |
+| `surface.neutral` | `#ECECEE` | `surface.neutral` `#36343A` | Its own dark grey, so a locked tile differs from an earned one (`tint` → `#2B2930`); `text.3` on it 5.14:1 |
 | `muted` | `#7D79AD` | `text.3` `#ABA5B5` | Non-text 3:1 role |
 | `onDark.muted` | `#C9C6E8` | `text.2` `#CAC4D0` | Secondary text on hero cards |
 | `error.strong` | `#A3291F` | `error` `#F2B8B5` | No separate strong red in dark |
