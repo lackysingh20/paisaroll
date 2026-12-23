@@ -176,6 +176,25 @@ Rules:
 | Statement parsing | Parser is internal, invokable only by `run-api`, isolated in a child process with time and memory limits, no network calls, no files | `statement-parser.md`; WS4 |
 | Server-authoritative values | Coins, streaks, referrals never accepted from the client | plan §6 |
 
+### 8.1 Threat model: admin and retention
+
+Read on `ws9/batch-9` at `8cbda8d`. Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given. `admin-access-end.test.ts` is on `ws2/sec-admin-authz`.
+
+| # | Threat | Controls | Verified by | Left over |
+|---|---|---|---|---|
+| A1 | Someone who left keeps using the console | Every request re-reads the `staff_users` row, so switching someone off (A-11) refuses their next request, whatever assertion they hold | `admin-access-end.test.ts`, on every admin route | Their Google account stays on the IAP allow-list until Terraform changes. Do both |
+| A2 | A staff member does more than their role allows | Each operation has a lowest role; `minRoleFor` stops the service starting if one has none | `admin-authz.test.ts`, every role on every route | — |
+| A3 | A user's app token, an expired assertion or none is used on an admin route | Only IAP's signed header is read, on every `/admin` route. The app's api doesn't serve admin routes at all | `admin-authz.test.ts`, `admin-access-end.test.ts` | — |
+| A4 | Another website makes a signed-in staff browser send a write (CSRF) | A write needs `Sec-Fetch-Site: same-origin`, or a matching `Origin` from older browsers; bodies must be JSON | `admin-security.test.ts` | — |
+| A5 | An admin locks the others out, or hides who was switched off | Nobody can change their own row; the last active admin can't be removed; the change and its audit row commit together, with who, whom, the old and new state and the reason | `admin-staff.test.ts`, `admin-access-end.test.ts` | Two admins acting together. The audit log is what shows it |
+| A6 | Someone changes or deletes audit rows | No route writes to the audit log directly or deletes from it; only the hourly purge deletes, after 3 years | `admin-access-end.test.ts` | **Gap.** Every service signs in to the database as the same user, so a bug or a stolen password in any of them could change the log, and the database's own audit (`pgaudit`) records only schema and role changes, so nothing would show it. **Proposed:** a separate user for the purge job, with update and delete on `audit_log` taken from the rest |
+| A7 | A user or staff member triggers a purge, or deletes records early | The purges run only in the `privacy-requests` job. No api, admin-api or worker route calls them, and only `scheduler-invoker` and the deploy accounts may run the job (§4) | `admin-access-end.test.ts`: no call by a user or by staff deletes a row that is due | — |
+| A8 | A purge deletes too much, for example a live device or an active member's consents | Each purge checks the state as well as the age: switched off, deleted, or the request's kind | `retention-records.test.ts`, `retention-purge.test.ts`, `staff-deactivated-at.test.ts` | The periods are **Proposed** until counsel signs them off. A deleted row comes back only from a backup (30 days) |
+| A9 | Someone waits for a purge so that a phone looks new | Referral rewards check that the phone has had no other account | None: a run on 2026-12-24 showed the gap | **Gap.** 91 days after sign-out the device row is gone, and the same phone, with a passing attestation, earned its inviter a reward ([retention.md](../compliance/retention.md) §13, C8). Until attestation is built, every referral is held for review, which limits it |
+| A10 | Support uses a retry to get a user's export | A retry only rebuilds the file for the user. Admin responses carry no object name or link; the link is signed only for the user who asked | `admin-export-wiring.test.ts`, `privacy-export.test.ts` | — |
+| A11 | A support account is used to collect phone numbers | Each reveal needs a reason and writes an audit row | `admin-users.test.ts`, `admin-reveal-field.test.ts` | No limit on reveals yet. Decided: 30 an hour per staff member (conflict-log 107, H2) |
+| A12 | A stranger finds out whether a number has an account, through the public web deletion page | The same answer and limits for every number | `privacy-deletion.test.ts` | An SMS failure gave it away (`503`); fixed on `ws2/sec-web-delete-same-answer`. The time taken can still differ, because only a number with an account waits for the SMS provider |
+
 ## 9. OWASP MASVS mapping
 
 Plan §8 sets "OWASP MASVS L1". MASVS v2 no longer contains levels; the OWASP MAS project now expresses L1, L2 and R as testing profiles in the MASTG. We target the **L1 profile** and add the privacy controls. WS9 keeps the evidence checklist in `docs/qa/`.
@@ -243,6 +262,8 @@ Security incidents follow [incident-response](runbooks/incident-response.md): CE
 | The two EAS-held service-account keys (§3 rule 6; Q14) | Owner |
 | EAS Submit's Play service-account key vs "no service-account keys" (§3) | Owner |
 | CAA record and pin set (§7) | Owner (DNS, Q7), WS3 |
+| A database user that can't change `audit_log` (§8.1, A6) | Orchestrator, WS4 |
+| Request size limits: §8 says one per route, but only statement uploads have one of their own | Orchestrator, WS2 |
 | On-device speech recognition (§6) | WS8 |
 | Admin-activity audit logs stay in the global `_Required` bucket unless an organisation sets India as the default storage location ([observability §2.6](observability.md#26-where-logs-live-and-for-how-long)) | Owner (Q12) |
 

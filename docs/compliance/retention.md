@@ -266,6 +266,9 @@ Product updates the banner (C7).
 | C5 | `statement-parse` queue could store the PDF in a task payload | Direct api → parser request | Fixed on `ws4/infra` (96c7fc5, queue dropped); lands with WS4's PR |
 | C6 | No exports bucket in WS4's Terraform | Private bucket in `asia-south1`, uniform access, 7-day lifecycle delete | WS4 |
 | C7 | journeys J13 and `prd-v1.md` §10.7 said "no restore" and "Your account has been deleted" | Done: updated to the row 62 decision on 2026-12-06 | Orchestrator (product docs) |
+| C8 | Deleting a switched-off device after 90 days (§3.1) also deletes the only record that the phone had an account. Checked on 2026-12-24: with the same install, a new number that passes attestation is refused a referral reward 1 day after sign-out and earns one after 91 days. Erased accounts don't have this gap, because of their fraud markers (§7.3) | **Proposed:** when the purge deletes a device, write the same keyed install marker, kept 12 months | Owner; counsel (`dpdp.md` L8) |
+| C9 | `staff_users` rows go 3 years after leaving, but the work email also stays in `staff_users.created_by`, `app_config.published_by`, `content.updated_by` and `content.published_by`, which are kept | **Proposed:** the staff purge replaces that email with the staff ID in those columns | Owner; counsel |
+| C10 | §9 says the audit log is read-only to everyone. That holds in the api and the admin console, not in the database: every service uses the same database user | A separate database user for the purge job ([security.md](../engineering/security.md) §8.1, A6) | Orchestrator, WS4 |
 | Q-a | Consent records 3 years, audit 3 years, deletion records 3 years | Confirm or shorten | Counsel |
 | Q-b | Vendor retention for MSG91, Meta, Expo, Sentry | Ask at contract time; record here | Teammate (accounts checklist) |
 | Q-c | Admin Activity audit logs outside India without an organisation | Create a Workspace organisation (Q12) | Owner; counsel |
