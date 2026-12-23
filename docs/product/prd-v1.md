@@ -742,7 +742,7 @@ GoalProgress with 25/50/75/100% markers; saved, target, by date; "Save ₹X a mo
 
 ### 7.5 P-Deposit
 
-Amount (₹1 upwards; deposits above the target are allowed and progress stops at 100%, **Proposed**), empty at first, with chips for this month's amount and the last deposit when adding money ([interaction-pass.md](../design/interaction-pass.md) GD2), date (today by default, current cycle), **Save**. "Take money out" mode: amount up to the saved amount; neutral copy, no warning tone (R5). Taking money out is online only; a deposit made offline waits in the outbox and shows "+₹500 · Waiting to sync" on the goal until it syncs (sync §1, §11; conflict-log 103). After save: toast, or the milestone sheet when a milestone is crossed, then P-LevelUp if an emergency-fund deposit raised the level.
+Amount (₹1 upwards; deposits above the target are allowed and progress stops at 100%, **Proposed**), empty at first, with chips for this month's amount and the last deposit when adding money ([interaction-pass.md](../design/interaction-pass.md) GD2), date (today by default, current cycle; a deposit dated in the cycle that just closed, such as one saved offline before salary day, is still taken for 7 days, as entries are: CL 63, owner 2026-12-23), **Save**. "Take money out" mode: amount up to the saved amount; neutral copy, no warning tone (R5). Taking money out is online only; a deposit made offline waits in the outbox and shows "+₹500 · Waiting to sync" on the goal until it syncs (sync §1, §11; conflict-log 103). After save: toast, or the milestone sheet when a milestone is crossed, then P-LevelUp if an emergency-fund deposit raised the level.
 
 ### 7.6 Rules
 

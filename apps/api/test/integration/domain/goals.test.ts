@@ -138,10 +138,33 @@ describe('custom goals (PRD §7.4, §7.6)', () => {
     expectContract(tooMuch, createGoalDeposit, 422);
     expect(tooMuch.body.error.code).toBe('withdrawal_exceeds_saved');
     expectContract(await deposit(u, goal.id, 10, { date: '2026-12-07' }), createGoalDeposit, 400);
-    const old = await deposit(u, goal.id, 10, { date: '2026-11-30' });
+    // Owner approval, 2026-12-23 (owner question 6): a deposit dated in the cycle that just closed
+    // is taken for 7 days, as entries are (CL 63); 6 Dec is inside that window, so 30 Nov is
+    // accepted now and an older cycle is the one refused.
+    const old = await deposit(u, goal.id, 10, { date: '2026-10-31' });
     expectContract(old, createGoalDeposit, 409);
     expect(old.body.error.code).toBe('cycle_closed');
+    expectContract(await deposit(u, goal.id, 10, { date: '2026-11-30' }), createGoalDeposit, 201);
     expectContract(await deposit(u, goal.id, 10, { date: '2026-12-01' }), createGoalDeposit, 201);
+  });
+
+  it('a deposit dated in the cycle just closed is taken until salary day + 6, as entries are (CL 63)', async () => {
+    const u = await trackedUser(); // salary day 1; today is 6 December
+    const goal = await newGoal(u);
+    const late = await deposit(u, goal.id, 100, { date: '2026-11-28' });
+    expectContract(late, createGoalDeposit, 201);
+    expect(late.body.goal.savedPaise).toBe(rs(100));
+    // Taking money out stays in this cycle.
+    const out = await deposit(u, goal.id, 10, { direction: 'withdrawal', date: '2026-11-28' });
+    expectContract(out, createGoalDeposit, 409);
+    expect(out.body.error.code).toBe('cycle_closed');
+    // 7 December is salary day + 6, the last day; on the 8th the closed cycle is closed for good.
+    await nextDay(u);
+    expectContract(await deposit(u, goal.id, 10, { date: '2026-11-29' }), createGoalDeposit, 201);
+    await nextDay(u);
+    const shut = await deposit(u, goal.id, 10, { date: '2026-11-29' });
+    expectContract(shut, createGoalDeposit, 409);
+    expect(shut.body.error.code).toBe('cycle_closed');
   });
 
   it('answers a retry with the same key once; the key on another body is refused (api.md rule 8)', async () => {
