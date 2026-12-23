@@ -21,8 +21,6 @@ import {
   SkeletonBlock,
   Text,
   haptic,
-  BottomSheet,
-  useSheetExit,
   AmountInput,
   showToast,
 } from '@paisaroll/ui';
@@ -43,9 +41,9 @@ import { DateField } from '@/features/spends/ui/DateField';
 import { useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
 import { depositError, withdrawalError, type Goal } from './model/goals';
 import { GOALS } from './strings';
+import { MilestoneSheet, type Saved } from './ui/MilestoneSheet';
 
 type Direction = components['schemas']['CreateDepositRequest']['direction'];
-type Saved = { milestone: number; coins: number; name: string };
 
 export interface DepositScreenProps {
   id: string;
@@ -247,38 +245,6 @@ function OneTapAmounts({ goal, onPick }: { goal: Goal; onPick: (paise: number) =
         />
       ))}
     </View>
-  );
-}
-
-/** The in-app celebration (PRD §7.6 rule 8): a sheet, no success haptic. */
-function MilestoneSheet({ saved, onClosed }: { saved: Saved | null; onClosed: () => void }) {
-  const { t } = useTranslation(GOALS);
-  const exit = useSheetExit();
-  const close = () => exit.leave(onClosed);
-  return (
-    <BottomSheet
-      visible={saved !== null && exit.visible}
-      onClose={close}
-      onClosed={exit.onClosed}
-      testID="milestone-sheet"
-    >
-      {saved ? (
-        <>
-          <Text variant="title2" accessibilityRole="header">
-            {saved.milestone >= 100
-              ? t('milestone.didIt')
-              : t('milestone.done', { percent: saved.milestone })}
-          </Text>
-          <Text variant="body">{saved.name}</Text>
-          {saved.coins > 0 ? (
-            <Text variant="headline" color="primary">
-              {t('milestone.coins', { count: saved.coins })}
-            </Text>
-          ) : null}
-        </>
-      ) : null}
-      <Button testID="milestone-ok" label={t('milestone.ok')} onPress={close} />
-    </BottomSheet>
   );
 }
 

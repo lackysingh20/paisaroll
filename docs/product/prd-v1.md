@@ -753,7 +753,7 @@ Amount (₹1 upwards; deposits above the target are allowed and progress stops a
 5. **Goal achieved** (+250 coins) only if all hold: goal ≥ 30 days old; target ≥ ₹2,000; ≥ 4 separate deposits; balance updated in the last 7 days. At most one achieved-goal reward a month (SH §13.3–§13.4). SH's "balance ≥ goal amount" check is dropped because goal money is no longer in the spending balance (**Proposed**; §15).
 6. **Reversal:** goal deleted or target lowered within 30 days after a reward → the coins still unspent are reversed with a ledger `reverse` row; coins already spent aren't taken back, and the balance never goes below zero (SH §13.4, §13.7; conflict-log 34).
 7. **Recalculation:** each emergency-fund deposit or withdrawal re-runs the assessment (§4.10 rule 7).
-8. **Celebrations** for milestones are in-app (a sheet, no success haptic: conflict-log 66); N15 only when the milestone happens in the background (notifications.md G9, N15).
+8. **Celebrations** for milestones are in-app (a sheet, no success haptic: conflict-log 66); N15 only when the milestone happens in the background (notifications.md G9, N15). A deposit queued offline that syncs within 5 minutes of being saved shows the same sheet in the app when it syncs, over whatever screen is open; no push (owner, 2026-12-23).
 9. **North star:** a deposit to the emergency fund or a goal counts as "saved this month" (plan §3 KPIs).
 10. **Goal tip** from insights can propose a new date; the user confirms in P-GoalEdit (SH §12.6).
 
