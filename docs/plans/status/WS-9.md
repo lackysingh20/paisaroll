@@ -557,3 +557,20 @@ Full gate on 861b86d, all green: `pnpm install --frozen-lockfile` done; turbo li
 **09:52 IST (23 Dec).** The orchestrator's runs on 873302d were cancelled: Android 51232960125 after 15 flows passed and 0 failed (no app death in the new crash section), and iOS 51232963485. The release-candidate runs on cdc5375 are live: Android 51236722317 running, iOS 51236726003 pending.
 
 **10:00 IST (23 Dec). Release candidate: cdc5375** (orchestrator). Its checks pass: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from SC2337; gitleaks on `origin/main..HEAD` no leaks; 283 commits, all Lacky Singh, no attribution lines; `1c76b2a` absent. The commits after it on this branch (the builder report and these status notes) are docs only. From now on, lane branches go to `ws9/batch-9`, off cdc5375, so the candidate stays fixed. `ws9/batch-8` gets only the result of its two nightlies (51236722317, 51236726003).
+
+## Batch 9 (integrator), `ws9/batch-9` from the batch-8 release candidate cdc5375
+
+_Started 23 Dec. Lane branches from lanes A, B, D, E, M, P, R, S and W go here, so cdc5375 stays fixed._
+
+**Merged (12:40 IST):** `ws1/conf-engine` (R), `ws10/config-versions` (W), `docs/drift-analytics` (D), the integrator's flow fix eb1ef99 (`screens/01-signed-out` centres `reveal-how`), `ws9/overnight-builder-report`, `ws9/lane-b-status`, `docs/masvs-rebaseline`, `docs/masvs-doc-differences`, `docs/a11y-plan-refresh`, `ws3/sec-consent-age`, `ws3/sec-permissions`, `ws3/sec-release-checks`, `ws3/sec-capture-tags`, `ws3/sec-sentry-user`, `ws3/a11y-shell-ui`, `ws3/a11y-sweep` (which carried `ws7/a11y-onboarding-home` and `ws8/a11y-{spends,goals,insights,rewards-you}`), `ws7/prd-home-provisional` (B), `ws2/perf-queries`, `ws2/perf-jobs`, `ws2/perf-concurrency`, `ws9/load-history-seed`, `ws9/load-report`, `ws8/testid-e2e-flows`, `ws9/e2e-reliability` (it carries the T4 sheet fix and the iOS first-link wait), `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`. Every branch: no `1c76b2a`, author Lacky Singh, no attribution lines. The only existing-test lines removed were import lines that gained names. No new dependency, contract or schema change.
+
+**Conflicts resolved by hand:**
+- `e2e/sweeps/android-manifest.test.mjs` (`sec-permissions` and `sec-release-checks`): kept both sets of new tests and one import of `ALLOWED, check, checkBuild, read`. 9 base tests + 2 + 5 = 16, all pass.
+- `statements/ui/BarChart.tsx`: kept the a11y lane's `wide` style and the testid lane's `-bar-N` test ID.
+- `voice/VoiceTextScreen.tsx`: kept the a11y lane's `LineError` and gave it an optional `testID`, so the error text carries `item-N-problem`, which `j19-examples` checks with its text.
+
+**Held, not merged:**
+- `ws6/perf-entry-list` (P): it restructures `EntryListScreen` for a virtualised list, and the a11y lane edited the same JSX. Too large to merge by hand; it needs a rebase on `ws9/batch-9`.
+- `docs/adr-cert-pinning` (S): an ADR for a new dependency, which waits for the owner.
+
+**Gate on c3af308:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; engine 555 passed, 1 skipped; design-tokens 107; ui 525; contracts 41; api unit 189; admin 78; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 160 passed, Tests 1724 passed, with the API types, migrations, events (87) and art credits matching; no-score, copy-words and a11y 0 findings; flow-ids 105 files 0 unknown; flow-order 3 configs 0 problems; sweep tests 77 pass; admin API types match; `pnpm format:check` clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90). Not run here: api integration tests (no Docker).
