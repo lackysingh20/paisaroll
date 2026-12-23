@@ -967,3 +967,5 @@ PRD §6.12 is updated. It adds new tests and removes no test lines; no flow edit
 - **Lane R `ws6/conf-markpaid-streak` 2dec717** (J4): a bill marked paid counts for that day's streak (source `bill`). Adds a new integration test.
 
 Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and eslint clean; no-score 0 findings; format:check clean; lane status files have even fence counts. Lane W reports terraform fmt, validate, tflint and checkov clean, and api 1279 on Postgres 16. Lane R reports 1112.
+
+**05:48 IST.** Merged lane B's `ws7/f2-prefill-caption` 4cece40 (F2/B17, with A6). A signed-in quiz pre-fills known answers with a grey caption ("From your quiz" or "From your setup") that goes once the field is edited. PRD §4.3 rule 9 is updated. It merged cleanly with G1's premium-field change in `steps.tsx`. It adds a new test and removes no test lines; no flow edits (common/quiz.yaml erases the salary first). Gate: Lacky Singh; no `1c76b2a`; mobile 2147/2147, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean. **Watch** J2 and J3 in the next pair.
