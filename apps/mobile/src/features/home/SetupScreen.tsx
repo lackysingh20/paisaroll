@@ -22,6 +22,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useOnline } from '@/core/network/useOnline';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import {
@@ -84,6 +85,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
+  const online = useOnline();
 
   if (state.kind !== 'ready')
     return (
@@ -208,7 +210,17 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
           testID="setup-error"
         />
       ) : null}
-      <Button label={t('setup.next')} onPress={save} disabled={saving} testID="setup-save" />
+      <Button
+        label={t('setup.next')}
+        onPress={save}
+        disabled={saving || !online}
+        testID="setup-save"
+      />
+      {online ? null : (
+        <Text variant="footnote" color="text.3">
+          {t('setup.needsInternet')}
+        </Text>
+      )}
     </Screen>
   );
 }

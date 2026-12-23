@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useOnline } from '@/core/network/useOnline';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
@@ -31,6 +32,7 @@ export function BalanceScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
+  const online = useOnline();
 
   const invalid = amount === null ? 'required' : amount > MAX_BALANCE_PAISE ? 'tooLarge' : null;
 
@@ -88,7 +90,17 @@ export function BalanceScreen() {
           testID="balance-error"
         />
       ) : null}
-      <Button label={t('balance.save')} onPress={save} disabled={saving} testID="balance-save" />
+      <Button
+        label={t('balance.save')}
+        onPress={save}
+        disabled={saving || !online}
+        testID="balance-save"
+      />
+      {online ? null : (
+        <Text variant="footnote" color="text.3">
+          {t('balance.needsInternet')}
+        </Text>
+      )}
     </Screen>
   );
 }
