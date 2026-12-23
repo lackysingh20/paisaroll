@@ -63,6 +63,34 @@ function planCheck(f: CycleFacts) {
   };
 }
 
+/**
+ * The money type to show for a cycle: once it has closed and the close stored a type, that locked
+ * type (engine-spec §13.5: late entries never change it; PRD §8.12 AC 3: Insights equals the read);
+ * otherwise the type as it stands.
+ */
+export async function lockedMoneyType(
+  deps: AppDeps,
+  userId: string,
+  f: CycleFacts,
+  today: LocalDate,
+  trackingSince: LocalDate,
+): Promise<z.infer<typeof MoneyTypeCardSchema>> {
+  if (today > f.span.end) {
+    const s = await summaryFor(deps.db, userId, f.span.start);
+    if (s?.moneyType) {
+      return MoneyTypeCardSchema.parse({
+        status: 'ready',
+        type: s.moneyType,
+        also: s.moneyTypeAlso,
+        proof: s.moneyTypeProof ?? {},
+        inARow: await inARowAt(deps.db, userId, s, s.moneyType),
+        soFar: false,
+      });
+    }
+  }
+  return moneyTypeCard(f, trackingSince);
+}
+
 /** "N months in a row" for a closed cycle's locked type, counting back through closed cycles. */
 async function inARowAt(db: DbOrTx, userId: string, s: SummaryRow, type: MoneyTypeKey) {
   const earlier = await db
