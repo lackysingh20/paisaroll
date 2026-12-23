@@ -764,3 +764,9 @@ Gate: Lacky Singh; no `1c76b2a`; prettier clean; flow-ids 0 unknown; flow-order 
 - Lane D's fixes to my files: the iOS coin-glyph triage item is renamed T5 → T9, since lane E uses T5. The parser fix is credited to code commit 3d03532, not d654d23. STATUS.md owner questions 1–6 are marked decided (CL 106, item 5 refined by CL 107 B1/G11).
 
 **00:42 IST.** Merged the builder's `ws7/l2-planinputs-offline` d12bfb0 (L2, conflict-log 107). Offline, P-PlanInputs disables Save and shows "Needs internet". `j15-offline-save` now checks `plan-inputs-needs-internet` and the disabled Save; the orchestrator cleared it (check-syntax 108 files, 0 errors). The only removed test line is a widened import. Gate: Lacky Singh; no `1c76b2a`; mobile 1767/1767; tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; flow-order 0 problems; prettier clean.
+
+**00:47 IST.** Merged lane W's `ws4/exports-bucket-delete` 6f54e9c (owner item H3, conflict-log 107). This is Terraform code only; nothing is applied.
+- The exports bucket's run-jobs binding moves from objectCreator to a custom role with `storage.objects.create` and `storage.objects.delete` only, so expiry and erasure deletes stop getting 403.
+- Gate: Lacky Singh; no `1c76b2a`; prettier clean. Terraform isn't installed here. Lane W reports fmt, validate (staging, prod, bootstrap), tflint and checkov (90 passed, 0 failed) all clean, and api 1268 on Postgres.
+- **Flag before apply:** bootstrap also gives the apply accounts project-wide `roles/storage.admin` and `roles/iam.roleAdmin`. H3 doesn't name these. Lane W says the apply accounts couldn't create the bucket without them. Whoever reviews the bootstrap apply should confirm them.
+- Small doc gap: the `storage-bucket` row in `docs/infra/terraform.md` doesn't list the new `object_writers` and `writer_role_id` inputs.
