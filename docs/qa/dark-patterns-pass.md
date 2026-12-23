@@ -48,7 +48,7 @@ node --test 'e2e/sweeps/*.test.mjs'   # 7 tests for the sweeps (with no-score's)
 **Streak break**
 - ✓ **No push about a broken streak.** The push catalogue has no such kind (N01–N20 read).
 - ✓ **The fresh-start card celebrates starting again.** "New day, fresh start. Log one spend to begin a new streak." (I03). No banned words.
-- — **The best streak stays visible as a personal record.** Not shown anywhere yet: Home shows the current streak only, and P-Rewards isn't built. **Finding F2.**
+- — **The best streak stays visible as a personal record.** Not shown anywhere yet: Home and P-Rewards show the current streak only (`best` is used only to pick the fresh-start card, `home/model/context-card.ts`). **Finding F2.**
 
 **Referral prompts**
 - — **Shown only after a peak moment, once (I09).** The invite prompt isn't built; the `invite_prompt` moment exists in the contract.
@@ -58,7 +58,7 @@ node --test 'e2e/sweeps/*.test.mjs'   # 7 tests for the sweeps (with no-score's)
 **Notification nudges**
 - ✓ **Quiet hours, daily cap and backoff live in the dispatcher.** `notifications/rules.ts` has `DAILY_CAP = 2` and `quietHoursEnd`. Features queue; the dispatcher decides.
 - ✓ **No balance, salary or amounts in push text.** The no-score sweep's push check passes, and the dispatcher refuses any filled push with a rupee amount (`hasRupeeAmount`).
-- — **Every class can be switched off in You → Reminders.** The API has `GET/PUT /notification-prefs`, but the You tab is still a placeholder (`app/(tabs)/you.tsx`), so there's no P-Reminders screen. **Finding F1** (blocks beta).
+- ✓ **Every class can be switched off in You → Reminders.** P-Reminders (`features/you/RemindersScreen.tsx`): the master switch, then one switch per class (`PUT /notification-prefs`). Finding F1 is closed.
 
 **Consent screens and permission pre-prompts**
 - ✓ **Nothing pre-ticked.** All four P-Consent ticks start `false` (`app/(auth)/consents.tsx`).
@@ -70,19 +70,19 @@ node --test 'e2e/sweeps/*.test.mjs'   # 7 tests for the sweeps (with no-score's)
 - — Not built (Plus is off at launch). Run this list when it is.
 
 **Account deletion**
-- — **The in-app screens aren't built.** The API has deletion with a fresh OTP and a cancel route (`POST /privacy/delete`, `POST /privacy/delete/cancel`), plus the W-01 web route (`/web/privacy/delete/*`), all in `apps/api/src/modules/privacy/`. The You → Privacy & consents screens that use them aren't built. **Finding F3.** It also blocks the store forms, which require deletion inside the app (store-policies §5).
+- ✓ **The in-app screens are built.** P-Delete asks for a fresh code and calls `POST /privacy/delete` (`features/you/DeleteScreen.tsx`), reached from You → Privacy & consents (`features/you/PrivacyScreen.tsx`). Finding F3 is closed.
 
 **Data export**
-- — **The in-app screen isn't built.** The API has it (`POST /privacy/export`, `GET /privacy/export/{id}`, with a fresh OTP). **Finding F4.**
+- ✓ **The in-app screen is built.** P-Export asks for a fresh code and calls `POST /privacy/export` and `GET /privacy/export/{id}` (`features/you/ExportScreen.tsx`). Finding F4 is closed.
 
 ## 3. Findings
 
 | # | Finding | Owner | Severity |
 |---|---|---|---|
-| F1 | No P-Reminders screen. Users can't switch classes off in the app; only the OS switch works. | WS8 (You) | Blocks closed beta (§3 notification nudges; consents) |
+| F1 | No P-Reminders screen. Users can't switch classes off in the app; only the OS switch works. | WS8 (You) | Closed (`7e2e1bc`) |
 | F2 | The best streak isn't visible anywhere | WS8 (P-Rewards) | Before beta |
-| F3 | No in-app account deletion screens (the API and the web route exist) | WS8 (You) | Blocks store submission (store-policies §5) |
-| F4 | No in-app data export screen (the API exists) | WS8 (You) | Before beta (DPDP; checklist §3) |
+| F3 | No in-app account deletion screens (the API and the web route exist) | WS8 (You) | Closed (`7e2e1bc`) |
+| F4 | No in-app data export screen (the API exists) | WS8 (You) | Closed (`7e2e1bc`) |
 
 ## 4. How to re-run
 
@@ -90,4 +90,4 @@ node --test 'e2e/sweeps/*.test.mjs'   # 7 tests for the sweeps (with no-score's)
 2. For each surface built since this run, tick its §3 lines with file references, as in §2.
 3. Add the date and commit to the status line.
 
-**Request to WS4:** add the sweeps to `ci.yml`.
+The sweeps run in `ci.yml` on every PR.

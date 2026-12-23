@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
 > **Status:** draft 6, 2026-12-23 · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; their device results are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md).
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; their device results are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md).
 
 **Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs the phone's own date to move. Days the server must have seen are given by the test clock, or by ageing the account (`e2e/fixtures/age-account.mjs`).
 
@@ -109,7 +109,7 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | Spends goal card and bills | P-Spends rows 3 and 5, P-AddSheet goal row (PRD §6.6, §6.7) | `spends/flow.yaml` | The goal card (J1's emergency fund) → P-GoalDetail → back; Upcoming bills' See all → P-Bills → back; + → Add money to a goal → picker → Back, then Trip → P-Deposit, ₹100 added, toast on P-Spends. Needs J16's Trip goal and J17's paid Rent bill (no Upcoming row, See all shown) |
 | You tab | P-You (PRD §10.2) | `you/01-you-tab.yaml` | Profile card, rows to Legal, haptics switch, Log out's sheet cancelled |
 | You profile edit | P-ProfileEdit (PRD §10.3) | `you/02-profile.yaml` | A bad email caught on Save, a good one saved, Back to P-You |
-| You reminders | P-Reminders (PRD §10.4) | `you/03-reminders.yaml` | Master switch on, daily time from the sheet, master off (toast). Fails until WS8's consent-row fix (WS-9.md) |
+| You reminders | P-Reminders (PRD §10.4) | `you/03-reminders.yaml` | Master switch on, daily time from the sheet, master off (toast) |
 | You privacy | P-Privacy (PRD §10.5) | `you/04-privacy.yaml` | The marketing consent on and off, each with its toast |
 | You privacy parser improvement | P-Privacy (PRD §10.5; consents.md §4.4) | `you/08-privacy-parser.yaml` | The parser-improvement switch flipped twice, each with its toast (**new**) |
 | You help and FAQ | P-Help, P-FAQ (PRD §10.8) | `you/05-help-faq.yaml` | FAQ search, the coins article, back to Help |

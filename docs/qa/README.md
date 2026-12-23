@@ -17,10 +17,10 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 | [release-checklist.md](release-checklist.md) | Draft | Play internal → closed testing → production and TestFlight → App Store, with the business release gates and owners |
 | [accessibility-audit-plan.md](accessibility-audit-plan.md) | Plan | G3 per-screen and per-flow checklist to run on devices |
 | [accessibility-audit.md](accessibility-audit.md) | Draft | G3 results, code level so far: contrast in both themes. On devices, still to come: TalkBack, VoiceOver, 200% text, Reduce Motion, haptics off, landscape |
-| [`device-matrix.md`](device-matrix.md) | Started (size only) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
+| [`device-matrix.md`](device-matrix.md) | Started (size, emulator cold start) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
 | `load-test-reports/` | Planned | k6 runs. Target: 500 rps with p95 under 300 ms |
 | `store-listing/` (listing copy, screenshots) | Planned | Store listing copy and screenshots from real builds |
-| `test-plans/` | Planned | Feature test plans, including the G2 usability test with 5 target users |
+| `test-plans/` | Started (G2 plan, journey coverage) | Feature test plans, including the G2 usability test with 5 target users |
 
 ## Rules
 
