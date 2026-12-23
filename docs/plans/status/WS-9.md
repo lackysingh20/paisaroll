@@ -956,3 +956,14 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/
 PRD §6.12 is updated. It adds new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2142/2142 (with lane P's windowed list), events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean. **Watch** `j07-late-entries` in the next pair: it scrolls the past cycle's list, which now has lane P's windowing and L3's new header.
 
 **05:35 IST.** Merged lane R's `ws8/conf-resync-time` 0994bee (lane D item 1). A re-pushed lost entry now sends its own saved `occurredAt`, not now; the entry id stays and the event id is new (G10). Adds a new test. Gate: Lacky Singh; no `1c76b2a`; mobile 2143/2143; tsc and eslint clean; prettier clean. Owner caveat, coming on lane R's docs branch: the server's 48-hour rule (engine-spec §12.2 rule 2) still dates an old re-pushed entry by the day it arrives.
+
+**05:42 IST.** Merged two branches:
+- **Lane W `ws4/env-crosscheck` 6109fd2.** Code and Terraform only; nothing applied.
+  - `docs/infra/env-crosscheck.md` checks code reads against Terraform, both ways.
+  - Fix: the jobs now read `EXPO_ACCESS_TOKEN` and the dispatcher sends it. Adds a new integration test.
+  - H3: admin-api gets `EXPORTS_BUCKET` and joins the bucket's create/delete-only writers. The api gets the WhatsApp and Apple provider IDs, empty until the owner has them.
+  - My terraform.md nit is fixed, and lane W fixed its own WS-10.md:56.
+  - The N4 gate still stands before any apply.
+- **Lane R `ws6/conf-markpaid-streak` 2dec717** (J4): a bill marked paid counts for that day's streak (source `bill`). Adds a new integration test.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and eslint clean; no-score 0 findings; format:check clean; lane status files have even fence counts. Lane W reports terraform fmt, validate, tflint and checkov clean, and api 1279 on Postgres 16. Lane R reports 1112.
