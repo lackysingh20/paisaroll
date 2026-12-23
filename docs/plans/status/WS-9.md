@@ -922,3 +922,5 @@ Gate: Lacky Singh; no `1c76b2a`; C5 and C6 remove no test lines; turbo lint+type
 **04:48 IST.** Orchestrator confirmed 8c5df0a: api integration 1117/1117 on Postgres 17, including a-grade; 474 commits, all Lacky Singh; gitleaks clean.
 
 **04:50 IST.** The orchestrator confirmed that J7 covers "didi": "gift didi" leaving Other is the approved change. J7 is added to the approved test changes. Lane R will add didi to `keywords_typed_only` with a J7 comment on the changed `parser.test.ts` line. `ws1/conf-dictionary-1224` merges together with lane M's companion branch. C9 stays sent back (the orchestrator agrees).
+
+**04:52 IST.** Merged the builder's `docs/c10-no-subscriptions` 97f85aa (C10): PRD §6.14 "We found" no longer lists subscriptions. One line, docs only; Lacky Singh; no `1c76b2a`; prettier clean. C11 is waiting for its head.
