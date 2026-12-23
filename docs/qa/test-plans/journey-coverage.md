@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 6, 2026-12-23 · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (run 51255353292), and iOS is still to come; results and the red check are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md).
+> **Status:** draft 7, 2026-12-24 · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (51255353292) and on iOS (51323017126); the red checks are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md) and [lane-E-2026-12-24.md](../../plans/status/lane-E-2026-12-24.md). Flows marked **draft 7** came with batch 9: `prd-gap/` (lane B's screens) and `home/03-lifestyle-left.yaml`.
 
 **Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs the phone's own date to move. Days the server must have seen are given by the test clock, or by ageing the account (`e2e/fixtures/age-account.mjs`).
 
@@ -12,13 +12,14 @@
 | J1 | Steps 1–22: intro → quiz → reveal → sign in → setup → goal → analytics → first spend → reminders | `j01-first-open/` | |
 | J1 | Back keeps answers; "Change my numbers" keeps every answer; app killed mid-quiz resumes; "Start again" clears after a ConfirmSheet | `j01-quiz-branches/` (**new**) | Kept answers are shown by Next moving on with nothing re-entered |
 | J1 | Returning number at step 13: no consent or name; "Use these new answers?" ConfirmSheet | `j01-returning-number/` (**new**, Use these) and the screenshot pass (`screens/`, Keep) | Test number 2 after J2 |
-| J1 | "Share on WhatsApp" on P-Reveal → P-Share | Can't yet | Not built: P-Share has the money type only (`ShareScreen.tsx`) |
-| J1 | No internet at step 12 (P-Phone offline) | `j01-phone-offline/` (**draft 6**, Android only) | Airplane mode. No code is sent, so it costs none of the number's sends |
+| J1 | "Share on WhatsApp" on P-Reveal → P-Share's identity card, no amount on it | `prd-gap/01-reveal-share-phone.yaml` (**draft 7**) | Signed out, no backend. Send is checked, not tapped: the share sheet is the phone's own |
+| J1 | Step 12's wording: "Enter your mobile number", or "Welcome back" for I already have an account, with DIS-10 | `prd-gap/01-reveal-share-phone.yaml` (**draft 7**) | |
+| J1 | No internet at step 12 (P-Phone offline) | `j01-phone-offline/` (**draft 6**, Android only) | Airplane mode. No code is sent, so it costs none of the number's sends. `prd-gap/02-phone-offline.yaml` (**draft 7**, Android only) opens P-Phone already offline: "Needs internet to send your code." and Send code off |
 | J1 | OTP lockout, expired code, rate limit | Not automated | 3 wrong codes lock a shared test number for 15 minutes and would fail the flows after it; covered by the api's integration tests |
 | J2 | Skip path, setup with salary, quiz later | `j02-skip-path/` | |
 | J3 | Steps 1–3: "Not sure" → provisional reveal | `j03-provisional/` | |
 | J3 | Step 6: "Other city" → provisional | `j03-other-city/` (**new**) | |
-| J3 | Steps 4–5: the Provisional chip on P-Plan and P-Level; the missing answer given later | `j03-missing-answer/` (**draft 6**) | Test number 3, no new code. The way in is P-Level's step card: **the chip isn't a button in the app**, though journeys.md step 5 says it opens P-PlanInputs. Unknown emergency fund; the unknown salary is left to the engine's tests |
+| J3 | Steps 4–5: the Provisional chip on P-Plan and P-Level; the missing answer given later | `j03-missing-answer/` (**draft 6**), `prd-gap/06-provisional-chips.yaml` (**draft 7**) | Test number 3, no new code. The first goes in by P-Level's step card; the second by the chip itself, on Home (with DIS-5), P-Plan and P-Level, and opens "How we calculated this" from P-Plan and P-Level. Unknown emergency fund; the unknown salary is left to the engine's tests |
 | J4 | Step 3: + → Add a spend → save → toast | `j04-daily-habit/` | |
 | J4 | Batch 3: Add an investment from P-Spends; the row reads "… invested" | `j04-investment/` (**batch 5**) | J9's friend (test number 3) |
 | J4 | Batch 3: income with source Refund asks "Which category was this for?" and won't save without it | `j04-refund/` (**batch 5**) | Needs `entry-source` on the source chips (added) |
@@ -54,21 +55,22 @@
 | J12 | Step 8: log out with unsynced entries | `j12-log-out-unsynced/` (**draft 6**, Android only) | Conflict-log 106, #12 fixes the word "change" |
 | J13 | Step 2: unsynced-entries warning on P-Delete | `j13-unsynced-warning/` (**new**, Android only) | |
 | J13 | Required consent → P-Delete; steps 1, 3–5: code, final ConfirmSheet, P-Welcome deleted banner | `j13-delete/` (**new**) | Deletes J9's friend (test number 3), last in the run |
-| J13 | Sign-in within 30 days to keep the account | Can't yet | **Not built in the app.** The api has `POST /privacy/delete/cancel`, but no screen calls it, so a user who signs back in gets errors (PRD §10; conflict-log 62) |
+| J13 | Sign-in within 30 days to keep the account | Can't yet | **Not built in the app.** The api has `POST /privacy/delete/cancel`, but no screen calls it, so a user who signs back in gets errors (PRD §10; conflict-log 62). To be built before launch (conflict-log 107, M21) |
 | J13 | Web deletion (W-01) | Can't | A website page |
 | J14 | Step 1: P-Export → code → request created | `j14-export/` (**new**) | Steps 2–3 need the export job and the N04 push |
 | J15 | Plan inputs change, what changed | `j15-plan-inputs/` | |
 | J15 | Step 3: salary change in P-Setup (edit) | `j15-salary-change/` (**new**) | J2's user |
 | J15 | Step 4: level up → P-LevelUp | `j07-salary-day/` | |
 | J15 | Step 5: level down → card I08 on Home, once, and no P-LevelUp | `j07-invite-once/` (**draft 6**) | Health cover No takes J1's user down a level |
-| J15 | Step 6: offline saving blocked | `j15-offline-save/` (**draft 6**, Android only) | |
+| J15 | Step 6: offline saving blocked | `j15-offline-save/` (**draft 6**, Android only) | Since conflict-log 107 L2: Save is off, with "Needs internet" up front. `prd-gap/03-offline-needs-internet.yaml` (**draft 7**, Android only) checks the same on P-Setup, P-Balance and P-StmtUpload |
 | J16 | Steps 1–3: new goal → deposit → 25% milestone | `j16-goals/` | |
 | J16 | Batch 7: Add money on a goal's card (P-Goals, P-Spends) | `j16-card-add-money/` (**batch 7**) | |
 | J16 | The month slider, the amount chips (GD1, GD2) | `j16-goal-date/` (**draft 6**) | |
-| J16 | Steps 4, 7: take out; goal reached, Goal Achiever | `j16-take-out/` (**draft 6**) | Test number 3 |
-| J16 | Steps 5–6: the +250 coins and their reversal; level-up from an emergency-fund deposit | Not automated | The coins need a goal 30 days old: the api's integration tests. **The app ignores the level change a deposit returns**, so no P-LevelUp shows after one, though PRD §7 AC 7 asks for it |
+| J16 | Steps 4, 7: take out; goal reached, Goal Achiever | `j16-take-out/` (**draft 6**), `prd-gap/05-achieved-goal.yaml` (**draft 7**) | Test number 3. The second opens the Achieved group: the reached goal carries "Goal Achiever" |
+| J16 | The emergency-fund start card and its suggested target; the chip on a provisional suggestion | `prd-gap/04-goals-start-card.yaml`, `prd-gap/06-provisional-chips.yaml` (**draft 7**) | "Target: one month's salary" only; see *Not covered yet* for "Reach …" |
+| J16 | Steps 5–6: the +250 coins and their reversal; level-up from an emergency-fund deposit | Not automated | The coins need a goal 30 days old: the api's integration tests. P-LevelUp after a deposit is built on batch 9; lane M's `prd-gap/09-deposit-level-up.yaml` covers it (branch `ws5/prd-gap-flows`, not merged) |
 | J17 | Steps 1, 3: add a bill, Mark paid | `j17-bills/` | |
-| J17 | Credit-card bill: "Did you add these card spends one by one?" | Can't yet | Not built in BillsScreen |
+| J17 | Credit-card bill: "Did you add these card spends one by one?" | Can't yet | Not built in BillsScreen. Decided: asked when the bill's name has "card" or "credit" (conflict-log 107, C11) |
 | J17 | Step 2: N07/N08 reminders | Can't | Pushes |
 | J18 | Step 3: no freeze → fresh start | `j18-missed-day/` (test clock) | |
 | J18 | Step 2: freeze held → used | `j18-freeze-used/` (**draft 6**, aged account) | Stage `freeze-used`. The push N13 can't be checked |
@@ -82,7 +84,7 @@
 
 **Not journeys, also run nightly:** the screen flows below (`insights/`, `rewards/`, `spends/`, `you/`, the last now with the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
 
-**Totals (draft 6):** 70 rows: 58 with a flow; 4 can't yet (a screen or step isn't built: J1 share, J13 keep, J17 card question); J7's push row is counted with these; 5 can't (a push, the website, a second phone, the phone's own date); 3 left to the api's integration tests; none "not yet".
+**Totals (draft 7):** 72 rows: 61 with a flow; 3 can't yet (J7's push steps; J13 keep and J17's card question, neither built); 5 can't (a push, the website, a second phone, the phone's own date); 3 left to the api's integration tests.
 
 **Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, the batch 5 J4 flows, J3's missing answer and J16's reached goal (no new code), J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, and number 1 at 4 (J1, J11 and the screenshot pass twice).
 
@@ -95,7 +97,8 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | Flow (`name:`) | Screens (source) | File | What it checks |
 |---|---|---|---|
 | Insights | P-Insights, P-DayMap (screens.md) | `insights/flow.yaml` | Spends' Insights view from `paisaroll://spends?view=insights`, Day by day, Back |
-| Home pills and money card | P-Home, P-Rewards, P-StreakSheet, P-EntryList, P-Bucket, P-Spends (interaction-pass HM1, HM2) | `home/01-pills-money-card.yaml` | Both pills and the money card's three press areas (**batch 7**) |
+| Home pills and money card | P-Home, P-Rewards, P-StreakSheet, P-EntryList, P-Spends (interaction-pass HM1, HM2; PRD §6.2) | `home/01-pills-money-card.yaml` | Both pills; the money card's day-1 stats (Salary, Next salary, Spent), Spent and the main amount (**batch 7**; day 1 since conflict-log 107 L1) |
+| Lifestyle left | P-Home, P-Bucket (HM2) | `home/03-lifestyle-left.yaml` (**draft 7**, aged account) | Past day 1, Lifestyle left opens its bucket |
 | Bucket category to entries | P-Bucket, P-EntryList, P-CategoryMap (IN1, Q34) | `insights/02-bucket-entries.yaml` | Food in Daily needs opens its entries; the Move button opens P-CategoryMap (**batch 7**) |
 | Notification links | P-Home, P-AddSheet, P-CheckIn, P-StreakSheet (notifications.md N09, N12, N14, N13) | `links/01-notification-links.yaml` | Five of the 14 links in WS-3.md's table, opened as links (a push can't be tapped): `home`, `add` and `check-in/{weekId}` with the app open, `rewards/streak` with it killed (**batch 7**) |
 | Notification link to a monthly read | P-MonthlyRead (N11) | `links/02-monthly-read-link.yaml` | The fifth: `monthly-read/{cycleId}` opens the closed cycle, not the month so far. Aged account (**batch 7**) |
@@ -116,11 +119,54 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | You legal | P-Legal (PRD §10.9) | `you/06-legal.yaml` | The four page rows, DIS-1 and the version (pages aren't opened: no network) |
 | You invite | P-Referral from P-You (PRD §9.8) | `you/07-invite.yaml` | The code, both share buttons, the empty state (nothing shared) |
 
+## Batch 9's screens (lane B's PRD gaps)
+
+By gap number in [lane-B-2026-12-23.md](../../plans/status/lane-B-2026-12-23.md). "Lane M" is `ws5/prd-gap-flows`, pushed on 24 Dec and not merged when this was written.
+
+| Gap | What | Covered by |
+|---|---|---|
+| A1, A2, A3 | Provisional chip on Home, P-Plan and P-Level opens the Not sure answers; How we calculated this from P-Plan and P-Level | `prd-gap/06` |
+| A5 | "We couldn't work this out. Try again." | Unit test only: no answer makes the engine fail |
+| A7, B1, B3 | P-Share's identity card; P-Phone's two titles; DIS-10 | `prd-gap/01` |
+| B4 | P-Phone offline | `prd-gap/02` (Android) |
+| C1 | The money card on day 1, and after it | `home/01`, `home/03` (aged) |
+| C2 | P-Spends' Set up button with no tracker | Lane M's `prd-gap/11` (aged, stage `no-tracker`) |
+| C3 | A different statement salary asks first | Lane M's `prd-gap/08` (Android, second statement) |
+| C4 | "Add your spends by hand" for a statement that can't be read | Lane M's `prd-gap/07` (Android, unreadable PDF) |
+| C6 | P-Bills suggests adding EMIs | Lane M's `prd-gap/10` (aged, stage `emis-answered`) |
+| C7 | "Needs internet" on P-Setup, P-Balance, P-StmtUpload, P-PlanInputs | `prd-gap/03`, `j15-offline-save/` (Android) |
+| D1 | The emergency-fund start card's target | `prd-gap/04`, without its "Reach …" form |
+| D2 | Goal Achiever in the Achieved group | `prd-gap/05` |
+| D3 | A deposit that raises the level | Lane M's `prd-gap/09` (aged, stage `level-below`) |
+| D4 | The chip on a provisional emergency-fund suggestion | `prd-gap/06`, on P-GoalEdit; not on P-Goals' card |
+
+## Not covered yet, and what each would need
+
+Lane M's fixtures above aren't repeated. A *stage* is a new entry in `e2e/fixtures/age-account.mjs`.
+
+| What | Why not today | Fixture or account it needs |
+|---|---|---|
+| "Reach … → The Strategist" on the start card (D1), and the chip beside it (D4) | Every nightly account either has an emergency-fund goal or has no saved result it holds back | A stage on J2's account: no emergency-fund goal, and answers for which the emergency fund is what holds the level (one of them "Not sure" for the chip) |
+| J16 step 5: +250 coins for a goal reached after 30 days, and their reversal | The run's goals are minutes old | A stage that dates the Trip goal and its first deposit 31 days back, on number 3 before `j16-take-out/` |
+| J9: the inviter's list with a friend who qualified | Needs a friend with a passed device check, and the app sends none (conflict-log 107, C13) | A stage like `held-referral` with the referral paid. The list only; the device check itself needs real devices |
+| J7: the salary's own money-level rise, not one from plan inputs | No account's answers cross a level when a cycle closes | A stage whose closed cycle raises the level, before the `cycle-close` job |
+| J18 steps 4–5 in the app: a late entry repairs a closed day | The api's tests cover the rule | Stage `freeze-used` again, then an entry for the missed day, synced within 48 hours of it |
+| J1: wrong code, expired code, "a few codes already" | Three wrong codes lock a shared number for 15 minutes | A fourth number in `OTP_TEST_NUMBERS`, used by nothing else. Both nightlies and the Compose file list the numbers |
+| J13: Keep my account | Not built (M21) | None: number 3 after `j13-delete/`, with one more code. That is its fourth send in the run (J9, J14, J13), and the limit is 3 in 10 minutes and 5 a day |
+| J17: the card-bill question | Not built (C11) | None: a bill named "Credit card" on J1's account |
+| J20: "PaisaRoll is for people 18 and over." when the 18+ tick is taken away | No flow takes it away. Found in this pass; nothing blocks it | None: straight after `j20-consent-tick/`, which stops on that screen, so no new code |
+| A5: the engine's error | No input makes it fail | None sensible: a build switch that breaks the engine would be test-only code in the app. Keep the unit test |
+| J10 to Apply, C3 and C4 on iOS | The simulator's document picker has no file, and Maestro can't add one | A step in the iOS nightly that puts the PDF in the simulator's Files app. Not tried |
+| J12, J13 warning, J15 step 6, B4, C7 on iOS | Airplane mode is Android only | A way to cut the simulator's network, for example stopping the local api. That gives "can't reach the server", not "offline", so it checks other words |
+| Pushes (J4–J8, J14, J17, J18) | A push can't be tapped on either platform, and none is sent without Firebase and APNs accounts | Real devices and the store accounts. The links the pushes carry are covered (`links/`) |
+| Voice (J19) | Simulators have no microphone | A real device |
+| J11 D–G, J13 web, J9's store install | A second phone, a replayed token, the website, a store | Real devices; W-01 when it exists |
+
 ## Test IDs
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Requests from this lane:** WS7: build "Keep my account" after sign-in (J13), and decide whether the Provisional chip is a button (J3 step 5). WS8: open P-LevelUp when a deposit raises the level (PRD §7 AC 7). No testID is missing for a flow above, and no fourth test number is needed.
+**Requests from this lane:** all three are answered (conflict-log 107, M21–M23): the Provisional chip is a button and a deposit opens P-LevelUp, both on batch 9; "Keep my account" (J13) is still to be built. No testID is missing for a flow above, and no fourth test number is needed.
 
 ## What the backend needs (WS2)
 
