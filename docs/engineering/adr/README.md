@@ -61,6 +61,7 @@ Rules:
 | [0313](0313-lottie-react-native.md) | Short vector animations: lottie-react-native | Accepted (owner, conflict-log 97) | WS3 |
 | [0314](0314-certificate-pinning-native-config.md) | Certificate pinning with native configuration, no library | Accepted, 2026-12-24 (conflict-log 107) | WS3 |
 | [0315](0315-root-warning-signal.md) | Where the root warning's signal comes from | Proposed | WS3 |
+| [0316](0316-device-attestation-in-the-app.md) | Device attestation in the app (Play Integrity and App Attest) | Proposed (design note, conflict-log 107 C13) | WS3 |
 | [0400](0400-terraform-toolchain.md) | Terraform toolchain, pins and accepted check exceptions | Accepted (WS4), 2026-12-05 | WS4 |
 | [0401](0401-github-actions-conventions.md) | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; revised 2026-12-14 for the public repo (owner) | WS4 |
 | [0402](0402-container-images.md) | Container images and the local stack | Accepted (WS4), 2026-12-06 | WS4 |
@@ -70,6 +71,7 @@ Rules:
 | [0800](0800-document-picker.md) | Statement upload: expo-document-picker and expo-file-system | Accepted (owner), 2026-12-15 | WS8 |
 | [0801](0801-expo-clipboard.md) | Copy code: expo-clipboard | Proposed, 2026-12-20 | WS8 |
 | [0802](0802-bundled-licence-list.md) | Open-source licences: a list made from the build's source maps | Proposed, 2026-12-20 | WS8 |
+| [0803](0803-voice-speech-recognition.md) | Speech recognition for the voice mic | Proposed (design note, conflict-log 107 C14) | WS8 |
 | [0900](0900-maestro-e2e.md) | Maestro for end-to-end flows, nightly on GitHub-hosted runners | Accepted, 2026-12-16 | WS9 |
 | [0901](0901-k6-load-tests.md) | k6 for load tests, run as a standalone tool | Accepted, 2026-12-16 | WS9 |
 | [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |
