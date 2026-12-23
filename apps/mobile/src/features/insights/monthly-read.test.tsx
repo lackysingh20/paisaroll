@@ -401,22 +401,26 @@ describe('P-MonthlyRead: a short first cycle (journeys J7, coveredDays)', () => 
     serveRead({ coveredDays: 12 });
     await open();
     await goTo('headline');
-    expect(screen.getByText('This read covers 12 days.')).toBeOnTheScreen();
+    // J7's wording (owner approval, 2026-12-23; owner question 4).
+    const line = 'Your first month was short, so this read covers 12 days.';
+    expect(screen.getByText(line)).toBeOnTheScreen();
     await goTo('report_card');
-    expect(screen.getByText('This read covers 12 days.')).toBeOnTheScreen();
+    expect(screen.getByText(line)).toBeOnTheScreen();
   });
 
   it('one day', async () => {
     serveRead({ coveredDays: 1 });
     await open();
-    expect(await screen.findByText('This read covers 1 day.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Your first month was short, so this read covers 1 day.'),
+    ).toBeOnTheScreen();
   });
 
   it('says nothing for a full cycle', async () => {
     serveRead();
     await open();
     await goTo('headline');
-    expect(screen.queryByText(/This read covers/)).toBeNull();
+    expect(screen.queryByText(/this read covers/)).toBeNull();
   });
 });
 
