@@ -80,6 +80,25 @@ describe('job bill-reminders (notifications §2.2)', () => {
     });
   });
 
+  // Lane R batch 3: PRD §6.19 "Two bills same day: both listed; one push per bill".
+  it('two bills due the same day: one N08 each, both sent (class T is outside the daily cap)', async () => {
+    const { u } = await userWithBill();
+    const wifi = await u.as('POST', '/bills', {
+      name: 'Wifi',
+      amountPaise: rs(800),
+      dueDay: 12,
+      category: 'bills',
+    });
+    expect(wifi.status).toBe(201);
+    await at('2027-01-12', '10:00');
+    expect(await scheduleBillReminders(h.deps)).toEqual({ scheduled: 2 });
+    await dispatch();
+    // One push per bill; the second takes the next copy variant (G6).
+    expect(push.sent).toHaveLength(2);
+    expect(push.sent.filter((m) => m.body.includes('Rent'))).toHaveLength(1);
+    expect(push.sent.filter((m) => m.body.includes('Wifi'))).toHaveLength(1);
+  });
+
   it('N08 opens the bills list too, where Mark paid is (conflict-log 99)', async () => {
     await userWithBill();
     await at('2027-01-12', '10:00');
