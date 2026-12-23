@@ -87,7 +87,7 @@ Plus switched on, Hindi UI, web-quiz import (early-access users retake the quiz,
 
 | # | Rule | What it means in every screen and API |
 |---|---|---|
-| R1 | Never show a numeric score, weight, threshold, rank or numeric level. The API never returns the score | Identity names, ladder position and plank art only. Bridge never shows "12/20". Screen-reader text is words only (plan §5.2). Exports exclude the score (J14) |
+| R1 | Never show a numeric score, weight, threshold, rank or numeric level. The API never returns the score | Identity names, ladder position and the money rings only. The rings never show "12 of 20" or "ring 3" (direction-ac.md §2 rule 4). Screen-reader text is words only (plan §5.2). Exports exclude the score (J14) |
 | R2 | Unknown is not zero | "Not sure" is stored as `unknown`; results become provisional (§4.10) |
 | R3 | Most restrictive cap wins; income alone never decides identity; classify on the unrounded score | Engine rule (PR-ID §3); no UI ever implies income sets the level |
 | R4 | Money is integer paise; shown as rounded ₹ with Indian grouping; plan and actual stored separately; a planned investment never counts as done | §3.5 formatting |
@@ -311,21 +311,20 @@ Words only, no points or weights (R1): what the identity looks at (essentials vs
 
 List of the five steps with a one-line summary of the current answers ("Not sure" rows show an **Add** chip). Tapping a row opens that quiz step pre-filled. **Save** → summary sheet "Here's what changed" (identity, plan lines, milestone) → P-Plan, or P-LevelUp if the level rose. Saving needs internet (sync §1).
 
-### 4.8 P-Level (bridge detail)
+### 4.8 P-Level (money rings)
 
 | Element | Rule | Source |
 |---|---|---|
-| BridgeScene | Plank art for the identity's stage (no-quiz 8, Rookie 2, Grinder 8, Strategist 12, Money Master 16, High Roller 20 of 20); next plank highlighted; obstacle scene. The API sends only the stage key; plank counts live in the scene renderer | PR-BR §1; plan §5.2; WS-1 decision 2 |
+| MoneyRings | Five rings of four arcs; arcs filled for the identity's stage (no quiz 0, Rookie 2, Grinder 8, Strategist 12, Money Master 16, High Roller 20); next arc outlined; obstacle in words. The API sends only the stage key; arc counts live in the renderer | direction-ac.md §2–3; conflict-log 104, 106 |
 | Screen-reader text | Words only: "You're The Grinder. Next: build your emergency fund to one month's salary." | plan §5.2 |
 | Identity + tagline, Ladder | As reveal | D3 |
 | What's stopping you | Obstacle line (PR-BR §2) | PR-BR §2 |
 | Next milestone + ETA; 3 next steps | As reveal | plan §4 |
-| No-quiz state | 8 planks; "Spends money without a clear monthly plan"; **Find your money level** | PR-BR §1; D2 |
-| Static fallback | If Rive art isn't loaded, a static image for the stage | plan §5.8 |
+| No-quiz state | Every ring empty; "Spends money without a clear monthly plan"; **Find your money level** | PR-BR §1; D2 |
 
 ### 4.9 P-LevelUp
 
-Full-screen moment: planks animate from the old to the new stage (450–1000 ms, plan §5.5); "You're now {identity}" + tagline; one success haptic; Reduce Motion → fade. **See what's next** → P-Level; **Done** → back. Shown once per level change. Never shown for a level-down (I08 instead).
+Full-screen moment: the new arcs of the money rings fill, the closed ring glows once and a tick draws in (direction-ac.md §3.4; the arcs fill within 1000 ms); "You're now {identity}" + tagline; one success haptic; Reduce Motion → fade. **See what's next** → P-Level; **Done** → back. Shown once per level change. Never shown for a level-down (I08 instead).
 
 ### 4.10 Rules
 
@@ -357,7 +356,7 @@ Full-screen moment: planks animate from the old to the new stage (450–1000 ms,
 | Expenses > salary | Deficit shown plainly; contributions ₹0; identity capped (PR-ID §3) |
 | Emergency fund already ≥ 6S | Emergency line ₹0, Roll at 10% (PR-BRD §08 "Emergency complete") |
 | Roll at cap | Roll line ₹0, investing increases (PR-BRD §08) |
-| Dark | All charts and BridgeScene have dark variants |
+| Dark | All charts and MoneyRings have dark variants |
 | 200% text | Reveal sections stack; plan bars wrap labels above bars |
 
 ### 4.12 Analytics events
@@ -381,7 +380,7 @@ Full-screen moment: planks animate from the old to the new stage (450–1000 ms,
 
 ### 4.14 Dependencies
 
-WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan endpoints, WS3 design system (AmountInput, Ladder, PlanBar, RevealChecklist, BridgeScene placeholder), art (Rive bridge, D15; placeholders until delivered), copy and legal review (Q5), Q1, Q2, Q9 sign-off.
+WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan endpoints, WS3 design system (AmountInput, Ladder, PlanBar, RevealChecklist, MoneyRings), art per direction-ac.md (no Rive bridge, conflict-log 104/105), copy and legal review (Q5), Q1, Q2, Q9 sign-off.
 
 ---
 
@@ -483,7 +482,7 @@ Shown once after tracker setup (consents §3). Text per consents §4.3. **Allow*
 3. **Given** two resends, **then** "Get it on WhatsApp" appears.
 4. **Given** 3 wrong codes, **then** further attempts are blocked for 15 minutes with the lock message.
 5. **Given** P-Consent, **then** no tick is pre-ticked and Continue is disabled until all three are ticked; **when** Continue is tapped, **then** two consent rows (`terms_privacy`, `account_updates`) are stored with notice version and text hash.
-6. **Given** a Play install from an invite link, **when** P-Name opens, **then** the invite field is expanded and shows the code.
+6. **Given** a Play install from an invite link, **when** P-Consent opens, **then** the invite field is expanded and shows the code.
 7. **Given** a login on phone B, **then** phone A's session is revoked, phone A gets N03, and phone A's next request shows P-Welcome with "You logged in on another phone."
 8. **Given** a refresh token is reused, **then** every session of that user is revoked.
 9. **Given** P-OTP is open, **when** the user takes a screenshot on Android, **then** it is blocked.
@@ -524,7 +523,7 @@ Top to bottom; a few glanceable modules (plan §5.2):
 | 4 | What changed (I06) | One line, only when something changed since the last visit | plan §4 |
 | 5 | Money card | **Left until salary** (large), "₹{x} a day · {n} days to salary", "Updated {time} ago". Tap → P-Spends. Variants below | SH §10.3, §10.7 |
 | 6 | Add bar (VoiceInputBar) | "Type or say: 'Lunch 250'" + mic → P-VoiceText; **+** → P-AddSheet | SH §11.3; plan §4 navigation |
-| 7 | Bridge card | Mini BridgeScene, identity name, obstacle line, "Next: {milestone}" → P-Level. No quiz: 8 planks + the persistent **Find your money level** card | D2, D3; PR-BR §1 |
+| 7 | Money level card | MoneyRings (sm), identity name, tagline, "Next: {next step}", and a "Next step" row with the obstacle → P-Level (direction-ac.md §3.2). No quiz: every ring empty + the persistent **Find your money level** card (conflict-log 106) | D2, D3; PR-BR §1 |
 | 8 | Contextual card slot | One card at a time by priority (journeys §4) | plan §4 anti-repetition |
 | 9 | Insight slot | Today's micro-insight (§8.11) | plan §4 stage 6 |
 
@@ -734,7 +733,7 @@ GoalProgress with 25/50/75/100% markers; saved, target, by date; "Save ₹X a mo
 |---|---|---|
 | Goal tiles | New phone, Trip, Emergency fund, Bike, Wedding, Education, **Something else** (name field, 2–30 characters, **Proposed**); one selected | SH §10.2 |
 | Target amount | Required, ₹500–₹50,00,000 | SH §10.2 |
-| By when | 3 / 6 / 12 months (default 6) or **Pick a date** (**Proposed**) | SH §10.2 |
+| By when | 3 / 6 / 12 months (default 6); no date picker in V1 (conflict-log 106) | SH §10.2 |
 | Save every month card | (target − saved) ÷ months left; "That's about ₹X a day" = monthly ÷ 30, rounded | SH §10.2 |
 | **Start my goal** | Saves (needs internet, sync §1); first goal +25 coins | SH §10.2, §13.3 |
 | Later (link) | Skips; Spends shows a "Set a goal" card | SH §10.2 |
@@ -961,7 +960,7 @@ Earned badges show on P-You and goal cards; on share cards except ₹10K Saver (
 
 | Element | Rule | Source |
 |---|---|---|
-| Code card | The user's code (6 characters, **Proposed**), **Copy** | plan §3 B |
+| Code card | The user's code (8 characters, conflict-log 79; ADR 0200), **Copy** | plan §3 B |
 | How it works | "Earn 100 coins when a friend finishes setting up PaisaRoll. Up to 5 a month." | plan §2.3 |
 | **Share on WhatsApp** / Share | Message with the link `https://paisaroll.com/r/{CODE}` (W-02; the app's App Links already use `/r/`) | plan D17 |
 | Invite status | Counts by status: Joined, Finishing setup, Rewarded, Not eligible. Joined is the total who signed up with the code; Finishing setup is those without a tracker yet or held for review; Rewarded and Not eligible are outcomes. No friend names or numbers (**Proposed**). No ranking (R5) | plan §3 rule 5; owner (2026-12-14) |
@@ -1262,7 +1261,7 @@ Allow-list entries (Google account email) with a role; changes audited (D18).
 4. **In-app first:** a moment that happens while the app is open is shown in the app and not pushed (notifications.md G9).
 5. **One-time moments** (intro, analytics card, reminders pre-prompt and its single retry, parser prompt, money type reveal, first check-in, freeze intro, invite prompt) are shown once per account, with "seen" flags stored on the server so a new phone doesn't repeat them (**Proposed**; journeys AR8). The intro is per install (§4.2).
 6. **Celebrate saving, never spending:** celebration sheets only for identity, level-ups, goal milestones, streak badges and check-ins; the success haptic only for the reveal and level-ups (plan §4 anti-repetition; plan §5.5, §5.7 rule 1; owner, 2026-12-07, conflict-log 66).
-7. **Recalculation fan-out:** a new assessment updates P-Home's bridge, P-Level, P-Plan, the emergency-fund goal target and the next steps at once; plan lines change for the tracker from the next salary day when the trigger is a salary change (§4.10 rules 7–8).
+7. **Recalculation fan-out:** a new assessment updates P-Home's money level card, P-Level, P-Plan, the emergency-fund goal target and the next steps at once; plan lines change for the tracker from the next salary day when the trigger is a salary change (§4.10 rules 7–8).
 8. **Deep links when logged out** go through P-Phone/P-OTP and then continue to the target (**Proposed**).
 9. **Amount inputs** share one validation and formatting component (AmountInput) with per-field ranges (plan §5.2).
 10. **No numbers about the user's standing** appear anywhere: no score, rank, percentile or comparison with other users (R1, R5).
@@ -1410,7 +1409,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-31 | C | Recent entries on Spends | 5 | §6.6 |
 | PQ-32 | D | Emergency-fund target steps | 1× → 3× → 6× salary, stepping up automatically | §7.6 r1 |
 | PQ-33 | D | Milestone coins rule | 25 each at 25/50/75% only for targets ≥ ₹2,000 | §7.6 r4 |
-| PQ-34 | D | "Something else" goal tile and date picker | Yes | §7.4 |
+| PQ-34 | D | "Something else" goal tile and date picker | Tile: yes. Date picker: **Decided** (conflict-log 106): none in V1 | §7.4 |
 | PQ-35 | D | Deposits above target | Allowed; progress stops at 100% | §7.5 |
 | PQ-36 | E | Frozen day and freeze expiry | Keeps but doesn't add to the streak; freezes don't expire | §9.5 |
 | PQ-37 | E | Weekly check-in cards and reward | 5 cards as §9.6; +10 coins weekly | §9.6 |
