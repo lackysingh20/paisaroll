@@ -119,7 +119,7 @@ function postEntry(base, user) {
   });
 }
 
-/** A refresh token works once, so each is used once; past the last one the call is skipped. */
+/** One refresh. A refresh token works once: a caller that goes on with the user keeps the answer. */
 function refresh(base, user, n) {
   const headers = { 'Content-Type': 'application/json' };
   // Every phone has its own address. Locally we can say so; elsewhere the per-IP limit applies.
@@ -131,6 +131,7 @@ function refresh(base, user, n) {
     { headers, tags: { name: 'refresh' } },
   );
   check(res, { 'refresh: 2xx': (r) => r.status === 200 });
+  return res;
 }
 
 /** One call for one signed-in user. `refreshes: false` for a second scenario in the same run. */
@@ -140,8 +141,36 @@ export function signedInCall(base, tokens, { refreshes = true } = {}) {
   const n = Math.floor(i / 100) * REFRESH + slot;
   if (refreshes && slot < REFRESH && n < tokens.length) return refresh(base, tokens[n], n);
 
-  const user = tokens[Math.floor(Math.random() * tokens.length)];
+  mixCall(base, tokens[Math.floor(Math.random() * tokens.length)]);
+}
+
+/** One call from the mix, refreshes left out. */
+function mixCall(base, user) {
   let pick = Math.random() * TOTAL;
   const [, name, path] = MIX.find(([w]) => (pick -= w) < 0) ?? MIX[0];
   return path ? read(base, user.accessToken, name, path) : postEntry(base, user);
+}
+
+/**
+ * One call for a run longer than the 30 minutes an access token lasts (`scenarios/soak.js`). The
+ * same mix, but each of the `vus` k6 users owns every `vus`-th person and keeps the tokens each
+ * refresh returns, as the phone does. A person untouched for `RENEW_MS` is refreshed first.
+ */
+const RENEW_MS = 20 * 60_000;
+let own;
+export function soakCall(base, tokens, vus) {
+  if (!own) {
+    own = [];
+    for (let n = exec.vu.idInTest - 1; n < tokens.length; n += vus) {
+      own.push({ ...tokens[n], n, at: exec.scenario.startTime });
+    }
+  }
+  const user = own[Math.floor(Math.random() * own.length)];
+  const share = (exec.scenario.iterationInTest * 37) % 100 < REFRESH;
+  if (!share && Date.now() - user.at < RENEW_MS) return mixCall(base, user);
+  const res = refresh(base, user, user.n);
+  if (res.status !== 200) return;
+  user.at = Date.now();
+  user.accessToken = res.json('accessToken');
+  user.refreshToken = res.json('refreshToken');
 }
