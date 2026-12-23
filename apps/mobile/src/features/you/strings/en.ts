@@ -234,8 +234,8 @@ export const youEn = {
     whatsapp: 'Chat on WhatsApp',
     whatsappMessage: 'Hi, my PaisaRoll support ID is {{id}}',
     call: 'Call us',
-    hours: 'We’re available 9am–9pm.', // PROPOSED
-    outsideHours: 'We’re available 9am–9pm. You can still message us on WhatsApp.',
+    hours: 'We’re available 9 am – 9 pm.', // PROPOSED; E3 (conflict-log 107)
+    outsideHours: 'We’re available 9 am – 9 pm. You can still message us on WhatsApp.', // E3
     noContact: 'Support contacts will be here soon. Meanwhile, write to {{email}}.', // PROPOSED: no number published in /config yet
     faqHeader: 'Questions people ask', // PROPOSED
     search: 'Search questions', // PROPOSED

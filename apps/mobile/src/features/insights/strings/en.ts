@@ -20,7 +20,7 @@ export const insightsEn = {
   loading: 'Loading your insights', // PROPOSED
   buckets: {
     // categories.md §3.
-    home_bills: 'Home & Bills',
+    home_bills: 'Home & bills', // E7 (conflict-log 107)
     daily_needs: 'Daily needs',
     family: 'Family',
     loans_emis: 'Loans & EMIs',
