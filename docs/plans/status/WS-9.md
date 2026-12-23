@@ -558,6 +558,15 @@ Full gate on 861b86d, all green: `pnpm install --frozen-lockfile` done; turbo li
 
 **10:00 IST (23 Dec). Release candidate: cdc5375** (orchestrator). Its checks pass: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from SC2337; gitleaks on `origin/main..HEAD` no leaks; 283 commits, all Lacky Singh, no attribution lines; `1c76b2a` absent. The commits after it on this branch (the builder report and these status notes) are docs only. From now on, lane branches go to `ws9/batch-9`, off cdc5375, so the candidate stays fixed. `ws9/batch-8` gets only the result of its two nightlies (51236722317, 51236726003).
 
+**12:15 IST (23 Dec). Release-candidate nightlies on cdc5375:**
+
+| Run | Platform | Result |
+|---|---|---|
+| 51236722317 | Android | **77 of 77, success.** Main 50/50, screenshots 18/18, aged and clock flows all passed |
+| 51236726003 | iOS | **60 of 69.** Main flows **46/46**, the first full iOS main pass. Dark screenshots 9/9; aged flows all passed. **Light screenshot pass 0/9**: "Screens signed out" tapped `reveal-how` at y 794–842 of an 844-pt screen, the bottom edge, where the home-indicator zone can swallow a tap, and the How-we-calculated sheet never opened. The other 8 light flows then failed because J1's user wasn't signed back in (cascade). The same flows passed in the dark pass |
+
+Verdict: a **flow** fault, not the app. It's fixed on `ws9/batch-9` (eb1ef99: `centerElement: true` on that scroll), so the release candidate is unchanged. Release-candidate verdict: every app journey passed on both platforms. The only failures were one screenshot tap at the screen's edge, and the cascade behind it.
+
 ## Batch 9 (integrator), `ws9/batch-9` from the batch-8 release candidate cdc5375
 
 _Started 23 Dec. Lane branches from lanes A, B, D, E, M, P, R, S and W go here, so cdc5375 stays fixed._
@@ -584,11 +593,4 @@ Gate: mobile lint 0, typecheck 0, mobile test exit 0, Tests:       1725 passed, 
 
 **13:20 IST.** Merged `ws5/synthetic-statements` 47c48a0 (M): a seeded synthetic-statement generator for 6 bank layouts, plus property and fuzz tests. Three parser fixes, each red first: a rotated or scanned page gives `unsupported_layout` instead of a partial result; a damaged file gives `unreadable` instead of a raw error or lost pages; a signed layout keeps an unsigned first-row credit. No dependency change; only a test helper's formatter was rewritten. Gate: `cd apps/statement-parser && uv run pytest` → 498 passed in 49.40s; sweeps 0; format clean. Lane M's known limit: with `PARSER_FUZZ_CASES=600`, 2 of 600 damaged files lose their last pages without a warning (the default run is fixed and green). Owner questions M-Q1 to M-Q4 went to the orchestrator.
 
-**12:15 IST (23 Dec). Release-candidate nightlies on cdc5375:**
-
-| Run | Platform | Result |
-|---|---|---|
-| 51236722317 | Android | **77 of 77, success.** Main 50/50, screenshots 18/18, aged and clock flows all passed |
-| 51236726003 | iOS | **60 of 69.** Main flows **46/46**, the first full iOS main pass. Dark screenshots 9/9; aged flows all passed. **Light screenshot pass 0/9**: "Screens signed out" tapped `reveal-how` at y 794–842 of an 844-pt screen, the bottom edge, where the home-indicator zone can swallow a tap, and the How-we-calculated sheet never opened. The other 8 light flows then failed because J1's user wasn't signed back in (cascade). The same flows passed in the dark pass |
-
-Verdict: a **flow** fault, not the app. It's fixed on `ws9/batch-9` (eb1ef99: `centerElement: true` on that scroll), so the release candidate is unchanged. Release-candidate verdict: every app journey passed on both platforms. The only failures were one screenshot tap at the screen's edge, and the cascade behind it.
+**13:30 IST.** Merged `ws5/categorisation` 860066d (M): a 79-narration corpus measured against categories.md went from 71/79 to 79/79, from merchant-list fixes only: the chains' operating companies are eating out (CL 86), DMart is food, LIC Housing Finance is EMIs, JioHotstar is fun. 14 words missing from WS1's dictionary are pinned as known gaps. Gate: `uv run pytest` → 593 passed; sweeps 0; format clean. Owner questions M-Q5 and M-Q6 went to the orchestrator.
