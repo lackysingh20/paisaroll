@@ -153,7 +153,7 @@ Rules:
 | Permissions | No SMS, contacts or photo library; documents through the system picker; microphone only for voice entry, asked in context | same | product rule 8 |
 | Deep links | Verified App Links (`assetlinks.json`); every parameter validated | Universal links (`apple-app-site-association`) | `infra/README.md`; `docs/infra/website-setup.md` |
 | WebViews | None. Legal pages open in the system browser (**Proposed**) | same | — |
-| Release builds | Not debuggable; no dev menu; no console logging | same | **Proposed** |
+| Release builds | Not debuggable; no dev menu; no console logging: the app writes to the phone's log only through `apps/mobile/src/core/log.ts`, which is silent in a release build (a lint rule stops `console.*`) | same | **Proposed** |
 | Forced update | `/config` carries a minimum supported version; older builds show an update screen (**Proposed**) | same | MASVS-CODE-2 |
 
 **Pinning risk.** Google-managed certificates can be issued by Google Trust Services (`pki.goog`) or Let's Encrypt (`letsencrypt.org`) unless a CAA record restricts it ([Google-managed certificates](https://docs.cloud.google.com/load-balancing/docs/ssl-certificates/google-managed-certs)). **Proposed:** add the CAA record `0 issue "pki.goog"` for paisaroll.com (WS4 lists it as conditional in `infra/README.md`), pin Google Trust Services root and intermediate keys plus at least one backup, and keep a pin-set expiration on Android. iOS has no expiry for pins, so a wrong pin set can only be fixed by an app update; WS3 tests pin changes in a preview build before every release that touches them.

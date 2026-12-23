@@ -1,3 +1,4 @@
+import { logWarning } from '../log';
 import type { SyncOutcome } from './sync';
 
 /** Offline-sync §11 (Proposed values). */
@@ -43,7 +44,7 @@ export function startScheduler(deps: SchedulerDeps): Scheduler {
     } catch (e) {
       // E.g. the database closed during sign-out; the next trigger tries again. The name only:
       // a query error's message can carry entry values (apps/api rule: outcome codes, no data).
-      console.warn('sync_failed', e instanceof Error ? e.name : typeof e);
+      logWarning('sync_failed', e instanceof Error ? e.name : typeof e);
       return { state: 'done' };
     }
     if (stopped) return outcome;

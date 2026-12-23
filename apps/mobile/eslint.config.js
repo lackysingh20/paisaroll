@@ -7,6 +7,8 @@ const noColorLiterals = require('@paisaroll/ui/eslint-no-color-literals');
 module.exports = defineConfig([
   expoConfig,
   noColorLiterals,
+  // security.md §7: a release build writes nothing to the phone's log. Use core/log.ts.
+  { files: ['src/**/*.{ts,tsx}', 'modules/**/*.ts'], rules: { 'no-console': 'error' } },
   {
     ignores: [
       'android/*',

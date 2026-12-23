@@ -2,6 +2,7 @@ import { useRouter, useSegments, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
+import { logWarning } from '@/core/log';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
 
@@ -58,7 +59,7 @@ export function useNotificationTaps(): void {
 
     const { url, kind, variant } = content.data ?? {};
     if (typeof url !== 'string' || !url.startsWith(SCHEME)) {
-      console.warn('notification_link_ignored', typeof kind === 'string' ? kind : 'unknown');
+      logWarning('notification_link_ignored', typeof kind === 'string' ? kind : 'unknown');
       return finish();
     }
     // One leading slash: the router opens `//host` outside the app.
