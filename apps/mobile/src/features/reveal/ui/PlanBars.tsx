@@ -32,14 +32,16 @@ export function PlanBars({
   const total = rows.reduce((sum, r) => sum + r.paise, 0);
 
   useEffect(() => {
-    if (!wipe) return;
-    Animated.timing(progress, {
+    if (!wipe) return progress.setValue(1);
+    const run = Animated.timing(progress, {
       toValue: 1,
       delay: WIPE_DELAY,
       duration: durations.xlong,
       easing: Easing.bezier(...easings.emphasizedDecelerate),
       useNativeDriver: true,
-    }).start();
+    });
+    run.start();
+    return () => run.stop();
   }, [wipe, progress]);
 
   return (
@@ -67,6 +69,7 @@ export function PlanBars({
                     transform: [{ scaleX: progress }],
                   },
                 ]}
+                testID="plan-bar-fill"
               />
             </View>
           </>
