@@ -142,7 +142,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   input: { flex: 1, paddingVertical: 12, fontVariant: ['tabular-nums'] },
-  range: { flexDirection: 'row', justifyContent: 'space-between' },
+  range: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 8,
+  },
   message: { flexDirection: 'row', gap: 4, alignItems: 'flex-start' },
   flex: { flex: 1 },
 });

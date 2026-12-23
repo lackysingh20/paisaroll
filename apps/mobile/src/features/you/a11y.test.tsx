@@ -7,6 +7,7 @@ import { createMMKV } from 'react-native-mmkv';
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -345,5 +346,32 @@ describe('on its side, at 200% text (1.3.4)', () => {
     await screen.findByTestId(id);
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
+  });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/you', 'you-profile-card'],
+    ['/you/profile', 'profile-save'],
+    ['/you/phone', 'phone-change-send-code'],
+    ['/you/reminders', 'reminders-daily-time'],
+    ['/you/privacy', `privacy-statement-${STATEMENT.id}`],
+    ['/you/privacy/export', 'export-request'],
+    ['/you/privacy/delete', 'delete-otp-send-code'],
+    ['/you/help', 'help-call'],
+    ['/you/help/delete-account', 'faq-answer'],
+    ['/you/legal', 'legal-version'],
+    ['/you/licences', 'licence-react'],
+    ['/invite', 'invite-status'],
+  ])('%s', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
   });
 });

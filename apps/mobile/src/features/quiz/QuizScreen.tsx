@@ -209,7 +209,13 @@ export function QuizScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -8 },
+  // Wraps at large text, so neither button runs off the screen.
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginHorizontal: -8,
+  },
   // Screen's own gap, for the part that moves.
   content: { gap: 24 },
   intro: { gap: 8 },

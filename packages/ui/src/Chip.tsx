@@ -127,7 +127,7 @@ function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
       ) : icon ? (
         <Icon name={icon} size={20} />
       ) : null}
-      <Text variant="callout" color={selected ? 'onPrimary' : 'ink'}>
+      <Text variant="callout" color={selected ? 'onPrimary' : 'ink'} style={styles.label}>
         {label}
       </Text>
     </Pressable>
@@ -146,5 +146,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   fill: { ...StyleSheet.absoluteFill, borderRadius: radii.pill },
+  // A long label wraps in its chip instead of running off the screen at large text.
+  label: { flexShrink: 1 },
   disabled: { opacity: disabledOpacity },
 });

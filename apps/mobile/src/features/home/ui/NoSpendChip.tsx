@@ -31,7 +31,9 @@ export function NoSpendChip({ onPress }: { onPress: () => void }) {
       testID="home-no-spend"
     >
       <Icon name="check" size={20} color="text.2" />
-      <Text variant="callout">{t('addSheet.noSpend')}</Text>
+      <Text variant="callout" style={styles.label}>
+        {t('addSheet.noSpend')}
+      </Text>
     </Pressable>
   );
 }
@@ -47,4 +49,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.pill,
   },
+  // Wraps in the chip at large text.
+  label: { flexShrink: 1 },
 });

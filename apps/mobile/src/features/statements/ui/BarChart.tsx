@@ -4,7 +4,8 @@
  * the title and a summary, then the bars as a list in reading order. With `onSelect` each column is a
  * button and the selected bar is the `primary` one (interaction-pass.md IN2); columns that don't fit
  * at a width that keeps every amount whole scroll sideways, opening at the newest. Above 100% text all
- * columns grow with it and scroll, so nothing is cut (accessibility.md §7). Candidate for packages/ui.
+ * columns grow with it and scroll, and so they do on a screen too narrow for the longest amount, so
+ * nothing is cut (accessibility.md §7). Candidate for packages/ui.
  */
 import { radii } from '@paisaroll/design-tokens';
 import { Text, useTheme, Pressable } from '@paisaroll/ui';
@@ -30,6 +31,12 @@ export interface Bar {
 }
 
 const HEIGHT = 120;
+const GAP = 8;
+/** The screen's side padding. */
+const PAGE = 16;
+/** About how wide an amount in `caption` is: its figures and its commas. */
+const roomFor = (text: string) =>
+  Math.ceil([...text].reduce((sum, c) => sum + (/[,.]/.test(c) ? 4 : 7.6), 0));
 
 export function BarChart(props: {
   title: string;
@@ -47,11 +54,14 @@ export function BarChart(props: {
   children?: React.ReactNode;
 }) {
   const { colors } = useTheme();
-  const { fontScale } = useWindowDimensions();
-  const grown = fontScale > 1;
+  const { width, fontScale } = useWindowDimensions();
+  /** What keeps the longest amount whole at 100% text, and whether the columns are narrower. */
+  const whole = Math.max(...props.bars.map((b) => roomFor(b.valueText)));
+  const tight = !props.onSelect && props.bars.length * (whole + GAP) - GAP > width - 2 * PAGE;
+  const grown = fontScale > 1 || tight;
   const lines = grown ? undefined : 1;
   // 72 fits "Part month" on one line, which keeps the bars level.
-  const wide = grown && { minWidth: 72 * fontScale };
+  const wide = grown && { minWidth: fontScale > 1 ? 72 * fontScale : whole };
   const scroll = useRef<ScrollViewInstance>(null);
   const { onSelect } = props;
   const max = Math.max(1, ...props.bars.map((b) => b.value));
@@ -137,7 +147,7 @@ export function BarChart(props: {
 
 const styles = StyleSheet.create({
   root: { gap: 8 },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, minHeight: HEIGHT + 56 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: GAP, minHeight: HEIGHT + 56 },
   grown: { flexGrow: 1 },
   fill: { flexGrow: 1 },
   column: { flex: 1, alignItems: 'center', gap: 4 },

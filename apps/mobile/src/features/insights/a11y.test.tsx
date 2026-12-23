@@ -1,11 +1,12 @@
 /** The accessibility pass (gate G3) for the Insights screens, P-MonthlyRead and P-Share. */
-import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native';
 
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -424,6 +425,31 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
   });
 });
 
+it.each([
+  [360, true],
+  [393, false],
+])(
+  'the weekday chart at %i dp scrolls sideways: %s, only where ₹1,150 would be cut',
+  async (width, scrolls) => {
+    const before = Dimensions.get('window');
+    const window = { width, height: 780, scale: 2, fontScale: 1 };
+    Dimensions.set({ window, screen: window });
+    await open('/insights/daymap');
+    const chart = within(await screen.findByTestId('daymap-weekdays'));
+    let n: ReturnType<typeof chart.getByText> | null = chart.getByText('₹1,150');
+    while (n && n.type !== 'RCTScrollView') n = n.parent;
+    expect(n?.props.horizontal === true).toBe(scrolls);
+    Dimensions.set({ window: before, screen: before });
+  },
+);
+
+it('the story cards’ tiles go one across at 200% text (§7), so an amount stays whole', async () => {
+  await open('/monthly-read');
+  for (let i = 0; i < 9 && !screen.queryByTestId('monthly-read-biggest-day'); i++)
+    await user().press(await screen.findByTestId('monthly-read-next'));
+  expect(flat('monthly-read-biggest-day').flexBasis).toBe('100%');
+});
+
 describe('reading order (§6)', () => {
   it('P-DayMap', async () => {
     await open('/insights/daymap');
@@ -466,5 +492,35 @@ describe('on its side, at 200% text (1.3.4)', () => {
     await screen.findByTestId(id);
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
+  });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/spends?view=insights', 'insights-roll'],
+    ['/insights/bucket/lifestyle', 'bucket-months'],
+    ['/insights/grade', 'grade-overall'],
+    ['/insights/money-type', 'money-type-history-2026-11-01'],
+    ['/insights/money-type/reveal', 'money-type-reveal'],
+    ['/categories', 'category-map-save'],
+    ['/monthly-read', 'monthly-read-next'],
+  ])('%s', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
+  });
+
+  /** The calendar's seven 48dp days need 332 (components.md §22). The list has the same days. */
+  it('the day map, as a list', async () => {
+    await open('/insights/daymap');
+    const toggle = await screen.findByTestId('daymap-list-toggle');
+    if (!screen.queryByTestId(/^daymap-row-/)) await user().press(toggle);
+    expect(whatDoesntFit()).toEqual([]);
   });
 });

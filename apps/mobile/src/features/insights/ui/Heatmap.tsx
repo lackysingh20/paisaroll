@@ -136,8 +136,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   swatch: {
-    width: 20,
-    height: 20,
+    minWidth: 20,
+    minHeight: 20,
     borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
