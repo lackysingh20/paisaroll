@@ -200,6 +200,21 @@ describe('P-EntryList (PRD §6.11)', () => {
     expect(screen.queryByText('SIP')).toBeNull();
   });
 
+  it('the Investments chip shows only investments (conflict-log 107 C9)', async () => {
+    outbox.createEntry({
+      type: 'investment',
+      amountPaise: 100_000,
+      note: 'SIP',
+      entryDate: '2026-12-10',
+      source: 'manual',
+    });
+    await renderRouter(APP, { initialUrl: '/entries' });
+    await screen.findByText('SIP');
+    await user().press(screen.getByRole('radio', { name: 'Investments' }));
+    expect(screen.getByText('SIP')).toBeOnTheScreen();
+    expect(screen.queryByText('Lunch')).toBeNull();
+  });
+
   it('a closed cycle lists its investments, read in words', async () => {
     serve({
       'GET /tracker/summary': () => json(200, SUMMARY),
