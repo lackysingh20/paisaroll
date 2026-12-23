@@ -18,3 +18,76 @@ reason = "minimatch via @expo/fingerprint: build-time only, the glob patterns ar
 id = "GHSA-67mh-4wv8-2f99"
 ignoreUntil = 2027-03-06
 reason = "esbuild dev-server advisory; esbuild 0.18.20 comes only through drizzle-kit (development only), which never starts that server, and never reaches an image (ADR 0020). Revisit with drizzle-kit 1.0."
+
+# PROPOSED 2026-12-24 (lane S), not accepted yet: the 13 findings below are what still fails the
+# scan after the hono update. None has a fix that its parent package allows.
+
+# css-what 6.2.2 and domutils 3.2.2, via react-native-svg's css-select 5. The fixes are css-what 8
+# and domutils 4, which css-select 5 doesn't take; react-native-svg 15.16.2 still asks for ^5.1.0.
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+ignoreUntil = 2027-03-06
+reason = "css-select via react-native-svg: used only by its 'react-native-svg/css' entry (SvgCss), which the app never imports, and no SVG comes from outside the app."
+
+# glob 10.5.0 and 13.0.7, via jest, testcontainers and Sentry's bundler plugins.
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-06
+reason = "glob via jest and testcontainers: tests only, the patterns are ours, never shipped in the app or any image."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-03-06
+reason = "glob via jest and Sentry's bundler plugins: tests and builds only, the patterns are ours, never shipped in the app or any image."
+
+# parse5 7.3.0, via jest-environment-jsdom's jsdom 26.
+[[IgnoredVulns]]
+id = "GHSA-wp8c-jm64-5g84"
+ignoreUntil = 2027-03-06
+reason = "parse5 via jest-expo's jsdom: tests only, it parses our own test pages, never shipped in the app or any image."
+
+# pillow 13.0.0 (statement-parser), via pdfplumber. No fixed release yet.
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-03-06
+reason = "Pillow's ImageMath only: neither the parser, pdfplumber nor pikepdf uses it. Update as soon as a fixed Pillow is out."
