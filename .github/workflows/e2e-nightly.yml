@@ -240,6 +240,14 @@ jobs:
           flows late-entries j07-late-entries
           flows read-tiles insights/04-monthly-read-tiles.yaml
           flows bucket-bars insights/05-bucket-bars.yaml
+          age held-referral
+          flows held-coins j04-held-coins
+          age freeze-used
+          flows freeze-used j18-freeze-used
+          age money-type
+          flows money-type j06-money-type
+          # Last: it switches J2's account off.
+          flows under-18 j20-account-under-18
           exit "$rc"
 
       # The test clock (WS2, env.ts): the api and the jobs move ahead whole days; the phone keeps
@@ -271,6 +279,12 @@ jobs:
           maestro test e2e/flows/j07-level-up-clock --format junit \
             --output "$RUNNER_TEMP/maestro/report-clock-level-up.xml" \
             --test-output-dir "$RUNNER_TEMP/maestro-out/clock-level-up" || rc=1
+          # A session lasts 30 days from its last refresh (auth-sessions.md), so 31 more end J1's.
+          export TEST_CLOCK_OFFSET_DAYS=$((days + 31))
+          $compose up -d --wait api
+          maestro test e2e/flows/j11-session-expired --format junit \
+            --output "$RUNNER_TEMP/maestro/report-clock-session.xml" \
+            --test-output-dir "$RUNNER_TEMP/maestro-out/clock-session" || rc=1
           exit "$rc"
 
       # Cold start and size, for device-matrix.md (testing.md §2.3). Report only: an x86_64 emulator

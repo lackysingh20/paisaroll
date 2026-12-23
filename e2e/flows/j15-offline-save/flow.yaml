@@ -1,0 +1,52 @@
+# J15 step 6 (offline-sync.md §1): saving plan inputs needs internet. Offline, Save says so, nothing
+# changes, and the edit is still there to save once the network is back. Android only (airplane mode).
+# J1's user, after J13 unsynced warning.
+appId: com.paisaroll.app
+name: J15 plan inputs saved offline
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: plan-update
+- tapOn:
+    id: plan-update
+- tapOn:
+    id: plan-inputs-step-2
+- tapOn:
+    id: quiz-homeBills-box
+- eraseText
+- inputText: '18500'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: plan-step-done
+- tapOn:
+    id: plan-step-done
+- scrollUntilVisible:
+    element:
+      id: plan-inputs-save
+- setAirplaneMode: enabled
+- tapOn:
+    id: plan-inputs-save
+- extendedWaitUntil:
+    visible:
+      id: plan-inputs-error
+    timeout: 20000
+- assertNotVisible:
+    id: plan-inputs-changed
+- assertVisible:
+    id: plan-inputs-save
+    enabled: true

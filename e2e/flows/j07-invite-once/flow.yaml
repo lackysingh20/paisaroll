@@ -12,6 +12,23 @@ tags:
     env:
       COVER: 'no'
 - runFlow: ../common/relaunch.yaml
+# J15 step 5: a level that went down gets no P-LevelUp, only card I08 on Home, once.
+- assertNotVisible:
+    id: level-up
+- scrollUntilVisible:
+    element:
+      id: home-context-levelDown
+- runFlow: ../common/relaunch.yaml
+# The level card needs the same answer from the api, so once it shows, I08 would too.
+- scrollUntilVisible:
+    element:
+      id: home-bridge-open
+- scrollUntilVisible:
+    element:
+      id: home-greeting
+    direction: UP
+- assertNotVisible:
+    id: home-context-levelDown
 - runFlow:
     file: ../common/set-health-cover.yaml
     env:

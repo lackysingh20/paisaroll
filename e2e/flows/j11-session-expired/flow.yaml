@@ -1,0 +1,15 @@
+# J11 case B: 30 days without opening the app end the session, and the next open shows P-Welcome with
+# the logged-out banner. Test-clock phase, last: the nightly moves the api 31 more days past the last
+# time this phone refreshed its session. Android only, as that phase is.
+appId: com.paisaroll.app
+name: J11 session expired after 30 days
+tags:
+  - clock
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: welcome-logged-out-banner
+    timeout: 30000
+- assertNotVisible:
+    id: home-greeting

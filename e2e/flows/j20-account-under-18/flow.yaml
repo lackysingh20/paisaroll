@@ -1,0 +1,54 @@
+# J20 step 3: an existing account that says it is under 18 is told why, and is switched off: the next
+# open is P-Welcome, signed out. Ends J2's account (test number 2), so it is the last aged flow.
+appId: com.paisaroll.app
+name: J20 account changed to under 18
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: plan-update
+- tapOn:
+    id: plan-update
+- tapOn:
+    id: plan-inputs-step-1
+- extendedWaitUntil:
+    visible:
+      id: quiz-age
+    timeout: 10000
+- tapOn:
+    id: quiz-age
+- eraseText
+- inputText: '16'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: plan-step-done
+- tapOn:
+    id: plan-step-done
+- scrollUntilVisible:
+    element:
+      id: plan-inputs-save
+- tapOn:
+    id: plan-inputs-save
+- extendedWaitUntil:
+    visible:
+      id: plan-inputs-error
+      text: 'PaisaRoll is for people 18 and over\.'
+    timeout: 10000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: welcome
+    timeout: 30000
+- assertNotVisible:
+    id: home-greeting

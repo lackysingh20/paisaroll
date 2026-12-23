@@ -1,0 +1,27 @@
+# J18 step 2: a missed day with a freeze held uses it, so the streak goes on and the strip says "Freeze
+# used" for that day (D6). Aged-account phase, after age-account.mjs `freeze-used`; the freeze is the one
+# J5 bought. The N13 push isn't covered.
+appId: com.paisaroll.app
+name: J18 freeze used
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- assertNotVisible:
+    id: home-context-freshStart
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+- extendedWaitUntil:
+    visible:
+      id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      text: '.*: Freeze used'
+    timeout: 10000

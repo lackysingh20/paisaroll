@@ -1,0 +1,93 @@
+# J3 step 5: a signed-in user with "Not sure" for the emergency fund sees the Provisional chip on P-Plan
+# and P-Level; P-Level's step opens the missing question, and a real answer takes the chip away. The
+# chip itself isn't a button in the app (journey-coverage.md J3), so the step card is the way in. Test number 3, with
+# no quiz until now; after the J4 flows and before J13 deletes the account.
+appId: com.paisaroll.app
+name: J3 missing answer added later
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: home-find-level-start
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: na
+      EMERGENCY_FUND: unknown
+- extendedWaitUntil:
+    visible:
+      id: reveal-provisional
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: reveal-save
+    timeout: 30000
+- tapOn:
+    id: reveal-save
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan-provisional
+    timeout: 15000
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://level
+- extendedWaitUntil:
+    visible:
+      id: level-provisional
+    timeout: 15000
+# The steps are health cover, then the emergency fund to confirm.
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: level-step-2-header
+- scrollUntilVisible:
+    element:
+      id: level-step-2-action
+- tapOn:
+    id: level-step-2-action
+- extendedWaitUntil:
+    visible:
+      id: plan-step-4
+    timeout: 15000
+- tapOn:
+    id: quiz-emergencyFund-chips-zero
+- scrollUntilVisible:
+    element:
+      id: plan-step-done
+- tapOn:
+    id: plan-step-done
+- scrollUntilVisible:
+    element:
+      id: plan-inputs-save
+- tapOn:
+    id: plan-inputs-save
+- extendedWaitUntil:
+    visible:
+      id: plan-inputs-changed
+    timeout: 10000
+- tapOn:
+    id: plan-inputs-done
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan-cycle
+    timeout: 15000
+- assertNotVisible:
+    id: plan-provisional
