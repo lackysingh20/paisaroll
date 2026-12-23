@@ -27,9 +27,9 @@ import type { ArtSource } from '@/features/art/sources';
 import { INSIGHTS } from '../strings';
 import type { Spoken } from './labels';
 
-export interface Story {
+export interface Story<C extends string = string> {
   /** The contract's card kind; also the event's `card_code`. */
-  code: string;
+  code: C;
   heading: Spoken;
   body: ReactNode;
   /** The picture above the heading. */
@@ -37,10 +37,10 @@ export interface Story {
 }
 
 /** A card's first showing in this visit. */
-export interface StoryView {
+export interface StoryView<C extends string = string> {
   /** Its place, from 1. */
   index: number;
-  code: string;
+  code: C;
   last: boolean;
   /** Cards seen so far, this one included. */
   seen: number;
@@ -51,18 +51,18 @@ const SWIPE = 40;
 /** How far a card slides in from, in the direction of travel. */
 const SLIDE = 24;
 
-export function StoryCards({
+export function StoryCards<C extends string>({
   testID,
   cards,
   footer,
   onView,
 }: {
   testID: string;
-  cards: readonly Story[];
+  cards: readonly Story<C>[];
   /** Under the last card, in place of Next. */
   footer: ReactNode;
   /** Called once per card and visit. */
-  onView: (card: StoryView) => void;
+  onView: (card: StoryView<C>) => void;
 }) {
   const { t } = useTranslation(INSIGHTS);
   const { width } = useWindowDimensions();

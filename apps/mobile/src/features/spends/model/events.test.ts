@@ -37,6 +37,14 @@ describe('entry_added (events.md §4.4)', () => {
     expect(Object.values(props)).not.toContain(1_250);
   });
 
+  it('sends only the sources events.md lists: a system entry sends none (E28)', () => {
+    const props = entryAddedProps(
+      { ...lunch, source: 'system' },
+      { today: '2026-12-10', offline: false },
+    );
+    expect(props.source).toBeNull();
+  });
+
   it('marks an earlier date as backdated and keeps the offline flag', () => {
     expect(
       entryAddedProps(
