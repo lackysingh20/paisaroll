@@ -920,7 +920,7 @@ Hidden while their features are off: Plus redemption (990), memberships, score r
 
 ### 9.3 P-CoinHistory
 
-Ledger list, newest first: earned, spent, expired, reversed, each with reason in words, amount (+/−) and date (SH §13.2, §13.7). Pending items are labelled until the server confirms.
+Ledger list, newest first: earned, spent, expired, reversed, each with reason in words, amount (+/−) and date (SH §13.2, §13.7). Referral coins held for review come first, labelled "Pending" with the expected date (`GET /coins/pending`); held referrals are the only pending items here. Coins the phone predicts offline stay as "+N pending" on the coin pill and balance (sync §10), not in the list (conflict-log 107 C8).
 
 ### 9.4 P-Themes (Wrap themes)
 
