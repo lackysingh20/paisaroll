@@ -519,7 +519,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
             entityId: row.id,
             op: 'entry.create',
             payload,
-            occurredAt: at,
+            // The time the user saved it: occurredAt sets the streak day (offline-sync §10).
+            occurredAt: row.occurredAt,
           })
           .run();
       }
