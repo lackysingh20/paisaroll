@@ -84,7 +84,7 @@ Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *own
   5. NACH/ACH/ECS mandate tags (treated as `emis`).
   6. `other`.
 
-  Keywords match whole words only ("rent" never matches "CURRENT").
+  Keywords match whole words only ("rent" never matches "CURRENT"). "PG" right after a known payment gateway's name (Razorpay, PayU, Cashfree, CCAvenue, BillDesk) is the gateway: it is dropped before keywords, so the rest of the line decides and a gateway line alone reads `other` ("Check category"); plain "<name> PG" stays `rent` (owner, conflict-log 107, J2).
 - **Non-spend debits** (savings, card payments, ATM cash, own transfers) have no category. They are left out of `monthly_totals`, the averages, `top_categories` and bills (*owner*).
 - **Salary.** Credits within ±10% of the previous one in the group, all within ±3 days of one common day of the month (month-end aware: the 31st, 28 Feb and 30 Apr line up), in 3+ months. If several groups qualify, the largest amount wins. `day_of_month` is the median offset from that common day, so 30th/1st/2nd gives the 1st. It may be 29–31; **clamp it to the month's length**.
 - **Bills.** Spend debits **to the same payee** within ±5%, on dates within ±3 days of one common day, in 3+ months. Plus a **frequency guard** (*owner*): a bill's payments must be at least half of that payee's debits in the months it spans. Without it, frequent merchants (food delivery, cabs) match the amount-and-date rule by chance.

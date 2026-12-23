@@ -40,5 +40,5 @@ def test_ambiguous_narrations_stay_out_of_the_measured_corpus():
 
 @pytest.mark.parametrize("description, today", PAYMENT_GATEWAY_PG, ids=lambda v: str(v)[:40])
 def test_payment_gateway_pg_narrations_keep_todays_answer(cat, description, today):
-    # Pinned, not endorsed: the owner decides how "<gateway> PG" lines are categorised (M-Q7).
+    # The owner's answer to M-Q7 (conflict-log 107, J2): see PAYMENT_GATEWAY_PG.
     assert cat.classify(description, "debit").category == today
