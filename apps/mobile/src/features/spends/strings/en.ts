@@ -237,6 +237,7 @@ export const spendsEn = {
     all: 'All',
     spends: 'Spends',
     income: 'Income',
+    investments: 'Investments', // conflict-log 107 C9
     empty: 'No spends here this cycle.',
     readOnly: 'This cycle has closed. You can look, but not change it.',
     error: 'Something went wrong on our side. Try again in a moment.',

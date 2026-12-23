@@ -599,7 +599,7 @@ A spend larger than the balance is allowed; the balance goes negative and the mo
 
 ### 6.11 P-EntryList
 
-All entries of the selected cycle grouped by day (newest first), with filters by category, bucket and type (opened pre-filtered from insight tiles and buckets). Tap → P-Entry (edit). Empty for a filter: "No spends here this cycle."
+All entries of the selected cycle grouped by day (newest first), with type chips (All · Spends · Income · Investments). There is no category or bucket picker in V1: a category or bucket filter comes only from the link that opened the list (insight tiles, buckets; conflict-log 107 C9). Tap → P-Entry (edit). Empty for a filter: "No spends here this cycle."
 
 ### 6.12 P-CyclePicker
 
