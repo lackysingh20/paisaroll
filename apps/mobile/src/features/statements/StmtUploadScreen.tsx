@@ -62,7 +62,10 @@ export function StmtUploadScreen() {
   const [ticked, setTicked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
-  /** The parser couldn't read the file (422): offer adding spends by hand (PRD §6.19). */
+  /**
+   * The parser couldn't read the file (`statement_unreadable`): offer adding spends by hand (PRD
+   * §6.19). Not for a wrong or missing password, also a 422, which retyping fixes.
+   */
   const [readFailed, setReadFailed] = useState(false);
   const online = useOnline();
   useErrorShown(problem ? failure : null);
@@ -124,7 +127,7 @@ export function StmtUploadScreen() {
     } catch (e) {
       haptic('error');
       setFailure(errorShownOf(e));
-      setReadFailed(e instanceof ApiError && e.status === 422);
+      setReadFailed(e instanceof ApiError && e.code === 'statement_unreadable');
       setProblem(
         e instanceof ApiError && e.message
           ? e.message

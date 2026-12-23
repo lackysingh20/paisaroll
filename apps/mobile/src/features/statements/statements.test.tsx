@@ -232,6 +232,18 @@ describe('P-StmtUpload (PRD §6.13)', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/entry/new'));
   });
 
+  it('no by-hand link for a wrong password, which is also a 422: retyping fixes it', async () => {
+    uploadAnswer = () =>
+      problem(422, 'statement_password_incorrect', 'That password didn’t work. Try again.');
+    pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
+    await renderRouter(APP, { initialUrl: '/statement/upload' });
+    await user().press(await screen.findByRole('button', { name: 'Choose PDF' }));
+    await user().press(await screen.findByRole('checkbox', { name: /I allow PaisaRoll/ }));
+    await user().press(screen.getByRole('button', { name: 'Show my pattern' }));
+    expect(await screen.findByText('That password didn’t work. Try again.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add your spends by hand' })).toBeNull();
+  });
+
   it('no by-hand link for a file refused before reading (413)', async () => {
     uploadAnswer = () => problem(413, 'statement_too_large', 'This file is too big.');
     pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
