@@ -555,3 +555,5 @@ Full gate on 861b86d, all green: `pnpm install --frozen-lockfile` done; turbo li
 **09:35 IST (23 Dec). Batch-8 release candidate: d0a97ae.** Merged the builder report e341029 (docs only). The code is identical to 861b86d, gated green above. RC nightlies on cdc5375 (same code): Android 51236722317, iOS 51236726003.
 
 **09:52 IST (23 Dec).** The orchestrator's runs on 873302d were cancelled: Android 51232960125 after 15 flows passed and 0 failed (no app death in the new crash section), and iOS 51232963485. The release-candidate runs on cdc5375 are live: Android 51236722317 running, iOS 51236726003 pending.
+
+**10:00 IST (23 Dec). Release candidate: cdc5375** (orchestrator). Its checks pass: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from SC2337; gitleaks on `origin/main..HEAD` no leaks; 283 commits, all Lacky Singh, no attribution lines; `1c76b2a` absent. The commits after it on this branch (the builder report and these status notes) are docs only. From now on, lane branches go to `ws9/batch-9`, off cdc5375, so the candidate stays fixed. `ws9/batch-8` gets only the result of its two nightlies (51236722317, 51236726003).
