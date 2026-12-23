@@ -9,6 +9,7 @@ import {
   addDays,
   amountToWords,
   formatInr,
+  IDENTITY_KEYS,
   localDate,
   paise,
   type LocalDate,
@@ -100,6 +101,10 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
+  /** The level before a deposit that raised it: P-LevelUp follows the toast or sheet (PRD §7.5). */
+  const [roseFrom, setRoseFrom] = useState<string | null>(null);
+  const leave = (from: string | null) =>
+    from ? router.replace({ pathname: '/level-up', params: { from } }) : router.back();
   const attempt = useRef<{ key: string; body: string; recordedAt: string } | null>(null);
 
   const take = mode === 'withdrawal';
@@ -134,8 +139,14 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       );
       // The deposit save is a light confirm; milestones get no success haptic (conflict-log 66).
       haptic('spendSaved');
+      const change = res.levelChange;
+      const rose =
+        change && IDENTITY_KEYS.indexOf(change.to) > IDENTITY_KEYS.indexOf(change.from)
+          ? change.from
+          : null;
       const crossed = Math.max(0, ...res.milestonesCrossed);
       if (crossed > 0) {
+        setRoseFrom(rose);
         setSaved({ milestone: crossed, coins: res.coinsAwarded, name: res.goal.name });
         return;
       }
@@ -151,7 +162,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
           t('deposit.added', { amount: shown, name: goal.name }),
           t('deposit.added', { amount: spoken, name: goal.name }),
         );
-      router.back();
+      leave(rose);
     } catch (e) {
       const code = errorCode(e);
       if (code === 'network' && !take && outbox) {
@@ -204,7 +215,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       <DateField value={date} options={dates} today={today} onChange={setDate} />
       {problem ? <StatusText tone="error" text={problem} /> : null}
       <Button testID="deposit-save" label={t('deposit.save')} onPress={save} disabled={saving} />
-      <MilestoneSheet saved={saved} onClosed={() => router.back()} />
+      <MilestoneSheet saved={saved} onClosed={() => leave(roseFrom)} />
     </View>
   );
 }

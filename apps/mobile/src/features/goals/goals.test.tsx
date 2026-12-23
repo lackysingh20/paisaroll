@@ -7,6 +7,8 @@ import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { artIn } from '@/features/art/testing/art-in';
+import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
+import { PARITY } from '@/features/quiz/model/fixtures';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 
 import {
@@ -657,6 +659,55 @@ describe('P-Deposit (PRD §7.5)', () => {
       clientTime: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
     });
     expect(haptic).not.toHaveBeenCalledWith('celebrate');
+  });
+
+  // PRD §7.5: toast, or the milestone sheet, then P-LevelUp if the deposit raised the level.
+  describe('a deposit that changes the level', () => {
+    const answer = (levelChange: unknown, milestonesCrossed: number[] = []) => ({
+      deposit: { id: 'd', amountPaise: 200_000, depositDate: '2026-12-10', createdAt: '' },
+      goal: { ...EF, savedPaise: 2_000_000 },
+      milestonesCrossed,
+      coinsAwarded: milestonesCrossed.length ? 25 : 0,
+      levelChange,
+    });
+    // What P-LevelUp reads: the new assessment, risen from The Grinder.
+    const RISEN = {
+      ...apiAssessmentFor(PARITY),
+      id: '0193a1b2-0000-7000-8000-00000000a5e5',
+      identity: 'strategist',
+      previousIdentity: 'grinder',
+    };
+    const deposit = async (reply: unknown) => {
+      outbox.saveSnapshot('tracker', SUMMARY);
+      serve({
+        'GET /goals': () => json(200, { goals: [EF] }),
+        [`POST /goals/${EF.id}/deposits`]: () => json(201, reply),
+        'GET /assessment': () => json(200, RISEN),
+      });
+      await renderRouter(APP, { initialUrl: `/goals/${EF.id}/deposit?mode=deposit` });
+      await user().type(await screen.findByTestId('deposit-amount'), '2000');
+      await user().press(screen.getByRole('button', { name: 'Save' }));
+    };
+
+    it('rose: opens P-LevelUp from the old level', async () => {
+      await deposit(answer({ from: 'grinder', to: 'strategist' }));
+      await waitFor(() => expect(screen).toHavePathname('/level-up'));
+      expect(screen).toHaveSearchParams({ from: 'grinder' });
+    });
+
+    it('rose with a milestone: the sheet first, then P-LevelUp', async () => {
+      await deposit(answer({ from: 'grinder', to: 'strategist' }, [50]));
+      expect(await screen.findByRole('header', { name: '50% done' })).toBeOnTheScreen();
+      expect(screen).not.toHavePathname('/level-up');
+      await user().press(screen.getByTestId('milestone-ok'));
+      await waitFor(() => expect(screen).toHavePathname('/level-up'));
+    });
+
+    it('a level-down never opens P-LevelUp (§4.9)', async () => {
+      await deposit(answer({ from: 'strategist', to: 'grinder' }));
+      await waitFor(() => expect(screen).not.toHavePathname(`/goals/${EF.id}/deposit`));
+      expect(screen).not.toHavePathname('/level-up');
+    });
   });
 
   // interaction-pass.md GD2.
