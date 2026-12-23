@@ -102,7 +102,15 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
     const user = await findUserByPhoneHmac(deps.db, phoneHmac);
     const result = await issueOtp(
       deps,
-      { phone, phoneHmac, purpose: 'delete', channel: 'sms', installId: null, deliver: !!user },
+      {
+        phone,
+        phoneHmac,
+        purpose: 'delete',
+        channel: 'sms',
+        installId: null,
+        deliver: !!user,
+        hideSendFailure: true,
+      },
       { ip: c.get('clientIp') },
     );
     return c.json(result, 202);
