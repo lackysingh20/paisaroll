@@ -541,3 +541,5 @@ Gate on 079c508 (`ws2/t3-request-log-code` merged): api lint 0, typecheck 0, bui
 Tests:       1470 passed, 1470 total
 
 **09:15 IST (23 Dec).** Merged `ws3/locked-grey-token` 706e606 (Q2: new token `surface.neutral`, light #ECECEE, dark #36343A, declared contrast pair; locked badge tiles use it; two expectations changed, each citing owner question 2 and row 106) and `docs/drop-badge-new-tag` 6900564 (Q3: no "New" tag in V1, docs only). Gate on 2a2be49: turbo lint and typecheck 16/16; design-tokens Tests 107 passed; ui Tests 471 passed; mobile test exit 0, Tests 1470 passed; sweeps 0 findings; format clean. New today (orchestrator): lane S (security) and lane A (accessibility) branches, to be gated the same way. A branch that edits an existing test without citing an owner decision is rejected.
+
+Lanes E (end-to-end coverage and reliability: `ws9/e2e-reliability`, `ws9/e2e-ix-batch8`, `ws9/e2e-coverage-*`, `ws7/testid-*`, `ws8/testid-*`) and P (load and performance: `ws9/load-*`, `ws2/perf-*`, `ws6/perf-*`, `ws8/perf-*`) also start today (orchestrator). `db-proposal/*` branches are never merged here; they wait for the orchestrator.
