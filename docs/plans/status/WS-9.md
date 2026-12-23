@@ -982,3 +982,5 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and es
 - Merged lane B's `ws9/lane-b-status` bd88403.
 - Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and eslint clean; no-score 0 findings; format:check clean.
 - Lane P asks for P-EntryList in the Android nightly, in both themes and with TalkBack, for the windowed list. That's in the 09:08 pair's screenshot pass; TalkBack needs a person.
+
+**04:16 IST.** Correction to the line above: that wake-up fired at 22:37 UTC (04:07 IST), not 07:37 UTC.
