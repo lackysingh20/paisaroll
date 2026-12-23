@@ -61,7 +61,8 @@ function keywordMap(dict: CategoryData): Map<string, CategoryId> {
 }
 
 /**
- * The category of the first word that is a dictionary keyword; otherwise the fallback (Other).
+ * The category of the first word (or two-word phrase) that is a dictionary keyword; otherwise the
+ * fallback (Other).
  * PROPOSED (engine-spec §6.3 rule 4, G28): when the first keyword is Food and the words also hold
  * an Eating out keyword ("lunch from swiggy"), Eating out wins: a delivered meal is eating out (CL 61).
  */
@@ -70,7 +71,11 @@ export function categorize(
   dict: CategoryData = CATEGORIES_V1,
 ): CategoryId {
   const m = keywordMap(dict);
-  const found = words.map((w) => m.get(w.toLowerCase())).filter((c) => c !== undefined);
+  // A two-word keyword ("school fees", categories.md §9.1) is tried before the word it starts with.
+  const lower = words.map((w) => w.toLowerCase());
+  const found = lower
+    .map((w, i) => (i + 1 < lower.length ? m.get(`${w} ${lower[i + 1]}`) : undefined) ?? m.get(w))
+    .filter((c) => c !== undefined);
   const first = found[0] ?? dict.fallback_category;
   return first === 'food' && found.includes('eating_out') ? 'eating_out' : first;
 }

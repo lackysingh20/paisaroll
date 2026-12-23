@@ -85,6 +85,35 @@ describe('categories v1 (D4, master plan §2.3)', () => {
     expect(categorize(['chai'])).toBe('food');
   });
 
+  it('categories.md §9.1 seed words (orchestrator, 2026-12-23; lane M found them missing)', () => {
+    const seeds: [string[], string][] = [
+      [['cafe'], 'eating_out'],
+      [['dhaba'], 'eating_out'],
+      [['bus'], 'travel'],
+      [['diesel'], 'travel'],
+      [['parking'], 'travel'],
+      [['shoes'], 'shopping'],
+      [['maintenance'], 'bills'],
+      [['pg'], 'rent'],
+      [['mummy'], 'family'],
+      [['school', 'fees'], 'family'],
+      [['tuition'], 'family'],
+      [['gym'], 'health'],
+      [['medicines'], 'health'],
+      [['chemist'], 'health'],
+      [['pub'], 'fun'],
+      [['party'], 'fun'],
+    ];
+    for (const [words, category] of seeds)
+      expect(categorize(words), words.join(' ')).toBe(category);
+  });
+
+  it('a two-word keyword matches two words in a row, and only together', () => {
+    expect(categorize(['paid', 'school', 'fees'])).toBe('family');
+    expect(categorize(['school'])).toBe('other');
+    expect(categorize(['fees', 'school'])).toBe('other');
+  });
+
   it('PROPOSED (G28): Eating out beats Food when both appear in the same part', () => {
     expect(categorize(['lunch', 'from', 'swiggy'])).toBe('eating_out');
     expect(categorize(['zomato', 'dinner'])).toBe('eating_out');
