@@ -28,7 +28,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 |---|---|---|---|---|---|---|---|---|
 | P-Splash | Splash and bootstrap | launch gate in `/(tabs)` index (`features/home/launch.ts`) | S-Splash (logo only) | App launch | P-SystemGate · P-Intro (first launch) · P-Welcome (no session) · P-Home (session) · resumes an unfinished quiz/setup | L, Er (config fetch failed → use cached config; no cache → retry) | Native splash, Skeleton | §12.1 |
 | P-SystemGate | Update needed / service paused | none: `SystemGateBoundary` in the root layout stands in for every route (not dismissible) | — | Bootstrap when app version < `min_supported_version` or `maintenance_mode` is on (remote config) | Store page · retry | Er | EmptyState, Button | §12.1 |
-| P-RootWarning | Rooted/jailbroken device warning | `/root-warning` (sheet) | — | Bootstrap on a rooted/jailbroken device, once per install (plan §8: warn only) | Continue | — | BottomSheet, Button | §12.1 |
+| P-RootWarning | Rooted phone warning (Android only) | `/root-warning` (sheet) | — | Bootstrap on an Android phone that Play Integrity reports as rooted, once per install (plan §8: warn only). **Not built yet**: it needs device attestation (conflict-log 107, C12, C13 and E16) | Continue | — | BottomSheet, Button | §12.1 |
 
 ## 2. Intro and account
 
@@ -52,7 +52,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-Quiz5 | Investments | `/quiz` (step 5) | — (site step 5) | P-Quiz4 | P-Reveal ("See my money identity") · back | Er | AmountInput (Quiz) + "Nothing yet", Button | §4.3 |
 | P-Reveal | Your money identity (staged checks → result) | `/reveal` (modal) | — (site result) | P-Quiz5 | P-Phone ("Save my plan") · P-Share · P-Quiz1 ("Change my numbers") · P-Quiz1 cleared ("Start again") · P-Home ("Done", signed in) · P-HowCalc | L (staged checks ≤ 2 s), P, Er (engine failure → retry) | RevealChecklist, Ladder, PlanBar, Card (dark "What you might be missing"), ListRow (next steps), Button, Disclaimer (DIS-1, DIS-5) | §4.4 |
 | P-HowCalc | How we calculated this | sheet (no route): inside P-Reveal, and on the saved assessment from P-Plan and P-Level | — | P-Reveal · P-Plan · P-Level ("How we calculated this") | Back | P | BottomSheet, Disclaimer (DIS-2, DIS-3, DIS-6/7) | §4.5 |
-| P-Plan | Your monthly plan | `/plan` | — | P-Level · P-Insights header · P-You · Home money card "See plan" | P-PlanInputs · P-HowCalc · P-Bucket | L, P, E (no quiz → "Find your money level"), O (cached) | PlanBar, Card (Roll), Button, Disclaimer | §4.6 |
+| P-Plan | Your monthly plan | `/plan` | — | P-Level ("See your plan") · after a P-PlanInputs save. You has no "Your plan" row in V1 (conflict-log 107, E14) | P-PlanInputs · P-HowCalc · P-Quiz1 (no quiz) · P-Setup | L, P, E (no quiz → "Find your money level"), O (cached) | PlanBar, Card (Roll), Button, Disclaimer | §4.6 |
 | P-PlanInputs | Plan inputs (edit quiz answers) | `/plan/inputs` → `/plan/inputs/[step]` | — | P-You · P-Plan · P-Level · bucket "Update your plan" · provisional chip | Save → recalculation summary sheet → P-Plan or P-LevelUp | L, Er, O (blocked: saving needs internet) | ListRow, quiz step components (pre-filled), BottomSheet (summary) | §4.7 |
 | P-Level | Your level (money rings + ladder) | `/level` | — | Home level card · P-You | P-Plan · P-PlanInputs · P-GoalEdit (EF suggestion) · P-Quiz1 (no quiz) | L, P, E (no quiz state) | MoneyRings (lg), Ladder, Card, Button, Disclaimer | §4.8 |
 | P-LevelUp | Level-up moment | `/level-up` (modal) | — | After P-MonthlyRead · after P-PlanInputs save · after an EF deposit · N20 push | P-Level · P-Referral prompt (once, I09) · Home | — (Reduce Motion: fade) | MoneyRings (lg; new arcs fill, tick), Button | §4.9 |
@@ -137,7 +137,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-Licences | Licences | `/you/licences` | — | P-Legal | Back | O | ListRow | §10.9 |
 | P-EMI | EMI calculator | `/tools/emi` | S-EMI (SJ p.5) | P-You "Tools" · P-BillEdit (category EMIs) | P-BillEdit ("Add as an EMI reminder") | — (fully on device) | SegmentedControl (loan type), AmountInput (slider + box), Chip (tenure), Card (result), Disclaimer (DIS-11) | §11 |
 
-## 10. Plus (built, hidden while `plus_enabled = false`, plan C5) (WS8)
+## 10. Plus (not built in the app; api only: RevenueCat, conflict-log 107, E15; hidden while `plus_enabled = false`, plan C5) (WS8)
 
 | ID | Name | Route | Shugyo | Entry points | Exits | States | Key components | PRD |
 |---|---|---|---|---|---|---|---|---|

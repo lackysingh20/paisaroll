@@ -97,7 +97,7 @@ SH §4.2 allows at most 3 sends in 10 minutes and offers WhatsApp "after 2nd res
 
 | Step | Sends so far | User sees |
 |---|---|---|
-| Get OTP | 1 (SMS) | Code field; "Resend in 30 s" |
+| Send code | 1 (SMS) | Code field; "Resend in 30 s" |
 | 1st resend | 2 (SMS) | Code field; "Resend in 30 s" |
 | 2nd resend | 3 (SMS **or** WhatsApp) | Choice: "Send SMS again" or "Get on WhatsApp" |
 | After that | limit reached | "Too many codes. Try again in N minutes." |

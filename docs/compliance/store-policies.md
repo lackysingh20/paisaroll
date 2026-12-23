@@ -84,7 +84,7 @@ recommend financial products. The company is not a bank, NBFC, insurer or invest
 
 How to sign in
 1. Tap "I already have an account".
-2. Phone: <demo number>. Tap "Get OTP".
+2. Phone: <demo number>. Tap "Send code".
 3. Code: <demo code>. No SMS is sent to this demo number.
 
 What to try
