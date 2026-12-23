@@ -776,3 +776,17 @@ Gate: Lacky Singh; no `1c76b2a`; prettier clean; flow-ids 0 unknown; flow-order 
 - `ws8/e-copy` 2244b70: E3 Help hours "9 am – 9 pm", E6 "Themes for your month", E7 "Home & bills". It adds two new names tests. The two test titles and one assertion that change in `you.test.tsx` and `rules.test.ts` are the two tests E3 names, and the assertion cites E3.
 
 No e2e flow uses the old strings. Gate: Lacky Singh; no `1c76b2a`; mobile 1770/1770; tsc and eslint clean; sweeps 0 findings; prettier clean.
+
+**01:05 IST.**
+- Merged the builder's `ws2/k2-otp-limit-copy` 0f4a54f (K2, also lane D's E2; conflict-log 107). It changes the OTP send-limit wording to the PRD's "You've asked for a few codes already. Try again in {n} minutes." At the IST daily limit it says "Try again tomorrow, or contact support." The code is still `otp_rate_limited` with Retry-After, so the contract doesn't change. It adds one integration test and removes none. Gate: Lacky Singh; no `1c76b2a`; api unit 263, tsc and eslint clean; sweeps 0 findings; prettier clean. The builder reports api 1269 on Postgres. No mobile string or e2e flow quotes the old text.
+- Orchestrator confirmed batch-9 ca47006: api integration 1006/1006 on Postgres 17; 327 commits since main, all Lacky Singh; gitleaks clean. B3-N1 is with the owner as N3. The apply-account roles in lane W's bootstrap change are owner item **N4**, which is a gate before any `terraform apply`.
+
+**iOS nightly 51361739557 on 23a1a5f, attempt 2: cancelled by the 210-minute job timeout** (18:51 UTC).
+- Phase timings: build 15:24–16:03 (39 min); main flows 16:06–17:43; screenshots 17:43–18:37; aged phase from 18:37 until it was cut off.
+- Results: main flows 54/56, screenshots 18/18, aged 2/5 of those it reached. 14 aged flows and the test-clock phase never ran.
+- Failures:
+  - `J15 plan inputs`: `plan-inputs-changed` showed after an offline Save, which is iOS only. Android passed it on the same SHA, and iOS passed it on 6d6b87e. L2 (merged since) now disables Save offline, but the new check depends on the app seeing itself offline on iOS. Sent to the builder to confirm with the next iOS run.
+  - **T9 repeats** (`rewards/02-badges`, `coin-glyph` above `rewards-streak`). Two iOS runs in a row, never on Android. Sent to the builder.
+  - `Earned badge`: the known L7 issue. Its fix 34990ed was merged after this SHA.
+  - **New, iOS only:** `J7 monthly read` and `links/02-monthly-read-link`: "Spent, seven hundred rupees" isn't visible. Android passed both on the same SHA, and iOS passed J7 on 6d6b87e. The run was cancelled before the hierarchy dump, and the e2e-ios artifact (17696940854) is 965 MB, too large to fetch here. Sent to the builder as **T10**.
+- The timeout is now the main iOS risk: the job grows with every flow added. It needs either a longer `timeout-minutes` or a phase split. That's a workflow change, so I've sent it to the orchestrator.
