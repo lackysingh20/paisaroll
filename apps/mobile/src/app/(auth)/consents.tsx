@@ -51,6 +51,7 @@ export default function ConsentsScreen() {
   const flow = useAuthFlow();
   const { config, refresh } = useAppConfig();
   const [adult, setAdult] = useState(false);
+  const [ageUnticked, setAgeUnticked] = useState(false);
   const [terms, setTerms] = useState(false);
   const [updates, setUpdates] = useState(false);
   const [marketing, setMarketing] = useState(false);
@@ -174,7 +175,10 @@ export default function ConsentsScreen() {
         testID="consents-age"
         label={t('consents.age')}
         checked={adult}
-        onChange={setAdult}
+        onChange={(next) => {
+          setAdult(next);
+          setAgeUnticked(!next);
+        }}
       />
       <Checkbox
         testID="consents-terms"
@@ -238,7 +242,8 @@ export default function ConsentsScreen() {
       />
       {ready ? null : (
         <Text variant="footnote" color="text.2">
-          {t('consents.hint')}
+          {/* Took the 18+ tick away: say who the app is for (consents.md §9). */}
+          {t(ageUnticked ? 'consents.adultsOnly' : 'consents.hint')}
         </Text>
       )}
     </Screen>

@@ -232,6 +232,49 @@ describe('sign-in', () => {
     expect(screen.getByText('Tick all three to continue.')).toBeOnTheScreen();
   });
 
+  it('unticking "I\'m 18 or older" says who PaisaRoll is for, and blocks Continue (consents.md §9)', async () => {
+    const calls = fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    const ADULTS_ONLY = 'PaisaRoll is for people 18 and over.';
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await screen.findByRole('header', { name: 'Before we save your plan' });
+    // Not shown to someone who hasn't answered yet.
+    expect(screen.queryByText(ADULTS_ONLY)).not.toBeOnTheScreen();
+
+    await tickRequired(user);
+    await user.press(screen.getByRole('checkbox', { name: AGE }));
+    expect(screen.getByText(ADULTS_ONLY)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    // No account: only the first verify, which carried no consents, was sent.
+    expect(calls.filter((c) => c.path === '/auth/otp/verify')).toHaveLength(1);
+
+    await user.press(screen.getByRole('checkbox', { name: AGE }));
+    expect(screen.queryByText(ADULTS_ONLY)).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
+  it('the notice carries the rest of consents.md §4.1: every data row, the processors, and the ways to withdraw, use rights and complain (§11)', async () => {
+    fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    await screen.findByRole('header', { name: 'Before we save your plan' });
+    for (const text of [
+      'Your salary, expenses, savings, investments, loans and insurance answers ("Not sure" is fine)',
+      'Phone details (model, system, app version, an app-made device ID) and network address',
+      "Your net-banking password, card PINs, UPI PINs, your SMS, contacts, photos or your phone's location.",
+      /Login codes: MSG91, WhatsApp/,
+      /Notifications: Expo, Google, Apple/,
+      /Crash reports: Sentry, without your name or number/,
+      /withdraw consent at any time/,
+      /you can see, correct, download or delete your data/,
+      /complain to the Data Protection Board of India/,
+    ]) {
+      expect(screen.getByText(text)).toBeOnTheScreen();
+    }
+  });
+
   it('shows every row of the notice, and opens the documents in the in-app browser', async () => {
     fakeApi({ isNewUser: true });
     const user = userEvent.setup();
