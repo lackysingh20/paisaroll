@@ -1,0 +1,48 @@
+# PRD gap D3 (PRD §7.5): a deposit that raises the level opens P-LevelUp from P-Deposit. Tag `aged`:
+# the nightly's aged phase first runs age-account.mjs `level-below` on J2's account, which leaves it
+# The Rookie with ₹86,000 in the emergency fund, ₹400 short of The Grinder; ₹1,000 here raises it.
+# 48% of the ₹1,80,000 target crosses no milestone, so the toast comes first, then P-LevelUp. The
+# goal is the server's: its card's button is picked by its spoken label, "Add money, Emergency fund".
+appId: com.paisaroll.app
+name: PRD gap deposit level-up
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: 'Add money, Emergency fund'
+- tapOn:
+    id: 'goal-add-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Add money, Emergency fund'
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '1000'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- tapOn:
+    id: deposit-save
+# P-LevelUp, after the toast: the rings fill to the new stage, with the new identity.
+- extendedWaitUntil:
+    visible:
+      id: level-up
+    timeout: 15000
+- assertVisible:
+    id: level-up-scene
+- assertVisible:
+    id: level-up-title
+# The next flow starts by relaunching the app on Home.

@@ -134,6 +134,15 @@ jobs:
           uv run python ../../e2e/fixtures/make-statement.py "$RUNNER_TEMP/paisaroll-statement.pdf"
           "$ANDROID_HOME/platform-tools/adb" push "$RUNNER_TEMP/paisaroll-statement.pdf" \
             /sdcard/Download/paisaroll-statement.pdf
+      # PRD gap 07 and 08 (e2e/fixtures/make-prd-gap-statements.py): a scanned statement the parser
+      # can't read, and a second statement whose salary differs from J1's.
+      - name: Synthetic statements for the PRD-gap statement flows
+        working-directory: apps/statement-parser
+        run: |
+          uv run python ../../e2e/fixtures/make-prd-gap-statements.py "$RUNNER_TEMP/prd-gap"
+          for f in paisaroll-unreadable.pdf paisaroll-second-statement.pdf; do
+            "$ANDROID_HOME/platform-tools/adb" push "$RUNNER_TEMP/prd-gap/$f" "/sdcard/Download/$f"
+          done
 
       - name: Flows (order in e2e/flows/config.yaml)
         env:
@@ -248,6 +257,13 @@ jobs:
           flows freeze-used j18-freeze-used
           age money-type
           flows money-type j06-money-type
+          # Lane B's PRD-gap screens no nightly account reaches by itself (prd-gap 09 to 11).
+          age level-below
+          flows deposit-level-up prd-gap/09-deposit-level-up.yaml
+          age emis-answered
+          flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
+          age no-tracker
+          flows set-up prd-gap/11-spends-set-up.yaml
           # Last: it switches J2's account off.
           flows under-18 j20-account-under-18
           exit "$rc"
