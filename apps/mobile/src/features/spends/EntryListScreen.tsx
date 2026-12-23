@@ -349,17 +349,36 @@ function PastCycleHead({
         {back}
       </View>
       {summary ? (
-        <View
-          accessible
-          accessibilityLabel={`${t('card.spent')}, ${amountToWords(paise(summary.spentPaise))}`}
-          testID="past-cycle-spent"
-        >
-          <Text variant="footnote" color="text.2">
-            {t('card.spent')}
-          </Text>
-          <AmountText paise={paise(summary.spentPaise)} variant="amountM" />
+        <View style={styles.totals}>
+          <PastTotal
+            label={t('card.income')}
+            amount={summary.incomePaise}
+            testID="past-cycle-income"
+          />
+          <PastTotal
+            label={t('card.spent')}
+            amount={summary.spentPaise}
+            testID="past-cycle-spent"
+          />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** One of a closed cycle's totals, read in words. */
+function PastTotal({ label, amount, testID }: { label: string; amount: number; testID: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}, ${amountToWords(paise(amount))}`}
+      style={styles.total}
+      testID={testID}
+    >
+      <Text variant="footnote" color="text.2">
+        {label}
+      </Text>
+      <AmountText paise={paise(amount)} variant="amountM" />
     </View>
   );
 }
@@ -378,6 +397,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   section: { gap: 4 },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
+  total: { minWidth: 120 },
   // The list scrolls instead of the Screen, with the Screen's own padding and gap.
   screen: { padding: 0 },
   content: { flexGrow: 1, padding: 16 },

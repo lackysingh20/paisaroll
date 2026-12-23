@@ -126,6 +126,20 @@ describe('P-Spends for a past cycle (conflict-log 107 L3)', () => {
     expect(screen.queryByText('Add what you spent')).toBeNull();
   });
 
+  it('shows the cycle’s Income beside Spent, from the same summary', async () => {
+    const served = (platformFetch as jest.Mock).getMockImplementation()!;
+    (platformFetch as jest.Mock).mockImplementation(async (req: Request) =>
+      new URL(req.url).pathname === '/insights/summary'
+        ? json(200, { ...NOV, incomePaise: 250_000 })
+        : served(req),
+    );
+    await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01' });
+    expect(await screen.findByTestId('past-cycle-income')).toHaveAccessibleName(
+      'Income, two thousand five hundred rupees',
+    );
+    expect(screen.getByTestId('past-cycle-spent')).toBeOnTheScreen();
+  });
+
   it('the Insights segment shows that cycle', async () => {
     await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01' });
     await screen.findByText('Shoes');
