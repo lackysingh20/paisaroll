@@ -56,12 +56,12 @@ Usage rules:
 2. Reveal headline pattern: "You are {identity}" (site: "You are The Grinder"). Level-up: "You're now {identity}".
 3. Example result line from PR-ID §5, usable as a Grinder reason opener: "You've got the foundation. Now let's build your future."
 4. "The High Roller" stays (plan D11) and is checked in the 5-user test (plan §5.8 G2). Never pair it with gambling imagery or words (§6).
-5. Provisional results add: "Some answers are 'Not sure', so this is provisional. Add them any time." (adapted from site: "Some answers are 'Not sure', so this identity is provisional.").
-6. Ladder and bridge never show counts ("8 of 20", "2/5"). Screen readers get words only, e.g. "You're The Grinder. Next: build your emergency fund to one month's salary." (plan §5.2 "Bridge").
+5. Provisional results add DIS-5 (§7), word for word (adapted from site: "Some answers are 'Not sure', so this identity is provisional.").
+6. The ladder and the money rings never show counts ("8 of 20", "2/5"). Screen readers get words only, e.g. "You're The Grinder. Next: build your emergency fund to one month's salary." (plan §5.2 "Bridge"; the rings replace the bridge, conflict-log 104).
 
-### 3.1 Bridge obstacle lines (adapted to second person)
+### 3.1 Obstacle lines (adapted to second person)
 
-PR-BR §2 writes the obstacles about a character ("his salary…"). In the app the bridge is about the user, so lines use "you/your". **Adapted copy — needs business sign-off** (open question in `prd-v1.md` §16).
+PR-BR §2 writes the obstacles about a character ("his salary…"). The app has no character or bridge scene (conflict-log 104); the lines are about the user, so they use "you/your". **Adapted copy — needs business sign-off** (open question in `prd-v1.md` §16).
 
 | Priority | Condition (PR-BR §2) | PR-BR original | App line |
 |---|---|---|---|
@@ -240,7 +240,7 @@ See `notifications.md`. Push text never contains balance or salary (plan §4); b
 5. **No string concatenation.** Whole sentences with named placeholders (`{amount}`, `{name}`, `{date}`), so translators can reorder words. Never "You saved " + amount + " for " + goal.
 6. **Formatting stays out of strings.** Amounts, dates and times are formatted by the INR/date formatter and passed in already formatted.
 7. **Room to grow.** Layouts allow at least 40% text expansion and wrap instead of truncating key text; test at 200% font size (plan §5.4).
-8. **No text in images.** Share cards, illustrations and the bridge render live text over art.
+8. **No text in images.** Share cards and illustrations render live text over art.
 9. **Translator notes.** Each key has a short comment with context and character limit, e.g. "Button, ≤ 20 chars, saves the quiz result".
 10. **Hindi later:** the Hindi font is Mukta (plan §5.4). Write source sentences that survive translation: avoid idioms, puns and English-only wordplay; prefer the respectful second person (it maps to "aap").
 11. **Identity names and money type names** are config values with translations added later (plan D11), not hard-coded strings.
