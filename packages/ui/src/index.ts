@@ -21,7 +21,7 @@ export { useMotionValue, type Motion, type MotionOptions } from './useMotionValu
 export { useStepMotion } from './useStepMotion';
 export { useSheetExit } from './useSheetExit';
 export { spokenMoney } from './spokenMoney';
-export { useAnnounce } from './useAnnounce';
+export { ScreenInFront, useAnnounce } from './useAnnounce';
 export { useFocusRing } from './useFocusRing';
 export { useLargeText } from './useLargeText';
 export { StatusText, type StatusTextProps } from './StatusText';

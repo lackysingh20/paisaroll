@@ -1,7 +1,7 @@
 import { SHELL } from '@/core/strings';
 
-import { LoadingLabel, ThemeProvider, useTheme } from '@paisaroll/ui';
-import { Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import { LoadingLabel, ScreenInFront, ThemeProvider, useTheme } from '@paisaroll/ui';
+import { Stack, ThemeProvider as NavigationThemeProvider, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +80,9 @@ export default function RootLayout() {
               {/* P-SystemGate stands in for every route while it applies (PRD §12.1). */}
               <SystemGateBoundary>
                 <LoadingLabel value={t('common.loading')}>
-                  <AppNavigator />
+                  <ScreenInFront value={useIsFocused}>
+                    <AppNavigator />
+                  </ScreenInFront>
                 </LoadingLabel>
               </SystemGateBoundary>
             </OutboxProvider>
