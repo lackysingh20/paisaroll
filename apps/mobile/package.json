@@ -72,7 +72,7 @@
     "build": "expo export --platform android --platform ios --source-maps --output-dir dist && node ../../e2e/sweeps/bundle-size.mjs dist && node scripts/licences.mjs --check dist",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check && node --test scripts/art-credits.test.mjs scripts/events-catalogue.test.mjs plugins/with-e2e-gwp-asan.test.mjs plugins/with-min-sdk.test.mjs && node scripts/art-credits.mjs --check",
+    "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check && node --test scripts/art-credits.test.mjs scripts/events-catalogue.test.mjs plugins/with-e2e-gwp-asan.test.mjs plugins/with-min-sdk.test.mjs plugins/with-store-ats.test.mjs && node scripts/art-credits.mjs --check",
     "api:generate": "openapi-typescript ../../packages/contracts/openapi/openapi.json -o src/core/api/schema.d.ts && prettier --write src/core/api/schema.d.ts",
     "db:generate": "drizzle-kit generate && prettier --write drizzle/meta && node scripts/inline-migrations.mjs",
     "events:generate": "node scripts/events-catalogue.mjs",

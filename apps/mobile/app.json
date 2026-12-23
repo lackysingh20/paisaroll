@@ -72,6 +72,7 @@
       "./plugins/with-e2e-cleartext",
       "./plugins/with-e2e-gwp-asan",
       "./plugins/with-min-sdk",
+      "./plugins/with-store-ats",
       "expo-localization",
       [
         "expo-splash-screen",
