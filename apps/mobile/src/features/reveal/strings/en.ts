@@ -233,7 +233,7 @@ export const revealEn = {
     body: 'Your answers are still saved on this phone.',
     retry: 'Try again',
     missingTitle: 'Your answers are no longer on this phone',
-    missingBody: 'Answer the five questions again to see your money identity.',
+    missingBody: 'Answer the 5 questions again to see your money identity.',
     missingAction: 'Find my money level',
   },
 } as const;
