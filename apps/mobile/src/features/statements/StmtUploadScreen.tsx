@@ -24,6 +24,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
+import { useOnline } from '@/core/network/useOnline';
 import { ApiError } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
@@ -63,6 +64,7 @@ export function StmtUploadScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   /** The parser couldn't read the file (422): offer adding spends by hand (PRD §6.19). */
   const [readFailed, setReadFailed] = useState(false);
+  const online = useOnline();
   useErrorShown(problem ? failure : null);
   const [busy, setBusy] = useState(false);
   useAnnounce(busy ? t('upload.reading') : null);
@@ -216,9 +218,14 @@ export function StmtUploadScreen() {
         <Button
           label={t('upload.submit')}
           onPress={submit}
-          disabled={!file || !ticked || busy}
+          disabled={!file || !ticked || busy || !online}
           testID="statement-submit"
         />
+        {online ? null : (
+          <Text variant="footnote" color="text.3">
+            {t('upload.needsInternet')}
+          </Text>
+        )}
         <Disclaimer text={t('upload.disclaimer')} />
       </View>
     </Screen>

@@ -251,6 +251,7 @@ export const spendsEn = {
     retry: 'Try again',
   },
   balance: {
+    needsInternet: 'Needs internet', // PRD §3.2
     title: 'Update bank balance',
     label: 'Money in your bank today',
     // PRD §6.3 helper (Proposed there; reused as PRD §6.10 says "same helper").

@@ -23,6 +23,7 @@ export const homeEn = {
     offline: "You're offline. Changes need the internet; your numbers are kept here.",
   },
   setup: {
+    needsInternet: 'Needs internet', // PRD §3.2
     title: 'Set up your tracker',
     salaryLabel: 'Monthly salary (in hand)',
     salaryRequired: 'Enter your monthly salary.', // PROPOSED

@@ -12,6 +12,7 @@ export const statementsEn = {
   // There is no way to fetch a statement's findings again (PROPOSED).
   gone: 'We no longer have what this statement showed. Upload it again to see it.',
   upload: {
+    needsInternet: 'Needs internet', // PRD §3.2
     byHand: 'Add your spends by hand', // PRD §6.19
     title: 'Upload bank statement', // screens.md
     choose: 'Choose PDF', // PRD §6.13
