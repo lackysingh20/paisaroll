@@ -66,7 +66,7 @@ The assessment response carries the identity, caps as keys, the bridge as a stag
 
 Request checks on every `/admin/*` route (PROPOSED, lane W 2026-12-23):
 - **Cross-site writes:** a `POST`, `PUT` or `PATCH` is `403 forbidden` when the browser's `Sec-Fetch-Site` is anything but `same-origin`, or, with no `Sec-Fetch-Site`, when its `Origin` names another host than `Host`. A request with neither header (not from a browser page) is still guarded by IAP. Reads aren't checked.
-- **Strict bodies:** a JSON body with a top-level key the contract doesn't have is `400 invalid_request` (security.md §8). A body that isn't JSON (a form or plain text) is `400` from the route's own validation.
+- **Strict bodies:** every admin request body in the contract is a strict object, nested objects included, so an unknown key anywhere in a JSON body is `400 invalid_request` (security.md §8). A body that isn't JSON (a form or plain text) is `400` too.
 
 Added in contracts pass 3 (WS-10 CC-1, 2026-12-14):
 - **Search:** `POST /admin/users/search` with exactly one of `{ phone }` (any common form; the server normalises it), `{ userId }` or `{ inviteCode }` (any case) in the body, so the number stays out of request logs. Anything else is `400`. Results are masked, and a search is not audited. The `GET` form is deprecated; the SPA no longer calls it.

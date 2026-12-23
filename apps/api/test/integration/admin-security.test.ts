@@ -106,6 +106,25 @@ describe('admin-api input checks (security.md §8: strict objects)', () => {
     expect(await h.auditRows('staff.create')).toHaveLength(0);
   });
 
+  it('refuses an unknown key nested inside a body, and publishes nothing', async () => {
+    const viewer = await h.addStaff('viewer');
+    const cfg = (await h.adminCall('GET', '/admin/config', { as: viewer })).body;
+    const admin = await h.addStaff('admin');
+    const res = await h.adminCall('PUT', '/admin/config', {
+      as: admin,
+      body: {
+        baseVersion: cfg.version,
+        flags: { ...cfg.flags, plusEnabled: !cfg.flags.plusEnabled },
+        values: { ...cfg.values },
+        minSupportedAppVersion: { ...cfg.minSupportedAppVersion, web: '1.0.0' },
+        reason: 'Turn on Plus for the pilot group, ticket 311',
+      },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('invalid_request');
+    expect(await h.auditRows('config.publish')).toHaveLength(0);
+  });
+
   it('accepts the largest body the contract allows (a 5,000-character content draft)', async () => {
     const support = await h.addStaff('support');
     const res = await h.adminCall('PUT', '/admin/content/faq.sample', {
