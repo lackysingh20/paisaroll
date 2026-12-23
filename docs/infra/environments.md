@@ -66,7 +66,7 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | `DB_POOL_MAX` | Same | Per service from the connection budget (api 2, admin-api 2, worker 1, jobs 2, migrate 2) |
 | `TASKS_LOCATION`, `TASKS_WORKER_URL`, `TASKS_INVOKER_SA` | api, worker | Queue region, worker URL, `tasks-invoker` email |
 | `STATEMENT_PARSER_URL` | api | The parser's `https://` Cloud Run URL, also the ID-token audience; `run-api` holds `run.invoker` on the parser |
-| `EXPORTS_BUCKET` | api, jobs | `<project>-exports`: India only, private, objects deleted after 8 days; `run-jobs` creates objects, `run-api` reads them and signs V4 URLs as itself (WS2 request W3) |
+| `EXPORTS_BUCKET` | api, jobs | `<project>-exports`: India only, private, objects deleted after 8 days; `run-jobs` creates and deletes objects through the custom role `exportsObjectWriter` (`storage.objects.create` and `storage.objects.delete` only, on this bucket), `run-api` reads them and signs V4 URLs as itself (WS2 request W3) |
 | `IAP_AUDIENCE` | admin-api | `/projects/<number>/global/backendServices/<id>` ([auth-sessions §8](../engineering/auth-sessions.md#8-admin-sign-in-iap)) |
 | `PORT` | All HTTP services | Set by Cloud Run (8080) |
 

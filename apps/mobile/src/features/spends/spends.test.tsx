@@ -126,6 +126,51 @@ describe('P-Spends', () => {
     expect(screen.queryByTestId('add-button')).toBeNull();
   });
 
+  it('day 1 of the tracker: Salary · Next salary · Spent (PRD §6.2 money card variants)', async () => {
+    const profile = (trackingSince: string) => ({
+      salaryDay: 1,
+      nextSalaryDay: null,
+      balance: { amountPaise: 2_000_000, updatedAt: SUMMARY.balanceUpdatedAt },
+      trackingSince,
+      setUpAt: SUMMARY.balanceUpdatedAt,
+      salaryPaise: 5_000_000,
+    });
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /tracker/profile': { status: 200, body: profile('2026-12-10') },
+    });
+    await renderRouter(APP, { initialUrl: '/spends' });
+    const card = await screen.findByTestId('card-balance');
+    expect(await within(card).findByText('Salary')).toBeOnTheScreen();
+    expect(within(card).getByText('₹50,000')).toBeOnTheScreen();
+    expect(within(card).getByText('Next salary')).toBeOnTheScreen();
+    expect(within(card).getByText(/1 Jan/)).toBeOnTheScreen();
+    expect(within(card).getByText('Spent')).toBeOnTheScreen();
+    expect(within(card).queryByText('Income')).toBeNull();
+    expect(within(card).queryByText('Lifestyle left')).toBeNull();
+  });
+
+  it('after day 1 the card shows Income · Spent · Lifestyle left again', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /tracker/profile': {
+        status: 200,
+        body: {
+          salaryDay: 1,
+          nextSalaryDay: null,
+          balance: { amountPaise: 2_000_000, updatedAt: SUMMARY.balanceUpdatedAt },
+          trackingSince: '2026-12-09',
+          setUpAt: SUMMARY.balanceUpdatedAt,
+          salaryPaise: 5_000_000,
+        },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/spends' });
+    const card = await screen.findByTestId('card-balance');
+    expect(within(card).getByText('Income')).toBeOnTheScreen();
+    expect(within(card).queryByText('Next salary')).toBeNull();
+  });
+
   it('not set up: Set up opens P-Setup from P-Spends (screens.md P-Spends; PRD §6.19)', async () => {
     serve({
       'GET /tracker/summary': {

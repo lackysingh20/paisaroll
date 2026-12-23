@@ -69,7 +69,7 @@ describe('support (PRD §10.8)', () => {
     expect(spellOut('6C7D')).toBe('6 C 7 D');
   });
 
-  it('calls are answered 9am–9pm IST, whatever the phone’s zone', () => {
+  it('calls are answered 9 am – 9 pm IST, whatever the phone’s zone', () => {
     // 03:29 UTC = 8:59 am IST; 03:30 UTC = 9:00 am; 15:29 UTC = 8:59 pm; 15:30 UTC = 9:00 pm.
     expect(withinSupportHours(Date.UTC(2026, 11, 20, 3, 29))).toBe(false);
     expect(withinSupportHours(Date.UTC(2026, 11, 20, 3, 30))).toBe(true);

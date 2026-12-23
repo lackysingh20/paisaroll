@@ -60,12 +60,12 @@ Batches 1–4 merged into `main` on 2026-12-20 (up to `898db33`).
 
 **Open owner questions from tonight** (`WS-9.md`, "Overnight 2026-12-22/23"; nothing built for them):
 
-1. No-quiz rings: empty, or 8 filled pieces? (`home.test.tsx:404`, `bridge/level.test.tsx:95`). The build follows the brief and `direction-ac.md` §3.1 (empty); §2 rule 3 still says "no quiz 8".
-2. Locked badge tile: grey needs a new colour token; the tile is pale blue (`surface.cool`) now.
-3. The "New" tag on badges: build it, or drop it? It has never been built; it needs a rule for "viewed".
-4. Wording for a short first month on the monthly read: journeys J7 says "Your first month was short, so this read covers {n} days."; the app says "This read covers {n} days."
-5. A milestone from a queued deposit that syncs within 5 minutes is never announced: no N15 or N20 (CL 95), and the milestone sheet has closed. Coins are still credited.
-6. Deposits that cross salary day are refused (`cycle_closed`): same 7-day allowance as entries (CL 63)?
+1. ~~No-quiz rings~~: decided (CL 106): with no quiz the rings are empty, as `home.test.tsx` and `bridge/level.test.tsx` expect.
+2. ~~Locked badge tile~~: decided (CL 106): grey, from a new design token.
+3. ~~The "New" tag on badges~~: decided (CL 106): not in V1.
+4. ~~Short first month wording~~: decided (CL 106): "Your first month was short, so this read covers {n} days."
+5. ~~Milestone from a queued deposit~~: decided (CL 106, refined by CL 107 B1/G11): shown in the app if the deposit synced within 5 minutes of being recorded; later ones are announced by push.
+6. ~~Deposits that cross salary day~~: decided (CL 106): the same 7-day allowance as entries (CL 63).
 7. ~~The two strings that name the bridge~~: decided (CL 105) and built (`ws7/bridge-copy`). Three product docs still quote the old strings (WS-9 triage T1).
 8. ~~Trimming the artist brief~~: decided (CL 105): A1–A4 and A10 dropped; A5–A9 and A13 stay.
 9. Interaction-pass items 11–27: decided (CL 105): 11–18, 21, 23, 26, 27 approved; 19, 20, 24, 25 not. Approved items arrive as `ws*/ix-*` branches.
