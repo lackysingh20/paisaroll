@@ -148,4 +148,18 @@ describe('scrubEvent', () => {
     expect(scrubbed.server_name).toBeUndefined();
     expect(scrubbed.contexts?.device).toEqual({ model: 'Pixel 8' });
   });
+
+  it('drops the install ids the native SDKs put in the device and app contexts', () => {
+    const scrubbed = scrubEvent({
+      ...event(),
+      contexts: {
+        device: { id: 'c0ffee00c0ffee00c0ffee00c0ffee00', model: 'Pixel 8' },
+        app: { device_app_hash: 'c0ffee00', app_version: '1.0.0' },
+      },
+    });
+    expect(scrubbed.contexts).toEqual({
+      device: { model: 'Pixel 8' },
+      app: { app_version: '1.0.0' },
+    });
+  });
 });

@@ -12,6 +12,22 @@ const USER = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
 
 beforeEach(() => jest.clearAllMocks());
 
+/** The integrations as the SDK sets them up: ours are given the defaults and return the full list. */
+type Processor = { name: string; processEvent?: (event: object) => object };
+
+/**
+ * What `@sentry/react-native`'s DeviceContext integration does: with no user on the event, it copies
+ * the native SDK's, which is a random per-install id (RNSentry.mm `fetchNativeDeviceContexts`;
+ * sentry-android `InternalSentrySdk.serializeScope`).
+ */
+const deviceContext: Processor = {
+  name: 'DeviceContext',
+  processEvent: (event: { user?: object }) => {
+    if (!event.user) event.user = { id: 'c0ffee00c0ffee00c0ffee00c0ffee00' };
+    return event;
+  },
+};
+
 describe('crash reporting (observability.md §5; owner, 2026-12-10)', () => {
   it('stays off without a DSN (local builds), then starts once, errors only, with no personal data', () => {
     expect(startCrashReporting(undefined)).toBe(false);
@@ -56,6 +72,26 @@ describe('crash reporting (observability.md §5; owner, 2026-12-10)', () => {
     expect(Sentry.captureMessage).toHaveBeenCalledWith('sync_stuck', {
       level: 'warning',
       tags: { code: 'http_500' },
+    });
+  });
+
+  it('sends no install id as the user before sign-in (conflict-log 77)', () => {
+    // A fresh copy of the module, because crash reporting starts only once per launch.
+    jest.isolateModules(() => {
+      const sentry = jest.requireMock<typeof Sentry>('@sentry/react-native');
+      const { startCrashReporting: start } =
+        jest.requireActual<typeof import('./sentry')>('./sentry');
+      start('https://key@o1.ingest.de.sentry.io/1');
+      const options = (sentry.init as jest.Mock).mock.calls.at(-1)![0];
+      const integrations: Processor[] = options.integrations([deviceContext]);
+      expect(integrations).toContain(deviceContext);
+      const sent = (event: object) =>
+        options.beforeSend(integrations.reduce((e, i) => i.processEvent?.(e) ?? e, event));
+      expect(sent({ message: 'boom' })).toEqual({ message: 'boom' });
+      expect(sent({ message: 'boom', user: { id: USER } })).toEqual({
+        message: 'boom',
+        user: { id: USER },
+      });
     });
   });
 });
