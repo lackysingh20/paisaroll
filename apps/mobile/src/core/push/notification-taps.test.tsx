@@ -255,6 +255,20 @@ it.each([
   expect(ownWarnings()).toEqual([['notification_link_ignored', logged]]);
 });
 
+it.each(['paisaroll://otp', 'paisaroll://_sitemap', 'paisaroll://nothing/here'])(
+  'drops %s: only routes a link may open (core/links/incoming)',
+  async (url) => {
+    await signedInAs(ASHA);
+    await renderRouter(APP, { initialUrl: '/' });
+    await screen.findByTestId('home-greeting');
+    await tapWhileOpen(tap(url));
+    await settle();
+    expect(screen).toHavePathname('/');
+    expect(ownWarnings()).toEqual([['notification_link_ignored', 'N12']]);
+    expect(testing.last()).toBeNull();
+  },
+);
+
 it('never leaves the app, whatever follows the scheme', async () => {
   const openURL = jest.spyOn(
     jest.requireMock<{ openURL: (u: string) => Promise<true> }>('expo-linking'),

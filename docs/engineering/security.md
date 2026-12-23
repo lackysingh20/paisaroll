@@ -151,7 +151,7 @@ Rules:
 | Root / jailbreak | Warning only. Signal: Play Integrity device verdict | Warning only. Signal: App Attest failure | SH §18.2; [auth-sessions §3](auth-sessions.md#3-device-attestation) |
 | Backups | **Proposed:** exclude the database and secure storage from Android Auto Backup | Keychain items are this-device-only | — |
 | Permissions | No SMS, contacts or photo library; documents through the system picker; microphone only for voice entry, asked in context | same | product rule 8 |
-| Deep links | Verified App Links (`assetlinks.json`); every parameter validated | Universal links (`apple-app-site-association`) | `infra/README.md`; `docs/infra/website-setup.md` |
+| Deep links | Verified App Links (`assetlinks.json`). A `paisaroll://` link, a notification's link or an invite link opens only a route on the list in `apps/mobile/src/core/links/incoming.ts`, with only the parameters listed there, each checked. Any other link is dropped: an open app stays where it is, and a launch opens Home. Not on the list (**Proposed**): sign-in steps, P-Intro, P-Welcome, P-Reveal, P-StmtPattern, P-StmtReview, Storybook | Universal links (`apple-app-site-association`); same list | `infra/README.md`; `docs/infra/website-setup.md` |
 | WebViews | None. Legal pages open in the system browser (**Proposed**) | same | — |
 | Release builds | Not debuggable; no dev menu; no console logging | same | **Proposed** |
 | Forced update | `/config` carries a minimum supported version; older builds show an update screen (**Proposed**) | same | MASVS-CODE-2 |
