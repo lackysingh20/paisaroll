@@ -583,3 +583,12 @@ Gate: mobile lint 0, typecheck 0, mobile test exit 0, Tests:       1725 passed, 
 **13:10 IST.** Merged `ws6/conf-notifications` e6003d5 (R): the CL 80 rule refuses digits after ₹, Rs or INR whatever the white space between them (`\s?` becomes `\s*`), and a §5 criterion 6 test checks that every push copy variant has no amount. Adds tests only. In lane R's status file, the two merged copies of its progress table are now one table with the newest rows. Gate: api lint 0, typecheck 0, api unit Test Files 24 passed, Tests 232 passed; sweeps 0; format clean. Lane R ran the api integration tests on Postgres 16: 964 passed.
 
 **13:20 IST.** Merged `ws5/synthetic-statements` 47c48a0 (M): a seeded synthetic-statement generator for 6 bank layouts, plus property and fuzz tests. Three parser fixes, each red first: a rotated or scanned page gives `unsupported_layout` instead of a partial result; a damaged file gives `unreadable` instead of a raw error or lost pages; a signed layout keeps an unsigned first-row credit. No dependency change; only a test helper's formatter was rewritten. Gate: `cd apps/statement-parser && uv run pytest` → 498 passed in 49.40s; sweeps 0; format clean. Lane M's known limit: with `PARSER_FUZZ_CASES=600`, 2 of 600 damaged files lose their last pages without a warning (the default run is fixed and green). Owner questions M-Q1 to M-Q4 went to the orchestrator.
+
+**12:15 IST (23 Dec). Release-candidate nightlies on cdc5375:**
+
+| Run | Platform | Result |
+|---|---|---|
+| 51236722317 | Android | **77 of 77, success.** Main 50/50, screenshots 18/18, aged and clock flows all passed |
+| 51236726003 | iOS | **60 of 69.** Main flows **46/46**, the first full iOS main pass. Dark screenshots 9/9; aged flows all passed. **Light screenshot pass 0/9**: "Screens signed out" tapped `reveal-how` at y 794–842 of an 844-pt screen, the bottom edge, where the home-indicator zone can swallow a tap, and the How-we-calculated sheet never opened. The other 8 light flows then failed because J1's user wasn't signed back in (cascade). The same flows passed in the dark pass |
+
+Verdict: a **flow** fault, not the app. It's fixed on `ws9/batch-9` (eb1ef99: `centerElement: true` on that scroll), so the release candidate is unchanged. Release-candidate verdict: every app journey passed on both platforms. The only failures were one screenshot tap at the screen's edge, and the cascade behind it.
