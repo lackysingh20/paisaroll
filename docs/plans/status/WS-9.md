@@ -405,6 +405,7 @@ $ (apps/mobile) node scripts/licences.mjs --check dist → match the build (90 p
 | 51164687421 | iOS | 7407455 (Rewards fix) | **69 of 69 passed**, run conclusion success (batch 7: 54 of 65). Main flows 46/46; screenshots light 9/9, dark 9/9 (68 shots each); aged flows all passed. The api log still has four `verify 400`s, each followed by a 200 (21:28:44, 21:55:46, 22:09:36, 22:20:00), so T3 still happens but didn't fail a flow this time |
 | 51198346893 | iOS | 3897c13 (records the 400's error code) | in progress |
 | 51198351802 | Android | 3897c13 | **76 of 77**. Main flows 49/50, screenshots 18/18, aged and clock flows all passed, no `Fatal signal`. The one failure is T4 (J1 quiz branches); OTP verifies all 200 |
+| 51213069689 | Android | abb5546 (T4 diagnostics) | **77 of 77 passed**, success. Main 50/50, screenshots 18/18, aged and clock all passed; no app death, so T4's new output had nothing to print |
 | 51100444821 | iOS (`e2e-nightly-ios.yml`) | 52b7428 | **49 passed, 15 failed, 7 not run** (batch 7: 54 of 65). Main flows 31/46; screenshots light 9/9, dark 9/9 (68 shots each); the aged-account step stopped at its first fixture (psql exit 3: `+919000000002` was never set up, see J2). The sheets that didn't show in batch 7 all showed (`ws3/ios-sheets-fix` works). Failures: Rewards (flow), J2 (T3), and 13 flows after J2 that were never signed in (cascade of T3) |
 
 ### Failures and verdicts

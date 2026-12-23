@@ -100,6 +100,7 @@ $ git merge-base --is-ancestor 1c76b2a HEAD → exit 128 (absent)
 | **51164687421** | **iOS** | **7407455** | **69 of 69, success.** Four `verify 400`s, each followed by a 200 (T3) |
 | 51198346893 | iOS | 3897c13 | Running when written; its api log names the 400's code |
 | 51198351802 | Android | 3897c13 | 76 of 77. J1 quiz branches: the app's process died after "Start again" (T4). No native crash; every OTP verify 200 |
+| **51213069689** | **Android** | **abb5546** | **77 of 77, success.** No app death (T4 didn't recur) |
 
 Batch 7 baselines: Android 70 of 72, iOS 54 of 65.
 
