@@ -40,6 +40,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-OTP | Enter the code | `/(auth)/otp` | WS3 | S-Login | P-Phone | P-Consent (new user or new notice version) · P-Home / P-Setup (returning) · back to P-Phone ("Change number") | L (verifying), Er (wrong, expired, locked), O | OTPField (single field), Button, resend timer | §5.3 |
 | P-Consent | Before we save your plan | `/(auth)/consents` | WS3 | S-Login (ticks) | P-OTP for new users; any login after a notice version change | P-Name · P-Welcome (back = cancel, nothing stored) | Er, O | Notice text (consents.md §4.1), Checkbox ×3, Button, TextField (invite code, collapsed) | §5.4 |
 | P-Name | What should we call you? | `/(auth)/profile` | WS3 | S-Profile | P-Consent | P-Setup | Er (validation), O | TextField (name, email), Button | §5.5 |
+| P-KeepAccount | Keep my account? (**PROPOSED**, conflict-log 107 M21; held by the owner as N17: title, body, toast and route name wait for them) | `/(auth)/keep-account` (**PROPOSED**) | WS3 | — | P-OTP, when `GET /me` has `deletionScheduledFor` (sign-in with the same number within 30 days of a deletion; conflict-log 62) | "Keep my account" → `POST /privacy/delete/cancel` → P-Home with a toast · "Not now" → signed out, deletion stays scheduled → P-Welcome (deleted banner) | L, Er, O (blocked: needs internet) | Card, Button | §10.7 AC4 |
 
 ## 3. Assessment (WS7)
 
