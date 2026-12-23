@@ -954,7 +954,7 @@ Classic (free, default) plus two paid themes, re-coloured to the PaisaRoll palet
 | A Grade | An overall A report card | SH §13.6 |
 | Squad Builder | 3 friends qualified through the user's invites | plan §2.3 |
 
-Earned badges show on P-You and goal cards; on share cards except ₹10K Saver (§8.10). Sheet: art, name, how it was earned, date.
+Earned badges show on P-Rewards and goal cards. Not on P-You in V1 (conflict-log 107 C7; YO2 wasn't approved) and never on share cards (conflict-log 67; §8.10). Sheet: art, name, how it was earned, date.
 
 ### 9.8 Referrals (P-Referral)
 

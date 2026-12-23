@@ -515,7 +515,7 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | Accessibility | "7-Day Streak badge, earned 12 November." / "No-Spend Hero badge, locked. Mark 8 no-spend days in a cycle to earn it." State in words, not only colour. |
 | Motion and haptics | When earned: the tile scales in from 0.8 over `medium`, `emphasizedDecelerate`, with a Toast. No success haptic (Plan §5.5; §0.6 S1, resolved). Reduce Motion: fade. |
 | Research | [Duolingo: streak builds habit][duolingo-habit] · Plan §5.1 principle 8 · BRD §13.6 |
-| Screens | P-Rewards, P-BadgeSheet, P-You, P-GoalDetail, Toast. Badges are not on P-Share (§0.6 S2, resolved). |
+| Screens | P-Rewards, P-BadgeSheet, P-GoalDetail, Toast. Not on P-You in V1 (conflict-log 107 C7) and not on P-Share (§0.6 S2, resolved). |
 
 ---
 
