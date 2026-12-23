@@ -14,6 +14,7 @@ import pikepdf
 import pytest
 
 from app.errors import ParseError
+from app.mask import mask_description
 from app.pipeline import parse_document
 from tests.support.statements import BANKS, build, rotated, scanned
 
@@ -146,3 +147,12 @@ def test_a_scanned_statement_is_an_unsupported_layout(statement):
 def test_one_scanned_page_fails_rather_than_giving_part_of_the_statement(statement, page):
     index = page_count(statement.pdf) - 1 if page == "last" else page
     _fails_with(scanned(statement.pdf, {index}), "unsupported_layout")
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_narrations_survive_wrapping_and_page_breaks(seed):
+    # Spaces are left out: a wrap inside a word is rejoined with a space (app/extract.py join_wrapped).
+    statement, result = parsed(seed)
+    want = [mask_description(e.description).replace(" ", "") for e in statement.entries]
+    got = [t["description_masked"].replace(" ", "") for t in result["transactions"]]
+    assert got == want, f"replay with build({seed})"
