@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 import { spokenMoney } from './spokenMoney';
@@ -26,4 +26,21 @@ export function useAnnounce(message: string | undefined | null): void {
     }
     last.current = message;
   }, [message, inFront]);
+}
+
+const PAUSE_MS = 1_000;
+
+/**
+ * `line` once it has changed and stopped changing for a second, so `useAnnounce` doesn't read a
+ * result at every key or step. Null until then.
+ */
+export function useSettled(line: string | null): string | null {
+  const [first] = useState(line);
+  const [settled, setSettled] = useState<string | null>(null);
+  useEffect(() => {
+    if (line === (settled ?? first)) return;
+    const timer = setTimeout(() => setSettled(line), PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [line, settled, first]);
+  return settled;
 }

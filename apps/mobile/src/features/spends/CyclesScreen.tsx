@@ -3,11 +3,21 @@
  * one opens its entries read-only. Needs internet.
  */
 import { localDate } from '@paisaroll/engine';
-import { Loaded, Button, Screen, SkeletonBlock, Text, useTheme } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  Screen,
+  SkeletonBlock,
+  Text,
+  useTheme,
+  StatusText,
+  useReflow,
+  Pressable,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
@@ -35,6 +45,7 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(SPENDS);
   const { colors } = useTheme();
   const labels = useDateLabels();
+  const reflow = useReflow();
   const { api } = useSession();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -77,9 +88,7 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">
-              {t(state.kind === 'offline' ? 'cycles.offline' : 'cycles.error')}
-            </Text>
+            <StatusText text={t(state.kind === 'offline' ? 'cycles.offline' : 'cycles.error')} />
             <Button
               variant="secondary"
               label={t('cycles.retry')}
@@ -104,6 +113,7 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
                   onPress={() => (open ? router.back() : router.push(`/entries?cycle=${c.start}`))}
                   style={({ pressed }) => [
                     styles.row,
+                    reflow.row,
                     {
                       borderBottomColor: colors['border.subtle'],
                       backgroundColor: pressed ? colors.tint : 'transparent',
@@ -111,7 +121,7 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
                   ]}
                   testID={`cycle-${c.start}`}
                 >
-                  <Text variant="headline" style={styles.flex}>
+                  <Text variant="headline" style={reflow.main}>
                     {range}
                   </Text>
                   <Text variant="subhead" color="text.2">

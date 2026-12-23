@@ -15,11 +15,13 @@ import {
   SkeletonBlock,
   Text,
   useTheme,
+  StatusText,
+  Pressable,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import type { SummaryState } from '../data/hooks';
 import type { LocalEntry } from '@/core/outbox';
@@ -67,7 +69,7 @@ function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps
   if (state.kind !== 'ready')
     return (
       <Card testID="card-error">
-        <Text variant="body">{t(state.kind === 'offline' ? 'card.offline' : 'card.error')}</Text>
+        <StatusText text={t(state.kind === 'offline' ? 'card.offline' : 'card.error')} />
         <Button variant="secondary" label={t('card.retry')} onPress={onRetry} />
       </Card>
     );
@@ -193,9 +195,7 @@ function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps
         ) : null}
       </View>
       {state.offline ? (
-        <Text variant="footnote" color="onDark.muted" accessibilityLiveRegion="polite">
-          {t('card.offline')}
-        </Text>
+        <StatusText variant="footnote" color="onDark.muted" text={t('card.offline')} />
       ) : null}
     </Card>
   );

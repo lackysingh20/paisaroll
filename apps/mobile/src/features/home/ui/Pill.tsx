@@ -1,8 +1,8 @@
 /** The container CoinPill and StreakChip share (components.md §24–§25): 40 high, a 48 target. */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
-import { useTheme } from '@paisaroll/ui';
+import { useTheme, Pressable } from '@paisaroll/ui';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 const HEIGHT = 40;
 const HIT_SLOP = (touchTarget - HEIGHT) / 2;

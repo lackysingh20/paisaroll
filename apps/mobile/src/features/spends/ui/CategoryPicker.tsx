@@ -1,6 +1,6 @@
 /** Category chips: the user's 5 most-used first, then "More" for all 11 (PRD §6.8; CL 61). */
 import type { CategoryId } from '@paisaroll/engine';
-import { Button, ChipGroup, Text, categoryIcons } from '@paisaroll/ui';
+import { Button, ChipGroup, Text, categoryIcons, StatusText } from '@paisaroll/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -44,11 +44,7 @@ export function CategoryPicker({ top, more, value, onChange, error, label }: Cat
         accessibilityState={{ expanded: open }}
         style={styles.more}
       />
-      {error ? (
-        <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <StatusText tone="error" variant="footnote" text={error} /> : null}
     </View>
   );
 }

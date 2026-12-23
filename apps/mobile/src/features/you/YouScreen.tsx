@@ -14,6 +14,8 @@ import {
   Text,
   useTheme,
   ConfirmSheet,
+  StatusText,
+  useReflow,
 } from '@paisaroll/ui';
 import { nativeApplicationVersion } from 'expo-application';
 import { router, type Href } from 'expo-router';
@@ -72,9 +74,10 @@ export function YouScreen() {
           {me ? (
             <ProfileCard me={me} />
           ) : state.kind === 'signedOut' ? null : (
-            <Text variant="body" color="text.2">
-              {t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
-            </Text>
+            <StatusText
+              color="text.2"
+              text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
+            />
           )}
         </Loaded>
         {/* interaction-pass YO1: the PRD's order, in three groups (PROPOSED groups and icons). */}
@@ -225,10 +228,11 @@ export function YouScreen() {
 function ProfileCard({ me }: { me: Me }) {
   const { t } = useTranslation(YOU);
   const { colors } = useTheme();
+  const reflow = useReflow();
   const initial = initialOf(me.name);
   return (
     <Card>
-      <View style={styles.card} testID="you-profile-card">
+      <View style={[styles.card, reflow.row]} testID="you-profile-card">
         <View
           style={[styles.avatar, { backgroundColor: colors.tint }]}
           accessibilityElementsHidden
@@ -236,7 +240,7 @@ function ProfileCard({ me }: { me: Me }) {
         >
           <Text variant="title2">{initial}</Text>
         </View>
-        <View style={styles.flex}>
+        <View style={reflow.main}>
           <Text variant="headline">{me.name ?? t('you.noName')}</Text>
           <Text variant="subhead" color="text.2">
             {me.phoneMasked}
@@ -263,7 +267,6 @@ const AVATAR = 48;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  flex: { flex: 1 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: AVATAR,

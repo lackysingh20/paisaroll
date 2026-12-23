@@ -3,7 +3,14 @@
  * → ready → Download (in-app browser, from the short-lived link) → expired. One request at a time.
  * The phone keeps the last request's id, because the contract can't list requests (data/account).
  */
-import { Loaded as LoadedContent, Button, haptic, SkeletonBlock, Text } from '@paisaroll/ui';
+import {
+  Loaded as LoadedContent,
+  Button,
+  haptic,
+  SkeletonBlock,
+  Text,
+  StatusText,
+} from '@paisaroll/ui';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -74,21 +81,27 @@ export function ExportScreen() {
         ) : null}
         {current && (current.status === 'queued' || current.status === 'processing') ? (
           <>
-            <Text variant="headline" accessibilityLiveRegion="polite" testID="export-status">
-              {t('export.requested')}
-            </Text>
-            <Text variant="body" color="text.2">
+            <StatusText variant="headline" text={t('export.requested')} testID="export-status" />
+            <Text
+              variant="body"
+              color="text.2"
+              accessibilityLabel={t('export.readyBy', { date: dateLabel(current.readyBy, true) })}
+            >
               {t('export.readyBy', { date: dateLabel(current.readyBy) })}
             </Text>
           </>
         ) : null}
         {current?.status === 'ready' && current.downloadUrl ? (
           <>
-            <Text variant="headline" testID="export-status">
-              {t('export.ready')}
-            </Text>
+            <StatusText variant="headline" text={t('export.ready')} testID="export-status" />
             {current.downloadExpiresAt ? (
-              <Text variant="body" color="text.2">
+              <Text
+                variant="body"
+                color="text.2"
+                accessibilityLabel={t('export.downloadUntil', {
+                  date: dateLabel(current.downloadExpiresAt, true),
+                })}
+              >
                 {t('export.downloadUntil', { date: dateLabel(current.downloadExpiresAt) })}
               </Text>
             ) : null}
@@ -100,9 +113,7 @@ export function ExportScreen() {
           </>
         ) : null}
         {current?.status === 'expired' ? (
-          <Text variant="body" testID="export-status">
-            {t('export.expired')}
-          </Text>
+          <StatusText text={t('export.expired')} testID="export-status" />
         ) : null}
         {canRequest && !asking ? (
           <Button

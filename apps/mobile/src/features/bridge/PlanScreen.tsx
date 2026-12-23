@@ -25,11 +25,13 @@ import {
   Icon,
   ProvisionalChip,
   useTheme,
+  Pressable,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { HOME } from '@/features/home/strings';
 import { planRows } from '@/features/reveal/model/copy';
@@ -79,9 +81,7 @@ function Plan({
   if (state.kind !== 'ready')
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite" testID="plan-load-error">
-          {t('plan.loadError')}
-        </Text>
+        <StatusText text={t('plan.loadError')} testID="plan-load-error" />
         <Button variant="secondary" label={t('setup.retry')} onPress={refresh} />
       </Screen>
     );
@@ -107,20 +107,21 @@ function Plan({
   const result = plan ? { ...base, plan: planFromApi(plan.planned) } : base;
   const provisional = plan ? plan.provisional : assessment.provisional;
   const rows = planRows(tr, result);
+  const cycle = (words: typeof labels.cycle) =>
+    plan ? words(localDate(plan.cycle.start), localDate(plan.cycle.end), istToday(now())) : '';
 
   return (
     <Screen testID="plan">
       <View style={styles.section}>
         {title}
         {plan ? (
-          <Text variant="body" color="text.2" testID="plan-cycle">
-            {t('plan.cycle', {
-              range: labels.cycle(
-                localDate(plan.cycle.start),
-                localDate(plan.cycle.end),
-                istToday(now()),
-              ),
-            })}
+          <Text
+            variant="body"
+            color="text.2"
+            accessibilityLabel={t('plan.cycle', { range: cycle(labels.spoken.cycle) })}
+            testID="plan-cycle"
+          >
+            {t('plan.cycle', { range: cycle(labels.cycle) })}
           </Text>
         ) : null}
         {provisional ? (

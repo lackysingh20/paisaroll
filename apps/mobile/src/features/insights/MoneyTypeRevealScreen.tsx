@@ -4,7 +4,7 @@
  * (art-direction.md) isn't in the app yet, so the card is the hero surface. "Shown once" (journeys
  * AR8) belongs to whatever opens it (first unlock, N16).
  */
-import { Loaded, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, Button, Card, Screen, SkeletonBlock, Text, StatusText } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -41,7 +41,7 @@ export function MoneyTypeRevealScreen() {
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
         ) : null}

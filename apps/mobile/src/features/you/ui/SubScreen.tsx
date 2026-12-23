@@ -2,7 +2,7 @@
  * The frame every pushed You screen shares: a header with the title and Back, the content in a
  * scrolling Screen, and the toast host last so it sits above the content.
  */
-import { Button, Screen, Text } from '@paisaroll/ui';
+import { Button, Screen, Text, StatusText } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,14 +55,10 @@ export function useWriteError() {
     isOffline(e) ? t('offlineAction') : e instanceof ApiError && e.message ? e.message : t('error');
 }
 
-/** A message in a polite live region, so screen readers announce it. */
+/** An error that screen readers announce. */
 export function Problem({ text, testID }: { text: string | null; testID?: string }) {
   if (!text) return null;
-  return (
-    <Text variant="body" color="error" accessibilityLiveRegion="polite" testID={testID}>
-      {text}
-    </Text>
-  );
+  return <StatusText tone="error" text={text} testID={testID} />;
 }
 
 const styles = StyleSheet.create({

@@ -15,6 +15,7 @@ import {
   haptic,
   showToast,
   VoiceInputBar,
+  useReflow,
 } from '@paisaroll/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -60,6 +61,7 @@ export function SpendsScreen({
   const { t: ti } = useTranslation(INSIGHTS);
   const [view, setView] = useState<SpendsView>(initialView);
   const labels = useDateLabels();
+  const reflow = useReflow();
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
   const { state, refresh } = useTrackerSummary(stableOutbox);
@@ -113,8 +115,8 @@ export function SpendsScreen({
   return (
     <GestureHandlerRootView style={styles.fill}>
       <Screen>
-        <View style={styles.header}>
-          <Text variant="title1" accessibilityRole="header" style={styles.flex}>
+        <View style={[styles.header, reflow.row]} testID="spends-header">
+          <Text variant="title1" accessibilityRole="header" style={reflow.main}>
             {t('title')}
           </Text>
           {cycle ? (
@@ -163,8 +165,8 @@ export function SpendsScreen({
         ) : null}
         {view === 'activity' && setUp ? (
           <View style={styles.section}>
-            <View style={styles.header}>
-              <Text variant="title3" accessibilityRole="header" style={styles.flex}>
+            <View style={[styles.header, reflow.row]}>
+              <Text variant="title3" accessibilityRole="header" style={reflow.main}>
                 {t('recent.title')}
               </Text>
               {entries.length > 0 ? (
@@ -225,6 +227,5 @@ export function SpendsScreen({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
   section: { gap: 8 },
 });

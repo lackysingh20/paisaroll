@@ -32,6 +32,7 @@ export const homeEn = {
     dayLast: 'Last day of every month', // PROPOSED: 31 is the last day (PRD §6.3)
     dayDefault: 'Default',
     dayChange: 'Change',
+    dayChangeA11y: 'Change salary date',
     dayPicker: 'Pick your salary date',
     balanceLabel: 'Money in your bank today',
     balanceHelper:

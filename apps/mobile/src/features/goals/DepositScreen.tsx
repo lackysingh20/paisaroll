@@ -23,6 +23,7 @@ import {
   haptic,
   AmountInput,
   showToast,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -67,9 +68,9 @@ export function DepositScreen({ id, mode, now = Date.now }: DepositScreenProps) 
         {goal ? (
           <Form goal={goal} mode={mode} now={now} />
         ) : (
-          <Text variant="body">
-            {t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
-          </Text>
+          <StatusText
+            text={t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
+          />
         )}
       </Loaded>
     </Screen>
@@ -201,11 +202,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       />
       {take ? null : <OneTapAmounts goal={goal} onPick={setAmount} />}
       <DateField value={date} options={dates} today={today} onChange={setDate} />
-      {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem}
-        </Text>
-      ) : null}
+      {problem ? <StatusText tone="error" text={problem} /> : null}
       <Button testID="deposit-save" label={t('deposit.save')} onPress={save} disabled={saving} />
       <MilestoneSheet saved={saved} onClosed={() => router.back()} />
     </View>

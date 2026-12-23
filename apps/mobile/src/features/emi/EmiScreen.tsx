@@ -22,6 +22,9 @@ import {
   nearestIndex,
   Disclaimer,
   EmiAmountInput,
+  useAnnounce,
+  useSettled,
+  useReflow,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -65,6 +68,8 @@ export function EmiScreen() {
   const amounts = useMemo(() => amountSteps(inputs.loanType), [inputs.loanType]);
   const rates = useMemo(() => rateSteps(inputs.loanType), [inputs.loanType]);
   const result = calculate(inputs);
+  const reflow = useReflow();
+  useAnnounce(useSettled(result ? `${t('monthly')}, ${amountToWords(result.emi)}` : t('noResult')));
 
   useEffect(() => {
     if (!result) return;
@@ -208,14 +213,14 @@ export function EmiScreen() {
                 {t('monthly')}
               </Text>
               <AmountText paise={result.emi} variant="amountXL" color="text.onInverse" />
-              <View style={styles.row}>
-                <View style={styles.flex}>
+              <View style={[styles.row, reflow.row]} testID="emi-totals">
+                <View style={reflow.main}>
                   <Text variant="footnote" color="onDark.muted">
                     {t('interest')}
                   </Text>
                   <AmountText paise={result.totalInterest} color="text.onInverse" />
                 </View>
-                <View style={styles.flex}>
+                <View style={reflow.main}>
                   <Text variant="footnote" color="onDark.muted">
                     {t('payable')}
                   </Text>

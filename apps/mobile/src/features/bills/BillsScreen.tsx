@@ -20,11 +20,14 @@ import {
   showToast,
   categoryIcons,
   IconTile,
+  StatusText,
+  useReflow,
+  Pressable,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
@@ -106,7 +109,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
           {state.kind === 'offline' || state.kind === 'error' ? (
             <View style={styles.section}>
               <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
               <Button variant="secondary" label={t('retry')} onPress={refresh} />
             </View>
           ) : null}
@@ -121,16 +124,8 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
           ) : null}
           {state.kind === 'ready' && (bills.length > 0 || offline) ? (
             <View style={styles.section}>
-              {offline ? (
-                <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-                  {t('offlineList')}
-                </Text>
-              ) : null}
-              {problem ? (
-                <Text variant="body" color="error" accessibilityLiveRegion="polite">
-                  {problem}
-                </Text>
-              ) : null}
+              {offline ? <StatusText color="text.2" text={t('offlineList')} /> : null}
+              {problem ? <StatusText tone="error" text={problem} /> : null}
               <AnimatedRows gap={12}>
                 {unpaid.map((b) => (
                   <BillRow
@@ -203,7 +198,8 @@ function BillRow({
   const { t: ts } = useTranslation(SPENDS);
   const { colors } = useTheme();
   const labels = useBillLabels();
-  const due = labels.due(dueStatus(bill, today), today);
+  const reflow = useReflow();
+  const status = dueStatus(bill, today);
   const category = ts(`categories.${bill.category}`);
   return (
     <View style={[styles.rowWrap, { borderBottomColor: colors['border.subtle'] }]}>
@@ -212,21 +208,22 @@ function BillRow({
         accessibilityLabel={t('rowA11y', {
           name: bill.name,
           amount: amountToWords(paise(bill.amountPaise)),
-          due,
+          due: labels.spokenDue(status, today),
           category,
         })}
         onPress={() => router.push(`/bills/${bill.id}`)}
         style={({ pressed }) => [
           styles.row,
+          reflow.row,
           { backgroundColor: pressed ? colors.tint : 'transparent' },
         ]}
         testID={`bill-row-${bill.id}`}
       >
         <IconTile name={categoryIcons[bill.category]} />
-        <View style={styles.flex}>
+        <View style={reflow.main}>
           <Text variant="headline">{bill.name}</Text>
           <Text variant="subhead" color="text.2">
-            {due}
+            {labels.due(status, today)}
           </Text>
           <Text variant="footnote" color="text.3">
             {category}
@@ -241,11 +238,18 @@ function BillRow({
           <Button
             variant="secondary"
             label={t('markPaid')}
+            accessibilityValue={{ text: bill.name }}
             disabled={offline}
             onPress={onMarkPaid}
             testID="bill-mark-paid"
           />
-          <Button variant="text" label={t('skip')} disabled={offline} onPress={onSkip} />
+          <Button
+            variant="text"
+            label={t('skip')}
+            accessibilityValue={{ text: bill.name }}
+            disabled={offline}
+            onPress={onSkip}
+          />
         </View>
       ) : null}
     </View>
@@ -347,11 +351,7 @@ function MarkPaidForm({
         }
         testID="mark-paid-amount"
       />
-      {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem}
-        </Text>
-      ) : null}
+      {problem ? <StatusText tone="error" text={problem} /> : null}
       <Button
         label={t('markSheet.confirm')}
         onPress={confirm}

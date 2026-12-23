@@ -3,9 +3,9 @@ import {
   Checkbox,
   haptic,
   Screen,
+  StatusText,
   Text,
   TextField,
-  useAnnounce,
   useTheme,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
@@ -63,7 +63,6 @@ export default function ConsentsScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
-  useAnnounce(error);
 
   const ready = adult && terms && updates;
   const locale: Locale = i18n.language.startsWith('hi') ? 'hi' : 'en';
@@ -229,11 +228,7 @@ export default function ConsentsScreen() {
         />
       )}
 
-      {error ? (
-        <Text color="error" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <StatusText tone="error" text={error} testID="consents-error" /> : null}
       <Button
         testID="consents-submit"
         label={t('consents.submit')}

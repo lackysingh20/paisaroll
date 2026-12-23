@@ -15,6 +15,7 @@ import {
   Disclaimer,
   ConfirmSheet,
   showToast,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -127,8 +128,8 @@ export function PrivacyScreen() {
     }
   }
 
-  const meta = (c: Consent | undefined) =>
-    c ? t('privacy.meta', { version: c.documentVersion, date: dateLabel(c.updatedAt) }) : '';
+  const meta = (c: Consent | undefined, full = false) =>
+    c ? t('privacy.meta', { version: c.documentVersion, date: dateLabel(c.updatedAt, full) }) : '';
 
   return (
     <SubScreen
@@ -170,9 +171,7 @@ export function PrivacyScreen() {
             <ArtObject
               source={consents.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
             />
-            <Text variant="body">
-              {t(consents.state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
-            </Text>
+            <StatusText text={t(consents.state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
             <Button
               variant="secondary"
               label={t('retry')}
@@ -184,9 +183,7 @@ export function PrivacyScreen() {
         {list ? (
           <View>
             {offline ? (
-              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-                {`${t('offlineSaved')} ${t('needsInternet')}`}
-              </Text>
+              <StatusText color="text.2" text={`${t('offlineSaved')} ${t('needsInternet')}`} />
             ) : null}
             <Problem text={problem} testID="privacy-error" />
             {REQUIRED.map((type) => {
@@ -208,6 +205,7 @@ export function PrivacyScreen() {
                   key={type}
                   label={t(`privacy.consent.${type}`)}
                   helper={c ? meta(c) : undefined}
+                  helperA11y={c ? meta(c, true) : undefined}
                   value={c?.status === 'granted'}
                   onChange={(on) => void setOptional(type, on)}
                   disabled={busy || offline}
@@ -278,7 +276,7 @@ function Statements({
 }) {
   const { t } = useTranslation(YOU);
   const dateLabel = useDateLabel();
-  if (!records) return <Text variant="body">{t('offlineNoCopy')}</Text>;
+  if (!records) return <StatusText text={t('offlineNoCopy')} />;
   if (records.length === 0)
     return (
       <Text variant="body" color="text.2">
@@ -287,36 +285,48 @@ function Statements({
     );
   return (
     <View style={styles.list}>
-      {records.map((s) => (
-        <View key={s.id} style={styles.statement} testID={`privacy-statement-${s.id}`}>
-          <Text variant="body">
-            {t('privacy.statementLine', {
-              bank: !s.bank || s.bank === 'OTHER' ? t('privacy.unknownBank') : s.bank,
-              date: dateLabel(s.uploadedAt),
-            })}
-          </Text>
-          {s.period ? (
-            <Text variant="subhead" color="text.2">
-              {t('privacy.statementPeriod', {
-                from: dateLabel(s.period.from),
-                to: dateLabel(s.period.to),
-              })}
+      {records.map((s) => {
+        const bank = !s.bank || s.bank === 'OTHER' ? t('privacy.unknownBank') : s.bank;
+        const statement = t('privacy.statementLineA11y', {
+          bank,
+          date: dateLabel(s.uploadedAt, true),
+        });
+        return (
+          <View key={s.id} style={styles.statement} testID={`privacy-statement-${s.id}`}>
+            <Text variant="body" accessibilityLabel={statement}>
+              {t('privacy.statementLine', { bank, date: dateLabel(s.uploadedAt) })}
             </Text>
-          ) : null}
-          <Text variant="subhead" color="text.2">
-            {t(`privacy.statementStatus.${s.status}`)}
-          </Text>
-          {s.status === 'data_deleted' ? null : (
-            <Button
-              variant="secondary"
-              label={t('privacy.deleteStatement')}
-              disabled={offline}
-              onPress={() => onDelete(s)}
-              testID={`privacy-statement-delete-${s.id}`}
-            />
-          )}
-        </View>
-      ))}
+            {s.period ? (
+              <Text
+                variant="subhead"
+                color="text.2"
+                accessibilityLabel={t('privacy.statementPeriod', {
+                  from: dateLabel(s.period.from, true),
+                  to: dateLabel(s.period.to, true),
+                })}
+              >
+                {t('privacy.statementPeriod', {
+                  from: dateLabel(s.period.from),
+                  to: dateLabel(s.period.to),
+                })}
+              </Text>
+            ) : null}
+            <Text variant="subhead" color="text.2">
+              {t(`privacy.statementStatus.${s.status}`)}
+            </Text>
+            {s.status === 'data_deleted' ? null : (
+              <Button
+                variant="secondary"
+                label={t('privacy.deleteStatement')}
+                accessibilityLabel={t('privacy.deleteStatementA11y', { statement })}
+                disabled={offline}
+                onPress={() => onDelete(s)}
+                testID={`privacy-statement-delete-${s.id}`}
+              />
+            )}
+          </View>
+        );
+      })}
     </View>
   );
 }

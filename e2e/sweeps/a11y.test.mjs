@@ -79,3 +79,80 @@ test('reads packages/ui/src as well as the app, without tests', () => {
 test('groups the shared UI kit as ui', () => {
   assert.equal(feature('packages/ui/src/Chip.tsx'), 'ui');
 });
+
+test('a live region alone is silent on iOS: the file must announce too', () => {
+  const live = '<Text accessibilityLiveRegion="polite">{line}</Text>';
+  assert.deepEqual(rules(live), ['ios-silent']);
+  assert.deepEqual(rules(`useAnnounce(line);\n${live}`), []);
+  assert.deepEqual(rules(`AccessibilityInfo.announceForAccessibility(line);\n${live}`), []);
+  assert.deepEqual(rules('<Text accessibilityLiveRegion="none">{left}</Text>'), []);
+});
+
+test('a load or save error in plain text is announced by nothing', () => {
+  assert.deepEqual(
+    rules(
+      "<Text variant=\"body\">\n  {t(state.kind === 'offline' ? 'offline' : 'error')}\n</Text>",
+    ),
+    ['silent-error'],
+  );
+  assert.deepEqual(
+    rules("<StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />"),
+    [],
+  );
+  assert.deepEqual(rules("<Text>{t('title')}</Text>\n<Button label={t('error')} />"), []);
+});
+
+test('error text needs an icon, not only its colour', () => {
+  assert.deepEqual(rules('<Text color="error">{line}</Text>'), ['colour-only']);
+  assert.deepEqual(rules('<Icon name="error" size={16} />\n<Text color="error">{x}</Text>'), []);
+});
+
+test('text grows with the phone’s setting and isn’t cut', () => {
+  assert.deepEqual(rules('<Text allowFontScaling={false}>{x}</Text>'), ['text-scale']);
+  assert.deepEqual(rules('<Text maxFontSizeMultiplier={1.3}>{x}</Text>'), ['text-scale']);
+  assert.deepEqual(rules('<Text numberOfLines={1}>{x}</Text>'), ['cut-text']);
+  assert.deepEqual(rules('<Text numberOfLines={large ? undefined : 1}>{x}</Text>'), []);
+});
+
+test('only the icon font and the share picture keep their own text size', () => {
+  const src = '<Text maxFontSizeMultiplier={1.3}>{x}</Text>';
+  const at = (rel) => check(src, rel).map((f) => f.rule);
+  assert.deepEqual(at('apps/mobile/src/features/insights/ShareScreen.tsx'), []);
+  assert.deepEqual(at('packages/ui/src/Icon.tsx'), []);
+  assert.deepEqual(at('apps/mobile/src/features/insights/GradeScreen.tsx'), ['text-scale']);
+});
+
+test('what is hidden is hidden on both platforms', () => {
+  const android = 'importantForAccessibility="no-hide-descendants"';
+  assert.deepEqual(rules(`<View ${android}><Text>x</Text></View>`), ['hidden-one-platform']);
+  assert.deepEqual(rules('<View accessibilityElementsHidden />'), ['hidden-one-platform']);
+  assert.deepEqual(rules(`<View accessibilityElementsHidden ${android} />`), []);
+  assert.deepEqual(rules(`<Switch accessible={false} ${android} />`), []);
+  assert.deepEqual(rules('<Text importantForAccessibility="no">₹</Text>'), ['hidden-one-platform']);
+  assert.deepEqual(rules('<Text accessible={false} importantForAccessibility="no">₹</Text>'), []);
+});
+
+test('inside one accessible element, iOS already skips the parts', () => {
+  const part = '<View importantForAccessibility="no-hide-descendants" />';
+  const row = '<Pressable accessibilityRole="button" accessibilityLabel={l}>';
+  assert.deepEqual(rules(`${row}<View>${part}</View></Pressable>`), []);
+  assert.deepEqual(rules(`<View accessible accessibilityLabel={l}><View />${part}</View>`), []);
+  assert.deepEqual(rules(`${row}<View /></Pressable>${part}`), ['hidden-one-platform']);
+});
+
+test('a skeleton says that it is loading', () => {
+  assert.deepEqual(rules('<SkeletonBlock height={80} />'), ['silent-skeleton']);
+  assert.deepEqual(rules('<Loaded skeleton={<SkeletonBlock height={80} />}>{x}</Loaded>'), []);
+});
+
+test('the app presses through the kit’s Pressable, which draws the focus ring', () => {
+  const src = "import { Pressable, View } from 'react-native';";
+  const at = (rel) => check(src, rel).map((f) => f.rule);
+  assert.deepEqual(at('apps/mobile/src/features/goals/GoalsScreen.tsx'), ['no-focus-ring']);
+  assert.deepEqual(at('packages/ui/src/Card.tsx'), []);
+  const kit = "import { Pressable } from '@paisaroll/ui';\nimport { View } from 'react-native';";
+  assert.deepEqual(
+    check(kit, 'apps/mobile/src/features/goals/GoalsScreen.tsx').map((f) => f.rule),
+    [],
+  );
+});

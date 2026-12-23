@@ -4,7 +4,18 @@
  * logged, the checklist, the statement tick on every upload, and Show my pattern once there's a
  * file and the tick. The server's and the parser's messages are shown as given. DIS-9 is visible.
  */
-import { Button, Card, Checkbox, Screen, Text, TextField, haptic, Disclaimer } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Screen,
+  Text,
+  TextField,
+  haptic,
+  Disclaimer,
+  StatusText,
+  useAnnounce,
+} from '@paisaroll/ui';
 import { getDocumentAsync } from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -52,6 +63,7 @@ export function StmtUploadScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [busy, setBusy] = useState(false);
+  useAnnounce(busy ? t('upload.reading') : null);
 
   async function choose() {
     const picked = await getDocumentAsync({
@@ -135,9 +147,7 @@ export function StmtUploadScreen() {
               accessible
               accessibilityLabel={t('upload.fileA11y', { name: file.name, size: sizeText })}
             >
-              <Text variant="headline" numberOfLines={2}>
-                {file.name}
-              </Text>
+              <Text variant="headline">{file.name}</Text>
               {sizeText ? (
                 <Text variant="subhead" color="text.2">
                   {sizeText}
@@ -181,11 +191,7 @@ export function StmtUploadScreen() {
           onChange={setTicked}
           testID="statement-consent"
         />
-        {problem ? (
-          <Text variant="body" color="error" accessibilityLiveRegion="polite">
-            {problem}
-          </Text>
-        ) : null}
+        {problem ? <StatusText tone="error" text={problem} /> : null}
         {busy ? (
           <View style={styles.reading} accessibilityLiveRegion="polite">
             <ActivityIndicator />

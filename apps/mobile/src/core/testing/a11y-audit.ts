@@ -10,7 +10,7 @@
  */
 import { touchTarget } from '@paisaroll/design-tokens';
 import { screen } from '@testing-library/react-native';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 
 type Node = NonNullable<typeof screen.root>;
 type Props = Record<string, unknown> & { accessibilityState?: { disabled?: boolean } };
@@ -84,4 +84,31 @@ export function auditA11y(root: Node | null = screen.root): string[] {
   };
   if (root) walk(root, false);
   return [...found];
+}
+
+/** `ids` in the order a screen reader comes to them (§6); one that isn't there is left out. */
+export function readingOrder(ids: readonly string[]): string[] {
+  const seen: string[] = [];
+  const walk = (n: Node) => {
+    const id = n.props.testID as string | undefined;
+    if (id && ids.includes(id) && !seen.includes(id)) seen.push(id);
+    for (const c of n.children) if (typeof c !== 'string') walk(c);
+  };
+  if (screen.root) walk(screen.root);
+  return seen;
+}
+
+/** Turns the phone on its side at 200% text (1.3.4); call what it returns to turn it back. */
+export function turnOnItsSide(): () => void {
+  const upright = Dimensions.get('window');
+  const side = { width: 740, height: 360, scale: 2, fontScale: 2 };
+  Dimensions.set({ window: side, screen: side });
+  return () => Dimensions.set({ window: upright, screen: upright });
+}
+
+/** Whether `id` can be scrolled to, so a short window doesn't cut it off. */
+export function canScrollTo(id: string): boolean {
+  for (let n: Node | null = screen.getByTestId(id); n; n = n.parent)
+    if (n.type === 'RCTScrollView') return true;
+  return false;
 }

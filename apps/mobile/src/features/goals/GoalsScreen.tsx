@@ -14,6 +14,7 @@ import {
   Screen,
   SkeletonBlock,
   Text,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -74,7 +75,7 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
           {state.kind === 'offline' || state.kind === 'error' ? (
             <View style={styles.section}>
               <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
               <Button variant="secondary" label={t('retry')} onPress={refresh} />
             </View>
           ) : null}
@@ -112,11 +113,7 @@ function Ready({
   const newGoal = () => router.push('/goals/new');
   return (
     <View style={styles.section}>
-      {offline ? (
-        <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-          {t('offlineList')}
-        </Text>
-      ) : null}
+      {offline ? <StatusText color="text.2" text={t('offlineList')} /> : null}
       {emergency ? (
         row(emergency, true)
       ) : (

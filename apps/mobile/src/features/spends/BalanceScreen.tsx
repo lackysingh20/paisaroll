@@ -3,7 +3,7 @@
  * and clears the outdated state. Needs internet (offline-sync §1): offline, the input is kept and
  * the screen says so.
  */
-import { AmountInput, Button, Screen, Text, haptic, showToast } from '@paisaroll/ui';
+import { AmountInput, Button, Screen, Text, haptic, showToast, StatusText } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -82,9 +82,11 @@ export function BalanceScreen() {
         testID="balance-amount"
       />
       {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {t(problem === 'offline' ? 'balance.offline' : 'balance.error')}
-        </Text>
+        <StatusText
+          tone="error"
+          text={t(problem === 'offline' ? 'balance.offline' : 'balance.error')}
+          testID="balance-error"
+        />
       ) : null}
       <Button label={t('balance.save')} onPress={save} disabled={saving} testID="balance-save" />
     </Screen>

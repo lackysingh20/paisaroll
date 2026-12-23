@@ -1,12 +1,13 @@
 /** ListRow, navigation variant (components.md §11): a title and a chevron; the whole row is one button. */
-import { Text, useTheme, Icon, IconTile, type IconName } from '@paisaroll/ui';
-import { Pressable, StyleSheet } from 'react-native';
+import { Text, useTheme, Icon, IconTile, type IconName, useReflow, Pressable } from '@paisaroll/ui';
+import { StyleSheet } from 'react-native';
 
 export function LinkRow({
   icon,
   label,
   a11y,
   hint,
+  expanded,
   onPress,
   testID,
   children,
@@ -16,26 +17,31 @@ export function LinkRow({
   label: string;
   a11y?: string;
   hint?: string;
+  /** For a row that opens choices under itself: whether they are open. */
+  expanded?: boolean;
   onPress: () => void;
   testID?: string;
   children?: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const reflow = useReflow();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a11y ?? label}
       accessibilityHint={hint}
+      accessibilityState={{ expanded }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        reflow.row,
         { borderBottomColor: colors['border.subtle'] },
         pressed && { backgroundColor: colors.tint },
       ]}
       testID={testID}
     >
       {icon ? <IconTile name={icon} /> : null}
-      <Text variant="headline" style={styles.flex}>
+      <Text variant="headline" style={reflow.main}>
         {label}
       </Text>
       {children}
@@ -52,5 +58,4 @@ const styles = StyleSheet.create({
     gap: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  flex: { flex: 1 },
 });

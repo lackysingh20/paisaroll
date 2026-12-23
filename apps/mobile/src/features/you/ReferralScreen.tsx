@@ -4,7 +4,16 @@
  * status: no names or numbers and no ranking (R5). Sharing and Copy work offline from the saved
  * copy. Copy uses expo-clipboard (ADR 0801).
  */
-import { Loaded, Button, Card, haptic, SkeletonBlock, Text, showToast } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  Card,
+  haptic,
+  SkeletonBlock,
+  Text,
+  showToast,
+  StatusText,
+} from '@paisaroll/ui';
 import { setStringAsync } from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
@@ -38,7 +47,7 @@ export function ReferralScreen() {
       <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={200} /> : null}>
         {state.kind === 'offline' || state.kind === 'error' ? (
           <>
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
             <Button
               variant="secondary"
               label={t('retry')}
@@ -130,11 +139,7 @@ function Invite({ data, offline }: { data: Referrals; offline: boolean }) {
         testID="invite-share"
       />
       <SectionHeader title={t('invite.statusHeader')} />
-      {offline ? (
-        <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-          {t('offlineSaved')}
-        </Text>
-      ) : null}
+      {offline ? <StatusText color="text.2" text={t('offlineSaved')} /> : null}
       {hasInvites ? (
         <View testID="invite-status">
           {STATUSES.map((s) => (

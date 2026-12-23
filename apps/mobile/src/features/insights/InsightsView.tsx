@@ -17,11 +17,13 @@ import {
   Text,
   useTheme,
   Disclaimer,
+  StatusText,
+  Pressable,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
@@ -51,16 +53,12 @@ export function InsightsView() {
           state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{state.kind === 'offline' ? t('offline') : t('error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
         ) : (
           <>
-            {state.offline ? (
-              <Text variant="body" color="text.2">
-                {t('offlineCached')}
-              </Text>
-            ) : null}
+            {state.offline ? <StatusText color="text.2" text={t('offlineCached')} /> : null}
             <Ready summary={state.data} />
           </>
         )}
@@ -82,15 +80,15 @@ function Ready({ summary }: { summary: Summary }) {
     ...summary.buckets.map((b) => Math.max(b.actualPaise, b.plannedPaise ?? 0)),
   );
   const tiles = summary.tiles.flatMap((tile) => {
-    const words = (inr: (p: number) => string) =>
+    const words = (inr: (p: number) => string, day: (iso: string) => string) =>
       insightText(tile, {
         t: (k, v) => String(th(k as never, v as never)),
         category: l.category,
-        day: l.shortDay,
+        day,
         inr,
       });
-    const text = words(l.inr);
-    return text ? [{ tile, text, a11y: words(l.words) ?? text }] : [];
+    const text = words(l.inr, l.shortDay);
+    return text ? [{ tile, text, a11y: words(l.words, l.longDay) ?? text }] : [];
   });
 
   // IN3. An unknown plan (null) is not zero, so it never folds away (CLAUDE.md §6 rule 2).
@@ -259,7 +257,7 @@ function Ready({ summary }: { summary: Summary }) {
             ] as const
           ).map(([k, p]) => (
             <View key={k} style={styles.top}>
-              <Text variant="body" style={styles.flex}>
+              <Text variant="body" style={styles.grow}>
                 {t(`roll.${k}`)}
               </Text>
               <AmountText paise={paise(p)} variant="amountM" />
@@ -324,6 +322,14 @@ function Ready({ summary }: { summary: Summary }) {
                     category: l.category(tip.category),
                     date: l.shortDay(tip.newDate),
                   })
+            }
+            accessibilityLabel={
+              tipWeeks === null
+                ? t('goalTip.byDate', {
+                    category: l.category(tip.category),
+                    date: l.longDay(tip.newDate),
+                  })
+                : undefined
             }
             onPress={() => router.push(`/goals/${tip.goalId}/edit`)}
             testID="insights-goal-tip"

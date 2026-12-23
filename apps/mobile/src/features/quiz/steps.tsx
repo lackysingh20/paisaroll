@@ -10,6 +10,8 @@ import {
   QuizAmountInput,
   type QuizAmountInputStrings,
   Disclaimer,
+  useAnnounce,
+  useSettled,
 } from '@paisaroll/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -217,6 +219,7 @@ export function Step2({ answers, setAnswer }: StepProps) {
       left: words(left),
     });
   }
+  useAnnounce(useSettled(lineA11y));
   return (
     <>
       {SPENDS.map((f) => (

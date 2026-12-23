@@ -13,6 +13,7 @@ import {
   Screen,
   SkeletonBlock,
   Text,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -207,9 +208,7 @@ export function EntryListScreen({
               <ArtObject
                 source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
               />
-              <Text variant="body">
-                {t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
-              </Text>
+              <StatusText text={t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')} />
               <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
             </View>
           ) : null}

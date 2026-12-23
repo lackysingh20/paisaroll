@@ -4,9 +4,9 @@
  * empty track. On the fresh reveal the bars wipe in over `xlong` after 300 ms; Reduce Motion: no wipe.
  */
 import { durations, easings, radii } from '@paisaroll/design-tokens';
-import { AmountText, Icon, Text, useTheme } from '@paisaroll/ui';
+import { AmountText, Icon, Text, useTheme, Pressable } from '@paisaroll/ui';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import type { PlanKey, PlanRow } from '../model/copy';
 

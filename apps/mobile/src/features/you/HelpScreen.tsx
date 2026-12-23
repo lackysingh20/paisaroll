@@ -4,7 +4,7 @@
  * and the support ID. The numbers come from /config values `support.whatsapp` and `support.phone`
  * (PROPOSED keys, status file); without them the grievance email is offered instead.
  */
-import { Button, haptic, Text, TextField } from '@paisaroll/ui';
+import { Button, haptic, Text, TextField, useAnnounce, useSettled } from '@paisaroll/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +58,8 @@ export function HelpScreen({ now = Date.now }: { now?: () => number }) {
     q: t(`faq.${faqId}.q`),
     a: t(`faq.${faqId}.a`),
   })).filter((item) => faqMatches(item, query));
+  const none = articles.length === 0 ? t('help.noResults', { query: query.trim() }) : null;
+  useAnnounce(useSettled(none));
 
   return (
     <SubScreen title={t('help.title')} testID="help-screen">
@@ -132,9 +134,9 @@ export function HelpScreen({ now = Date.now }: { now?: () => number }) {
           />
         ))}
       </View>
-      {articles.length === 0 ? (
+      {none ? (
         <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-          {t('help.noResults', { query: query.trim() })}
+          {none}
         </Text>
       ) : null}
     </SubScreen>

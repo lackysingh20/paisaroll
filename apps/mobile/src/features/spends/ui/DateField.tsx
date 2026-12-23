@@ -29,7 +29,7 @@ export function DateField({ value, options, today, onChange }: DateFieldProps) {
       <Button
         variant="secondary"
         label={labels.day(value, today)}
-        accessibilityLabel={`${t('form.date')}, ${labels.day(value, today)}`}
+        accessibilityLabel={`${t('form.date')}, ${labels.spoken.day(value, today)}`}
         onPress={() => setOpen(true)}
         style={styles.chip}
         testID="entry-date"

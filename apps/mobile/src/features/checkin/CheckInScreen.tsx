@@ -15,6 +15,7 @@ import {
   SkeletonBlock,
   Text,
   useTheme,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -93,7 +94,7 @@ export function CheckInScreen({ from }: { from?: string }) {
           state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
             <Button
               variant="secondary"
               label={t('retry')}
@@ -200,11 +201,7 @@ function Cards({
           />
         </Card>
       ) : null}
-      {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem.text}
-        </Text>
-      ) : null}
+      {problem ? <StatusText tone="error" text={problem.text} /> : null}
       <Button
         label={t('done')}
         disabled={busy}
@@ -217,13 +214,15 @@ function Cards({
   return (
     <>
       <View>
-        <Text variant="subhead" color="text.2">
+        <Text
+          variant="subhead"
+          color="text.2"
+          accessibilityLabel={t('week', { day: l.longDay(checkin.weekEnding) })}
+        >
           {t('week', { day: l.shortDay(checkin.weekEnding) })}
         </Text>
         {offline ? (
-          <Text variant="footnote" color="text.2" accessibilityLiveRegion="polite">
-            {t('offlineCached')}
-          </Text>
+          <StatusText variant="footnote" color="text.2" text={t('offlineCached')} />
         ) : null}
       </View>
       {cards.length === 0 ? (

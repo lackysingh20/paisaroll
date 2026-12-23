@@ -13,10 +13,12 @@ import {
   useMotionValue,
   useReduceMotion,
   useTheme,
+  useReflow,
+  Pressable,
 } from '@paisaroll/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { goalArt } from '@/features/art/sources';
@@ -51,6 +53,7 @@ export function GoalProgress({
 }: GoalProgressProps) {
   const { t } = useTranslation(GOALS);
   const { colors } = useTheme();
+  const reflow = useReflow();
   const percent = progressPercent(goal.savedPaise, goal.targetPaise);
   const milestone = [...goal.milestonesReached].filter((m) => m < 100).sort((a, b) => b - a)[0];
   const label =
@@ -58,9 +61,9 @@ export function GoalProgress({
     [...queued, ...(pace ? [pace] : [])].map((line) => `. ${line.a11y}`).join('');
   const content = (
     <>
-      <View style={styles.row}>
+      <View style={[styles.row, reflow.row]} testID={testID ? `${testID}-title` : undefined}>
         {onPress ? <ArtObject source={goalArt[goal.tile]} size="tile" /> : null}
-        <Text variant="headline" style={styles.flex}>
+        <Text variant="headline" style={reflow.main}>
           {goal.name}
         </Text>
         <Text variant="headline" style={styles.tabular}>
@@ -177,6 +180,7 @@ function CompactCard({
           <View style={styles.actions}>
             <Pressable
               accessible={false}
+              focusable={false}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               {...press}
@@ -207,7 +211,6 @@ const styles = StyleSheet.create({
   add: { flexShrink: 1, marginRight: 16, marginBottom: 16 },
   full: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   tick: {
