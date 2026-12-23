@@ -129,13 +129,7 @@ CORPUS: tuple[Case, ...] = (
     spend("UPI-SOMEONE-someone@ybl-412345678901", "other", "§2 other", "upi"),
     spend("IMPS-412345678901-VIKRAM SINGH-", "other", "§2 other", "imps"),
     spend("NEFT DR-SBIN0000001-PATEL TRADERS-N123456789012", "other", "§2 other", "neft"),
-)
-
-# Dictionary words categories.md §9.1 lists but data/categories/v1/categories.json doesn't have yet.
-# The dictionary is WS1's (statement-parser.md: "Keywords from the shared dictionary ... curated by
-# WS1"), so these are a request to WS1, not a parser fix. A test keeps the list honest: each entry
-# must still fail, so the list shrinks when WS1 adds the word.
-DICTIONARY_GAPS: tuple[Case, ...] = (
+    # Dictionary words lane R added (ws1/conf-seed-words), formerly pinned as gaps.
     spend("UPI/DR/412345678901/GREEN LEAF CAFE/greenleaf@ybl/", "eating_out", "§9.1 cafe", "upi"),
     spend("UPI/DR/412345678901/SHARMA DHABA/sharmadhaba@ybl/", "eating_out", "§9.1 dhaba", "upi"),
     spend("UPI/DR/412345678901/CITY BUS DEPOT/ksrtc@ybl/bus ticket", "travel", "§9.1 bus", "upi"),
@@ -150,6 +144,34 @@ DICTIONARY_GAPS: tuple[Case, ...] = (
     spend("UPI/DR/412345678901/FITNESS ZONE/fitzone@ybl/gym", "health", "§9.1 gym", "upi"),
     spend("UPI/DR/412345678901/WELLNESS CHEMIST/wellness@ybl/medicines", "health", "§9.1 medicines/chemist", "upi"),
     spend("UPI/DR/412345678901/THE BREW PUB/brewpub@ybl/party", "fun", "§9.1 pub/party", "upi"),
+)
+
+# Dictionary words categories.md §9.1 lists but data/categories/v1/categories.json doesn't have yet.
+# The dictionary is WS1's (statement-parser.md: "Keywords from the shared dictionary ... curated by
+# WS1"), so these are a request to WS1, not a parser fix. A test keeps the list honest: each entry
+# must still fail, so the list shrinks when WS1 adds the word.
+DICTIONARY_GAPS: tuple[Case, ...] = (
+    spend("UPI/DR/412345678901/BLUE TOKAI/bluetokai@ybl/coffee", "food", "§9.1 coffee", "upi"),
+    spend("UPI/DR/412345678901/NANDINI DAIRY/nandini@ybl/milk", "food", "§9.1 milk", "upi"),
+    spend("UPI/DR/412345678901/CITY TAXI SERVICE/citytaxi@ybl/cab", "travel", "§9.1 cab", "upi"),
+    spend("UPI/DR/412345678901/OM SAI SERVICE STATION/omsai@ybl/fuel", "travel", "§9.1 fuel", "upi"),
+    spend("UPI/DR/412345678901/SPEEDNET/speednet@ybl/internet", "bills", "§9.1 internet", "upi"),
+    spend("IMPS-412345678901-SURESH RAO-landlord", "rent", "§9.1 landlord", "imps"),
+    spend("UPI/DR/412345678901/RAVI KUMAR/ravi@ybl/for parents", "family", "§9.1 parents", "upi"),
+    spend("UPI/DR/412345678901/WELLNESS STORE/wellness@ybl/medicine", "health", "§9.1 medicine", "upi"),
+)
+
+
+# "PG" in a bank narration often follows a payment gateway's name (lane R's flag). With "pg" in the
+# shared dictionary as paying-guest rent, these narrations go to Rent today. How statements should
+# treat them is with the owner (lane M M-Q7), so this pins today's answers: a change of rule must
+# update this list on purpose, and the decision stays visible.
+PAYMENT_GATEWAY_PG: tuple[tuple[str, str], ...] = (
+    ("UPI/DR/412345678901/RAZORPAY PG/razorpay@icici/order", "rent"),
+    ("UPI/DR/412345678901/CASHFREE PG/cashfree@yesbank/", "rent"),
+    ("PAYU PG PHARMACY 412345678901", "rent"),  # keywords go in the dictionary's order: Rent before Health
+    ("CCAVENUE PG DMART 412345678901", "food"),  # a statement merchant name is matched before keywords
+    ("BILLDESK PG ELECTRICITY 412345678901", "bills"),  # Bills comes before Rent in the dictionary
 )
 
 
