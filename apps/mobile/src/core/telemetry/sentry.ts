@@ -41,13 +41,19 @@ export function startCrashReporting(dsn = process.env.EXPO_PUBLIC_SENTRY_DSN): b
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
   });
+  setCrashReportingUser(null);
   started = true;
   return true;
 }
 
-/** The internal user id after sign-in; nothing before it or after sign-out. */
+/**
+ * The internal user id after sign-in. Before it and after sign-out, an empty user rather than none:
+ * with no user, the native SDKs put their per-install id on crash reports (sentry-android
+ * `mergeUser`, sentry-cocoa `setUserIdIfNoUserSet`). Sessions keep that id, which they read
+ * separately, for the crash-free rate (conflict-log 107, M4).
+ */
 export function setCrashReportingUser(userId: string | null): void {
-  Sentry.setUser(userId ? { id: userId } : null);
+  Sentry.setUser({ id: userId ?? '' });
 }
 
 /** An outbox event set aside as stuck (offline-sync §11): the code only, never the event. */
