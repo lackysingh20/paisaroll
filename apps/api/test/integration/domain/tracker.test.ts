@@ -131,6 +131,38 @@ describe('tracker setup (PRD §6.3)', () => {
   });
 });
 
+describe('the known salary on the tracker profile (PRD §4.3 rule 9; contract change, orchestrator)', () => {
+  const salaryOf = async (u: User) => {
+    const res = await u.as('GET', '/tracker/profile');
+    expectContract(res, getTrackerProfile, 200);
+    return res.body.salaryPaise;
+  };
+
+  it('is the salary given at setup on the skip path, though the quiz answers stay hidden', async () => {
+    const u = await newUser(h);
+    const setup = await setUpTracker(u, { salaryPaise: rs(40_000) });
+    expectContract(setup, saveTrackerProfile, 200);
+    expect(setup.body.salaryPaise).toBe(rs(40_000));
+    expect(await salaryOf(u)).toBe(rs(40_000));
+  });
+
+  it("is the quiz's salary, follows a salary change, and is null once the salary is Not sure", async () => {
+    const u = await newUser(h);
+    const quiz = await takeQuiz(u);
+    await setUpTracker(u);
+    expect(await salaryOf(u)).toBe(rs(50_000));
+
+    const change = await u.as('PUT', '/tracker/profile', { salaryDay: 1, salaryPaise: rs(60_000) });
+    expectContract(change, saveTrackerProfile, 200);
+    expect(change.body.salaryPaise).toBe(rs(60_000));
+
+    const version = (await u.as('GET', '/profile/financial')).body.version as number;
+    expect(quiz.status).toBe(200);
+    expect((await takeQuiz(u, { salary: null }, version)).status).toBe(200);
+    expect(await salaryOf(u)).toBeNull();
+  });
+});
+
 describe('money card (PRD §6.18; engine-spec §11)', () => {
   it('counts spends, income and refunds, and shows lifestyle spend beyond the Roll (D5)', async () => {
     const u = await newUser(h);
