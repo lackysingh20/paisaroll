@@ -181,6 +181,16 @@ describe('P-Plan (PRD §4.6)', () => {
     expect(router).toHaveSearchParams({ open: 'unknown' });
   });
 
+  it('How we calculated this opens P-HowCalc (screens.md P-HowCalc entries)', async () => {
+    serve({});
+    await renderRouter(APP, { initialUrl: '/plan' });
+    await user().press(await screen.findByTestId('plan-how'));
+    const sheet = await screen.findByTestId('how-calc');
+    expect(within(sheet).getByRole('header', { name: 'How we calculated this' })).toBeOnTheScreen();
+    await user().press(within(sheet).getByTestId('how-calc-close'));
+    await waitFor(() => expect(screen.queryByTestId('how-calc')).toBeNull());
+  });
+
   it('the deficit banner when fixed costs are more than the salary', async () => {
     serve({ plan: { status: 200, body: monthlyPlan({ planned: { deficitPaise: 300_000 } }) } });
     await renderRouter(APP, { initialUrl: '/plan' });
