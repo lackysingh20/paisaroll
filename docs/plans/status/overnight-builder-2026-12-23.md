@@ -241,3 +241,14 @@ Q6: apps/api vitest (unit + integration, Postgres in Docker) 96 files, 1114 pass
 - Short-first-month wording on the monthly read. [Say how many days it covers in words, e.g. "Your first 12 days", without comparison.]
 - An unannounced milestone when a queued deposit syncs within 5 minutes. [Show the in-app celebration the next time the goal is opened; no notification (CL 95).]
 - A 7-day allowance for deposits that cross salary day. [Count a deposit in the cycle of its recorded time, not its sync time, for up to 7 days.]
+
+## Day extension: lane B (PRD v1 gap build), to 08:30Z
+
+The full list and the owner questions (OQ-B1 to OQ-B20) are in `docs/plans/status/lane-B-2026-12-23.md` (`ws9/lane-b-status`). Branches since 03:16Z, each with the full gate:
+
+- A1 `ws7/prd-home-provisional` e6052ac and A2 `ws7/prd-provisional-chip` 29ca878: merged. The Home chip wiring is `ws7/prd-home-chip-wire` 02a9ad1.
+- A3 `ws7/prd-howcalc-entries` 039a528; A5 `ws7/prd-engine-error-copy` 6a2ba52 (merged).
+- A7 `ws7/prd-share-identity` 740bb80, or `-v2` 0f415e6 on batch-9: the P-Reveal identity share card. The first cut failed lane A's text-scale sweep; the fix drops the caps. **Slip:** `ws7/prd-share-identity-b9` has a cherry-pick with committer "Claude" (the clone's local git config). It is unmerged, I didn't force-push, and the owner decides on deleting it. The local config is fixed, and a local pre-push hook now refuses any non-Lacky author or committer.
+- A6 contract `ws6/tracker-salary` 82d5559: nullable `TrackerProfile.salaryPaise`, authorised by the orchestrator. The app side waits for OQ-B17.
+- B1 `ws3/prd-phone-copy` 99debc7: P-Phone copy, "Welcome back" and DIS-10. The "Get OTP" label is OQ-B20.
+- Not built, waiting for the owner: A4 (OQ-B16), the A6 labels (OQ-B17), the B18 wording, and Share on P-MonthlyRead and P-LevelUp (OQ-B19).
