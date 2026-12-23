@@ -724,3 +724,5 @@ The orchestrator will run `maestro check-syntax` on each prd-gap flow branch. I 
 
 **19:05 IST.** The earned-badge flow fix is with the owner as **L7** (the orchestrator agrees with the diagnosis). It's ready but not merged, on `ws9/flow-earned-badge-sheet` 34990ed, based on dbb6294: inside `rewards-badge-sheet` it checks '7-Day Streak' and 'Earned .*' separately instead of the old grouped label; flow-ids 0 unknown; prettier clean. Until then, `rewards/03-earned-badge` may fail again. The orchestrator approved dispatching the next nightly pair once iOS 51323017126 finishes.
 The orchestrator's check-syntax passed on 34990ed (108 files, 0 errors). It's held for L7.
+
+**19:07 IST wake-up** (the prompt says batch-8; merged into batch-9 per the orchestrator's standing note). Merged status branches `ws9/lane-b-status` f30ed92 and `docs/lane-d-status` b5c1b82 (docs only; prettier clean). Not merged: C1 (L1) and `ws9/flow-earned-badge-sheet` (L7). iOS 51323017126 on 6d6b87e is still running. The next pair goes once it finishes.
