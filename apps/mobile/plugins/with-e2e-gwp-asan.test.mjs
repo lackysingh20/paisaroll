@@ -1,4 +1,4 @@
-/** T2: GWP-ASan off in end-to-end builds only (see the plugin). */
+/** T2: GWP-ASan off in every Android build, store builds included (CL 106, see the plugin). */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { afterEach, describe, it } from 'node:test';
@@ -16,10 +16,10 @@ describe('withE2eGwpAsan', () => {
     else process.env.E2E_CLEARTEXT = env;
   });
 
-  it('leaves store builds alone: no Android manifest change without E2E_CLEARTEXT=1', () => {
+  it('in a store build (no E2E_CLEARTEXT), also registers an Android manifest change (CL 106)', () => {
     delete process.env.E2E_CLEARTEXT;
-    const config = { name: 'PaisaRoll', slug: 'paisaroll' };
-    assert.equal(withE2eGwpAsan(config), config);
+    const out = withE2eGwpAsan({ name: 'PaisaRoll', slug: 'paisaroll' });
+    assert.equal(typeof out.mods?.android?.manifest, 'function');
   });
 
   it('in an end-to-end build, registers an Android manifest change', () => {
