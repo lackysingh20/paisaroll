@@ -325,6 +325,7 @@ export const insightsEn = {
   read: {
     // PRD §8.9; the name is a placeholder (Q4).
     title: 'Your month',
+    share: 'Share', // conflict-log 107 F4 (PROPOSED label)
     soFar: 'So far this month',
     lateEntries: 'Updated with late entries', // conflict-log 63
     // A short first cycle: journeys J7's wording (owner, 2026-12-23).

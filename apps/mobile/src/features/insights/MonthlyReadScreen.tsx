@@ -239,6 +239,13 @@ function Read({
                 </Text>
               ) : null}
               <Button label={t('read.done')} onPress={done} testID="monthly-read-done" />
+              {/* Conflict-log 107 F4: the identity share card, from the saved assessment. */}
+              <Button
+                variant="text"
+                label={t('read.share')}
+                onPress={() => router.push('/share/identity?from=assessment')}
+                testID="monthly-read-share"
+              />
             </>
           }
         />
