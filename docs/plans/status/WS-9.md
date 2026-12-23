@@ -521,3 +521,5 @@ Gate on 079c508 (`ws2/t3-request-log-code` merged): api lint 0, typecheck 0, bui
 **Wake-up 05:07 IST (23 Dec).** Nothing new to merge. Runs 51198346893 (iOS) and 51198351802 (Android) on 3897c13 are still building the app. The orchestrator's final checks on 2251d61 passed (recorded in the overnight report).
 
 **Wake-up 06:07 IST (23 Dec).** Nothing new to merge. Android 51198351802 (3897c13): its main-flows step failed, and the log can be read once the job ends (it is in the screenshot pass). iOS 51198346893 is in its main flows.
+
+**06:40 IST.** Merged the T4 diagnostics. Started Android on db89cea so that the next death, if any, is visible.
