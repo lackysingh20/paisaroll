@@ -1,0 +1,1 @@
+CREATE INDEX "sessions_device_idx" ON "sessions" USING btree ("device_id");
