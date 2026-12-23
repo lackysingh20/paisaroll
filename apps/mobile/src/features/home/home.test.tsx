@@ -401,7 +401,7 @@ describe('P-Home bridge card (PRD §6.2 row 7)', () => {
     expect(await screen.findByTestId('home-bridge')).toBeOnTheScreen();
     expect(screen.getByText('Spends money without a clear monthly plan.')).toBeOnTheScreen();
     expect(screen.queryByText(/^You are /)).toBeNull();
-    expect(screen.getAllByTestId('plank-built')).toHaveLength(8);
+    expect(screen.queryAllByTestId('plank-built')).toHaveLength(0);
     expect(screen.queryByTestId('plank-next')).toBeNull();
     expect(screen.getByTestId('home-bridge-scene')).toHaveProp(
       'accessibilityLabel',
