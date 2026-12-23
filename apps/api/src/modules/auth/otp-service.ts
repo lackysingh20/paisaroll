@@ -143,7 +143,7 @@ export async function issueOtp(
       );
     }
     if (today.length >= OTP_POLICY.sendsPerIstDay) {
-      throw errors.otpRateLimited(seconds(dayStart.getTime() + DAY_MS - now.getTime()));
+      throw errors.otpDailyLimit(seconds(dayStart.getTime() + DAY_MS - now.getTime()));
     }
     if (inWindow.length >= OTP_POLICY.sendsPerWindow) {
       const oldest = inWindow[inWindow.length - 1]!;
