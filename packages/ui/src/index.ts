@@ -22,7 +22,7 @@ export { useStepMotion } from './useStepMotion';
 export { useSheetExit } from './useSheetExit';
 export { Pressable } from './Pressable';
 export { spokenMoney } from './spokenMoney';
-export { ScreenInFront, useAnnounce } from './useAnnounce';
+export { ScreenInFront, useAnnounce, useSettled } from './useAnnounce';
 export { useFocusRing } from './useFocusRing';
 export { useLargeText, useReflow } from './useLargeText';
 export { StatusText, type StatusTextProps } from './StatusText';

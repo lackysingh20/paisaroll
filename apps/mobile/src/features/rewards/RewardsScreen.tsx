@@ -18,11 +18,14 @@ import {
   Disclaimer,
   Icon,
   CoinGlyph,
+  StatusText,
+  useReflow,
+  Pressable,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
@@ -66,7 +69,7 @@ export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
           {state.kind === 'offline' || state.kind === 'error' ? (
             <View style={styles.section}>
               <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
               <Button
                 variant="secondary"
                 label={t('retry')}
@@ -87,6 +90,7 @@ export function RewardsScreen({ now = Date.now }: { now?: () => number }) {
 function Content({ data, offline, today }: { data: Rewards; offline: boolean; today: string }) {
   const { t } = useTranslation(REWARDS);
   const labels = useRewardsLabels(today);
+  const reflow = useReflow();
   const { coins, streak } = data;
   const block = freezeBlock(streak.freezesHeld, coins.balance);
   const pending = usePendingCoins(coins, streak);
@@ -106,11 +110,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
 
   return (
     <View style={styles.section}>
-      {offline ? (
-        <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-          {t('offlineList')}
-        </Text>
-      ) : null}
+      {offline ? <StatusText color="text.2" text={t('offlineList')} /> : null}
 
       <Card testID="rewards-balance">
         <View style={styles.balance}>
@@ -138,7 +138,14 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
           </Text>
         ) : null}
         {coins.nextExpiry ? (
-          <Text variant="subhead" color="text.2">
+          <Text
+            variant="subhead"
+            color="text.2"
+            accessibilityLabel={t('balance.expiry', {
+              count: coins.nextExpiry.coins,
+              date: labels.date(coins.nextExpiry.on, true),
+            })}
+          >
             {t('balance.expiry', {
               count: coins.nextExpiry.coins,
               date: labels.date(coins.nextExpiry.on),
@@ -188,6 +195,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
       <Button
         variant="text"
         label={t(allWays ? 'earn.fewer' : 'earn.allWays')}
+        accessibilityState={{ expanded: allWays }}
         onPress={() => setAllWays((v) => !v)}
         testID="rewards-all-ways"
       />
@@ -206,8 +214,8 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
       <Text variant="title3" accessibilityRole="header">
         {t('use.title')}
       </Text>
-      <View style={styles.row} testID="rewards-use-freeze-row">
-        <View style={styles.flex}>
+      <View style={[styles.row, reflow.row]} testID="rewards-use-freeze-row">
+        <View style={reflow.main}>
           <Text variant="headline">{t('use.freeze')}</Text>
           <Text variant="subhead" color="text.2">
             {block?.kind === 'maxHeld'
@@ -221,6 +229,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
           <Button
             variant="secondary"
             label={t('use.use')}
+            accessibilityLabel={t('use.useNamed', { name: t('use.freeze') })}
             disabled={offline}
             onPress={() => router.push('/rewards/freeze')}
             testID="rewards-use-freeze"
@@ -331,6 +340,7 @@ function Row({
   testID: string;
 }) {
   const { colors } = useTheme();
+  const reflow = useReflow();
   const tag = trailing ? (
     <View style={styles.coins}>
       {coin ? <CoinGlyph size={16} /> : null}
@@ -341,7 +351,7 @@ function Row({
   ) : null;
   const body = (
     <>
-      <View style={styles.flex}>
+      <View style={reflow.main}>
         <Text variant="headline">{title}</Text>
         {subtitle ? (
           <Text variant="subhead" color="text.2">
@@ -363,7 +373,7 @@ function Row({
     return (
       <View
         accessible
-        style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+        style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
         testID={testID}
       >
         {body}
@@ -376,6 +386,7 @@ function Row({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        reflow.row,
         {
           borderBottomColor: colors['border.subtle'],
           backgroundColor: pressed ? colors.tint : 'transparent',

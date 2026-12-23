@@ -2,7 +2,15 @@
  * P-ProfileEdit (PRD §10.3): name (contract UpdateMeRequest rule) and optional email, checked on
  * Save; Mobile number → P-PhoneChange. Saving needs internet.
  */
-import { Loaded, Button, haptic, SkeletonBlock, Text, TextField, showToast } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  haptic,
+  SkeletonBlock,
+  TextField,
+  showToast,
+  StatusText,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +34,7 @@ export function ProfileEditScreen() {
           <ProfileForm me={state.data} />
         ) : (
           <>
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
             <Button
               variant="secondary"
               label={t('retry')}

@@ -14,6 +14,9 @@ import {
   useTheme,
   BottomSheet,
   showToast,
+  StatusText,
+  Icon,
+  Pressable,
 } from '@paisaroll/ui';
 import {
   AndroidImportance,
@@ -24,7 +27,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
@@ -180,13 +183,13 @@ export function RemindersScreen() {
                   : emptyArt.error
               }
             />
-            <Text variant="body">
-              {t(
+            <StatusText
+              text={t(
                 consents.state.kind === 'offline' || prefs.state.kind === 'offline'
                   ? 'offlineNoCopy'
                   : 'error',
               )}
-            </Text>
+            />
             <Button
               variant="secondary"
               label={t('retry')}
@@ -202,9 +205,7 @@ export function RemindersScreen() {
           <>
             {!osAllowed && masterOn ? <OsOffBanner /> : null}
             {offline ? (
-              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-                {`${t('offlineSaved')} ${t('needsInternet')}`}
-              </Text>
+              <StatusText color="text.2" text={`${t('offlineSaved')} ${t('needsInternet')}`} />
             ) : null}
             <Problem text={problem} testID="reminders-error" />
             <View>
@@ -292,6 +293,7 @@ function TimeSheet({
       <View accessibilityRole="radiogroup">
         {DAILY_TIME_SLOTS.map((slot) => {
           const on = slot === selected;
+          const id = `reminders-time-${slot.replace(':', '')}`;
           return (
             <Pressable
               key={slot}
@@ -300,9 +302,12 @@ function TimeSheet({
               accessibilityState={{ checked: on }}
               onPress={() => onPick(slot)}
               style={[styles.slot, on ? { backgroundColor: colors.tint } : null]}
-              testID={`reminders-time-${slot.replace(':', '')}`}
+              testID={id}
             >
-              <Text variant={on ? 'headline' : 'body'}>{formatSlot(slot)}</Text>
+              <Text variant={on ? 'headline' : 'body'} style={styles.slotText}>
+                {formatSlot(slot)}
+              </Text>
+              {on ? <Icon name="check" size={20} testID={`${id}-check`} /> : null}
             </Pressable>
           );
         })}
@@ -316,8 +321,11 @@ const styles = StyleSheet.create({
   banner: { padding: 16, gap: 12, borderRadius: radii.lg },
   slot: {
     minHeight: touchTarget,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 16,
     borderRadius: radii.md,
   },
+  slotText: { flex: 1 },
 });

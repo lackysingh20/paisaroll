@@ -12,10 +12,10 @@ export function useRewardsLabels(today: string) {
   const { t } = useTranslation(REWARDS);
   const { t: ts } = useTranslation(SPENDS);
 
-  /** "31 Dec", or "1 Oct 2025" when it isn't this year. */
-  const date = (value: string) => {
+  /** "31 Dec", or "1 Oct 2025" when it isn't this year; `full` for labels: "31 December". */
+  const date = (value: string, full = false) => {
     const d = dayMonth(value, today);
-    const month = ts(`date.months.${`m${d.month}` as MonthKey}`);
+    const month = ts(`date.${full ? 'monthsFull' : 'months'}.${`m${d.month}` as MonthKey}`);
     return d.year === null
       ? ts('date.dayMonth', { day: d.day, month })
       : ts('date.dayMonthYear', { day: d.day, month, year: d.year });
@@ -33,10 +33,17 @@ export function useRewardsLabels(today: string) {
           name,
           how,
           line: t('badges.earned', { date: on }),
+          lineA11y: t('badges.earned', { date: date(b.earnedAt, true) }),
           a11y: t('badges.a11yEarned', { name, date: on }),
         };
       }
-      return { name, how, line: t('badges.locked'), a11y: t('badges.a11yLocked', { name, how }) };
+      return {
+        name,
+        how,
+        line: t('badges.locked'),
+        lineA11y: undefined,
+        a11y: t('badges.a11yLocked', { name, how }),
+      };
     },
   };
 }
