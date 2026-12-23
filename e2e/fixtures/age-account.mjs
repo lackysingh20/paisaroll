@@ -19,12 +19,50 @@
  *   money-type      the open cycle began 20 days ago, with 4 more ₹100 Food spends in its first days:
  *                   11 spends over 21 days unlock the money type, Foodie (J6). After the closed
  *                   month's flows, since it replaces that cycle's plan.
+
+ *   level-below     lane B's D3: The Rookie, ₹100s below The Grinder, so one ₹1,000 deposit to the
+ *                   emergency fund raises the level (P-LevelUp). It saves J2's nightly answers again
+ *                   (salary ₹60,000 after J15; own health cover No; no term or family cover to have),
+ *                   for which the engine's Grinder starts at an emergency fund of ₹86,400.01, and puts
+ *                   ₹86,000 in the emergency-fund goal (made if missing; target 3 months, ₹1,80,000,
+ *                   so ₹1,000 more crosses no milestone). An error unless the account is The Rookie.
+ *   emis-answered   lane B's C6: the saved quiz answers EMIs ₹5,000 a month, with no bill in EMIs,
+ *                   so P-Bills asks for them. A new answers version; the assessment isn't re-run.
+ *   no-tracker      lane B's C2: the account is signed in with no tracker, so P-Spends' card offers
+ *                   Set up. Its entries, goals and plans stay; setting up again makes a new tracker.
  *
- * Tested on the real schema and api: apps/api/test/integration/domain/age-account.test.ts.
+ * Tested on the real schema and api: apps/api/test/integration/domain/age-account.test.ts, and the
+ * three PRD-gap stages in age-account-prd-gap.test.ts.
  */
 import { createHmac, hkdfSync } from 'node:crypto';
 
 const TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`;
+
+/**
+ * J2's quiz answers in the nightly (common/quiz.yaml with FAMILY_HEALTH na and EMERGENCY_FUND zero),
+ * with J15's salary of ₹60,000: the answers the `level-below` threshold was worked out for.
+ */
+const J2_ANSWERS = JSON.stringify({
+  age: { status: 'known', value: 30 },
+  city: { status: 'known', value: 'Pune' },
+  salary: { status: 'known', value: 6000000 },
+  extraIncome: { status: 'known', value: 0 },
+  expenses: {
+    homeBills: { status: 'known', value: 1500000 },
+    dailyNeeds: { status: 'known', value: 850000 },
+    family: { status: 'known', value: 0 },
+    emis: { status: 'known', value: 0 },
+    lifestyle: { status: 'known', value: 500000 },
+  },
+  insurance: {
+    selfHealth: { status: 'known', value: false },
+    familyHealth: { status: 'not_applicable' },
+    term: { status: 'not_applicable' },
+    premium: { status: 'known', value: 0 },
+  },
+  emergencyFund: { status: 'known', value: 0 },
+  monthlyInvestments: { status: 'known', value: 0 },
+});
 
 const STAGES = {
   'tracker-day-10': `
@@ -78,6 +116,43 @@ const STAGES = {
   SELECT gen_random_uuid(), u, 'expense', 10000, 'food', d::date, 'manual', at, at, at, at
   FROM generate_series(today - 20, today - 17, interval '1 day') AS d,
        LATERAL (SELECT (d::date + time '10:00') AT TIME ZONE 'Asia/Kolkata' AS at) AS t;`,
+
+  'level-below': `
+  IF (SELECT identity FROM assessments WHERE user_id = u ORDER BY created_at DESC LIMIT 1)
+     IS DISTINCT FROM 'rookie' THEN
+    RAISE EXCEPTION 'The account is not The Rookie';
+  END IF;
+  INSERT INTO financial_profiles (user_id, version, answers, source)
+  SELECT u, max(version) + 1, '${J2_ANSWERS}'::jsonb, 'plan_inputs'
+  FROM financial_profiles WHERE user_id = u;
+  DECLARE
+    g uuid;
+  BEGIN
+    SELECT id INTO g FROM goals WHERE user_id = u AND kind = 'emergency' AND status <> 'deleted';
+    IF g IS NULL THEN
+      INSERT INTO goals (user_id, kind, tile, name, target_paise, opening_paise)
+      VALUES (u, 'emergency', 'emergency_fund', 'Emergency fund', 18000000, 8600000);
+    ELSE
+      UPDATE goals SET target_paise = 18000000, status = 'active', achieved_at = NULL,
+        opening_paise = 8600000 - coalesce((SELECT sum(amount_paise) FROM goal_deposits
+                                            WHERE goal_id = g), 0)
+      WHERE id = g;
+    END IF;
+  END;`,
+
+  'emis-answered': `
+  IF EXISTS (SELECT 1 FROM bills WHERE user_id = u AND category = 'emis' AND deleted_at IS NULL) THEN
+    RAISE EXCEPTION 'The account already has a bill in EMIs';
+  END IF;
+  INSERT INTO financial_profiles (user_id, version, answers, source)
+  SELECT u, version + 1,
+    jsonb_set(answers, '{expenses,emis}', '{"status": "known", "value": 500000}'), 'plan_inputs'
+  FROM financial_profiles WHERE user_id = u ORDER BY version DESC LIMIT 1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no quiz answers'; END IF;`,
+
+  'no-tracker': `
+  DELETE FROM tracker_profiles WHERE user_id = u;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no tracker'; END IF;`,
 };
 
 /** `users.phone_hmac` for a number, as the api's createPhoneHasher (apps/api/src/core/crypto.ts). */

@@ -36,7 +36,7 @@ jobs:
     # Xcode 26.3, the newest on macos-15, can't compile expo-modules-jsi (Swift data-race error).
     runs-on: macos-26
     # The flows, the screenshot pass twice (light, dark) and the aged-account phase.
-    timeout-minutes: 210
+    timeout-minutes: 240 # owner, conflict-log 107 M24
     permissions:
       contents: read
     env:
@@ -259,6 +259,13 @@ jobs:
           flows freeze-used j18-freeze-used
           age money-type
           flows money-type j06-money-type
+          # Lane B's PRD-gap screens no nightly account reaches by itself (prd-gap 09 to 11).
+          age level-below
+          flows deposit-level-up prd-gap/09-deposit-level-up.yaml
+          age emis-answered
+          flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
+          age no-tracker
+          flows set-up prd-gap/11-spends-set-up.yaml
           # Last: it switches J2's account off.
           flows under-18 j20-account-under-18
           exit "$rc"

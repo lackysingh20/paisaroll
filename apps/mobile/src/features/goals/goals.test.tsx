@@ -218,6 +218,27 @@ describe('P-Goals (PRD §7.2)', () => {
     expect(screen.queryByTestId('goal-suggested-provisional')).toBeNull();
   });
 
+  it('the start card shows the Provisional chip on any provisional result, with no target line too (D4)', async () => {
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      'GET /assessment': () =>
+        json(200, {
+          provisional: true,
+          plan: { emergencyPaise: 0, emergencyTargetPaise: 30_000_000 },
+          next: {
+            next: 'grinder',
+            kind: 'improve',
+            actions: [],
+            step: null,
+            keepInvestingPaise: null,
+          },
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByTestId('goals-ef-provisional')).toHaveTextContent('Provisional');
+    expect(screen.queryByText(/Reach/)).toBeNull();
+  });
+
   it('the start card on the skip path: one month’s salary', async () => {
     serve({
       'GET /goals': () => json(200, { goals: [PHONE] }),

@@ -59,6 +59,9 @@
 | `balance_band` | `lt_5k`, `5k_24k`, `25k_99k`, `1l_plus` |
 | `duration_band` (seconds) | `lt_30`, `30_59`, `60_119`, `120_299`, `300_plus` |
 | `streak_band` (days) | `1`, `2_6`, `7_13`, `14_29`, `30_59`, `60_plus` |
+| `age_days` band (days since the entry's date) | `0`, `1_6`, `7_29`, `30_plus` |
+| `rate_band` (interest rate, whole percent) | `lt_10`, `10_14`, `15_19`, `20_24`, `25_29`, `30_plus` |
+| `was_offline_hours` band (hours) | `lt_1`, `1_5`, `6_23`, `24_plus` |
 
 ## 4. Event catalogue
 
@@ -69,11 +72,11 @@
 | Event | src | Trigger | Properties |
 |---|---|---|---|
 | `app_opened` | c | App comes to foreground (cold or warm) | `source` (`organic`, `push`, `deep_link`), `notification_id` (if push), `cold_start` bool, `cold_start_ms` band |
-| `screen_viewed` | c | A screen or sheet becomes visible | `screen_id`, `entry` (previous screen_id or `push`/`deep_link`) |
+| `screen_viewed` | c | A screen or sheet becomes visible | `screen_id`, `entry` (previous screen_id; null for the first screen after launch) |
 | `error_shown` | c | An error state or banner is shown | `screen_id`, `error_code` (enum from the API/error catalogue), `retryable` bool |
 | `offline_banner_shown` | c | First time per session the offline banner appears | — |
 | `system_gate_shown` | c | Force-update or maintenance screen shown | `kind` (`force_update`, `maintenance`) |
-| `root_warning_shown` | c | Root/jailbreak warning shown (warn only, plan §8) | — |
+| `root_warning_shown` | c | Rooted-phone warning shown (Android only, Play Integrity; warn only, plan §8; conflict-log 107, C12) | — |
 | `sync_completed` | c | Outbox flushed after being non-empty | `entries_n`, `duration_band`, `was_offline_hours` band |
 | `sync_failed` | c | Outbox push fails after retries | `reason` (`network`, `auth`, `conflict`, `server`) |
 | `sync_prediction_mismatch` | c | After a push, the server's coins or streak differ from the phone's guess for today (offline-sync §10); one event per value that differs, a count only | `field` (`coins`, `streak`) |
@@ -108,7 +111,7 @@
 
 | Event | src | Trigger | Properties |
 |---|---|---|---|
-| `otp_requested` | c | Get OTP / Resend / WhatsApp tapped (SH `otp_sent`) | `attempt_n`, `channel` (`sms`, `whatsapp`), `context` (`login`, `phone_change`, `export`, `delete`) |
+| `otp_requested` | c | Send code / Resend / WhatsApp tapped (SH `otp_sent`) | `attempt_n`, `channel` (`sms`, `whatsapp`), `context` (`login`, `phone_change`, `export`, `delete`) |
 | `otp_autofilled` | c | Code filled by SMS Retriever / iOS one-time code | `method` (`sms_retriever`, `ios_one_time_code`) |
 | `otp_verified` | c | Verification succeeded (SH) | `attempt_n`, `is_new_user` bool, `context` |
 | `otp_failed` | c | Verification failed (SH) | `reason` (`wrong`, `expired`, `locked`, `rate_limited`), `attempt_n` |
@@ -128,10 +131,10 @@
 | `tracker_setup_completed` | s | Setup saved (SH `tracker_setup_done`) | `salary_asked` bool, `salary_day_group` (`d1`, `d2_27`, `d28_31`), `balance_band` |
 | `first_spend_guided` | c | Guided first spend saved (plan §4 stage 5) | `method` (`text`, `voice`, `manual`) |
 | `entry_added` | c | Any entry saved, including offline (SH) | `type` (`spend`, `income`, `goal_deposit`, `investment`, `card_bill_payment`, `no_spend`), `category`, `source` (`manual`, `voice`, `text`, `statement`, `bill`), `amount_band`, `offline` bool, `backdated` bool |
-| `entry_edited` | c | Entry changed | `fields` (list), `category_changed` bool |
+| `entry_edited` | c | Entry changed | `fields` (list of the changed fields: `amount`, `note`, `category`, `source`, `date`), `category_changed` bool |
 | `entry_deleted` | c | Entry deleted | `type`, `age_days` band |
 | `voice_started` | c | Mic tapped | `permission` (`granted`, `prompted`, `denied`), `recognizer_available` bool |
-| `text_parsed` | c | Parse result shown (typed or spoken) | `input` (`text`, `voice`), `items_parsed`, `items_unparsed` |
+| `text_parsed` | c | Once per visit, for the last parse shown, when P-VoiceText is left (save, Close or back) | `input` (`text`, `voice`), `items_parsed`, `items_unparsed` |
 | `parse_saved` | c | "Save N spends" tapped | `items_n`, `items_category_changed`, `items_removed` |
 | `balance_updated` | c | Balance saved | `was_outdated` bool, `source` (`manual`, `statement`) |
 | `balance_outdated_shown` | c | Outdated state shown | `reason` (`salary_day`, `eight_days`) |
@@ -190,7 +193,7 @@
 | `notification_opened` | c | App opened from a notification: once per tap, when its link opens (a tap that waited for sign-in counts then) | `notification_id` (N01–N20), `variant` |
 | `reminder_changed` | c | A reminder setting changed | `reminder` (`daily`, `checkin`, `bills`, `salary_day`, `goals_levels`, `coins_invites`; the switches in notifications.md §1.3), `enabled` bool, `time_slot` (for daily) |
 | `referral_prompt_shown` | c | Invite prompt after a peak moment (plan §4 stage 10) | `trigger` (`level_up`, `monthly_read`) |
-| `referral_screen_viewed` | c | P-Referral shown | `from` |
+| `referral_screen_viewed` | c | P-Referral shown | `from` (`you`, `rewards`, `level_up`, `monthly_read`; `link` when none is given, e.g. a link or Home's invite card) |
 | `referral_link_shared` | c | Share intent fired | `channel` (`whatsapp`, `system`, `copy`) |
 | `referral_install_attributed` | s | Install linked to a code (Play Install Referrer, or manual code) | `platform`, `method` (`install_referrer`, `manual`) |
 | `referral_signed_up` | s | Friend's account created with code | — |

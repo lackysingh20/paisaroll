@@ -68,6 +68,12 @@ Consent IDs are from consents.md §2. "Account life" means kept while the accoun
 | DM-28 | Anonymous step counters before sign-up (step name and IST date only) | Funnel totals | consents.md §10 option A (**Proposed**; counsel checks the statistical-purpose exemption) | Automatic before sign-up | `funnel_counters` (day, step, count); no ID of any kind | Kept as aggregate counts | Google Cloud | Built (`features/quiz/model/funnel.ts`, `apps/api/src/modules/metrics/routes.ts`) |
 | DM-29 | Application logs: route, status, timing, request ID, user UUID; never bodies, phone numbers, codes, tokens or amounts | Operations, security, Rule 8(3) and CERT-In | Legal obligation and security | Automatic | Cloud Logging bucket, `asia-south1` | 400 days | Google Cloud | Built (`apps/api/src/core/logger.ts`) |
 
+Facts from the code for counsel (conflict-log 107, E32–E35). They change no answer or legal position:
+- **DM-27 is narrower than what PostHog can receive.** The event catalogue the app enforces (`core/telemetry/events.ts`, checked against events.md) also allows health, family-health and term cover held (`self_health`, `family_health`, `term`: yes, no or unknown), the money `identity`, `provisional` and `deficit`, `loan_type`, `tenure_months` and `rate_band`, and `grade`. Every event also carries `platform`, `app_version`, `os_version`, `build_channel` and `locale` (`core/telemetry/analytics.ts`). Still opt-in only; the guard blocks free text and exact money.
+- **Sentry in the app sends no performance data:** errors only, with no tracing, profiling, replay, screenshots or view hierarchy (`core/telemetry/sentry.ts`).
+- **Sentry starts before sign-in:** `startCrashReporting()` runs when the app loads (`app/_layout.tsx`), before any session, and sends device context without the device name (`scrub.ts`). It is inert until a build sets `EXPO_PUBLIC_SENTRY_DSN`. The basis before sign-up is release gate G-5 (DM-26).
+- **No push token is collected yet:** the app never gets or sends one (`core/push/push-token.ts` is a stub; see DM-24). The store drafts describe V1 as specified.
+
 ### 2.5 Privacy requests, support and admin
 
 | ID | Data item | Purpose | Consent or basis | Required? | Where stored | Retention | Processors | On `main` |
@@ -76,6 +82,17 @@ Consent IDs are from consents.md §2. "Account life" means kept while the accoun
 | DM-31 | Staff access records: who looked at or changed what, with the reason | Accountability for staff access | Security; Rule 8(3) | Automatic | `audit_log` (user referenced by UUID only) | 3 years (**Proposed**) | Google Cloud | Built (api) |
 | DM-32 | Support chats and calls the user starts | Help (D12) | User-initiated (consents.md §2) | Optional | Outside the app: WhatsApp (Meta), phone provider not chosen | Chats 1 year after last contact; calls not recorded (**Proposed**) | Meta; telephony provider (not chosen) | Outside the app |
 | DM-33 | Plus purchase and entitlement | Subscription (Plus is off) | Contract | Only if Plus is on | `entitlements`; RevenueCat | Account life | RevenueCat, App Store, Google Play | Inert: flag off, SDK not in the app |
+
+### 2.6 Tables not yet in this map
+
+These api tables hold personal or pseudonymous data but no row above names them (conflict-log 107, E37). They are storage facts from `packages/db/src/schema`; the basis and retention are left for counsel.
+
+| ID | Data item | Purpose | Consent or basis | Required? | Where stored | Retention | Processors | On `main` |
+|---|---|---|---|---|---|---|---|---|
+| DM-34 | Sign-in lockouts: phone HMAC, locked-until time | Locking a number after too many wrong codes | **Proposed**, for counsel | Automatic | `otp_lockouts` (`phone_hmac`, `locked_until`) | **Proposed**, for counsel | Google Cloud | Built (api) |
+| DM-35 | Fraud markers: keyed hash of an erased account's number or install ID, kind, expiry | No second referral reward for a re-registered number or device (see DM-01, DM-06, DM-23) | **Proposed**, for counsel | Automatic | `fraud_markers` (`kind`, `marker_hmac`, `expires_at`) | **Proposed**, for counsel | Google Cloud | Built (api) |
+| DM-36 | Sync log: user ID, entry or goal ID, operation, outcome | Applying each change from the phone once (offline-sync.md §4) | **Proposed**, for counsel | Automatic | `sync_events` | **Proposed**, for counsel | Google Cloud | Built (api) |
+| DM-37 | Staff accounts: staff email, Google account subject, role | Admin console sign-in (staff, not app users) | **Proposed**, for counsel (and whether staff data belongs in this map or a separate staff notice) | Required for staff | `staff_users` | **Proposed**, for counsel | Google Cloud | Built (api) |
 
 ## 3. On the phone
 
@@ -87,6 +104,8 @@ Consent IDs are from consents.md §2. "Account life" means kept while the accoun
 | "Intro seen", pending invite code | Plain MMKV (no financial data) | Until uninstall |
 | Entries, plan, goals | SQLCipher database, one per user, key in Keychain/Keystore (`core/db`) | While signed in (retention §10) |
 
+Also in plain MMKV (conflict-log 107, E33; a fact for counsel and WS3, no position changed): PostHog's client state, in `paisaroll.analytics` (`core/telemetry/analytics.ts`). Whether its queued events (user UUID plus bands such as `salary_band`) are stored there between sends is unverified. `paisaroll.telemetry` holds whether analytics was allowed for a user ID (`TelemetryProvider.tsx`).
+
 Android backup is off (`allowBackup: false`, `app.json`), and the nightly's manifest check fails a build that turns it on (`e2e/sweeps/android-manifest.mjs`).
 
 ## 4. Processors
@@ -95,7 +114,7 @@ From dpdp.md §7; the same list is in the export file (`apps/api/src/modules/pri
 
 | Processor | Gets | Region | Active in V1 |
 |---|---|---|---|
-| Google Cloud | Everything stored (DM-01 to DM-31) | Mumbai; backups Delhi | Yes |
+| Google Cloud | Everything stored (DM-01 to DM-31, DM-34 to DM-37) | Mumbai; backups Delhi | Yes |
 | MSG91 | DM-01, DM-02 | India company; data location *not verified* | Yes |
 | Meta (WhatsApp Business Platform) | DM-01, DM-02 (fallback), DM-32 | *Not verified* (likely outside India) | Yes |
 | Expo (push, EAS Update) | DM-24; IP and device details on update checks | US company, *not verified* | Yes |

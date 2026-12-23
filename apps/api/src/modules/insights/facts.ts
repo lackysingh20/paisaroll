@@ -246,7 +246,10 @@ export async function cycleFacts(
     deposits,
     noSpendDays: await noSpendDaysIn(db, userId, span),
     moneyType: mt.result,
-    reportCard: reportCard({ cycle: span, asOf, expenses, previous: graded }),
+    reportCard: setupCycleCount(
+      reportCard({ cycle: span, asOf, expenses, previous: graded }),
+      open && span.start <= tracker.trackingSince,
+    ),
     usual: usualByCategory(graded, span, asOf),
     biggestDay: biggest ? { date: biggest[0] as LocalDate, spentPaise: biggest[1] } : null,
   };
@@ -288,4 +291,15 @@ export async function summaries(db: DbOrTx, userId: string) {
     .from(monthlySummaries)
     .where(eq(monthlySummaries.userId, userId))
     .orderBy(desc(monthlySummaries.cycleStart));
+}
+
+/**
+ * CL 73: salary days count from after setup, so from inside the setup cycle the first grade is 4
+ * salary days away, not 3 (the engine counts the cycles still to close; the setup cycle itself
+ * never counts).
+ */
+function setupCycleCount<R extends ReturnType<typeof reportCard>>(r: R, setupCycle: boolean): R {
+  return setupCycle && r.status === 'building_baseline'
+    ? { ...r, cyclesLeft: r.cyclesLeft + 1 }
+    : r;
 }

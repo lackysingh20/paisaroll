@@ -790,3 +790,47 @@ No e2e flow uses the old strings. Gate: Lacky Singh; no `1c76b2a`; mobile 1770/1
   - `Earned badge`: the known L7 issue. Its fix 34990ed was merged after this SHA.
   - **New, iOS only:** `J7 monthly read` and `links/02-monthly-read-link`: "Spent, seven hundred rupees" isn't visible. Android passed both on the same SHA, and iOS passed J7 on 6d6b87e. The run was cancelled before the hierarchy dump, and the e2e-ios artifact (17696940854) is 965 MB, too large to fetch here. Sent to the builder as **T10**.
 - The timeout is now the main iOS risk: the job grows with every flow added. It needs either a longer `timeout-minutes` or a phase split. That's a workflow change, so I've sent it to the orchestrator.
+
+**01:12 IST.** Merged lane R's `ws6/conf-insights` cdc9bf2. It fixes two api bugs:
+- A closed cycle's summary now returns the money type stored at the cycle close (`lockedMoneyType`; engine-spec §13.5).
+- In the setup cycle, the count of salary days until the first grade is now 4 (CL 73).
+
+It adds three integration tests and removes no test line except an import. Gate: Lacky Singh; no `1c76b2a`; api unit 263, tsc and eslint clean; no-score 0 findings; prettier clean. Lane R reports integration 1008 on Postgres 16. The keep-both merge left the lane R status file with duplicated "Batch 3 progress" rows and an odd fence count. I rebuilt it from batch-9's side, took lane R's newer rows as asked, and appended its `conf-insights` gate block; it now has 18 fences.
+
+Holding the builder's `ws3/k3-name-continue` 1ebd752 (K3, "Continue" on P-Name). It changes six existing tests (sign-in 4, error-shown 1, capture-blocking 1). Each change only swaps the button label they press, and the commit cites K3. K3 isn't on the orchestrator's list of approved test changes, so I've asked the orchestrator to confirm.
+
+**01:25 IST.**
+- **iOS timeout to 240 minutes** (owner, conflict-log 107 M24). It's on `ws9/ios-timeout-240` ee8c0e0, a one-line change to `timeout-minutes` in `e2e-nightly-ios.yml`, and merged. actionlint can't be installed here (its download host is blocked), so I parsed the YAML with python and ran prettier, both clean. The orchestrator is asking the owner for 330 (N5); the phases stay as one job until then.
+- Merged lane M's `ws5/prd-gap-flows` ad02336. It includes `ws5/e2e-testids` 92b4ab7: testIDs `review-salary` and `card-set-up`, with no visible change. It adds the prd-gap flows 07–11, PDF fixtures, three new `age-account.mjs` stages with an integration test, and the steps in both nightlies.
+  - The orchestrator cleared it: check-syntax 113 files, 0 errors; actionlint only SC2337; gitleaks clean.
+  - My gate: Lacky Singh; no `1c76b2a`; no removed test lines; mobile 1772/1772; tsc and eslint clean (mobile, api); parser 711 passed; flow-ids 117 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; node --test 77/77; prettier clean.
+  - No Postgres here, so the orchestrator runs the age-account integration tests on the next head.
+  - Lane M's concerns: 07 and 08 use 2 more of J1's 5 daily parse attempts, and `level-below` fails loudly if J2 isn't The Rookie.
+- T9 and T10 are with the builder. K3 is held, waiting for the orchestrator.
+
+**01:45 IST.** Merged 12 branches; each was checked for author and committer, `1c76b2a` and removed test lines.
+- Builder:
+  - `ws3/k3-name-continue` 1ebd752 (K3: P-Name's button says "Continue"). The orchestrator confirmed its six label-only test changes follow from K3 (OQ-B22). Flows press `profile-submit`.
+  - `ws8/fix-ef-card-chip` 8e4dfde: the Provisional chip shows on any provisional EF result (D4).
+  - `ws9/lane-b-status` 5b1a1b6.
+- Lane D:
+  - `ws3/e28-event-value-types` 7aa106b (E28): exact event value types. It adds `events-catalogue.test.mjs` to the mobile test script; `freeze` narrows `from=`.
+  - `docs/e-decisions` 508d625 (E1, E3, E6, E7, E9–E26 and E29–E37). It changes consents and store-policies only for the "Send code" name. The data map gets DM-34–37 tables, labelled "Proposed, for counsel".
+  - `docs/b9-sync` e336848.
+  - `docs/doc-links` 8efd57b.
+  - `docs/server-analytics-note` 48d7d68 (E27, Proposed).
+  - `docs/releases-batch-9` 891f1fa.
+  - `docs/adr-0901-seed-path` 259bb97.
+- Lane M: `ws5/bank-narrations` 8cc7a16, parser test data only. The orchestrator cleared it.
+- Lane W: `ws4/provider-settings` 579419f. MSG91 and Sentry are wired with empty DLT ids and no secret values. `checkProductionSettings()` stops prod from starting while a setting is missing. It adds 10 api unit tests. Terraform is code only and nothing is applied; the N4 gate still stands.
+
+Gate on the merged head:
+- frozen install Done; turbo lint+typecheck 16/16.
+- Mobile test script: jest 1775/1775, analytics events match (87), node --test 17/17.
+- Api unit 273, admin 111, parser 780.
+- Sweeps 0 findings; flow-ids 117 files, 0 unknown; flow-order 0 problems; node --test 77/77; format:check clean.
+- Lane status files all have an even fence count.
+
+Waiting: the builder's `ws8/fix-by-hand-password` 185e347, until its promised follow-up for two more error codes.
+
+Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-plan-inputs`, whose check is that `plan-inputs-changed` *is* visible, and it wasn't. `j15-offline-save` is `android-only`. So on iOS an online Save didn't show the changed state. Sent back to the builder: does `useOnline` (expo-network) read the iOS simulator as offline, so that Save is blocked? L2 would make that worse. T9 stays with lane E, per the orchestrator.

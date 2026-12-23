@@ -1,4 +1,10 @@
-import { getDayMap, getMoneyType, getReportCard, pushEntries } from '@paisaroll/contracts';
+import {
+  getDayMap,
+  getInsightsSummary,
+  getMoneyType,
+  getReportCard,
+  pushEntries,
+} from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { describe, expect, it } from 'vitest';
 import { expectContract, useHarness } from '../../support/harness';
@@ -238,6 +244,23 @@ describe('report card (SH §12.8; CL 32, CL 73; PRD §8.8)', () => {
     });
   });
 
+  // Lane R batch 3: CL 73 puts the first grade on the 4th salary day after setup, so the setup
+  // cycle still has 4 salary days to go ("Your first report card comes after 4 more salary days").
+  it('CL 73: in the setup cycle, 4 more salary days until the first grade', async () => {
+    const u = await newUser(h);
+    await setUpTracker(u, { salaryDay: 6, ...SALARY }); // 6 Dec is salary day 0
+    await goTo('2026-12-20', u);
+    expect(await reportCardOf(u)).toEqual({ status: 'building_baseline', cyclesLeft: 4 });
+    await goTo('2027-01-06', u); // salary day 1: Feb, Mar and Apr to go
+    expect(await reportCardOf(u)).toEqual({ status: 'building_baseline', cyclesLeft: 3 });
+  });
+
+  it('CL 73, joined mid-cycle: the short setup cycle also has 4 more salary days to go', async () => {
+    const u = await newUser(h);
+    await setUpTracker(u, SALARY); // 6 Dec, salary day 1: the first grade is on 1 Apr (GR-1a)
+    expect(await reportCardOf(u)).toEqual({ status: 'building_baseline', cyclesLeft: 4 });
+  });
+
   it('GR-1a, joined mid-cycle: the short first cycle is not one of the 3', async () => {
     const u = await newUser(h);
     await setUpTracker(u, SALARY); // 6 Dec, salary day 1: December is short
@@ -379,5 +402,31 @@ describe('day map (SH §12.5; PRD §8.5; engine-spec §13.4)', () => {
     const theirs = await dayMapOf(other, '2026-12-01');
     expect(theirs).toMatchObject({ noSpendDays: 0, biggestDay: null });
     expect(theirs.days.every((d: { spentPaise: number }) => d.spentPaise === 0)).toBe(true);
+  });
+});
+
+// Lane R batch 3: engine-spec §13.5 ("Late entries accepted under CL 63 never change a locked
+// type") and PRD §8.12 AC 3 (a closed cycle's money type in Insights equals its monthly read).
+describe('a closed cycle keeps the money type it locked with', () => {
+  it('GET /insights/summary for a closed cycle returns the stored type, not a recomputed one', async () => {
+    const u = await newUser(h);
+    await setUpTracker(u, SALARY); // 6 Dec, salary day 1
+    await goTo('2027-02-03', u);
+    await closedSummary(u.id, '2027-01-01', '2027-01-31', {
+      moneyType: 'shopaholic',
+      moneyTypeAlso: null,
+      moneyTypeProof: { amount: rs(5_000), shareBps: 3_000 },
+    });
+    // January's live facts now hold nothing that makes a Shopaholic.
+    await spend(u, '2027-01-28', 400, 'food');
+
+    const res = await u.as('GET', '/insights/summary?cycle=2027-01-01');
+    expectContract(res, getInsightsSummary, 200);
+    expect(res.body.moneyType).toMatchObject({
+      status: 'ready',
+      type: 'shopaholic',
+      proof: { amount: rs(5_000), shareBps: 3_000 },
+      soFar: false,
+    });
   });
 });

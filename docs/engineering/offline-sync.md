@@ -299,7 +299,7 @@ Once an event has been sent, it is never changed, because the server may already
 
 After a point-in-time restore or any other server-side rewrite, operators increase the epoch ([database-restore](runbooks/database-restore.md)). Clients then get `410`, do a full resync and **reconcile**:
 
-1. Local `synced` entries dated on or after the full pull's `windowStart` (§7) that the server no longer has are pushed again as creates with their original entity and event IDs (the server lost those records in the restore, so the same keys are safe). Older ones are outside the window, not lost.
+1. Local `synced` entries dated on or after the full pull's `windowStart` (§7) that the server no longer has are pushed again as creates with their original entity IDs and a new event ID (the server lost those records in the restore, so a new key is as safe as the old one; owner, conflict-log 107). Older ones are outside the window, not lost.
 2. Local tombstones that the server still shows as live are pushed again as deletes.
 3. Server-made entries come from the server.
 

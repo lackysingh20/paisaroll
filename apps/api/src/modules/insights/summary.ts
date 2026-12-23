@@ -20,7 +20,8 @@ import { cycleTotals } from '../entries/store';
 import { listGoals } from '../goals';
 import { cycleFacts, noSpendDaysIn, type CycleFacts } from './facts';
 import { body, mainPool, pickTiles, type PoolExtras } from './pool';
-import { cycleOfQuery, lockedReportCard, moneyTypeCard } from './service';
+import { lockedMoneyType } from './monthly-read';
+import { cycleOfQuery, lockedReportCard } from './service';
 
 const { insightImpressions } = schema;
 type SummaryBody = z.infer<typeof InsightsSummarySchema>;
@@ -177,7 +178,7 @@ export async function insightsSummary(
       depositedPaise: f.deposits.net,
     },
     roll,
-    moneyType: moneyTypeCard(f, tracker.trackingSince as LocalDate),
+    moneyType: await lockedMoneyType(deps, userId, f, today, tracker.trackingSince as LocalDate),
     reportCard: await lockedReportCard(deps, userId, f, today),
     tiles,
     goalTip: await goalTipFor(deps, userId, f, today),

@@ -204,7 +204,7 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | `footnote` | 13/18 | 400 | No | Helper text; disclaimers; timestamps |
 | `caption` | 12/16 | 500 | No | "You're here" on the ladder; chart axis labels; legends; badge sublabels. The smallest size in the app |
 | `amountXL` | 40/48 | 800 | Yes | The hero amount (₹ a day, left until salary) |
-| `amountL` | 28/34 | 700 | Yes | Card amounts (goal target, plan total, reveal amounts) |
+| `amountL` | 28/34 | 700 | Yes | Card amounts (goal target, plan total, reveal amounts); the keypad amount box |
 | `amountM` | 20/26 | 700 | Yes | List and bar values; amount box text |
 
 ### 4.3 Numbers
