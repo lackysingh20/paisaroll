@@ -82,6 +82,8 @@ jest.mock('expo-crypto', () => ({
 // The connection listener that triggers sync on reconnect; tests drive sync directly.
 jest.mock('expo-network', () => ({
   addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
+  // Online unless a test says otherwise (core/network/useOnline).
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
 }));
 
 // Notification taps: none, unless a test makes one (core/push/notification-taps.test.tsx).
