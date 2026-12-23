@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { BarChart } from '@/features/statements/ui/BarChart';
 
+import type { Bucket } from '../model/insights';
 import { INSIGHTS } from '../strings';
 import { useInsightLabels } from './labels';
 import { LinkRow } from './LinkRow';
@@ -24,10 +25,13 @@ export interface CycleBar {
 
 /** `cycles` is oldest first. */
 export function CycleBars({
+  bucket,
   title,
   cycles,
   testID,
 }: {
+  /** See entries opens only this bucket's (owner, 2026-12-23; PRD §6.11). */
+  bucket: Bucket;
   title: string;
   cycles: readonly CycleBar[];
   testID: string;
@@ -68,7 +72,10 @@ export function CycleBars({
         label={line.text}
         a11y={`${line.a11y}. ${t('bucket.seeEntries')}`}
         onPress={() =>
-          router.push({ pathname: '/entries', params: shown.soFar ? {} : { cycle: shown.start } })
+          router.push({
+            pathname: '/entries',
+            params: shown.soFar ? { bucket } : { cycle: shown.start, bucket },
+          })
         }
         testID={`${testID}-entries`}
       >

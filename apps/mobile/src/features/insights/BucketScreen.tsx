@@ -191,7 +191,12 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
       ) : null}
 
       {period !== 'year' ? (
-        <CycleBars title={t('bucket.months')} cycles={bars} testID="bucket-months" />
+        <CycleBars
+          bucket={bucket}
+          title={t('bucket.months')}
+          cycles={bars}
+          testID="bucket-months"
+        />
       ) : null}
     </Screen>
   );
@@ -232,7 +237,7 @@ function Year({
           {t('bucket.yearNote', { count: bars.length })}
         </Text>
       </Card>
-      <CycleBars title={t('bucket.yearTitle')} cycles={bars} testID="bucket-year" />
+      <CycleBars bucket={bucket} title={t('bucket.yearTitle')} cycles={bars} testID="bucket-year" />
     </>
   );
 }

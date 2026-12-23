@@ -38,6 +38,9 @@ import {
 } from '@/core/telemetry/screens';
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
+import { useCategoryMap } from '@/features/insights/data/insights';
+import { BUCKETS, DEFAULT_BUCKET } from '@/features/insights/model/insights';
+import { INSIGHTS } from '@/features/insights/strings';
 import { DayHeading, LocalEntryRow } from './ui/LocalEntryRow';
 
 type Filter = 'all' | 'expense' | 'income';
@@ -114,6 +117,8 @@ export interface EntryListScreenProps {
   /** A closed cycle's start date: read-only, from the server. Omitted: this cycle. */
   cycleStart?: string;
   category?: string;
+  /** One bucket's spends, by the user's category map (PRD §6.11). */
+  bucket?: string;
   /** One day only (a `YYYY-MM-DD` from P-DayMap). */
   day?: string;
   now?: () => number;
@@ -122,10 +127,13 @@ export interface EntryListScreenProps {
 export function EntryListScreen({
   cycleStart,
   category,
+  bucket,
   day,
   now = Date.now,
 }: EntryListScreenProps) {
   const { t } = useTranslation(SPENDS);
+  const { t: ti } = useTranslation(INSIGHTS);
+  const inBucket = useInBucket(bucket);
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
   const { state: summary } = useTrackerSummary(stableOutbox);
@@ -156,6 +164,7 @@ export function EntryListScreen({
     (e) =>
       (filter === 'all' || e.type === filter) &&
       (!category || e.category === category) &&
+      (!inBucket || inBucket(e)) &&
       (!day || e.entryDate === day),
   );
   const days = [...new Set(shown.map((e) => e.entryDate))].sort().reverse() as LocalDate[];
@@ -165,7 +174,11 @@ export function EntryListScreen({
       <Screen edges={['top', 'left', 'right', 'bottom']}>
         <View style={styles.header}>
           <Text variant="title2" accessibilityRole="header" style={styles.flex}>
-            {isCategory(category) ? t(`categories.${category}`) : t('list.title')}
+            {isCategory(category)
+              ? t(`categories.${category}`)
+              : isBucket(bucket)
+                ? ti(`buckets.${bucket}`)
+                : t('list.title')}
           </Text>
           <Button variant="text" label={t('list.back')} onPress={() => router.back()} />
         </View>
@@ -247,3 +260,22 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: 4 },
 });
+
+type Bucket = (typeof BUCKETS)[number];
+const isBucket = (b: string | undefined): b is Bucket => BUCKETS.includes(b as Bucket);
+
+/**
+ * A test for one bucket's spends: the user's category map, else the default buckets (as P-Bucket
+ * counts them). Only spends are in a bucket. Null when no bucket is asked for.
+ */
+function useInBucket(bucket: string | undefined) {
+  const map = useCategoryMap().state;
+  if (!isBucket(bucket)) return null;
+  const moved = new Map(
+    map.kind === 'ready' ? map.data.categories.map((c) => [c.category, c.bucket]) : [],
+  );
+  return (e: Pick<LocalEntry, 'type' | 'category'>) =>
+    e.type === 'expense' &&
+    e.category !== null &&
+    (moved.get(e.category) ?? DEFAULT_BUCKET[e.category as keyof typeof DEFAULT_BUCKET]) === bucket;
+}

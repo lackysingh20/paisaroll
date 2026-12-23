@@ -121,6 +121,26 @@ describe('P-EntryList (PRD §6.11)', () => {
     expect(screen.queryByText('Lunch')).toBeNull();
   });
 
+  it('a bucket shows only its spends, by the user’s category map (PRD §6.11; IN2)', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, SUMMARY),
+      // Travel moved to Lifestyle: Daily needs keeps food only.
+      'GET /categories/map': () =>
+        json(200, {
+          categories: [
+            { category: 'food', bucket: 'daily_needs' },
+            { category: 'travel', bucket: 'lifestyle' },
+          ],
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/entries?bucket=daily_needs' });
+    expect(await screen.findByText('Lunch')).toBeOnTheScreen();
+    expect(screen.getAllByRole('header')[0]).toHaveTextContent('Daily needs');
+    expect(screen.queryByText('Auto')).toBeNull();
+    // Income is in no bucket.
+    expect(screen.queryByText(/gift/i)).toBeNull();
+  });
+
   it('opens an entry to edit', async () => {
     await renderRouter(APP, { initialUrl: '/entries' });
     await user().press(await screen.findByText('Lunch'));
