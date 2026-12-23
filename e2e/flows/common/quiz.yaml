@@ -13,11 +13,19 @@ appId: com.paisaroll.app
 - scrollUntilVisible:
     element:
       id: quiz-city-Pune
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: quiz-city-Pune
 - tapOn:
     id: quiz-city-Pune
 - scrollUntilVisible:
     element:
       id: quiz-salary-box
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: quiz-salary-box
 - tapOn:
     id: quiz-salary-box
 # Cleared first: on the skip path (J2) setup has already filled it in.
@@ -40,16 +48,28 @@ appId: com.paisaroll.app
 - scrollUntilVisible:
     element:
       id: quiz-family-chips-zero
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: quiz-family-chips-zero
 - tapOn:
     id: quiz-family-chips-zero
 - scrollUntilVisible:
     element:
       id: quiz-emis-chips-zero
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: quiz-emis-chips-zero
 - tapOn:
     id: quiz-emis-chips-zero
 - scrollUntilVisible:
     element:
       id: quiz-lifestyle-box
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: quiz-lifestyle-box
 - tapOn:
     id: quiz-lifestyle-box
 - inputText: '5000'
@@ -69,6 +89,10 @@ appId: com.paisaroll.app
 - scrollUntilVisible:
     element:
       id: quiz-term-na
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: quiz-term-na
 - tapOn:
     id: quiz-term-na
 - runFlow: quiz-next.yaml
