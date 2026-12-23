@@ -246,6 +246,9 @@ def read_rows(pages) -> Extraction:
 
     for page_number, page in enumerate(pages):
         raw = page.extract_words(x_tolerance=1.5, y_tolerance=2, keep_blank_chars=False)
+        if not raw:
+            # A page with no text would leave a gap in the statement: scanned (an image) or damaged.
+            raise ParseError("unsupported_layout" if page.images else "unreadable")
         lines = _lines([Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in raw])
 
         current: _Pending | None = None
@@ -297,6 +300,8 @@ def _resolve(pending: list[_Pending]) -> tuple[list[Row], list[str]]:
     if len(pending) > 1 and pending[0].date > pending[-1].date:
         pending.reverse()  # newest-first statements
 
+    # Layouts that mark only debits (a minus, brackets or "Dr") leave credits unmarked.
+    unmarked_are_credits = any(p.sign == -1 for p in pending) and not any(p.sign == 1 for p in pending)
     rows: list[Row] = []
     previous_balance: int | None = None
     dropped = mismatched = 0
@@ -304,6 +309,8 @@ def _resolve(pending: list[_Pending]) -> tuple[list[Row], list[str]]:
         sign = p.sign
         if sign is None and previous_balance is not None and p.balance is not None:
             sign = 1 if p.balance > previous_balance else -1
+        if sign is None and unmarked_are_credits:
+            sign = 1
         if sign is None:
             dropped += 1
             continue
