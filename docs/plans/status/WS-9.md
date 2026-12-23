@@ -973,3 +973,12 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and es
 **05:55 IST.** Merged the builder's clean C9, `ws8/c9-investment-chip-v2` 289e2b0: P-EntryList's type chips gain Investments, also in L3's past-cycle view. It's 4 files, +20/−2, with one PRD §6.11 line and no table reformat. The old `ws8/c9-investment-chip` e78d924 is dropped. Gate: Lacky Singh; no `1c76b2a`; mobile 2148/2148, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean.
 - Orchestrator confirmed a1d96d1: api integration 1118/1118 on Postgres 17; 517 commits, all Lacky Singh; gitleaks clean; check-syntax 115 files, 0 errors. The engine's one skip is the existing `benchmarks.test` skipIf(!HAS_WORKBOOK).
 - Coming: L3 Income, which adds `incomePaise` to InsightsSummary. The contract change is authorised by the orchestrator; I'll check the openapi regen when it arrives.
+
+**04:10 IST wake-up** (07:37 UTC trigger read at 22:39 UTC; logged at 04:15 IST).
+- **iOS 51444079090 attempt 1 never ran:** "not acquired by Runner of type hosted", the macOS arm64 capacity problem again. I re-ran the failed job; attempt 2 is running. Android 51444075091 is still running.
+- Merged from lane P's hand-off (`lane-P-2026-12-24.md` on `ws9/load-report-2`):
+  - `ws6/perf-push-senders` 9dd0b0e: one user's failure no longer stops later users' pushes or job steps. Adds a new integration test `push-failures.test.ts`, and the architecture.md rule changes with it. It merged cleanly with lane W's Expo token change: `notifications-dispatch.ts` still passes `accessToken: config.expoAccessToken`.
+  - `ws9/load-report-2` 819065c: the load report and the hand-off file.
+- Merged lane B's `ws9/lane-b-status` bd88403.
+- Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and eslint clean; no-score 0 findings; format:check clean.
+- Lane P asks for P-EntryList in the Android nightly, in both themes and with TalkBack, for the windowed list. That's in the 09:08 pair's screenshot pass; TalkBack needs a person.
