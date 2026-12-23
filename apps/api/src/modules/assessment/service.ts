@@ -139,7 +139,7 @@ export async function storeAssessment(
   const previous = await latestAssessmentRow(tx, input.userId);
   // PRD §4.10 rule 9 (Proposed): once the emergency-fund goal exists, E is its saved amount.
   const fund = await emergencySaved(tx, input.userId);
-  const answers = input.profile.answers as FinancialAnswers;
+  const answers = withPremiumRule(input.profile.answers as FinancialAnswers);
   const run = assess(
     (fund === null
       ? answers
@@ -170,6 +170,19 @@ export async function storeAssessment(
     })
     .returning();
   return { row: row!, result: run.result, body: bodyOf(row!, previous?.identity ?? null) };
+}
+
+/**
+ * Engine-spec §4.1 rule 2 (conflict-log 107 G2): a premium counts only when some cover is Yes, as
+ * paisaroll.com's quiz does (`premiumOf`). The app applies it before saving; this keeps answers
+ * saved earlier, or by another client, from counting a premium nobody pays. The engine itself stays
+ * identical to the site's engine.
+ */
+function withPremiumRule(a: FinancialAnswers): FinancialAnswers {
+  const yes = (x: { status: string; value?: unknown }) => x.status === 'known' && x.value === true;
+  const { selfHealth, familyHealth, term } = a.insurance;
+  if (yes(selfHealth) || yes(familyHealth) || yes(term)) return a;
+  return { ...a, insurance: { ...a.insurance, premium: { status: 'not_applicable' } } };
 }
 
 async function insertProfile(
