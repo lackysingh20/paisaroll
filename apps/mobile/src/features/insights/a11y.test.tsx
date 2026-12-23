@@ -7,6 +7,7 @@ import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
+import { markMoneyTypeRevealSeen } from '@/features/home/model/prompts';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -270,6 +271,9 @@ beforeEach(async () => {
     refreshToken: 'r',
     userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
   });
+  // Conflict-log 107 C4: the first Insights visit after the unlock opens P-MoneyTypeReveal on top.
+  // These tests check Insights itself, so the reveal counts as already seen.
+  markMoneyTypeRevealSeen('0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f');
 });
 afterEach(async () => {
   Platform.OS = os;
