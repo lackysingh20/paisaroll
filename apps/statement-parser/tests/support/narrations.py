@@ -164,16 +164,18 @@ DICTIONARY_GAPS: tuple[Case, ...] = (
 )
 
 
-# "PG" in a bank narration often follows a payment gateway's name (lane R's flag). With "pg" in the
-# shared dictionary as paying-guest rent, these narrations go to Rent today. How statements should
-# treat them is with the owner (lane M M-Q7), so this pins today's answers: a change of rule must
-# update this list on purpose, and the decision stays visible.
+# "PG" right after a known payment gateway's name (Razorpay, PayU, Cashfree, CCAvenue, BillDesk) is
+# the gateway, not a paying-guest rent: it is ignored, so the rest of the line decides, and a gateway
+# line on its own reads Other ("Check category"). Plain "<name> PG" stays rent. Owner, 2026-12-24
+# (conflict-log 107, item J2; lane M M-Q7).
 PAYMENT_GATEWAY_PG: tuple[tuple[str, str], ...] = (
-    ("UPI/DR/412345678901/RAZORPAY PG/razorpay@icici/order", "rent"),
-    ("UPI/DR/412345678901/CASHFREE PG/cashfree@yesbank/", "rent"),
-    ("PAYU PG PHARMACY 412345678901", "rent"),  # keywords go in the dictionary's order: Rent before Health
-    ("CCAVENUE PG DMART 412345678901", "food"),  # a statement merchant name is matched before keywords
-    ("BILLDESK PG ELECTRICITY 412345678901", "bills"),  # Bills comes before Rent in the dictionary
+    ("UPI/DR/412345678901/RAZORPAY PG/razorpay@icici/order", "other"),
+    ("UPI/DR/412345678901/CASHFREE PG/cashfree@yesbank/", "other"),
+    ("PAYU PG PHARMACY 412345678901", "health"),
+    ("CCAVENUE PG DMART 412345678901", "food"),
+    ("BILLDESK PG ELECTRICITY 412345678901", "bills"),
+    ("UPI/DR/412345678901/SUNRISE PG/sunrisepg@ybl/pg", "rent"),  # a paying guest: still rent
+    ("IMPS-412345678901-SHANTI LADIES PG-room", "rent"),
 )
 
 

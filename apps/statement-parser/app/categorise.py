@@ -88,6 +88,11 @@ _MERCHANTS: tuple[tuple[str, str, str], ...] = (
     ("MedPlus", "health", r"MEDPLUS"),
 )
 
+# "PG" right after a known payment gateway's name is the gateway, not a paying-guest rent: it is
+# dropped before keyword matching, so the rest of the line decides and a gateway alone reads Other
+# ("Check category"). Plain "<name> PG" stays rent. Owner, 2026-12-24 (conflict-log 107, J2).
+_GATEWAY_PG = re.compile(r"\b(RAZORPAY|PAYU|CASHFREE|CCAVENUE|BILLDESK) PG\b")
+
 _LOAN_CODES = r"EMI|LOAN"
 _MANDATE_TAGS = r"NACH|ACH|ECS"
 
@@ -157,8 +162,9 @@ class Categoriser:
             return merchant[1]
         if self._loan.search(text):
             return "emis"
+        words = _GATEWAY_PG.sub(r"\1", text)
         for category, pattern in self._keywords:
-            if pattern.search(text):
+            if pattern.search(words):
                 return category
         if self._mandate.search(text):
             return "emis"
