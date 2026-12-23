@@ -25,8 +25,13 @@ _KIND_RULES: tuple[tuple[str, str], ...] = (
     ("savings", r"SIP|MUTUAL ?FUND|MF|ICCL|RD (?:INSTALL?MENT|INST)|RECURRING DEP\w*|FD|FIXED DEP\w*|PPF|NPS"),
     ("cash", r"ATM|NWD|ATW|CASH ?(?:WDL|WITHDRAWAL)|CSH WDL"),
     # Wallet top-ups move the user's own money; the spend happens later (owner, CL 107, D5).
-    ("self_transfer", r"OWN (?:ACCOUNT|A C|AC)|TO SELF|SELF TRANSFER|SWEEP"
-                      r"|WALLET (?:\w+ ){0,4}(?:ADD MONEY|TOP ?UP|LOAD)|(?:ADD MONEY|TOP ?UP|LOAD) (?:\w+ ){0,4}WALLET"),
+    (
+        "self_transfer",
+        (
+            r"OWN (?:ACCOUNT|A C|AC)|TO SELF|SELF TRANSFER|SWEEP"
+            r"|WALLET (?:\w+ ){0,4}(?:ADD MONEY|TOP ?UP|LOAD)|(?:ADD MONEY|TOP ?UP|LOAD) (?:\w+ ){0,4}WALLET"
+        ),
+    ),
 )
 
 # Statement-specific merchant names: (display name, category, pattern on normalised text).
