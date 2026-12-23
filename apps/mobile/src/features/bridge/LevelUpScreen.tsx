@@ -183,6 +183,13 @@ function LevelUp({
         onPress={() => invite.offer(close)}
         testID="level-up-done"
       />
+      {/* Conflict-log 107 F4: the identity share card, from the saved assessment. */}
+      <Button
+        variant="text"
+        label={t('levelUp.share')}
+        onPress={() => router.push('/share/identity?from=assessment')}
+        testID="level-up-share"
+      />
       {invite.sheet}
     </Screen>
   );
