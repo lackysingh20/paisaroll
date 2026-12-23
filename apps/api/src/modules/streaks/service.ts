@@ -9,7 +9,7 @@ import { grantBadge } from '../badges';
 import { award } from '../coins';
 import { loggedDayOf } from '../entries/store';
 import { istMidnight, istToday } from '../tracker/dates';
-import { lockUser } from '../tracker/lock';
+import { eachUser } from '../tracker/each-user';
 
 const { streaks, streakDays, streakFreezes, entries, noSpendDays, trackerProfiles, users } = schema;
 type StreakBody = z.infer<typeof StreakSchema>;
@@ -243,18 +243,18 @@ export async function streakWeek(
  * Users waiting for deletion are left out (retention §7.2 step 5). Idempotent: closing again from
  * the same day gives the same result.
  */
-export async function closeAllStreaks(deps: Pick<AppDeps, 'db' | 'clock'>) {
+export async function closeAllStreaks(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
   const rows = await deps.db
     .select({ userId: trackerProfiles.userId })
     .from(trackerProfiles)
     .innerJoin(users, eq(users.id, trackerProfiles.userId))
     .where(eq(users.status, 'active'))
     .orderBy(asc(trackerProfiles.userId));
-  for (const { userId } of rows) {
-    await deps.db.transaction(async (tx) => {
-      await lockUser(tx, userId);
-      await closeRecentDays(tx, deps, userId);
-    });
-  }
-  return { users: rows.length };
+  const failed = await eachUser(
+    deps,
+    'coins',
+    rows.map((r) => r.userId),
+    (tx, userId) => closeRecentDays(tx, deps, userId),
+  );
+  return { users: rows.length, ...failed };
 }

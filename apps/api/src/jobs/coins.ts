@@ -29,11 +29,14 @@ export async function coinsJob() {
       {
         code: 'coins_run',
         users: s.users,
+        failed: s.failed,
         freeze_pushes: freeze.scheduled,
         money_type_pushes: moneyType.scheduled,
       },
       'coins run finished',
     );
+    // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
+    if (s.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

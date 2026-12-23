@@ -24,9 +24,17 @@ export async function coinExpiryJob() {
     const e = await expireCoins(deps);
     const p = await scheduleCoinExpiryPushes(deps);
     logger.info(
-      { code: 'coin_expiry_run', users: e.users, expired: e.expired, pushes: p.scheduled },
+      {
+        code: 'coin_expiry_run',
+        users: e.users,
+        expired: e.expired,
+        failed: e.failed,
+        pushes: p.scheduled,
+      },
       'coin expiry run finished',
     );
+    // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
+    if (e.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }
