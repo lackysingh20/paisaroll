@@ -61,13 +61,13 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 |---|---|---|
 | 400 | `invalid_request` | Something in the request wasn't right. (Not multipart, no `file`, or a bad `today`.) |
 | 400 | `not_pdf` | Please upload your statement as a PDF. |
-| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit.) |
+| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit, and for a damaged file that would give only part of the statement: a page lost from the page tree, a page whose content can't be decoded, or a page with no text and no image.) |
 | 401 | `password_required` | This PDF has a password. Enter it to continue. |
 | 401 | `password_incorrect` | That password didn't work. |
 | 413 | `too_large` | This file is too big. Upload a PDF under 10 MB. (Also over the page limit.) |
 | 422 | `too_short` | Upload at least 3 months. |
 | 422 | `no_transactions` | We couldn't find any transactions in this statement. |
-| 422 | `unsupported_layout` | We can't read this statement's layout yet. You can add your spends by hand. (Also scanned image PDFs, which have no text.) |
+| 422 | `unsupported_layout` | We can't read this statement's layout yet. You can add your spends by hand. (Also scanned image PDFs, which have no text, including a statement with just one scanned page, and any page turned by `/Rotate`. The service never returns part of a statement.) |
 | 500 | `internal_error` | Something went wrong on our side. Please try again. |
 
 ## Rules
@@ -75,7 +75,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *owner*).
 
 - **Length.** 3–6 months. Under 3 → `too_short`. Over 6 → only the latest 6 months are kept, for everything, with the warning `trimmed_to_6_months` (*owner*).
-- **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`) is parsed straight into integer paise, never through floats. If a row's direction is unknown, it comes from the change in balance.
+- **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`) is parsed straight into integer paise, never through floats. If a row's direction is unknown, it comes from the change in balance; if there is no earlier balance (the first row) and the statement marks only its debits (a minus, brackets or `Dr`), an unmarked row is a credit.
 - **Category.** Applied in order:
   1. Non-spend kinds (*owner*).
   2. Statement merchant names: UPI merchants, billers, apps.

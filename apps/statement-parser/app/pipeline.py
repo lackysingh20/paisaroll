@@ -101,6 +101,12 @@ def analyse(extraction: Extraction, bank: str, today: date) -> dict:
 
 def parse_document(data: bytes, password: str | None, today: date) -> dict:
     """The whole parse, in memory. Runs inside the sandbox process (app/sandbox.py)."""
-    with pdfplumber.open(BytesIO(readable_pdf(data, password))) as pdf:
-        extraction = read_rows(pdf.pages)
+    clear = readable_pdf(data, password)
+    try:
+        with pdfplumber.open(BytesIO(clear)) as pdf:
+            extraction = read_rows(pdf.pages)
+    except ParseError:
+        raise
+    except Exception:
+        raise ParseError("unreadable") from None  # pdfminer on a damaged file; never pass its message on
     return analyse(extraction, detect_bank(extraction.preamble), today)
