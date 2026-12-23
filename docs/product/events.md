@@ -112,7 +112,7 @@
 | `otp_autofilled` | c | Code filled by SMS Retriever / iOS one-time code | `method` (`sms_retriever`, `ios_one_time_code`) |
 | `otp_verified` | c | Verification succeeded (SH) | `attempt_n`, `is_new_user` bool, `context` |
 | `otp_failed` | c | Verification failed (SH) | `reason` (`wrong`, `expired`, `locked`, `rate_limited`), `attempt_n` |
-| `consent_given` | s | A consent ledger row with `action = grant` is stored (SH; consents.md §6) | `consent_type` (`terms_privacy`, `account_updates`, `statement_processing`, `marketing`; and `reminders`, `analytics`, `parser_improvement`, which aren't in the contract yet: contract change requested), `notice_version` |
+| `consent_given` | s | A consent ledger row with `action = grant` is stored (SH; consents.md §6) | `consent_type` (`terms_privacy`, `account_updates`, `statement_processing`, `marketing`, `reminders`, `analytics`, `parser_improvement`), `notice_version` |
 | `consent_withdrawn` | s | A consent is withdrawn | `consent_type` |
 | `account_created` | s | New user record activated after required consents | `has_quiz` bool, `referral_code_used` bool, `platform` |
 | `profile_completed` | c | Continue on P-Name (SH) | `email_given` bool, `referral_source` (`install_referrer`, `link`, `manual`, `none`) |
@@ -177,7 +177,8 @@
 | `coins_spent` | s | Ledger spend (SH `coins_redeemed`) | `reason` (`streak_freeze`, `theme`), `coins` |
 | `coins_expired` | s | Expiry job (SH) | `coins` |
 | `coins_reversed` | s | Reversal (goal anti-fraud, admin) | `reason`, `coins` |
-| `theme_bought` / `theme_applied` | s / c | Theme bought / set in use (SH) | `theme_code` |
+| `theme_bought` | s | Theme bought with coins (SH) | `theme_code` |
+| `theme_applied` | c | Theme set in use (SH) | `theme_code` |
 | `badge_earned` | s | Badge awarded (SH) | `badge_code` |
 | `checkin_available` | s | Weekly check-in generated | `is_first` bool |
 | `checkin_opened` | c | Check-in opened | `source` (`push`, `home_card`) |
@@ -204,7 +205,8 @@
 | `insights_viewed` | c | Insights view shown | `has_plan` bool, `has_money_type` bool, `has_grade` bool |
 | `bucket_opened` | c | P-Bucket opened (SH) | `bucket`, `period` (`week`, `month`, `year`) |
 | `category_remapped` | c | Category moved to another bucket | `category`, `from_bucket`, `to_bucket` |
-| `daymap_opened` / `daymap_day_opened` | c | Heatmap / a day opened (SH) | — |
+| `daymap_opened` | c | P-DayMap opened (SH) | — |
+| `daymap_day_opened` | c | A day opened on P-DayMap (SH) | — |
 | `insight_tile_tapped` | c | Insight tile tapped | `insight_code` |
 | `goal_tip_tapped` | c | Goal tip tapped | — |
 | `money_type_unlocked` | s | First money type available (plan §4 stage 8) | `type_code` |
@@ -222,7 +224,8 @@
 | `haptics_toggled` | c | Haptics switch changed | `enabled` bool |
 | `phone_change_completed` | s | Mobile number changed after OTP | — |
 | `export_requested` | s | Export request created (SH 72 h) | — |
-| `export_ready` / `export_downloaded` | s / c | Export file ready / downloaded | — |
+| `export_ready` | s | Export file ready | — |
+| `export_downloaded` | c | Export file downloaded | — |
 | `deletion_requested` | s | Deletion confirmed with OTP | `source` (`app`, `web`) |
 | `deletion_completed` | s | Erasure finished (first-party aggregate only) | — |
 | `help_opened` | c | P-Help shown | — |
