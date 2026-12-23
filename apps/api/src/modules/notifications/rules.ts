@@ -142,7 +142,8 @@ export function variantFor(sentBefore: number, variants: number) {
 
 /** G1, and G2 (PROPOSED): push and SMS text never carries a rupee amount. Coin counts are fine. */
 export function hasRupeeAmount(text: string) {
-  return /₹\s?\d|\b(?:rs\.?|inr)\s?\d|\d\s?rupees?\b/i.test(text);
+  // CL 80: any digits after ₹, however much white space sits between them.
+  return /₹\s*\d|\b(?:rs\.?|inr)\s*\d|\d\s*rupees?\b/i.test(text);
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
