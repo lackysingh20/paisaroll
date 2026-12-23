@@ -37,7 +37,19 @@ export interface ConsentContext {
   requestId: string | null;
 }
 
-/** Grants must name the live document version; an old one means the user saw an old notice. */
+/**
+ * consents §5: a grant against an old MAJOR means the user saw a notice that needs re-consent; a
+ * MINOR change (wording, typos) doesn't. Versions are `<MAJOR>.<MINOR>`; any other form needs an
+ * exact match.
+ */
+function grantVersionOk(sent: string, live: string) {
+  if (sent === live) return true;
+  const a = /^(\d+)\.(\d+)$/.exec(sent);
+  const b = /^(\d+)\.(\d+)$/.exec(live);
+  return !!a && !!b && a[1] === b[1] && Number(a[2]) <= Number(b[2]);
+}
+
+/** Grants must name the live MAJOR version, at or before the live MINOR (consents §5). */
 export function checkGrantVersions(
   grants: readonly Pick<ConsentGrantInput, 'type' | 'documentVersion'>[],
   current: Partial<Record<ConsentTypeName, string>>,
@@ -46,7 +58,7 @@ export function checkGrantVersions(
   for (const g of grants) {
     const live = current[g.type];
     if (!live) throw errors.configUnavailable();
-    if (g.documentVersion !== live) throw errors.consentVersionOutdated(status);
+    if (!grantVersionOk(g.documentVersion, live)) throw errors.consentVersionOutdated(status);
   }
 }
 
