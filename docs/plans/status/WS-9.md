@@ -658,3 +658,16 @@ Gate on the merge: mobile and api lint 0, typecheck 0; `pnpm --filter @paisaroll
 **15:15 IST.** The orchestrator's checks on 85795cb: api integration tests (Postgres 17) 81 files, 992/992 passed; all 459 commits have Lacky Singh as author and committer; gitleaks no leaks. A7 (740bb80) was already merged at 15:00. The orchestrator is passing the Provisional-chip screen-reader note to lane A.
 
 **15:25 IST.** Merged `ws10/admin-conformance` adc621f (W: `docs/qa/conformance/admin.md` and `apps/admin/test/states.test.tsx`, 33 tests of loading, empty and error states on 11 views. No source change; a mutation turned 19 red). In the `docs/qa/README.md` conflict, kept batch-9's newer accessibility-audit and device-matrix rows and added the admin conformance row. Gate: admin lint 0, typecheck 0, admin Test Files 9 passed, Tests 111 passed; admin API types match; sweeps 0; format clean.
+
+**15:35 IST.** Merged `ws2/retention-periods` 5a2c0bb (W, the end of lane W):
+- `purgeKeptRecords` in the hourly privacy-requests job deletes devices switched off and unseen for 90 days, `webhook_events` after 90 days, export requests after 1 year, deletion requests after 3 years, `audit_log` after 3 years, and a deleted account's consents 3 years after deletion. 6 tests, red first.
+- The INTERIM `otpLockedUntil` moves into `otp-service.ts`, with no behaviour change.
+- Lane W's list of what waits on owner accounts.
+
+No test line removed.
+
+**Owner/legal flag:** these deletion periods are all **Proposed** in `retention.md` §3.1, which says every Proposed period needs counsel's sign-off before launch. The code applies them now (as `purgeExpired` already does for OTP records); the legal review must confirm or change them before launch, in the release gates.
+
+Lane W's status says "the Sentry SDK isn't in code". The mobile app has it (`core/telemetry/sentry.ts` imports `@sentry/react-native`); the api has none. Worth correcting in lane W's file.
+
+Gate: api lint 0, typecheck 0, api unit Test Files 28 passed, Tests 263 passed (integration not run here; lane W reports 1152 passed on Postgres 16); admin Tests 111 passed, admin API types match; sweeps 0; format clean.
