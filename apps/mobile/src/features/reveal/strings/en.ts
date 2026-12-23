@@ -191,9 +191,17 @@ export const revealEn = {
   actions: {
     save: 'Save my plan',
     done: 'Done',
+    // PRD §4.4 row 9 (label PROPOSED, conflict-log 41)
+    share: 'Share on WhatsApp',
     change: 'Change my numbers',
     startAgain: 'Start again',
     howCalc: 'How we calculated this',
+  },
+  share: {
+    // P-Share identity variant (PRD §8.10). All PROPOSED.
+    label: 'My money identity',
+    next: 'Next: {{identity}}',
+    message: 'My money identity on PaisaRoll: {{identity}}. {{line}}',
   },
   startAgain: {
     title: 'Start again?',
