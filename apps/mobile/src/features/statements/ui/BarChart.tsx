@@ -117,6 +117,7 @@ export function BarChart(props: {
               accessibilityState={{ selected: i === props.selected }}
               onPress={() => onSelect(i)}
               style={[styles.target, wide]}
+              testID={props.testID ? `${props.testID}-bar-${i}` : undefined}
             >
               {column(b, i)}
             </Pressable>

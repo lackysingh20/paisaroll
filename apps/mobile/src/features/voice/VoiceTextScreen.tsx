@@ -297,7 +297,7 @@ export function VoiceTextScreen({
                     ×
                   </Text>
                 </Pressable>
-                {message ? <LineError text={message} /> : null}
+                {message ? <LineError text={message} testID={`item-${index + 1}-problem`} /> : null}
                 {!item.dateOk ? <LineError text={t('tooOld')} /> : null}
               </View>
             );
@@ -380,7 +380,7 @@ export function VoiceTextScreen({
 }
 
 /** What is wrong with a line, read out once typing pauses, not at every key (as `LeftAfter`). */
-function LineError({ text }: { text: string }) {
+function LineError({ text, testID }: { text: string; testID?: string }) {
   const [settled, setSettled] = useState<string | null>(null);
   useEffect(() => {
     const pause = setTimeout(() => setSettled(text), TYPING_PAUSE_MS);
@@ -390,7 +390,13 @@ function LineError({ text }: { text: string }) {
   return (
     <View style={styles.error}>
       <Icon name="error" size={16} color="error" />
-      <Text variant="footnote" color="error" accessibilityLiveRegion="polite" style={styles.flex}>
+      <Text
+        variant="footnote"
+        color="error"
+        accessibilityLiveRegion="polite"
+        style={styles.flex}
+        testID={testID}
+      >
         {text}
       </Text>
     </View>

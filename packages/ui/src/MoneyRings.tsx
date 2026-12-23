@@ -125,8 +125,10 @@ export function MoneyRings({
       ? { stroke: colors['primary.light'], strokeOpacity: PASSED }
       : { stroke: colors.primary };
   /** `around`: room outside the box, for the outer ring's glow. */
-  const drawing = (children: ReactNode, around = 0) => (
+  /** `base`: the rings themselves. An ID for device tests, which can't see the arcs (not views). */
+  const drawing = (children: ReactNode, around = 0, base = false) => (
     <Svg
+      testID={base ? (start === 0 ? 'rings-empty' : 'rings-built') : undefined}
       width={box + 2 * around}
       height={box + 2 * around}
       viewBox={`${-around} ${-around} ${box + 2 * around} ${box + 2 * around}`}
@@ -168,6 +170,8 @@ export function MoneyRings({
             />
           ))}
         </>,
+        0,
+        true,
       )}
       {next ? (
         <Animated.View style={[StyleSheet.absoluteFill, outlineStyle]} testID="plank-next">

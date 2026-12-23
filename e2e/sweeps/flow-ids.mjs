@@ -3,7 +3,8 @@
  * ID fails here, on the PR, rather than in the nightly run.
  *
  * Known IDs come from `testID="…"` literals and `testID={`…`}` templates in the app, and from an
- * object prop's `testID: '…'` (`addMoney={{ …, testID: 'spends-goal-add' }}`). A template
+ * object prop's `testID: '…'` (`addMoney={{ …, testID: 'spends-goal-add' }}`), the values a
+ * condition picks (`earned ? 'badge-icon' : 'badge-lock'`) and a table read by key. A template
  * part such as `${field}` matches one word without hyphens; a part that writes hyphens with
  * `.replace(…, '-')` (`${type.replace(/_/g, '-')}`) matches words joined by single hyphens, so
  * `privacy-consent-parser-improvement-switch` passes. A component defined in the app or in
@@ -106,6 +107,18 @@ function testIdAttributes(src) {
 
 /** The template literals in an expression: `a ? `${testID}-${v}` : undefined` → ['${testID}-${v}']. */
 const templatesIn = (expr) => [...expr.matchAll(/`([^`]*)`/g)].map((t) => t[1]);
+
+/** The IDs a condition picks from: `earned ? 'badge-icon' : 'badge-lock'`. Compared words aren't. */
+const choicesIn = (expr) => [...expr.matchAll(/[?:]\s*\(?\s*'([^']+)'/g)].map((c) => c[1]);
+
+/** The IDs in a table the same file reads by key: `testID={BANNER_IDS[kind]}`. */
+function tableIds(src) {
+  return [...src.matchAll(/testID=\{(\w+)\[/g)].flatMap(([, name]) => {
+    const start = src.indexOf(`const ${name}`);
+    const table = start < 0 ? '' : src.slice(src.indexOf('= {', start), src.indexOf('};', start));
+    return [...table.matchAll(/:\s*'([^']+)'/g)].map((v) => v[1]);
+  });
+}
 
 /** A source split into its top-level component definitions; text outside any is `null`. */
 function definitions(src) {
@@ -221,6 +234,8 @@ export function appIds(files) {
     }
   };
   const read = (body, insideDefinition) => {
+    // A component's own default: `function CoinGlyph({ size, testID = 'coin-glyph' })`.
+    for (const m of body.matchAll(/[{,]\s*testID = '([^']+)'/g)) add(m[1], false);
     // An ID in an object prop: `addMoney={{ onPress, testID: 'spends-goal-add' }}`.
     for (const m of body.matchAll(/\btestID:\s*(?:'([^']+)'|"([^"]+)"|`([^`]+)`)/g)) {
       const raw = m[1] ?? m[2] ?? m[3];
@@ -240,6 +255,7 @@ export function appIds(files) {
           }
           raws.push(t);
         }
+        raws.push(...choicesIn(a.expr.replace(/`[^`]*`/g, '')));
       }
       const defined = a.element !== null && defs.has(a.element);
       const isLoose = !defined && !HOST.has(a.element ?? '');
@@ -250,6 +266,7 @@ export function appIds(files) {
   };
   for (const bodies of defs.values()) for (const body of bodies) read(body, true);
   for (const body of outside) read(body, false);
+  for (const src of files) for (const id of tableIds(src)) add(id, false);
   return { exact, templates, suffixes, loose, looseTemplates };
 }
 
