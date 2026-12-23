@@ -15,14 +15,14 @@
 | # | Journey | Plan §4 stage | Main screens |
 |---|---|---|---|
 | J1 | First open → quiz → reveal → save → setup → first spend | 0–5 | P-Intro, P-Quiz1–5, P-Reveal, P-Phone, P-OTP, P-Consent, P-Name, P-Setup, P-GoalEdit, P-AnalyticsCard, P-Home, P-FirstSpend, P-NotifPrime |
-| J2 | Skip path ("Do it later") and taking the quiz later | Skip path, D2 | P-Intro, P-Phone … P-Setup, P-Home (no-quiz bridge), P-Quiz1 |
+| J2 | Skip path ("Do it later") and taking the quiz later | Skip path, D2 | P-Intro, P-Phone … P-Setup, P-Home (empty money rings), P-Quiz1 |
 | J3 | Provisional result ("Not sure" answers) | 1–2 | P-Quiz1–5, P-Reveal, P-PlanInputs |
 | J4 | Days 1–6: the daily habit | 6 | P-Home, P-AddSheet, P-Entry, P-VoiceText |
 | J5 | Day 7: first check-in, badge and freeze | 7 | P-CheckIn, P-BadgeSheet, P-FreezeSheet |
 | J6 | Money type unlocks | 8 | P-MoneyTypeReveal, P-Insights |
 | J7 | Salary day: salary added, monthly read, level-up | 9 | P-MonthlyRead, P-LevelUp, P-Home |
 | J8 | Salary day: balance outdated | 9 | P-Home (outdated), P-Balance |
-| J9 | Referral: inviter and friend | 10 | P-Referral, W-02, P-Name |
+| J9 | Referral: inviter and friend | 10 | P-Referral, W-02, P-Consent |
 | J10 | Statement suggestion → upload → apply | 11 | P-StmtUpload, P-StmtPattern, P-StmtReview |
 | J11 | Returning user: reopen, session expiry, new phone | — | P-Splash, P-Welcome, P-Phone, P-OTP |
 | J12 | Offline use and sync | — | P-Home, P-Entry, P-Spends |
@@ -64,7 +64,7 @@
 | 19 | P-Home + P-FirstSpend | Sees Home with a coach mark on the add bar: "Try: Aaj 240 ka lunch" (plan §4 stage 5) | Toast I11 "+75 coins for setup and your first goal" | — |
 | 20 | P-FirstSpend | Types or says the spend; confirms the parsed item | Rules-only parser (D7). Saves within 400 ms with a light haptic (plan §5.2). ₹ a day and "Left until salary" update live. Streak day 1 (pending until synced) | `first_spend_guided`, `entry_added` |
 | 21 | P-NotifPrime | Sees "Want a 9pm nudge?" → **Turn on reminders** → OS dialog; or **Not now** (consents.md §4.2) | Permission asked here, never at launch (plan §4 stage 5; notifications.md G13). `reminders` consent recorded on "Turn on" | `notification_permission_prompted`, `notification_permission_result`, `consent_given` (`reminders`) |
-| 22 | P-Home | Lands on Home | Home now shows ₹ a day, left until salary, the bridge (8 planks for The Grinder, PR-BR §1) and one insight slot | `screen_viewed` |
+| 22 | P-Home | Lands on Home | Home now shows ₹ a day, left until salary, the money level card (rings with 8 arcs filled for The Grinder, direction-ac.md §2) and one insight slot | `screen_viewed` |
 
 **Branches**
 - Back on any quiz step keeps answers (plan §5.1 rule 1).
@@ -88,11 +88,11 @@
 | 3 | P-Setup | Enters **monthly in-hand salary** (₹1,000–₹10,00,000, SH §10.1), salary date and today's balance | Salary is asked here only because the quiz was skipped (plan §2.3). It is written to `financial_profiles`, so the quiz never asks it again (plan §4) | `tracker_setup_completed` (`salary_asked=true`) |
 | 4 | P-GoalEdit (suggested) | Sees "Emergency fund" pre-selected with a target of one month's salary (**Proposed**: the first emergency-fund level in PR-ID §3) | No identity yet, so the milestone line is not shown | `goal_suggestion_shown` |
 | 5 | P-AnalyticsCard | As J1 step 18 | | |
-| 6 | P-Home | Sees the **no-quiz bridge**: 8 of 20 planks, obstacle "Spends money without a clear monthly plan" (PR-BR §1), and a persistent **Find your money level** card (plan D2) | Card stays until the quiz is done; it is not dismissible (plan D2 "persistent") | `screen_viewed` |
+| 6 | P-Home | Sees the money level card with **every ring empty** (conflict-log 106), obstacle "Spends money without a clear monthly plan" (PR-BR §1), and a persistent **Find your money level** card (plan D2) | Card stays until the quiz is done; it is not dismissible (plan D2 "persistent") | `screen_viewed` |
 | 7 | P-Spends / P-Insights | Logs spends as in J4 | Without a plan there are no bucket targets: buckets show actuals only, with "Find your money level to see your plan" (PRD §8.2 no-plan state). The Roll is not computed | |
 | 8 | P-Home → P-Quiz1 | Taps **Find your money level** | Quiz opens with salary (and any draft answers) pre-filled and marked "From your setup" (plan §4: known answers pre-filled) | `quiz_started` (`entry=home_card`) |
 | 9 | P-Quiz1–5 → P-Reveal | Completes the quiz | Reveal as J1 steps 9–10. CTAs: **Done** (to Home), Share, Change my numbers. No save step: already signed in | `quiz_completed`, `assessment_recalculated` |
-| 10 | P-Home | Sees the bridge at the real identity's plank count; the card is gone | The plan applies from the current cycle (**Proposed**; there was no plan to replace). Roll opening = ₹0, contribution = the plan's Roll line (PR-BRD §04) | `level_viewed` |
+| 10 | P-Home | Sees the money rings filled to the real identity's arc count; the card is gone | The plan applies from the current cycle (**Proposed**; there was no plan to replace). Roll opening = ₹0, contribution = the plan's Roll line (PR-BRD §04) | `level_viewed` |
 
 ---
 
@@ -104,7 +104,7 @@
 2. **System:** stores each as `unknown` (plan §5.1). The engine scores unknowns as 0 points with the weight kept, and the result is provisional (Q9 WS1-3). Any unknown expense, premium or investment caps the identity at The Money Master ("unconfirmed", Q9 WS1-4). Unknown critical protection blocks a confirmed High Roller (PR-BRD §06).
 3. **P-Reveal:** identity shows a **Provisional** chip and DIS-5 (copy-style §7). The reason names what is unknown in words, for example "We don't know your emergency fund yet." Next steps include confirming the missing answer. No follow-up question is forced (PR-ID §4).
 4. **Plan bars:** an unknown expense is left out of the plan maths and the plan is marked provisional (Q9 WS1-10). **Unknown salary:** plan bars are replaced by "Add your salary to see your plan"; the obstacle is "Spends money without a clear monthly plan" (Q9 WS1-11).
-5. **Later:** the Provisional chip on P-Plan, P-Level and Home's bridge card opens **P-PlanInputs** at the step with the unknown. Saving a real answer recalculates (PR-BRD §04 "Unknown obligations: mark plan provisional; ask for missing data").
+5. **Later:** the Provisional chip on P-Plan, P-Level and Home's money level card opens **P-PlanInputs** at the step with the unknown. Saving a real answer recalculates (PR-BRD §04 "Unknown obligations: mark plan provisional; ask for missing data").
 6. **Unsupported city ("Other city")** or age over 60: shown as provisional with "Benchmarks for your city/age aren't available yet; we used your own numbers" (Q9 WS1-12; plan §2.3 age rule).
 7. **Events:** `reveal_viewed` (`provisional=true`), `plan_inputs_saved` (`unknowns_resolved`).
 
@@ -115,7 +115,7 @@
 **Goal:** logging becomes a habit; each visit shows something new (plan §4 stage 6, anti-repetition rules).
 
 1. **Open → P-Home.** Top line I06 "what changed": e.g. "Since yesterday: 2 spends synced · 6-day streak · +5 coins" (plan §4 "each return visit leads with what changed"). Shown only when something changed.
-2. **Money card:** ₹ a day and left until salary (SH §10.7; PRD §6.2). Bridge card. One insight from the micro-insight pool, never the same insight twice in a row, each with a cooldown (plan §4 stage 6; PRD §8.11).
+2. **Money card:** ₹ a day and left until salary (SH §10.7; PRD §6.2). Money level card (direction-ac.md §3.2). One insight from the micro-insight pool, never the same insight twice in a row, each with a cooldown (plan §4 stage 6; PRD §8.11).
 3. **Add a spend:** add bar ("Type or say: 'Lunch 250'") → P-VoiceText; or **+** → P-AddSheet → "Add a spend" → P-Entry (keypad first → category chips → save, plan §5.2). Toast "Saved ₹250" (SH §10.5). `entry_added`.
 4. **No spend today:** P-AddSheet → "No spend today" saves a marker for today. It counts for the streak and for the no-spend coins (5 coins, at most 8 a month, SH §13.3). A day with nothing logged earns nothing (conflict-log 33, decided). `no_spend_marked`.
 5. **Streak:** a day counts when at least one entry or a no-spend marker is saved that IST day (SH §10.7; offline-sync §9 streak credit). StreakChip on Home shows the count.
@@ -195,13 +195,13 @@
 **Goal:** let happy users invite friends, with fraud checks that work without PAN (plan D8, §2.3, §4 stage 10).
 
 **Inviter**
-1. **Entry:** I09 after the first peak moment (J7 step 9), P-Rewards "Invite friends", P-You. → **P-Referral**: the user's 6-character code (**Proposed** length), "Earn 100 coins when a friend finishes setting up. Up to 5 a month." (plan §2.3).
+1. **Entry:** I09 after the first peak moment (J7 step 9), P-Rewards "Invite friends", P-You. → **P-Referral**: the user's 8-character code (conflict-log 79), "Earn 100 coins when a friend finishes setting up. Up to 5 a month." (plan §2.3).
 2. **Share:** WhatsApp or the system share sheet with the link `https://paisaroll.com/r/{CODE}` (W-02; the app's App Links use `/r/`, plan D17). `referral_link_shared`.
 3. **Status list:** "Joined", "Finishing setup", "Rewarded", "Not eligible". **No friend names or numbers are shown** (**Proposed**, privacy). Invites are counted, never ranked (plan §3 rule 5: no leaderboards).
 
 **Friend**
 4. Taps the link → W-02 shows the code → Android: Play Store with the install referrer; iOS: App Store (no referrer on iOS).
-5. Installs → J1 or J2. On **P-Name**, the invite field is pre-filled from the Play Install Referrer (Android) and shown as "Invite code applied: {CODE}" (plan §3 B; WS3 brief). **iOS:** the friend types the code into the collapsible field (**Proposed**: no clipboard reading, to avoid the iOS paste prompt). `referral_code_applied`.
+5. Installs → J1 or J2. On **P-Consent**, the invite field is pre-filled from the Play Install Referrer (Android) and shown as "Invite code applied: {CODE}" (plan §3 B; WS3 brief). **iOS:** the friend types the code into the collapsible field (**Proposed**: no clipboard reading, to avoid the iOS paste prompt). `referral_code_applied`.
 6. Invalid, expired or own code: "That code didn't work. You can carry on without it." Sign-up continues (**Proposed**).
 
 **Qualification and reward (server)**
