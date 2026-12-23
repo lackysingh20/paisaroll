@@ -18,6 +18,8 @@ import {
   IconButton,
   Loaded,
   LoadingLabel,
+  ScreenInFront,
+  ThemeProvider,
   QuizAmountInput,
   SegmentedControl,
   SkeletonBlock,
@@ -166,6 +168,19 @@ describe('errors are announced on iOS too, and have an icon (§2.1 1.4.1, §3.3)
 });
 
 describe('StatusText (§3.3)', () => {
+  it('stays quiet while its screen is behind another, and speaks once it is in front', async () => {
+    Platform.OS = 'ios';
+    const at = (front: boolean) => (
+      <ScreenInFront value={() => front}>
+        <StatusText text="You’re offline." />
+      </ScreenInFront>
+    );
+    const { rerender } = await renderThemed(at(false));
+    expect(announce).not.toHaveBeenCalled();
+    await rerender(<ThemeProvider scheme="light">{at(true)}</ThemeProvider>);
+    expect(announce).toHaveBeenCalledTimes(1);
+  });
+
   it('is a live region on Android, and tells VoiceOver on iOS', async () => {
     Platform.OS = 'ios';
     await renderThemed(<StatusText text="You’re offline." testID="status" />);
