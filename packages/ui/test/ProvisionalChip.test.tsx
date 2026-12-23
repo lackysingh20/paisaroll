@@ -1,5 +1,6 @@
 import { colors } from '@paisaroll/design-tokens';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { ProvisionalChip } from '../src';
 import { renderThemed } from './utils';
@@ -36,4 +37,21 @@ describe('ProvisionalChip', () => {
     await renderThemed(<ProvisionalChip label="Provisional" testID="chip" />, 'light');
     expect(screen.queryByRole('button')).toBeNull();
   });
+});
+
+it('with onPress: keyboard focus shows the 2 `primary` ring, offset 2 (accessibility.md 2.4.7)', async () => {
+  await renderThemed(
+    <ProvisionalChip label="Provisional" onPress={jest.fn()} testID="chip" />,
+    'light',
+  );
+  const style = () => StyleSheet.flatten(screen.getByTestId('chip').props.style);
+  expect(style().outlineWidth).toBeUndefined();
+  await fireEvent(screen.getByTestId('chip'), 'focus');
+  expect(style()).toMatchObject({
+    outlineWidth: 2,
+    outlineOffset: 2,
+    outlineColor: colors.light.primary,
+  });
+  await fireEvent(screen.getByTestId('chip'), 'blur');
+  expect(style().outlineWidth).toBeUndefined();
 });
