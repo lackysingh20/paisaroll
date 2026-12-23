@@ -264,6 +264,23 @@ describe('goal deposits in the outbox', () => {
       expect(onMilestone).not.toHaveBeenCalled();
     });
 
+    it('sent at 4:59 and answered at 5:01: shown in the app, since the server sends no N15', async () => {
+      // The server's CL 95 check reads the time the request was sent (clientTime); the app must
+      // read the same instant, or a deposit near 5 minutes gets neither the push nor the sheet.
+      faults = [
+        () => {
+          clock += 2_000;
+          return crossing([25], 0)();
+        },
+      ];
+      queue(KEYS[0], 50_000);
+      const recordedAt = clock;
+      clock += 5 * MINUTE - 1_000;
+      await engine.sync();
+      expect(Date.parse(String(sent[0]!.body.clientTime)) - recordedAt).toBe(5 * MINUTE - 1_000);
+      expect(onMilestone).toHaveBeenCalledTimes(1);
+    });
+
     it('none after 5 minutes: the server sends N15 for a background deposit instead', async () => {
       faults = [crossing([25], 0)];
       queue(KEYS[0], 50_000);

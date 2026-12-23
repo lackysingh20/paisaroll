@@ -325,6 +325,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         depositErrors = 0;
       };
       setStatus([row], 'inflight');
+      // One instant for both sides of CL 95: the server reads clientTime, the sheet below reads it too.
+      const sentAt = now();
       let reply;
       try {
         reply = await api.POST('/goals/{id}/deposits', {
@@ -334,7 +336,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
             ...(row.payload as { amountPaise: number; depositDate: string }),
             // Both device clocks: over 5 minutes apart is a background deposit (conflict-log 95).
             recordedAt: new Date(row.occurredAt).toISOString(),
-            clientTime: new Date(now()).toISOString(),
+            clientTime: new Date(sentAt).toISOString(),
           },
         });
       } catch {
@@ -354,7 +356,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         succeeded();
         store.notify();
         const crossed = Math.max(0, ...data.milestonesCrossed);
-        if (crossed > 0 && now() - row.occurredAt <= BACKGROUND_AFTER_MS)
+        if (crossed > 0 && sentAt - row.occurredAt <= BACKGROUND_AFTER_MS)
           deps.onMilestone?.({
             milestone: crossed,
             coins: data.coinsAwarded,
@@ -427,7 +429,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     });
   }
 
-  async function pull(seen?: Map<string, Change>): Promise<SyncOutcome> {
+  /** `window.start` records the first-sync window the first page states (§7); null: no window. */
+  async function pull(
+    seen?: Map<string, Change>,
+    window?: { start?: string | null },
+  ): Promise<SyncOutcome> {
     for (;;) {
       const cursor = meta().pullCursor ?? undefined;
       let reply;
@@ -443,6 +449,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         if (response.status === 410 && !seen) return resync();
         return backoff(retryAfterMs(response, now()));
       }
+      if (window && window.start === undefined) window.start = data.windowStart;
       applyPage(data.changes, seen);
       db.update(syncMeta)
         .set({ pullCursor: data.nextCursor, syncEpoch: data.syncEpoch, lastPullOkAt: now() })
@@ -462,11 +469,12 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   async function resync(): Promise<SyncOutcome> {
     db.update(syncMeta).set({ pullCursor: null }).run();
     const seen = new Map<string, Change>();
-    const pulled = await pull(seen);
+    // The window the server states, not the oldest entry it still has: after a restore that lost
+    // everything there is no oldest entry (§7, §13). A null window means every date is inside it.
+    const window: { start?: string | null } = {};
+    const pulled = await pull(seen, window);
     if (pulled.state !== 'done') return pulled;
-
-    const live = [...seen.values()].filter((c): c is Schemas['Entry'] => !c.deleted);
-    const windowStart = live.map((c) => c.entryDate).sort()[0];
+    const windowStart = window.start ?? null;
     const at = now();
     db.transaction((tx) => {
       for (const row of tx.select().from(entries).all()) {
@@ -488,8 +496,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
           !server &&
           !row.deleted &&
           row.syncState === 'synced' &&
-          windowStart !== undefined &&
-          row.entryDate >= windowStart &&
+          (windowStart === null || row.entryDate >= windowStart) &&
           DEVICE_SOURCES.includes(row.source);
         if (!lost) continue;
         // The server lost this entry in the restore, so a new event id is as safe as the old one.
