@@ -19,6 +19,7 @@ import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/
 import { useReceivedLinkLog } from '@/core/telemetry/received-links';
 import { useScreenViews } from '@/core/telemetry/screens';
 import { navigationTheme } from '@/core/theme/navigationTheme';
+import { GoalMilestoneHost, showGoalMilestone } from '@/features/goals/milestone';
 import { showCaughtUp } from '@/features/spends/caught-up';
 
 // Crash reports from launch, before the first render (owner, 2026-12-10).
@@ -26,7 +27,11 @@ startCrashReporting();
 
 const SHEET = { presentation: 'transparentModal', animation: 'none' } as const;
 
-const OUTBOX_OPTIONS: OutboxOptions = { onStuck: reportSyncStuck, onCaughtUp: showCaughtUp };
+const OUTBOX_OPTIONS: OutboxOptions = {
+  onStuck: reportSyncStuck,
+  onCaughtUp: showCaughtUp,
+  onMilestone: showGoalMilestone,
+};
 
 // A flow opened from a link still has the tabs underneath, so it presents as a modal and Close
 // returns to Home.
@@ -60,6 +65,7 @@ function AppNavigator() {
         <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
       <AppToastHost />
+      <GoalMilestoneHost />
     </NavigationThemeProvider>
   );
 }

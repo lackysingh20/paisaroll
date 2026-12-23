@@ -57,9 +57,8 @@ export function BadgeArt({ badge, earned, size }: BadgeArtProps) {
           width: size,
           height: size,
           borderRadius: size === 96 ? radii.xl : radii.lg,
-          // PROPOSED: only dark has a token named `surface`; `surface.cool` is its light partner
-          // (brand-and-tokens.md §3.4) and resolves to it in dark.
-          backgroundColor: earned ? colors.tint : colors['surface.cool'],
+          // Locked is neutral grey (owner, 2026-12-23; `surface.neutral`).
+          backgroundColor: earned ? colors.tint : colors['surface.neutral'],
         },
       ]}
     >

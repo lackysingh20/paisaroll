@@ -30,6 +30,8 @@ export const declaredPairs: readonly ColorPair[] = [
   ]),
   ...textOn('surface.cool', ['ink', 'text.2', 'text.3', 'primary', 'success', 'warning', 'error']),
   ...textOn('tint', ['ink', 'text.2', 'text.3', 'primary', 'error.strong']),
+  // Locked badge tile: the lock icon and the word Locked (owner, 2026-12-23).
+  ...textOn('surface.neutral', ['ink', 'text.2', 'text.3']),
   // Pastels: ink and text.2 only (rule 1, brand-and-tokens.md §3.5).
   ...textOn('surface.blue', ['ink', 'text.2']),
   ...textOn('surface.lavender', ['ink', 'text.2']),
