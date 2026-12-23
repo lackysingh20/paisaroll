@@ -84,6 +84,7 @@ const SUMMARY: Summary = {
     ],
     fixOne: 'eating_out',
   },
+  tilesLocked: false,
   tiles: [
     {
       key: 'days_of_work',

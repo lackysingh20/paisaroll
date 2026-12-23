@@ -277,7 +277,9 @@ function Ready({ summary }: { summary: Summary }) {
         <Text variant="title3" accessibilityRole="header">
           {t('tiles.title')}
         </Text>
-        {tiles.length === 0 ? (
+        {/* Conflict-log 107 I1: "Add a few more spends" only while the 10-spend rule locks the
+            tiles; past that, an empty pool simply shows no tile. */}
+        {summary.tilesLocked ? (
           <Card>
             <ArtObject source={emptyArt.insights} />
             <Text variant="body">{t('tiles.locked')}</Text>

@@ -181,6 +181,8 @@ export async function insightsSummary(
     moneyType: await lockedMoneyType(deps, userId, f, today, tracker.trackingSince as LocalDate),
     reportCard: await lockedReportCard(deps, userId, f, today),
     tiles,
+    // Conflict-log 107 I1: "Add a few more spends" only while the 10-spend rule holds tiles back.
+    tilesLocked: f.expenses.length < INSIGHT_MIN_EXPENSES,
     goalTip: await goalTipFor(deps, userId, f, today),
     usual: f.usual,
   };

@@ -129,6 +129,17 @@ describe('GET /insights/summary (PRD §8.2)', () => {
     expect(s.roll.beyondRollPaise).toBe(0);
   });
 
+  // Conflict-log 107 (orchestrator I1): "Add a few more spends" only under 10 spends; from 10 the
+  // tiles are no longer locked, whether or not an insight applies.
+  it('tilesLocked is true under 10 spends and false from the 10th', async () => {
+    const u = await newUser(h);
+    await setUpTracker(u, SALARY);
+    for (let i = 0; i < 9; i += 1) await spend(u, '2026-12-06', 100);
+    expect(await summaryOf(u)).toMatchObject({ tiles: [], tilesLocked: true });
+    await spend(u, '2026-12-06', 100);
+    expect(await summaryOf(u)).toMatchObject({ tilesLocked: false });
+  });
+
   it('tiles from 10 spends, strongest first; the goal tip; never the same tiles two cycles running; IDOR', async () => {
     const u = await newUser(h);
     const other = await newUser(h);
