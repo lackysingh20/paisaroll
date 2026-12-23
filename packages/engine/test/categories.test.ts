@@ -211,6 +211,27 @@ describe('categories v1 (D4, master plan §2.3)', () => {
       for (const w of words) expect(categorize(w.split(' ')), w).toBe(category);
   });
 
+  it('conflict-log 107 L4: coffee is a Food word (categories.md §9.1)', () => {
+    expect(categorize(['coffee'])).toBe('food');
+  });
+
+  // "didi" waits: parser.test.ts expects "gift didi" to stay Other (categories.md: gift → Other).
+  it('conflict-log 107 J7: typed-only words count for typed entries, never as statement keywords', () => {
+    const typed: [string, string][] = [
+      ['bhai', 'family'],
+      ['maa', 'family'],
+      ['papa', 'family'],
+      ['behen', 'family'],
+      ['ghar', 'family'],
+      ['kids', 'family'],
+      ['food', 'food'],
+    ];
+    for (const [w, category] of typed) expect(categorize([w]), w).toBe(category);
+    // The statement parser reads `keywords` only, so these never reach a bank narration.
+    const statementWords = CATEGORIES_V1.categories.flatMap((c) => c.keywords);
+    for (const [w] of typed) expect(statementWords, w).not.toContain(w);
+  });
+
   it('a two-word keyword matches two words in a row, and only together', () => {
     expect(categorize(['paid', 'school', 'fees'])).toBe('family');
     expect(categorize(['school'])).toBe('other');

@@ -34,7 +34,18 @@ export interface CategoryData {
   version: string;
   fallback_category: CategoryId;
   buckets: { id: BucketId; label: string; plan_line: 'essentials' | 'lifestyle' }[];
-  categories: { id: CategoryId; label: string; bucket: BucketId; keywords: string[] }[];
+  categories: {
+    id: CategoryId;
+    label: string;
+    bucket: BucketId;
+    /** Matched in typed entries and in bank statements (the statement parser reads these). */
+    keywords: string[];
+    /**
+     * Matched in typed entries only (conflict-log 107 J7): words that hit names on statements
+     * ("RAMESH BHAI PATEL", "MAA TARA STORES") or restaurant names ("food").
+     */
+    keywords_typed_only?: string[];
+  }[];
 }
 
 export const CATEGORIES_V1 = categoriesJson as CategoryData;
@@ -54,7 +65,11 @@ const keywordMaps = new WeakMap<CategoryData, Map<string, CategoryId>>();
 function keywordMap(dict: CategoryData): Map<string, CategoryId> {
   let m = keywordMaps.get(dict);
   if (!m) {
-    m = new Map(dict.categories.flatMap((c) => c.keywords.map((k) => [k, c.id] as const)));
+    m = new Map(
+      dict.categories.flatMap((c) =>
+        [...c.keywords, ...(c.keywords_typed_only ?? [])].map((k) => [k, c.id] as const),
+      ),
+    );
     keywordMaps.set(dict, m);
   }
   return m;
