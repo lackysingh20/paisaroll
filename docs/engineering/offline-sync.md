@@ -371,7 +371,7 @@ So devices act as a recovery source for entries made after the restore point.
 | 20 | `429` with `Retry-After` | Waits as told |
 | 21 | App upgrade with a local schema migration while the outbox has events | Events survive and send |
 | 22 | SQLCipher key missing | Database reset; full resync; user told |
-| 23 | Device sends `source: statement` | `400` for the batch; the event is isolated as `stuck` |
-| 24 | Amount of 0 or above ₹10,00,000 | `400` for the batch; the event is isolated as `stuck` (the app's own amount check stops it first) |
+| 23 | Device sends `source: statement` | That event is rejected (`invalid_entry`); the rest of the batch applies (owner, conflict-log 107 G9) |
+| 24 | Amount of 0 or above ₹10,00,000 | That event is rejected (`invalid_entry`); the rest of the batch applies (conflict-log 107 G9; the app's own amount check stops it first). A body whose envelope or an event id is broken is still `400` |
 
 **Fault-injection switches** exist only in test builds and when `APP_ENV` is `local` or `test`; the API refuses to start with them enabled anywhere else (**Proposed**).
