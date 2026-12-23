@@ -44,7 +44,8 @@ import { BUCKETS, DEFAULT_BUCKET } from '@/features/insights/model/insights';
 import { INSIGHTS } from '@/features/insights/strings';
 import { DayHeading, LocalEntryRow } from './ui/LocalEntryRow';
 
-type Filter = 'all' | 'expense' | 'income';
+/** By type only: no category or bucket picker in V1 (conflict-log 107 C9). */
+type Filter = 'all' | 'expense' | 'income' | 'investment';
 type ServerEntry = components['schemas']['Entry'];
 
 /** A server entry shown in a closed cycle. */
@@ -208,6 +209,7 @@ export function EntryListScreen({
           { value: 'all', label: t('list.all') },
           { value: 'expense', label: t('list.spends') },
           { value: 'income', label: t('list.income') },
+          { value: 'investment', label: t('list.investments') },
         ]}
         value={filter}
         onChange={setFilter}
