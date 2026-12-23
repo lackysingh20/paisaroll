@@ -1,4 +1,5 @@
-import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import * as Network from 'expo-network';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -152,6 +153,27 @@ describe('P-PlanInputs (PRD §4.7)', () => {
     expect(screen.getByTestId('plan-inputs-step-4')).toHaveTextContent(
       /Emergency fund today: ₹50,000/,
     );
+    expect(screen.getByTestId('plan-inputs-save')).toBeEnabled();
+  });
+
+  it('offline: Save is disabled with "Needs internet" up front (PRD §3.2; conflict-log 107 L2)', async () => {
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValueOnce({
+      isConnected: false,
+      isInternetReachable: false,
+    });
+    serve();
+    await renderRouter(APP, { initialUrl: '/plan/inputs' });
+    await setFund();
+    expect(await screen.findByText('Needs internet')).toBeOnTheScreen();
+    expect(screen.getByTestId('plan-inputs-save')).toBeDisabled();
+    // The connection comes back: every listener hears it (the screen's and the outbox's).
+    const listeners = (Network.addNetworkStateListener as jest.Mock).mock.calls.map(
+      (c) => c[0] as (s: object) => void,
+    );
+    await act(async () =>
+      listeners.forEach((l) => l({ isConnected: true, isInternetReachable: true })),
+    );
+    expect(screen.queryByText('Needs internet')).toBeNull();
     expect(screen.getByTestId('plan-inputs-save')).toBeEnabled();
   });
 
