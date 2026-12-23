@@ -108,6 +108,109 @@ describe('categories v1 (D4, master plan §2.3)', () => {
       expect(categorize(words), words.join(' ')).toBe(category);
   });
 
+  it('categories.md §9.1 seed words, batch 2 (orchestrator, 2026-12-23): 86 more', () => {
+    // Held back for the owner (SW3): bhai, maa, didi, papa, behen, ghar, kids, food. Coffee waits
+    // on the owner (L4). Skipped by the orchestrator: test, lab, local, sale, game, prime, bill,
+    // parcel. No plurals (G12).
+    const seeds: Record<string, string[]> = {
+      food: [
+        'breakfast',
+        'nashta',
+        'tiffin',
+        'dabba',
+        'snack',
+        'fruits',
+        'milk',
+        'ration',
+        'atta',
+        'rice',
+        'blinkit',
+        'zepto',
+        'instamart',
+        'bigbasket',
+        'dmart',
+      ],
+      eating_out: [
+        'café',
+        'pizza',
+        'burger',
+        'biryani',
+        'takeaway',
+        'dine',
+        'eat out',
+        'eating out',
+      ],
+      travel: [
+        'rickshaw',
+        'cab',
+        'taxi',
+        'rapido',
+        'train',
+        'irctc',
+        'fuel',
+        'cng',
+        'toll',
+        'fastag',
+        'flight',
+      ],
+      shopping: [
+        'shopping',
+        'flipkart',
+        'ajio',
+        'meesho',
+        'nykaa',
+        'clothes',
+        'kapde',
+        'shirt',
+        'jeans',
+        'chappal',
+        'mall',
+        'gadget',
+        'electronics',
+        'headphones',
+      ],
+      bills: [
+        'light bill',
+        'cylinder',
+        'lpg',
+        'internet',
+        'postpaid',
+        'mobile bill',
+        'society',
+        'premium',
+      ],
+      rent: ['hostel', 'room rent', 'flat rent', 'landlord'],
+      family: ['ghar bheja', 'sent home', 'parents', 'family'],
+      emis: [
+        'kist',
+        'installment',
+        'bike emi',
+        'car emi',
+        'phone emi',
+        'home loan',
+        'personal loan',
+        'card emi',
+      ],
+      health: ['medicine', 'checkup'],
+      fun: [
+        'film',
+        'netflix',
+        'hotstar',
+        'spotify',
+        'ott',
+        'drinks',
+        'beer',
+        'outing',
+        'concert',
+        'trip',
+        'holiday',
+        'vacation',
+      ],
+    };
+    for (const [category, words] of Object.entries(seeds))
+      for (const w of words) expect(categorize(w.split(' ')), w).toBe(category);
+  });
+
   it('a two-word keyword matches two words in a row, and only together', () => {
     expect(categorize(['paid', 'school', 'fees'])).toBe('family');
     expect(categorize(['school'])).toBe('other');

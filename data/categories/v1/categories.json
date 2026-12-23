@@ -52,26 +52,93 @@
         "khana",
         "sabzi",
         "doodh",
-        "chai"
+        "chai",
+        "breakfast",
+        "nashta",
+        "tiffin",
+        "dabba",
+        "snack",
+        "fruits",
+        "milk",
+        "ration",
+        "atta",
+        "rice",
+        "blinkit",
+        "zepto",
+        "instamart",
+        "bigbasket",
+        "dmart"
       ]
     },
     {
       "id": "eating_out",
       "label": "Eating out",
       "bucket": "lifestyle",
-      "keywords": ["swiggy", "zomato", "restaurant", "cafe", "dhaba"]
+      "keywords": [
+        "swiggy",
+        "zomato",
+        "restaurant",
+        "cafe",
+        "dhaba",
+        "café",
+        "pizza",
+        "burger",
+        "biryani",
+        "takeaway",
+        "dine",
+        "eat out",
+        "eating out"
+      ]
     },
     {
       "id": "travel",
       "label": "Travel",
       "bucket": "daily_needs",
-      "keywords": ["auto", "uber", "ola", "metro", "petrol", "bus", "diesel", "parking"]
+      "keywords": [
+        "auto",
+        "uber",
+        "ola",
+        "metro",
+        "petrol",
+        "bus",
+        "diesel",
+        "parking",
+        "rickshaw",
+        "cab",
+        "taxi",
+        "rapido",
+        "train",
+        "irctc",
+        "fuel",
+        "cng",
+        "toll",
+        "fastag",
+        "flight"
+      ]
     },
     {
       "id": "shopping",
       "label": "Shopping",
       "bucket": "lifestyle",
-      "keywords": ["amazon", "myntra", "shoes"]
+      "keywords": [
+        "amazon",
+        "myntra",
+        "shoes",
+        "shopping",
+        "flipkart",
+        "ajio",
+        "meesho",
+        "nykaa",
+        "clothes",
+        "kapde",
+        "shirt",
+        "jeans",
+        "chappal",
+        "mall",
+        "gadget",
+        "electronics",
+        "headphones"
+      ]
     },
     {
       "id": "bills",
@@ -87,26 +154,53 @@
         "insurance",
         "dth",
         "bijli",
-        "maintenance"
+        "maintenance",
+        "light bill",
+        "cylinder",
+        "lpg",
+        "internet",
+        "postpaid",
+        "mobile bill",
+        "society",
+        "premium"
       ]
     },
     {
       "id": "rent",
       "label": "Rent",
       "bucket": "home_bills",
-      "keywords": ["rent", "kiraya", "pg"]
+      "keywords": ["rent", "kiraya", "pg", "hostel", "room rent", "flat rent", "landlord"]
     },
     {
       "id": "family",
       "label": "Family",
       "bucket": "family",
-      "keywords": ["mummy", "school fees", "tuition"]
+      "keywords": [
+        "mummy",
+        "school fees",
+        "tuition",
+        "ghar bheja",
+        "sent home",
+        "parents",
+        "family"
+      ]
     },
     {
       "id": "emis",
       "label": "EMIs",
       "bucket": "loans_emis",
-      "keywords": ["emi", "loan"]
+      "keywords": [
+        "emi",
+        "loan",
+        "kist",
+        "installment",
+        "bike emi",
+        "car emi",
+        "phone emi",
+        "home loan",
+        "personal loan",
+        "card emi"
+      ]
     },
     {
       "id": "health",
@@ -122,14 +216,33 @@
         "dawai",
         "gym",
         "medicines",
-        "chemist"
+        "chemist",
+        "medicine",
+        "checkup"
       ]
     },
     {
       "id": "fun",
       "label": "Fun",
       "bucket": "lifestyle",
-      "keywords": ["movie", "cinema", "pub", "party"]
+      "keywords": [
+        "movie",
+        "cinema",
+        "pub",
+        "party",
+        "film",
+        "netflix",
+        "hotstar",
+        "spotify",
+        "ott",
+        "drinks",
+        "beer",
+        "outing",
+        "concert",
+        "trip",
+        "holiday",
+        "vacation"
+      ]
     },
     {
       "id": "other",
