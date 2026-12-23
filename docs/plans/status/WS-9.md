@@ -986,3 +986,5 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and es
 **04:16 IST.** Correction to the line above: that wake-up fired at 22:37 UTC (04:07 IST), not 07:37 UTC.
 
 **04:20 IST.** Merged lane R's `ws6/conf-goal-date` d87f316 (G5): goal create and edit refuse a `targetDate` before today (IST) with the existing `invalidRequest` error, so there's no contract change. Adds a new integration test. Lacky Singh; no `1c76b2a`; api tsc and eslint clean; prettier clean.
+
+**04:24 IST.** Merged lane W's `ws4/runbooks` 8000e2d. Docs only: runbooks for the first staging deploy, secret rotation and job re-runs, plus a database-restore fix. Lacky Singh; no `1c76b2a`; format:check clean; no secret-looking values. The first-staging-deploy §0 lists 7 owner items before any deploy (bootstrap with N4, 11 repo vars, 3 secrets, the production environment, the first infra apply, third-party values, DNS). New gaps: W-8 (nothing creates the first admin) and W-9 (`JWT_SIGNING_KEY_PREVIOUS` can't be mapped in Terraform); both go to the orchestrator.
