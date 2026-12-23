@@ -618,3 +618,12 @@ None removes an assertion. The one conflict was `bridge/plan.test.tsx`, where A2
 One conflict: `screens.md` P-HowCalc. A3 says `/reveal/how`, drift-product says "no route". The code has no such route: P-Plan and P-Level open `HowCalcFromSaved` as a sheet. The row now reads "sheet (no route): inside P-Reveal, and on the saved assessment from P-Plan and P-Level".
 
 Gate on f671d0a: mobile lint 0, typecheck 0, `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1738 passed; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; format clean.
+
+**14:35 IST.** Merged:
+- `orch/deposit-date-doc` ba237a1 (orchestrator contract change: the `depositDate` description adds "or up to 7 days after the previous cycle closed", per row 106 Q6). Contracts 41 pass; `pnpm openapi` gives no diff; mobile API types match.
+- `ws9/lane-b-status` 7f2b065.
+- `ws5/narrations-and-docs` d654d23 (M: a narration that continued onto the next page lost its tail; it no longer does, and a new property test was red first. Plus a support matrix in statement-parser.md).
+
+**Held, sent back: `ws7/prd-share-identity` 394ca5f (lane B, A7).** Merged with lane A's work, its new `reveal/IdentityShareScreen.tsx` fails the a11y sweep's `text-scale` rule 6 times: it caps text with `maxFontSizeMultiplier={1.3}`, as the insights share card does. But only `features/insights/ShareScreen.tsx` is exempt in `e2e/sweeps/a11y.mjs` `OWN_SIZE`. A7 was cut before that rule landed. Either drop the caps, or add the identity card to `OWN_SIZE` with lane A's agreement. That's the lanes' call, so I didn't loosen the sweep. The merge is kept locally on `local/batch-9-with-a7`.
+
+Gate on bbf32cd: turbo lint and typecheck 16/16; contracts 41; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1738 passed; `uv run pytest` → 696 passed; five sweeps 0 findings; format clean.
