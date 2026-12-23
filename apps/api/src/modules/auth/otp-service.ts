@@ -3,7 +3,7 @@ import { and, desc, eq, gt, gte, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { addMs, DAY_MS, istDayStart } from '../../core/clock';
 import { generateOtp } from '../../core/crypto';
-import type { Tx } from '../../core/db';
+import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { AppError, errors } from '../../core/errors';
 import type { AuthContext } from '../../core/http';
@@ -193,6 +193,16 @@ export async function issueOtp(
     expiresInSeconds: seconds(OTP_POLICY.validityMs),
     resendAfterSeconds: seconds(OTP_POLICY.resendAfterMs),
   };
+}
+
+/** The number's OTP lock time while it is still in force, else null. Read-only (admin A-02, A-04). */
+export async function otpLockedUntil(db: DbOrTx, phoneHmac: Buffer, now: Date) {
+  const [row] = await db
+    .select({ lockedUntil: otpLockouts.lockedUntil })
+    .from(otpLockouts)
+    .where(and(eq(otpLockouts.phoneHmac, phoneHmac), gt(otpLockouts.lockedUntil, now)))
+    .limit(1);
+  return row?.lockedUntil ?? null;
 }
 
 /**

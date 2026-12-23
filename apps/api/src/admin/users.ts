@@ -2,7 +2,7 @@ import { schema } from '@paisaroll/db';
 import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../core/db';
 import { errors } from '../core/errors';
-import { clearOtpLockout } from '../modules/auth/otp-service';
+import { clearOtpLockout, otpLockedUntil } from '../modules/auth/otp-service';
 import {
   adjustCoins,
   adjustmentByKey,
@@ -18,7 +18,6 @@ import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
 import type { StaffContext } from './http';
 import { maskedPhoneFor, maskEmail, nameInitials } from './mask';
-import { otpLockedUntil } from './ports';
 
 const { users, privacyRequests, sessions, devices: deviceRows, auditLog } = schema;
 

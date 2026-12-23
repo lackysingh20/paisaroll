@@ -29,7 +29,7 @@
   Reads (search, detail) aren't audited, because their responses are masked.
 - **Masking.** The phone shows only its last three digits ("+91 ••••• ••210"). A deleted account's pseudonym is never decrypted or shown. Names become at most two initials. Email shows the first letter of the local part and of the domain, plus the TLD (**PROPOSED** format).
 - **OTP unlock clears the wrong-code count as well as the lock.** Otherwise the next wrong code would lock the number again, because the count is a 15-minute sliding window over `otp_requests.attempts` (ADR 0200). A-04 calls WS2's `clearOtpLockout` (`modules/auth/otp-service.ts`), which does both under the number's lock (WS-10 request R-2).
-- **A-02's coin balance is the one the member sees:** WS6's `coinBalanceBody` over the ledger, so expired lots don't count (engine-spec §12.4). Only the OTP lock read is still an INTERIM adapter in `src/admin/ports.ts`; WS2's OTP service doesn't export a reader.
+- **A-02's coin balance is the one the member sees:** WS6's `coinBalanceBody` over the ledger, so expired lots don't count (engine-spec §12.4). The OTP lock read is WS2's `otpLockedUntil` (`modules/auth/otp-service.ts`, lane W 2026-12-23); the INTERIM adapter `src/admin/ports.ts` is gone.
 
 ## Consequences
 
