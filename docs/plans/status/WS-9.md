@@ -926,3 +926,13 @@ Gate: Lacky Singh; no `1c76b2a`; C5 and C6 remove no test lines; turbo lint+type
 **04:52 IST.** Merged the builder's `docs/c10-no-subscriptions` 97f85aa (C10): PRD §6.14 "We found" no longer lists subscriptions. One line, docs only; Lacky Singh; no `1c76b2a`; prettier clean. C11 is waiting for its head.
 
 **04:57 IST.** Merged the builder's `ws8/c11-card-bill-question` 28de77c (C11). Marking paid a bill named "card" or "credit" asks whether its spends were added one by one: Yes sends `card_bill_payment`, No sends a spend in the picked category. categories.md §8.5 is now decided. It adds three tests and removes no test lines; no flow changes, since j17's bill is Rent. Gate: Lacky Singh; no `1c76b2a`; mobile 2133/2133, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean.
+
+**05:05 IST.** Merged three branches:
+- **Lane M `ws5/dictionary-1224` 126852d** (L4, J7). It brings lane R's `ws1/conf-dictionary-1224` 9dd30da: coffee → Food; `keywords_typed_only` for family words and "food", read by the engine and ignored by the parser.
+  - Lane M's corpus pins move to the approved answers: coffee is food, and on statements bhai, ghar and maa read Other.
+  - A new parser test checks that typed-only words are ignored.
+  - Lane R's didi addition (J7) comes as a separate head.
+- **Lane R `ws8/conf-permissions` 7130751** (P5, product rule 8): `blockedPermissions` gains READ_SMS, RECEIVE_SMS and READ_CONTACTS. Adds a new permissions test.
+- **Builder `docs/c12-c14-design-notes` 0ea5aea:** ADR 0316 device attestation (C13) and ADR 0803 voice recognition (C14). Both are Proposed design notes; nothing is built or installed.
+
+Gate: Lacky Singh; no `1c76b2a`; engine 560 passed + 1 skipped; parser 800; mobile 2135/2135, events match (87), node --test 20/20; turbo lint+typecheck 16/16; sweeps 0 findings; flow-ids 0 unknown; sweep self-tests 79/79; format:check clean.
