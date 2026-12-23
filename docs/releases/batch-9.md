@@ -27,16 +27,19 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate (cdc5375). Batch 8
 - The emergency-fund start card shows the suggested target, for example "Reach ₹50,000 → The Strategist".
 - Finished goals carry the Goal Achiever badge.
 - If the quiz said you pay EMIs and you haven't added any, Bills offers to add them for reminders.
+- Marking a card bill paid (a bill named "card" or "credit") asks "Did you add these card spends one by one?", so nothing is counted twice (C11).
 - Spends shows a "Set up your money" card until tracking is set up.
 - If a statement can't be read (or has no transactions, or a layout we don't support), you're offered to add your spends by hand. A wrong password doesn't offer it.
 - If a statement shows a different salary, turning it on asks first ("Change your salary?").
-- The app knows about more everyday spend words, so more entries land in the right category without a correction.
+- The app knows about more everyday spend words, so more entries land in the right category without a correction. "Coffee" is Food (L4). Words such as bhai, maa and ghar count only for what you type, not for statement lines (J7).
+- A statement's regular payments are offered as bills; subscriptions are no longer a separate list in V1 (C10).
 
 **Insights**
 
 - Your money type is revealed the first time you open Insights after it unlocks (C4).
 - A "Past months" row opens the month picker, so earlier monthly reads are easy to find (C5).
 - The A Grade badge is awarded when a month closes (C6).
+- Coin history marks only held referral coins as "Pending" (C8), and badges stay on Rewards, not on You, in V1 (C7).
 
 **Offline**
 
@@ -92,7 +95,8 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate (cdc5375). Batch 8
 - **Crash reports:** no install ID is sent to Sentry before sign-in, from JavaScript errors or native crash reports (M4).
 - **iOS:** store builds allow no local HTTP (M8), and screens with a code are blurred in the app switcher (M9). Links open only listed routes.
 - **Nightly tests:** the iOS nightly may run up to 270 minutes.
-- **Android:** minimum Android 8 (API 26), and the advertising-ID permission is blocked.
+- **Android:** minimum Android 8 (API 26). The advertising-ID, SMS and contacts permissions are blocked in `app.json`, so no library can add them (P5).
+- **Design notes (Proposed, nothing installed):** ADR 0316 (device attestation in the app, C13) and ADR 0803 (the voice mic's speech recognition, C14).
 - **Analytics (developers):**
   - The event catalogue now covers `theme_applied`, `daymap_opened`, `daymap_day_opened` and `export_downloaded`.
   - The freeze events send the values events.md lists.
