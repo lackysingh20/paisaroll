@@ -1,8 +1,9 @@
 /** Proves the manifest check catches what it must. `node --test 'e2e/sweeps/*.test.mjs'`. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { check, read } from './android-manifest.mjs';
+import { ALLOWED, check, read } from './android-manifest.mjs';
 
 const manifest = ({ permissions = [], application = '', components = '', sdk = '' } = {}) => `
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -116,4 +117,23 @@ test('reads the permission that guards each exported component (MASVS-PLATFORM-1
     'activity .MainActivity': null,
     'receiver c.Guarded': 'com.google.android.c2dm.permission.SEND',
   });
+});
+
+test('a permission asked for only on newer Android versions counts too (<uses-permission-sdk-23>)', () => {
+  const xml = manifest().replace(
+    '<application',
+    '<uses-permission-sdk-23 android:name="android.permission.READ_CONTACTS"/>\n  <application',
+  );
+  assert.deepEqual(check(read(xml)), ['permission android.permission.READ_CONTACTS']);
+});
+
+test('app.json removes the advertising ID, whichever library asks for it (store-policies §8)', () => {
+  const app = JSON.parse(readFileSync(new URL('../../apps/mobile/app.json', import.meta.url)));
+  const blocked = app.expo.android.blockedPermissions;
+  assert.ok(blocked.includes('com.google.android.gms.permission.AD_ID'));
+  assert.deepEqual(
+    blocked.filter((p) => ALLOWED.includes(p)),
+    [],
+    'nothing the app needs is blocked',
+  );
 });

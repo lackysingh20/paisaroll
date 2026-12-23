@@ -206,7 +206,7 @@ Product rule 8: no SMS, contacts or photo-library access. CI fails if the merged
 - `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`
 - `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`
 - `QUERY_ALL_PACKAGES`
-- `com.google.android.gms.permission.AD_ID`: remove with `tools:node="remove"`
+- `com.google.android.gms.permission.AD_ID`: removed with `tools:node="remove"`, through `android.blockedPermissions` in `app.json`
 - `READ_PHONE_STATE`, `READ_CALL_LOG`
 - iOS `NSContactsUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSUserTrackingUsageDescription`
 

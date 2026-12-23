@@ -50,7 +50,8 @@ function tags(xml, tag) {
 
 /** The facts the check and the report need. */
 export function read(xml) {
-  const permissions = tags(xml, 'uses-permission')
+  const permissions = ['uses-permission', 'uses-permission-sdk-23']
+    .flatMap((tag) => tags(xml, tag))
     .filter((a) => a['tools:node'] !== 'remove')
     .map((a) => a['android:name'])
     .sort();

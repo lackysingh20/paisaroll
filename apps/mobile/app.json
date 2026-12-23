@@ -24,6 +24,7 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT",
         "android.permission.READ_APP_BADGE",
+        "com.google.android.gms.permission.AD_ID",
         "com.anddoes.launcher.permission.UPDATE_COUNT",
         "com.android.launcher.permission.INSTALL_SHORTCUT",
         "com.android.launcher.permission.READ_SETTINGS",
