@@ -27,6 +27,7 @@ import {
   haptic,
   AmountInput,
   showToast,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -251,18 +252,19 @@ function Form({
   return (
     <View style={styles.section}>
       {tiles.length > 1 ? (
-        <ChipGroup<GoalTile>
-          label={t('edit.tiles')}
-          options={tiles.map((k) => ({ value: k, label: t(`tiles.${k}`) }))}
-          value={tile}
-          onChange={setTile}
-          testID="goal-tile"
-        />
+        <View style={styles.question}>
+          <Text variant="subhead">{t('edit.tiles')}</Text>
+          <ChipGroup<GoalTile>
+            label={t('edit.tiles')}
+            options={tiles.map((k) => ({ value: k, label: t(`tiles.${k}`) }))}
+            value={tile}
+            onChange={setTile}
+            testID="goal-tile"
+          />
+        </View>
       ) : null}
       {submitted && errors.tile ? (
-        <Text variant="footnote" color="error" accessibilityLiveRegion="polite">
-          {t('edit.tileRequired')}
-        </Text>
+        <StatusText tone="error" variant="footnote" text={t('edit.tileRequired')} />
       ) : null}
       {emergency ? (
         <Suggested onStart={startEmergency} saving={saving} />
@@ -301,19 +303,18 @@ function Form({
             }
             testID="goal-target"
           />
-          <ChipGroup<string>
-            label={t('edit.byWhen')}
-            options={byOptions}
-            value={byWhen}
-            onChange={setByWhen}
-            testID="goal-by"
-          />
+          <View style={styles.question}>
+            <Text variant="subhead">{t('edit.byWhen')}</Text>
+            <ChipGroup<string>
+              label={t('edit.byWhen')}
+              options={byOptions}
+              value={byWhen}
+              onChange={setByWhen}
+              testID="goal-by"
+            />
+          </View>
           {plan ? <SaveEvery monthly={plan.monthly} daily={plan.daily} /> : null}
-          {problem ? (
-            <Text variant="body" color="error" accessibilityLiveRegion="polite">
-              {problem}
-            </Text>
-          ) : null}
+          {problem ? <StatusText tone="error" text={problem} /> : null}
           <Button
             testID="goal-save"
             label={t(existing ? 'edit.save' : 'edit.start')}
@@ -322,11 +323,7 @@ function Form({
           />
         </>
       )}
-      {emergency && problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem}
-        </Text>
-      ) : null}
+      {emergency && problem ? <StatusText tone="error" text={problem} /> : null}
     </View>
   );
 }
@@ -383,11 +380,13 @@ function Suggestion({
     return (
       <View style={styles.section}>
         <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-        <Text variant="body">
-          {state.kind === 'error' && state.message
-            ? state.message
-            : t(state.kind === 'offline' ? 'edit.offline' : 'error')}
-        </Text>
+        <StatusText
+          text={
+            state.kind === 'error' && state.message
+              ? state.message
+              : t(state.kind === 'offline' ? 'edit.offline' : 'error')
+          }
+        />
         <Button variant="secondary" label={t('retry')} onPress={refresh} />
       </View>
     );
@@ -460,6 +459,7 @@ function SuggestedButtons({ onStart, saving }: { onStart: () => void; saving: bo
 }
 
 const styles = StyleSheet.create({
+  question: { gap: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   section: { gap: 16 },

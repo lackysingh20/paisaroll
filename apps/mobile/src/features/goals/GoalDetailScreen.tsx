@@ -17,6 +17,8 @@ import {
   useTheme,
   ConfirmSheet,
   showToast,
+  StatusText,
+  useReflow,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -60,7 +62,7 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
         </View>
         <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
           {state.kind === 'offline' || state.kind === 'error' ? (
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
           ) : null}
           {state.kind === 'ready' && !goal ? (
             <Text variant="body">{t('detail.notFound')}</Text>
@@ -195,11 +197,7 @@ function Detail({
           {t('needsInternet')}
         </Text>
       ) : null}
-      {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem}
-        </Text>
-      ) : null}
+      {problem ? <StatusText tone="error" text={problem} /> : null}
       <History goalId={goal.id} queued={queued.filter((d) => d.goalId === goal.id)} today={today} />
       <ConfirmSheet
         destructive
@@ -242,9 +240,10 @@ function History({
       ))}
       <Loaded gap={12} skeleton={state.kind === 'loading' ? <SkeletonBlock height={56} /> : null}>
         {state.kind === 'offline' || state.kind === 'error' ? (
-          <Text variant="body" color="text.2">
-            {t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
-          </Text>
+          <StatusText
+            color="text.2"
+            text={t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
+          />
         ) : null}
         {state.kind === 'ready' && state.data.length === 0 && queued.length === 0 ? (
           <Text variant="body" color="text.2">
@@ -281,16 +280,21 @@ function QueuedRow({
     `queued.reasons.${REASONS.find((code) => code === deposit.rejectCode) ?? 'other'}`,
   );
   const label = t(refused ? 'queued.refused' : 'detail.added');
-  const row = t('detail.rowA11y', { label, amount: amount.a11y, date });
+  const row = t('detail.rowA11y', {
+    label,
+    amount: amount.a11y,
+    date: dates.spoken.day(localDate(deposit.depositDate), today),
+  });
+  const reflow = useReflow();
   return (
     <View style={[styles.queued, { borderBottomColor: colors['border.subtle'] }]}>
       <View
         accessible
         accessibilityLabel={`${row}. ${refused ? reason : t('queued.rowA11y')}`}
-        style={styles.queuedRow}
+        style={[styles.queuedRow, reflow.row]}
         testID="queued-deposit"
       >
-        <View style={styles.flex}>
+        <View style={reflow.main}>
           <Text variant="body">{label}</Text>
           <Text variant="subhead" color="text.2">
             {date}
@@ -340,13 +344,15 @@ function DepositRow({
   const amount = labels.both((f) => f(Math.abs(deposit.amountPaise)));
   const date = dates.day(localDate(deposit.depositDate), today);
   const label = t(added ? 'detail.added' : 'detail.takenOut');
+  const reflow = useReflow();
   return (
     <View
       accessible
       accessibilityLabel={t('detail.rowA11y', { label, amount: amount.a11y, date })}
-      style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+      style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
+      testID={`deposit-${deposit.id}`}
     >
-      <View style={styles.flex}>
+      <View style={reflow.main}>
         <Text variant="body">{label}</Text>
         <Text variant="subhead" color="text.2">
           {date}
