@@ -1,6 +1,7 @@
 import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { purgeExpired } from '../../src/modules/privacy/purge';
 import { useHarness } from '../support/harness';
 import { statementsOf } from '../support/query-count';
 import {
@@ -90,5 +91,21 @@ describe('queries per request', () => {
     const sent = await statementsOf(h.pool, () => push(h, u, [ev.create(h, expense(h, rs(60)))]));
     expect(sent.filter((q) => /from "streak_freezes".*order by/i.test(q))).toHaveLength(1);
     expect(sent.length).toBeLessThanOrEqual(36);
+  });
+
+  it('the purge counts what it deletes without reading it back', async () => {
+    const past = new Date(h.clock.now().getTime() - 10 * 86_400_000);
+    await h.db
+      .insert(schema.rateLimits)
+      .values(
+        Array.from({ length: 500 }, (_, i) => ({ key: `old:${i}`, windowStart: past, count: 1 })),
+      );
+    let purged = 0;
+    const sent = await statementsOf(h.pool, async () => {
+      purged = (await purgeExpired(h.deps)).rateLimits;
+    });
+    expect(purged).toBe(500);
+    // A backlog of millions of keys would not fit in the job's 512 MB.
+    expect(sent.filter((q) => /returning/i.test(q))).toEqual([]);
   });
 });
