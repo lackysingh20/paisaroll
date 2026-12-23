@@ -67,6 +67,26 @@ describe('quiz answers and assessment (PRD §4.10)', () => {
     expect(res.body.profile.answers.emergencyFund).toEqual({ status: 'unknown' });
   });
 
+  // Conflict-log 107 G2: engine-spec §4.1 rule 2 (a premium counts only when some cover is Yes) is
+  // applied by the api too, so answers saved before the app's fix are read the same way.
+  it('a premium counts only when some cover is Yes, also for answers saved before the app fix', async () => {
+    const noCover = { self: 'no', fam: 'no', term: 'no' } as const;
+    const unsure = await takeQuiz(await newUser(h), { ...noCover, premium: null });
+    expectContract(unsure, saveFinancialProfile, 200);
+    expect(unsure.body.assessment.provisional).toBe(false);
+
+    const typed = await takeQuiz(await newUser(h), { ...noCover, premium: 2_000 });
+    const none = await takeQuiz(await newUser(h), { ...noCover, premium: 0 });
+    expect(typed.body.assessment.plan.essentialsPaise).toBe(
+      none.body.assessment.plan.essentialsPaise,
+    );
+
+    const covered = await takeQuiz(await newUser(h), { ...noCover, term: 'yes', premium: 2_000 });
+    expect(covered.body.assessment.plan.essentialsPaise).toBe(
+      none.body.assessment.plan.essentialsPaise + rs(2_000),
+    );
+  });
+
   it('adds a version per save, records the previous identity and refuses a stale base', async () => {
     const u = await newUser(h);
     await takeQuiz(u);
