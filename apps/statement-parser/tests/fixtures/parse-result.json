@@ -166,7 +166,7 @@
    "amount_paise": 579100,
    "direction": "debit",
    "balance_paise": 72315368,
-   "category": "other",
+   "category": "food",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -210,7 +210,7 @@
    "amount_paise": 7962000,
    "direction": "debit",
    "balance_paise": 63316968,
-   "category": "other",
+   "category": "rent",
    "kind": "spend",
    "is_salary": false,
    "bill_key": "bill_1"
@@ -485,7 +485,7 @@
    "amount_paise": 525028,
    "direction": "debit",
    "balance_paise": 85754564,
-   "category": "other",
+   "category": "food",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -518,7 +518,7 @@
    "amount_paise": 7962000,
    "direction": "debit",
    "balance_paise": 77215874,
-   "category": "other",
+   "category": "rent",
    "kind": "spend",
    "is_salary": false,
    "bill_key": "bill_1"
@@ -573,7 +573,7 @@
    "amount_paise": 373847,
    "direction": "debit",
    "balance_paise": 1380636327,
-   "category": "other",
+   "category": "food",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -584,7 +584,7 @@
    "amount_paise": 71491,
    "direction": "debit",
    "balance_paise": 1380564836,
-   "category": "other",
+   "category": "food",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -650,7 +650,7 @@
    "amount_paise": 491500,
    "direction": "debit",
    "balance_paise": 1378631665,
-   "category": "other",
+   "category": "food",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -661,7 +661,7 @@
    "amount_paise": 234285,
    "direction": "debit",
    "balance_paise": 1378397380,
-   "category": "other",
+   "category": "food",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -760,7 +760,7 @@
    "amount_paise": 97296,
    "direction": "debit",
    "balance_paise": 1408904210,
-   "category": "other",
+   "category": "food",
    "kind": "spend",
    "is_salary": false,
    "bill_key": null
@@ -826,7 +826,7 @@
    "amount_paise": 7962000,
    "direction": "debit",
    "balance_paise": 94190514,
-   "category": "other",
+   "category": "rent",
    "kind": "spend",
    "is_salary": false,
    "bill_key": "bill_1"
@@ -886,7 +886,7 @@
    "name": "R Ent",
    "amount_paise": 7962000,
    "day_of_month": 5,
-   "category": "other"
+   "category": "rent"
   }
  ],
  "pattern": {
@@ -916,15 +916,19 @@
   "average_by_category": [
    {
     "category": "other",
-    "amount_paise": 773500000
+    "amount_paise": 764800000
+   },
+   {
+    "category": "rent",
+    "amount_paise": 7950000
+   },
+   {
+    "category": "food",
+    "amount_paise": 1650000
    },
    {
     "category": "emis",
     "amount_paise": 1050000
-   },
-   {
-    "category": "food",
-    "amount_paise": 850000
    },
    {
     "category": "travel",
@@ -942,22 +946,22 @@
   "top_categories": [
    {
     "category": "other",
-    "amount_paise": 773477132,
-    "percent": 100
+    "amount_paise": 764789691,
+    "percent": 98
+   },
+   {
+    "category": "rent",
+    "amount_paise": 7902501,
+    "percent": 1
+   },
+   {
+    "category": "food",
+    "amount_paise": 1620276,
+    "percent": 0
    },
    {
     "category": "emis",
     "amount_paise": 1020649,
-    "percent": 0
-   },
-   {
-    "category": "food",
-    "amount_paise": 835337,
-    "percent": 0
-   },
-   {
-    "category": "travel",
-    "amount_paise": 642366,
     "percent": 0
    }
   ]
