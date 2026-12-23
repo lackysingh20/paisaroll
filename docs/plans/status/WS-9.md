@@ -834,3 +834,43 @@ Gate on the merged head:
 Waiting: the builder's `ws8/fix-by-hand-password` 185e347, until its promised follow-up for two more error codes.
 
 Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-plan-inputs`, whose check is that `plan-inputs-changed` *is* visible, and it wasn't. `j15-offline-save` is `android-only`. So on iOS an online Save didn't show the changed state. Sent back to the builder: does `useOnline` (expo-network) read the iOS simulator as offline, so that Save is blocked? L2 would make that worse. T9 stays with lane E, per the orchestrator.
+
+**03:20 IST wake-up** (the session sat idle 01:45–03:07, so the 01:07 and 02:07 wake-ups were read late).
+- **Nightly pair dispatched on 389e5f4:** Android 51444075091, iOS 51444079090 (240-minute limit). It's the first device run for L1/L2, K3, prd-gap 07–11 and E28.
+- **Orchestrator confirmed e384b09:** actionlint clean except SC2337; api integration 1018/1018 on Postgres 17; 352 commits, all Lacky Singh; gitleaks clean.
+- **Merged 19 branches** from the hand-off files `lane-S-2026-12-24.md` (on `docs/masvs-batch-9`), `lane-A-2026-12-24.md` (on `docs/a11y-day2`) and `lane-E-2026-12-24.md` (on `ws9/lane-e-day-two`), plus lanes R, M, D and the builder:
+  - Lane S:
+    - `docs/masvs-batch-9` b01d12f
+    - `ws2/sec-web-delete-same-answer` 62b8ac7
+    - `ws3/sec-app-log` a981566, which brings `ws3/sec-deep-links` 5896aa5
+    - `ws3/sec-app-switcher` 20cdd6d (M9)
+    - `ws3/sec-store-ats` 8da9b18 (M8)
+    - `ws3/sec-sentry-native-user` 9f1dca7 (M4). Two `setUser(null)` assertions become `{ id: '' }`, an approved M4 test change, and the test cites it.
+    - `ws2/sec-admin-authz` 363d89d (77 tests)
+    - `ws2/sec-limit-tests` 1fd61d5 (14 tests)
+    - `docs/adr-root-signal` 305592a (ADR 0315, Proposed)
+  - Lane A:
+    - `ws7/a11y-new-screens` 27d6a54
+    - `ws3/a11y-focus-return` 5761004
+    - `ws3/a11y-reduced-motion` 7dadacc
+    - `ws3/a11y-narrow-width` dc4728c
+    - `docs/a11y-day2` 70ec547
+    - Their only removed test lines are import widenings.
+  - Lane E: `ws9/lane-e-day-two` bf33a95, docs only.
+  - Lane R: `ws6/conf-consent` f833bb7. A MINOR consent bump is accepted (consents §5), with a new unit test. In the status file I kept batch-9's newer Batch 3 rows and appended its gate block; it now has 20 fences.
+  - Lane M: `ws5/gateway-pg` bca6664 (J2, M-Q7 answered). "<gateway> PG" is the gateway, not rent. The pinned corpus answers change as the old comment asked, and they cite J2.
+  - Lane D: `docs/lane-d-status` e43ac1d.
+  - Builder: `ws8/fix-by-hand-password` 185e347. Its follow-up for two more codes hasn't been pushed yet.
+- **Gate on the merged head:**
+  - Lacky Singh; no `1c76b2a`; frozen install Done; turbo lint+typecheck 16/16.
+  - Mobile test script: jest 2111/2111, events match (87), node --test 20/20.
+  - ui 546; api unit 277; admin 111; parser 782.
+  - Sweeps 0 findings; flow-ids 117 files, 0 unknown; flow-order 0 problems; sweep self-tests 79/79; format:check clean.
+- **Held:**
+  - Lane E `ws9/e2e-home-bar-taps` 4b9d925: home-bar taps are held by the orchestrator. It also sets 240 minutes, which is already merged.
+  - Lane E `ws9/rewards-badges-ios` 3a1634f: T9, an edit to an existing flow, needs the orchestrator's check.
+  - Lane E `ws9/j18-card-check` 8a57d0e: a proposal waiting for the owner.
+  - Never merged: lane E `ws9/e2e-ios-day-two` and `ws9/e2e-coverage-red-check-2`.
+  - Lane P's `ws2/perf-export-connection` 53bc357, `ws6/perf-entry-list-2` dc278bc and `ws9/load-soak` 69bf28f: there's no `lane-P-2026-12-24.md` hand-off yet.
+  - `proposal/*`: never.
+- **New owner questions** from lane S's file: Q1 (the quiz-draft key) and Q2 (keep a coded device marker for 12 months after the device purge, so referrals can't be earned twice; recommended yes). From lane E's file: J18 card check, and T9 on Android only (both recommended yes).
