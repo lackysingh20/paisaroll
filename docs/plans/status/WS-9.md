@@ -891,3 +891,5 @@ Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-pla
 - `ws9/load-soak` 69bf28f: a k6 soak scenario.
 
 Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/16; mobile 2126/2126, events match (87), node --test 20/20; ui 550; api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean. **Watch in the next pair:** j04, j07 and any flow that scrolls to an older entry. If a flow there fails with "element not found", the windowed list is the likely cause; it goes to lane P and the builder.
+
+**04:05 IST.** Merged the builder's `docs/c3-invite-field` fad7396 (C3): PRD PQ-14 now says the invite code field is on P-Consent (§5.4). Docs only; Lacky Singh; no `1c76b2a`; prettier clean. Holding `ws7/c2-first-unknown` c2e738f (C2) until the orchestrator confirms its test change: the several-unknowns case in plan-inputs.test now expects `/plan/inputs/2` instead of the list. That test was written to describe owner question OQ-B2, which C2 answers. Not for merge yet: `ws8/c4-money-type-reveal` d79ba32d, which waits for the orchestrator.
