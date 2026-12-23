@@ -7,6 +7,52 @@ appId: com.paisaroll.app
 name: PRD gap provisional chips and how we calculated
 tags:
   - nightly
+# Runs even when a step fails: if P-Plan still shows the chip, answer the emergency fund again
+# ("None", as J3 missing answer did), so later flows never start on a provisional account.
+onFlowComplete:
+  - runFlow: ../common/relaunch.yaml
+  - runFlow:
+      file: ../common/open-link.yaml
+      env:
+        LINK: paisaroll://plan
+  - extendedWaitUntil:
+      visible:
+        id: plan-cycle
+      timeout: 15000
+  - runFlow:
+      when:
+        visible:
+          id: plan-provisional
+      commands:
+        - scrollUntilVisible:
+            element:
+              id: plan-update
+        - tapOn:
+            id: plan-update
+        - tapOn:
+            id: plan-inputs-step-4
+        - extendedWaitUntil:
+            visible:
+              id: plan-step-4
+            timeout: 10000
+        - tapOn:
+            id: quiz-emergencyFund-chips-zero
+        - scrollUntilVisible:
+            element:
+              id: plan-step-done
+        - tapOn:
+            id: plan-step-done
+        - scrollUntilVisible:
+            element:
+              id: plan-inputs-save
+        - tapOn:
+            id: plan-inputs-save
+        - extendedWaitUntil:
+            visible:
+              id: plan-inputs-changed
+            timeout: 10000
+        - tapOn:
+            id: plan-inputs-done
 ---
 - runFlow: ../common/relaunch.yaml
 - runFlow:
