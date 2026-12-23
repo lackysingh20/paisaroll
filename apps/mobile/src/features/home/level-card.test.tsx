@@ -2,6 +2,7 @@
 import type { ObstacleKey } from '@paisaroll/engine';
 import { ThemeProvider } from '@paisaroll/ui';
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { i18n } from '@/core/i18n';
@@ -109,6 +110,15 @@ describe('a provisional result (PRD §3.2: chip + DIS-5 wherever the identity sh
     await show({ ...GRINDER, provisional: true });
     expect(screen.getByTestId('home-provisional')).toHaveTextContent('Provisional');
     expect(screen.getByTestId('home-dis-5')).toBeOnTheScreen();
+  });
+
+  it('the chip opens the Not sure answers in P-PlanInputs, not P-Level (journeys J3 step 5)', async () => {
+    const push = jest.spyOn(router, 'push').mockImplementation(() => {});
+    await show({ ...GRINDER, provisional: true });
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Provisional' }));
+    expect(push).toHaveBeenCalledWith('/plan/inputs?open=unknown');
+    expect(onOpen).not.toHaveBeenCalled();
+    push.mockRestore();
   });
 
   it('neither for a confirmed result, nor without the quiz', async () => {
