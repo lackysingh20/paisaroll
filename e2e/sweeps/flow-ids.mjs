@@ -234,6 +234,8 @@ export function appIds(files) {
     }
   };
   const read = (body, insideDefinition) => {
+    // A component's own default: `function CoinGlyph({ size, testID = 'coin-glyph' })`.
+    for (const m of body.matchAll(/[{,]\s*testID = '([^']+)'/g)) add(m[1], false);
     // An ID in an object prop: `addMoney={{ onPress, testID: 'spends-goal-add' }}`.
     for (const m of body.matchAll(/\btestID:\s*(?:'([^']+)'|"([^"]+)"|`([^`]+)`)/g)) {
       const raw = m[1] ?? m[2] ?? m[3];
