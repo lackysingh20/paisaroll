@@ -87,6 +87,27 @@ describe('POST /auth/otp/send', () => {
     expect((await h.sendOtp(PHONE, device)).status).toBe(202);
   });
 
+  it('words the limits as PRD §5.2 says (conflict-log 107 K2)', async () => {
+    const device = uuid();
+    h.clock.set('2026-12-06T08:00:00.000Z'); // 13:30 IST
+    for (let i = 0; i < 3; i++) {
+      expect((await h.sendOtp(PHONE, device)).status).toBe(202);
+      h.clock.advance(MIN);
+    }
+    const windowed = await h.sendOtp(PHONE, device);
+    expect(windowed.body.error.message).toBe(
+      "You've asked for a few codes already. Try again in 7 minutes.",
+    );
+    h.clock.advance(11 * MIN);
+    for (let i = 0; i < 2; i++) {
+      expect((await h.sendOtp(PHONE, device)).status).toBe(202);
+      h.clock.advance(11 * MIN);
+    }
+    const daily = await h.sendOtp(PHONE, device);
+    expect(daily.body.error.code).toBe('otp_rate_limited');
+    expect(daily.body.error.message).toBe('Try again tomorrow, or contact support.');
+  });
+
   it('allows 5 sends per IST day; the 6th waits for IST midnight, which resets the count', async () => {
     const device = uuid();
     h.clock.set('2026-12-06T08:00:00.000Z'); // 13:30 IST

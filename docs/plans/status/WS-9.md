@@ -762,3 +762,75 @@ Gate: Lacky Singh; no `1c76b2a`; prettier clean; flow-ids 0 unknown; flow-order 
 - Pushed `ws9/l1-lifestyle-aged` ff0616b (L1 + C1, conflict-log 107). The orchestrator cleared it: check-syntax 109 files, 0 errors. My gate: mobile 1766/1766; tsc and eslint clean; sweeps 0 findings; flow-ids 112 files, 0 unknown; flow-order 0 problems; no removed test lines. `home/01` now checks the day-1 card (`card-next-salary`, no `card-lifestyle`). The Lifestyle tap moves to the aged flow `home/03-lifestyle-left` in both nightlies, after J10.
 - Merged lane R's `ws6/conf-notifications-b3` ea6f6b8. It adds one api integration test: a withdrawal of reminders stops class N, and N04 still goes out. It also adds a batch-3 conformance section. The test is new; no existing test changed. Api unit 263, tsc and eslint clean, prettier clean. Lane R ran integration on Postgres 16: 1006/1006. Owner question **B3-N1** (from lane R): `consents.md` §2 says withdrawing reminders stops bill reminders, but N07/N08 are class T and still go out. Lane R recommends following `consents.md`.
 - Lane D's fixes to my files: the iOS coin-glyph triage item is renamed T5 → T9, since lane E uses T5. The parser fix is credited to code commit 3d03532, not d654d23. STATUS.md owner questions 1–6 are marked decided (CL 106, item 5 refined by CL 107 B1/G11).
+
+**00:42 IST.** Merged the builder's `ws7/l2-planinputs-offline` d12bfb0 (L2, conflict-log 107). Offline, P-PlanInputs disables Save and shows "Needs internet". `j15-offline-save` now checks `plan-inputs-needs-internet` and the disabled Save; the orchestrator cleared it (check-syntax 108 files, 0 errors). The only removed test line is a widened import. Gate: Lacky Singh; no `1c76b2a`; mobile 1767/1767; tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; flow-order 0 problems; prettier clean.
+
+**00:47 IST.** Merged lane W's `ws4/exports-bucket-delete` 6f54e9c (owner item H3, conflict-log 107). This is Terraform code only; nothing is applied.
+- The exports bucket's run-jobs binding moves from objectCreator to a custom role with `storage.objects.create` and `storage.objects.delete` only, so expiry and erasure deletes stop getting 403.
+- Gate: Lacky Singh; no `1c76b2a`; prettier clean. Terraform isn't installed here. Lane W reports fmt, validate (staging, prod, bootstrap), tflint and checkov (90 passed, 0 failed) all clean, and api 1268 on Postgres.
+- **Flag before apply:** bootstrap also gives the apply accounts project-wide `roles/storage.admin` and `roles/iam.roleAdmin`. H3 doesn't name these. Lane W says the apply accounts couldn't create the bucket without them. Whoever reviews the bootstrap apply should confirm them.
+- Small doc gap: the `storage-bucket` row in `docs/infra/terraform.md` doesn't list the new `object_writers` and `writer_role_id` inputs.
+
+**00:55 IST.** Merged lane D's two copy branches for row-107 items:
+- `ws7/e5-plan-not-budget` 5017891 (E5): the reveal says "plan", not "budget". It adds a new `glossary.test.ts`.
+- `ws8/e-copy` 2244b70: E3 Help hours "9 am – 9 pm", E6 "Themes for your month", E7 "Home & bills". It adds two new names tests. The two test titles and one assertion that change in `you.test.tsx` and `rules.test.ts` are the two tests E3 names, and the assertion cites E3.
+
+No e2e flow uses the old strings. Gate: Lacky Singh; no `1c76b2a`; mobile 1770/1770; tsc and eslint clean; sweeps 0 findings; prettier clean.
+
+**01:05 IST.**
+- Merged the builder's `ws2/k2-otp-limit-copy` 0f4a54f (K2, also lane D's E2; conflict-log 107). It changes the OTP send-limit wording to the PRD's "You've asked for a few codes already. Try again in {n} minutes." At the IST daily limit it says "Try again tomorrow, or contact support." The code is still `otp_rate_limited` with Retry-After, so the contract doesn't change. It adds one integration test and removes none. Gate: Lacky Singh; no `1c76b2a`; api unit 263, tsc and eslint clean; sweeps 0 findings; prettier clean. The builder reports api 1269 on Postgres. No mobile string or e2e flow quotes the old text.
+- Orchestrator confirmed batch-9 ca47006: api integration 1006/1006 on Postgres 17; 327 commits since main, all Lacky Singh; gitleaks clean. B3-N1 is with the owner as N3. The apply-account roles in lane W's bootstrap change are owner item **N4**, which is a gate before any `terraform apply`.
+
+**iOS nightly 51361739557 on 23a1a5f, attempt 2: cancelled by the 210-minute job timeout** (18:51 UTC).
+- Phase timings: build 15:24–16:03 (39 min); main flows 16:06–17:43; screenshots 17:43–18:37; aged phase from 18:37 until it was cut off.
+- Results: main flows 54/56, screenshots 18/18, aged 2/5 of those it reached. 14 aged flows and the test-clock phase never ran.
+- Failures:
+  - `J15 plan inputs`: `plan-inputs-changed` showed after an offline Save, which is iOS only. Android passed it on the same SHA, and iOS passed it on 6d6b87e. L2 (merged since) now disables Save offline, but the new check depends on the app seeing itself offline on iOS. Sent to the builder to confirm with the next iOS run.
+  - **T9 repeats** (`rewards/02-badges`, `coin-glyph` above `rewards-streak`). Two iOS runs in a row, never on Android. Sent to the builder.
+  - `Earned badge`: the known L7 issue. Its fix 34990ed was merged after this SHA.
+  - **New, iOS only:** `J7 monthly read` and `links/02-monthly-read-link`: "Spent, seven hundred rupees" isn't visible. Android passed both on the same SHA, and iOS passed J7 on 6d6b87e. The run was cancelled before the hierarchy dump, and the e2e-ios artifact (17696940854) is 965 MB, too large to fetch here. Sent to the builder as **T10**.
+- The timeout is now the main iOS risk: the job grows with every flow added. It needs either a longer `timeout-minutes` or a phase split. That's a workflow change, so I've sent it to the orchestrator.
+
+**01:12 IST.** Merged lane R's `ws6/conf-insights` cdc9bf2. It fixes two api bugs:
+- A closed cycle's summary now returns the money type stored at the cycle close (`lockedMoneyType`; engine-spec §13.5).
+- In the setup cycle, the count of salary days until the first grade is now 4 (CL 73).
+
+It adds three integration tests and removes no test line except an import. Gate: Lacky Singh; no `1c76b2a`; api unit 263, tsc and eslint clean; no-score 0 findings; prettier clean. Lane R reports integration 1008 on Postgres 16. The keep-both merge left the lane R status file with duplicated "Batch 3 progress" rows and an odd fence count. I rebuilt it from batch-9's side, took lane R's newer rows as asked, and appended its `conf-insights` gate block; it now has 18 fences.
+
+Holding the builder's `ws3/k3-name-continue` 1ebd752 (K3, "Continue" on P-Name). It changes six existing tests (sign-in 4, error-shown 1, capture-blocking 1). Each change only swaps the button label they press, and the commit cites K3. K3 isn't on the orchestrator's list of approved test changes, so I've asked the orchestrator to confirm.
+
+**01:25 IST.**
+- **iOS timeout to 240 minutes** (owner, conflict-log 107 M24). It's on `ws9/ios-timeout-240` ee8c0e0, a one-line change to `timeout-minutes` in `e2e-nightly-ios.yml`, and merged. actionlint can't be installed here (its download host is blocked), so I parsed the YAML with python and ran prettier, both clean. The orchestrator is asking the owner for 330 (N5); the phases stay as one job until then.
+- Merged lane M's `ws5/prd-gap-flows` ad02336. It includes `ws5/e2e-testids` 92b4ab7: testIDs `review-salary` and `card-set-up`, with no visible change. It adds the prd-gap flows 07–11, PDF fixtures, three new `age-account.mjs` stages with an integration test, and the steps in both nightlies.
+  - The orchestrator cleared it: check-syntax 113 files, 0 errors; actionlint only SC2337; gitleaks clean.
+  - My gate: Lacky Singh; no `1c76b2a`; no removed test lines; mobile 1772/1772; tsc and eslint clean (mobile, api); parser 711 passed; flow-ids 117 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; node --test 77/77; prettier clean.
+  - No Postgres here, so the orchestrator runs the age-account integration tests on the next head.
+  - Lane M's concerns: 07 and 08 use 2 more of J1's 5 daily parse attempts, and `level-below` fails loudly if J2 isn't The Rookie.
+- T9 and T10 are with the builder. K3 is held, waiting for the orchestrator.
+
+**01:45 IST.** Merged 12 branches; each was checked for author and committer, `1c76b2a` and removed test lines.
+- Builder:
+  - `ws3/k3-name-continue` 1ebd752 (K3: P-Name's button says "Continue"). The orchestrator confirmed its six label-only test changes follow from K3 (OQ-B22). Flows press `profile-submit`.
+  - `ws8/fix-ef-card-chip` 8e4dfde: the Provisional chip shows on any provisional EF result (D4).
+  - `ws9/lane-b-status` 5b1a1b6.
+- Lane D:
+  - `ws3/e28-event-value-types` 7aa106b (E28): exact event value types. It adds `events-catalogue.test.mjs` to the mobile test script; `freeze` narrows `from=`.
+  - `docs/e-decisions` 508d625 (E1, E3, E6, E7, E9–E26 and E29–E37). It changes consents and store-policies only for the "Send code" name. The data map gets DM-34–37 tables, labelled "Proposed, for counsel".
+  - `docs/b9-sync` e336848.
+  - `docs/doc-links` 8efd57b.
+  - `docs/server-analytics-note` 48d7d68 (E27, Proposed).
+  - `docs/releases-batch-9` 891f1fa.
+  - `docs/adr-0901-seed-path` 259bb97.
+- Lane M: `ws5/bank-narrations` 8cc7a16, parser test data only. The orchestrator cleared it.
+- Lane W: `ws4/provider-settings` 579419f. MSG91 and Sentry are wired with empty DLT ids and no secret values. `checkProductionSettings()` stops prod from starting while a setting is missing. It adds 10 api unit tests. Terraform is code only and nothing is applied; the N4 gate still stands.
+
+Gate on the merged head:
+- frozen install Done; turbo lint+typecheck 16/16.
+- Mobile test script: jest 1775/1775, analytics events match (87), node --test 17/17.
+- Api unit 273, admin 111, parser 780.
+- Sweeps 0 findings; flow-ids 117 files, 0 unknown; flow-order 0 problems; node --test 77/77; format:check clean.
+- Lane status files all have an even fence count.
+
+Waiting: the builder's `ws8/fix-by-hand-password` 185e347, until its promised follow-up for two more error codes.
+
+Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-plan-inputs`, whose check is that `plan-inputs-changed` *is* visible, and it wasn't. `j15-offline-save` is `android-only`. So on iOS an online Save didn't show the changed state. Sent back to the builder: does `useOnline` (expo-network) read the iOS simulator as offline, so that Save is blocked? L2 would make that worse. T9 stays with lane E, per the orchestrator.

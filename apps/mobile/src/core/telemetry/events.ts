@@ -107,3 +107,128 @@ export const CLIENT_EVENTS = {
 
 export type ClientEvent = keyof typeof CLIENT_EVENTS;
 export type EventProperty<E extends ClientEvent> = (typeof CLIENT_EVENTS)[E][number];
+
+/** The exact values of the properties whose values events.md lists. */
+export interface ClientEventValues {
+  app_opened: {
+    source: 'organic' | 'push' | 'deep_link';
+  };
+  system_gate_shown: {
+    kind: 'force_update' | 'maintenance';
+  };
+  sync_failed: {
+    reason: 'network' | 'auth' | 'conflict' | 'server';
+  };
+  sync_prediction_mismatch: {
+    field: 'coins' | 'streak';
+  };
+  intro_completed: {
+    exit: 'quiz' | 'do_it_later' | 'log_in';
+  };
+  quiz_started: {
+    entry: 'intro' | 'welcome' | 'home_card' | 'level' | 'plan_inputs';
+  };
+  quiz_step_completed: {
+    input_methods: ('slider' | 'box' | 'chip')[];
+    term: 'yes' | 'no' | 'unknown' | 'na';
+  };
+  reveal_section_viewed: {
+    section: 'plan' | 'missing' | 'next_steps' | 'milestone';
+  };
+  how_calculated_opened: {
+    from: 'reveal' | 'plan';
+  };
+  reveal_cta_tapped: {
+    cta: 'save_plan' | 'share' | 'change_numbers' | 'start_again' | 'done';
+  };
+  level_up_viewed: {
+    source: 'monthly_read' | 'inputs' | 'deposit';
+  };
+  share_card_created: {
+    kind: 'identity' | 'money_type' | 'monthly_read';
+    channel: 'whatsapp' | 'system';
+  };
+  otp_requested: {
+    channel: 'sms' | 'whatsapp';
+    context: 'login' | 'phone_change' | 'export' | 'delete';
+  };
+  otp_autofilled: {
+    method: 'sms_retriever' | 'ios_one_time_code';
+  };
+  otp_failed: {
+    reason: 'wrong' | 'expired' | 'locked' | 'rate_limited';
+  };
+  profile_completed: {
+    referral_source: 'install_referrer' | 'link' | 'manual' | 'none';
+  };
+  logged_out: {
+    reason: 'user' | 'device_switch' | 'expired' | 'reuse_detected' | 'deleted';
+  };
+  first_spend_guided: {
+    method: 'text' | 'voice' | 'manual';
+  };
+  entry_added: {
+    type: 'spend' | 'income' | 'goal_deposit' | 'investment' | 'card_bill_payment' | 'no_spend';
+    source: 'manual' | 'voice' | 'text' | 'statement' | 'bill';
+  };
+  voice_started: {
+    permission: 'granted' | 'prompted' | 'denied';
+  };
+  text_parsed: {
+    input: 'text' | 'voice';
+  };
+  balance_updated: {
+    source: 'manual' | 'statement';
+  };
+  balance_outdated_shown: {
+    reason: 'salary_day' | 'eight_days';
+  };
+  statement_upload_started: {
+    from: 'add_sheet' | 'suggestion' | 'setup' | 'you';
+  };
+  bill_added: {
+    source: 'manual' | 'statement' | 'emi_calc' | 'quiz_prompt';
+  };
+  bill_marked_paid: {
+    created_type: 'spend' | 'card_bill_payment';
+  };
+  freeze_offer_viewed: {
+    from: 'checkin' | 'rewards' | 'home_card';
+  };
+  freeze_purchase_failed: {
+    reason: 'max_held' | 'insufficient_coins' | 'offline';
+  };
+  checkin_opened: {
+    source: 'push' | 'home_card';
+  };
+  checkin_card_viewed: {
+    card_code: 'your_week' | 'spending' | 'win' | 'try_next' | 'coming_up';
+  };
+  notification_permission_prompted: {
+    context: 'first_spend' | 'day7' | 'settings';
+  };
+  referral_prompt_shown: {
+    trigger: 'level_up' | 'monthly_read';
+  };
+  referral_link_shared: {
+    channel: 'whatsapp' | 'system' | 'copy';
+  };
+  bucket_opened: {
+    period: 'week' | 'month' | 'year';
+  };
+  grade_viewed: {
+    grade: 'a' | 'a_minus' | 'b_plus' | 'b' | 'b_minus' | 'c_plus' | 'c' | 'd';
+  };
+  monthly_read_opened: {
+    source: 'push' | 'home_card' | 'insights';
+  };
+  monthly_read_card_viewed: {
+    card_code: 'headline' | 'numbers' | 'report_card' | 'money_type' | 'next_month';
+  };
+  support_contact_tapped: {
+    channel: 'whatsapp' | 'call';
+  };
+  emi_calculated: {
+    loan_type: 'home' | 'personal' | 'card';
+  };
+}

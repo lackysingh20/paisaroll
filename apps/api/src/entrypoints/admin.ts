@@ -2,7 +2,7 @@ import { createDb } from '@paisaroll/db';
 import { createAdminRoutes, createIapVerifier } from '../admin';
 import { createAdminApp } from '../app';
 import { buildAdminDeps } from '../core/deps';
-import { readAdminConfig, readDbConfig } from '../core/env';
+import { checkProductionSettings, readAdminConfig, readDbConfig } from '../core/env';
 import { createLogger } from '../core/logger';
 import { serveApp } from '../core/serve';
 
@@ -10,6 +10,7 @@ let config;
 let dbConfig;
 try {
   config = readAdminConfig();
+  checkProductionSettings('admin', config);
   dbConfig = readDbConfig();
 } catch (err) {
   // Fail fast with the names of the bad settings only (never their values).

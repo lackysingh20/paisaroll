@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useOnline } from '@/core/network/useOnline';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import {
@@ -148,6 +149,7 @@ function PlanInputs({
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [after, setAfter] = useState<ApiAssessment | null>(null);
+  const online = useOnline();
 
   if (!edit)
     return (
@@ -218,10 +220,15 @@ function PlanInputs({
       {error ? <StatusText text={errorText[error]} testID="plan-inputs-error" /> : null}
       <Button
         label={t('inputs.save')}
-        disabled={!isChanged(edit) || saving}
+        disabled={!isChanged(edit) || saving || !online}
         onPress={save}
         testID="plan-inputs-save"
       />
+      {online ? null : (
+        <Text variant="footnote" color="text.3" testID="plan-inputs-needs-internet">
+          {t('inputs.needsInternet')}
+        </Text>
+      )}
       {after ? <ChangedSheet before={edit.before} after={after} onDone={finish} /> : null}
     </Screen>
   );

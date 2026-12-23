@@ -166,6 +166,7 @@ export const homeEn = {
   },
   // P-PlanInputs (PRD §4.7). Unmarked lines are the PRD's words.
   inputs: {
+    needsInternet: 'Needs internet', // PRD §3.2; conflict-log 107 L2
     title: 'Update your plan', // PROPOSED: the PRD's entry label as the title
     intro: 'Tap a step to change your answers.', // PROPOSED
     openHint: 'Opens this step', // PROPOSED

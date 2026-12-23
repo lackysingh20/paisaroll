@@ -103,7 +103,7 @@ Plain language, short sentences. "We" means the company named in the Terms. Plac
 
 Notes:
 - **Fill-ins:** `<Company legal name>` comes from `docs/plans/accounts-checklist.md` item 1, and the Grievance Officer's name from item 17. The mailbox `grievance@paisaroll.com` is a Proposed role address (item 2).
-- The OTP is sent **before** this screen, when the user taps "Get OTP" on the number they typed. That rests on the user's own request (`dpdp.md` D9). The ticks cover everything after.
+- The OTP is sent **before** this screen, when the user taps "Send code" on the number they typed. That rests on the user's own request (`dpdp.md` D9). The ticks cover everything after.
 - **Contract v0:** the ticks travel inside `POST /auth/otp/verify` (`VerifyOtpRequest.consents`, an array of `{type, documentVersion}`), so the screen must be filled in before the code is verified. That clashes with product's order (code verified → P-Consent, `prd-v1.md` §5.4) for new numbers. See §12, C3.
 - The 18+ tick is a declaration, not a consent purpose, so it has no ledger type. See §9 and §12, C5.
 - "Loan updates" in SH §4.2 is **removed** from tick 3. Loans are Phase 2 (plan C6), and Phase 2 sharing has its own consents.

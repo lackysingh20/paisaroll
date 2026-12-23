@@ -97,10 +97,10 @@ SH §4.2 allows at most 3 sends in 10 minutes and offers WhatsApp "after 2nd res
 
 | Step | Sends so far | User sees |
 |---|---|---|
-| Get OTP | 1 (SMS) | Code field; "Resend in 30 s" |
+| Send code | 1 (SMS) | Code field; "Resend in 30 s" |
 | 1st resend | 2 (SMS) | Code field; "Resend in 30 s" |
 | 2nd resend | 3 (SMS **or** WhatsApp) | Choice: "Send SMS again" or "Get on WhatsApp" |
-| After that | limit reached | "Too many codes. Try again in N minutes." |
+| After that | limit reached | "You've asked for a few codes already. Try again in N minutes."; at the daily limit, "Try again tomorrow, or contact support." (conflict-log 107 K2) |
 
 WhatsApp uses an authentication template on the WhatsApp Business Platform (plan §6; research §4). If WhatsApp is the only channel that works, operators can make it the first channel ([otp-provider-outage](runbooks/otp-provider-outage.md)).
 
@@ -334,7 +334,7 @@ All errors use the contract's shape `{"error": {"code", "message", "requestId?"}
 | 400 | `otp_invalid` (+ `attemptsLeft`) | Wrong code | "That code didn't match. N tries left." |
 | 410 | `otp_expired` | Code older than 5 minutes or already used | "That code has expired. Get a new one." |
 | 423 | `otp_locked` (+ `retryAfter`) | 3 wrong codes | "Too many tries. Try again in 15 minutes." (SH §4.2) |
-| 429 | `otp_rate_limited` (+ `retryAfter`) | Send limits | "Too many codes. Try again in N minutes." |
+| 429 | `otp_rate_limited` (+ `retryAfter`) | Send limits | "You've asked for a few codes already. Try again in N minutes." (10-minute window); "Try again tomorrow, or contact support." (IST day) |
 | 503 | `otp_send_failed` (not yet in the contract) | Provider error | "We couldn't send the code. Try again." |
 | 401 | `token_expired` | Access token expired | (silent refresh) |
 | 401 | `session_revoked` (+ `reason`) | Logged out elsewhere, by support, or by reuse detection. `reason` is sent only as `signed_in_elsewhere` (one active device, §5) or `refresh_reused` (the family reuse detection revoked, §6), on any api call and on refresh; other revocations send none | Reason-specific sign-in prompt ("You've signed in on another phone." for `signed_in_elsewhere`) |

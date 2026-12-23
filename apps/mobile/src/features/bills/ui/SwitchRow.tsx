@@ -11,6 +11,8 @@ export function SwitchRow(props: {
   label: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  /** For Maestro (ADR 0900): on the whole row, which carries the switch role. */
+  testID?: string;
 }) {
   const { colors } = useTheme();
   return (
@@ -20,6 +22,7 @@ export function SwitchRow(props: {
       accessibilityState={{ checked: props.value }}
       onPress={() => props.onChange(!props.value)}
       style={styles.row}
+      testID={props.testID}
     >
       <Text variant="body" style={styles.flex} importantForAccessibility="no">
         {props.label}

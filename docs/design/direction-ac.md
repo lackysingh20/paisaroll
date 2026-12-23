@@ -40,8 +40,8 @@ Three directions were mocked: A "Quiet Ledger", B "Soft Prism" and C "Orbit". Th
 ### 3.2 Home level card (P-Home, PRD §6.2 row 7)
 
 The rings (`sm`) sit on the left. On the right:
-- "YOUR MONEY LEVEL" (`overline`);
-- the identity name (`title2`);
+- "YOUR MONEY LEVEL" (`caption`, upper case);
+- the heading "You are {identity}" (`title2`);
 - the identity tagline;
 - one line, "Next: {next step}".
 
@@ -98,7 +98,7 @@ The tile of rule 7, laid out in a 2-column grid on P-Rewards with the name under
 
 ### 3.8 Streak strip
 
-The 7-day square strip already built in batch 7 (`StreakStrip`) is direction A as it stands. No change.
+The 7-day strip of circles already built in batch 7 (`StreakStrip`) is direction A as it stands. No change.
 
 ## 4. What is retired
 

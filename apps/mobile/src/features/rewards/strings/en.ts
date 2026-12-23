@@ -82,7 +82,7 @@ export const rewardsEn = {
   use: {
     title: 'Use coins', // PRD §9.2
     freeze: 'Streak freeze', // PRD §9.2
-    themes: 'Wrap themes', // PRD §9.2
+    themes: 'Themes for your month', // E6 (conflict-log 107); P-Themes title
     themesBody: 'Colours for your monthly read', // PROPOSED
     use: 'Use', // PRD §9.2
     useNamed: 'Use {{name}}', // PROPOSED spoken form

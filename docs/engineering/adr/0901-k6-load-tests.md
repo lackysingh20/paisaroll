@@ -10,7 +10,7 @@
 - **Scripts** are JavaScript in `load/`:
   - `load/scenarios/` for steady, spike and abuse;
   - `load/lib/` for auth and the request mix;
-  - `load/seed/` for the synthetic-user seed (testing.md §6: no real data).
+  - the synthetic-user seed is the api's `load-seed` entry (`apps/api/src/entrypoints/load-seed.ts`; run as in [load/README.md](../../../load/README.md); testing.md §6: no real data).
 - **Every scenario takes `BASE_URL`.** It refuses production hosts, so a load test can never hit prod by mistake.
 - **A small `smoke` scenario** (a few users, under a minute) runs against the local API to prove the scripts before any full run.
 
