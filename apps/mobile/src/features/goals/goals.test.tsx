@@ -145,6 +145,44 @@ describe('P-Goals (PRD §7.2)', () => {
     expect(screen).toHaveSearchParams({ suggested: 'emergency' });
   });
 
+  it('the start card shows the suggested target (PRD §7.2)', async () => {
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      'GET /assessment': () =>
+        json(200, {
+          plan: { emergencyPaise: 750_000, emergencyTargetPaise: 30_000_000 },
+          next: {
+            next: 'strategist',
+            kind: 'clear_caps',
+            actions: [
+              {
+                cap: 'ef1',
+                confirm: false,
+                amountPaise: 5_000_000,
+                monthlyPaise: 750_000,
+                etaMonths: 7,
+              },
+            ],
+            step: null,
+            keepInvestingPaise: null,
+          },
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByText('Reach ₹50,000 → The Strategist')).toBeOnTheScreen();
+  });
+
+  it('the start card on the skip path: one month’s salary', async () => {
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      'GET /assessment': () =>
+        json(404, { error: { code: 'quiz_not_taken', message: 'Take the quiz first.' } }),
+    });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByText('Target: one month’s salary')).toBeOnTheScreen();
+    expect(screen.queryByText('Take the quiz first.')).toBeNull();
+  });
+
   it('empty: says what will appear, with New goal (copy-style §9.3)', async () => {
     serve({ 'GET /goals': () => json(200, { goals: [] }) });
     await renderRouter(APP, { initialUrl: '/goals' });

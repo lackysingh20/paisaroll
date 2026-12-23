@@ -27,6 +27,7 @@ import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 
 import { remoteErrorShown, useGoals, useQueuedDeposits } from './data/goals';
+import { reachLine, useSuggestedAssessment } from './GoalEditScreen';
 import { canAddCustomGoal, CUSTOM_TILES, splitGoals, type Goal } from './model/goals';
 import { GOALS } from './strings';
 import { GoalProgress } from './ui/GoalProgress';
@@ -118,6 +119,7 @@ function Ready({
         row(emergency, true)
       ) : (
         <Card variant="outlined" style={styles.section}>
+          <SuggestedTarget />
           <Button
             variant="secondary"
             label={t('list.efStart')}
@@ -211,3 +213,24 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' },
   tile: { flexGrow: 1, flexBasis: '30%', minWidth: 96, alignItems: 'center', gap: 8, padding: 12 },
 });
+
+/** PRD §7.2: the start card shows the suggested target, as P-GoalEdit's suggested mode words it. */
+function SuggestedTarget() {
+  const { t } = useTranslation(GOALS);
+  const labels = useGoalLabels();
+  const { state } = useSuggestedAssessment();
+  if (state.kind !== 'ready') return null;
+  if (!state.data) {
+    return (
+      <Text variant="body" color="text.2">
+        {t('edit.oneMonth')}
+      </Text>
+    );
+  }
+  const reach = reachLine(t, labels, state.data);
+  return reach ? (
+    <Text variant="headline" accessibilityLabel={reach.a11y}>
+      {reach.text}
+    </Text>
+  ) : null;
+}
