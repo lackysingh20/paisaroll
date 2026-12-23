@@ -14,6 +14,7 @@ import type { Db, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { CYCLE_CLOSE_POLICY } from '../../core/policy';
 import { latestAssessmentRow, reassess, salaryVersions } from '../assessment';
+import { grantBadge } from '../badges';
 import { award } from '../coins';
 import { cycleFacts } from '../insights/facts';
 import { closePlan, ensureCurrentPlan } from '../plan';
@@ -196,6 +197,12 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
       ref,
       awardKey: `balance_fresh:${ref}`,
     });
+  }
+
+  // The A Grade badge (PRD §9.7; conflict-log 107 C6): only here, at the close, for the cycle
+  // that just closed; a mid-cycle "so far" A never earns it. First time only (grantBadge).
+  if (facts.reportCard.status === 'ready' && facts.reportCard.overall === 'A') {
+    await grantBadge(tx, deps, row.userId, 'a_grade', closed.start);
   }
 
   // Identity on salary day (plan §4 stage 9; engine-spec G2): R = the Roll closing.
