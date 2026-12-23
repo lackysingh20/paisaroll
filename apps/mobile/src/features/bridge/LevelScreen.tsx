@@ -114,7 +114,12 @@ function Level({
           {identity.line}
         </Text>
         {a.provisional ? (
-          <ProvisionalChip label={tr('identity.provisional')} testID="level-provisional" />
+          <ProvisionalChip
+            label={tr('identity.provisional')}
+            hint={tr('identity.provisionalHint')}
+            onPress={() => router.push('/plan/inputs?open=unknown')}
+            testID="level-provisional"
+          />
         ) : null}
       </View>
       <Ladder current={a.identity} animate={false} />

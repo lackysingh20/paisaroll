@@ -125,7 +125,12 @@ function Plan({
           </Text>
         ) : null}
         {provisional ? (
-          <ProvisionalChip label={tr('identity.provisional')} testID="plan-provisional" />
+          <ProvisionalChip
+            label={tr('identity.provisional')}
+            hint={tr('identity.provisionalHint')}
+            onPress={() => router.push('/plan/inputs?open=unknown')}
+            testID="plan-provisional"
+          />
         ) : null}
       </View>
 

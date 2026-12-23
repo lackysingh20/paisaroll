@@ -121,6 +121,22 @@ describe('P-PlanInputs (PRD §4.7)', () => {
     expect(within(screen.getByTestId('plan-inputs-step-1')).queryByText('Add')).toBeNull();
   });
 
+  // journeys J3 step 5: the Provisional chip opens P-PlanInputs at the step with the unknown.
+  it('?open=unknown with one Not sure step opens that step, with the list behind it', async () => {
+    serve({ profile: { ...PARITY, family: { kind: 'unknown' } } });
+    const router = await renderRouter(APP, { initialUrl: '/plan/inputs?open=unknown' });
+    await waitFor(() => expect(router).toHavePathname('/plan/inputs/2'));
+  });
+
+  it('?open=unknown with several Not sure steps stays on the list (owner question OQ-B2)', async () => {
+    serve({
+      profile: { ...PARITY, family: { kind: 'unknown' }, emergencyFund: { kind: 'unknown' } },
+    });
+    const router = await renderRouter(APP, { initialUrl: '/plan/inputs?open=unknown' });
+    expect(await screen.findByTestId('plan-inputs-step-4')).toBeOnTheScreen();
+    expect(router).toHavePathname('/plan/inputs');
+  });
+
   it('a step opens pre-filled; Back drops the change, Done keeps it for Save', async () => {
     serve();
     await renderRouter(APP, { initialUrl: '/plan/inputs' });
