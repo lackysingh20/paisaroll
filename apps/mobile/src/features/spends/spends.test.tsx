@@ -171,6 +171,20 @@ describe('P-Spends', () => {
     expect(within(card).queryByText('Next salary')).toBeNull();
   });
 
+  it('not set up: Set up opens P-Setup from P-Spends (screens.md P-Spends; PRD §6.19)', async () => {
+    serve({
+      'GET /tracker/summary': {
+        status: 404,
+        body: { error: { code: 'tracker_not_set_up', message: 'Set up first' } },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/spends' });
+    const card = await screen.findByTestId('card-not-set-up');
+    expect(within(card).getByText('Set up your money to start tracking.')).toBeOnTheScreen();
+    await user().press(within(card).getByRole('button', { name: 'Set up' }));
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
+  });
+
   it('shows the outdated card (I07) instead of ₹ a day', async () => {
     serve({
       'GET /tracker/summary': {

@@ -70,6 +70,7 @@ function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps
         <Text variant="body" color="text.2">
           {t('card.notSetUpBody')}
         </Text>
+        <Button label={t('card.setUp')} onPress={() => router.push('/setup')} />
       </Card>
     );
   if (state.kind !== 'ready')
