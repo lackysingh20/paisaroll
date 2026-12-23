@@ -1,0 +1,70 @@
+# PRD gap C7 (PRD §3.2): offline, P-Setup, P-Balance and P-StmtUpload keep their save button off and
+# say "Needs internet" under it. Nothing is saved. J1's user, after J15 plan inputs saved offline. J1
+# has a tracker, so /setup shows the create form without the salary (the quiz has one); it loads the
+# saved answers, so it is opened before going offline. "Needs internet" has no testID: selected by
+# text. Android only (airplane mode).
+appId: com.paisaroll.app
+name: PRD gap offline saves need internet
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://setup
+- extendedWaitUntil:
+    visible:
+      id: setup-balance
+    timeout: 15000
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element:
+      id: setup-save
+- extendedWaitUntil:
+    visible:
+      id: setup-save
+      enabled: false
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'
+- assertVisible: 'Needs internet'
+
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://balance
+- extendedWaitUntil:
+    visible:
+      id: balance-amount
+    timeout: 10000
+- assertVisible:
+    id: balance-save
+    enabled: false
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'
+- assertVisible: 'Needs internet'
+
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://statement/upload
+- extendedWaitUntil:
+    visible:
+      id: statement-choose
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: statement-submit
+- assertVisible:
+    id: statement-submit
+    enabled: false
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'
+- assertVisible: 'Needs internet'

@@ -1,0 +1,192 @@
+# PRD gaps A1–A3 and D4: the Provisional chip on Home's level card (with DIS-5), P-Plan and P-Level each open
+# P-PlanInputs on the one step with a "Not sure" answer, and "How we calculated this" on P-Plan and
+# P-Level opens P-HowCalc, and the suggested emergency fund shows the chip (D4). Test number 3, after J16 take out and the achieved goals: J3 missing answer
+# has already answered the emergency fund, so this sets it back to "Not sure" first, and answers it
+# again ("None") from Home's chip at the end, leaving the account as it found it for J13.
+appId: com.paisaroll.app
+name: PRD gap provisional chips and how we calculated
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 10000
+- assertNotVisible:
+    id: plan-provisional
+- scrollUntilVisible:
+    element:
+      id: plan-update
+- tapOn:
+    id: plan-update
+- tapOn:
+    id: plan-inputs-step-4
+- extendedWaitUntil:
+    visible:
+      id: plan-step-4
+    timeout: 10000
+- tapOn:
+    id: quiz-emergencyFund-chips-unknown
+- scrollUntilVisible:
+    element:
+      id: plan-step-done
+- tapOn:
+    id: plan-step-done
+- scrollUntilVisible:
+    element:
+      id: plan-inputs-save
+- tapOn:
+    id: plan-inputs-save
+- extendedWaitUntil:
+    visible:
+      id: plan-inputs-changed
+    timeout: 10000
+- tapOn:
+    id: plan-inputs-done
+
+# P-Plan: the chip, then How we calculated this, then the chip opens the emergency-fund step.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan-provisional
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: plan-how
+- tapOn:
+    id: plan-how
+- extendedWaitUntil:
+    visible:
+      id: how-calc
+    timeout: 10000
+# The sheet is two pages on an iPhone: Close is below the fold (as screens/01-signed-out.yaml).
+- scrollUntilVisible:
+    element:
+      id: how-calc-close
+- tapOn:
+    id: how-calc-close
+- scrollUntilVisible:
+    element:
+      id: plan-provisional
+    direction: UP
+- tapOn:
+    id: plan-provisional
+- extendedWaitUntil:
+    visible:
+      id: plan-step-4
+    timeout: 15000
+
+# P-Level: the same.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://level
+- extendedWaitUntil:
+    visible:
+      id: level-provisional
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: level-how
+- tapOn:
+    id: level-how
+- extendedWaitUntil:
+    visible:
+      id: how-calc
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: how-calc-close
+- tapOn:
+    id: how-calc-close
+- scrollUntilVisible:
+    element:
+      id: level-provisional
+    direction: UP
+- tapOn:
+    id: level-provisional
+- extendedWaitUntil:
+    visible:
+      id: plan-step-4
+    timeout: 15000
+
+# D4: the suggested emergency fund on a provisional result shows the chip. This account has no
+# emergency-fund goal (J14 tapped Later; J16's goal is a Trip), and Later here creates none.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals/new?suggested=emergency
+- extendedWaitUntil:
+    visible:
+      id: goal-suggested-provisional
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: goal-suggested-later
+- tapOn:
+    id: goal-suggested-later
+
+# Home: DIS-5 under the level card, and the chip; the step it opens takes the "Not sure" away.
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-dis-5
+- assertVisible:
+    id: home-dis-5
+# The chip is above DIS-5 on the same card.
+- scrollUntilVisible:
+    element:
+      id: home-provisional
+    direction: UP
+- tapOn:
+    id: home-provisional
+- extendedWaitUntil:
+    visible:
+      id: plan-step-4
+    timeout: 15000
+- tapOn:
+    id: quiz-emergencyFund-chips-zero
+- scrollUntilVisible:
+    element:
+      id: plan-step-done
+- tapOn:
+    id: plan-step-done
+- scrollUntilVisible:
+    element:
+      id: plan-inputs-save
+- tapOn:
+    id: plan-inputs-save
+- extendedWaitUntil:
+    visible:
+      id: plan-inputs-changed
+    timeout: 10000
+- tapOn:
+    id: plan-inputs-done
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan-cycle
+    timeout: 15000
+- assertNotVisible:
+    id: plan-provisional
+- runFlow: ../common/relaunch.yaml
+- scrollUntilVisible:
+    element:
+      id: home-bridge
+- assertNotVisible:
+    id: home-provisional

@@ -15,6 +15,8 @@ flows:
   - 'rewards/*'
   - 'spends/*'
   - 'you/*'
+  # Checks for PRD rows built after their journey's flow (prd-gap/), placed by the account they need.
+  - 'prd-gap/*'
 executionOrder:
   continueOnFailure: true
   flowsOrder:
@@ -53,6 +55,7 @@ executionOrder:
     - J3 provisional result
     - J3 other city
     - J1 quiz branches
+    - PRD gap reveal share and phone titles
     - J20 under 18
     - J2 skip path
     - J1 returning number
@@ -67,6 +70,9 @@ executionOrder:
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo
+    - PRD gap goals start card
     - J3 missing answer added later
     - J16 take out and reach a goal
+    - PRD gap achieved goals
+    - PRD gap provisional chips and how we calculated
     - J13 account deletion

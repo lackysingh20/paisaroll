@@ -10,6 +10,8 @@ flows:
   - 'rewards/*'
   - 'spends/*'
   - 'you/*'
+  # Checks for PRD rows built after their journey's flow (prd-gap/), placed by the account they need.
+  - 'prd-gap/*'
 # The run order on one device (journey-coverage.md): J1 creates the test user the next ten and the
 # You flows (you/) reuse; J11 reinstalls, so it comes last of those. J3, J20, J2 and J9 start
 # from a clear install. Test number 2: the J20 consent check, then J2 makes the account, and the
@@ -44,6 +46,7 @@ executionOrder:
     - J12 log out with unsynced changes
     - J13 unsynced warning
     - J15 plan inputs saved offline
+    - PRD gap offline saves need internet
     - J16 goals
     - J16 goal date and amount chips
     - J17 bills
@@ -64,8 +67,10 @@ executionOrder:
     - J3 provisional result
     - J3 other city
     - J1 quiz branches
+    - PRD gap reveal share and phone titles
     - J20 under 18
     - J1 phone number offline
+    - PRD gap phone offline before sending
     - J2 skip path
     - J1 returning number
     - J4 no-spend chip
@@ -80,6 +85,9 @@ executionOrder:
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo
+    - PRD gap goals start card
     - J3 missing answer added later
     - J16 take out and reach a goal
+    - PRD gap achieved goals
+    - PRD gap provisional chips and how we calculated
     - J13 account deletion
