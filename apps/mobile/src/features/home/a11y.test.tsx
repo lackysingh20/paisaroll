@@ -214,6 +214,9 @@ describe('the quiz', () => {
     await renderRouter(APP, { initialUrl: '/quiz' });
     await screen.findByTestId('quiz-spend-summary');
     await act(async () => void jest.advanceTimersByTime(3_000));
+    const line = () => screen.getByTestId('quiz-spend-summary').props.accessibilityLabel as string;
+    const said = () => say.mock.calls.map(([message]) => message);
+    expect(said()).not.toContain(line());
     say.mockClear();
     const box = screen.getByTestId('quiz-dailyNeeds-box');
     await fireEvent.changeText(box, '9');
@@ -221,9 +224,7 @@ describe('the quiz', () => {
     expect(say).not.toHaveBeenCalled();
     await act(async () => void jest.advanceTimersByTime(1_500));
     expect(say).toHaveBeenCalledTimes(1);
-    expect(say.mock.calls[0]?.[0]).toBe(
-      screen.getByTestId('quiz-spend-summary').props.accessibilityLabel,
-    );
+    expect(said()).toEqual([line()]);
   });
 });
 
