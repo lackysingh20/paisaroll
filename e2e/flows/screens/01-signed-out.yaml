@@ -71,11 +71,19 @@ env:
 - scrollUntilVisible:
     element:
       id: how-calc-close
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: how-calc-close
 - tapOn:
     id: how-calc-close
 - scrollUntilVisible:
     element:
       id: reveal-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reveal-save
 - tapOn:
     id: reveal-save
 - extendedWaitUntil:

@@ -72,6 +72,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: rewards-open-history
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: rewards-open-history
 - tapOn:
     id: rewards-open-history
 - extendedWaitUntil:

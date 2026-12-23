@@ -112,6 +112,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: deposit-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: deposit-save
 - tapOn:
     id: deposit-save
 - extendedWaitUntil:

@@ -25,6 +25,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: profile-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: profile-save
 - tapOn:
     id: profile-save
 # Checked on the phone: no request, and the screen stays.
@@ -38,6 +42,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: profile-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: profile-save
 - tapOn:
     id: profile-save
 # Saving goes back to P-You.
