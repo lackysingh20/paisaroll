@@ -33,6 +33,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: salary-edit-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: salary-edit-save
 - tapOn:
     id: salary-edit-save
 - extendedWaitUntil:

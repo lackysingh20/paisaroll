@@ -31,6 +31,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: reveal-change
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reveal-change
 - tapOn:
     id: reveal-change
 - extendedWaitUntil:
@@ -40,6 +44,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: quiz-city-other
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: quiz-city-other
 - tapOn:
     id: quiz-city-other
 - runFlow: ../common/quiz-next.yaml

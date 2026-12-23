@@ -21,6 +21,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: privacy-consent-parser-improvement-switch
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: privacy-consent-parser-improvement-switch
 - tapOn:
     id: privacy-consent-parser-improvement-switch
 - extendedWaitUntil:

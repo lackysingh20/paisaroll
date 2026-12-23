@@ -28,6 +28,10 @@ appId: com.paisaroll.app
       - scrollUntilVisible:
           element:
             id: entry-delete
+      - runFlow:
+          file: clear-home-bar.yaml
+          env:
+            ID: entry-delete
       - tapOn:
           id: entry-delete
           waitToSettleTimeoutMs: 500

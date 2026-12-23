@@ -24,6 +24,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
 - tapOn:
     id: monthly-read-next
 - extendedWaitUntil:
@@ -40,12 +44,20 @@ tags:
       - scrollUntilVisible:
           element:
             id: monthly-read-next
+      - runFlow:
+          file: ../common/clear-home-bar.yaml
+          env:
+            ID: monthly-read-next
       - tapOn:
           id: monthly-read-next
       - waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: monthly-read-done
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-done
 - tapOn:
     id: monthly-read-done
 # No level rise, and this account hasn't seen the invite sheet (I09): Done offers it, then Home.

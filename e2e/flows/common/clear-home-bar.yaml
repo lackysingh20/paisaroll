@@ -1,0 +1,23 @@
+# Between a scroll to ${ID} and the tap on it: on iOS, lifts ${ID} clear of the home bar. A plain scroll
+# stops as soon as the element is on the screen, home bar included, and iOS drops a tap there
+# (y 818 of 844 in 51236726003: "Nothing changed in the UI").
+# Maestro calls an element centred once its middle is in the top 70% of the screen, so most already
+# are and cost one look. The rest get one swipe, about half a screen: enough to clear the bar, or to
+# reach the page's end, where the safe area keeps the last button above it. The short timeout is what
+# stops it at one: without it Maestro swipes five times at a page's end, about 13 s.
+# The last scroll only looks, unless the swipe took ${ID} off the screen.
+appId: com.paisaroll.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${ID}
+          centerElement: true
+          timeout: 1500
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: ${ID}

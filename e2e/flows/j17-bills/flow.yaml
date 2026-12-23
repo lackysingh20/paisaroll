@@ -31,16 +31,28 @@ tags:
 - scrollUntilVisible:
     element:
       id: bill-due-day-5
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-due-day-5
 - tapOn:
     id: bill-due-day-5
 - scrollUntilVisible:
     element:
       id: bill-category-rent
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-category-rent
 - tapOn:
     id: bill-category-rent
 - scrollUntilVisible:
     element:
       id: bill-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-save
 - tapOn:
     id: bill-save
 # Saving goes back to wherever the link opened from, so P-Bills is opened by its link too.

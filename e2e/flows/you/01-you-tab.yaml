@@ -27,6 +27,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: you-haptics-switch
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: you-haptics-switch
 - tapOn:
     id: you-haptics-switch
 - tapOn:

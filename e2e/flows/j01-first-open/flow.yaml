@@ -34,6 +34,10 @@ env:
 - scrollUntilVisible:
     element:
       id: reveal-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reveal-save
 - tapOn:
     id: reveal-save
 - runFlow: ../common/sign-in.yaml
@@ -52,6 +56,10 @@ env:
 - scrollUntilVisible:
     element:
       id: setup-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: setup-save
 - tapOn:
     id: setup-save
 
@@ -83,6 +91,10 @@ env:
 - scrollUntilVisible:
     element:
       id: voice-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: voice-save
 - tapOn:
     id: voice-save
 

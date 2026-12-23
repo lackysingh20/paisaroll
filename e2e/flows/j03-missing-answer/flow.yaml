@@ -25,6 +25,10 @@ tags:
     element:
       id: reveal-save
     timeout: 30000
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reveal-save
 - tapOn:
     id: reveal-save
 - extendedWaitUntil:
@@ -56,6 +60,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: level-step-2-action
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: level-step-2-action
 - tapOn:
     id: level-step-2-action
 - extendedWaitUntil:
@@ -67,11 +75,19 @@ tags:
 - scrollUntilVisible:
     element:
       id: plan-step-done
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: plan-step-done
 - tapOn:
     id: plan-step-done
 - scrollUntilVisible:
     element:
       id: plan-inputs-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: plan-inputs-save
 - tapOn:
     id: plan-inputs-save
 - extendedWaitUntil:

@@ -52,16 +52,28 @@ env:
     element:
       id: consents-age
     timeout: 20000
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-age
 - tapOn:
     id: consents-age
 - scrollUntilVisible:
     element:
       id: consents-terms
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-terms
 - tapOn:
     id: consents-terms
 - scrollUntilVisible:
     element:
       id: consents-updates
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-updates
 - tapOn:
     id: consents-updates
 # The invite field is filled from the link.
@@ -71,6 +83,10 @@ env:
 - scrollUntilVisible:
     element:
       id: consents-submit
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-submit
 - tapOn:
     id: consents-submit
 # An unknown code never blocks sign-up (ADR 0200 #3), so P-Name follows either way.

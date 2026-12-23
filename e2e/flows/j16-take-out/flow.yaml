@@ -30,6 +30,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: goal-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: goal-save
 - tapOn:
     id: goal-save
 - extendedWaitUntil:
@@ -49,6 +53,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: deposit-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: deposit-save
 - tapOn:
     id: deposit-save
 - extendedWaitUntil:
@@ -69,6 +77,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: deposit-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: deposit-save
 - tapOn:
     id: deposit-save
 - extendedWaitUntil:
@@ -89,6 +101,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: deposit-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: deposit-save
 - tapOn:
     id: deposit-save
 - extendedWaitUntil:
