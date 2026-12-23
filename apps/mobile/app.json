@@ -71,6 +71,7 @@
       "expo-router",
       "./plugins/with-e2e-cleartext",
       "./plugins/with-e2e-gwp-asan",
+      "./plugins/with-min-sdk",
       "expo-localization",
       [
         "expo-splash-screen",

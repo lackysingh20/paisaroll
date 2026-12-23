@@ -194,7 +194,7 @@ Plan §8 sets "OWASP MASVS L1". MASVS v2 no longer contains levels; the OWASP MA
 | MASVS-PLATFORM-1 (IPC) | Only verified deep links; parameters validated |
 | MASVS-PLATFORM-2 (WebViews) | No WebViews |
 | MASVS-PLATFORM-3 (secure UI) | OTP screen protection; amounts never in push text (`docs/product/notifications.md` G1–G2) |
-| MASVS-CODE-1 (current platform) | Android 8+ (API 26+) (SH §18.3); iOS minimum set by Expo SDK 58 |
+| MASVS-CODE-1 (current platform) | Android 8+ (API 26+) (SH §18.3), set by `apps/mobile/plugins/with-min-sdk.js`; iOS minimum set by Expo SDK 58. `e2e/sweeps/android-manifest.mjs` checks the built Android app: minimum and target SDK, cleartext, exported components and backup rules |
 | MASVS-CODE-2 (update enforcement) | Minimum-version check from `/config` (§7, **Proposed**) |
 | MASVS-CODE-3 (no vulnerable components) | OSV-Scanner on lockfiles; Trivy on images (§10) |
 | MASVS-CODE-4 (validates input) | zod on every API input; deep-link validation; the text parser is pure and fuzzed with fast-check |
