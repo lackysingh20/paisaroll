@@ -1,10 +1,10 @@
 # Drift: analytics
 
-_Lane D, 2026-12-23. Base `ws9/batch-8` 9c418ba._ Doc: [`docs/product/events.md`](../../product/events.md). Code: `apps/mobile/src/core/telemetry/**`, every `track(` call in `apps/mobile/src`, the anonymous counters (`features/quiz/model/funnel.ts`, `POST /metrics/funnel`), `apps/api/src/**`, and the check script `apps/mobile/scripts/events-catalogue.mjs` (run as `--check` by `apps/mobile`'s `test`).
+_Lane D, 2026-12-23. Base `ws9/batch-8` cca2968._ Doc: [`docs/product/events.md`](../../product/events.md). Code: `apps/mobile/src/core/telemetry/**`, every `track(` call in `apps/mobile/src`, the anonymous counters (`features/quiz/model/funnel.ts`, `POST /metrics/funnel`), `apps/api/src/**`, and the check script `apps/mobile/scripts/events-catalogue.mjs` (run as `--check` by `apps/mobile`'s `test`).
 
 Conflict-log rows 97–106 change no event, property or analytics rule. CL 103 (offline deposit queue) leaves `goal_deposit_added` alone: it is a server event.
 
-Line numbers are those of `ws9/batch-8` 9c418ba, before this branch's fixes.
+Line numbers are those of `ws9/batch-8` cca2968, before this branch's fixes.
 
 ## What lane D did
 
