@@ -311,7 +311,7 @@ describe('a sheet over its screen: closing it goes back to the control', () => {
     await settle();
     await user().press(screen.getByRole('button', { name: 'Keep my salary' }));
     await settle();
-    expect(focused()).toEqual(['Salary ₹50,000, paid on day 1']);
+    expect(focused()).toEqual(['review-salary']);
   });
 
   it('the reminder time from its row', async () => {
