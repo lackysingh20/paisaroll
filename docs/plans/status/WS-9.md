@@ -947,3 +947,10 @@ Gate: Lacky Singh; no `1c76b2a`; engine 560 passed + 1 skipped; parser 800; mobi
 - Lane D `docs/releases-batch-9-pass3` ea60471: the release notes add C7, C8, C10, C11, ADRs 0316/0803, L4, J7 and P5.
 
 Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/16; mobile 2139/2139, events match (87); api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean. No emulator here for G1's screenshots; the next nightly's screenshot pass covers quiz step 3.
+
+**05:30 IST.** Merged lane B's `ws8/l3-past-cycle-spends` ef0d7f7 (L3). A closed cycle's `/entries?cycle=X` is P-Spends read-only:
+- the range as the title, plus Spent;
+- an Activity/Insights segment (`past-cycle-segment`);
+- no add bar and no balance card.
+
+PRD §6.12 is updated. It adds new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2142/2142 (with lane P's windowed list), events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean. **Watch** `j07-late-entries` in the next pair: it scrolls the past cycle's list, which now has lane P's windowing and L3's new header.
