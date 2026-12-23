@@ -159,7 +159,7 @@ describe('TelemetryProvider', () => {
     await renderApp(session());
     await waitFor(() => expect(Sentry.setUser).toHaveBeenLastCalledWith({ id: USER }));
     await act(() => current.signOut());
-    expect(Sentry.setUser).toHaveBeenLastCalledWith(null);
+    expect(Sentry.setUser).toHaveBeenLastCalledWith({ id: '' });
   });
 
   it('starts analytics only when the server says the user allowed it', async () => {
