@@ -1,0 +1,963 @@
+{
+ "bank": "OTHER",
+ "period": {
+  "from": "2026-08-07",
+  "to": "2026-11-06"
+ },
+ "months_covered": 3,
+ "transactions": [
+  {
+   "date": "2026-08-08",
+   "description_masked": "ACH D- EXAMPLE FINANCE LTD-XXXX2182",
+   "amount_paise": 810000,
+   "direction": "debit",
+   "balance_paise": 42579800,
+   "category": "emis",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-09",
+   "description_masked": "UPI/XXXX3212/R AJ BOOK DEPOT/XXXX@ybl/UPI",
+   "amount_paise": 36400,
+   "direction": "debit",
+   "balance_paise": 42543400,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-14",
+   "description_masked": "BBPS-ELECTRICITY BILL-XXXX4467",
+   "amount_paise": 174200,
+   "direction": "debit",
+   "balance_paise": 42369200,
+   "category": "bills",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-14",
+   "description_masked": "POS XXXX5420 GUPTA MEDICALS",
+   "amount_paise": 14400,
+   "direction": "debit",
+   "balance_paise": 42354800,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-15",
+   "description_masked": "UPI/XXXX2633/A NITA DEVI/XXXX@ybl/monthly",
+   "amount_paise": 172975,
+   "direction": "debit",
+   "balance_paise": 42181825,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-16",
+   "description_masked": "RTGS CR-UTIB0000001-PROPERTY SALE PR OCEEDS-XXXX8189",
+   "amount_paise": 995277600,
+   "direction": "credit",
+   "balance_paise": 1037459425,
+   "category": null,
+   "kind": null,
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-17",
+   "description_masked": "POS XXXX7868 CITY AUTO SERVICE",
+   "amount_paise": 346600,
+   "direction": "debit",
+   "balance_paise": 1037112825,
+   "category": "travel",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-18",
+   "description_masked": "IMPS-XXXX8208- GUPTA MEDICALS-Payment from Phone",
+   "amount_paise": 90400,
+   "direction": "debit",
+   "balance_paise": 1037022425,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-20",
+   "description_masked": "POS XXXX1584 SHARMA STORES",
+   "amount_paise": 269257,
+   "direction": "debit",
+   "balance_paise": 1036753168,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-20",
+   "description_masked": "UPI/XXXX1070/R EFUND/XXXXaytm",
+   "amount_paise": 381200,
+   "direction": "credit",
+   "balance_paise": 1037134368,
+   "category": null,
+   "kind": null,
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-27",
+   "description_masked": "POS XXXX9188 CITY AUTO SERVICE",
+   "amount_paise": 538400,
+   "direction": "debit",
+   "balance_paise": 1036595968,
+   "category": "travel",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-28",
+   "description_masked": "POS XXXX1008 ANITA DEVI",
+   "amount_paise": 309500,
+   "direction": "debit",
+   "balance_paise": 1036286468,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-30",
+   "description_masked": "NEFT CR-SBIN0000001-EXAMPLE EMPLOYER LTD-SALARY-NXXXX3526",
+   "amount_paise": 31885600,
+   "direction": "credit",
+   "balance_paise": 1068172068,
+   "category": null,
+   "kind": null,
+   "is_salary": true,
+   "bill_key": null
+  },
+  {
+   "date": "2026-08-31",
+   "description_masked": "RTGS DR-HDFC0000001-HOME PURCHASE-XXXX9733",
+   "amount_paise": 995277600,
+   "direction": "debit",
+   "balance_paise": 72894468,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-03",
+   "description_masked": "IMPS-XXXX9840- SUNRISE TIFFIN-UPI",
+   "amount_paise": 579100,
+   "direction": "debit",
+   "balance_paise": 72315368,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-03",
+   "description_masked": "UPI/XXXX0691/A NITA DEVI/XXXX@ybl/Payment from Phone",
+   "amount_paise": 51500,
+   "direction": "debit",
+   "balance_paise": 72263868,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-03",
+   "description_masked": "UPI/XXXX2432/A NITA DEVI/XXXX@ybl/Payment from Phone",
+   "amount_paise": 578400,
+   "direction": "debit",
+   "balance_paise": 71685468,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-03",
+   "description_masked": "IMPS-XXXX8886- ANITA DEVI-",
+   "amount_paise": 406500,
+   "direction": "debit",
+   "balance_paise": 71278968,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-05",
+   "description_masked": "UPI/XXXX3391/R ENT/XXXXaxis/UPI",
+   "amount_paise": 7962000,
+   "direction": "debit",
+   "balance_paise": 63316968,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": "bill_1"
+  },
+  {
+   "date": "2026-09-05",
+   "description_masked": "IMPS-XXXX6060- GREEN LEAF CAFE-",
+   "amount_paise": 283000,
+   "direction": "debit",
+   "balance_paise": 63033968,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-06",
+   "description_masked": "UPI/XXXX9365/O M SAI FUELS/XXXX@ybl/monthly",
+   "amount_paise": 448200,
+   "direction": "debit",
+   "balance_paise": 62585768,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-07",
+   "description_masked": "IMPS-XXXX4704- CITY AUTO SERVICE-sent via app",
+   "amount_paise": 31600,
+   "direction": "debit",
+   "balance_paise": 62554168,
+   "category": "travel",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-08",
+   "description_masked": "ACH D- EXAMPLE FINANCE LTD-XXXX0683",
+   "amount_paise": 719200,
+   "direction": "debit",
+   "balance_paise": 61834968,
+   "category": "emis",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-09",
+   "description_masked": "UPI/XXXX5837/P ATEL TRADERS/XXXX@ybl/sent via app",
+   "amount_paise": 338200,
+   "direction": "debit",
+   "balance_paise": 61496768,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-09",
+   "description_masked": "POS XXXX8223 SHARMA STORES",
+   "amount_paise": 401300,
+   "direction": "debit",
+   "balance_paise": 61095468,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-10",
+   "description_masked": "IMPS-XXXX9364- PATEL TRADERS-",
+   "amount_paise": 429500,
+   "direction": "debit",
+   "balance_paise": 60665968,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-12",
+   "description_masked": "UPI/XXXX2276/G UPTA MEDICALS/XXXX@ybl/groceries and household items for the week",
+   "amount_paise": 513900,
+   "direction": "debit",
+   "balance_paise": 60152068,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-12",
+   "description_masked": "UPI/XXXX7482/A NITA DEVI/XXXX@ybl/Payment from Phone",
+   "amount_paise": 220200,
+   "direction": "debit",
+   "balance_paise": 59931868,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-13",
+   "description_masked": "POS XXXX2485 RAJ BOOK DEPOT",
+   "amount_paise": 598500,
+   "direction": "debit",
+   "balance_paise": 59333368,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-14",
+   "description_masked": "BBPS-ELECTRICITY BILL-XXXX9727",
+   "amount_paise": 247600,
+   "direction": "debit",
+   "balance_paise": 59085768,
+   "category": "bills",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-14",
+   "description_masked": "IMPS-XXXX7784- RAJ BOOK DEPOT-groceries and household items for the week",
+   "amount_paise": 537379,
+   "direction": "debit",
+   "balance_paise": 58548389,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-16",
+   "description_masked": "UPI/XXXX8925/S HARMA STORES/XXXX@ybl/sent via app",
+   "amount_paise": 557500,
+   "direction": "debit",
+   "balance_paise": 57990889,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-17",
+   "description_masked": "POS XXXX4956 NEW LAXMI KIRANA",
+   "amount_paise": 164600,
+   "direction": "debit",
+   "balance_paise": 57826289,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-17",
+   "description_masked": "POS XXXX4627 GREEN LEAF CAFE",
+   "amount_paise": 599072,
+   "direction": "debit",
+   "balance_paise": 57227217,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-19",
+   "description_masked": "IMPS-XXXX8385- SHARMA STORES-Payment from Phone",
+   "amount_paise": 523100,
+   "direction": "debit",
+   "balance_paise": 56704117,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-19",
+   "description_masked": "UPI/XXXX3759/G REEN LEAF CAFE/XXXX@ybl/Payment from Phone",
+   "amount_paise": 442906,
+   "direction": "debit",
+   "balance_paise": 56261211,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-21",
+   "description_masked": "UPI/XXXX2369/C ITY AUTO SERVICE/XXXX@ybl/",
+   "amount_paise": 255800,
+   "direction": "debit",
+   "balance_paise": 56005411,
+   "category": "travel",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-23",
+   "description_masked": "IMPS-XXXX3124- RAJ BOOK DEPOT-Payment from Phone",
+   "amount_paise": 582536,
+   "direction": "debit",
+   "balance_paise": 55422875,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-26",
+   "description_masked": "POS XXXX6185 CITY AUTO SERVICE",
+   "amount_paise": 289306,
+   "direction": "debit",
+   "balance_paise": 55133569,
+   "category": "travel",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-26",
+   "description_masked": "IMPS-XXXX5349- SHARMA STORES-",
+   "amount_paise": 304010,
+   "direction": "debit",
+   "balance_paise": 54829559,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-26",
+   "description_masked": "POS XXXX9734 GUPTA MEDICALS",
+   "amount_paise": 123767,
+   "direction": "debit",
+   "balance_paise": 54705792,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-30",
+   "description_masked": "NEFT CR-SBIN0000001-EXAMPLE EMPLOYER LTD-SALARY-NXXXX0788",
+   "amount_paise": 31829900,
+   "direction": "credit",
+   "balance_paise": 86535692,
+   "category": null,
+   "kind": null,
+   "is_salary": true,
+   "bill_key": null
+  },
+  {
+   "date": "2026-09-30",
+   "description_masked": "UPI/XXXX3321/R AJ BOOK DEPOT/XXXX@ybl/sent via app",
+   "amount_paise": 256100,
+   "direction": "debit",
+   "balance_paise": 86279592,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-01",
+   "description_masked": "IMPS-XXXX0420- SUNRISE TIFFIN-",
+   "amount_paise": 525028,
+   "direction": "debit",
+   "balance_paise": 85754564,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-03",
+   "description_masked": "UPI/XXXX1666/P ATEL TRADERS/XXXX@ybl/Payment from Phone",
+   "amount_paise": 192135,
+   "direction": "debit",
+   "balance_paise": 85562429,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-04",
+   "description_masked": "POS XXXX2271 RAJ BOOK DEPOT",
+   "amount_paise": 384555,
+   "direction": "debit",
+   "balance_paise": 85177874,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-05",
+   "description_masked": "UPI/XXXX0485/R ENT/XXXXaxis/UPI",
+   "amount_paise": 7962000,
+   "direction": "debit",
+   "balance_paise": 77215874,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": "bill_1"
+  },
+  {
+   "date": "2026-10-07",
+   "description_masked": "IMPS-XXXX6085- OM SAI FUELS-monthly",
+   "amount_paise": 260000,
+   "direction": "debit",
+   "balance_paise": 76955874,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-08",
+   "description_masked": "ACH D- EXAMPLE FINANCE LTD-XXXX8830",
+   "amount_paise": 1555800,
+   "direction": "debit",
+   "balance_paise": 75400074,
+   "category": "emis",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-08",
+   "description_masked": "RTGS CR-UTIB0000001-PROPERTY SALE PR OCEEDS-XXXX9013",
+   "amount_paise": 1306019700,
+   "direction": "credit",
+   "balance_paise": 1381419774,
+   "category": null,
+   "kind": null,
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-10",
+   "description_masked": "IMPS-XXXX8407- PATEL TRADERS-groceries and household items for the week",
+   "amount_paise": 409600,
+   "direction": "debit",
+   "balance_paise": 1381010174,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-12",
+   "description_masked": "POS XXXX1669 SUNRISE TIFFIN",
+   "amount_paise": 373847,
+   "direction": "debit",
+   "balance_paise": 1380636327,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-12",
+   "description_masked": "POS XXXX2553 SUNRISE TIFFIN",
+   "amount_paise": 71491,
+   "direction": "debit",
+   "balance_paise": 1380564836,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-13",
+   "description_masked": "POS XXXX9879 NEW LAXMI KIRANA",
+   "amount_paise": 407100,
+   "direction": "debit",
+   "balance_paise": 1380157736,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-14",
+   "description_masked": "BBPS-ELECTRICITY BILL-XXXX8612",
+   "amount_paise": 150800,
+   "direction": "debit",
+   "balance_paise": 1380006936,
+   "category": "bills",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-16",
+   "description_masked": "IMPS-XXXX9563- NEW LAXMI KIRANA-groceries and household items for the week",
+   "amount_paise": 26000,
+   "direction": "debit",
+   "balance_paise": 1379980936,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-16",
+   "description_masked": "UPI/XXXX8182/G UPTA MEDICALS/XXXX@ybl/Payment from Phone",
+   "amount_paise": 576500,
+   "direction": "debit",
+   "balance_paise": 1379404436,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-17",
+   "description_masked": "POS XXXX1176 SHARMA STORES",
+   "amount_paise": 281271,
+   "direction": "debit",
+   "balance_paise": 1379123165,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-17",
+   "description_masked": "IMPS-XXXX1069- SUNRISE TIFFIN-Payment from Phone",
+   "amount_paise": 491500,
+   "direction": "debit",
+   "balance_paise": 1378631665,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-17",
+   "description_masked": "IMPS-XXXX9703- SUNRISE TIFFIN-monthly",
+   "amount_paise": 234285,
+   "direction": "debit",
+   "balance_paise": 1378397380,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-18",
+   "description_masked": "IMPS-XXXX3060- NEW LAXMI KIRANA-sent via app",
+   "amount_paise": 294900,
+   "direction": "debit",
+   "balance_paise": 1378102480,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-20",
+   "description_masked": "UPI/XXXX7758/O M SAI FUELS/XXXX@ybl/UPI",
+   "amount_paise": 131437,
+   "direction": "debit",
+   "balance_paise": 1377971043,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-23",
+   "description_masked": "IMPS-XXXX4020- SHARMA STORES-monthly",
+   "amount_paise": 293132,
+   "direction": "debit",
+   "balance_paise": 1377677911,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-23",
+   "description_masked": "UPI/XXXX6165/O M SAI FUELS/XXXX@ybl/sent via app",
+   "amount_paise": 21905,
+   "direction": "debit",
+   "balance_paise": 1377656006,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-23",
+   "description_masked": "UPI/XXXX4031/G UPTA MEDICALS/XXXX@ybl/Payment from Phone",
+   "amount_paise": 212200,
+   "direction": "debit",
+   "balance_paise": 1377443806,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-25",
+   "description_masked": "POS XXXX3171 CITY AUTO SERVICE",
+   "amount_paise": 81400,
+   "direction": "debit",
+   "balance_paise": 1377362406,
+   "category": "travel",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-25",
+   "description_masked": "POS XXXX7059 NEW LAXMI KIRANA",
+   "amount_paise": 171400,
+   "direction": "debit",
+   "balance_paise": 1377191006,
+   "category": "food",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-30",
+   "description_masked": "NEFT CR-SBIN0000001-EXAMPLE EMPLOYER LTD-SALARY-NXXXX8211",
+   "amount_paise": 31810500,
+   "direction": "credit",
+   "balance_paise": 1409001506,
+   "category": null,
+   "kind": null,
+   "is_salary": true,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-31",
+   "description_masked": "POS XXXX6586 SUNRISE TIFFIN",
+   "amount_paise": 97296,
+   "direction": "debit",
+   "balance_paise": 1408904210,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-10-31",
+   "description_masked": "RTGS DR-HDFC0000001-HOME PURCHASE-XXXX4364",
+   "amount_paise": 1306019700,
+   "direction": "debit",
+   "balance_paise": 102884510,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-01",
+   "description_masked": "UPI/XXXX5084/O M SAI FUELS/XXXX@ybl/Payment from Phone",
+   "amount_paise": 134900,
+   "direction": "debit",
+   "balance_paise": 102749610,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-03",
+   "description_masked": "POS XXXX2591 PATEL TRADERS",
+   "amount_paise": 69896,
+   "direction": "debit",
+   "balance_paise": 102679714,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-04",
+   "description_masked": "IMPS-XXXX6319- SHARMA STORES-monthly",
+   "amount_paise": 128700,
+   "direction": "debit",
+   "balance_paise": 102551014,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-04",
+   "description_masked": "POS XXXX3635 CITY AUTO SERVICE",
+   "amount_paise": 398500,
+   "direction": "debit",
+   "balance_paise": 102152514,
+   "category": "travel",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-05",
+   "description_masked": "UPI/XXXX1242/R ENT/XXXXaxis/",
+   "amount_paise": 7962000,
+   "direction": "debit",
+   "balance_paise": 94190514,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": "bill_1"
+  },
+  {
+   "date": "2026-11-05",
+   "description_masked": "UPI/XXXX6599/R AJ BOOK DEPOT/XXXX@ybl/Payment from Phone",
+   "amount_paise": 424408,
+   "direction": "debit",
+   "balance_paise": 93766106,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-05",
+   "description_masked": "UPI/XXXX1350/R AJ BOOK DEPOT/XXXX@ybl/Payment from Phone",
+   "amount_paise": 169300,
+   "direction": "debit",
+   "balance_paise": 93596806,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-06",
+   "description_masked": "UPI/XXXX1683/R AJ BOOK DEPOT/XXXX@ybl/Payment from Phone",
+   "amount_paise": 276000,
+   "direction": "debit",
+   "balance_paise": 93320806,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  },
+  {
+   "date": "2026-11-06",
+   "description_masked": "IMPS-XXXX0213- ANITA DEVI-",
+   "amount_paise": 77700,
+   "direction": "debit",
+   "balance_paise": 93243106,
+   "category": "other",
+   "kind": "spend",
+   "is_salary": false,
+   "bill_key": null
+  }
+ ],
+ "salary": {
+  "amount_paise": 31810500,
+  "day_of_month": 30
+ },
+ "bills": [
+  {
+   "key": "bill_1",
+   "name": "R Ent",
+   "amount_paise": 7962000,
+   "day_of_month": 5,
+   "category": "other"
+  }
+ ],
+ "pattern": {
+  "average_monthly_debit_paise": 776603282,
+  "monthly_totals": [
+   {
+    "month": "2026-08",
+    "debit_paise": 998039732,
+    "partial": true
+   },
+   {
+    "month": "2026-09",
+    "debit_paise": 18444776,
+    "partial": false
+   },
+   {
+    "month": "2026-10",
+    "debit_paise": 1321225282,
+    "partial": false
+   },
+   {
+    "month": "2026-11",
+    "debit_paise": 9641404,
+    "partial": true
+   }
+  ],
+  "average_by_category": [
+   {
+    "category": "other",
+    "amount_paise": 773950000
+   },
+   {
+    "category": "emis",
+    "amount_paise": 1050000
+   },
+   {
+    "category": "food",
+    "amount_paise": 850000
+   },
+   {
+    "category": "travel",
+    "amount_paise": 650000
+   },
+   {
+    "category": "bills",
+    "amount_paise": 200000
+   }
+  ],
+  "top_categories": [
+   {
+    "category": "other",
+    "amount_paise": 773915491,
+    "percent": 100
+   },
+   {
+    "category": "emis",
+    "amount_paise": 1020649,
+    "percent": 0
+   },
+   {
+    "category": "food",
+    "amount_paise": 835337,
+    "percent": 0
+   },
+   {
+    "category": "travel",
+    "amount_paise": 642366,
+    "percent": 0
+   }
+  ]
+ },
+ "closing_balance_paise": null,
+ "warnings": []
+}
