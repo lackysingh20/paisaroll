@@ -17,10 +17,18 @@ tags:
     timeout: 10000
 # The coin tiles (components.md §26): the balance has its coin, and so has each way to earn.
 # By position: a plain card isn't its content's parent in Android's view tree (run 51239541246).
-- assertVisible:
-    id: coin-glyph
-    above:
-      id: rewards-streak
+# Android only: iOS leaves a picture hidden from screen readers out of what Maestro sees, unless it is
+# inside a row or tile that is one element (51323017126, 51236726003). The screenshot shows it there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: coin-glyph
+          above:
+            id: rewards-streak
+- waitForAnimationToEnd
+- takeScreenshot: rewards-balance-coin
 - runFlow:
     file: ../common/scroll-tap.yaml
     env:
@@ -44,11 +52,16 @@ tags:
     text: '.*[Ll]ocked.*'
     childOf:
       id: rewards-badge-sheet
-# A locked badge shows the lock in place of its picture.
-- assertVisible:
-    id: badge-lock
-    childOf:
-      id: rewards-badge-sheet
+# A locked badge shows the lock in place of its picture. Android only, as the balance's coin;
+# `badge-sheet-locked` below shows it on iOS.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: badge-lock
+          childOf:
+            id: rewards-badge-sheet
 - waitForAnimationToEnd
 - takeScreenshot: badge-sheet-locked
 - tapOn:
