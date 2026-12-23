@@ -582,7 +582,7 @@ Words in SH-6.5's demo script not yet in the file, with their D4 home (proposed 
 
 | Word(s) | SH-6.5 group | D4 category | Note |
 |---|---|---|---|
-| breakfast, chai, coffee, food, snack | Food | Food | |
+| breakfast, coffee, food, snack | Food | Food | chai added to the file (owner, 2026-12-23) |
 | cab, bus, fuel, train | Travel | Travel | |
 | bill, electric | Bills | Bills | "electric" is a prefix in SH-6.5; whole-word matching needs the word itself |
 | milk, ration, vegetable | Groceries | Food | PaisaRoll has no Groceries category; groceries are daily needs (derived, D4) |
