@@ -622,7 +622,7 @@ Gate on f671d0a: mobile lint 0, typecheck 0, `pnpm --filter @paisaroll/mobile te
 **14:35 IST.** Merged:
 - `orch/deposit-date-doc` ba237a1 (orchestrator contract change: the `depositDate` description adds "or up to 7 days after the previous cycle closed", per row 106 Q6). Contracts 41 pass; `pnpm openapi` gives no diff; mobile API types match.
 - `ws9/lane-b-status` 7f2b065.
-- `ws5/narrations-and-docs` d654d23 (M: a narration that continued onto the next page lost its tail; it no longer does, and a new property test was red first. Plus a support matrix in statement-parser.md).
+- `ws5/narrations-and-docs` d654d23 (M, code fix in 3d03532: a narration that continued onto the next page lost its tail; it no longer does, and a new property test was red first. Plus a support matrix in statement-parser.md).
 
 **Held, sent back: `ws7/prd-share-identity` 394ca5f (lane B, A7).** Merged with lane A's work, its new `reveal/IdentityShareScreen.tsx` fails the a11y sweep's `text-scale` rule 6 times: it caps text with `maxFontSizeMultiplier={1.3}`, as the insights share card does. But only `features/insights/ShareScreen.tsx` is exempt in `e2e/sweeps/a11y.mjs` `OWN_SIZE`. A7 was cut before that rule landed. Either drop the caps, or add the identity card to `OWN_SIZE` with lane A's agreement. That's the lanes' call, so I didn't loosen the sweep. The merge is kept locally on `local/batch-9-with-a7`.
 
@@ -731,7 +731,7 @@ The orchestrator's check-syntax passed on 34990ed (108 files, 0 errors). It's he
 
 **20:25 IST. Batch-9 iOS nightly 51323017126 (6d6b87e): 80/82.** Main flows 51/52; screenshots 9/9 light and 9/9 dark; aged phase 11/12. Info.plist check and diagnostics green. Failures:
 - `rewards/03-earned-badge` (aged): the same flow/app mismatch as Android (lane A's df7fbd2 split the grouped label). The fix is on `ws9/flow-earned-badge-sheet`, waiting for L7.
-- **T5, new:** `rewards/02-badges`: `coin-glyph` above `rewards-streak` isn't found. The iOS hierarchy shows the balance card's texts ("75 coins", "No cash value", expiry) but no node for its 48-pt `CoinGlyph`. The task rows' 16-pt glyphs are present. It passed on the batch-8 RC iOS run 51236726003 and on Android 51323013200. The balance card markup and `CoinGlyph` are unchanged between cdc5375 and 6d6b87e. `CoinGlyph` sets `accessibilityElementsHidden`, which iOS can leave out of the hierarchy, so this is unexplained and possibly flaky. The next pair will show whether it repeats. If it does, it goes to the builder (the flow could select the balance glyph by its own testID, or the app could keep it in the tree).
+- **T9, new** (first logged as T5; renamed because lane E uses T5 for the Maestro iOS driver crash): `rewards/02-badges`: `coin-glyph` above `rewards-streak` isn't found. The iOS hierarchy shows the balance card's texts ("75 coins", "No cash value", expiry) but no node for its 48-pt `CoinGlyph`. The task rows' 16-pt glyphs are present. It passed on the batch-8 RC iOS run 51236726003 and on Android 51323013200. The balance card markup and `CoinGlyph` are unchanged between cdc5375 and 6d6b87e. `CoinGlyph` sets `accessibilityElementsHidden`, which iOS can leave out of the hierarchy, so this is unexplained and possibly flaky. The next pair will show whether it repeats. If it does, it goes to the builder (the flow could select the balance glyph by its own testID, or the app could keep it in the tree).
 **Next pair dispatched on 23a1a5f** (it includes the prd-gap flows, all lane B items and seed words batch 2): Android **51361734396**, iOS **51361739557**.
 **20:42 IST.** iOS 51361739557 attempt 1 never ran: "The job was not acquired by Runner of type hosted even after multiple attempts" (macOS arm64 capacity), so no step executed. I re-ran the failed job (attempt 2, queued). Android 51361734396 is running.
 
@@ -740,10 +740,53 @@ The orchestrator's check-syntax passed on 34990ed (108 files, 0 errors). It's he
 **22:07 IST wake-up (last scheduled). Batch-9 Android nightly 51361734396 (23a1a5f): 98/100.** Main flows 64/65; screenshots 9/9 light and 9/9 dark; aged phase 12/13; test clock and later phases 4/4. PRD-gap flows: 5/6 passed (offline saves, reveal share and phone titles, goals start card, achieved goals, provisional chips and How we calculated). Failures:
 - `rewards/03-earned-badge`: the known L7 mismatch; the fix waits on `ws9/flow-earned-badge-sheet`.
 - **`prd-gap/02-phone-offline`: a flow fault in the new flow, not an app bug.** The screen is right: under `phone-input-error` the child text reads "Needs internet to send your code." and `phone-submit` is disabled. The flow puts `id` and `text` on one selector, but the text is on a child node. Sent back to the builder to fix its own new flow (e.g. `text` with `childOf: id: phone-input-error`); it needs check-syntax again before merging.
-iOS 51361739557 attempt 2 is still on its main flows; T5 (Rewards badges coin glyph on iOS) waits for it. No new branches. Held: C1 (L1), `ws9/flow-earned-badge-sheet` (L7).
+iOS 51361739557 attempt 2 is still on its main flows; T9 (Rewards badges coin glyph on iOS; first logged as T5) waits for it. No new branches. Held: C1 (L1), `ws9/flow-earned-badge-sheet` (L7).
 
 **22:10 IST.** Merged the builder's `ws9/prd-gap-flow-02-fix` ef5ba2a: prd-gap/02 waits for `phone-input-error`, then checks its offline words with `childOf`. The orchestrator cleared it (check-syntax 108 files, 0 errors; one file; no assertion removed; the flow was added today and had never passed). Lacky Singh; no `1c76b2a`; flow-ids 0 unknown; flow-order 0 problems; prettier clean.
 
 **00:06 IST (24 Dec).** The orchestrator pushed `ws9/batch-8` to `main` with the owner's approval (7e2e1bc..0d497b6, fast-forward). Main CI on 0d497b6: mobile 51407858759 passed; ci 51407858685 is running and I'm watching it. Batch-9 stays the next candidate. New hand-off rules: lanes R, M, D and W hand off by message until 07:00 IST; lanes S, A, E and P write `docs/plans/status/lane-{S,A,E,P}-2026-12-24.md` on their branches until 10:00 IST, and I read those at each wake-up. Held until the orchestrator clears them: any edit to an existing flow, lane E's home-bar tap fixes, and lane M's prd-gap 07+ flows. No hand-off files or new branches yet. iOS 51361739557 attempt 2 is still running.
 
 **00:12 IST wake-up.** Merged two doc-only branches. `docs/engine-late-window` 7b117b6 relabels the late-entry window in engine-spec §11.7, G26 and D-19 as decided; I checked the cited owner decisions: CL 63 (receipt date, "whether made offline before the close or typed afterwards") and CL 83 ("salary day + 6"). Keeping the rule in the engine stays PROPOSED. Also merged lane B's status note `ws9/lane-b-status` 16f21f2. Lacky Singh; no `1c76b2a`; prettier clean; no-score 0 findings. No lane-{S,A,E,P}-2026-12-24 hand-off files yet. No nightly dispatch: the last pair was at 20:24 IST and iOS 51361739557 is still running. Main ci 51407858685 is still running.
+
+**00:20 IST.** The owner approved the whole decision list ("approve all", conflict-log row 107, recorded on `docs/owner-decisions-1224` c1d64be). Merged, in this order:
+- `docs/owner-decisions-1224` c1d64be: row 107 and `docs/business/owner-decisions-2026-12-24.md`.
+- `ws9/flow-earned-badge-sheet` 34990ed (L7). The orchestrator had already run check-syntax on it. The flow now checks the badge name and its "Earned" line separately inside `rewards-badge-sheet`.
+- `docs/adr-cert-pinning` 219f3f7 (C15/M1, ADR 0314). The ADR and its README row still read "Proposed; the owner decides". Row 107 accepts it, so lane S should change both to Accepted.
+
+Gate: Lacky Singh; no `1c76b2a`; prettier clean; flow-ids 0 unknown; flow-order 0 problems; no-score and copy-words 0 findings. C1 `ws8/prd-money-card-day1` c0a6aa0 waits for the builder's flow-move branch for L1 (option a), which needs the orchestrator's check-syntax, so the two merge together. Approved edits to existing flows are L1, L2, L7 and M11, each after check-syntax. Approved test changes from row 107 are B2, G9, L4, M4, M10 and M11; each branch must say which item it applies.
+
+**00:23 IST.** Merged the orchestrator's `docs/adr-0314-accepted` 3c6244b: ADR 0314 and its README row now read Accepted (conflict-log 107). Lacky Singh; no `1c76b2a`; prettier clean.
+
+**00:35 IST.**
+- Main ci 51407858685 on 0d497b6 passed, so main is green.
+- Pushed `ws9/l1-lifestyle-aged` ff0616b (L1 + C1, conflict-log 107). The orchestrator cleared it: check-syntax 109 files, 0 errors. My gate: mobile 1766/1766; tsc and eslint clean; sweeps 0 findings; flow-ids 112 files, 0 unknown; flow-order 0 problems; no removed test lines. `home/01` now checks the day-1 card (`card-next-salary`, no `card-lifestyle`). The Lifestyle tap moves to the aged flow `home/03-lifestyle-left` in both nightlies, after J10.
+- Merged lane R's `ws6/conf-notifications-b3` ea6f6b8. It adds one api integration test: a withdrawal of reminders stops class N, and N04 still goes out. It also adds a batch-3 conformance section. The test is new; no existing test changed. Api unit 263, tsc and eslint clean, prettier clean. Lane R ran integration on Postgres 16: 1006/1006. Owner question **B3-N1** (from lane R): `consents.md` §2 says withdrawing reminders stops bill reminders, but N07/N08 are class T and still go out. Lane R recommends following `consents.md`.
+- Lane D's fixes to my files: the iOS coin-glyph triage item is renamed T5 → T9, since lane E uses T5. The parser fix is credited to code commit 3d03532, not d654d23. STATUS.md owner questions 1–6 are marked decided (CL 106, item 5 refined by CL 107 B1/G11).
+
+**00:42 IST.** Merged the builder's `ws7/l2-planinputs-offline` d12bfb0 (L2, conflict-log 107). Offline, P-PlanInputs disables Save and shows "Needs internet". `j15-offline-save` now checks `plan-inputs-needs-internet` and the disabled Save; the orchestrator cleared it (check-syntax 108 files, 0 errors). The only removed test line is a widened import. Gate: Lacky Singh; no `1c76b2a`; mobile 1767/1767; tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; flow-order 0 problems; prettier clean.
+
+**00:47 IST.** Merged lane W's `ws4/exports-bucket-delete` 6f54e9c (owner item H3, conflict-log 107). This is Terraform code only; nothing is applied.
+- The exports bucket's run-jobs binding moves from objectCreator to a custom role with `storage.objects.create` and `storage.objects.delete` only, so expiry and erasure deletes stop getting 403.
+- Gate: Lacky Singh; no `1c76b2a`; prettier clean. Terraform isn't installed here. Lane W reports fmt, validate (staging, prod, bootstrap), tflint and checkov (90 passed, 0 failed) all clean, and api 1268 on Postgres.
+- **Flag before apply:** bootstrap also gives the apply accounts project-wide `roles/storage.admin` and `roles/iam.roleAdmin`. H3 doesn't name these. Lane W says the apply accounts couldn't create the bucket without them. Whoever reviews the bootstrap apply should confirm them.
+- Small doc gap: the `storage-bucket` row in `docs/infra/terraform.md` doesn't list the new `object_writers` and `writer_role_id` inputs.
+
+**00:55 IST.** Merged lane D's two copy branches for row-107 items:
+- `ws7/e5-plan-not-budget` 5017891 (E5): the reveal says "plan", not "budget". It adds a new `glossary.test.ts`.
+- `ws8/e-copy` 2244b70: E3 Help hours "9 am – 9 pm", E6 "Themes for your month", E7 "Home & bills". It adds two new names tests. The two test titles and one assertion that change in `you.test.tsx` and `rules.test.ts` are the two tests E3 names, and the assertion cites E3.
+
+No e2e flow uses the old strings. Gate: Lacky Singh; no `1c76b2a`; mobile 1770/1770; tsc and eslint clean; sweeps 0 findings; prettier clean.
+
+**01:05 IST.**
+- Merged the builder's `ws2/k2-otp-limit-copy` 0f4a54f (K2, also lane D's E2; conflict-log 107). It changes the OTP send-limit wording to the PRD's "You've asked for a few codes already. Try again in {n} minutes." At the IST daily limit it says "Try again tomorrow, or contact support." The code is still `otp_rate_limited` with Retry-After, so the contract doesn't change. It adds one integration test and removes none. Gate: Lacky Singh; no `1c76b2a`; api unit 263, tsc and eslint clean; sweeps 0 findings; prettier clean. The builder reports api 1269 on Postgres. No mobile string or e2e flow quotes the old text.
+- Orchestrator confirmed batch-9 ca47006: api integration 1006/1006 on Postgres 17; 327 commits since main, all Lacky Singh; gitleaks clean. B3-N1 is with the owner as N3. The apply-account roles in lane W's bootstrap change are owner item **N4**, which is a gate before any `terraform apply`.
+
+**iOS nightly 51361739557 on 23a1a5f, attempt 2: cancelled by the 210-minute job timeout** (18:51 UTC).
+- Phase timings: build 15:24–16:03 (39 min); main flows 16:06–17:43; screenshots 17:43–18:37; aged phase from 18:37 until it was cut off.
+- Results: main flows 54/56, screenshots 18/18, aged 2/5 of those it reached. 14 aged flows and the test-clock phase never ran.
+- Failures:
+  - `J15 plan inputs`: `plan-inputs-changed` showed after an offline Save, which is iOS only. Android passed it on the same SHA, and iOS passed it on 6d6b87e. L2 (merged since) now disables Save offline, but the new check depends on the app seeing itself offline on iOS. Sent to the builder to confirm with the next iOS run.
+  - **T9 repeats** (`rewards/02-badges`, `coin-glyph` above `rewards-streak`). Two iOS runs in a row, never on Android. Sent to the builder.
+  - `Earned badge`: the known L7 issue. Its fix 34990ed was merged after this SHA.
+  - **New, iOS only:** `J7 monthly read` and `links/02-monthly-read-link`: "Spent, seven hundred rupees" isn't visible. Android passed both on the same SHA, and iOS passed J7 on 6d6b87e. The run was cancelled before the hierarchy dump, and the e2e-ios artifact (17696940854) is 965 MB, too large to fetch here. Sent to the builder as **T10**.
+- The timeout is now the main iOS risk: the job grows with every flow added. It needs either a longer `timeout-minutes` or a phase split. That's a workflow change, so I've sent it to the orchestrator.

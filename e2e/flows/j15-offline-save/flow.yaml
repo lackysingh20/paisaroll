@@ -39,14 +39,15 @@ onFlowComplete:
     element:
       id: plan-inputs-save
 - setAirplaneMode: enabled
-- tapOn:
-    id: plan-inputs-save
+# Offline, Save is disabled with "Needs internet" up front (PRD §3.2; conflict-log 107 L2).
 - extendedWaitUntil:
     visible:
-      id: plan-inputs-error
+      id: plan-inputs-needs-internet
     timeout: 20000
-- assertNotVisible:
-    id: plan-inputs-changed
 - assertVisible:
     id: plan-inputs-save
-    enabled: true
+    enabled: false
+- tapOn:
+    id: plan-inputs-save
+- assertNotVisible:
+    id: plan-inputs-changed

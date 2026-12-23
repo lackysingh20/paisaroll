@@ -78,6 +78,8 @@ export const spendsEn = {
     edit: 'Edit',
     editA11y: 'Edit bank balance',
     income: 'Income',
+    salary: 'Salary', // PRD §6.2 day-1 variant
+    nextSalary: 'Next salary', // PRD §6.2 day-1 variant
     spent: 'Spent',
     lifestyleLeft: 'Lifestyle left',
     beyondRoll: 'beyond your Roll',

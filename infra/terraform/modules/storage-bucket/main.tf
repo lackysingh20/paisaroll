@@ -46,3 +46,24 @@ resource "google_storage_bucket_iam_member" "viewers" {
   role   = "roles/storage.objectViewer"
   member = each.value
 }
+
+# Create and delete, no read or list: what a writer needs to replace an object (an overwrite
+# deletes the old one) and to delete files when they expire or the account is erased.
+# roles/storage.objectCreator has no delete; roles/storage.objectUser adds read and list.
+resource "google_project_iam_custom_role" "writer" {
+  count = length(var.object_writers) > 0 ? 1 : 0
+
+  project     = var.project_id
+  role_id     = var.writer_role_id
+  title       = "Object writer for ${var.name}"
+  description = "Create and delete objects; no read or list."
+  permissions = ["storage.objects.create", "storage.objects.delete"]
+}
+
+resource "google_storage_bucket_iam_member" "writers" {
+  for_each = toset(var.object_writers)
+
+  bucket = google_storage_bucket.this.name
+  role   = google_project_iam_custom_role.writer[0].id
+  member = each.value
+}

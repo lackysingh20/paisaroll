@@ -59,6 +59,7 @@ Rules:
 | [0311](0311-material-symbols-rounded-icon-fonts.md) | Icons from two small Material Symbols Rounded fonts, embedded at build time | Accepted (owner), 2026-12-22 | WS3 |
 | [0312](0312-react-native-svg.md) | Art drawn in code: react-native-svg | Accepted (owner, conflict-log 97) | WS3 |
 | [0313](0313-lottie-react-native.md) | Short vector animations: lottie-react-native | Accepted (owner, conflict-log 97) | WS3 |
+| [0314](0314-certificate-pinning-native-config.md) | Certificate pinning with native configuration, no library | Accepted, 2026-12-24 (conflict-log 107) | WS3 |
 | [0315](0315-root-warning-signal.md) | Where the root warning's signal comes from | Proposed | WS3 |
 | [0400](0400-terraform-toolchain.md) | Terraform toolchain, pins and accepted check exceptions | Accepted (WS4), 2026-12-05 | WS4 |
 | [0401](0401-github-actions-conventions.md) | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; revised 2026-12-14 for the public repo (owner) | WS4 |

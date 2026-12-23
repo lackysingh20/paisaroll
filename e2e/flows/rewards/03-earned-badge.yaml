@@ -30,8 +30,14 @@ tags:
     visible:
       id: rewards-badge-sheet
     timeout: 5000
+# The sheet's name (a header) and its earned line are read separately since df7fbd2 (accessibility
+# pass), so each is checked on its own inside the sheet (nightly 51323013200).
 - assertVisible:
-    text: '7-Day Streak badge, earned .*'
+    text: '7-Day Streak'
+    childOf:
+      id: rewards-badge-sheet
+- assertVisible:
+    text: 'Earned .*'
     childOf:
       id: rewards-badge-sheet
 - waitForAnimationToEnd

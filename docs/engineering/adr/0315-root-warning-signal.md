@@ -1,6 +1,6 @@
 # ADR 0315: Where the root warning's signal comes from
 
-- **Status:** Proposed. Nothing is built or installed; the owner decides
+- **Status:** Proposed. Nothing is built or installed. The owner has settled the direction: Android only, from Play Integrity, with a design note first (conflict-log 107, C12 and C13). The library and the contract change below still need approval
 - **Date:** 2026-12-24
 - **Owner:** WS3
 
@@ -19,7 +19,7 @@ P-RootWarning warns, once per install, on a rooted or jailbroken phone (plan §8
 | The app learns the result | No response carries it |
 | Something for iOS | App Attest failing is not a sign of a jailbreak. An unsupported or offline phone fails too |
 
-The missing token has a second effect. Referral rewards need a passing device (auth-sessions §3.3), so today every referral goes to the admin review queue.
+The missing token has a second effect. Referral rewards need a passing device (auth-sessions §3.3), so today every referral goes to the admin review queue. That stays until attestation is built (conflict-log 107, C13).
 
 ## Options
 
@@ -31,7 +31,7 @@ The missing token has a second effect. Referral rewards need a passing device (a
 
 ## Decision (proposed)
 
-Option A.
+Option A, which is what conflict-log 107 (C12) asks for.
 
 1. Add `@expo/app-integrity`, and send its token at OTP verify in `DeviceInfo.attestation` (auth-sessions §3.1).
 2. The api marks the phone as compromised only when Google returned a valid, fresh verdict for our app without `MEETS_DEVICE_INTEGRITY`. Anything else shows no warning.
@@ -41,5 +41,5 @@ Option A.
 ## Consequences
 
 - screens.md and PRD §12.1 change from "at bootstrap" to "after sign-in, Android".
-- Play Integrity needs the Google Cloud project linked in the Play Console (owner).
+- Play Integrity needs the Google Cloud project linked in the Play Console (owner), so neither the check nor the warning works before those accounts exist.
 - It can't be tested on an emulator with a real verdict; it needs a phone and an internal Play build.
