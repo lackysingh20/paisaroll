@@ -275,6 +275,8 @@ export const staffUsers = pgTable(
     sub: text(),
     role: staffRole().notNull(),
     active: boolean().notNull().default(true),
+    /** When they were switched off; null while active. Deleted 3 years after (retention.md §3.1). */
+    deactivatedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     createdBy: text().notNull(),
   },

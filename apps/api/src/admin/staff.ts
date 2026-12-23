@@ -188,9 +188,12 @@ export async function updateStaff(
     const active = change.active ?? row.active;
     const left = admins.filter((a) => a.id !== id).length + (role === 'admin' && active ? 1 : 0);
     if (left === 0) throw adminErrors.lastAdmin();
+    // Switching off starts the 3-year retention clock (retention.md §3.1); switching on stops it.
+    const deactivatedAt =
+      active === row.active ? row.deactivatedAt : active ? null : deps.clock.now();
     const [updated] = await tx
       .update(staffUsers)
-      .set({ role, active })
+      .set({ role, active, deactivatedAt })
       .where(eq(staffUsers.id, id))
       .returning();
     await writeAudit(tx, {
