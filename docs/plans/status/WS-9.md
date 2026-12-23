@@ -920,3 +920,5 @@ Gate: Lacky Singh; no `1c76b2a`; C5 and C6 remove no test lines; turbo lint+type
 **04:45 IST.** Pre-checked lane R's `ws1/conf-dictionary-1224` 9dd30da (L4 coffee → Food; J7 typed-only words in categories.json). Lacky Singh; no `1c76b2a`; its one changed expectation is the L4-approved "2 coffee 300" → food, and it cites L4. **Holding** it until lane M's companion branch arrives: alone, it turns two of lane M's coffee pins red in the parser, by design. "didi" (in J7) is held back because `parser.test.ts` expects "gift didi" to stay Other; sent to the orchestrator.
 
 **04:48 IST.** Orchestrator confirmed 8c5df0a: api integration 1117/1117 on Postgres 17, including a-grade; 474 commits, all Lacky Singh; gitleaks clean.
+
+**04:50 IST.** The orchestrator confirmed that J7 covers "didi": "gift didi" leaving Other is the approved change. J7 is added to the approved test changes. Lane R will add didi to `keywords_typed_only` with a J7 comment on the changed `parser.test.ts` line. `ws1/conf-dictionary-1224` merges together with lane M's companion branch. C9 stays sent back (the orchestrator agrees).
