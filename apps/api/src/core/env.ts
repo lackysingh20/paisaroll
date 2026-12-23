@@ -245,6 +245,7 @@ const JobsEnv = CommonEnv.extend({
   TEST_CLOCK_OFFSET_DAYS: Optional,
   MSG91_AUTH_KEY: ThirdPartySecret,
   MSG91_TEMPLATE_N05: Optional,
+  SENTRY_DSN: ThirdPartySecret,
 });
 
 export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -258,6 +259,7 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     version: e.K_REVISION,
     keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
     exportsBucket: e.EXPORTS_BUCKET,
+    sentryDsn: e.SENTRY_DSN,
     sms: {
       appEnv: e.APP_ENV,
       providers,
@@ -310,6 +312,7 @@ export type AdminConfig = ReturnType<typeof readAdminConfig>;
 const WorkerEnv = CommonEnv.extend({
   TASKS_WORKER_URL: z.url(),
   TASKS_INVOKER_SA: z.email(),
+  SENTRY_DSN: ThirdPartySecret,
 });
 
 export function readWorkerConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -320,5 +323,46 @@ export function readWorkerConfig(env: NodeJS.ProcessEnv = process.env) {
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
     tasks: { workerUrl: e.TASKS_WORKER_URL, invokerServiceAccount: e.TASKS_INVOKER_SA },
+    sentryDsn: e.SENTRY_DSN,
   };
+}
+
+export type WorkerConfig = ReturnType<typeof readWorkerConfig>;
+
+/**
+ * Third-party settings the owner adds after the first deploy (D14): staging starts without them,
+ * production doesn't. Called by each entry point right after it reads its config, so a missing
+ * value stops the revision before it serves. Names the settings, never their values. `UNSET`
+ * (Secret Manager's placeholder) and an empty value count as missing.
+ */
+export function checkProductionSettings(
+  service: 'api' | 'jobs' | 'admin' | 'worker',
+  config: ApiConfig | JobsConfig | AdminConfig | WorkerConfig,
+) {
+  if (config.appEnv !== 'prod') return;
+  const required: Record<string, unknown> = { SENTRY_DSN: config.sentryDsn };
+  if (service === 'api') {
+    const c = config as ApiConfig;
+    Object.assign(required, {
+      MSG91_AUTH_KEY: c.msg91.authKey,
+      MSG91_TEMPLATE_ID: c.msg91.templateId,
+      SMS_APP_HASH: c.msg91.appHash,
+      MSG91_TEMPLATE_N05: c.sms.msg91.templates.deletion_notice,
+    });
+  }
+  if (service === 'jobs') {
+    const c = config as JobsConfig;
+    Object.assign(required, {
+      MSG91_AUTH_KEY: c.sms.msg91.authKey,
+      MSG91_TEMPLATE_N05: c.sms.msg91.templates.deletion_notice,
+    });
+  }
+  const missing = Object.entries(required)
+    .filter(([, v]) => v === undefined)
+    .map(([k]) => k);
+  if (missing.length > 0) {
+    throw new EnvError(
+      `Invalid environment. Required when APP_ENV is prod, missing: ${missing.sort().join(', ')}`,
+    );
+  }
 }
