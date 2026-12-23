@@ -6,10 +6,13 @@
  */
 import { Loaded, Button, Card, Screen, SkeletonBlock, Text, StatusText } from '@paisaroll/ui';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useSession } from '@/core/session/SessionProvider';
 import { ArtObject } from '@/features/art/ArtObject';
+import { markMoneyTypeRevealSeen } from '@/features/home/model/prompts';
 import { emptyArt } from '@/features/art/sources';
 
 import { useMoneyType } from './data/insights';
@@ -22,6 +25,12 @@ export function MoneyTypeRevealScreen() {
   const l = useInsightLabels();
   const { state, refresh } = useMoneyType();
   const current = state.kind === 'ready' ? state.data.current : null;
+  const { userId } = useSession();
+  const shown = current?.status === 'ready';
+  // Seen once it shows, however it was opened (Insights or N16), so Insights won't open it again.
+  useEffect(() => {
+    if (shown && userId) markMoneyTypeRevealSeen(userId);
+  }, [shown, userId]);
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>

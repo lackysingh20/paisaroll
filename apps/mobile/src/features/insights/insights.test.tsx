@@ -787,6 +787,33 @@ describe('P-MoneyType (PRD §8.6)', () => {
   });
 });
 
+// Conflict-log 107 C4: the reveal shows the first time Insights opens after the type unlocks.
+describe('P-MoneyTypeReveal on the first Insights visit after the unlock', () => {
+  const open = async (current: unknown) => {
+    serve({
+      'GET /insights/summary': () => json(200, SUMMARY),
+      'GET /insights/money-type': () => json(200, { current, history: [] }),
+    });
+    return renderRouter(APP, { initialUrl: '/spends?view=insights' });
+  };
+
+  it('locked: Insights stays', async () => {
+    const app = await open({ status: 'locked', spendsNeeded: 4, daysNeeded: 3 });
+    await screen.findByTestId('insights');
+    expect(app).toHavePathname('/spends');
+  });
+
+  it('unlocked: the reveal opens once; the next visit stays on Insights', async () => {
+    const first = await open(SUMMARY.moneyType);
+    await waitFor(() => expect(first).toHavePathname('/insights/money-type/reveal'));
+    await first.unmount();
+    resetMemoryCacheForTests();
+    const again = await open(SUMMARY.moneyType);
+    await screen.findByTestId('insights');
+    expect(again).toHavePathname('/spends');
+  });
+});
+
 describe('P-MoneyTypeReveal (PRD §8.7)', () => {
   it('story card with the type, proof and also; Share opens the money-type share card', async () => {
     serve({
