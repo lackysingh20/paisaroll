@@ -168,7 +168,7 @@ describe('sign-in', () => {
     });
 
     await user.type(screen.getByTestId('name-input'), 'Asha Rao');
-    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
     // No finished quiz on the phone (the skip path): P-Setup next (journeys J2 step 3).
     await waitFor(() => expect(screen).toHavePathname('/setup'));
     expect(calls.find((c) => c.method === 'PATCH' && c.path === '/me')?.body).toEqual({
@@ -185,7 +185,7 @@ describe('sign-in', () => {
     await tickRequired(user);
     await user.press(await screen.findByRole('button', { name: 'Continue' }));
     await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
-    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(screen).toHavePathname('/'));
     await clearDraft();
   });
@@ -199,7 +199,7 @@ describe('sign-in', () => {
     await tickRequired(user);
     await user.press(await screen.findByRole('button', { name: 'Continue' }));
     await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
-    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(screen).toHavePathname('/setup'));
     // Later or Close on the suggested goal, or back from P-Setup, lands on Home, not the intro.
     await act(async () => router.back());
@@ -215,7 +215,7 @@ describe('sign-in', () => {
     await tickRequired(user);
     await user.press(await screen.findByRole('button', { name: 'Continue' }));
     await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
-    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(screen).toHavePathname('/setup'));
     await clearDraft();
   });
