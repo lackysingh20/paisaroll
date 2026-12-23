@@ -115,9 +115,8 @@ describe('P-VoiceText (PRD §6.9)', () => {
 
   it('a part with no amount must be fixed before saving', async () => {
     await renderRouter(APP, { initialUrl: '/voice?text=lunch%2C%20auto%2080' });
-    expect(
-      await screen.findByText('We couldn’t find an amount in ‘lunch’. Try ‘Lunch 250’.'),
-    ).toBeOnTheScreen();
+    // VO2: only "Add an amount" under the box (owner approval, 2026-12-23; owner question 20).
+    expect(await screen.findByText('Add an amount')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Save 1 spend' })).toBeDisabled();
     expect(all()).toHaveLength(0);
   });
@@ -125,9 +124,8 @@ describe('P-VoiceText (PRD §6.9)', () => {
   it('nothing understood says how to write it', async () => {
     await renderRouter(APP, { initialUrl: '/voice' });
     await user().type(await screen.findByTestId('voice-text'), 'hello');
-    expect(
-      screen.getByText('We couldn’t find an amount in ‘hello’. Try ‘Lunch 250’.'),
-    ).toBeOnTheScreen();
+    // VO2: only "Add an amount" under the box (owner approval, 2026-12-23; owner question 20).
+    expect(screen.getByText('Add an amount')).toBeOnTheScreen();
   });
 
   it('keeps at most 10 items (PROPOSED) and says so', async () => {

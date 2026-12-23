@@ -8,7 +8,7 @@ export const voiceEn = {
   examples: { one: 'Lunch 250', several: 'Auto 80, chai 20', hinglish: 'Aaj 240 ka lunch' },
   understood: 'PaisaRoll understood',
   // PRD §6.9 "Errors".
-  noAmount: 'We couldn’t find an amount in ‘{{part}}’. Try ‘Lunch 250’.',
+  noAmount: 'Add an amount', // interaction-pass.md VO2 (owner, 2026-12-23): only this, under the box
   // PRD §6.9 "Add an amount" inline (interaction-pass.md VO2). PROPOSED spoken forms.
   addAmount: 'Add an amount for {{label}}',
   amountFor: 'Amount for {{label}}, {{amount}}',
