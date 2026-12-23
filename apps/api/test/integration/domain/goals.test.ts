@@ -167,6 +167,23 @@ describe('custom goals (PRD §7.4, §7.6)', () => {
     expect(shut.body.error.code).toBe('cycle_closed');
   });
 
+  // Conflict-log 107 (orchestrator, technical; owner question G5): the app offers 3/6/12 months
+  // only (PRD §7.4), and the api refuses a target date in the past.
+  it('refuses a custom goal dated before today, on create and on edit', async () => {
+    const u = await trackedUser(); // today is 6 December
+    expectContract(
+      await u.as('POST', '/goals', custom({ targetDate: '2026-12-05' })),
+      createGoal,
+      400,
+    );
+    const goal = await newGoal(u, custom({ targetDate: '2026-12-06' }));
+    const edit = await u.as('PATCH', `/goals/${goal.id}`, { targetDate: '2026-11-30' });
+    expect(edit.status).toBe(400);
+    expect((await u.as('PATCH', `/goals/${goal.id}`, { targetDate: '2027-06-06' })).status).toBe(
+      200,
+    );
+  });
+
   it('answers a retry with the same key once; the key on another body is refused (api.md rule 8)', async () => {
     const u = await trackedUser();
     const goal = await newGoal(u, custom({ targetPaise: rs(4_000) }));
