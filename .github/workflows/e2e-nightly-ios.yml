@@ -35,8 +35,9 @@ jobs:
     name: Maestro flows (iOS simulator)
     # Xcode 26.3, the newest on macos-15, can't compile expo-modules-jsi (Swift data-race error).
     runs-on: macos-26
-    # The flows, the screenshot pass twice (light, dark) and the aged-account phase.
-    timeout-minutes: 210
+    # The flows, the screenshot pass twice (light, dark) and the aged-account phase. 210 was too few on
+    # batch 9: 51361739557 was cut off in the aged-account phase, 196 minutes in at its start.
+    timeout-minutes: 270
     permissions:
       contents: read
     env:
