@@ -798,3 +798,12 @@ No e2e flow uses the old strings. Gate: Lacky Singh; no `1c76b2a`; mobile 1770/1
 It adds three integration tests and removes no test line except an import. Gate: Lacky Singh; no `1c76b2a`; api unit 263, tsc and eslint clean; no-score 0 findings; prettier clean. Lane R reports integration 1008 on Postgres 16. The keep-both merge left the lane R status file with duplicated "Batch 3 progress" rows and an odd fence count. I rebuilt it from batch-9's side, took lane R's newer rows as asked, and appended its `conf-insights` gate block; it now has 18 fences.
 
 Holding the builder's `ws3/k3-name-continue` 1ebd752 (K3, "Continue" on P-Name). It changes six existing tests (sign-in 4, error-shown 1, capture-blocking 1). Each change only swaps the button label they press, and the commit cites K3. K3 isn't on the orchestrator's list of approved test changes, so I've asked the orchestrator to confirm.
+
+**01:25 IST.**
+- **iOS timeout to 240 minutes** (owner, conflict-log 107 M24). It's on `ws9/ios-timeout-240` ee8c0e0, a one-line change to `timeout-minutes` in `e2e-nightly-ios.yml`, and merged. actionlint can't be installed here (its download host is blocked), so I parsed the YAML with python and ran prettier, both clean. The orchestrator is asking the owner for 330 (N5); the phases stay as one job until then.
+- Merged lane M's `ws5/prd-gap-flows` ad02336. It includes `ws5/e2e-testids` 92b4ab7: testIDs `review-salary` and `card-set-up`, with no visible change. It adds the prd-gap flows 07–11, PDF fixtures, three new `age-account.mjs` stages with an integration test, and the steps in both nightlies.
+  - The orchestrator cleared it: check-syntax 113 files, 0 errors; actionlint only SC2337; gitleaks clean.
+  - My gate: Lacky Singh; no `1c76b2a`; no removed test lines; mobile 1772/1772; tsc and eslint clean (mobile, api); parser 711 passed; flow-ids 117 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; node --test 77/77; prettier clean.
+  - No Postgres here, so the orchestrator runs the age-account integration tests on the next head.
+  - Lane M's concerns: 07 and 08 use 2 more of J1's 5 daily parse attempts, and `level-below` fails loudly if J2 isn't The Rookie.
+- T9 and T10 are with the builder. K3 is held, waiting for the orchestrator.
