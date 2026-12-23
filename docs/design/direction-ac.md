@@ -94,7 +94,7 @@ The tile of rule 7, laid out in a 2-column grid on P-Rewards with the name under
 | Squad Builder | `group` |
 
 - Earning a badge: the tile scales in over `medium`, with a Toast and no haptic (unchanged).
-- The "New" tag stays.
+- No "New" tag in V1 (owner, 2026-12-23): it needs a "viewed" rule and adds a nudge. Earning a badge still shows the I02 toast.
 
 ### 3.8 Streak strip
 
