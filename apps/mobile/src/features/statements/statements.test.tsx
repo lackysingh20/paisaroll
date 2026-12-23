@@ -340,6 +340,36 @@ describe('P-StmtReview (PRD §6.15)', () => {
     ]);
   });
 
+  it('turning on a different salary asks first with the salary-change sheet (PRD §6.19 AC6)', async () => {
+    const sent: Record<string, unknown>[] = [];
+    serve({
+      'GET /tracker/summary': () => json(200, summary),
+      'GET /profile/financial': () =>
+        json(200, { version: 1, answers: { salary: { status: 'known', value: 4_500_000 } } }),
+      'POST /statements/0193a1b2-0000-7000-8000-0000000000aa/apply': async (req) => {
+        sent.push((await req.json()) as Record<string, unknown>);
+        return json(200, { salary: true, bills: 1, balance: true, spends: 0 });
+      },
+    });
+    keepPreview(PREVIEW);
+    const app = await renderRouter(APP, { initialUrl: `/statement/${ID}/review` });
+    const salary = await screen.findByRole('switch', { name: 'Salary ₹50,000, paid on day 1' });
+
+    await user().press(salary);
+    expect(await screen.findByText('Change your salary?')).toBeOnTheScreen();
+    expect(salary).not.toBeChecked();
+    await user().press(screen.getByRole('button', { name: 'Keep my salary' }));
+    await waitFor(() => expect(screen.queryByText('Change your salary?')).toBeNull());
+    expect(salary).not.toBeChecked();
+
+    await user().press(salary);
+    await user().press(await screen.findByRole('button', { name: 'Change salary' }));
+    await waitFor(() => expect(salary).toBeChecked());
+    await user().press(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/spends'));
+    expect(sent[0]).toHaveProperty('salary');
+  });
+
   it('sets the tracker up from the statement when there is none, and needs salary and balance for it', async () => {
     const sent: unknown[] = [];
     serve({

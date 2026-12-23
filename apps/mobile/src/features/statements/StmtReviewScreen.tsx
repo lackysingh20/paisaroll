@@ -9,6 +9,7 @@ import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engi
 import {
   Loaded,
   Button,
+  ConfirmSheet,
   Screen,
   SkeletonBlock,
   Text,
@@ -27,6 +28,7 @@ import { useOutbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { SwitchRow } from '@/features/bills/ui/SwitchRow';
+import { HOME } from '@/features/home/strings';
 import { useTrackerSummary } from '@/features/spends/data/hooks';
 import { useSavedSalary } from '@/features/spends/data/salary';
 import { istToday } from '@/features/spends/model/dates';
@@ -86,7 +88,10 @@ export function StmtReviewScreen({ now = Date.now }: { now?: () => number }) {
 function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContext }) {
   const { t } = useTranslation(STATEMENTS);
   const { t: ts } = useTranslation(SPENDS);
+  const { t: th } = useTranslation(HOME);
   const { api } = useSession();
+  /** Turning on a different salary is a salary change: asked first (PRD §6.15, §6.19 AC6). */
+  const [confirmSalary, setConfirmSalary] = useState(false);
   const [state, setState] = useState<ReviewState>(() => initialReview(preview, ctx));
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
@@ -157,7 +162,9 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
               day: found.salary.dayOfMonth,
             })}
             value={state.salaryOn}
-            onChange={(salaryOn) => set({ salaryOn })}
+            onChange={(salaryOn) =>
+              salaryOn && salaryDiffers ? setConfirmSalary(true) : set({ salaryOn })
+            }
           />
           {salaryDiffers ? (
             <Text variant="footnote" color="text.2">
@@ -228,6 +235,19 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
         : null}
       {problem ? <StatusText tone="error" text={problem} /> : null}
       <Button label={t('review.apply')} onPress={apply} disabled={busy} testID="review-apply" />
+      <ConfirmSheet
+        visible={confirmSalary}
+        title={th('salaryEdit.confirmTitle')}
+        body={th('salaryEdit.confirmBody')}
+        cancelLabel={th('salaryEdit.keep')}
+        confirmLabel={th('salaryEdit.change')}
+        onCancel={() => setConfirmSalary(false)}
+        onConfirm={() => {
+          setConfirmSalary(false);
+          set({ salaryOn: true });
+        }}
+        testID="review-salary-confirm"
+      />
     </View>
   );
 }
