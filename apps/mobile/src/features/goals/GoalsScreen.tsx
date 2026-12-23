@@ -23,6 +23,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt, goalArt } from '@/features/art/sources';
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 
@@ -62,6 +63,7 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
   return (
     <View style={styles.fill}>
       <Screen>
+        <OfflineBanner tab="goals" />
         <Text variant="title1" accessibilityRole="header">
           {t('title')}
         </Text>
