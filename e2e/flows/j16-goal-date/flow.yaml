@@ -1,0 +1,134 @@
+# GD2 and GD1 (interaction-pass.md) on J16's Trip goal, straight after "J16 goals" (₹1,500 of ₹6,000).
+# The amount chips fill the box and save nothing. The date slider shows and speaks the month and the
+# amount for it; only "Use this date" saves it.
+appId: com.paisaroll.app
+name: J16 goal date and amount chips
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- scrollUntilVisible:
+    element:
+      text: 'Trip: 25 percent.*'
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Trip: 25 percent.*'
+- extendedWaitUntil:
+    visible:
+      id: goal-add-money
+    timeout: 10000
+- tapOn:
+    id: goal-add-money
+- extendedWaitUntil:
+    visible:
+      id: deposit-chip-again
+    timeout: 10000
+- tapOn:
+    id: deposit-chip-again
+- assertVisible:
+    id: deposit-amount
+    text: '.*one thousand five hundred.*'
+- tapOn:
+    id: deposit-chip-monthly
+- assertNotVisible:
+    id: deposit-amount
+    text: '.*one thousand five hundred.*'
+- assertVisible:
+    id: deposit-amount
+    text: '.*rupees.*'
+# Neither tap saved: the goal is where it was.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- scrollUntilVisible:
+    element:
+      text: 'Trip: 25 percent.*'
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Trip: 25 percent.*'
+- scrollUntilVisible:
+    element:
+      id: goal-date-slider
+    centerElement: true
+# Nothing moved yet: no amount to compare, and nothing to save.
+- assertNotVisible:
+    id: goal-date-use
+- copyTextFrom:
+    id: goal-date-value
+- evalScript: ${output.savedDate = maestro.copiedText}
+- tapOn:
+    id: goal-date-later
+- extendedWaitUntil:
+    visible:
+      id: goal-date-pace
+      text: 'Save .*rupees a month.*'
+    timeout: 5000
+- assertNotVisible:
+    id: goal-date-value
+    text: ${output.savedDate}
+- tapOn:
+    id: goal-date-earlier
+- extendedWaitUntil:
+    notVisible:
+      id: goal-date-use
+    timeout: 5000
+- assertVisible:
+    id: goal-date-value
+    text: ${output.savedDate}
+# A tap on the middle of the track picks that month, and the slider speaks it with the amount.
+- tapOn:
+    id: goal-date-slider
+- assertVisible:
+    id: goal-date-slider
+    text: '.*Save .*rupees a month \(about .*rupees a day\).*'
+- copyTextFrom:
+    id: goal-date-value
+- evalScript: ${output.tappedDate = maestro.copiedText}
+# A sideways drag follows the finger.
+- swipe:
+    from:
+      id: goal-date-slider
+    direction: RIGHT
+- extendedWaitUntil:
+    notVisible:
+      id: goal-date-value
+      text: ${output.tappedDate}
+    timeout: 5000
+- copyTextFrom:
+    id: goal-date-value
+- evalScript: ${output.newDate = maestro.copiedText}
+- scrollUntilVisible:
+    element:
+      id: goal-date-use
+- tapOn:
+    id: goal-date-use
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+# Saved: still that date after a restart, with nothing left to use.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- scrollUntilVisible:
+    element:
+      text: 'Trip: 25 percent.*'
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Trip: 25 percent.*'
+- scrollUntilVisible:
+    element:
+      id: goal-date-value
+- assertVisible:
+    id: goal-date-value
+    text: ${output.newDate}
+- assertNotVisible:
+    id: goal-date-use

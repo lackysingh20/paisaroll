@@ -10,6 +10,7 @@ flows:
   - 'home/*'
   - 'insights/*'
   - 'links/*'
+  - 'plan/*'
   - 'rewards/*'
   - 'spends/*'
   - 'you/*'
@@ -25,15 +26,19 @@ executionOrder:
     - Home money level
     - Insights
     - Bucket category to entries
+    - Insights fold row
+    - Plan monthly roll
     - Rewards
     - Rewards badges
     - Notification links
     - J10 statement upload
     - J16 goals
+    - J16 goal date and amount chips
     - J17 bills
     - Spends goal card and bills
     - J16 add money from a goal card
     - J19 voice or text entry
+    - J19 examples and a missing amount
     - You tab
     - You profile edit
     - You reminders

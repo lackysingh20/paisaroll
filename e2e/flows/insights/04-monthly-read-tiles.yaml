@@ -1,0 +1,91 @@
+# MR1 (interaction-pass.md) on a closed month, and the short first month's words (conflict-log 106,
+# decision 4). A swipe turns the card, also when it starts on a tile; Biggest day and Top category open
+# their own entries, and Back returns to the same card. Aged-account phase, after "J7 late entries":
+# tracking began 9 days before the cycle closed, on seven ₹100 Food spends and a ₹1,000 investment.
+appId: com.paisaroll.app
+name: Monthly read tiles and swipe
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- assertVisible:
+    id: monthly-read-covered
+    text: 'Your first month was short, so this read covers 9 days\.'
+- swipe:
+    from:
+      id: monthly-read-card-headline
+    direction: LEFT
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-numbers
+    timeout: 5000
+# Biggest day: that day's entries only, so one ₹100 spend.
+- scrollUntilVisible:
+    element:
+      id: monthly-read-biggest-day
+    centerElement: true
+- tapOn:
+    id: monthly-read-biggest-day
+- extendedWaitUntil:
+    visible:
+      id: entry-list
+    timeout: 10000
+- extendedWaitUntil:
+    visible: '.*one hundred rupees spent.*'
+    timeout: 10000
+- assertNotVisible:
+    text: '.*one hundred rupees spent.*'
+    index: 1
+- tapOn:
+    id: entry-list-back
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-numbers
+    timeout: 10000
+# Top category: Food's spends, not the investment.
+- scrollUntilVisible:
+    element:
+      id: monthly-read-top-category
+    centerElement: true
+- tapOn:
+    id: monthly-read-top-category
+- extendedWaitUntil:
+    visible:
+      id: entry-list-title
+      text: 'Food'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: '.*one hundred rupees spent.*'
+      index: 1
+    timeout: 10000
+- assertNotVisible: '.*one thousand rupees invested.*'
+- tapOn:
+    id: entry-list-back
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-numbers
+    timeout: 10000
+# A swipe that starts on a tile turns the card and opens nothing.
+- scrollUntilVisible:
+    element:
+      id: monthly-read-top-category
+    centerElement: true
+- swipe:
+    from:
+      id: monthly-read-top-category
+    direction: RIGHT
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 5000
+- assertNotVisible:
+    id: entry-list

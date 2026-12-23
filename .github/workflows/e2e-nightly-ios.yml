@@ -239,6 +239,7 @@ jobs:
           flows suggestion j10-suggestion
           age week-logged
           flows checkin j05-checkin
+          flows earned-badge rewards/03-earned-badge.yaml
           age salary-day
           node apps/api/dist/jobs.js salary-credit
           node apps/api/dist/jobs.js cycle-close
@@ -248,6 +249,8 @@ jobs:
             "SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '1 month')::date")
           flows monthly-read-link links/02-monthly-read-link.yaml -e CYCLE="$cycle"
           flows late-entries j07-late-entries
+          flows read-tiles insights/04-monthly-read-tiles.yaml
+          flows bucket-bars insights/05-bucket-bars.yaml
           exit "$rc"
 
       # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the built app's
