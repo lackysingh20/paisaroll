@@ -48,6 +48,16 @@ const isPdf = (name: string, mimeType?: string) =>
 /** Where P-StmtUpload was opened from (events.md §4.4 `statement_upload_started.from`). */
 const SOURCES = ['add_sheet', 'suggestion', 'setup', 'you'] as const;
 
+/**
+ * Parser failures that retrying won't fix, so P-StmtUpload offers adding spends by hand (PRD §6.19;
+ * orchestrator, 2026-12-24). A wrong or missing password is left out: retyping it fixes it.
+ */
+const CANT_READ = new Set([
+  'statement_unreadable',
+  'statement_unsupported_layout',
+  'statement_no_transactions',
+]);
+
 export function StmtUploadScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const source = SOURCES.find((s) => s === from);
@@ -63,8 +73,7 @@ export function StmtUploadScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   /**
-   * The parser couldn't read the file (`statement_unreadable`): offer adding spends by hand (PRD
-   * §6.19). Not for a wrong or missing password, also a 422, which retyping fixes.
+   * The parser couldn't read the file (`CANT_READ`): offer adding spends by hand (PRD §6.19).
    */
   const [readFailed, setReadFailed] = useState(false);
   const online = useOnline();
@@ -127,7 +136,7 @@ export function StmtUploadScreen() {
     } catch (e) {
       haptic('error');
       setFailure(errorShownOf(e));
-      setReadFailed(e instanceof ApiError && e.code === 'statement_unreadable');
+      setReadFailed(e instanceof ApiError && CANT_READ.has(e.code));
       setProblem(
         e instanceof ApiError && e.message
           ? e.message
