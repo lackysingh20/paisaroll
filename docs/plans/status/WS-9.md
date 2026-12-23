@@ -627,3 +627,18 @@ Gate on f671d0a: mobile lint 0, typecheck 0, `pnpm --filter @paisaroll/mobile te
 **Held, sent back: `ws7/prd-share-identity` 394ca5f (lane B, A7).** Merged with lane A's work, its new `reveal/IdentityShareScreen.tsx` fails the a11y sweep's `text-scale` rule 6 times: it caps text with `maxFontSizeMultiplier={1.3}`, as the insights share card does. But only `features/insights/ShareScreen.tsx` is exempt in `e2e/sweeps/a11y.mjs` `OWN_SIZE`. A7 was cut before that rule landed. Either drop the caps, or add the identity card to `OWN_SIZE` with lane A's agreement. That's the lanes' call, so I didn't loosen the sweep. The merge is kept locally on `local/batch-9-with-a7`.
 
 Gate on bbf32cd: turbo lint and typecheck 16/16; contracts 41; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1738 passed; `uv run pytest` → 696 passed; five sweeps 0 findings; format clean.
+
+**14:50 IST.** The orchestrator's checks on 8450c59: api integration (Docker, Postgres 17) 80 files, 964/964 passed; `maestro check-syntax` 102 files, 0 errors; gitleaks no leaks; 129 commits all Lacky Singh; `1c76b2a` absent; no `.skip` or `.only`.
+
+Merged:
+- `ws10/admin-security` 736deb4 (W): admin-api refuses cross-site writes and unknown top-level body keys; 26 new tests. No contract or dependency change.
+- `ws7/prd-home-chip-wire` 02a9ad1 (lane B): Home's Provisional chip opens `/plan/inputs?open=unknown`. Lane B notes a concern for lane A: the chip sits inside the level Card, which is one button, so a screen reader may not reach the chip on its own.
+- `ws8/conf-sync` 317d700 (R), two sync fixes, each red first:
+  - After a 410, the app re-pushes lost entries from the server's `windowStart`, not from the oldest entry it still has. Before, a restore that lost every entry re-pushed nothing.
+  - The deposit 5-minute check now uses the send time, as the server does.
+- `ws5/lane-p-seed-measure` 2ae0632 (M, status only).
+- `ws6/tracker-salary` 82d5559 (the builder's contract change, authorised by the orchestrator): a nullable `TrackerProfile.salaryPaise` on the GET and PUT responses. The request body `SaveTrackerProfileRequest` is unchanged, so the change is additive for clients.
+
+None removes a test line. Lane R's progress table merged into duplicate rows again; it is now one table with the newest row for each area.
+
+**Gate on e051bc0, all green:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; contracts 41; `pnpm openapi` gives no diff; api unit 253; admin 78, admin API types match; ui 527; engine 555 passed, 1 skipped; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1743 passed, API types match; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; format clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90); authors only Lacky Singh; `1c76b2a` absent.
