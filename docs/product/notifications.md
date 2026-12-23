@@ -9,14 +9,14 @@
 | # | Rule | Source |
 |---|---|---|
 | G1 | Push text **never contains balance or salary**. | plan §4 |
-| G2 | Stricter default: push and SMS text contain **no rupee amounts at all** (no ₹ a day, no bill amounts). Coin counts are allowed. **Proposed — needs business sign-off.** Reason: lock screens are visible to others. | Proposed |
+| G2 | Stricter default: push and SMS text contain **no rupee amounts at all** (no ₹ a day, no bill amounts). Coin counts are allowed. Numbers without ₹, Rs or INR in a bill or goal name the user typed (for example "Bike 80000") are allowed too: the check can't tell them from other numbers (owner, conflict-log 107 G8). **Proposed — needs business sign-off.** Reason: lock screens are visible to others. | Proposed |
 | G3 | **Quiet hours 10 pm – 8 am IST.** Only OTP is exempt (SH §15). Proposed extra exemption: the new-device security alert (N03). Anything else due in quiet hours is deferred to 8:00–8:15 am if still relevant, otherwise dropped. | SH §15; plan §4 |
 | G4 | **At most 2 non-transactional pushes per user per IST day.** Transactional messages (class T below) don't count. | plan §4 |
 | G5 | **No nudge once the user has already acted** (e.g. no daily reminder after an entry today, no check-in push after it was opened). | plan §4 |
 | G6 | **Copy variants rotate.** Never the same variant twice in a row for a user; pick the least recently used. | plan §4 |
 | G7 | Channels: push first. SMS/WhatsApp only where marked, covered by required consent 2 ("account updates on SMS and WhatsApp"). Marketing needs the optional `marketing` consent and isn't sent until the steps in `regulatory-boundaries.md` §8 are done. | SH §15, §4.2 |
 | G8 | Every push has a deep link to the exact screen; if the screen needs data that isn't there yet, it opens with a loading state, never a blank. | SH §15 "Opens" |
-| G9 | In-app first: if the user is in the app when the trigger fires, show the in-app moment (toast, card or sheet) and do **not** also send the push. | plan §4 anti-repetition |
+| G9 | In-app first: if the user is in the app when the trigger fires, show the in-app moment (toast, card or sheet) and do **not** also send the push. In V1 this holds for goal deposits only (conflict-log 95); the server can't see whether the app is open, so N13, N16, N18 and N19 may arrive while it is (owner, conflict-log 107 G6). | plan §4 anti-repetition |
 | G10 | Users control categories in You → Reminders (P-Reminders), using the switches in §1.3. OS permission off → nothing is sent; the setting screen says so. | SH §14.1 |
 | G11 | Ignored-reminder backoff: after 5 consecutive unopened class-N pushes with no app open, send class N at most every 3rd day; after 21 days without an app open, stop class N except the salary-day push, until the next open. **Proposed — needs business sign-off** (anti-nagging, CCPA). | Proposed |
 | G12 | All timing is IST (Asia/Kolkata). Jobs store UTC. | plan §6 |
@@ -107,7 +107,7 @@ Rules: suppressed if the bill is marked paid or skipped for this month (G5); a b
 
 | ID | Trigger | Timing (IST) | Channel | Copy variants | Deep link | Sender |
 |---|---|---|---|---|---|---|
-| N14 Check-in ready | First: the day the user reaches a 7-day streak (plan §4 stage 7). Then weekly at the configured slot, Sunday 7 pm (plan §2.4 Q3, **Proposed**) | 7:00 pm (first one: next allowed slot after the streak is reached) | Push | v1 `Your weekly check-in is ready. 2 minutes, one small win.` · v2 `How did your week go? Your check-in is ready.` | `paisaroll://check-in/{weekId}` | WS6 weekly check-in job |
+| N14 Check-in ready | First: the day the user reaches a 7-day streak (plan §4 stage 7), in the app only, with no push (owner, conflict-log 107 G5). Then weekly at the configured slot, Sunday 7 pm (plan §2.4 Q3, **Proposed**) | 7:00 pm (the first one is in the app only) | Push | v1 `Your weekly check-in is ready. 2 minutes, one small win.` · v2 `How did your week go? Your check-in is ready.` | `paisaroll://check-in/{weekId}` | WS6 weekly check-in job |
 
 Rules: suppressed if the check-in was already opened (G5); one push per check-in, never a second reminder (no nagging).
 
@@ -115,7 +115,7 @@ Rules: suppressed if the check-in was already opened (G5); one push per check-in
 
 | ID | Class | Trigger | Timing | Channel | Copy variants | Deep link | Sender |
 |---|---|---|---|---|---|---|---|
-| N15 Goal milestone | N | Goal crosses 25/50/75/100% **from a background event only** (e.g. a deposit synced from offline). A deposit made in the app shows the in-app celebration instead (G9). | Next allowed slot | Push | v1 `You're {pct}% of the way to {goal}!` (SH §15, without the coin amount: goals under ₹2,000 earn no milestone coins, prd §7.6 r4) · v2 `{goal} is {pct}% done. Shabaash!` · 100%: `You did it: {goal} is fully saved.` | `paisaroll://goals/{id}` | WS6 goals |
+| N15 Goal milestone | N | Goal crosses 25/50/75/100% **from a background event only** (e.g. a deposit synced from offline). A deposit made in the app shows the in-app celebration instead (G9). A queued deposit that syncs within 5 minutes of being recorded is celebrated in the app; later than that, by this push (owner, conflict-log 107 B1/G11; conflict-log 95). | Next allowed slot | Push | v1 `You're {pct}% of the way to {goal}!` (SH §15, without the coin amount: goals under ₹2,000 earn no milestone coins, prd §7.6 r4) · v2 `{goal} is {pct}% done. Shabaash!` · 100%: `You did it: {goal} is fully saved.` | `paisaroll://goals/{id}` | WS6 goals |
 | N16 Money type ready | N | Nightly check finds ≥ 10 spends and ≥ 15 days of data for the first time (SH §12.7; plan §4 stage 8) | 7:00 pm next day | Push | v1 `Your money type is ready. Want to see it?` · v2 `We've spotted your spending style. Tap to meet your money type.` | `paisaroll://insights/money-type/reveal` | WS6 coins/insights 01:00 |
 | N20 Level up (background) | N | Identity moves up outside the salary-day flow (rare: a recalculation after a synced emergency-fund deposit) | Next allowed slot | Push | v1 `Good news about your money level. Tap to see.` | `paisaroll://level-up` | WS6 assessment |
 
