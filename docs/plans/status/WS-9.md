@@ -683,3 +683,5 @@ Gate: api lint 0, typecheck 0, api unit Test Files 28 passed, Tests 263 passed (
 **Held:** `ws1/conf-seed-words` b90b451 (R) adds 16 seed words to the category dictionary. Lane M's 14 `test_dictionary_gaps_are_still_gaps` cases pin those gaps, so they fail with it. Lane R asks to merge it together with lane M's matching change, which hasn't been pushed. Still never merged: `ws7/prd-share-identity-b9` (committer "Claude").
 
 **Wake-up prompt conflict:** the newer hourly prompt says to merge lane branches into `ws9/batch-8`, but the orchestrator froze `ws9/batch-8` as the release candidate at 08:51 IST and sends lanes to `ws9/batch-9`. Lanes keep going to batch-9; the orchestrator has been asked to correct the prompt.
+
+**17:25 IST.** The orchestrator confirmed P-1 (`ws10/admin-strict-bodies`). api integration on 5136f41: 1002/1002; all 481 commits are Lacky Singh as author and committer. Both wake-up prompts now say lanes go to `ws9/batch-9`. **Batch-9 nightlies dispatched on 6d6b87e:** Android 51323013200, iOS 51323017126.
