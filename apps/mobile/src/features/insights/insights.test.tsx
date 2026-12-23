@@ -57,6 +57,7 @@ const TRACKER: TrackerSummary = {
 const SUMMARY: Summary = {
   cycle: CYCLE,
   spentPaise: 1_480_000,
+  incomePaise: 0,
   vsLastCycleBps: -800,
   buckets: [
     { bucket: 'home_bills', plannedPaise: 1_500_000, actualPaise: 1_200_000, health: 'healthy' },

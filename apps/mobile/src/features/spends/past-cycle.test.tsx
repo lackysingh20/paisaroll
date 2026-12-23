@@ -54,6 +54,7 @@ const TRACKER: TrackerSummary = {
 const NOV: Summary = {
   cycle: { start: '2026-11-01', end: '2026-11-30' },
   spentPaise: 1_480_000,
+  incomePaise: 0,
   vsLastCycleBps: null,
   buckets: [],
   saved: { plannedPaise: null, depositedPaise: 0 },
