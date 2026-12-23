@@ -807,3 +807,30 @@ Holding the builder's `ws3/k3-name-continue` 1ebd752 (K3, "Continue" on P-Name).
   - No Postgres here, so the orchestrator runs the age-account integration tests on the next head.
   - Lane M's concerns: 07 and 08 use 2 more of J1's 5 daily parse attempts, and `level-below` fails loudly if J2 isn't The Rookie.
 - T9 and T10 are with the builder. K3 is held, waiting for the orchestrator.
+
+**01:45 IST.** Merged 12 branches; each was checked for author and committer, `1c76b2a` and removed test lines.
+- Builder:
+  - `ws3/k3-name-continue` 1ebd752 (K3: P-Name's button says "Continue"). The orchestrator confirmed its six label-only test changes follow from K3 (OQ-B22). Flows press `profile-submit`.
+  - `ws8/fix-ef-card-chip` 8e4dfde: the Provisional chip shows on any provisional EF result (D4).
+  - `ws9/lane-b-status` 5b1a1b6.
+- Lane D:
+  - `ws3/e28-event-value-types` 7aa106b (E28): exact event value types. It adds `events-catalogue.test.mjs` to the mobile test script; `freeze` narrows `from=`.
+  - `docs/e-decisions` 508d625 (E1, E3, E6, E7, E9–E26 and E29–E37). It changes consents and store-policies only for the "Send code" name. The data map gets DM-34–37 tables, labelled "Proposed, for counsel".
+  - `docs/b9-sync` e336848.
+  - `docs/doc-links` 8efd57b.
+  - `docs/server-analytics-note` 48d7d68 (E27, Proposed).
+  - `docs/releases-batch-9` 891f1fa.
+  - `docs/adr-0901-seed-path` 259bb97.
+- Lane M: `ws5/bank-narrations` 8cc7a16, parser test data only. The orchestrator cleared it.
+- Lane W: `ws4/provider-settings` 579419f. MSG91 and Sentry are wired with empty DLT ids and no secret values. `checkProductionSettings()` stops prod from starting while a setting is missing. It adds 10 api unit tests. Terraform is code only and nothing is applied; the N4 gate still stands.
+
+Gate on the merged head:
+- frozen install Done; turbo lint+typecheck 16/16.
+- Mobile test script: jest 1775/1775, analytics events match (87), node --test 17/17.
+- Api unit 273, admin 111, parser 780.
+- Sweeps 0 findings; flow-ids 117 files, 0 unknown; flow-order 0 problems; node --test 77/77; format:check clean.
+- Lane status files all have an even fence count.
+
+Waiting: the builder's `ws8/fix-by-hand-password` 185e347, until its promised follow-up for two more error codes.
+
+Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-plan-inputs`, whose check is that `plan-inputs-changed` *is* visible, and it wasn't. `j15-offline-save` is `android-only`. So on iOS an online Save didn't show the changed state. Sent back to the builder: does `useOnline` (expo-network) read the iOS simulator as offline, so that Save is blocked? L2 would make that worse. T9 stays with lane E, per the orchestrator.
