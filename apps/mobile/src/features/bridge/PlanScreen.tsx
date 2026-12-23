@@ -41,6 +41,7 @@ import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { fromApi, planFromApi } from './assessment';
+import { HowCalcFromSaved } from './HowCalcFromSaved';
 import { remoteErrorShown } from './error-shown';
 import { loadPlan, type MonthlyPlan, type PlanData } from './plan-data';
 
@@ -76,6 +77,7 @@ function Plan({
   const { t } = useTranslation(HOME);
   const { t: tr } = useTranslation(REVEAL);
   const labels = useDateLabels();
+  const [howCalc, setHowCalc] = useState(false);
   if (state.kind !== 'ready')
     return (
       <Screen>
@@ -160,9 +162,22 @@ function Plan({
         label={t('plan.update')}
         onPress={() => router.push('/plan/inputs')}
       />
+      <Button
+        variant="text"
+        label={tr('actions.howCalc')}
+        onPress={() => setHowCalc(true)}
+        testID="plan-how"
+      />
       {provisional ? <Disclaimer text={tr('disclaimers.provisional')} /> : null}
       <Disclaimer text={tr('disclaimers.estimates')} testID="plan-dis-2" />
       <Disclaimer text={tr('disclaimers.general')} testID="plan-dis-1" />
+      {howCalc ? (
+        <HowCalcFromSaved
+          assessment={assessment}
+          answers={answers}
+          onClose={() => setHowCalc(false)}
+        />
+      ) : null}
     </Screen>
   );
 }
