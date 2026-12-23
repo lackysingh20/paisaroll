@@ -9,6 +9,7 @@ import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from './Icon';
+import { spokenMoney } from './spokenMoney';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { useMotionValue } from './useMotionValue';
@@ -50,7 +51,7 @@ export function showToast(text: string, spoken?: string, icon?: ReactNode): void
 export function showToast(text: string, spoken: string | undefined, action: ToastAction): void;
 export function showToast(
   text: string,
-  spoken: string = text,
+  spoken: string = spokenMoney(text),
   extra?: ReactNode | ToastAction,
 ): void {
   const action = isToastAction(extra) ? extra : undefined;
@@ -199,7 +200,13 @@ function ToastCard({
         testID="toast"
       >
         {toast.icon}
-        <Text variant="callout" color="text.onInverse" style={styles.text}>
+        {/* The bar has the words; this label keeps `Text` from repeating them. */}
+        <Text
+          variant="callout"
+          color="text.onInverse"
+          accessibilityLabel={toast.text}
+          style={styles.text}
+        >
           {toast.text}
         </Text>
         {toast.action ? (

@@ -11,6 +11,7 @@ import {
 
 import { Icon, type IconName } from './Icon';
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
 import { usePressScale } from './usePressScale';
 
 /** `tonal` is the round back button of the journeys; `filled` the add bar's "+". */
@@ -55,12 +56,14 @@ export function IconButton({
   const [pressedNow, setPressedNow] = useState(false);
   const pressed = testOnly_pressed ?? pressedNow;
   const pressScale = usePressScale(pressed);
+  const { focus, ring } = useFocusRing();
   return (
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
+      {...focus}
       {...rest}
       onPressIn={(e: GestureResponderEvent) => {
         setPressedNow(true);
@@ -70,7 +73,7 @@ export function IconButton({
         setPressedNow(false);
         onPressOut?.(e);
       }}
-      style={[styles.target, pressScale, isDisabled && styles.disabled]}
+      style={[styles.target, pressScale, isDisabled && styles.disabled, ring]}
     >
       <View
         testID="icon-button-circle"

@@ -166,6 +166,8 @@ function Sheet({
       <AnimatedSafeArea
         edges={['bottom']}
         accessibilityViewIsModal
+        // VoiceOver's two-finger scrub, as Android's back.
+        onAccessibilityEscape={onClose}
         style={[
           styles.sheet,
           {
