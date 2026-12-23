@@ -15,6 +15,7 @@ locals {
     "roles/compute.loadBalancerAdmin",
     "roles/compute.networkAdmin",
     "roles/compute.securityAdmin",
+    "roles/iam.roleAdmin",
     "roles/iam.serviceAccountAdmin",
     "roles/iam.serviceAccountUser",
     "roles/iap.admin",
@@ -25,6 +26,7 @@ locals {
     "roles/secretmanager.admin",
     "roles/servicenetworking.networksAdmin",
     "roles/serviceusage.serviceUsageAdmin",
+    "roles/storage.admin",
   ]
 
   plan_roles = ["roles/viewer", "roles/iam.securityReviewer"]

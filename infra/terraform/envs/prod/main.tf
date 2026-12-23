@@ -223,9 +223,12 @@ module "exports_bucket" {
   name              = "${var.project_id}-exports"
   location          = local.region
   delete_after_days = 8
-  object_creators   = [local.sa["run-jobs"]]
-  object_viewers    = [local.sa["run-api"]]
-  labels            = local.labels
+  # The jobs replace a file a failed run left behind and delete files when the download window
+  # ends or the account is erased (retention.md §8), so they need delete as well as create.
+  object_writers = [local.sa["run-jobs"]]
+  writer_role_id = "exportsObjectWriter"
+  object_viewers = [local.sa["run-api"]]
+  labels         = local.labels
 
   depends_on = [module.services]
 }

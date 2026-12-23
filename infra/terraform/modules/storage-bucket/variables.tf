@@ -29,6 +29,23 @@ variable "object_creators" {
   default     = []
 }
 
+variable "object_writers" {
+  description = "Members granted a custom role on this bucket with storage.objects.create and storage.objects.delete only (replace and delete objects; no read or list)."
+  type        = list(string)
+  default     = []
+}
+
+variable "writer_role_id" {
+  description = "ID of the project custom role object_writers get, unique in the project (letters, digits, underscores and dots, 3 to 64)."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.writer_role_id == null || can(regex("^[a-zA-Z0-9_.]{3,64}$", var.writer_role_id))
+    error_message = "writer_role_id must be 3 to 64 letters, digits, underscores or dots."
+  }
+}
+
 variable "object_viewers" {
   description = "Members granted roles/storage.objectViewer (read and list objects)."
   type        = list(string)
