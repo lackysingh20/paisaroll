@@ -232,6 +232,22 @@ describe('P-StmtUpload (PRD §6.13)', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/entry/new'));
   });
 
+  it.each(['statement_unsupported_layout', 'statement_no_transactions'])(
+    'a %s statement offers "Add your spends by hand" too: retrying won’t help',
+    async (code) => {
+      uploadAnswer = () => problem(422, code, 'We couldn’t read the spends in this statement.');
+      pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
+      await renderRouter(APP, { initialUrl: '/statement/upload' });
+      await user().press(await screen.findByRole('button', { name: 'Choose PDF' }));
+      await user().press(await screen.findByRole('checkbox', { name: /I allow PaisaRoll/ }));
+      await user().press(screen.getByRole('button', { name: 'Show my pattern' }));
+      expect(
+        await screen.findByText('We couldn’t read the spends in this statement.'),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Add your spends by hand' })).toBeOnTheScreen();
+    },
+  );
+
   it('no by-hand link for a wrong password, which is also a 422: retyping fixes it', async () => {
     uploadAnswer = () =>
       problem(422, 'statement_password_incorrect', 'That password didn’t work. Try again.');
