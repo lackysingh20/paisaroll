@@ -7,8 +7,9 @@
  *   - any `…UsageDescription` not on the allowed list in store-policies.md §8, which keeps out
  *     photos, contacts, camera, location and tracking (CLAUDE.md product rule 8);
  *   - App Transport Security turned off (`NSAllowsArbitraryLoads…`) or any exception domain
- *     (MASVS-NETWORK-1). `NSAllowsLocalNetworking`, Expo's default, is reported, not failed.
- * No dependencies; run with `node e2e/sweeps/ios-info-plist.mjs <Info.plist as XML>`.
+ *     (MASVS-NETWORK-1). `NSAllowsLocalNetworking`, Expo's default, is reported, and fails only a
+ *     store build (`--store`; plugins/with-store-ats.js).
+ * No dependencies; run with `node e2e/sweeps/ios-info-plist.mjs <Info.plist as XML> [--store]`.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -39,22 +40,23 @@ export function read(xml) {
 }
 
 /** Problems, as short ids; empty when the Info.plist passes. */
-export function check(facts) {
+export function check(facts, { store = false } = {}) {
   const problems = facts.usage.filter((key) => !ALLOWED.includes(key)).map((key) => `usage ${key}`);
   problems.push(...facts.arbitrary);
   if (facts.exceptionDomains) problems.push('NSExceptionDomains');
+  if (store && facts.localNetworking) problems.push('NSAllowsLocalNetworking');
   return problems;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = process.argv[2];
   if (!file) {
-    console.error('usage: ios-info-plist.mjs <Info.plist as XML>');
+    console.error('usage: ios-info-plist.mjs <Info.plist as XML> [--store]');
     process.exit(2);
   }
   const out = (line) => process.stdout.write(`${line}\n`);
   const facts = read(readFileSync(file, 'utf8'));
-  const problems = check(facts);
+  const problems = check(facts, { store: process.argv.includes('--store') });
   out(`Usage strings (${facts.usage.length}):\n  ${facts.usage.join('\n  ')}`);
   out(`ATS: local networking ${facts.localNetworking ? 'allowed' : 'off'}`);
   for (const problem of problems) console.error(`✗ ${problem}`);

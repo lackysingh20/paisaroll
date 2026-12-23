@@ -56,3 +56,10 @@ test('ATS: arbitrary loads or an exception domain fails; local networking is rep
   assert.equal(facts.localNetworking, true);
   assert.deepEqual(check(facts), []);
 });
+
+test('a store build must not allow local networking (conflict-log 107, M8)', () => {
+  const facts = read(plist());
+  assert.deepEqual(check(facts), []);
+  assert.deepEqual(check(facts, { store: true }), ['NSAllowsLocalNetworking']);
+  assert.deepEqual(check({ ...facts, localNetworking: false }, { store: true }), []);
+});
