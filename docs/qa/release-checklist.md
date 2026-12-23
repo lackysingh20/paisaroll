@@ -44,17 +44,17 @@ From master plan §8 and §12 (BRD §08) and the docs that set a "before beta" d
 | E-1 | `eas.json`, `expo-updates` and fingerprint runtime versions; `mobile.yml` stops skipping | cicd §6 | WS3 | Not on `main` |
 | E-2 | `EXPO_TOKEN` set in GitHub; signing keys, APNs and FCM credentials, Play and App Store Connect keys in EAS | cicd §6, §8 | Owner (business-run) | Open |
 | E-3 | The two Google service-account keys accepted as an exception (Q14) | security §3 rule 6 | Owner | Open |
-| E-4 | Consent screen rework: itemised notice, 18+ tick, version from `/config`. On `main` a new sign-up is refused (version `2026-12-01` vs `1.0`, no 18+ tick) | [MASVS checklist](masvs-l1-checklist.md) PRIVACY-3; STATUS WS3 | WS3 | Open |
-| E-5 | Portrait lock removed (`app.json` still says `portrait`) | conflict log 65 | WS3 | Open |
-| E-6 | Permission allow-list check in CI; `AD_ID` removed | store-policies §8 | WS3 | Open |
-| E-7 | Sentry in the app and api, scrubbed, source maps uploaded | observability §5; cicd §6 | WS3, WS2, WS4 | Open |
-| E-8 | Every item in the MASVS checklist §3 closed or accepted by the owner | security §11 | WS3, WS8, WS4 | Open |
+| E-4 | Consent screen rework: itemised notice, 18+ tick, version from `/config` | [MASVS checklist](masvs-l1-checklist.md) PRIVACY-3; STATUS WS3 | WS3 | Done (`7e2e1bc`); notice wording with counsel (G-9) |
+| E-5 | Portrait lock removed | conflict log 65 | WS3 | Done (`7e2e1bc`) |
+| E-6 | Permission allow-list check in CI; `AD_ID` removed | store-policies §8 | WS3 | Partly: checks run nightly on end-to-end builds; a store build isn't checked yet |
+| E-7 | Sentry in the app and api, scrubbed, source maps uploaded | observability §5; cicd §6 | WS3, WS2, WS4 | Partly: app done (off until its DSN is set); api SDK and source maps open |
+| E-8 | Every item in the MASVS checklist §3 closed or accepted by the owner | security §11 | WS3, WS8, WS4 | Partly (see MASVS §3) |
 | E-9 | App size under 30 MB with a CI check; cold start under 2 s on a mid-range Android | SH §18.3; testing §2.3 | WS9 measures; WS4 adds the check | Open |
 | E-10 | Target API 36, 16 KB page support, Xcode 26 / iOS 26 SDK, privacy manifest | store-policies §10 | WS3 | Open |
 | E-11 | `assetlinks.json` and the AASA file live and validated | website-setup §4, §9 | Owner (website); WS3 gives the fingerprints | Open |
 | E-12 | Play Integrity linked to the GCP project; App Attest entitlement on | store-policies §11 | Owner, WS3 | Open |
 | E-13 | api, worker and jobs deployed to staging and prod; GCP bootstrapped | cicd §5; STATUS WS4 | WS4, Owner | Open |
-| E-14 | Maestro flows green nightly on Android and iOS | WS-9 brief M1 | WS9 | Not started |
+| E-14 | Maestro flows green nightly on Android and iOS | WS-9 brief M1 | WS9 | Running nightly; green on `ws9/batch-8` 7407455 (Android 77/77, iOS 69/69), with intermittent iOS timeouts (1 run in 4) |
 
 ## 4. Stage A: Play internal testing and TestFlight internal
 
@@ -62,7 +62,7 @@ From master plan §8 and §12 (BRD §08) and the docs that set a "before beta" d
 2. [ ] Tag `mobile-v<version>` or run `mobile.yml` with `production-build`: EAS Build and Submit to the Play internal track and TestFlight (cicd §6). Run by: Owner (or WS4 on the owner's instruction).
 3. [ ] Play Console: add internal testers (team only). Run by: Owner (business-run).
 4. [ ] App Store Connect: add internal testers. Needs the Apple organisation account (D9). Run by: Owner (business-run).
-5. [ ] WS9 smoke run on the store build: install from the track, sign in with a test number on staging, quiz, reveal, setup, add a spend, offline add and sync. Record the build number in `device-matrix.md` once that file exists.
+5. [ ] WS9 smoke run on the store build: install from the track, sign in with a test number on staging, quiz, reveal, setup, add a spend, offline add and sync. Record the build number in `device-matrix.md`.
 6. [ ] Re-run the [MASVS checklist](masvs-l1-checklist.md) on this build: merged manifest, Info.plist, cleartext off, SDK levels, exported components.
 
 ## 5. Stage B: Play closed testing (early-access list, D16)

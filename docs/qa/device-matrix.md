@@ -9,6 +9,7 @@ The JS bundle (Hermes bytecode) plus assets, per platform, from `expo export`. C
 | Date | Commit | Android | iOS |
 |---|---|---|---|
 | 2026-12-17 | main 62b4be9 | 7.8 MB | 6.7 MB |
+| 2026-12-23 | ws9/batch-8 d10be2f | 8.6 MB | 7.6 MB |
 
 ## Devices
 

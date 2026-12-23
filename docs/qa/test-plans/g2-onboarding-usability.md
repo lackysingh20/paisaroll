@@ -40,7 +40,7 @@ Moderators don't point at the screen or explain words. If someone is stuck for 6
 | T4 | "Save your plan so you can come back to it." | P-Phone, P-OTP, P-Consent, P-Name | Reaches P-Setup | Hesitation at the phone number; reading the consents; the "I'm 18 or older" tick |
 | T5 | "Set up the tracker and get to the main screen." | P-Setup, then P-GoalEdit or Home | Reaches Home | Salary date; "Money in your bank today" understood |
 | T6 | "Add something you spent money on today." | P-Home, P-AddSheet, P-FirstSpend | One spend saved | Finds the add bar; reaction to the first-spend message; the notification prompt |
-| T7 | "Where would you see your monthly plan? What is the Monthly Roll?" | P-Home, P-Level, P-Plan | Opens P-Plan; explains the Roll roughly | Taps the bridge card? Reads the Roll line? |
+| T7 | "Where would you see your monthly plan? What is the Monthly Roll?" | P-Home, P-Level, P-Plan | Opens P-Plan; explains the Roll roughly | Taps the money-level card? Reads the Roll line? |
 
 Skip path (one participant, **PROPOSED**: participant 5): at T2 ask "Imagine you don't have time for this now. What would you do?" Success: they find **Do it later** and reach Home with the **Find your money level** card.
 
