@@ -7,6 +7,7 @@ import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { cleanPhoneInput, toIndianMobile } from '@/core/auth/phone';
 import { readPhoneFrom } from '@/core/auth/phone-from';
+import { useOnline } from '@/core/network/useOnline';
 import { AUTH } from '@/core/auth/strings';
 
 export default function PhoneScreen() {
@@ -19,6 +20,7 @@ export default function PhoneScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
 
   const validate = () => {
     const phone = toIndianMobile(value);
@@ -27,6 +29,7 @@ export default function PhoneScreen() {
   };
 
   const submit = async () => {
+    if (!online) return;
     setFailure(null);
     const phone = validate();
     if (!phone) {
@@ -69,7 +72,7 @@ export default function PhoneScreen() {
         ref={field}
         label={t('phone.label')}
         prefix="+91"
-        error={error}
+        error={error ?? (online ? undefined : t('phone.offline'))}
         value={value}
         onChangeText={(next) => {
           setValue(cleanPhoneInput(next));
@@ -82,7 +85,12 @@ export default function PhoneScreen() {
         autoComplete="tel"
         testID="phone-input"
       />
-      <Button testID="phone-submit" label={t('phone.submit')} onPress={submit} disabled={busy} />
+      <Button
+        testID="phone-submit"
+        label={t('phone.submit')}
+        onPress={submit}
+        disabled={busy || !online}
+      />
       <Disclaimer text={t('phone.dis10')} testID="phone-dis-10" />
     </Screen>
   );

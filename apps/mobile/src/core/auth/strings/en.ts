@@ -21,6 +21,7 @@ export const authEn = {
       'We never ask for your net-banking password, card PIN or UPI PIN, and we never sell your data.',
     invalid: 'Enter a valid 10-digit mobile number',
     submit: 'Send code',
+    offline: 'Needs internet to send your code.', // PRD §5.2
   },
   otp: {
     title: 'Enter the code',
