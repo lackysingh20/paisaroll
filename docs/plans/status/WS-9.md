@@ -557,3 +557,12 @@ Full gate on 861b86d, all green: `pnpm install --frozen-lockfile` done; turbo li
 **09:52 IST (23 Dec).** The orchestrator's runs on 873302d were cancelled: Android 51232960125 after 15 flows passed and 0 failed (no app death in the new crash section), and iOS 51232963485. The release-candidate runs on cdc5375 are live: Android 51236722317 running, iOS 51236726003 pending.
 
 **10:00 IST (23 Dec). Release candidate: cdc5375** (orchestrator). Its checks pass: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from SC2337; gitleaks on `origin/main..HEAD` no leaks; 283 commits, all Lacky Singh, no attribution lines; `1c76b2a` absent. The commits after it on this branch (the builder report and these status notes) are docs only. From now on, lane branches go to `ws9/batch-9`, off cdc5375, so the candidate stays fixed. `ws9/batch-8` gets only the result of its two nightlies (51236722317, 51236726003).
+
+**12:15 IST (23 Dec). Release-candidate nightlies on cdc5375:**
+
+| Run | Platform | Result |
+|---|---|---|
+| 51236722317 | Android | **77 of 77, success.** Main 50/50, screenshots 18/18, aged and clock flows all passed |
+| 51236726003 | iOS | **60 of 69.** Main flows **46/46**, the first full iOS main pass. Dark screenshots 9/9; aged flows all passed. **Light screenshot pass 0/9**: "Screens signed out" tapped `reveal-how` at y 794–842 of an 844-pt screen, the bottom edge, where the home-indicator zone can swallow a tap, and the How-we-calculated sheet never opened. The other 8 light flows then failed because J1's user wasn't signed back in (cascade). The same flows passed in the dark pass |
+
+Verdict: a **flow** fault, not the app. It's fixed on `ws9/batch-9` (eb1ef99: `centerElement: true` on that scroll), so the release candidate is unchanged. Release-candidate verdict: every app journey passed on both platforms. The only failures were one screenshot tap at the screen's edge, and the cascade behind it.
