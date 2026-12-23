@@ -23,8 +23,12 @@ onFlowComplete:
 - extendedWaitUntil:
     visible:
       id: phone-input-error
-      text: 'Needs internet to send your code\.'
     timeout: 20000
+# The words are a child text of the field's error, not the error node's own text.
+- assertVisible:
+    text: 'Needs internet to send your code\.'
+    childOf:
+      id: phone-input-error
 - assertVisible:
     id: phone-submit
     enabled: false
