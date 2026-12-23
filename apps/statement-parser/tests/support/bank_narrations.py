@@ -87,7 +87,7 @@ LINES: tuple[Line, ...] = (
     Line('SBI', 'upi', 'TO TRANSFER-UPI/DR/412345678901/SUNITA DEVI/SBIN/sunita@oksbi/ghar--', 'debit', expected=('family', 'spend'), today=('other', 'spend'), source='§9.1 ghar'),
     Line('ICICI', 'upi', 'UPI/412345678901/gym fee/fitzone@ybl/YES BANK/ICI1234', 'debit', expected=('health', 'spend'), today=('health', 'spend'), source='§9.1 gym'),
     Line('ICICI', 'upi', 'UPI/412345678901/maa ke liye/rekha.d@oksbi/STATE BANK OF INDIA/ICI1234', 'debit', expected=('family', 'spend'), today=('other', 'spend'), source='§9.1 maa'),
-    Line('ICICI', 'upi', 'UPI/412345678901/breakfast/udupi.cafe@ybl/YES BANK/ICI1234', 'debit', expected=('food', 'spend'), today=('food', 'spend'), source='§9.1 breakfast'),
+    Line('ICICI', 'upi', 'UPI/412345678901/breakfast/udupi.cafe@ybl/YES BANK/ICI1234', 'debit', expected=('eating_out', 'spend'), today=('eating_out', 'spend'), source='D5: a cafe beats a meal word'),
     Line('AXIS', 'upi', 'UPI/P2A/412345678901/SUNIL RAO/for mummy/HDFC', 'debit', expected=('family', 'spend'), today=('family', 'spend'), source='§9.1 mummy'),
     Line('AXIS', 'upi', 'UPI/P2M/412345678901/BHARAT GAS AGENCY/cylinder/ICICI', 'debit', expected=('bills', 'spend'), today=('bills', 'spend'), source='§9.1 cylinder'),
     Line('AXIS', 'upi', 'UPI/P2M/412345678901/CITY BAR AND KITCHEN/beer/ICICI', 'debit', expected=('fun', 'spend'), today=('fun', 'spend'), source='§9.1 beer'),

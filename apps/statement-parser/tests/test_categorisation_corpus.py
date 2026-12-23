@@ -42,3 +42,10 @@ def test_ambiguous_narrations_stay_out_of_the_measured_corpus():
 def test_payment_gateway_pg_narrations_keep_todays_answer(cat, description, today):
     # The owner's answer to M-Q7 (conflict-log 107, J2): see PAYMENT_GATEWAY_PG.
     assert cat.classify(description, "debit").category == today
+
+
+def test_a_payee_keeps_its_own_name(cat):
+    # Owner, 2026-12-24 (conflict-log 107, D6): we never add insurer names to our lists; a user's
+    # own payee stays as the narration names it, on its bill too.
+    assert cat.classify("ACH D- HDFC LIFE-412345678901", "debit").merchant == "Hdfc Life"
+    assert cat.classify("ACH D- LIC OF INDIA-412345678901", "debit").merchant == "LIC"
