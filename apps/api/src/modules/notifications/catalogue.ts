@@ -65,7 +65,8 @@ export const CATALOGUE = {
     channel: 'push',
     switch: 'goalsLevels',
     rank: 5,
-    onLose: { kind: 'defer', times: 2, to: 'morning' },
+    // Conflict-log 107 G7: deferred to the next 7 pm, N16's own slot (§2.4), up to 2 days.
+    onLose: { kind: 'defer', times: 2, to: 'evening' },
   },
   // §1.2 also says "still ≥ 25 days before expiry": that check belongs to N17's producer.
   N17: {
