@@ -1,10 +1,12 @@
 /** The accessibility pass (gate G3) for sign-in, the quiz, the reveal, P-Level, P-Plan and P-Home. */
-import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { ThemeProvider } from '@paisaroll/ui';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { AccessibilityInfo, Platform, StyleSheet, TextInput } from 'react-native';
 
 import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
+import { MilestoneSheet } from '@/features/goals/ui/MilestoneSheet';
 import { markIntroSeen } from '@/features/intro/model/introSeen';
 import { toEngineAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, saveDraft } from '@/features/quiz/model/draft-store';
@@ -15,6 +17,8 @@ import {
 } from '@/features/spends/testing/memory-outbox';
 
 import { homeRoutes, NOW, serve, signIn, signOut, type Reply } from './testing/signed-in-home';
+import { AnalyticsSheet } from './ui/AnalyticsSheet';
+import { RemindersSheet } from './ui/RemindersSheet';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
 jest.mock('@/core/outbox/OutboxProvider', () =>
@@ -26,6 +30,7 @@ jest.mock('@/core/outbox/OutboxProvider', () =>
 );
 
 const APP = './src/app';
+const noop = () => undefined;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const ASSESSMENT = apiAssessmentFor(PARITY);
 const PROFILE = {
@@ -125,6 +130,51 @@ describe('every control named and big enough, amounts and dates in words, nothin
     }
     await screen.findByTestId(id);
     await act(async () => void jest.advanceTimersByTime(4_000));
+    expect(auditA11y()).toEqual([]);
+  });
+});
+
+describe('the sheets over them', () => {
+  it('P-HowCalc', async () => {
+    serve(ROUTES());
+    await saveDraft({ answers: PARITY, step: 5, finished: true });
+    await renderRouter(APP, { initialUrl: '/reveal' });
+    await user().press(await screen.findByTestId('reveal-how'));
+    await act(async () => void jest.advanceTimersByTime(1_000));
+    expect(screen.getByTestId('how-calc')).toBeOnTheScreen();
+    expect(auditA11y()).toEqual([]);
+  });
+
+  it('P-AddSheet', async () => {
+    serve(ROUTES());
+    await renderRouter(APP, { initialUrl: '/' });
+    await user().press(await screen.findByTestId('add-button'));
+    await act(async () => void jest.advanceTimersByTime(1_000));
+    expect(screen.getByTestId('add-sheet')).toBeOnTheScreen();
+    expect(auditA11y()).toEqual([]);
+  });
+
+  it.each([
+    [
+      'home-analytics-sheet',
+      <AnalyticsSheet key="a" visible busy={false} onAllow={noop} onNotNow={noop} />,
+    ],
+    [
+      'home-reminders-sheet',
+      <RemindersSheet key="r" visible busy={false} onTurnOn={noop} onNotNow={noop} />,
+    ],
+    [
+      'milestone-sheet',
+      <MilestoneSheet
+        key="m"
+        saved={{ milestone: 50, coins: 20, name: 'Phone' }}
+        onClosed={noop}
+      />,
+    ],
+  ])('%s', async (id, sheet) => {
+    await render(<ThemeProvider>{sheet}</ThemeProvider>);
+    await act(async () => void jest.advanceTimersByTime(1_000));
+    expect(screen.getByTestId(id)).toBeOnTheScreen();
     expect(auditA11y()).toEqual([]);
   });
 });
