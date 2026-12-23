@@ -45,7 +45,7 @@ const PROCESSORS = ['codes', 'notifications', 'crashes'] as const;
  * code, which creates the account.
  */
 export default function ConsentsScreen() {
-  usePreventScreenCapture(); // The code is still in play on this step.
+  usePreventScreenCapture('consents'); // The code is still in play on this step.
   const { t, i18n } = useTranslation(AUTH);
   const { colors } = useTheme();
   const flow = useAuthFlow();

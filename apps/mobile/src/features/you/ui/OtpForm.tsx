@@ -37,7 +37,7 @@ export interface OtpFormProps {
 }
 
 export function OtpForm(props: OtpFormProps) {
-  usePreventScreenCapture(); // codes on screen: FLAG_SECURE on Android (Plan §8), as P-OTP does
+  usePreventScreenCapture(props.testID); // codes on screen: FLAG_SECURE on Android (Plan §8), as P-OTP does
   const { t } = useTranslation(YOU);
   const { api } = useSession();
   const writeError = useWriteError();
