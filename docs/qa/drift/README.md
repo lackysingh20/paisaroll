@@ -43,6 +43,7 @@ Some rows need both a doc fix and a code fix, so the columns don't add up to the
 | `docs/drift-product` | 505a465 | screens.md routes are the built paths; money rings replace the bridge; the invite field is on P-Consent; 8-character codes; no goal date picker; P-Licences | — |
 | `docs/drift-design` | 98ebde2 | The storybook elements are marked retired across five design docs; the MoneyRings, Ladder, Badge and Coin sections match the code; CL 72, 93 and 94 are written in | — |
 | `docs/drift-qa` | 685444c | QA status cells and storage facts match the code on `main` and batch 9. No legal position is changed | — |
+| `docs/drift-offline-stuck` | 2acde82 | offline-sync.md: a stuck event blocks only its own entry or goal and is retried when the outbox opens (engineering row 12, applied after `ws6/deposit-late-allowance` merged) | — |
 
 ## Code fixes left for the owning workstream
 
@@ -126,4 +127,3 @@ STATUS.md is the orchestrator's file; lane D doesn't edit it. Proposed:
   - P-RootWarning.
 - Record that `docs/qa` status cells now distinguish `main` from `ws9/batch-9` (OQ-1).
 - **Contract change for the orchestrator** (`packages/contracts`): the `depositDate` description in `routes/goals.ts` still says "within the current cycle", but `ws6/deposit-late-allowance` (merged) accepts the 7 days after the cycle closes (CL 106 Q6). Proposed: open a `contract-change` issue. api.md rule 8 should mention the window too, once the contract text changes.
-- **Deferred doc edit:** offline-sync.md line 285 (engineering row 12, stuck deposits only block their own goal and get one retry per launch). Lane D left it alone while `ws6/deposit-late-allowance` was open; that branch has now merged, so it can follow in a later lane D branch.
