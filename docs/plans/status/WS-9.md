@@ -988,3 +988,10 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and es
 **04:20 IST.** Merged lane R's `ws6/conf-goal-date` d87f316 (G5): goal create and edit refuse a `targetDate` before today (IST) with the existing `invalidRequest` error, so there's no contract change. Adds a new integration test. Lacky Singh; no `1c76b2a`; api tsc and eslint clean; prettier clean.
 
 **04:24 IST.** Merged lane W's `ws4/runbooks` 8000e2d. Docs only: runbooks for the first staging deploy, secret rotation and job re-runs, plus a database-restore fix. Lacky Singh; no `1c76b2a`; format:check clean; no secret-looking values. The first-staging-deploy §0 lists 7 owner items before any deploy (bootstrap with N4, 11 repo vars, 3 secrets, the production environment, the first infra apply, third-party values, DNS). New gaps: W-8 (nothing creates the first admin) and W-9 (`JWT_SIGNING_KEY_PREVIOUS` can't be mapped in Terraform); both go to the orchestrator.
+
+**04:32 IST.** Merged lane B's `ws6/l3-income-contract` d254484, a **contract change** authorised by the orchestrator (L3 Income).
+- Additive `incomePaise: Paise` on InsightsSummary.
+- A past month's Spends shows Income beside Spent.
+- Adds a new integration test (insights-summary) and a new mobile test. Two typed mobile fixtures gain `incomePaise: 0`, with no assertion changed and no test lines removed.
+
+Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the committed openapi.json and schema.d.ts byte for byte, and the mobile `check-api-schema` passes. Contracts 58; turbo lint+typecheck 16/16; mobile 2149/2149 (merged with C9 v2 in EntryListScreen), events match (87); api unit 277; admin 111; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Lane B reports api 1398 on Postgres.
