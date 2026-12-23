@@ -7,8 +7,8 @@ name: Rewards
 tags:
   - nightly
 ---
-# The shared relaunch also closes P-NotifPrime, which can cover Home after J1's first entry
-# (iOS run 51100444821: the coin pill was under a sheet's dimming overlay).
+# The shared relaunch closes P-NotifPrime if it shows and waits for Home to settle before the
+# coin pill is checked (iOS run 51100444821 failed on a bare launchApp).
 - runFlow: ../common/relaunch.yaml
 - extendedWaitUntil:
     visible:
