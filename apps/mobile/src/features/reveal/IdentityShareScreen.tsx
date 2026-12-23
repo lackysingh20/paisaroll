@@ -4,6 +4,7 @@
  * amount, salary or balance (§4.10 rule 13). The result is the one P-Reveal shows, from the quiz
  * draft on this phone. Shared as text through the system share sheet: an image needs a capture
  * library (ADR first). "Next: {identity}" is PROPOSED (lane-B OQ-B18).
+ * Text scales normally: PRD §8.10 caps scaling on the image only, and this is a preview, not an image.
  */
 import { IDENTITIES } from '@paisaroll/engine';
 import { Button, Card, Screen, Text } from '@paisaroll/ui';
@@ -59,24 +60,24 @@ export function IdentityShareScreen() {
             })}
             testID="share-card"
           >
-            <Text variant="subhead" color="accent.onInverse" maxFontSizeMultiplier={1.3}>
+            <Text variant="subhead" color="accent.onInverse">
               {ts('share.brand')}
             </Text>
-            <Text variant="footnote" color="onDark.muted" maxFontSizeMultiplier={1.3}>
+            <Text variant="footnote" color="onDark.muted">
               {t('share.label')}
             </Text>
-            <Text variant="display" color="text.onInverse" maxFontSizeMultiplier={1.3}>
+            <Text variant="display" color="text.onInverse">
               {identity.name}
             </Text>
-            <Text variant="body" color="text.onInverse" maxFontSizeMultiplier={1.3}>
+            <Text variant="body" color="text.onInverse">
               {identity.line}
             </Text>
             {next ? (
-              <Text variant="headline" color="text.onInverse" maxFontSizeMultiplier={1.3}>
+              <Text variant="headline" color="text.onInverse">
                 {next}
               </Text>
             ) : null}
-            <Text variant="caption" color="onDark.muted" maxFontSizeMultiplier={1.3}>
+            <Text variant="caption" color="onDark.muted">
               {footer}
             </Text>
           </Card>
