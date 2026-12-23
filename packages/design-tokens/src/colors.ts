@@ -9,6 +9,8 @@ export const lightPalette = {
   'surface.cool': '#E8F9FF',
   'surface.blue': '#C4D9FF',
   'surface.lavender': '#C5BAFF',
+  /** Neutral grey for locked badge tiles (owner, 2026-12-23). `text.3` on it is 5.67:1. */
+  'surface.neutral': '#ECECEE',
   tint: '#EEEAFF',
   primary: '#5B45E0',
   'primary.pressed': '#4B36C8',
@@ -33,6 +35,8 @@ export const darkPalette = {
   bg: '#141218',
   surface: '#1D1B22',
   'surface.raised': '#2B2930',
+  /** Locked badge tiles (owner, 2026-12-23). `text.3` on it is 5.14:1. */
+  'surface.neutral': '#36343A',
   ink: '#E6E0E9',
   'text.2': '#CAC4D0',
   'text.3': '#ABA5B5',
@@ -86,6 +90,7 @@ export const darkColors: ThemeColors = {
   'surface.cool': darkPalette.surface,
   'surface.blue': darkPalette['surface.raised'],
   'surface.lavender': darkPalette['surface.raised'],
+  'surface.neutral': darkPalette['surface.neutral'],
   tint: darkPalette['surface.raised'],
   primary: darkPalette.primary,
   'primary.pressed': darkPalette['primary.pressed'],

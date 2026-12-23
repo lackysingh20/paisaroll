@@ -27,14 +27,15 @@ describe('BadgeArt', () => {
   });
 
   it.each(['light', 'dark'] as const)(
-    'earned is tint, locked is the card surface, %s',
+    'earned is tint, locked is neutral grey (owner, 2026-12-23), %s',
     async (s) => {
       const view = await renderThemed(<BadgeArt badge="a_grade" earned size={56} />, s);
       expect(tile('a_grade')).toHaveStyle({ backgroundColor: colors[s].tint });
       expect(screen.queryByTestId('badge-lock', HIDDEN)).toBeNull();
       await view.unmount();
       await renderThemed(<BadgeArt badge="a_grade" earned={false} size={56} />, s);
-      expect(tile('a_grade')).toHaveStyle({ backgroundColor: colors[s]['surface.cool'] });
+      // Owner approval, 2026-12-23 (owner question 2): a grey of its own, not the card surface.
+      expect(tile('a_grade')).toHaveStyle({ backgroundColor: colors[s]['surface.neutral'] });
       expect(screen.getByTestId('badge-lock', HIDDEN)).toBeOnTheScreen();
     },
   );

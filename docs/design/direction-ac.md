@@ -20,7 +20,7 @@ Three directions were mocked: A "Quiet Ledger", B "Soft Prism" and C "Orbit". Th
 4. **No numbers.** Nothing on screen or in a label counts arcs or rings ("12 of 20", "ring 3"). The rings are one image element with the existing words-only label (components.md §20, Accessibility).
 5. **The obstacle is words.** The obstacle line and "Next: …" are shown as text under or beside the rings with a small Material Symbols icon. No props or scenery.
 6. **One coin.** The coin is a flat violet disc (`primary.light` to `primary`) with a white leaf glyph. It has no ₹ or other currency sign and no text, and is the same everywhere: the Home pill, Rewards, coin history and check-in.
-7. **Badges are icon tiles.** A rounded-square tile, 56 dp, radius `lg`. Earned: `tint` fill and a `primary` Material Symbols icon. Locked: `surface` fill and a `text.3` lock icon, with the word "Locked" kept (components.md §26).
+7. **Badges are icon tiles.** A rounded-square tile, 56 dp, radius `lg`. Earned: `tint` fill and a `primary` Material Symbols icon. Locked: `surface.neutral` grey fill (owner, 2026-12-23) and a `text.3` lock icon, with the word "Locked" kept (components.md §26).
 8. **No new library.** Everything is drawn with react-native-svg (ADR 0312) and Reanimated. No Skia and no Rive file. Lottie (ADR 0313) stays only where conflict-log 97 and 100 already allow it.
 9. **Tone (art-direction.md §2.4 still holds).** No confetti, coin showers, cash, sparkles, gloss, gradients beyond the coin's, faces or characters. Nothing flashes. Everything settles within 5 s.
 

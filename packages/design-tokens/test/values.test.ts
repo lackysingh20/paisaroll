@@ -23,6 +23,8 @@ describe('token values match the v0 contract', () => {
       'surface.cool': '#E8F9FF',
       'surface.blue': '#C4D9FF',
       'surface.lavender': '#C5BAFF',
+      // Owner approval, 2026-12-23 (owner question 2): locked badge tiles.
+      'surface.neutral': '#ECECEE',
       tint: '#EEEAFF',
       primary: '#5B45E0',
       'primary.pressed': '#4B36C8',
@@ -46,6 +48,7 @@ describe('token values match the v0 contract', () => {
       bg: '#141218',
       surface: '#1D1B22',
       'surface.raised': '#2B2930',
+      'surface.neutral': '#36343A',
       ink: '#E6E0E9',
       'text.2': '#CAC4D0',
       'text.3': '#ABA5B5',
