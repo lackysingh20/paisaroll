@@ -940,3 +940,10 @@ Gate: Lacky Singh; no `1c76b2a`; engine 560 passed + 1 skipped; parser 800; mobi
 **05:10 IST.** Merged lane D's `docs/releases-batch-9-merged` e13455f (release notes catch up to 069a8dc) and `docs/b9-sync-2` 8cf6417 (PRD, screens and journeys for C1, C2, C4 and C5). Docs only; Lacky Singh; no `1c76b2a`; prettier clean; no-score and copy-words 0 findings. Since 069a8dc, the release notes still lack C7, C8, C10, C11, L4/J7, P5 permissions and ADRs 0316/0803; sent to lane D.
 
 **05:15 IST.** Merged lane B's `ws7/f4-share-levelup-monthly` f282bdc (F4). Share buttons on P-LevelUp (`level-up-share`) and the monthly read's last card (`monthly-read-share`) open `/share/identity?from=assessment`, which reads the saved assessment. It adds new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2137/2137, events match (87); tsc and eslint clean; no-score, copy-words and a11y 0 findings; flow-ids 0 unknown; prettier clean.
+
+**05:22 IST.** Merged three branches:
+- Lane R `ws6/conf-premium-api` 8554ce2 (G2): `storeAssessment` counts a premium only when some cover is Yes (engine-spec §4.1 rule 2). The engine is untouched. Adds a new integration test.
+- Lane R `ws8/conf-premium-field` c5789ab (G1): quiz step 3 shows the premium field only once a cover is Yes, and the PRD §4.3 row says so. Adds a new test. No e2e flow refers to the premium field.
+- Lane D `docs/releases-batch-9-pass3` ea60471: the release notes add C7, C8, C10, C11, ADRs 0316/0803, L4, J7 and P5.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/16; mobile 2139/2139, events match (87); api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean. No emulator here for G1's screenshots; the next nightly's screenshot pass covers quiz step 3.
