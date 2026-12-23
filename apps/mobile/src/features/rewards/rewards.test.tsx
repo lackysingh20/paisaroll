@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import { createSecureTokenStore } from '@/core/api';
 import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
+import * as analytics from '@/core/telemetry/analytics';
 import { artIn } from '@/features/art/testing/art-in';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
@@ -315,6 +316,38 @@ describe('P-FreezeSheet (PRD §9.5)', () => {
     await user().press(await screen.findByTestId('rewards-freeze-confirm'));
     expect(await screen.findByText('Needs internet')).toBeOnTheScreen();
   });
+
+  it.each([
+    ['max_freezes_held', { status: 409, code: 'max_freezes_held' }, 'max_held'],
+    ['insufficient_coins', { status: 409, code: 'insufficient_coins' }, 'insufficient_coins'],
+    ['network', 'network', 'offline'],
+  ] as const)(
+    'a failed purchase (%s) tracks freeze_purchase_failed with the events.md reason',
+    async (_name, failure, reason) => {
+      const track = jest.spyOn(analytics, 'track').mockImplementation(() => undefined);
+      serve({
+        ...BASE,
+        'POST /streak/freezes':
+          failure === 'network'
+            ? 'network'
+            : {
+                status: failure.status,
+                body: { error: { code: failure.code, message: 'No.', requestId: 'r' } },
+              },
+      });
+      try {
+        await renderRouter(APP, { initialUrl: '/rewards/freeze' });
+        await user().press(await screen.findByTestId('rewards-freeze-confirm'));
+        await waitFor(() =>
+          expect(track.mock.calls.filter(([name]) => name === 'freeze_purchase_failed')).toEqual([
+            ['freeze_purchase_failed', { reason }],
+          ]),
+        );
+      } finally {
+        track.mockRestore();
+      }
+    },
+  );
 });
 
 describe('P-StreakSheet (PRD §9.5)', () => {
