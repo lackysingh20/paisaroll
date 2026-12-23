@@ -192,6 +192,27 @@ test('an ID in an object prop passes as written, with no loose suffix', () => {
   assert.equal(known('string', objects), false);
 });
 
+test('an ID picked by a condition passes in each of its values, and the compared words do not', () => {
+  const ids = appIds([
+    "<Svg testID={earned ? 'badge-icon' : 'badge-lock'} />",
+    "<View testID={base ? (kind === 'plain' ? 'rings-empty' : 'rings-built') : undefined} />",
+  ]);
+  for (const id of ['badge-icon', 'badge-lock', 'rings-empty', 'rings-built'])
+    assert.equal(known(id, ids), true, id);
+  assert.equal(known('plain', ids), false);
+});
+
+test('an ID read from a table in the same file passes for each row, and only those', () => {
+  const ids = appIds([
+    "const BANNERS: Record<Kind, string> = {\n  deleted: 'banner-deleted',\n  out: 'banner-out',\n};\n" +
+      "const NAMES = { a: 'not-an-id' };\n" +
+      'function Banner({ kind }) {\n  return <View testID={BANNERS[kind]} />;\n}\n',
+  ]);
+  assert.equal(known('banner-deleted', ids), true);
+  assert.equal(known('banner-out', ids), true);
+  assert.equal(known('not-an-id', ids), false);
+});
+
 test('reads id lines from a flow', () => {
   assert.deepEqual(flowIds("- tapOn:\n    id: reveal-save\n- assertVisible:\n    id: 'plan'\n"), [
     { id: 'reveal-save', line: 2 },
