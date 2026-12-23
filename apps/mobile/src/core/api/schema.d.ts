@@ -2811,7 +2811,7 @@ export interface components {
        */
       amountPaise: number;
       /**
-       * @description Today by default; within the current cycle.
+       * @description Today by default; within the current cycle, or up to 7 days after the previous cycle closed (conflict-log row 106).
        * @example 2026-12-05
        */
       depositDate: string;

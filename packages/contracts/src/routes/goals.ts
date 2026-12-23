@@ -178,7 +178,10 @@ export const CreateDepositRequest = z
   .object({
     direction: z.enum(['deposit', 'withdrawal']),
     amountPaise: PositivePaise,
-    depositDate: IsoDate.openapi({ description: 'Today by default; within the current cycle.' }),
+    depositDate: IsoDate.openapi({
+      description:
+        'Today by default; within the current cycle, or up to 7 days after the previous cycle closed (conflict-log row 106).',
+    }),
     recordedAt: Timestamp.optional().openapi({
       description:
         'Device clock when the user saved it. Send it with clientTime: a deposit that arrives more than ' +
