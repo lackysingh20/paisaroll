@@ -24,6 +24,16 @@ Item 1 was cut from `origin/design/direction-ac` (676a7cb) before `ws9/batch-8` 
 | T2 | `ws3/t2-gwpasan` | 5983d5b | `ws9/batch-8` 9bb82f5 | DONE (end-to-end builds only; store builds are owner Q21) |
 | T3 | `ws2/t3-request-log-code` | 11e8258 | `ws9/batch-8` 7407455 | DONE: closed by the integrator as not a bug (every 400 was `consents_required`) |
 | T4 | `ws9/t4-crash-diagnostics` | d4d1e4c | `ws9/batch-8` 76b0811 | DONE: diagnostics only; the J1 quiz-branches process death isn't explained yet |
+| Q7 | `ws7/ix-pl2` | 4c6f192 | `ws9/batch-8` 0958af5 | DONE (PL2; owner approval) |
+| Q8 | `ws8/entries-bucket-filter` | be53d04 | `ws9/batch-8` 0958af5 | DONE (IN2 bucket filter) |
+| Q12 | `ws1/chai-food` | d7e16e8 | `ws9/batch-8` 0958af5 | DONE |
+| Q14 | `ws8/vo2-add-amount` | f4cc930 | `ws9/batch-8` 0958af5 | DONE |
+| Q11 | `ws8/gl2-no-new-goal` | c3f4368 | `ws9/batch-8` 0958af5 | DONE |
+| Q4 | `ws8/short-first-month` | e8ec007 | `ws9/batch-8` 0958af5 | DONE |
+| Q2 | `ws3/locked-grey-token` | 706e606 | `ws9/batch-8` 0958af5 | DONE |
+| Q3 | `docs/drop-badge-new-tag` | 6900564 | `ws9/batch-8` 0958af5 | DONE |
+| Q5 | `ws8/queued-deposit-milestone` | 5045e45 | `ws9/batch-8` 0958af5 | DONE |
+| Q6 | `ws6/deposit-late-allowance` | b78a6c8 | `ws9/batch-8` 0958af5 | DONE |
 
 ## What was built
 
@@ -98,6 +108,22 @@ Read against interaction-pass.md §2 and the product rules: GD1 a96bc5a, GD2 386
 | VO1 | Withdrawn on a second look: the chips' labels ("Lunch 250") have no ₹ or Indian grouping, so screen readers already say the number; the words rule is for formatted ₹ amounts. Changing them would also mean editing the lane's test, which finds the chips by those exact names | — |
 | GL2 | The start tiles use the Fluent 3D goal objects (CL 97 interim art). Fine under CL 97; if the owner moves check-in art to icon tiles (my CI1 question), these would follow | Question |
 | GD2, MR1, VO2, IN3 | No defect found. MR1's swipe guard records the start in the capture phase, so a tile tap doesn't also turn the card. GD2 shows only the goal's own monthly pace and the last deposit, and prefills nothing. VO2 re-reads a part where it stands, so day words carry over | — |
+
+### Owner-approved batch (2026-12-23 morning)
+
+The orchestrator relayed the owner's approval of every recommendation in the integrator's overnight report; the integrator records it as conflict-log 106 and builds Q1 and Q21. Each commit that changes an existing test's expectation cites "owner approval, 2026-12-23" and the question.
+
+- **Q7 PL2:** the Monthly Roll is one bar with "₹500 used" and "₹3,000 left" (or "carried forward") printed under it. "At the start" and "Added this month" are one tap down, and the closed card reads all four aloud. The existing P-Plan test now taps the toggle first. Test IDs `plan-roll-toggle`, `plan-roll-fill`. PRD §4.6.
+- **Q8 IN2:** `/entries?bucket=` keeps that bucket's spends, using the user's category map with default buckets until it loads, and is titled with the bucket's name. IN2's See entries passes the bucket. The two link-parameter expectations changed. screens.md.
+- **Q12:** "chai" is in Food in `data/categories/v1`. The statement parser reads the same file; its 203 tests pass.
+- **Q14 VO2:** only "Add an amount" under an empty amount box; two expectations changed. PRD §6.9, components.md §30.
+- **Q11 GL2:** no New goal on the empty tile screen, and the picture stays; two expectations changed. PRD §7.2, copy-style §9.3.
+- **Q4:** "Your first month was short, so this read covers {n} days."; three expectations changed.
+- **Q2:** new token `surface.neutral`, #ECECEE light and #36343A dark (lock icon 5.67:1 and 5.14:1, declared pair). The locked BadgeArt tile uses it. The v0 palette test and the BadgeArt colour test changed. brand-and-tokens §3, direction-ac rule 7.
+- **Q3:** no "New" badge tag in V1 (docs only; the app never built it).
+- **Q5:** the sync engine reports a queued deposit's milestone when it reached the server within 5 minutes of being saved (PROPOSED: by the phone's clock; later ones keep N15 only). A root-layout host shows the existing milestone sheet, now `goals/ui/MilestoneSheet.tsx`, over any screen; no push.
+- **Q6 (api):** adding money dated in the cycle just closed is accepted until salary day + 6 and updates that cycle's read (`applyLateEntries`); taking money out stays in the current cycle. One existing date case moved to an older cycle.
+- **Merge note:** Q5 and Q6 both add a sentence to the same offline-sync §11 paragraph; keep both.
 
 ## PROPOSED choices
 
@@ -182,6 +208,18 @@ $ five sweeps → 0 findings each; format:check clean
 T2 (`ws3/t2-gwpasan`, 5983d5b): plugin tests 3 and manifest sweep +1, both red first; `node --test e2e/sweeps/*.test.mjs` 53 pass; `expo config --type introspect` shows `gwpAsanMode: never` with `E2E_CLEARTEXT=1` and nothing without it; mobile lint 0, typecheck 0; jest 1466 passed, 2 failed (the known two); chained checks pass (art-credits and plugin tests 10 pass); sweeps 0 findings; format clean.
 
 T3 (`ws2/t3-request-log-code`, 11e8258): `apps/api` vitest (unit + integration, Postgres in Docker) 96 files, 1113 passed; api lint 0, typecheck 0; no-score and copy-words sweeps 0 findings; format clean.
+
+Owner-approved batch, each on `ws9/batch-8` 0958af5, Node 24.24.0:
+
+```
+Q7, Q8, Q14, Q11, Q4, Q5: mobile lint 0, typecheck 0; jest 1466–1470 passed + the known 2;
+  chained checks pass; five sweeps 0 findings; format:check clean
+Q12: engine lint/typecheck/test 505 passed; mobile 1466 + known 2; api unit 187;
+  statement-parser pytest 203 passed
+Q2: design-tokens 107, ui 471, mobile 1466 + known 2; lint/typecheck 0 (tokens, ui, mobile, admin)
+Q3: format:check clean (docs only)
+Q6: apps/api vitest (unit + integration, Postgres in Docker) 96 files, 1114 passed; lint/typecheck 0
+```
 
 ## T-items handled
 
