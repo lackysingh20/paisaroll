@@ -1,0 +1,82 @@
+# PRD gaps A7 and B3, signed out with no backend: P-Reveal's "Share on WhatsApp" opens P-Share's identity
+# card (no amount on it; Send opens the system share sheet, so it is only checked, as in J6), then
+# "Save my plan" opens P-Phone titled "Enter your mobile number" with DIS-10; a new install's "I
+# already have an account" opens it titled "Welcome back", with DIS-10. No code is sent. The titles and
+# the share screen's Close have no testID, so they are selected by text (as spends/ does).
+# Clean installs, between J1 quiz branches and J20 under 18.
+appId: com.paisaroll.app
+name: PRD gap reveal share and phone titles
+tags:
+  - nightly
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-find
+- runFlow:
+    file: ../common/quiz.yaml
+    env:
+      FAMILY_HEALTH: na
+      EMERGENCY_FUND: zero
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- tapOn:
+    id: reveal-skip
+    optional: true
+# A wait's timeout counts from the last tap or launch, not from the wait, so the optional step above
+# has already used about 7 s of the next one. This starts the count again (README).
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: reveal-share
+- extendedWaitUntil:
+    visible:
+      id: share-card
+    timeout: 10000
+# Never an amount on a card made to be shared.
+- assertNotVisible:
+    id: share-card
+    text: '.*(₹|rupee).*'
+- assertVisible:
+    id: share-send
+- tapOn: 'Close'
+- extendedWaitUntil:
+    visible:
+      id: reveal
+    timeout: 10000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: reveal-save
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 10000
+- assertVisible: 'Enter your mobile number'
+- scrollUntilVisible:
+    element:
+      id: phone-dis-10
+- assertVisible:
+    id: phone-dis-10
+
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 10000
+- assertVisible: 'Welcome back'
+- assertNotVisible: 'Enter your mobile number'
+- scrollUntilVisible:
+    element:
+      id: phone-dis-10
+- assertVisible:
+    id: phone-dis-10

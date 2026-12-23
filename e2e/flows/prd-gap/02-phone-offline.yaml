@@ -1,0 +1,32 @@
+# PRD gap B4: P-Phone opened with no internet says "Needs internet to send your code." under the number
+# and keeps Send code off, before anything is typed or tapped, so no code is sent. j01-phone-offline/
+# covers the tap after going offline. The message is checked by its text in the field's error
+# (phone-input-error). Clean install, after J1 phone number offline. Android only (airplane mode).
+appId: com.paisaroll.app
+name: PRD gap phone offline before sending
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 10000
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: phone-input-error
+      text: 'Needs internet to send your code\.'
+    timeout: 20000
+- assertVisible:
+    id: phone-submit
+    enabled: false
+- assertNotVisible:
+    id: otp-input
