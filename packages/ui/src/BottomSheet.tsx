@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { sheetLeaving, whenSheetsGone } from './leavingSheets';
+import { useReturnFocus } from './returnFocus';
 import { useTheme } from './theme';
 import { useMotionValue } from './useMotionValue';
 import { useMotionSetting } from './useReduceMotion';
@@ -51,6 +52,7 @@ export function BottomSheet({ visible, onClose, onClosed, children, testID }: Bo
   if (phase === 'up' && !visible) setPhase('gone');
   const shown = phase !== 'gone';
   const leaving = shown && !visible;
+  useReturnFocus(shown, 'sheet');
 
   // A layout effect, so it's marked before a sheet opening in the same render looks.
   useLayoutEffect(() => (leaving ? sheetLeaving() : undefined), [leaving]);

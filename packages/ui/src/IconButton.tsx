@@ -11,6 +11,7 @@ import {
 
 import { Icon, type IconName } from './Icon';
 import { useTheme } from './theme';
+import { useOpener } from './returnFocus';
 import { useFocusRing } from './useFocusRing';
 import { usePressScale } from './usePressScale';
 
@@ -46,6 +47,7 @@ export function IconButton({
   label,
   variant = 'standard',
   disabled,
+  onPress,
   onPressIn,
   onPressOut,
   testOnly_pressed,
@@ -57,6 +59,7 @@ export function IconButton({
   const pressed = testOnly_pressed ?? pressedNow;
   const pressScale = usePressScale(pressed);
   const { focus, ring } = useFocusRing();
+  const opener = useOpener(onPress);
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -65,6 +68,7 @@ export function IconButton({
       disabled={isDisabled}
       {...focus}
       {...rest}
+      {...opener.props}
       onPressIn={(e: GestureResponderEvent) => {
         setPressedNow(true);
         onPressIn?.(e);

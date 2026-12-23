@@ -13,6 +13,7 @@ import { Icon, type IconName } from './Icon';
 import { IconTile } from './IconTile';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useOpener } from './returnFocus';
 import { useFocusRing } from './useFocusRing';
 import { useLargeText } from './useLargeText';
 
@@ -55,6 +56,7 @@ export function EntryRow({
   const { colors } = useTheme();
   const income = direction === 'in';
   const { focus, ring } = useFocusRing();
+  const opener = useOpener(onPress);
   const stacked = useLargeText();
   const money = (
     <View style={styles.amount} testID={stacked ? 'amount-under' : 'amount-beside'}>
@@ -78,11 +80,14 @@ export function EntryRow({
         accessibilityActions={actions?.map(({ name, label }) => ({ name, label }))}
         onAccessibilityAction={
           actions &&
-          (({ nativeEvent }) => actions.find((a) => a.name === nativeEvent.actionName)?.onPress())
+          (({ nativeEvent }) => {
+            opener.note();
+            actions.find((a) => a.name === nativeEvent.actionName)?.onPress();
+          })
         }
         disabled={!onPress}
         {...focus}
-        onPress={onPress}
+        {...opener.props}
         style={({ pressed }) => [
           styles.row,
           { backgroundColor: pressed ? colors.tint : 'transparent' },

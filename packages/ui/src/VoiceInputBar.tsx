@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Icon } from './Icon';
+import { useOpener } from './returnFocus';
 import { useTheme } from './theme';
 import { useFocusRing } from './useFocusRing';
 
@@ -34,6 +35,7 @@ export function VoiceInputBar({
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const { focus, ring } = useFocusRing();
+  const opener = useOpener(onAdd);
   return (
     <View style={styles.root}>
       <TextInput
@@ -64,9 +66,9 @@ export function VoiceInputBar({
       />
       <Pressable
         {...focus}
+        {...opener.props}
         accessibilityRole="button"
         accessibilityLabel={addLabel}
-        onPress={onAdd}
         style={({ pressed }) => [
           styles.add,
           { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
