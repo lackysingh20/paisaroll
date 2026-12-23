@@ -84,7 +84,7 @@ PR-BR §2 writes the obstacles about a character ("his salary…"). The app has 
 | salary, salary day | paycheck, payday | "In-hand salary" when precision matters |
 | Left until salary | budget left, remaining budget | SH glossary |
 | ₹ a day | daily budget, daily limit | Shown as "₹516 a day" |
-| Monthly Roll (short: Roll) | buffer fund, savings | First mention per screen: "Monthly Roll (surprise buffer)" (site) |
+| Monthly Roll (short: Roll) | buffer fund, savings | Explained in one line where it first appears (P-Plan "Roll is for unplanned lifestyle spends…") (site: "surprise buffer") |
 | plan, your monthly plan | budget | Plan lines: Essentials · Emergency · Lifestyle · Monthly Roll · Investing |
 | emergency fund | rainy-day fund, corpus | |
 | Investing (plan line) | investment advice, portfolio | It is an affordability amount, not a recommendation (plan §8 SEBI) |
@@ -134,7 +134,7 @@ Rules:
 | Fear-based streak copy | "Don't lose your streak", "Streak in danger", "Last chance", "Only 2 hours left", "You'll lose…", "Streak lost" | "Keep your 6-day streak going", "New day, fresh start" (plan §5.2 "Streaks and freezes") |
 | Shame | overspent, wasted, bad, failed, careless, lazy, irresponsible, guilty, broke, "you blew" | "went over plan", "more than usual", "₹X beyond your Roll" |
 | Comparisons | "than others", "than most people", "top 10%", "average Indian", rank, beat, leaderboard | Compare only with the user's own plan or own usual (plan §3 rule 5) |
-| Scores | score, points, marks, "level 3", "12/20", "2 of 5" | Identity names; grade letters only for the report card |
+| Scores | score, points, marks, "level 3", "12/20", "2 of 5" as progress toward a level | Identity names; grade letters only for the report card. Counts of the user's own items ("3 of 5 buckets within plan", "Step 2 of 5") are fine |
 | Gambling | bet, jackpot, stake, lucky, "win coins", cash out, cashback (for coins) | "earn coins", "use coins for" (plan §5.7 item 12) |
 | Coins as money | "worth ₹", "₹ value", convert, "redeem for cash", "free money" | "Coins have no cash value" |
 | False urgency / nagging | Act now, Hurry, Don't miss out, Limited time, countdown timers to buy | State facts calmly, e.g. a real coin expiry date (CCPA; plan §5.7 item 3) |
