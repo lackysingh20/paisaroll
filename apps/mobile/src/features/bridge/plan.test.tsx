@@ -94,6 +94,8 @@ describe('P-Plan (PRD §4.6)', () => {
       expect(screen.getByTestId(`plan-${key}`)).toBeOnTheScreen();
 
     // Roll: ₹1,000 + ₹2,500 − ₹500 = ₹3,000 left (engine closeRoll), read as words.
+    // PL2: At the start and Added are one tap down (owner approval, 2026-12-23).
+    await user().press(screen.getByTestId('plan-roll-toggle'));
     expect(screen.getByTestId('plan-roll-opening')).toHaveProp(
       'accessibilityLabel',
       'At the start, one thousand rupees',
@@ -124,6 +126,31 @@ describe('P-Plan (PRD §4.6)', () => {
 
     await user().press(screen.getByText('Update your plan'));
     await waitFor(() => expect(screen).toHavePathname('/plan/inputs'));
+  });
+
+  it('the Roll as a bar: used and left printed, the other two one tap down (interaction-pass PL2)', async () => {
+    serve({});
+    await renderRouter(APP, { initialUrl: '/plan' });
+    const card = await screen.findByTestId('plan-roll-card');
+    // ₹500 used of ₹3,500 (₹1,000 at the start + ₹2,500 added).
+    expect(within(card).getByTestId('plan-roll-fill')).toHaveStyle({
+      width: `${(500 / 3500) * 100}%`,
+    });
+    expect(within(card).getByText('₹500 used')).toBeOnTheScreen();
+    expect(within(card).getByText('₹3,000 left')).toBeOnTheScreen();
+    expect(within(card).getByText(/Unused Roll carries forward\./)).toBeOnTheScreen();
+    expect(within(card).queryByTestId('plan-roll-opening')).toBeNull();
+    expect(within(card).queryByTestId('plan-roll-added')).toBeNull();
+    // Screen readers hear all four on the closed card.
+    const toggle = within(card).getByTestId('plan-roll-toggle');
+    expect(toggle).toHaveAccessibleName(
+      'Monthly Roll. At the start, one thousand rupees. Added this month, two thousand five hundred rupees. Used, five hundred rupees. Left now, three thousand rupees',
+    );
+    expect(toggle).toBeCollapsed();
+    await user().press(toggle);
+    expect(toggle).toBeExpanded();
+    expect(within(card).getByTestId('plan-roll-opening')).toBeOnTheScreen();
+    expect(within(card).getByTestId('plan-roll-added')).toBeOnTheScreen();
   });
 
   it('a closed cycle shows what carried forward; a full Roll says the share goes to investing', async () => {
