@@ -169,15 +169,17 @@ CORPUS: tuple[Case, ...] = (
     non_spend("WALLET TOPUP 412345678901 MOBIKWIK", "self_transfer", "other"),
     # D6: no insurer names in our lists; the mandate rule decides, and the bill keeps the payee's name.
     spend("ACH D- HDFC LIFE-412345678901", "emis", "D6: no insurer names; mandate rule", "emi"),
+    # Owner, CL 107 (L4): coffee is a Food word (ws1/conf-dictionary-1224).
+    spend("UPI/DR/412345678901/BLUE TOKAI/bluetokai@ybl/coffee", "food", "§9.1 coffee (L4)", "upi"),
 )
 
 # Dictionary words categories.md §9.1 lists but data/categories/v1/categories.json doesn't have yet.
 # The dictionary is WS1's (statement-parser.md: "Keywords from the shared dictionary ... curated by
 # WS1"), so these are a request to WS1, not a parser fix. A test keeps the list honest: each entry
 # must still fail, so the list shrinks when WS1 adds the word.
-# "coffee" is held back pending the owner (item L4: an engine test expects "other" for it).
+# Plurals (owner, CL 107, G12) are still to come from lane R.
 DICTIONARY_GAPS: tuple[Case, ...] = (
-    spend("UPI/DR/412345678901/BLUE TOKAI/bluetokai@ybl/coffee", "food", "§9.1 coffee", "upi"),
+    spend("UPI/DR/412345678901/NAVEEN BAKERY/naveen@ybl/snacks", "food", "§9.1 snack, plural (G12, lane R)", "upi"),
 )
 
 
