@@ -97,9 +97,7 @@ export function BalanceScreen() {
         testID="balance-save"
       />
       {online ? null : (
-        <Text variant="footnote" color="text.3">
-          {t('balance.needsInternet')}
-        </Text>
+        <StatusText variant="footnote" color="text.3" text={t('balance.needsInternet')} />
       )}
     </Screen>
   );

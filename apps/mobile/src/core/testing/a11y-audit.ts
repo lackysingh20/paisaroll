@@ -7,6 +7,7 @@
  * - `money`, `month`: a "₹" amount in digits or a short month in what is read out, where §4 asks for words.
  * - `cut`: text that is limited to a number of lines, or that doesn't grow (1.4.4, §7).
  * - `hidden`: an element hidden from one screen reader but not the other.
+ * - `nested`: a control inside an element that is read as one, which VoiceOver never reaches.
  */
 import { touchTarget } from '@paisaroll/design-tokens';
 import { screen } from '@testing-library/react-native';
@@ -50,7 +51,7 @@ export function auditA11y(root: Node | null = screen.root): string[] {
     if (MONTH.test(text)) say('month', n, text);
   };
 
-  const walk = (n: Node, grouped: boolean) => {
+  const walk = (n: Node, grouped: boolean, inOne = false) => {
     const p = n.props as Props;
     if (!grouped && hiddenIos(p) !== hiddenAndroid(p)) say('hidden', n);
     if (hiddenIos(p) || hiddenAndroid(p)) return;
@@ -66,6 +67,7 @@ export function auditA11y(root: Node | null = screen.root): string[] {
     // A disabled row with no role is read-only: words, not a control.
     const off = p.accessibilityState?.disabled === true && !named;
     const control = input || (p.accessible !== false && typeof p.onClick === 'function' && !off);
+    if (control && inOne) say('nested', n);
     if (control && !grouped) {
       if (!input && !named) say('role', n);
       const name = label || (input ? '' : words(n));
@@ -80,7 +82,8 @@ export function auditA11y(root: Node | null = screen.root): string[] {
     if (spoken && p.accessibilityHint) heard(n, String(p.accessibilityHint));
     // Text inside text is part of it; a labelled group is read by its label alone.
     const group = grouped || isText || (p.accessible === true && !!label);
-    for (const c of n.children) if (typeof c !== 'string') walk(c, group);
+    const one = inOne || p.accessible === true;
+    for (const c of n.children) if (typeof c !== 'string') walk(c, group, one);
   };
   if (root) walk(root, false);
   return [...found];
