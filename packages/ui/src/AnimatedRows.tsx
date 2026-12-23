@@ -4,7 +4,7 @@
  * give the list a `key` that changes with its filter or range. Reduce Motion: both at once.
  */
 import { Children, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, FlatList, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useMotionValue } from './useMotionValue';
 
@@ -15,46 +15,143 @@ export interface AnimatedRowsProps {
   gap?: number;
 }
 
-interface Row {
+interface Row<T> {
   key: string;
-  node: ReactElement;
+  item: T;
   entering: boolean;
   leaving: boolean;
 }
 
 /** The new rows, with each one that's gone kept after the row it followed. */
-function merge(children: ReactNode, before: readonly Row[] | null): Row[] {
-  const rows: Row[] = Children.toArray(children)
-    .filter((c): c is ReactElement => isValidElement(c))
-    .map((node) => {
-      const key = String(node.key);
-      const old = before?.find((r) => r.key === key);
-      const entering = old ? old.entering : before !== null;
-      return { key, node, entering, leaving: false };
-    });
+function merge<T>(
+  items: readonly T[],
+  keyOf: (item: T) => string,
+  before: readonly Row<T>[] | null,
+): Row<T>[] {
+  const known = new Map(before?.map((r) => [r.key, r]));
+  const rows: Row<T>[] = items.map((item) => {
+    const key = keyOf(item);
+    const entering = known.get(key)?.entering ?? before !== null;
+    return { key, item, entering, leaving: false };
+  });
+  const kept = new Set(rows.map((r) => r.key));
   before?.forEach((old, i) => {
-    if (rows.some((r) => r.key === old.key)) return;
+    if (kept.has(old.key)) return;
     const after = rows.findIndex((r) => r.key === before[i - 1]?.key);
     rows.splice(after + 1, 0, { ...old, leaving: true });
   });
   return rows;
 }
 
+const elements = (children: ReactNode) =>
+  Children.toArray(children).filter((c): c is ReactElement => isValidElement(c));
+const keyOfElement = (node: ReactElement) => String(node.key);
+
 export function AnimatedRows({ children, gap = 0 }: AnimatedRowsProps) {
-  const [state, setState] = useState(() => ({ children, rows: merge(children, null) }));
-  if (children !== state.children) setState({ children, rows: merge(children, state.rows) });
+  const [state, setState] = useState(() => ({
+    children,
+    rows: merge(elements(children), keyOfElement, null),
+  }));
+  if (children !== state.children)
+    setState({ children, rows: merge(elements(children), keyOfElement, state.rows) });
   const gone = (key: string) =>
     setState((s) => ({ ...s, rows: s.rows.filter((r) => r.key !== key || !r.leaving) }));
   return (
     <View style={{ marginBottom: -gap }}>
       {state.rows.map((row) => (
-        <RowSlot key={row.key} row={row} gap={gap} onGone={() => gone(row.key)} />
+        <RowSlot key={row.key} row={row} gap={gap} onGone={() => gone(row.key)}>
+          {row.item}
+        </RowSlot>
       ))}
     </View>
   );
 }
 
-function RowSlot({ row, gap, onGone }: { row: Row; gap: number; onGone: () => void }) {
+export interface AnimatedListProps<T> {
+  items: readonly T[];
+  keyOf: (item: T) => string;
+  renderItem: (item: T) => ReactNode;
+  /** Changes with the filter or range: a new list, whose rows just appear. */
+  listKey: string;
+  /** Scrolls with the rows, above them. */
+  header: ReactElement;
+  /** The rows fade in over `short` when this turns false, as `Loaded` does with its content. */
+  loading?: boolean;
+  gap?: number;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+/**
+ * The same rows for a list of any length: a scroller of its own that only mounts those near the
+ * screen. Use it in place of a scrolling `Screen` with `AnimatedRows` inside.
+ */
+export function AnimatedList<T>({
+  items,
+  keyOf,
+  renderItem,
+  listKey,
+  header,
+  loading = false,
+  gap = 0,
+  contentContainerStyle,
+  testID,
+}: AnimatedListProps<T>) {
+  const [state, setState] = useState(() => ({
+    items,
+    listKey,
+    loading,
+    rows: merge(items, keyOf, null),
+  }));
+  if (items !== state.items || listKey !== state.listKey || loading !== state.loading)
+    setState({
+      items,
+      listKey,
+      loading,
+      // The rows that end the loading are the first of their list too.
+      rows: merge(items, keyOf, listKey === state.listKey && !state.loading ? state.rows : null),
+    });
+  const change = (key: string, to: (row: Row<T>) => Row<T>[]) =>
+    setState((s) => ({ ...s, rows: s.rows.flatMap((r) => (r.key === key ? to(r) : [r])) }));
+  const shown = useMotionValue(loading ? 0 : 1, { duration: 'short', easing: 'standard' });
+  return (
+    <FlatList
+      data={state.rows}
+      keyExtractor={(row) => row.key}
+      ListHeaderComponent={header}
+      renderItem={({ item: row }) => (
+        <RowSlot
+          row={row}
+          gap={gap}
+          onGone={() => change(row.key, (r) => (r.leaving ? [] : [r]))}
+          // It may be scrolled away and mounted again: it only expands in once.
+          onOpen={() => change(row.key, (r) => [{ ...r, entering: false }])}
+        >
+          <Animated.View style={{ opacity: shown }}>{renderItem(row.item)}</Animated.View>
+        </RowSlot>
+      )}
+      // About a screen of rows first, then up to three screens above and below.
+      initialNumToRender={12}
+      windowSize={7}
+      contentContainerStyle={contentContainerStyle}
+      // As in Screen.
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      testID={testID}
+    />
+  );
+}
+
+interface RowSlotProps {
+  row: Pick<Row<unknown>, 'entering' | 'leaving'>;
+  gap: number;
+  onGone: () => void;
+  onOpen?: () => void;
+  children: ReactNode;
+}
+
+function RowSlot({ row, gap, onGone, onOpen, children }: RowSlotProps) {
   const { leaving } = row;
   const [height, setHeight] = useState<number | null>(null);
   const [open, setOpen] = useState(!row.entering);
@@ -64,7 +161,11 @@ function RowSlot({ row, gap, onGone }: { row: Row; gap: number; onGone: () => vo
     easing: leaving ? 'emphasizedAccelerate' : 'emphasizedDecelerate',
     // Height is layout: allowed for a single row only (motion-haptics.md §11 rule 2).
     nativeDriver: false,
-    onEnd: () => (leaving ? onGone() : setOpen(true)),
+    onEnd: () => {
+      if (leaving) return onGone();
+      setOpen(true);
+      onOpen?.();
+    },
   });
   const moving = leaving || !open;
   return (
@@ -83,7 +184,7 @@ function RowSlot({ row, gap, onGone }: { row: Row; gap: number; onGone: () => vo
       }
     >
       <View onLayout={(e) => setHeight(e.nativeEvent.layout.height)} style={{ paddingBottom: gap }}>
-        {row.node}
+        {children}
       </View>
     </Animated.View>
   );
