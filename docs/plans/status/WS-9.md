@@ -936,3 +936,5 @@ Gate: Lacky Singh; no `1c76b2a`; C5 and C6 remove no test lines; turbo lint+type
 - **Builder `docs/c12-c14-design-notes` 0ea5aea:** ADR 0316 device attestation (C13) and ADR 0803 voice recognition (C14). Both are Proposed design notes; nothing is built or installed.
 
 Gate: Lacky Singh; no `1c76b2a`; engine 560 passed + 1 skipped; parser 800; mobile 2135/2135, events match (87), node --test 20/20; turbo lint+typecheck 16/16; sweeps 0 findings; flow-ids 0 unknown; sweep self-tests 79/79; format:check clean.
+
+**05:10 IST.** Merged lane D's `docs/releases-batch-9-merged` e13455f (release notes catch up to 069a8dc) and `docs/b9-sync-2` 8cf6417 (PRD, screens and journeys for C1, C2, C4 and C5). Docs only; Lacky Singh; no `1c76b2a`; prettier clean; no-score and copy-words 0 findings. Since 069a8dc, the release notes still lack C7, C8, C10, C11, L4/J7, P5 permissions and ADRs 0316/0803; sent to lane D.
