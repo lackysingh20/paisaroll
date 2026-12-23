@@ -152,6 +152,45 @@ describe('notifications-dispatch: sending (notifications §4)', () => {
     expect(await rowById(b.id)).toMatchObject({ status: 'skipped', skipReason: 'switched_off' });
   });
 
+  // Lane R batch 3: PRD §10.4 (the master switch is the reminders consent) and notifications.md
+  // §1.1 / G13 (class T needs no consent and is never a preference).
+  it('a withdrawn reminders consent stops class N; class T still goes out with every switch off', async () => {
+    const u = await reachable();
+    h.clock.advance(1_000);
+    const off = await u.as('PUT', '/consents/reminders', {
+      status: 'withdrawn',
+      documentVersion: DOC_VERSION,
+    });
+    expect(off.status).toBe(200);
+    await u.as('PUT', '/notification-prefs', {
+      daily: false,
+      dailyTime: '21:00',
+      bills: false,
+      salaryDay: false,
+      checkin: false,
+      goalsLevels: false,
+      coinsInvites: false,
+    });
+    const nudge = await plan(u, 'N13');
+    const day = 86_400_000;
+    const [file] = await h.db
+      .insert(schema.privacyRequests)
+      .values({
+        userId: u.id,
+        kind: 'export',
+        status: 'ready',
+        dueAt: new Date(h.clock.now().getTime() + day),
+        downloadExpiresAt: new Date(h.clock.now().getTime() + 7 * day),
+      })
+      .returning();
+    const exportReady = await plan(u, 'N04', h.clock.now(), `N04:${file!.id}`);
+
+    expect(await run()).toMatchObject({ sent: 1, skipped: 1 });
+    expect(await rowById(nudge.id)).toMatchObject({ status: 'skipped' });
+    expect(await rowById(exportReady.id)).toMatchObject({ status: 'sent' });
+    expect(push.sent.map((m) => m.data?.kind)).toEqual(['N04']);
+  });
+
   it('skips a push when the active device has no token (G10, §4.4)', async () => {
     const u = await newUser(h);
     await u.as('PUT', '/consents/reminders', { status: 'granted', documentVersion: DOC_VERSION });
