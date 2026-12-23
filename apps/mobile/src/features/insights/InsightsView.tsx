@@ -349,6 +349,11 @@ function Ready({ summary }: { summary: Summary }) {
           testID="insights-monthly-read-open"
         />
         <LinkRow
+          label={t('links.pastMonths')}
+          onPress={() => router.push('/cycles?from=insights')}
+          testID="insights-past-months-open"
+        />
+        <LinkRow
           label={t('links.reportCard')}
           onPress={() => router.push('/insights/grade')}
           testID="insights-grade-open"

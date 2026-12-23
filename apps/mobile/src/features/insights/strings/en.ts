@@ -152,6 +152,7 @@ export const insightsEn = {
     // PRD §8.2 rows 7–9.
     dayMap: 'Day by day',
     yourMonth: 'Your month so far',
+    pastMonths: 'Past months', // conflict-log 107 C5
     reportCard: 'Report card',
   },
   // copy-style §7 DIS-1.
