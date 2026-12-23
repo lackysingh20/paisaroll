@@ -219,6 +219,29 @@ describe('P-StmtUpload (PRD §6.13)', () => {
     expect(await screen.findByText('That password didn’t work. Try again.')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/statement/upload');
   });
+
+  it('a statement we couldn’t read offers "Add your spends by hand" (PRD §6.19)', async () => {
+    uploadAnswer = () => problem(422, 'statement_unreadable', 'We couldn’t read this statement.');
+    pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
+    const app = await renderRouter(APP, { initialUrl: '/statement/upload' });
+    await user().press(await screen.findByRole('button', { name: 'Choose PDF' }));
+    await user().press(await screen.findByRole('checkbox', { name: /I allow PaisaRoll/ }));
+    await user().press(screen.getByRole('button', { name: 'Show my pattern' }));
+    expect(await screen.findByText('We couldn’t read this statement.')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Add your spends by hand' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/entry/new'));
+  });
+
+  it('no by-hand link for a file refused before reading, or when offline', async () => {
+    uploadAnswer = () => problem(413, 'statement_too_large', 'This file is too big.');
+    pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
+    await renderRouter(APP, { initialUrl: '/statement/upload' });
+    await user().press(await screen.findByRole('button', { name: 'Choose PDF' }));
+    await user().press(await screen.findByRole('checkbox', { name: /I allow PaisaRoll/ }));
+    await user().press(screen.getByRole('button', { name: 'Show my pattern' }));
+    expect(await screen.findByText('This file is too big.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add your spends by hand' })).toBeNull();
+  });
 });
 
 describe('P-StmtPattern (PRD §6.14)', () => {

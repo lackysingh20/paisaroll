@@ -61,6 +61,8 @@ export function StmtUploadScreen() {
   const [ticked, setTicked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
+  /** The parser couldn't read the file (422): offer adding spends by hand (PRD §6.19). */
+  const [readFailed, setReadFailed] = useState(false);
   useErrorShown(problem ? failure : null);
   const [busy, setBusy] = useState(false);
   useAnnounce(busy ? t('upload.reading') : null);
@@ -74,6 +76,7 @@ export function StmtUploadScreen() {
     if (picked.canceled || !picked.assets[0]) return;
     const asset = picked.assets[0];
     setProblem(null);
+    setReadFailed(false);
     if (!isPdf(asset.name, asset.mimeType)) {
       setFile(null);
       setProblem(t('upload.notPdf'));
@@ -101,6 +104,7 @@ export function StmtUploadScreen() {
     }
     setBusy(true);
     setProblem(null);
+    setReadFailed(false);
     try {
       const preview = await uploadStatement(ensureFresh, {
         file,
@@ -118,6 +122,7 @@ export function StmtUploadScreen() {
     } catch (e) {
       haptic('error');
       setFailure(errorShownOf(e));
+      setReadFailed(e instanceof ApiError && e.status === 422);
       setProblem(
         e instanceof ApiError && e.message
           ? e.message
@@ -192,6 +197,14 @@ export function StmtUploadScreen() {
           testID="statement-consent"
         />
         {problem ? <StatusText tone="error" text={problem} /> : null}
+        {problem && readFailed ? (
+          <Button
+            variant="text"
+            label={t('upload.byHand')}
+            onPress={() => router.push('/entry/new?type=expense')}
+            testID="statement-by-hand"
+          />
+        ) : null}
         {busy ? (
           <View style={styles.reading} accessibilityLiveRegion="polite">
             <ActivityIndicator />
