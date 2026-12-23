@@ -185,7 +185,7 @@ function Read({
           </Text>
         ) : null}
         {read.coveredDays !== undefined ? (
-          <Text variant="footnote" color="text.2">
+          <Text variant="footnote" color="text.2" testID="monthly-read-covered">
             {t('read.covered', { count: read.coveredDays })}
           </Text>
         ) : null}

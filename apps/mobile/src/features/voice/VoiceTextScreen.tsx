@@ -297,6 +297,7 @@ export function VoiceTextScreen({
                     color="error"
                     accessibilityLiveRegion="polite"
                     style={styles.full}
+                    testID={`item-${index + 1}-problem`}
                   >
                     {message}
                   </Text>
