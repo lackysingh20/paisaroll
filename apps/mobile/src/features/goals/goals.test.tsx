@@ -226,6 +226,17 @@ describe('P-Goals (PRD §7.2)', () => {
     expect(screen.getByText('Goa trip')).toBeOnTheScreen();
   });
 
+  it('each finished goal in the Achieved group shows the Goal Achiever badge (PRD §7.2)', async () => {
+    const done = { ...PHONE, id: `${PHONE.id}d`, name: 'Goa trip', status: 'achieved' as const };
+    serve({ 'GET /goals': () => json(200, { goals: [EF, PHONE, done] }) });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    await user().press(await screen.findByRole('button', { name: /Achieved/ }));
+    expect(screen.getAllByText('Goal Achiever')).toHaveLength(1);
+    expect(
+      within(screen.getByTestId(`goal-achieved-${done.id}`)).getByText('Goa trip'),
+    ).toBeOnTheScreen();
+  });
+
   it('offline: shows the saved list; New goal says Needs internet', async () => {
     outbox.saveSnapshot('goals', [EF, PHONE]);
     serve({ 'GET /goals': () => 'network' });
