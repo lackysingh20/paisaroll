@@ -1,6 +1,6 @@
 # ADR 0314: Certificate pinning with native configuration
 
-- **Status:** Proposed. Nothing is built or installed; the owner decides
+- **Status:** Accepted by the owner, 2026-12-24 (conflict-log row 107). Not built yet.
 - **Date:** 2026-12-23
 - **Owner:** WS3
 
