@@ -103,3 +103,20 @@ it('no level or arc count in what is shown or read out', async () => {
     await screen.unmount();
   }
 });
+
+describe('a provisional result (PRD §3.2: chip + DIS-5 wherever the identity shows)', () => {
+  it('shows the Provisional chip with the identity, and DIS-5 under the card', async () => {
+    await show({ ...GRINDER, provisional: true });
+    expect(screen.getByTestId('home-provisional')).toHaveTextContent('Provisional');
+    expect(screen.getByTestId('home-dis-5')).toBeOnTheScreen();
+  });
+
+  it('neither for a confirmed result, nor without the quiz', async () => {
+    const view = await show({ ...GRINDER, provisional: false });
+    expect(screen.queryByTestId('home-provisional')).toBeNull();
+    expect(screen.queryByTestId('home-dis-5')).toBeNull();
+    await view.unmount();
+    await show(null);
+    expect(screen.queryByTestId('home-provisional')).toBeNull();
+  });
+});
