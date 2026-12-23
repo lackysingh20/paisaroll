@@ -9,7 +9,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { createCaughtUpTracker } from './caught-up';
 import { startScheduler } from './scheduler';
 import { createOutboxStore } from './store';
-import { createSyncEngine } from './sync';
+import { createSyncEngine, type SyncEngineDeps } from './sync';
 import type { Outbox } from './types';
 
 /** The signed-in user's outbox, or null (signed out, or still opening). Tests may provide a fake. */
@@ -24,6 +24,8 @@ export interface OutboxOptions {
   onStuck?: (code: string) => void;
   /** Spends that waited for the network have synced (I10, `caught-up.ts`). */
   onCaughtUp?: (spends: number) => void;
+  /** A queued deposit crossed a goal milestone when it synced (sync.ts `onMilestone`). */
+  onMilestone?: SyncEngineDeps['onMilestone'];
 }
 
 /** Wires the store, the sync engine and the scheduler to one open database. */
@@ -35,6 +37,7 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
     store,
     deviceId: getDeviceId,
     onStuck: options.onStuck,
+    onMilestone: options.onMilestone,
   });
   engine.recover();
   const caughtUp = createCaughtUpTracker({

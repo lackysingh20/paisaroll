@@ -21,6 +21,8 @@ export const BACKOFF_BASE_MS = 2_000;
 export const BACKOFF_CAP_MS = 5 * 60_000;
 /** Consecutive 5xx answers to one batch before it is split to find a poison event. */
 export const POISON_AFTER = 5;
+/** CL 95: a deposit reaching the server later than this after it was saved is a background one. */
+export const BACKGROUND_AFTER_MS = 5 * 60_000;
 
 const DEVICE_SOURCES: readonly EntrySource[] = ['manual', 'voice', 'text'];
 
@@ -41,6 +43,12 @@ export interface SyncEngineDeps {
   random?: () => number;
   /** An event was isolated as poison; report the code only, never data (§11). */
   onStuck?: (code: string) => void;
+  /**
+   * A queued deposit crossed a goal milestone (owner, 2026-12-23): the app shows its celebration.
+   * Only when it synced within 5 minutes of being saved; later, it is a background deposit and the
+   * server sends N15 instead (CL 95). PROPOSED: the phone's clock decides the 5 minutes.
+   */
+  onMilestone?: (milestone: { milestone: number; coins: number; name: string }) => void;
 }
 
 export interface SyncEngine {
@@ -345,6 +353,13 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
           );
         succeeded();
         store.notify();
+        const crossed = Math.max(0, ...data.milestonesCrossed);
+        if (crossed > 0 && now() - row.occurredAt <= BACKGROUND_AFTER_MS)
+          deps.onMilestone?.({
+            milestone: crossed,
+            coins: data.coinsAwarded,
+            name: data.goal.name,
+          });
         continue;
       }
       setStatus([row], 'queued');
