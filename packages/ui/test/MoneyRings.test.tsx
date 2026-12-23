@@ -96,6 +96,17 @@ describe('the rings', () => {
     }
   });
 
+  // Device tests can't see the arcs, which aren't views, so the drawing says whether any is filled.
+  it('have an ID that tells empty rings from filled ones', async () => {
+    await renderThemed(rings({ stage: 'no_quiz' }));
+    expect(all('rings-empty')).toHaveLength(1);
+    expect(all('rings-built')).toHaveLength(0);
+    await screen.unmount();
+    await renderThemed(rings({ stage: 'rookie' }));
+    expect(all('rings-empty')).toHaveLength(0);
+    expect(all('rings-built')).toHaveLength(1);
+  });
+
   it('fill from the inner ring outward, clockwise from 12 o’clock', async () => {
     await renderThemed(rings({ stage: 'high_roller' }));
     const arcs = all('plank-built').map((n) => arc(n));

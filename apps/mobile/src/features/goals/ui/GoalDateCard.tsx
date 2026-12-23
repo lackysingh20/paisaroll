@@ -122,6 +122,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
             accessibilityLabel={pace.a11y}
             accessibilityLiveRegion="polite"
             style={styles.tabular}
+            testID="goal-date-pace"
           >
             {pace.text}
           </Text>

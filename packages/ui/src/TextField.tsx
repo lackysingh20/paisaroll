@@ -99,7 +99,11 @@ export function TextField({
         />
       </View>
       {error ? (
-        <FieldErrorMessage style={styles.message} accessibilityLiveRegion="polite">
+        <FieldErrorMessage
+          style={styles.message}
+          accessibilityLiveRegion="polite"
+          testID={testID ? `${testID}-error` : undefined}
+        >
           <Icon name="error" size={16} color="error" />
           <Text variant="footnote" color="error" style={styles.flex}>
             {error}
