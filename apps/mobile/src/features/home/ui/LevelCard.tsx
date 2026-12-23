@@ -4,11 +4,21 @@
  */
 import { touchTarget } from '@paisaroll/design-tokens';
 import type { ObstacleKey } from '@paisaroll/engine';
-import { Card, Icon, MoneyRings, Text, type IconName } from '@paisaroll/ui';
+import {
+  Card,
+  Disclaimer,
+  Icon,
+  MoneyRings,
+  ProvisionalChip,
+  Text,
+  type IconName,
+} from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { BridgeCard } from '../model/bridge';
+import { REVEAL } from '@/features/reveal/strings';
+
 import { HOME } from '../strings';
 
 /** PROPOSED: picked from the icons already in the app's fonts. */
@@ -36,6 +46,7 @@ export function LevelCard({
   onOpen: () => void;
 }) {
   const { t } = useTranslation(HOME);
+  const { t: tr } = useTranslation(REVEAL);
   const stacked = useWindowDimensions().fontScale >= STACK_FONT_SCALE;
   // PROPOSED: without the quiz, or with nothing in the way, the line isn't a step, so it stays inside.
   const step = card.identity ? card.obstacleKey : null;
@@ -61,6 +72,9 @@ export function LevelCard({
               {t('level.overline')}
             </Text>
             {card.heading ? <Text variant="title2">{card.heading}</Text> : null}
+            {card.provisional ? (
+              <ProvisionalChip label={tr('identity.provisional')} testID="home-provisional" />
+            ) : null}
             {card.tagline ? (
               <Text variant="body" color="text.2">
                 {card.tagline}
@@ -95,6 +109,9 @@ export function LevelCard({
             </Text>
           </View>
         </Card>
+      ) : null}
+      {card.provisional ? (
+        <Disclaimer text={tr('disclaimers.provisional')} testID="home-dis-5" />
       ) : null}
     </>
   );
