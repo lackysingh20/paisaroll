@@ -208,7 +208,7 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 6. Each screen says in one line why it asks (plan §5.1 rule 4).
 7. "Do it later" text link on every step (D2) → J2. Answers given so far are kept and pre-fill later (plan §4 skip path).
 8. Answers are kept on the phone only (encrypted local storage) until the account is created (consents §3). The draft expires after 30 days (**Proposed**).
-9. Signed-in users (retake or skip path) see known answers pre-filled and labelled "From your setup" or "From your quiz" (plan §4 anti-repetition; WCAG 3.3.7).
+9. Signed-in users (retake or skip path) see known answers pre-filled and labelled "From your setup" or "From your quiz" (plan §4 anti-repetition; WCAG 3.3.7). The label is a small grey caption under the field, gone once that field is edited (owner, conflict-log 107 F2). "From your quiz" is the saved quiz; on the skip path, "From your setup" is the salary given at P-Setup. An answer already in the phone's draft is kept as it is, with no label.
 
 **Slider steps (owner, 2026-12-10, conflict-log 71):** the same scales as paisaroll.com's quiz (`levelquiz.js`), kept in one config table. The slider offers only these values.
 
