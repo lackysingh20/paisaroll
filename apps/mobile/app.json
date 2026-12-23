@@ -43,7 +43,10 @@
         "com.sonyericsson.home.permission.BROADCAST_BADGE",
         "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
         "me.everything.badger.permission.BADGE_COUNT_READ",
-        "me.everything.badger.permission.BADGE_COUNT_WRITE"
+        "me.everything.badger.permission.BADGE_COUNT_WRITE",
+        "android.permission.READ_SMS",
+        "android.permission.RECEIVE_SMS",
+        "android.permission.READ_CONTACTS"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#1B1640",
