@@ -1,11 +1,11 @@
 import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Keyboard } from 'react-native';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
+import { useHideCode } from '@/core/auth/hide-code';
 import { cleanCodeInput } from '@/core/auth/phone';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { AUTH } from '@/core/auth/strings';
@@ -24,9 +24,9 @@ function formatCountdown(ms: number): string {
 }
 
 export default function OtpScreen() {
-  // FLAG_SECURE on Android; blocks capture on iOS (Plan §8). Its own key, so that leaving another
+  // No capture, and hidden in the app switcher (Plan §8). Its own key, so that leaving another
   // blocked screen (P-Consent, opened on top of this one) doesn't lift this block.
-  usePreventScreenCapture('otp');
+  useHideCode('otp');
   const { t } = useTranslation(AUTH);
   const flow = useAuthFlow();
   const [code, setCode] = useState('');
