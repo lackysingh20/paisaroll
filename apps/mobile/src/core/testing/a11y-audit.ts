@@ -1,0 +1,80 @@
+/**
+ * Test-only: reads a rendered screen as assistive tech would and lists what fails the rules of
+ * docs/design/accessibility.md that code can check. The G3 device audit stays the real check.
+ *
+ * - `role`, `label`: a control with neither (§3.1).
+ * - `size`: a control whose set height and hitSlop come to less than 48, or that sets none (2.5.8).
+ * - `money`, `month`: "₹" or a short month in what is read out, where §4 asks for words.
+ * - `cut`: text that is limited to a number of lines, or that doesn't grow (1.4.4, §7).
+ * - `hidden`: an element hidden from one screen reader but not the other.
+ */
+import { touchTarget } from '@paisaroll/design-tokens';
+import { screen } from '@testing-library/react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
+
+type Node = NonNullable<typeof screen.root>;
+type Props = Record<string, unknown> & { accessibilityState?: { disabled?: boolean } };
+
+const MONTH = /\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b/;
+
+const styleOf = (n: Node) => (StyleSheet.flatten(n.props.style as ViewStyle) ?? {}) as ViewStyle;
+const px = (v: unknown) => (typeof v === 'number' ? v : 0);
+
+/** Hidden with everything in it, for iOS and for Android. */
+const hiddenIos = (p: Props) => p.accessibilityElementsHidden === true || p['aria-hidden'] === true;
+const hiddenAndroid = (p: Props) =>
+  p.importantForAccessibility === 'no-hide-descendants' || p['aria-hidden'] === true;
+
+function words(n: Node): string {
+  return n.children.map((c) => (typeof c === 'string' ? c : words(c))).join('');
+}
+
+function height(n: Node): number {
+  const s = styleOf(n);
+  const slop = n.props.hitSlop as number | { top?: number; bottom?: number } | null | undefined;
+  const extra = typeof slop === 'number' ? 2 * slop : px(slop?.top) + px(slop?.bottom);
+  return Math.max(px(s.height), px(s.minHeight)) + extra;
+}
+
+/** Findings under `root` (the whole screen by default), as `rule: what is read or its test ID`. */
+export function auditA11y(root: Node | null = screen.root): string[] {
+  const found = new Set<string>();
+  const say = (rule: string, n: Node, text = '') =>
+    found.add(`${rule}: ${text || String(n.props.testID ?? n.type)}`);
+
+  const heard = (n: Node, text: string) => {
+    if (text.includes('₹')) say('money', n, text);
+    if (MONTH.test(text)) say('month', n, text);
+  };
+
+  const walk = (n: Node, grouped: boolean) => {
+    const p = n.props as Props;
+    if (hiddenIos(p) !== hiddenAndroid(p)) say('hidden', n);
+    if (hiddenIos(p) || hiddenAndroid(p)) return;
+    const style = styleOf(n);
+    if (style.display === 'none') return;
+    const label = (p.accessibilityLabel ?? p['aria-label']) as string | undefined;
+    const isText = n.type === 'Text';
+    if (isText && (p.numberOfLines || p.allowFontScaling === false || p.maxFontSizeMultiplier))
+      say('cut', n, words(n));
+
+    const input = n.type === 'TextInput';
+    const control = input || (p.accessible !== false && typeof p.onClick === 'function');
+    if (control && !grouped) {
+      if (!input && !p.accessibilityRole && !p.role) say('role', n);
+      if (!label) say('label', n);
+      if (!input && height(n) < touchTarget) say('size', n, label);
+    }
+    const spoken = !grouped && p.accessible !== false;
+    if (spoken && label) heard(n, label);
+    else if (spoken && isText) heard(n, words(n));
+    const value = (p.accessibilityValue as { text?: string } | undefined)?.text;
+    if (spoken && value) heard(n, value);
+    if (spoken && p.accessibilityHint) heard(n, String(p.accessibilityHint));
+    // Text inside text is part of it; a labelled group is read by its label alone.
+    const group = grouped || isText || (p.accessible === true && !!label);
+    for (const c of n.children) if (typeof c !== 'string') walk(c, group);
+  };
+  if (root) walk(root, false);
+  return [...found];
+}
