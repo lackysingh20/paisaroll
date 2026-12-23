@@ -598,3 +598,15 @@ Gate: mobile lint 0, typecheck 0, mobile test exit 0, Tests:       1725 passed, 
 **13:40 IST.** Merged `ws8/drift-freeze-reason` 548374d (D: `freeze_purchase_failed.reason` sends the events.md §4.6 values `max_held`, `insufficient_coins` or `offline` instead of raw API codes, and other failures send no event) and `ws7/drift-freeze-from` c66052b (D: Home's freeze card opens the sheet with `from=home_card`, as events.md §4.6 allows). Each adds tests only. Gate: mobile lint 0, typecheck 0, mobile test exit 0, Test Suites 160 passed, Tests 1729 passed, events match (87); sweeps 0; flow-ids 105 files 0 unknown; format clean. No flow uses the old `from=home`.
 
 **13:50 IST.** Merged `ws7/prd-provisional-chip` 29ca878 (lane B, A2: the Provisional chip on P-Plan and P-Level opens the "Not sure" answers; `ProvisionalChip` in `packages/ui` takes `onPress` and `hint`; tests added, one import widened) and `ws5/hardening` 687de23 (M: 21 tests through the sandboxed parse process covering size and page limits, decompression and nesting bombs, timeouts, passwords kept out of logs, temp files and error bodies; no app code changed). Gate: ui and mobile lint 0, typecheck 0; ui Tests 527 passed; mobile test exit 0, Test Suites 160 passed, Tests 1732 passed; `uv run pytest` → 614 passed; sweeps 0 findings; format clean.
+
+**14:05 IST.** Merged six more branches:
+- `docs/drift-engineering` ae08087 (D): `offline-sync.md` and `api.md` brought in line with the code; docs only.
+- `ws6/conf-no-score` 54bbecf (R): a test that walks every response schema in both OpenAPI files for score-like fields. 0 findings; the 4 open maps are allowlisted with reasons.
+- `ws7/prd-howcalc-entries` 039a528 (lane B, A3): "How we calculated this" on P-Plan and P-Level opens P-HowCalc.
+- `ws5/contract-conformance` d5c7c4c (M): parser output matches the published model, and all 10 parser error codes are handled by the api.
+- `ws7/drift-numerals` a4c9d9d (D): "Five short questions" and "the five questions" now use numerals, per copy-style §9.1 rule 6.
+- `ws2/drift-otp-messages` dd052a1 (D): a wrong OTP now says "2 tries left" or "1 try left", per PRD §5.3 and auth-sessions §10.
+
+None removes an assertion. The one conflict was `bridge/plan.test.tsx`, where A2 and A3 each added a test in the same place; I kept both (8 base + 1 + 1 = 10, all pass). No flow or test asserts the old OTP or "five" wording.
+
+**Gate on 27e8446, all green:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; engine 555 passed, 1 skipped; ui 527; contracts 41; api unit Test Files 27 passed, Tests 253 passed; admin 78; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 161 passed, Tests 1737 passed; `uv run pytest` → 656 passed; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; admin API types match; `pnpm format:check` clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90); authors only Lacky Singh; `1c76b2a` absent. Not run: api integration tests (no Docker).
