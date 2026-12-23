@@ -5,7 +5,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
-import { auditA11y } from '@/core/testing/a11y-audit';
+import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -273,5 +273,25 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
     await open(path);
     await screen.findByTestId(id);
     expect(flat(id).flexWrap).toBe('wrap');
+  });
+});
+
+describe('on its side, at 200% text (1.3.4)', () => {
+  let turnBack: () => void;
+  beforeEach(() => {
+    turnBack = turnOnItsSide();
+  });
+  afterEach(() => turnBack());
+
+  it.each([
+    ['/goals', `goal-${PHONE.id}`],
+    [`/goals/${PHONE.id}`, 'goal-date-slider'],
+    ['/goals/new', 'goal-save'],
+    [`/goals/${PHONE.id}/deposit?mode=deposit`, 'deposit-save'],
+  ])('%s scrolls to its last control', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(canScrollTo(id)).toBe(true);
+    expect(findings()).toEqual([]);
   });
 });

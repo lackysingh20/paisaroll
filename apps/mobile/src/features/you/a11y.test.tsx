@@ -6,7 +6,7 @@ import { createMMKV } from 'react-native-mmkv';
 
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
-import { auditA11y } from '@/core/testing/a11y-audit';
+import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -318,5 +318,32 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
     await open('/you/licences');
     const name = within(await screen.findByTestId('licence-react')).getByText('react');
     expect(StyleSheet.flatten(name.props.style).flexBasis).toBe('60%');
+  });
+});
+
+describe('on its side, at 200% text (1.3.4)', () => {
+  let turnBack: () => void;
+  beforeEach(() => {
+    turnBack = turnOnItsSide();
+  });
+  afterEach(() => turnBack());
+
+  it.each([
+    ['/you', 'you-footer'],
+    ['/you/profile', 'profile-save'],
+    ['/you/phone', 'phone-change-send-code'],
+    ['/you/reminders', 'reminders-coins-invites-switch'],
+    ['/you/privacy', 'privacy-disclaimer'],
+    ['/you/privacy/export', 'export-request'],
+    ['/you/privacy/delete', 'delete-otp-send-code'],
+    ['/you/help', 'help-faq-delete-account'],
+    ['/you/legal', 'legal-version'],
+    ['/you/licences', 'licence-react'],
+    ['/invite', 'invite-status'],
+  ])('%s scrolls to its last control', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(canScrollTo(id)).toBe(true);
+    expect(findings()).toEqual([]);
   });
 });

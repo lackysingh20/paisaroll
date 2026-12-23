@@ -1,9 +1,9 @@
 /** The accessibility pass (gate G3) for sign-in, the quiz, the reveal, P-Level, P-Plan and P-Home. */
 import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { AccessibilityInfo, Dimensions, Platform, StyleSheet, TextInput } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, TextInput } from 'react-native';
 
-import { auditA11y } from '@/core/testing/a11y-audit';
+import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { apiAssessmentFor } from '@/features/bridge/testing/api-assessment';
 import { markIntroSeen } from '@/features/intro/model/introSeen';
 import { toEngineAnswers } from '@/features/quiz/model/answers';
@@ -238,29 +238,95 @@ describe('P-Plan', () => {
   });
 });
 
-describe('landscape and large text', () => {
-  const portrait = Dimensions.get('window');
-  const set = (w: number, h: number, fontScale: number) =>
-    Dimensions.set({
-      window: { width: w, height: h, scale: 2, fontScale },
-      screen: { width: w, height: h, scale: 2, fontScale },
-    });
-  afterEach(() => Dimensions.set({ window: portrait, screen: portrait }));
+describe('on its side, at 200% text (1.3.4)', () => {
+  let turnBack: () => void;
+  beforeEach(() => {
+    turnBack = turnOnItsSide();
+  });
+  afterEach(() => turnBack());
 
   it.each([
     ['/', 'home-greeting'],
     ['/level', 'level-identity'],
     ['/plan', 'plan-roll-card'],
     ['/setup', 'setup-save'],
-  ])('%s scrolls to everything on its side at 200%% text', async (path, id) => {
-    set(740, 360, 2);
+    ['/quiz?step=2', 'quiz-next'],
+    ['/reveal', 'dis-1'],
+    ['/phone', 'phone-input'],
+    ['/consents', 'consents-submit'],
+    ['/intro', 'intro-next'],
+    ['/welcome', 'welcome-later'],
+  ])('%s scrolls to its last control', async (path, id) => {
     serve(ROUTES());
+    if (/quiz|reveal/.test(path)) await saveDraft({ answers: PARITY, step: 5, finished: true });
+    if (/phone|consents|intro|welcome/.test(path)) await signOut();
     await renderRouter(APP, { initialUrl: path });
     await screen.findByTestId(id);
-    const scrolls = (n: ReturnType<typeof screen.getByTestId> | null): boolean =>
-      n !== null && (n.type === 'RCTScrollView' || scrolls(n.parent));
-    expect(scrolls(screen.getByTestId(id))).toBe(true);
+    expect(canScrollTo(id)).toBe(true);
     expect(auditA11y()).toEqual([]);
+  });
+});
+
+describe('reading order (§6)', () => {
+  it.each([
+    [
+      '/',
+      [
+        'home-greeting',
+        'home-coins-open',
+        'home-streak-open',
+        'card-balance',
+        'add-bar-input',
+        'add-button',
+        'home-bridge-open',
+      ],
+    ],
+    [
+      '/quiz?step=2',
+      [
+        'quiz-back',
+        'quiz-later',
+        'quiz-homeBills-box',
+        'quiz-homeBills-slider',
+        'quiz-lifestyle-box',
+        'quiz-spend-summary',
+        'quiz-next',
+      ],
+    ],
+    [
+      '/reveal',
+      [
+        'reveal-identity',
+        'reveal-ladder',
+        'reveal-reason',
+        'plan-essentials',
+        'reveal-missing',
+        'reveal-step-1',
+
+        'reveal-milestone',
+        'reveal-save',
+        'reveal-change',
+        'reveal-how',
+        'dis-1',
+      ],
+    ],
+    [
+      '/consents',
+      [
+        'consents-age',
+        'consents-terms',
+        'consents-updates',
+        'consents-marketing',
+        'consents-submit',
+      ],
+    ],
+  ])('%s', async (path, order) => {
+    serve(ROUTES());
+    if (/quiz|reveal/.test(path)) await saveDraft({ answers: PARITY, step: 5, finished: true });
+    if (path === '/consents') await signOut();
+    await renderRouter(APP, { initialUrl: path });
+    await screen.findByTestId(order.at(-1)!);
+    expect(readingOrder(order)).toEqual(order);
   });
 });
 

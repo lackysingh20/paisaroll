@@ -6,7 +6,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
-import { auditA11y } from '@/core/testing/a11y-audit';
+import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { keepPreview, resetPreviewsForTests } from '@/features/statements/data/preview';
 
 import { resetMemoryCacheForTests } from './data/remote';
@@ -186,6 +186,8 @@ const PINNED = [
   /^money: (Rent, ₹15,000, day 5|Salary ₹50,000, paid on day 1|Today’s balance ₹21,000)$/,
 ];
 
+const findings = () => auditA11y().filter((f) => !PINNED.some((p) => p.test(f)));
+
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([
     ['/spends', 'cycle-chip'],
@@ -216,7 +218,7 @@ describe('every control named and big enough, amounts and dates in words, nothin
     await open(path);
     await screen.findByTestId(id === 'entry-e1' ? `entry-${e.id}` : id);
     await act(async () => void jest.advanceTimersByTime(4_000));
-    expect(auditA11y().filter((f) => !PINNED.some((p) => p.test(f)))).toEqual([]);
+    expect(findings()).toEqual([]);
   });
 });
 
@@ -386,5 +388,36 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
     await open(`/statement/${STATEMENT}/pattern`);
     const row = await screen.findByLabelText('Rent, fifteen thousand rupees, 47%');
     expect(StyleSheet.flatten(row.props.style).flexWrap).toBe('wrap');
+  });
+});
+
+it('reading order (§6): the amount, what it was, its category, the date, then Save', async () => {
+  await open('/entry/new?type=expense');
+  await screen.findByTestId('entry-save');
+  const order = ['entry-amount', 'entry-note', 'category-food', 'entry-date', 'entry-save'];
+  expect(readingOrder(order)).toEqual(order);
+});
+
+describe('on its side, at 200% text (1.3.4)', () => {
+  let turnBack: () => void;
+  beforeEach(() => {
+    turnBack = turnOnItsSide();
+  });
+  afterEach(() => turnBack());
+
+  it.each([
+    ['/spends', 'cycle-chip'],
+    ['/cycles', 'cycle-2026-12-01'],
+    ['/entry/new?type=expense', 'entry-save'],
+    ['/balance', 'balance-amount'],
+    ['/bills', `bill-row-${RENT.id}`],
+    ['/bills/new', 'bill-save'],
+    ['/voice', 'voice-text'],
+    ['/statement/upload', 'statement-submit'],
+  ])('%s scrolls to its last control', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(canScrollTo(id)).toBe(true);
+    expect(findings()).toEqual([]);
   });
 });

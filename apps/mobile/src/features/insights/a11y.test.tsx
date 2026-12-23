@@ -5,7 +5,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
-import { auditA11y } from '@/core/testing/a11y-audit';
+import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -421,5 +421,50 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
     await open(path);
     await screen.findByTestId(id);
     expect(flat(id).flexWrap).toBe('wrap');
+  });
+});
+
+describe('reading order (§6)', () => {
+  it('P-DayMap', async () => {
+    await open('/insights/daymap');
+    await screen.findByTestId('daymap-day-2026-12-05');
+    const order = [
+      'daymap-list-toggle',
+      'daymap-day-2026-12-01',
+      'daymap-day-2026-12-10',
+      'daymap-weekdays',
+    ];
+    expect(readingOrder(order)).toEqual(order);
+  });
+  it('P-MonthlyRead: the card, then Next, then Back', async () => {
+    await open('/monthly-read');
+    await user().press(await screen.findByTestId('monthly-read-next'));
+    await screen.findByTestId('monthly-read-card-numbers');
+    const order = ['monthly-read-card-numbers', 'monthly-read-next', 'monthly-read-back'];
+    expect(readingOrder(order)).toEqual(order);
+  });
+});
+
+describe('on its side, at 200% text (1.3.4)', () => {
+  let turnBack: () => void;
+  beforeEach(() => {
+    turnBack = turnOnItsSide();
+  });
+  afterEach(() => turnBack());
+
+  it.each([
+    ['/spends?view=insights', 'insights-roll'],
+    ['/insights/bucket/lifestyle', 'bucket-months-entries'],
+    ['/insights/daymap', 'daymap-weekdays'],
+    ['/insights/grade', 'grade-category-food'],
+    ['/insights/money-type', 'money-type-history-2026-11-01'],
+    ['/insights/money-type/reveal', 'money-type-reveal'],
+    ['/categories', 'category-map-save'],
+    ['/monthly-read', 'monthly-read-next'],
+  ])('%s scrolls to its last control', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(canScrollTo(id)).toBe(true);
+    expect(findings()).toEqual([]);
   });
 });

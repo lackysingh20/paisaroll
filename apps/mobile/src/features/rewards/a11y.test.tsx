@@ -5,7 +5,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
-import { auditA11y } from '@/core/testing/a11y-audit';
+import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -317,5 +317,28 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
     await open(path);
     await screen.findByTestId(id);
     expect(flat(id).flexWrap).toBe('wrap');
+  });
+});
+
+describe('on its side, at 200% text (1.3.4)', () => {
+  let turnBack: () => void;
+  beforeEach(() => {
+    turnBack = turnOnItsSide();
+  });
+  afterEach(() => turnBack());
+
+  it.each([
+    ['/rewards', 'rewards-disclaimer'],
+    ['/rewards/freeze', 'rewards-freeze-cancel'],
+    ['/rewards/streak', 'rewards-streak-close'],
+    ['/rewards/history', 'rewards-history-more'],
+    ['/rewards/themes', 'rewards-theme-buy-sunset'],
+    ['/check-in', 'check-in-next'],
+    ['/tools/emi', 'emi-totals'],
+  ])('%s scrolls to its last control', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(canScrollTo(id)).toBe(true);
+    expect(findings()).toEqual([]);
   });
 });
