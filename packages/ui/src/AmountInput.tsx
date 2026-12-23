@@ -6,13 +6,14 @@
  */
 import { radii, touchTarget, typeScale } from '@paisaroll/design-tokens';
 import { amountToWords, formatInr, paise } from '@paisaroll/engine';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
 import { fontFor } from './fonts';
 import { Icon } from './Icon';
 import { Text } from './Text';
+import type { FieldRef } from './TextField';
 import { useTheme } from './theme';
 import { useAnnounce } from './useAnnounce';
 
@@ -41,6 +42,8 @@ export interface AmountInputProps {
    * error or helper under itself.
    */
   compact?: boolean;
+  /** To move focus here when a submit fails (accessibility.md §3.4). */
+  ref?: Ref<FieldRef>;
   testID?: string;
 }
 
@@ -54,6 +57,7 @@ export function AmountInput({
   onBlur,
   autoFocus,
   compact,
+  ref,
   testID,
 }: AmountInputProps) {
   const { colors, scheme } = useTheme();
@@ -82,6 +86,7 @@ export function AmountInput({
           ₹
         </Text>
         <TextInput
+          ref={ref}
           testID={testID}
           value={shown}
           onChangeText={(text) => onChange(digitsToPaise(text))}

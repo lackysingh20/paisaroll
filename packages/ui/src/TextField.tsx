@@ -1,5 +1,5 @@
 import { disabledOpacity, radii, typeScale } from '@paisaroll/design-tokens';
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { FieldErrorBorder, FieldErrorMessage } from './FieldError';
@@ -9,7 +9,13 @@ import { Text } from './Text';
 import { useTheme } from './theme';
 import { useAnnounce } from './useAnnounce';
 
-export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
+/** What a form keeps to move focus to a field. */
+export type FieldRef = ComponentRef<typeof TextInput>;
+
+export interface TextFieldProps extends Omit<
+  TextInputProps,
+  'style' | 'placeholderTextColor' | 'ref'
+> {
   /** Always visible, above the field. Never replaced by a placeholder. */
   label: string;
   /** Shown after the label for optional fields, e.g. "(optional)". Passed in so it is translated. */
@@ -21,6 +27,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
   error?: string;
   /** `code`: large, widely spaced tabular digits for one-time codes. */
   variant?: 'text' | 'code';
+  /** To move focus here when a submit fails (accessibility.md §3.4). */
+  ref?: Ref<FieldRef>;
 }
 
 const FIELD_HEIGHT = 56;

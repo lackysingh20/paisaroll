@@ -24,7 +24,7 @@ export { useAnnounce } from './useAnnounce';
 export { useFocusRing } from './useFocusRing';
 export { useLargeText } from './useLargeText';
 export { StatusText, type StatusTextProps } from './StatusText';
-export { TextField, type TextFieldProps } from './TextField';
+export { TextField, type FieldRef, type TextFieldProps } from './TextField';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export {
   showToast,

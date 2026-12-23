@@ -2,6 +2,7 @@
 import { colors } from '@paisaroll/design-tokens';
 import { paise } from '@paisaroll/engine';
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { createRef } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native';
 
 import {
@@ -25,6 +26,7 @@ import {
   Text,
   TextField,
   VoiceInputBar,
+  type FieldRef,
 } from '../src';
 import { mockReduceMotion, renderThemed } from './utils';
 
@@ -292,6 +294,25 @@ describe('keyboard focus is visible: a 2 `primary` ring, offset 2 (2.4.7)', () =
       borderColor: colors.light.primary,
     });
   });
+});
+
+it('a form can move focus to the field in error (§3.4)', async () => {
+  const text = createRef<FieldRef>();
+  const money = createRef<FieldRef>();
+  await renderThemed(
+    <>
+      <TextField ref={text} label="Name" />
+      <AmountInput
+        ref={money}
+        label="Amount"
+        value={null}
+        onChange={jest.fn()}
+        a11yLabel={(l) => l}
+      />
+    </>,
+  );
+  expect(text.current?.focus).toEqual(expect.any(Function));
+  expect(money.current?.focus).toEqual(expect.any(Function));
 });
 
 it('BottomSheet closes with VoiceOver’s escape gesture (2.1.2)', async () => {
