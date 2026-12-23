@@ -1,6 +1,6 @@
 # Art direction: brief for the 3D / Rive artist
 
-> **Superseded look (2026-12-23):** the owner rejected the storybook style (conflict-log 101). The app's visual direction is now [direction-ac.md](direction-ac.md) (conflict-log 104). A1–A4 and A10 are retired unless the owner reopens them; §2.4 (tone), §7–9 (colour, reduced motion, budgets) still hold.
+> **Superseded look (2026-12-23):** the owner rejected the storybook style (conflict-log 101). The app's visual direction is now [direction-ac.md](direction-ac.md) (conflict-log 104). A1–A4 and A10 are retired unless the owner reopens them. §2.4 (tone) still holds; §7 holds for the stills (A5–A9) and the Wrap safe zones; the art budget is conflict-log 100 (all art and animation files ≤ 4 MB together, each Lottie ≤ 50 KB). §5, §6, §8 and the Rive rows of §9–12 apply only if the Rive art is reopened.
 
 > **Brief cut down (2026-12-23, conflict-log 105):** the owner dropped the character and bridge pieces (A1–A4, A10) from the brief. The brief now covers the app icon, splash and empty-state art (A5–A9) and the category icons (A13). §3, §5–6 and every mention of the character or bridge are kept for the record only.
 
@@ -12,7 +12,7 @@
 
 ## 1. The job in one page
 
-**PaisaRoll** is an Android and iOS app that helps salaried Indians, mostly aged 21–35, turn their monthly salary into a plan and a daily habit (PRD §1). A short quiz gives each user a **money identity** on a five-step ladder. On the Home screen a young man is building a **bridge** of 20 planks: how many planks are built comes from the identity, and the obstacle in front of him is the user's most important money gap (Bridge §1–3). When the user improves, planks are added in a short **level-up** moment.
+**PaisaRoll** is an Android and iOS app that helps salaried Indians, mostly aged 21–35, turn their monthly salary into a plan and a daily habit (PRD §1). A short quiz gives each user a **money identity** on a five-step ladder. On the Home screen the money level is drawn in code as five rings of four arcs; the user's most important money gap is shown in words beside it ([direction-ac.md](direction-ac.md) §3.1–3.2). When the user improves, arcs fill in a short **level-up** moment. *(The earlier bridge-and-character story is retired: conflict-log 104–105.)*
 
 You are asked for (A1–A4 and A10 struck out: dropped by the owner on 2026-12-23, conflict-log 105):
 
@@ -42,10 +42,10 @@ The style is the live paisaroll.com site (Plan §5.8: the brief is written from 
 | Reference on the site | What to take from it |
 |---|---|
 | Hero town (`city-d.webp`): a 3D isometric Indian town with districts named Finance District, Weekend Ave, Motor Lane, Food Street, Home Block and Mall Road | The world: soft, toy-like 3D, rounded forms, warm Indian street details, isometric camera |
-| Rookie mascot (`mini-0.webp`; the CSS calls the character `.lq-boy`) | The character: a young Indian man in a lavender shirt, friendly, simple features |
+| Rookie mascot (`mini-0.webp`; the CSS calls the character `.lq-boy`) | Retired (conflict-log 105): A1, the character, was dropped |
 | Small 3D category icons | Material and lighting for small objects |
 | Brand mark (`favicon.svg`): an `ink` rounded square with a lavender coin carrying an `ink` ₹ and three lavender speed lines, a rolling rupee | The app icon's starting point (A7) |
-| Ladder on the quiz result: five rising steps, the user's step lit, names only | The ladder (A4) |
+| Ladder on the quiz result: five rising steps, the user's step lit, names only | Retired as art (conflict-log 105): the ladder is drawn in code, direction-ac.md §3.5 |
 
 The site's existing 3D files can't be used as delivered art (Plan D15). Whether their source files and licence can be obtained to match the character exactly is open (§15 item 2).
 
@@ -57,7 +57,6 @@ The site's existing 3D files can't be used as delivered art (Plan D15). Whether 
 | Brand pastels | #E8F9FF, #C4D9FF, #C5BAFF (lavender), #EEEAFF | Pastels as accents and small highlights, not large fills | brand-and-tokens.md §3.1; research.md §C |
 | Accent | `primary` #5B45E0 | #C5BAFF | brand-and-tokens.md §3 |
 | Shadows and outlines | Deep indigo based on `ink` #1B1640, never black | Deeper indigo; no glowing edges | brand-and-tokens.md §9 |
-| Skin tones | Natural, warm, consistent | The same skin tones under dusk light; never shifted to grey or purple | **Proposed** |
 
 Saturated colours vibrate on dark backgrounds and pure white should be avoided (research.md §C, Material dark theme), so dark-theme art uses dusk lighting with soft highlights rather than bright pastel fields.
 
@@ -65,8 +64,8 @@ Saturated colours vibrate on dark backgrounds and pure white should be avoided (
 
 - Soft daylight from the upper left with gentle ambient occlusion, as on the site (**Proposed** direction).
 - Matte, slightly rounded materials; no chrome, glass, gold or glitter (gold and shine read as luxury and wealth display, §2.4).
-- Isometric or near-isometric camera, consistent across A2–A4.
-- Rendering in Rive: the 3D look is achieved with vector shading and, only where needed, small baked textures (§5).
+- Isometric or near-isometric camera where a still (A5, A6, A9) shows a scene.
+- Stills only (WebP); the Rive rendering rule is retired with A1–A4 (conflict-log 105).
 
 ### 2.4 Tone: what the art must and must not say
 
@@ -76,7 +75,7 @@ PaisaRoll is a calm money coach, not a game of chance and not a lender (Plan §3
 |---|---|---|
 | Show progress, effort and calm problem-solving | Show fear, injury, tears, shame, debt collectors or disaster | Plan §3 rule 5; Copy §6 |
 | Celebrate saving habits and level-ups | Celebrate spending: no confetti, shopping sprees or cash showers | Plan §5.7 #1; [CNBC on Robinhood][cnbc]; [Zerodha][zerodha] |
-| Keep "The High Roller" calm and earned: a view across the finished bridge | Dice, chips, cards, roulette, slot machines, casinos, stacks of cash, champagne, flashy cars | research.md §F #13 ("High Roller" is a gambling term; name tested at G2, D11) |
+| Keep "The High Roller" calm and earned | Dice, chips, cards, roulette, slot machines, casinos, stacks of cash, champagne, flashy cars | research.md §F #13 ("High Roller" is a gambling term; name tested at G2, D11) |
 | Draw a coin without any currency sign | ₹ or any currency sign on the in-app coin | BRD §13.1; Plan §3 rule 7 |
 | Use generic objects | Real logos, banks, insurers, funds, apps, shop brands or vehicle makes | Plan §3 rule 6 |
 | Generic first-aid kit for health | The red cross emblem | **Proposed** |
@@ -84,6 +83,8 @@ PaisaRoll is a calm money coach, not a game of chance and not a lender (Plan §3
 | No flashing | Anything flashing more than three times a second | [WCAG 2.3.1][wcag-flash] |
 
 ## 3. Character and story
+
+> **Retired (conflict-log 104–105, direction-ac.md §4):** kept for the record. Still current: the stage → count table (§3.2; the count is now the number of filled arcs, and with no quiz no arc is filled, conflict-log 106), the obstacle keys and their meanings (§3.3, shown as words with a Material Symbols icon, direction-ac.md §2 rule 5), and the taglines (§3.4).
 
 ### 3.1 The character
 
@@ -99,7 +100,7 @@ Plank counts by stage (Bridge §1; PRD §4.8). The API sends only the stage; the
 
 | Stage | Planks | Story (Bridge §1) |
 |---|---|---|
-| No quiz yet | 8 | Spends money without a clear monthly plan (obstacle `unplanned`) |
+| No quiz yet | 8 in the engine's table; drawn as no filled arc (every ring empty, conflict-log 106) | Spends money without a clear monthly plan (obstacle `unplanned`) |
 | The Rookie | 2 | Your money journey begins |
 | The Grinder | 8 | Building the foundation |
 | The Strategist | 12 | Smarter moves |
@@ -147,16 +148,16 @@ Names may change after the G2 user test (D11; names live in config), so no scene
 
 | ID | Item | Contents | Format | Used on |
 |---|---|---|---|---|
-| A1 | Character | Rig with the moods and gestures in §3.1; also the source for the copies nested in A2–A4 | `character.riv`, artboard `Character` | P-Intro story cards (**Proposed**); nested in A2–A4 |
-| A2 | Bridge | Bridge with planks 0–20, every obstacle in §3.3, next-plank highlight, celebrate; character nested | `bridge.riv`, artboard `Bridge` | P-Home (bridge card), P-Level, P-LevelUp |
-| A3 | Identity scenes | 5 scenes (§3.4) on one artboard, chosen by `identity`; entrance ≤ 1000ms then still | `identity.riv`, artboard `IdentityScene` | P-Reveal, P-LevelUp |
-| A4 | Ladder | 5 steps, character on the current one, step-up and celebrate | `identity.riv`, artboard `Ladder` | P-Reveal, P-Level |
+| ~~A1~~ | ~~Character~~ | Dropped (conflict-log 105) | — | — |
+| ~~A2~~ | ~~Bridge~~ | Dropped (conflict-log 105) | — | — |
+| ~~A3~~ | ~~Identity scenes~~ | Dropped (conflict-log 105) | — | — |
+| ~~A4~~ | ~~Ladder~~ | Dropped (conflict-log 105) | — | — |
 | A5 | Empty states | About 8 stills: no spends, no goals, insights not ready, no bills, no badges yet, statement upload, offline, something went wrong | WebP, transparent background | EmptyState on P-Spends, P-Goals, P-Insights, P-Bills, P-Rewards, P-StmtUpload, error states |
 | A6 | Wrap backgrounds | 3 portrait backgrounds for the monthly-read themes: Classic (free) and two themes bought with 50 and 100 coins; Shugyo called them Sunset and Royal Night, final names open (Plan §2.4 Q4; PRD §9.4) | WebP, 1080 × 1920 (**Proposed**) | StoryCard and ShareCard on P-MonthlyRead, P-Share, P-Themes |
 | A7 | App icon | Adapted from the brand mark (§2.1) — not a new logo | §4.2 | Stores, home screen |
 | A8 | Splash mark | The mark alone, light and dark | PNG | P-Splash |
-| A9 | Store screenshot art | Background art and 3–4 character poses rendered from A1; WS9 composes the screenshots with real app screens and fictional data | Layered masters + PNG | Play Store, App Store (WS9 owns store listing assets, Plan §10) |
-| A10 | Bridge fallbacks | One still per plank state: 2, 8, 12, 16, 20 planks; no obstacle (the caption carries it); light, plus dark only where the light still fails on `bg` dark | WebP | BridgeScene when Rive can't load (PRD §4.8) |
+| A9 | Store screenshot art | Background art only (the character poses went with A1, conflict-log 105); WS9 composes the screenshots with real app screens and fictional data | Layered masters + PNG | Play Store, App Store (WS9 owns store listing assets, Plan §10) |
+| ~~A10~~ | ~~Bridge fallbacks~~ | Dropped (conflict-log 105) | — | — |
 
 **Not commissioned:** Lottie files (motion-haptics.md §10), audio, store video.
 
@@ -183,9 +184,11 @@ The medallions are replaced by icon tiles that the app draws: a rounded square w
 
 ### 4.5 Category icons (A13, Proposed)
 
-Small 3D icons for the 11 categories in `docs/product/categories.md` §2, in the site's icon style. Only if the budget allows after A1–A10; otherwise the app uses Material Symbols Rounded (brand-and-tokens.md §7).
+Small 3D icons for the 11 categories in `docs/product/categories.md` §2, in the site's icon style, within the conflict-log 100 budget; otherwise the app uses Material Symbols Rounded (brand-and-tokens.md §7).
 
 ## 5. Rive technical rules
+
+> **Retired (conflict-log 104–105):** applies only if the owner reopens the Rive art. The app has no Rive runtime; the money level is MoneyRings (direction-ac.md §3.1).
 
 | # | Rule | Source |
 |---|---|---|
@@ -205,6 +208,8 @@ Small 3D icons for the 11 categories in `docs/product/categories.md` §2, in the
 | 14 | Nested artboards (the character inside A2–A4) are driven by their parent; engineering sets only the top-level View Model | **Proposed**; confirm in the R0 spike |
 
 ## 6. View Model contract
+
+> **Retired (conflict-log 104–105):** applies only if the owner reopens the Rive art. The app has no Rive runtime; the money level is MoneyRings (direction-ac.md §3.1).
 
 These are the only properties engineering sets. Types are Rive View Model types. **Max time** is the timing contract: because events are deprecated, the app times haptics and focus against these limits (motion-haptics.md §9 rule 6).
 
@@ -254,33 +259,26 @@ Contract changes after R2 need agreement from engineering (WS7) and a new contra
 
 ## 7. Light, dark and colour checks
 
-- Every Rive artboard switches palette with `isDark`; every still is checked on both `bg` values, and dark variants are delivered only where the light version fails (A5, A10) (PRD §3.2: every illustration has a dark variant or works in both).
+- Every still is checked on both `bg` values, and dark variants are delivered only where the light version fails (A5) (PRD §3.2: every illustration has a dark variant or works in both).
 - **Wrap backgrounds (A6) carry live text.** Each has three safe zones (**Proposed**, for a 1080 × 1920 canvas): top 200px for progress segments and Close; a central text zone (about 120–1300px) kept low in detail and narrow in tone; bottom 360px for buttons. In the text zone the darkest and lightest pixels must both give at least 4.5:1 with the theme's text colour (`ink` #1B1640 or #FBFBFB), checked on the actual image. Stat tiles sit on solid colour (components.md §28), so they don't depend on the art.
 - Theme names and colours: Classic stays in the core palette; the two paid themes are re-coloured to the PaisaRoll palette (Plan §2.4 Q4). Their names are open (§15 item 4).
 - Nothing in the art may be the only carrier of meaning: the app always shows the obstacle and identity in words (components.md §20).
 
 ## 8. Reduced-motion forms
 
-| Asset | Normal | `reduceMotion = true` or a still |
+| Asset | Normal | Reduced motion |
 |---|---|---|
-| A1 character | Moods blend, gestures play | Mood shown as a still pose; triggers show their end pose |
-| A2 bridge | Plank builds, highlight fade, obstacle crossfade, celebrate | All at once; celebrate shows the proud pose |
-| A3 identity scene | Entrance ≤ 1000ms | Final still |
-| A4 ladder | Step-by-step move, cheer | Jump to the new step; end pose |
-| A10 fallbacks | — | Already still |
+| A5, A6 stills | Still | Still |
+| Money rings (drawn in code) | direction-ac.md §3.4 | direction-ac.md §3.4: the final frame, a fade only |
 
 The app also crossfades instead of sliding around the art (motion-haptics.md §8).
 
 ## 9. Size and performance budgets
 
-Total art ≤ about 4MB (Plan §5.8). Per-file budgets are **Proposed — needs sign-off**; each runtime file's budget includes its nested character.
+Total art and animation ≤ 4 MB; each Lottie file ≤ 50 KB, with no masks or mattes; each lane reports the size it adds (conflict-log 100).
 
 | File(s) | Budget |
 |---|---|
-| `bridge.riv` | ≤ 1.2MB |
-| `identity.riv` (identity scenes + ladder) | ≤ 1.2MB |
-| `character.riv` | ≤ 0.5MB |
-| A10 bridge fallbacks (5, light; dark only if needed) | ≤ 0.2MB total |
 | A5 empty states (about 8) | ≤ 0.35MB total |
 | A6 Wrap backgrounds (3) | ≤ 0.45MB total |
 | A7 icon + A8 splash (in the app bundle) | ≤ 0.1MB |
@@ -288,35 +286,35 @@ Total art ≤ about 4MB (Plan §5.8). Per-file budgets are **Proposed — needs 
 | A9 store art | Not in the app bundle |
 | A11–A13 (if commissioned) | Must fit inside the total, by trimming elsewhere |
 
-**Runtime targets (Proposed):** no visible dropped frames on the low-end Android test device during a level-up; every scene settles within 5s; the bridge doesn't delay Home (Home content shows first, PRD §3.4 screen load < 1s); measured at R3.
-
-**Alternative to agree at the R0 spike:** one runtime file holding all four artboards, loaded once, instead of three files that each carry a copy of the character. Choose by measured size, load time and memory on the low-end device.
+**Runtime targets:** no visible dropped frames on the low-end Android test device during a level-up; every animation settles within 5 s; Home content shows first (PRD §3.4 screen load < 1 s).
 
 ## 10. Files, naming and delivery
 
 | Item | Rule |
 |---|---|
-| File names | kebab-case: `character.riv`, `bridge.riv`, `identity.riv`, `empty-spends.webp`, `empty-spends-dark.webp`, `wrap-bg-classic.webp`, `bridge-fallback-p08-light.webp`, `icon-android-foreground.png`, `splash-mark-dark.png` |
-| Artboards | `Character`, `Bridge`, `IdentityScene`, `Ladder` |
-| State machines | `Main` |
+| File names | kebab-case: `empty-spends.webp`, `empty-spends-dark.webp`, `wrap-bg-classic.webp`, `icon-android-foreground.png`, `splash-mark-dark.png` |
+| Artboards | `Character`, `Bridge`, `IdentityScene`, `Ladder` (only if the Rive art is reopened) |
+| State machines | `Main` (only if the Rive art is reopened) |
 | Stills | WebP at 3× for the largest slot they fill, transparent background where the app supplies the colour |
 | Delivery note | Each file with version, size, View Model contract version, and a list of anything third-party (none is allowed without a commercial licence named in the note) |
 | Where | Delivered to a shared folder; engineering commits them to the mobile app's assets (path set by WS3) |
 
 ## 11. Handoff checklist (every delivery)
 
-- [ ] File names, artboards and the `Main` state machine as in §10.
-- [ ] View Models, property names, types, enum values and defaults exactly as §6; a `default` instance on each artboard.
-- [ ] No state-machine inputs, events, text runs, embedded fonts or audio.
-- [ ] Every plank count 0–20 renders; every obstacle renders; the character stands on the last plank.
-- [ ] Max times in §6 respected; celebrate peaks within 150ms; everything settles within 5s.
-- [ ] `isDark` and `reduceMotion` work on every artboard.
+- [ ] File names as in §10; artboards and the `Main` state machine only if the Rive art is reopened.
+- [ ] View Models, property names, types, enum values and defaults exactly as §6; a `default` instance on each artboard. (Rive art only, if reopened)
+- [ ] No state-machine inputs, events, text runs, embedded fonts or audio. (Rive art only, if reopened)
+- [ ] Every plank count 0–20 renders; every obstacle renders; the character stands on the last plank. (Rive art only, if reopened)
+- [ ] Max times in §6 respected; celebrate peaks within 150ms; everything settles within 5s. (Rive art only, if reopened)
+- [ ] `isDark` and `reduceMotion` work on every artboard. (Rive art only, if reopened)
 - [ ] No text, numbers, ₹ on the coin, logos, casino imagery, flashing, fear or shame imagery (§2.4).
-- [ ] Sizes within §9; exported from a paid Rive plan (no Rive splash).
+- [ ] Sizes within §9; exported from a paid Rive plan (no Rive splash). (Rive art only, if reopened)
 - [ ] Stills checked on #FBFBFB and #141218; Wrap backgrounds pass the §7 safe-zone check.
 - [ ] Source files included (§14).
 
 ## 12. Review gates
+
+> For A5–A9 and A13 only R1 (style frames of the stills), R4 and R5 apply; R0's spike, R2 and R3 apply only if the Rive art is reopened (conflict-log 105).
 
 | Gate | What is reviewed | Exit criteria | Reviewers |
 |---|---|---|---|
@@ -359,7 +357,7 @@ Since 2026-12-23 the money level, coin and badges are no longer placeholders wai
 |---|---|---|
 | 1 | ~~One male character (site, Bridge document) or also a woman / a choice of character~~ Closed: the character was dropped (conflict-log 105) | Owner |
 | 2 | ~~Can the site's 3D source files and licence be obtained, so the character matches exactly?~~ Closed: the character was dropped (conflict-log 105) | Owner / website team |
-| 3 | Per-file budgets (§9) and the one-file vs three-file layout | R0 spike |
+| 3 | ~~Per-file budgets (§9) and the one-file vs three-file layout~~ Closed: the budget is conflict-log 100, and the Rive files were dropped (conflict-log 105) | R0 spike |
 | 4 | Final names and colours of the two paid Wrap themes | Business (Plan §2.4 Q4) |
 | 5 | ~~"The High Roller" scene stays neutral whatever G2 decides about the name (D11)~~ Closed: identity scenes (A3) were dropped (conflict-log 105) | Owner after G2 |
 | 6 | ~~Proposed additions A11–A13 (coin glyph, badges, category icons)~~ Decided: A13 stays in the brief; the coin and badges are drawn in code (direction-ac.md §3.6–3.7; conflict-log 104–105) | Owner |

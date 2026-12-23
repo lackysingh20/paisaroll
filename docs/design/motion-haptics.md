@@ -1,6 +1,6 @@
 # Motion and haptics
 
-> **Status:** v0.1, 2026-12-06. How things move and vibrate in the PaisaRoll app. Token values come from [brand-and-tokens.md](brand-and-tokens.md) and are already built in WS3's `packages/design-tokens` (`durations`, `easings`). Component-level motion is in [components.md](components.md); accessibility tests are in [accessibility.md](accessibility.md); the Rive contract is in [art-direction.md](art-direction.md).
+> **Status:** v0.1, 2026-12-06. How things move and vibrate in the PaisaRoll app. Token values come from [brand-and-tokens.md](brand-and-tokens.md) and are already built in WS3's `packages/design-tokens` (`durations`, `easings`). Component-level motion is in [components.md](components.md); accessibility tests are in [accessibility.md](accessibility.md); the money-level rings and the level-up are in [direction-ac.md](direction-ac.md) §3.
 
 **How sources are cited.** Research claims link to URLs from [research.md](research.md) (§E is the motion and haptics section). *Plan* = `docs/plans/master-plan.md`; *PRD* = `docs/product/prd-v1.md`; *Screens* = `docs/product/screens.md`; *Stack* = `docs/engineering/stack-research-2026-12.md`; *Site* = paisaroll.com files read on 2026-12-05; *WS3 code* = branch `ws3/mobile-foundation`, read 2026-12-06. **Proposed — needs sign-off** marks a gap the sources don't settle.
 
@@ -28,10 +28,10 @@ Built as `durations` in `packages/design-tokens`. The Material band column shows
 |---|---|---|---|---|
 | `micro` | 100 | short | Feedback on the element touched | Button press scale, chip fill, checkbox tick, border colour change |
 | `short` | 200 | short | Small changes and every exit; all Reduce Motion fades | Toast in and out, crossfades, sheet exit, segmented indicator, error text, number change |
-| `medium` | 300 | medium | Things that enter the screen; one plank building | Sheet enter, story card change, reveal lines, goal bar growth, plank build |
-| `long` | 450 | long | Hero entrances and the one-time highlight | First monthly-read card, next-plank highlight, level-up heading |
+| `medium` | 300 | medium | Things that enter the screen; the level-up tick | Sheet enter, story card change, reveal lines, goal bar growth, level-up tick, Reduce Motion fade of new arcs |
+| `long` | 450 | long | Hero entrances and the one-time highlight | First monthly-read card, next-arc outline, level-up heading, closed-ring glow |
 | `xlong` | 700 | extra-long | Slow, quiet, repeating or sweeping motion | PlanBar wipe on the reveal; one half of the skeleton pulse; one half of the mic pulse |
-| `hero` | 1000 | extra-long | Ceiling for a whole hero sequence step | All planks of a level-up; the identity scene entrance; the Rive celebrate |
+| `hero` | 1000 | extra-long | Ceiling for a whole hero sequence step | All new arcs of a level-up (direction-ac.md §3.4) |
 
 **Exits are shorter than entrances** (a sheet enters over `medium`, leaves over `short`), so the user is never kept waiting by something going away.
 
@@ -76,23 +76,23 @@ Curves are from [Material's easing set][flutter-easing] (standard and emphasized
 | Skeleton | Opacity pulse 1 ↔ 0.5 (as built in WS3's `SkeletonBlock`); content replaces it with a crossfade | `xlong` each way, `standard`; crossfade `short` | None | Still block |
 | Row added after a save | Fades in, height expands | `short` | The save already had one | Appears |
 | Row deleted | Collapses; Undo toast | `short` | None | Removed at once |
-| Number changes (₹ a day, coins, streak) | Old value crossfades to new. No rolling counters (**Proposed**: a rolling number can be read mid-roll) | `short` | None | Instant |
+| Number changes (₹ a day, coins, streak) | Old value crossfades to new. No rolling counters (Accepted, conflict-log 94: a rolling number can be read mid-roll) | `short` | None | Instant |
 | Goal bar after a deposit | Grows from old to new | `medium`, `standard` | The deposit save (`spendSaved`) | Instant |
 | PlanBar on P-Reveal | Bars wipe in when the plan section first appears (Site `levelquiz.css`: 0.7s wipe after 0.3s) | `xlong`, 300ms delay | None | No wipe |
-| Field error | Border colour and error text fade in. No shake (**Proposed**: shaking is motion-only meaning) | `micro` / `short` | `error`, once per failed submit | Instant |
+| Field error | Border colour and error text fade in. No shake (Accepted, conflict-log 94: shaking is motion-only meaning) | `micro` / `short` | `error`, once per failed submit | Instant |
 | Keyboard focus ring | Appears at once | — | None | Same |
 | Mic listening | Soft pulse ring until listening stops | `xlong` each way, `standard` | None | Still ring + "Listening…" |
 | Badge earned | Badge tile (direction-ac.md §3.7) scales from 0.8 to 1 and fades in, with a Toast | `medium`, `emphasizedDecelerate` | None under the plan's map (§7.2) | Fade, `short` |
 | Story card change | Slides in the direction of travel | `medium`, `emphasizedDecelerate`; first card `long` | None | Crossfade, `short` |
 | StepProgress | Segment fills | `short` | None | Instant |
-| Coins earned | Toast only. No coin-burst or shower (**Proposed**: avoids casino-like imagery, research.md §F #13) | As Toast | None | As Toast |
+| Coins earned | Toast only. No coin-burst or shower (Accepted, conflict-log 94: avoids casino-like imagery, research.md §F #13) | As Toast | None | As Toast |
 | Streak extended | Count crossfades | `short` | The save already had one | Instant |
 
 ## 6. Hero moments
 
 ### 6.1 P-Reveal: staged checks, then the identity
 
-PRD §4.4 and Plan §5.2 set the rules: real checks only (emergency fund, then insurance, then investing), ≤ 2s in total, tap anywhere to skip, no fake progress bar, exactly one success haptic. Showing work reassures, but must not turn into theatre ([Growth.design: labour perception][growth-labor]). The timeline below is **Proposed — needs sign-off**.
+PRD §4.4 and Plan §5.2 set the rules: real checks only (emergency fund, then insurance, then investing), ≤ 2s in total, tap anywhere to skip, no fake progress bar, exactly one success haptic. Showing work reassures, but must not turn into theatre ([Growth.design: labour perception][growth-labor]). The timeline below was accepted by the owner (conflict-log 94).
 
 | Time (ms) | What happens | Tokens |
 |---|---|---|
@@ -104,44 +104,31 @@ PRD §4.4 and Plan §5.2 set the rules: real checks only (emergency fund, then i
 | 1200 | Line 3 (investing) enters | `medium` |
 | 1400 | Line 3 check | `short` |
 | 1600 | Checklist fades out | `short` |
-| 1700–2000 | Identity heading, tagline and scene fade in; identity visible by 2000 | `medium`, `emphasizedDecelerate` |
+| 1700–2000 | Identity heading, tagline and picture fade in; identity visible by 2000 | `medium`, `emphasizedDecelerate` |
 | At the identity | **One success haptic** (`celebrate`) | — |
-| After 2000 | Identity scene `play` (≤ 1000ms, then it settles); Ladder rungs light in order with a 70ms stagger, `medium` each (Site `.lq-ladder`) | `hero` ceiling |
+| After 2000 | Ladder rows light in order with a 70ms stagger, `medium` each (Site `.lq-ladder`) | `hero` ceiling |
 
 - A check line ticks only when its real check has finished; if the engine is quicker than the timeline, the timeline still runs, but never longer than 2s.
 - **Skip:** a tap anywhere, or the visible Skip button, jumps to the identity's final state (crossfade `short`). The success haptic plays once, when the identity appears, whether or not the user skipped.
 - **Screen readers:** one polite announcement ("Checking your emergency fund, insurance and investing"), then focus moves to the identity heading. Lines are not announced one by one.
-- **Reduce Motion:** lines fade without the rise, on the same timeline; the identity crossfades; the scene and the Ladder show their final state; PlanBar doesn't wipe. The haptic still plays (it is governed by the haptics toggle, not by Reduce Motion).
+- **Reduce Motion:** lines fade without the rise, on the same timeline; the identity crossfades; the identity picture and the Ladder show their final state; PlanBar doesn't wipe. The haptic still plays (it is governed by the haptics toggle, not by Reduce Motion).
 
 ### 6.2 P-LevelUp
 
 > **Updated (2026-12-23):** the level-up now fills rings instead of planks; its order and timings are in [direction-ac.md](direction-ac.md) §3.4 (conflict-log 104).
 
-PRD §4.9: planks animate from the old stage to the new one (450–1000ms), then "You're now {identity}" with the tagline, one success haptic, a fade under Reduce Motion. Shown once per level change and **never for a level-down** (the I08 message is used instead, PRD §4.9). The build is **Proposed** as follows.
+PRD §4.9: shown once per level change and **never for a level-down** (the I08 message is used instead). Order and timings: [direction-ac.md](direction-ac.md) §3.4. **Skip:** a tap jumps to the final state; the haptic plays once if it hasn't yet. **Reduce Motion:** the final frame with the tick, new arcs fading in over `medium`; the haptic still plays.
 
-| Step | What happens | Tokens |
-|---|---|---|
-| 0 | Bridge shows the old plank count, still (`animateBuild = false`) | — |
-| 300 | Heading "You're now The Strategist" + tagline fade in; focus moves to it | `long`, `emphasizedDecelerate` |
-| 600 | `animateBuild = true`; the app raises `planks` one at a time, every 70ms; each new plank plays its 300ms build in the art | `medium` per plank |
-| Build end | All new planks are in place within `hero` (1000ms) of the first. For big jumps the 70ms stagger shrinks so the total stays within 1000ms (Rookie → High Roller is 18 planks: about 41ms apart) | `hero` ceiling |
-| Same moment | `celebrate` trigger + **one success haptic**. The art's peak lands within 150ms of the trigger so the haptic matches what is seen ([Apple playing haptics][apple-haptics]) | — |
-| +450 | The next-plank highlight fades in once, then stays still | `long` |
+- **Screen readers:** the rings read "You're now The Strategist."; the tagline is the text after it. Words only; no arc, ring or plank count (Plan §3 rule 1).
 
-- **Skip:** a tap jumps to the final state; the haptic plays once if it hasn't yet.
-- **Reduce Motion:** `animateBuild` stays false and the new plank count is set in one step; the heading crossfades; the celebrate shows a still proud pose (`reduceMotion = true`); the haptic still plays.
-- **Screen readers:** "You're now The Strategist. {tagline}. Your bridge grew." Words only; no plank count (Plan §3 rule 1).
-
-### 6.3 Bridge on P-Home and P-Level
+### 6.3 Money rings on P-Home and P-Level
 
 | Situation | Behaviour |
 |---|---|
-| First paint | Home content first; the scene shows a still poster frame, then the Rive scene takes over in the same pose. No entrance animation on an ordinary open |
-| Home gains focus | At most one short idle beat (≤ 2s), then the scene settles (**Proposed**). No loops ([Rive best practices][rive-bp]: let animations settle) |
-| Next plank | `highlightNext` fades in once (`long`, 450ms), then stays still |
-| Off-screen | Paused when Home loses focus, when the card scrolls out of view, when the app goes to the background and when the phone locks; resumes in its settled state and never replays the build ([Rive best practices][rive-bp]) |
-| Obstacle changes after a recalculation | Crossfade between obstacle scenes, `medium` (Reduce Motion: `short` fade) |
-| Rive fails to load or throws | Swap to the static fallback image for the stage (PRD §4.8; Plan §5.8), with the same caption and label; report to Sentry |
+| First paint | Home content first; the rings draw settled, with no entrance |
+| Next arc | Its outline fades in once (`long`), then stays still |
+| Off-screen | When the screen isn't focused, the card is scrolled out of view or the app is in the background, it goes straight to its last frame and never replays |
+| Obstacle changes | The words change; no animation |
 
 ### 6.4 Story cards: P-MonthlyRead, P-Intro, P-CheckIn, P-MoneyTypeReveal
 
@@ -206,7 +193,7 @@ Scrolling · slider steps · typing and keypad presses (the system keyboard keep
 
 - WS3's `useReduceMotion()` reads `AccessibilityInfo.isReduceMotionEnabled()` and listens for `reduceMotionChanged`, so it follows live changes. It assumes reduced motion until the first read, so nothing moves before the app knows. Reanimated's own `useReducedMotion` only reads the setting at app start, so it is not used on its own ([Reanimated docs][reanimated-rm]; research.md §E).
 - iOS: Settings → Accessibility → Motion → Reduce Motion. Android: "Remove animations" in the accessibility settings. Check on the Android 8 test device what React Native reports, because older Android versions place this setting differently.
-- Pass the hook's value into every animation and every Rive View Model (`reduceMotion`), rather than relying on library defaults.
+- Pass the hook's value into every animation, rather than relying on library defaults.
 
 ### 8.2 What changes
 
@@ -221,8 +208,7 @@ With Reduce Motion on: fades instead of slides or zooms, no blur animations ([Ap
 | Skeleton | Pulse | Still |
 | Mic listening | Pulse | Still ring + "Listening…" |
 | Reveal checklist | Rise + fade | Fade, same timing |
-| Rive scenes (bridge, identity, ladder, character) | Full animation | `reduceMotion = true`: still poses, no idle beats; triggers show their end pose |
-| Plank build | 70ms stagger | All at once |
+| Money rings (level-up) | Arcs fill, the closed ring glows, the tick draws | What is new fades in over `medium`, already in its last frame |
 | Lottie (if any is added) | Plays | Shows a meaningful still frame |
 | Native transitions | System | System |
 | Haptics | Per §7.2 | Unchanged (the haptics toggle governs them) |
@@ -231,9 +217,11 @@ Parallax and auto-scrolling are not used in either mode.
 
 ### 8.3 Live changes
 
-When the setting changes while the app is open, running animations jump to their end state and every mounted Rive view gets the new `reduceMotion` value at once.
+When the setting changes while the app is open, running animations jump to their end state.
 
 ## 9. Rive in the app
+
+> **Retired (conflict-log 104):** the app has no Rive runtime. Applies only if the owner reopens the Rive art (art-direction.md §5–6).
 
 | # | Rule | Source |
 |---|---|---|
@@ -261,7 +249,7 @@ No Lottie file is commissioned for V1 (art-direction.md §4). Three free LottieF
 
 1. Animations run on the UI thread: Reanimated 4 worklets, or React Native `Animated` with the native driver (as WS3's `SkeletonBlock` does). No per-frame JavaScript.
 2. Animate `transform` and `opacity`. Animate layout (row height) only for single rows.
-3. Skia charts and the day map are drawn once per data change, not per frame.
+3. Charts and the day map (plain Views or react-native-svg; no Skia, direction-ac.md §2 rule 8) are drawn once per data change, not per frame.
 4. Taps during a transition are never lost: the transition finishes at once and the tap is handled.
 5. Saving a spend closes the sheet and shows the toast within 400ms, even offline; syncing happens afterwards (PRD §3.4, §6.8).
 6. Target: no visible dropped frames on the low-end Android test device during a sheet opening, the reveal and a level-up, also with TalkBack on. The device is chosen by WS9 (**Proposed**).
@@ -272,8 +260,8 @@ No Lottie file is commissioned for V1 (art-direction.md §4). Three free LottieF
 - [ ] P-Reveal: checklist ≤ 2000ms measured on device; skip works at any moment; exactly one `celebrate` call (dev log).
 - [ ] P-LevelUp: the largest jump finishes its build within 1000ms; exactly one `celebrate`; never shown for a level-down.
 - [ ] Haptics toggle off: no haptic anywhere (dev log shows every call stopped at the gate).
-- [ ] Reduce Motion switched on while a sheet is opening and while Home shows the bridge: both jump to their end state.
-- [ ] Rive pauses off-screen and in the background (CPU drops in the profiler) and resumes without replaying.
+- [ ] Reduce Motion switched on while a sheet is opening and while P-LevelUp fills the rings: both jump to their end state.
+- [ ] The money rings settle off-screen and in the background and never replay.
 - [ ] No meaning is carried by motion alone: every animated state is also in text and in the accessibility label.
 - [ ] Low-end Android: §11 item 6 holds.
 
@@ -281,15 +269,15 @@ No Lottie file is commissioned for V1 (art-direction.md §4). Three free LottieF
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Reveal timeline values (§6.1) | **Proposed — needs sign-off** |
-| 2 | Level-up order: heading first, then planks, then celebrate (§6.2) | **Proposed** |
-| 3 | Success haptic scope: plan (reveal, level-up) vs PRD (also goal milestones, streak badges, check-ins) | Open conflict, owner decides (components.md §0.6 S1) |
+| 1 | Reveal timeline values (§6.1) | Accepted (conflict-log 94) |
+| 2 | Level-up order: heading first, then planks, then celebrate (§6.2) | Superseded: direction-ac.md §3.4 (conflict-log 104) |
+| 3 | Success haptic scope: plan (reveal, level-up) vs PRD (also goal milestones, streak badges, check-ins) | Resolved: the reveal and a level-up only (conflict-log 66) |
 | 4 | Android `celebrate` falls back to `Confirm` if `notificationAsync(Success)` buzzes | **Proposed**, test on device |
 | 5 | Haptics on by default, stored on the phone | **Proposed** |
 | 6 | `spendSaved` haptic for the "No spend today" marker | **Proposed** |
-| 7 | No rolling numbers, no coin showers, no error shake | **Proposed** |
-| 8 | Quiz step transition (§5) and the bridge's one idle beat on Home (§6.3) | **Proposed** |
-| 9 | Low-end device threshold for using the static bridge instead of Rive | After the R3 measurements (art-direction.md §12) |
+| 7 | No rolling numbers, no coin showers, no error shake | Accepted (conflict-log 94) |
+| 8 | Quiz step transition (§5) | Accepted (conflict-log 94); the bridge's idle beat is retired (conflict-log 104) |
+| 9 | Low-end device threshold for using the static bridge instead of Rive | Retired with the bridge (conflict-log 104) |
 
 [apple-motion]: https://developer.apple.com/design/human-interface-guidelines/motion
 [apple-a11y]: https://developer.apple.com/design/human-interface-guidelines/accessibility
