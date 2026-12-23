@@ -66,7 +66,11 @@ beforeEach(() => {
   mmkv.createMMKV({ id: 'paisaroll.install' }).set('installed', '1');
 });
 
-jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }));
+jest.mock('expo-screen-capture', () => ({
+  usePreventScreenCapture: jest.fn(),
+  enableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
+  disableAppSwitcherProtectionAsync: jest.fn(async () => undefined),
+}));
 
 jest.mock('expo-application', () => ({
   nativeApplicationVersion: '1.0.0',

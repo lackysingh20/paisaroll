@@ -146,7 +146,7 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 
 ### 3.7 Security on screens (SH §18.2; WS3 brief)
 
-1. OTP screens (P-OTP, OTP step of P-PhoneChange, P-Export, P-Delete) block screenshots on Android (`FLAG_SECURE`) and iOS (`expo-screen-capture`; `apps/mobile/src/app/(auth)/otp.tsx`). Hiding the content in the iOS app switcher is **Proposed** (PQ-16) and not built.
+1. OTP screens (P-OTP, OTP step of P-PhoneChange, P-Export, P-Delete) block screenshots on Android (`FLAG_SECURE`) and iOS (`expo-screen-capture`; `apps/mobile/src/app/(auth)/otp.tsx`). The iOS app switcher shows them blurred (conflict-log 107, M9; `apps/mobile/src/core/auth/hide-code.ts`).
 2. Rooted Android phones: warn only (P-RootWarning, SH §18.2). Android only, from Play Integrity; not built yet, because it needs device attestation (conflict-log 107, C12, C13 and E16).
 3. Certificate pinning; TLS 1.2+ (SH §18.2; plan §6).
 4. Never log OTPs, tokens, passwords, statement contents or exact amounts in analytics (events.md §3).
@@ -1391,7 +1391,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-13 | B | OTP auto-verify at 6 digits | Yes | §5.3 |
 | PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200) | §5.5, §9.8 |
 | PQ-15 | B | Attestation failure at sign-up | Allowed; account can't trigger referral rewards | §5.7 |
-| PQ-16 | B | Hide OTP screens in the iOS app switcher? Screenshots are already blocked | Hide content in the app switcher | §3.7 |
+| PQ-16 | B | ~~Hide OTP screens in the iOS app switcher?~~ Decided: yes (conflict-log 107, M9) | Hide content in the app switcher | §3.7 |
 | PQ-17 | C | Balance definition | Spending money only (salary account + cash); goal money excluded | §6.18 r2; P5 |
 | PQ-18 | C | Reserve planned Emergency and Investing in "Left until salary" | Yes (config `tracker.reserve_planned_investing`) | §6.18 r5 |
 | PQ-19 | C | Do custom-goal deposits count against the Investing line? | Yes | §6.18 r5; §7.6 r3 |
