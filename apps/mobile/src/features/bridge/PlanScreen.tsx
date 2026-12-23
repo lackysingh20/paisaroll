@@ -5,7 +5,15 @@
  * your money level. Before tracker setup the bars come from the assessment and the Roll card is a
  * setup prompt (PROPOSED). Amounts are read as words.
  */
-import { closeRoll, localDate, paise, type Paise } from '@paisaroll/engine';
+import { radii } from '@paisaroll/design-tokens';
+import {
+  amountToWords,
+  closeRoll,
+  formatInr,
+  localDate,
+  paise,
+  type Paise,
+} from '@paisaroll/engine';
 import {
   Loaded,
   Button,
@@ -14,11 +22,14 @@ import {
   SkeletonBlock,
   Text,
   Disclaimer,
+  Icon,
   ProvisionalChip,
+  useTheme,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { HOME } from '@/features/home/strings';
 import { planRows } from '@/features/reveal/model/copy';
@@ -156,6 +167,11 @@ function Plan({
   );
 }
 
+/**
+ * The Monthly Roll as one bar, used and left (interaction-pass PL2): the amounts print under it and
+ * "At the start" and "Added this month" are one tap down. Screen readers hear all four on the
+ * closed card. PROPOSED: the "₹500 used" / "₹3,000 left" wording.
+ */
 function RollCard({
   roll,
   closed,
@@ -166,6 +182,8 @@ function RollCard({
   cap: Paise;
 }) {
   const { t } = useTranslation(HOME);
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
   const opening = paise(roll.openingPaise);
   const contribution = paise(roll.contributionPaise);
   const spent = paise(roll.spentPaise);
@@ -174,19 +192,67 @@ function RollCard({
       ? paise(roll.closingPaise)
       : closeRoll({ opening, contribution, spend: spent }).closing;
   const full = cap > 0 && opening + contribution >= cap;
+  const whole = opening + contribution;
+  const leftLabel = t(closed ? 'plan.closing' : 'plan.leftNow');
+  const spoken = (label: string, amount: Paise) =>
+    t('plan.rowA11y', { label, amount: amountToWords(amount) });
   return (
     <Card variant="outlined" testID="plan-roll-card">
-      <Text variant="headline" accessibilityRole="header">
-        {t('plan.rollTitle')}
-      </Text>
-      <AmountRow label={t('plan.opening')} amount={opening} testID="plan-roll-opening" />
-      <AmountRow label={t('plan.added')} amount={contribution} testID="plan-roll-added" />
-      <AmountRow label={t('plan.used')} amount={spent} testID="plan-roll-used" />
-      <AmountRow
-        label={t(closed ? 'plan.closing' : 'plan.leftNow')}
-        amount={left}
-        testID="plan-roll-left"
-      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[
+          t('plan.rollTitle'),
+          spoken(t('plan.opening'), opening),
+          spoken(t('plan.added'), contribution),
+          spoken(t('plan.used'), spent),
+          spoken(leftLabel, left),
+        ].join('. ')}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={styles.rollHeader}
+        testID="plan-roll-toggle"
+      >
+        <Text variant="headline" style={styles.flex}>
+          {t('plan.rollTitle')}
+        </Text>
+        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+          <Icon name="chevron_right" size={20} color="text.3" />
+        </View>
+      </Pressable>
+      <View style={[styles.track, { backgroundColor: colors.tint }]}>
+        <View
+          testID="plan-roll-fill"
+          style={[
+            styles.fill,
+            {
+              width: `${whole > 0 ? (Math.min(spent, whole) / whole) * 100 : 0}%`,
+              backgroundColor: colors.primary,
+            },
+          ]}
+        />
+      </View>
+      <View style={styles.rollAmounts}>
+        <Text
+          variant="callout"
+          accessibilityLabel={spoken(t('plan.used'), spent)}
+          testID="plan-roll-used"
+        >
+          {t('plan.rollUsed', { amount: formatInr(spent) })}
+        </Text>
+        <Text
+          variant="callout"
+          accessibilityLabel={spoken(leftLabel, left)}
+          testID="plan-roll-left"
+        >
+          {t(closed ? 'plan.rollCarried' : 'plan.rollLeft', { amount: formatInr(left) })}
+        </Text>
+      </View>
+      {open ? (
+        <>
+          <AmountRow label={t('plan.opening')} amount={opening} testID="plan-roll-opening" />
+          <AmountRow label={t('plan.added')} amount={contribution} testID="plan-roll-added" />
+        </>
+      ) : null}
       <Text variant="body" color="text.2">
         {t('plan.rollBody')}
       </Text>
@@ -201,4 +267,9 @@ function RollCard({
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
+  flex: { flex: 1 },
+  rollHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  track: { height: 8, borderRadius: radii.pill, overflow: 'hidden', marginVertical: 8 },
+  fill: { height: '100%', borderRadius: radii.pill },
+  rollAmounts: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
 });

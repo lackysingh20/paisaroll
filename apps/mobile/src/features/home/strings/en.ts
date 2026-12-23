@@ -144,6 +144,10 @@ export const homeEn = {
     closing: 'Carried forward', // PROPOSED
     leftNow: 'Left now', // PROPOSED: open cycle; closing is set at cycle close
     rowA11y: '{{label}}, {{amount}}', // PROPOSED
+    // interaction-pass PL2, PROPOSED: the amounts printed under the Roll's bar.
+    rollUsed: '{{amount}} used',
+    rollLeft: '{{amount}} left',
+    rollCarried: '{{amount}} carried forward',
     deficit: 'Your fixed costs are more than your salary. Update your plan if something changed.',
     update: 'Update your plan',
     empty: 'Find your money level to see your plan',

@@ -301,7 +301,7 @@ Words only, no points or weights (R1): what the identity looks at (essentials vs
 |---|---|---|
 | Header | "Your monthly plan" + cycle label; Provisional chip if provisional | plan §3 A |
 | PlanBar ×5 | As reveal; tap Essentials → breakdown of the four essential buckets from the quiz; tap Investing → DIS-3 sheet | PR-BRD §03 |
-| Monthly Roll card | This cycle's opening, added, used, closing; "Roll is for unplanned lifestyle spends this month. Unused Roll carries forward." At cap: "Your Roll is full, so this month's share goes to investing." | PR-BRD §04; D5 |
+| Monthly Roll card | One bar, used and left, with the two amounts printed under it; opening and added one tap down, and all four read out on the closed card (interaction-pass PL2; owner, 2026-12-23). "Roll is for unplanned lifestyle spends this month. Unused Roll carries forward." At cap: "Your Roll is full, so this month's share goes to investing." | PR-BRD §04; D5 |
 | Deficit banner | When M > S: "Your fixed costs are more than your salary. Update your plan if something changed." No contributions shown as negative | PR-BRD §03 |
 | Update your plan | → P-PlanInputs | PR-BRD §04 |
 | Empty (no quiz) | "Find your money level to see your plan" → P-Quiz1 | D2 |
