@@ -217,9 +217,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
         testID="setup-save"
       />
       {online ? null : (
-        <Text variant="footnote" color="text.3">
-          {t('setup.needsInternet')}
-        </Text>
+        <StatusText variant="footnote" color="text.3" text={t('setup.needsInternet')} />
       )}
     </Screen>
   );

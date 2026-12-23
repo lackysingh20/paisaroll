@@ -47,3 +47,12 @@ it('lists what fails', async () => {
     'hidden: half',
   ]);
 });
+
+it('lists a control inside another, which VoiceOver never reaches', async () => {
+  await render(
+    <Pressable accessibilityRole="button" accessibilityLabel="Open" onPress={go}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={go} testID="inner" />
+    </Pressable>,
+  );
+  expect(auditA11y()).toEqual(['nested: inner']);
+});

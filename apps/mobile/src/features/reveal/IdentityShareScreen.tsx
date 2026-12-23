@@ -7,7 +7,7 @@
  * Text scales normally: PRD §8.10 caps scaling on the image only, and this is a preview, not an image.
  */
 import { IDENTITIES } from '@paisaroll/engine';
-import { Button, Card, Screen, Text } from '@paisaroll/ui';
+import { Button, Card, Screen, StatusText, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +37,8 @@ export function IdentityShareScreen() {
   const nextKey = result && result.next.kind !== 'stay' ? result.next.next : null;
   const next = nextKey ? t('share.next', { identity: IDENTITIES[nextKey].name }) : null;
   const footer = ts('share.footer');
+  /** Its own full stop would be doubled by the joins below. */
+  const line = identity?.line.replace(/\.$/, '');
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
@@ -46,7 +48,7 @@ export function IdentityShareScreen() {
         </Text>
         <Button variant="text" label={ts('close')} onPress={() => router.back()} />
       </View>
-      {outcome && !identity ? <Text variant="body">{ts('share.unknown')}</Text> : null}
+      {outcome && !identity ? <StatusText text={ts('share.unknown')} /> : null}
       {identity ? (
         <>
           <Card
@@ -54,7 +56,7 @@ export function IdentityShareScreen() {
             style={styles.card}
             accessible
             accessibilityLabel={ts('share.previewA11y', {
-              text: [t('share.label'), identity.name, identity.line, next, footer]
+              text: [t('share.label'), identity.name, line, next, footer]
                 .filter(Boolean)
                 .join('. '),
             })}

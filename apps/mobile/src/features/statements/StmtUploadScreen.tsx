@@ -222,9 +222,7 @@ export function StmtUploadScreen() {
           testID="statement-submit"
         />
         {online ? null : (
-          <Text variant="footnote" color="text.3">
-            {t('upload.needsInternet')}
-          </Text>
+          <StatusText variant="footnote" color="text.3" text={t('upload.needsInternet')} />
         )}
         <Disclaimer text={t('upload.disclaimer')} />
       </View>
