@@ -172,6 +172,50 @@ describe('P-Goals (PRD §7.2)', () => {
     expect(await screen.findByText('Reach ₹50,000 → The Strategist')).toBeOnTheScreen();
   });
 
+  it('a suggestion built on a provisional result shows the Provisional chip (PRD §7.7)', async () => {
+    const assessment = (provisional: boolean) => () =>
+      json(200, {
+        provisional,
+        plan: { emergencyPaise: 750_000, emergencyTargetPaise: 30_000_000 },
+        next: {
+          next: 'strategist',
+          kind: 'clear_caps',
+          actions: [
+            {
+              cap: 'ef1',
+              confirm: false,
+              amountPaise: 5_000_000,
+              monthlyPaise: 750_000,
+              etaMonths: 7,
+            },
+          ],
+          step: null,
+          keepInvestingPaise: null,
+        },
+      });
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      'GET /assessment': assessment(true),
+    });
+    const list = await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByTestId('goals-ef-provisional')).toHaveTextContent('Provisional');
+    await list.unmount();
+
+    resetMemoryCacheForTests();
+    serve({ 'GET /goals': () => json(200, { goals: [] }), 'GET /assessment': assessment(true) });
+    const edit = await renderRouter(APP, { initialUrl: '/goals/new?suggested=emergency' });
+    expect(await screen.findByTestId('goal-suggested-provisional')).toHaveTextContent(
+      'Provisional',
+    );
+    await edit.unmount();
+
+    resetMemoryCacheForTests();
+    serve({ 'GET /goals': () => json(200, { goals: [] }), 'GET /assessment': assessment(false) });
+    await renderRouter(APP, { initialUrl: '/goals/new?suggested=emergency' });
+    expect(await screen.findByText('Reach ₹50,000 → The Strategist')).toBeOnTheScreen();
+    expect(screen.queryByTestId('goal-suggested-provisional')).toBeNull();
+  });
+
   it('the start card on the skip path: one month’s salary', async () => {
     serve({
       'GET /goals': () => json(200, { goals: [PHONE] }),

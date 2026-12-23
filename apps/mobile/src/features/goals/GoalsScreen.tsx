@@ -32,6 +32,7 @@ import { canAddCustomGoal, CUSTOM_TILES, splitGoals, type Goal } from './model/g
 import { GOALS } from './strings';
 import { GoalProgress } from './ui/GoalProgress';
 import { useGoalLabels } from './ui/labels';
+import { SuggestionChip } from './ui/SuggestionChip';
 
 export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(GOALS);
@@ -239,8 +240,11 @@ function SuggestedTarget() {
   }
   const reach = reachLine(t, labels, state.data);
   return reach ? (
-    <Text variant="headline" accessibilityLabel={reach.a11y}>
-      {reach.text}
-    </Text>
+    <>
+      <Text variant="headline" accessibilityLabel={reach.a11y}>
+        {reach.text}
+      </Text>
+      {state.data.provisional ? <SuggestionChip testID="goals-ef-provisional" /> : null}
+    </>
   ) : null;
 }
