@@ -579,3 +579,5 @@ _Started 23 Dec. Lane branches from lanes A, B, D, E, M, P, R, S and W go here, 
 
 **12:55 IST.** Merged `ws8/conf-premium` 4dbc44d (R): `toEngineAnswers` sends the premium as not applicable (a confirmed ₹0) when no cover answer is Yes, per engine-spec §4.1 rule 2 and §8.3 rule 1. Before, a typed premium went into Essentials, and "Not sure" made the result provisional. Adds one test; no existing expectation changed.
 Gate: mobile lint 0, typecheck 0, mobile test exit 0, Tests:       1725 passed, 1725 total
+
+**13:10 IST.** Merged `ws6/conf-notifications` e6003d5 (R): the CL 80 rule refuses digits after ₹, Rs or INR whatever the white space between them (`\s?` becomes `\s*`), and a §5 criterion 6 test checks that every push copy variant has no amount. Adds tests only. In lane R's status file, the two merged copies of its progress table are now one table with the newest rows. Gate: api lint 0, typecheck 0, api unit Test Files 24 passed, Tests 232 passed; sweeps 0; format clean. Lane R ran the api integration tests on Postgres 16: 964 passed.
