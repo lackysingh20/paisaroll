@@ -142,8 +142,11 @@ function Sheet({
   // components.md §12 says `ink`, but dark `ink` is a light colour; dark uses `bg` so the scrim still dims.
   const scrim = scheme === 'dark' ? colors.bg : colors.ink;
   return (
-    // A leaving sheet takes no taps, so a double tap can't confirm twice.
+    // A leaving sheet takes no taps, so a double tap can't confirm twice. `collapsable` keeps the frame
+    // a stacking context throughout: `pointerEvents` alone would turn it into one, moving the scrim to
+    // a new parent mid-exit, which crashes Android when the screen under the sheet is closing too.
     <View
+      collapsable={false}
       style={styles.fill}
       pointerEvents={open ? 'auto' : 'none'}
       testID={testID ? `${testID}-frame` : undefined}
@@ -166,6 +169,8 @@ function Sheet({
       <AnimatedSafeArea
         edges={['bottom']}
         accessibilityViewIsModal
+        // VoiceOver's two-finger scrub, as Android's back.
+        onAccessibilityEscape={onClose}
         style={[
           styles.sheet,
           {

@@ -13,6 +13,8 @@ import { Icon, type IconName } from './Icon';
 import { IconTile } from './IconTile';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
+import { useLargeText } from './useLargeText';
 
 export interface EntryRowProps {
   /** Leading tile: the category's icon. */
@@ -52,6 +54,21 @@ export function EntryRow({
 }: EntryRowProps) {
   const { colors } = useTheme();
   const income = direction === 'in';
+  const { focus, ring } = useFocusRing();
+  const stacked = useLargeText();
+  const money = (
+    <View style={styles.amount} testID={stacked ? 'amount-under' : 'amount-beside'}>
+      <Text
+        variant="amountM"
+        color={income ? 'success' : 'ink'}
+        accessible={false}
+        importantForAccessibility="no"
+      >
+        {income ? '+' : '−'}
+      </Text>
+      <AmountText paise={amount} color={income ? 'success' : 'ink'} />
+    </View>
+  );
   return (
     <View style={styles.root}>
       <Pressable
@@ -64,18 +81,18 @@ export function EntryRow({
           (({ nativeEvent }) => actions.find((a) => a.name === nativeEvent.actionName)?.onPress())
         }
         disabled={!onPress}
+        {...focus}
         onPress={onPress}
         style={({ pressed }) => [
           styles.row,
           { backgroundColor: pressed ? colors.tint : 'transparent' },
+          ring,
         ]}
         testID={testID}
       >
         {icon ? <IconTile name={icon} /> : null}
         <View style={styles.text}>
-          <Text variant="headline" numberOfLines={1}>
-            {title}
-          </Text>
+          <Text variant="headline">{title}</Text>
           <Text variant="subhead" color="text.2">
             {subtitle}
           </Text>
@@ -87,19 +104,18 @@ export function EntryRow({
               </Text>
             </View>
           ) : null}
+          {stacked ? money : null}
         </View>
-        <View style={styles.amount}>
-          <Text variant="amountM" color={income ? 'success' : 'ink'} importantForAccessibility="no">
-            {income ? '+' : '−'}
-          </Text>
-          <AmountText paise={amount} color={income ? 'success' : 'ink'} />
-        </View>
+        {stacked ? null : money}
       </Pressable>
       {rejected ? (
         <View style={styles.reject}>
-          <Text variant="footnote" color="error">
-            {rejected.message}
-          </Text>
+          <View style={styles.refusal}>
+            <Icon name="error" size={16} color="error" testID="refusal-icon" />
+            <Text variant="footnote" color="error" style={styles.flex}>
+              {rejected.message}
+            </Text>
+          </View>
           <View style={styles.actions}>
             {onPress ? (
               <Button label={rejected.fixLabel} variant="secondary" onPress={onPress} />
@@ -127,6 +143,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   amount: { flexDirection: 'row', alignItems: 'baseline' },
+  refusal: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
+  flex: { flex: 1 },
   reject: { gap: 8, paddingBottom: 8 },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
 });

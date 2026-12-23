@@ -25,6 +25,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
 import { useReduceMotion } from './useReduceMotion';
 
 const TRACK = 8;
@@ -57,6 +58,7 @@ export function Slider({
 }: SliderProps) {
   const { colors, scheme } = useTheme();
   const reduceMotion = useReduceMotion();
+  const { focus, ring } = useFocusRing();
   const [width, setWidth] = useState(0);
   const last = steps - 1;
   const fraction = index === null || last <= 0 ? 0 : index / last;
@@ -148,13 +150,14 @@ export function Slider({
     <View
       testID={testID}
       accessible
+      {...focus}
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ text: valueText }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={onAction}
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.hit, dimmed && styles.dimmed]}
+      style={[styles.hit, dimmed && styles.dimmed, ring]}
       {...touch}
     >
       <View

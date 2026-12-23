@@ -4,8 +4,8 @@
  * and screen readers read one label.
  */
 import { disabledOpacity, touchTarget } from '@paisaroll/design-tokens';
-import { Text, useTheme, Icon, IconTile, type IconName } from '@paisaroll/ui';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text, useTheme, Icon, IconTile, type IconName, useReflow, Pressable } from '@paisaroll/ui';
+import { StyleSheet, Switch, View } from 'react-native';
 
 /** The leading icon tile (components.md §11; interaction-pass YO1). Decorative: the row has words. */
 export interface RowIcon {
@@ -74,15 +74,16 @@ export function InfoRow({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const reflow = useReflow();
   return (
     <View
       accessible
       accessibilityLabel={`${label}, ${value}`}
-      style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+      style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
       testID={testID}
     >
       <Lead icon={icon} />
-      <Text variant="body" style={styles.flex}>
+      <Text variant="body" style={reflow.main}>
         {label}
       </Text>
       <Text variant="body" color="text.2">
@@ -95,6 +96,7 @@ export function InfoRow({
 export function SwitchRow({
   label,
   helper,
+  helperA11y = helper,
   icon,
   value,
   onChange,
@@ -103,6 +105,8 @@ export function SwitchRow({
 }: {
   label: string;
   helper?: string;
+  /** What screen readers hear for `helper` when it differs, e.g. a date in full. */
+  helperA11y?: string;
   icon?: RowIcon;
   value: boolean;
   onChange: (value: boolean) => void;
@@ -113,7 +117,7 @@ export function SwitchRow({
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel={helper ? `${label}. ${helper}` : label}
+      accessibilityLabel={helperA11y ? `${label}. ${helperA11y}` : label}
       accessibilityState={{ checked: value, disabled: !!disabled }}
       disabled={disabled}
       onPress={() => onChange(!value)}

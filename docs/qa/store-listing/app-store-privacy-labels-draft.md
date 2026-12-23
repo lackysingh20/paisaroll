@@ -33,7 +33,7 @@
 | Identifiers → User ID | Yes | Linked | No | App Functionality | DM-05 | Internal UUID |
 | Identifiers → Device ID | Yes | Linked | No | App Functionality | DM-06, DM-24 | App-made install ID and push token; never IDFA or a hardware ID |
 | Usage Data → Product Interaction | Yes | Linked | No | Analytics | DM-27, DM-28 | PostHog events only with `analytics` (linked by user UUID); anonymous step counters before sign-up (not linked) |
-| Diagnostics → Crash Data | Yes | Linked | No | App Functionality | DM-26 | Sentry; the internal user ID after sign-in, none before. **Spec** until Sentry is in the app |
+| Diagnostics → Crash Data | Yes | Linked | No | App Functionality | DM-26 | Sentry; the internal user ID after sign-in, none before. Built in the app (`core/telemetry/sentry.ts`); active once a store build sets its DSN |
 | Diagnostics → Performance Data | Decide | — | — | — | DM-26 | store-policies §7 lists it. Declare only if the app's Sentry set-up sends performance data; observability §5 turns tracing off on the server (**Proposed**) and says nothing for the app |
 | Diagnostics → Other Diagnostic Data | Yes | Linked | No | App Functionality | DM-08 | Device model, OS and app version (**Proposed**, A4) |
 | Other Data → Other Data Types | Yes | Linked | No | App Functionality | DM-13, DM-22, DM-23 | Age and city (store-policies §7); coins, streaks, badges and referral links (**Proposed**, A6) |

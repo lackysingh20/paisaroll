@@ -15,8 +15,10 @@ import {
   Text,
   Disclaimer,
   ProvisionalChip,
+  StatusText,
 } from '@paisaroll/ui';
 import { router, useIsFocused } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -30,6 +32,7 @@ import { useErrorShown } from '@/core/telemetry/screens';
 import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 
 import { fromApi, loadAssessment, type ApiAssessment } from './assessment';
+import { HowCalcFromSaved } from './HowCalcFromSaved';
 import { remoteErrorShown } from './error-shown';
 
 export function LevelScreen() {
@@ -62,12 +65,11 @@ function Level({
   const { t } = useTranslation(HOME);
   const { t: tr } = useTranslation(REVEAL);
   const focused = useIsFocused();
+  const [howCalc, setHowCalc] = useState(false);
   if (state.kind !== 'ready')
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite" testID="level-load-error">
-          {t('level.loadError')}
-        </Text>
+        <StatusText text={t('level.loadError')} testID="level-load-error" />
         <Button variant="secondary" label={t('setup.retry')} onPress={refresh} />
       </Screen>
     );
@@ -115,7 +117,12 @@ function Level({
           {identity.line}
         </Text>
         {a.provisional ? (
-          <ProvisionalChip label={tr('identity.provisional')} testID="level-provisional" />
+          <ProvisionalChip
+            label={tr('identity.provisional')}
+            hint={tr('identity.provisionalHint')}
+            onPress={() => router.push('/plan/inputs?open=unknown')}
+            testID="level-provisional"
+          />
         ) : null}
       </View>
       <Ladder current={a.identity} animate={false} />
@@ -144,9 +151,16 @@ function Level({
         label={t('level.changeNumbers')}
         onPress={() => router.push('/plan/inputs')}
       />
+      <Button
+        variant="text"
+        label={tr('actions.howCalc')}
+        onPress={() => setHowCalc(true)}
+        testID="level-how"
+      />
       {a.provisional ? <Disclaimer text={tr('disclaimers.provisional')} /> : null}
       <Disclaimer text={tr('disclaimers.estimates')} />
       <Disclaimer text={tr('disclaimers.general')} testID="level-dis-1" />
+      {howCalc ? <HowCalcFromSaved assessment={a} onClose={() => setHowCalc(false)} /> : null}
     </Screen>
   );
 }

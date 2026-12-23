@@ -1,0 +1,40 @@
+# PL2 (interaction-pass.md): the Monthly Roll card on P-Plan opens to what the month started with and
+# what the salary added, and closes again. J1's user.
+appId: com.paisaroll.app
+name: Plan monthly roll
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: plan-roll-toggle
+    centerElement: true
+- assertVisible:
+    id: plan-roll-used
+- assertVisible:
+    id: plan-roll-left
+- assertNotVisible:
+    id: plan-roll-opening
+- tapOn:
+    id: plan-roll-toggle
+- extendedWaitUntil:
+    visible:
+      id: plan-roll-opening
+    timeout: 5000
+- assertVisible:
+    id: plan-roll-added
+- tapOn:
+    id: plan-roll-toggle
+- extendedWaitUntil:
+    notVisible:
+      id: plan-roll-opening
+    timeout: 5000

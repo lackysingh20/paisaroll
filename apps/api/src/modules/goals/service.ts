@@ -8,6 +8,7 @@ import type {
 import { schema } from '@paisaroll/db';
 import {
   dailyTarget,
+  entryDateStatus,
   goalRewardCheck,
   IDENTITY_KEYS,
   milestoneRewards,
@@ -31,6 +32,7 @@ import {
   type FinancialAnswers,
 } from '../assessment';
 import { grantBadge } from '../badges';
+import { applyLateEntries } from '../cycle-close/late';
 import { award, coinErrors, ledgerRows, reverseEarn } from '../coins';
 import { correctedSaveTime, insertGoalDepositEntry } from '../entries';
 import { moveLevelUpPush, planGoalMilestonePush, planLevelUpPush } from '../notifications';
@@ -519,7 +521,14 @@ export async function createDeposit(
     if (body.depositDate > today) throw errors.invalidRequest();
     const tracker = await getTrackerRow(tx, userId);
     const cycleStart = tracker ? cycleAt(tracker, today).start : today;
-    if (body.depositDate < cycleStart) throw goalErrors.outsideCycle();
+    // Adding money dated in the cycle that just closed is taken for 7 days, as entries are (CL 63;
+    // owner, 2026-12-23): a deposit saved offline before salary day can sync after it. Taking money
+    // out stays in this cycle.
+    const late =
+      tracker !== null &&
+      amount > 0 &&
+      entryDateStatus(body.depositDate as LocalDate, today, tracker.salaryDay) === 'late_closed';
+    if (body.depositDate < cycleStart && !late) throw goalErrors.outsideCycle();
 
     const before = goal.openingPaise + ((await netDeposits(tx, [goalId])).get(goalId) ?? 0);
     if (amount < 0 && -amount > before) throw goalErrors.withdrawalExceedsSaved();
@@ -543,6 +552,8 @@ export async function createDeposit(
       entryDate: body.depositDate as LocalDate,
       at: now,
     });
+    // Its goal_deposit entry updates that closed cycle's read, as a late entry does.
+    if (late) await applyLateEntries(tx, deps, userId, [body.depositDate]);
 
     const after = before + amount;
     let target = goal.targetPaise;

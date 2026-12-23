@@ -167,3 +167,13 @@ def test_robust_across_stories_layouts_and_wrap_widths(seed, style, wrap):
     if wrap >= 34:  # a mid-word wrap can split a payee's name ("Ramesh Kum Ar"); the bill is still found
         assert {b["name"] for b in result["bills"]} == s.bill_names
     assert result["warnings"] == []
+
+
+def test_signed_layout_reads_an_unsigned_first_row_as_a_credit(story):
+    # Minus marks the debits and a credit has no sign. The first row has no earlier balance to compare
+    # with, so the layout's convention decides it rather than dropping the row (found by build(103)).
+    first_credit = next(i for i, e in enumerate(story.entries) if e.credit)
+    entries = story.entries[first_credit:]
+    result = parse(render(generic_layout("signed", info_lines=[]), entries))
+    assert_matches(result, entries)
+    assert result["warnings"] == []

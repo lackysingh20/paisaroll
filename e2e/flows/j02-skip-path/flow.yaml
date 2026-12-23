@@ -39,6 +39,9 @@ env:
 - tapOn:
     id: home-analytics-not-now
     optional: true
+# Starts the next wait's count again: it counts from the last tap or launch (README).
+- waitForAnimationToEnd:
+    timeout: 3000
 
 # P-Home: the no-quiz bridge and the persistent Find your money level card.
 - extendedWaitUntil:
@@ -48,6 +51,11 @@ env:
 - scrollUntilVisible:
     element:
       id: home-bridge
+# No quiz yet, so none of the money rings is filled (conflict-log 106, decision 1).
+- assertVisible:
+    id: rings-empty
+- assertNotVisible:
+    id: rings-built
 - scrollUntilVisible:
     element:
       id: home-find-level-start

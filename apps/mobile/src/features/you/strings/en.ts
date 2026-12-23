@@ -86,6 +86,8 @@ export const youEn = {
     code: 'Code',
     resend: 'Send a new code',
     resendIn: 'Send a new code in {{time}}',
+    resendInA11y_one: 'Send a new code in {{count}} second', // PROPOSED spoken form
+    resendInA11y_other: 'Send a new code in {{count}} seconds',
   },
 
   // PRD §10.4; notifications.md §1.3.
@@ -144,6 +146,7 @@ export const youEn = {
     statementsHeader: 'Statements you shared',
     statementsEmpty: 'You haven’t shared a statement.', // PROPOSED
     statementLine: '{{bank}} · shared {{date}}',
+    statementLineA11y: '{{bank}}, shared {{date}}', // PROPOSED spoken form
     statementPeriod: '{{from}} to {{to}}',
     statementStatus: {
       parsed: 'Read, not added yet', // PROPOSED
@@ -153,6 +156,7 @@ export const youEn = {
     },
     unknownBank: 'Bank statement', // PROPOSED
     deleteStatement: 'Delete data from this statement',
+    deleteStatementA11y: 'Delete data from this statement: {{statement}}', // PROPOSED spoken form
     deleteStatementSheet: {
       title: 'Delete this statement’s data?', // PROPOSED
       body: 'Delete the spends and bills that came from this statement? Your other entries stay.',

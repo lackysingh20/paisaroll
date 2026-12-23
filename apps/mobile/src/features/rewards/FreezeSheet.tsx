@@ -5,7 +5,15 @@
  * One idempotency key per sheet, reused on retries. No haptic (components.md §13).
  */
 import { FREEZE } from '@paisaroll/engine';
-import { Button, Text, Disclaimer, BottomSheet, showToast, useSheetExit } from '@paisaroll/ui';
+import {
+  Button,
+  Text,
+  Disclaimer,
+  BottomSheet,
+  showToast,
+  useSheetExit,
+  StatusText,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +26,13 @@ import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { useRewards } from './data/rewards';
 import { freezeBlock } from './model/rewards';
 import { REWARDS } from './strings';
+
+/** API error code → `freeze_purchase_failed.reason` (events.md §4.6). Other failures aren't a block. */
+const FAILED_REASON: Partial<Record<string, 'max_held' | 'insufficient_coins' | 'offline'>> = {
+  max_freezes_held: 'max_held',
+  insufficient_coins: 'insufficient_coins',
+  network: 'offline',
+};
 
 export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
   const { t } = useTranslation(REWARDS);
@@ -61,7 +76,8 @@ export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
       close();
     } catch (e) {
       const code = errorCode(e);
-      track('freeze_purchase_failed', { reason: code });
+      const reason = FAILED_REASON[code];
+      if (reason) track('freeze_purchase_failed', { reason });
       setProblem(
         code === 'network'
           ? t('needsInternet')
@@ -87,11 +103,7 @@ export function FreezeSheet({ from = 'rewards' }: { from?: string }) {
         {t('freeze.title', { count: FREEZE.costCoins })}
       </Text>
       <Text variant="body">{t('freeze.body')}</Text>
-      {message ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {message}
-        </Text>
-      ) : null}
+      {message ? <StatusText tone="error" text={message} /> : null}
       <Button
         label={t('freeze.confirm', { count: FREEZE.costCoins })}
         disabled={busy || known !== null || data === null}

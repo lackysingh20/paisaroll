@@ -42,7 +42,7 @@
 | App activity → App interactions | Yes | No | No | Required (**Proposed**, A2) | Analytics | DM-27, DM-28 | PostHog events are opt-in, but the anonymous step counters before sign-up are always sent, so the type can't be optional (*not verified*: check how the form treats mixed cases) |
 | App activity → Other user-generated content | Yes | No | No | Optional | App functionality | DM-16, DM-25 | Spend text and notes, goal and bill names; anonymised parser corrections only with `parser_improvement` |
 | App activity → Other actions | Yes | No | No | Required | App functionality; Fraud prevention, security and compliance | DM-22, DM-23 | Coins, streaks, badges, referrals (**Proposed**, A6) |
-| App info and performance → Crash logs | Yes | No | No | Required | App functionality; Analytics | DM-26 | Sentry, scrubbed. **Spec** until Sentry is in the app |
+| App info and performance → Crash logs | Yes | No | No | Required | App functionality; Analytics | DM-26 | Sentry, scrubbed. Built in the app (`core/telemetry/sentry.ts`); active once a store build sets its DSN |
 | App info and performance → Diagnostics | Yes | No | No | Required | App functionality | DM-26, DM-08 | Device model, OS and app version (**Proposed**, A4) |
 | Device or other IDs | Yes | No | No | Required | App functionality; Fraud prevention, security and compliance | DM-06, DM-09, DM-24 | App-made install ID and the Expo push token. Never a hardware ID or advertising ID. Integrity verdicts folded in here (**Proposed**) |
 

@@ -21,6 +21,17 @@ tags:
     element:
       id: goal-start-trip
     centerElement: true
+# "Something else" is the last thing on the page, and does New goal's job: no button (conflict-log
+# 106, #14).
+- scrollUntilVisible:
+    element:
+      id: goal-start-other
+- assertNotVisible:
+    id: new-goal
+- scrollUntilVisible:
+    element:
+      id: goal-start-trip
+    direction: UP
 - tapOn:
     id: goal-start-trip
 - extendedWaitUntil:

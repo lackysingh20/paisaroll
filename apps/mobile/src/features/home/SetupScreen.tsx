@@ -11,12 +11,14 @@ import {
   ChipGroup,
   Screen,
   SkeletonBlock,
+  StatusText,
   Text,
   haptic,
   AmountInput,
+  type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -73,6 +75,8 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
   const { api, userId } = useSession();
   const [salary, setSalary] = useState<number | null>(null);
   const [day, setDay] = useState(DEFAULT_SALARY_DAY);
+  const salaryField = useRef<FieldRef>(null);
+  const balanceField = useRef<FieldRef>(null);
   const [picking, setPicking] = useState(false);
   const [balance, setBalance] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -84,9 +88,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
   if (state.kind !== 'ready')
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite">
-          {t('setup.loadError')}
-        </Text>
+        <StatusText text={t('setup.loadError')} />
         <Button variant="secondary" label={t('setup.retry')} onPress={refresh} />
       </Screen>
     );
@@ -98,6 +100,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
   async function save() {
     setSubmitted(true);
     if (errors.salary || errors.balance) {
+      (errors.salary ? salaryField : balanceField).current?.focus();
       haptic('error');
       return;
     }
@@ -137,6 +140,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
       </Text>
       {askSalary ? (
         <AmountInput
+          ref={salaryField}
           label={t('setup.salaryLabel')}
           value={salary}
           onChange={setSalary}
@@ -146,7 +150,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
         />
       ) : null}
 
-      <View style={styles.row}>
+      <View style={styles.row} testID="setup-day-row">
         <View style={styles.flex}>
           <Text variant="subhead" color="text.2">
             {t('setup.dayLabel')}
@@ -158,6 +162,8 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
         <Button
           variant="text"
           label={t('setup.dayChange')}
+          accessibilityLabel={t('setup.dayChangeA11y')}
+          accessibilityState={{ expanded: picking }}
           onPress={() => setPicking((p) => !p)}
           testID="setup-day-change"
         />
@@ -175,6 +181,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
       ) : null}
 
       <AmountInput
+        ref={balanceField}
         label={t('setup.balanceLabel')}
         helper={t('setup.balanceHelper')}
         value={balance}
@@ -195,9 +202,11 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
       />
 
       {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite" testID="setup-error">
-          {t(problem === 'offline' ? 'setup.offline' : 'setup.error')}
-        </Text>
+        <StatusText
+          tone="error"
+          text={t(problem === 'offline' ? 'setup.offline' : 'setup.error')}
+          testID="setup-error"
+        />
       ) : null}
       <Button label={t('setup.next')} onPress={save} disabled={saving} testID="setup-save" />
     </Screen>
@@ -205,6 +214,6 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  flex: { flexGrow: 1, flexShrink: 1 },
 });

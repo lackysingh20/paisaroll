@@ -1,4 +1,4 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createSecureTokenStore } from '@/core/api';
@@ -79,6 +79,18 @@ describe('P-Level (PRD §4.8)', () => {
     expect(screen.getByTestId('level-dis-1')).toBeOnTheScreen();
     // Plan §3 rule 1: no score, plank count or "of 20" anywhere.
     for (const w of allWords()) expect(w).not.toMatch(/\bof 20\b|\/\s?20\b|plank|score|points/i);
+  });
+
+  it('How we calculated this opens P-HowCalc (screens.md P-HowCalc entries)', async () => {
+    serve({ status: 200, body: ASSESSMENT });
+    await renderRouter(APP, { initialUrl: '/level' });
+    await user().press(await screen.findByTestId('level-how'));
+    const sheet = await screen.findByTestId('how-calc');
+    expect(
+      within(sheet).getByText(
+        'Plans, levels and ₹ a day are estimates based on what you enter. Your real numbers may differ.',
+      ),
+    ).toBeOnTheScreen();
   });
 
   it('the emergency-fund step suggests the goal', async () => {

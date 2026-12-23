@@ -19,6 +19,7 @@ export const revealEn = {
   identity: {
     heading: 'You are {{identity}}',
     provisional: 'Provisional',
+    provisionalHint: 'Opens your Not sure answers to add them', // PROPOSED (journeys J3 step 5)
   },
   ladder: {
     a11y: 'Money levels: {{levels}}.',
@@ -190,9 +191,17 @@ export const revealEn = {
   actions: {
     save: 'Save my plan',
     done: 'Done',
+    // PRD §4.4 row 9 (label PROPOSED, conflict-log 41)
+    share: 'Share on WhatsApp',
     change: 'Change my numbers',
     startAgain: 'Start again',
     howCalc: 'How we calculated this',
+  },
+  share: {
+    // P-Share identity variant (PRD §8.10). All PROPOSED.
+    label: 'My money identity',
+    next: 'Next: {{identity}}',
+    message: 'My money identity on PaisaRoll: {{identity}}. {{line}}',
   },
   startAgain: {
     title: 'Start again?',
@@ -228,12 +237,12 @@ export const revealEn = {
       "We don't have reference amounts for this yet, so your plan uses your own numbers.",
   },
   error: {
-    // PROPOSED
-    title: "We couldn't work out your result",
+    // Title: PRD v1 §4.11. Body and the "missing" strings: PROPOSED.
+    title: "We couldn't work this out",
     body: 'Your answers are still saved on this phone.',
     retry: 'Try again',
     missingTitle: 'Your answers are no longer on this phone',
-    missingBody: 'Answer the five questions again to see your money identity.',
+    missingBody: 'Answer the 5 questions again to see your money identity.',
     missingAction: 'Find my money level',
   },
 } as const;

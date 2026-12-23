@@ -3,9 +3,9 @@
  * No coin amount, count or timer on it. It is shown only while today is empty, so it goes on a tap.
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
-import { Icon, Text, useTheme } from '@paisaroll/ui';
+import { Icon, Text, useTheme, Pressable } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { SPENDS } from '@/features/spends/strings';
 

@@ -31,6 +31,9 @@ onFlowComplete:
       - tapOn:
           id: check-in-retry
           optional: true
+      # Starts the next wait's count again: it counts from the last tap (README).
+      - waitForAnimationToEnd:
+          timeout: 3000
       - extendedWaitUntil:
           visible:
             id: check-in-card-your_week

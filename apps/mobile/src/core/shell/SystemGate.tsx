@@ -3,7 +3,7 @@
  * the maintenance pause with Retry. Rendered by the root layout in place of every route, so
  * nothing (not even Android's back button) gets past it.
  */
-import { EmptyState, Screen } from '@paisaroll/ui';
+import { EmptyState, Screen, useAnnounce } from '@paisaroll/ui';
 import { nativeApplicationVersion } from 'expo-application';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,9 @@ export interface SystemGateProps {
 export function SystemGate({ kind, url, onRetry }: SystemGateProps) {
   const { t } = useTranslation(SHELL);
   const update = kind === 'update';
+  const title = update ? t('gate.updateTitle') : t('gate.pausedTitle');
+  // It takes the screen over with no navigation, so nothing else says so (WCAG 4.1.3).
+  useAnnounce(title);
   const action = update
     ? url
       ? {
@@ -36,11 +39,11 @@ export function SystemGate({ kind, url, onRetry }: SystemGateProps) {
     : { label: t('gate.retry'), onPress: onRetry, testID: 'system-gate-retry' };
   return (
     <Screen>
-      <View style={styles.center} testID="system-gate">
+      <View style={styles.center} accessibilityLiveRegion="polite" testID="system-gate">
         <EmptyState
           // PROPOSED: the toolbox for both; nothing in the set is made for an update or a pause.
           art={emptyArt.error}
-          title={update ? t('gate.updateTitle') : t('gate.pausedTitle')}
+          title={title}
           body={update ? t('gate.updateBody') : t('gate.pausedBody')}
           action={action}
         />

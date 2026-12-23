@@ -17,6 +17,7 @@ import {
   SkeletonBlock,
   Text,
   categoryIcons,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -116,7 +117,7 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
       ) : (
         <Loaded skeleton={summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
           {summary.kind === 'offline' || summary.kind === 'error' ? (
-            <Text variant="body">{t(summary.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <StatusText text={t(summary.kind === 'offline' ? 'offline' : 'error')} />
           ) : null}
           {data ? (
             <Card testID="bucket-card" style={styles.section}>
@@ -221,7 +222,7 @@ function Year({
 }) {
   const { t } = useTranslation(INSIGHTS);
   if (year.kind === 'offline' || year.kind === 'error')
-    return <Text variant="body">{t(year.kind === 'offline' ? 'offline' : 'error')}</Text>;
+    return <StatusText text={t(year.kind === 'offline' ? 'offline' : 'error')} />;
   if (year.kind !== 'ready') return null;
   const bars = year.data.cycles.map(({ cycle, soFar, buckets }) => ({
     start: cycle.start,

@@ -42,7 +42,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 | `transactions[].amount_paise` | Always ≥ 0. Use `direction` for the sign. |
 | `transactions[].direction` | `debit` or `credit`. |
 | `transactions[].balance_paise` | The running balance after the row, negative if overdrawn. `null` if the row had none. |
-| `transactions[].category` | A D4 category id (`food`, `eating_out`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**; the list is the dictionary's ids (`data/categories/v1/categories.json`). `eating_out` comes from the dictionary's words (CL 61); the statement merchant list still maps Swiggy and Zomato to `food`. `null` for credits and non-spend debits. |
+| `transactions[].category` | A D4 category id (`food`, `eating_out`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**; the list is the dictionary's ids (`data/categories/v1/categories.json`). `eating_out` comes from the dictionary's words (CL 61) and the statement merchant list: Swiggy, Zomato and the restaurant chains, including their operating companies, are `eating_out`; Swiggy Instamart and DMart are `food` (CL 86; categories.md §9.1). LIC Housing Finance is an `emis` home loan, not an insurance `bills` payment. Measured on the synthetic corpus in `tests/support/narrations.py`. `null` for credits and non-spend debits. |
 | `transactions[].kind` | Debits only: `spend`, or a non-spend kind: `savings` (SIP, MF, RD, FD, PPF, NPS), `card_payment`, `cash` (ATM), `self_transfer`. `null` for credits. |
 | `transactions[].is_salary` | `true` on the credits that make up the detected salary. |
 | `transactions[].bill_key` | The `key` of the bill this payment belongs to, else `null`. |
@@ -61,13 +61,13 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 |---|---|---|
 | 400 | `invalid_request` | Something in the request wasn't right. (Not multipart, no `file`, or a bad `today`.) |
 | 400 | `not_pdf` | Please upload your statement as a PDF. |
-| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit.) |
+| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit, and for a damaged file that would give only part of the statement: a page lost from the page tree, a page whose content can't be decoded, or a page with no text and no image.) |
 | 401 | `password_required` | This PDF has a password. Enter it to continue. |
 | 401 | `password_incorrect` | That password didn't work. |
 | 413 | `too_large` | This file is too big. Upload a PDF under 10 MB. (Also over the page limit.) |
 | 422 | `too_short` | Upload at least 3 months. |
 | 422 | `no_transactions` | We couldn't find any transactions in this statement. |
-| 422 | `unsupported_layout` | We can't read this statement's layout yet. You can add your spends by hand. (Also scanned image PDFs, which have no text.) |
+| 422 | `unsupported_layout` | We can't read this statement's layout yet. You can add your spends by hand. (Also scanned image PDFs, which have no text, including a statement with just one scanned page, and any page turned by `/Rotate`. The service never returns part of a statement.) |
 | 500 | `internal_error` | Something went wrong on our side. Please try again. |
 
 ## Rules
@@ -75,7 +75,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *owner*).
 
 - **Length.** 3–6 months. Under 3 → `too_short`. Over 6 → only the latest 6 months are kept, for everything, with the warning `trimmed_to_6_months` (*owner*).
-- **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`) is parsed straight into integer paise, never through floats. If a row's direction is unknown, it comes from the change in balance.
+- **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`) is parsed straight into integer paise, never through floats. If a row's direction is unknown, it comes from the change in balance; if there is no earlier balance (the first row) and the statement marks only its debits (a minus, brackets or `Dr`), an unmarked row is a credit.
 - **Category.** Applied in order:
   1. Non-spend kinds (*owner*).
   2. Statement merchant names: UPI merchants, billers, apps.
@@ -93,7 +93,64 @@ Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *own
 
 ## Banks
 
-HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are **provisional**: they follow publicly known column layouts and are tested only on synthetic statements (`tests/support/banks.py`), because no real anonymised statements are available yet. Every bank, including `OTHER`, is read by the same generic table parser. That parser finds the header row by column names, handles two-line headers, places amounts by their right edge and text by its left edge, and rejoins wrapped narrations.
+HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are **provisional**: they follow publicly known column layouts and are tested only on synthetic statements (`tests/support/banks.py`), because no real anonymised statements are available yet. Every bank, including `OTHER`, is read by the same generic table parser. That parser finds the header row by column names, handles two-line headers, places amounts by their right edge and text by its left edge, and rejoins wrapped narrations, including a narration that carries on at the top of the next page.
+
+### Support matrix
+
+"Tested" means tested on synthetic statements from `tests/support/statements.py`, which builds each bank's layout with random variants from a seed (below). Nothing here has been checked against a real statement yet.
+
+| Bank | Detected by | Synthetic layout (provisional) | Dates |
+|---|---|---|---|
+| HDFC | "HDFC BANK", else IFSC `HDFC0` | Date, Narration, Chq./Ref.No., Value Dt, Withdrawal Amt., Deposit Amt., Closing Balance | `dd/mm/yy` |
+| SBI | "STATE BANK OF INDIA", else `SBIN0` | Txn Date, Value Date, Description, Ref No./Cheque No., Debit, Credit, Balance | `d Mon yyyy` |
+| ICICI | "ICICI BANK", else `ICIC0` | Two-line header: S No., Value Date, Transaction Date, Cheque Number, Transaction Remarks, Withdrawal Amount (INR), Deposit Amount (INR), Balance (INR) | `dd/mm/yyyy` |
+| Axis | "AXIS BANK", else `UTIB0` | Tran Date, Chq No, Particulars, Debit, Credit, Balance, Init. Br. | `dd-mm-yyyy` |
+| Kotak | "KOTAK MAHINDRA BANK", else `KKBK0` | Date, Narration, Chq/Ref No, Withdrawal (Dr), Deposit (Cr), Balance with a `(Cr)` suffix | `dd-Mon-yyyy` |
+| `OTHER` | anything else | Any header the column aliases in `app/extract.py` know | any format below |
+
+| Feature | Status | Outcome if not supported |
+|---|---|---|
+| Split debit/credit columns, a signed amount, an amount plus a Dr/Cr column, a Dr/Cr suffix | Tested | — |
+| An unsigned first row in a layout that marks only debits | Tested: a credit | — |
+| Indian (`1,00,000.00`), western (`100,000.00`) and plain (`100000.00`) numbers, up to crores | Tested | — |
+| Dates: `dd/mm/yyyy`, `dd/mm/yy`, `dd-mm-yyyy`, `dd.mm.yyyy`, `dd Mon yyyy`, `dd-Mon-yyyy`, `dd-Mon-yy` | Tested end to end (the default 40 seeds) | Rows with other date formats aren't read |
+| Dates: `dd-mm-yy`, `yyyy-mm-dd` | Tested end to end in the 300-seed run; parsing unit-tested (`tests/test_dates.py`) | — |
+| Dates: `dd Month yyyy`, `dd/Mon/yyyy`, `dd MON yy` | Parsing unit-tested only: a full month name doesn't fit the synthetic date column | — |
+| Many pages; a header on every page or only the first; oldest- or newest-first | Tested | — |
+| Narrations wrapped over several lines, and a narration split across a page break | Tested | — |
+| An opening-balance row, and a summary under the table | Tested: neither is read as a row | — |
+| Overdrawn balances (`-` or `Dr`) | Tested | — |
+| Passwords: AES-256, AES-128, RC4-128 | Tested | `password_required` / `password_incorrect` |
+| Scanned statements, or any one scanned page | Not supported | `unsupported_layout` |
+| Pages turned with `/Rotate` | Not supported | `unsupported_layout` |
+| Damaged files (lost pages, undecodable page content, a page with no text) | Not supported | `unreadable` |
+| CSV or XLS downloads | Not supported: PDF only | `not_pdf` |
+
+### Still provisional until real statements arrive
+
+- The five layouts: column names, date formats and suffixes. When real statements arrive, quirks go in `app/banks.py` and a case goes in `tests/support/banks.py`.
+- Bank detection from the preamble.
+- The narration formats in the categorisation corpus (`tests/support/narrations.py`), and the merchant list in `app/categorise.py`.
+- What real files look like when damaged: whether any bank's PDFs need rebuilding, and whether any bank adds blank pages. A blank page fails today (lane M owner questions M-Q2 and M-Q3).
+
+### Known limits
+
+- A damaged file that loses its **last** pages, with the page tree rebuilt consistently, gives a short result with no warning. No later row shows the gap. This happens in about 2 of 600 fuzzed files (`tests/test_malformed_inputs.py`; owner question M-Q2).
+- A word split by wrapping is rejoined with a space (`Paym ent`), except inside numbers and UPI handles, where masking needs the whole token.
+
+### Testing
+
+```bash
+cd apps/statement-parser && uv run pytest        # everything, about a minute
+PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthetic_statements.py tests/test_malformed_inputs.py
+```
+
+- `tests/support/statements.py` `build(seed)` makes one reproducible statement. A failing seed is replayed with `build(seed)`.
+- `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
+- `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
+- `tests/test_hardening.py`: limits, bombs, timeouts, passwords, temporary files and error bodies.
+- `tests/test_categorisation_corpus.py`: the categoriser against categories.md. Dictionary gaps are pinned for WS1.
+- `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
 
 ## Privacy and hardening
 
@@ -115,6 +172,6 @@ HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are *
 | Parse memory | `PARSER_MAX_MEMORY_BYTES` | 1 GiB | PROPOSED |
 | Dictionary path | `CATEGORIES_PATH` | repo file; set in the image | — |
 
-The three PROPOSED limits wait on the owner (open questions Q10). Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api stops waiting after 30 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), so a `PARSER_TIMEOUT_SECONDS` above about 25 needs that raised too.
+The three PROPOSED limits wait on the owner (open questions Q10). Each limit has a test in `tests/test_hardening.py`. The upload and page limits are inclusive. A Flate bomb that would inflate past the memory cap stops in under 5 s. A parse over the time limit is killed and leaves no process. Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api stops waiting after 30 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), so a `PARSER_TIMEOUT_SECONDS` above about 25 needs that raised too.
 
 **Sizing suggestion for WS4 (PROPOSED).** Each in-flight parse is one extra process of up to `PARSER_MAX_MEMORY_BYTES`. Set Cloud Run concurrency to 2 with 2 GiB memory, or lower the cap. A 6-month statement takes about 0.6 s, including process start-up.

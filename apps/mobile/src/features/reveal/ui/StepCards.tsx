@@ -4,11 +4,11 @@
  */
 import { touchTarget } from '@paisaroll/design-tokens';
 import { amountToWords, type Step } from '@paisaroll/engine';
-import { AmountText, Button, Card, Disclaimer, Icon, Text } from '@paisaroll/ui';
+import { AmountText, Button, Card, Disclaimer, Icon, Text, Pressable } from '@paisaroll/ui';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useGoals } from '@/features/goals/data/goals';
 

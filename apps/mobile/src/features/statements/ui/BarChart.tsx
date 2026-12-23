@@ -3,12 +3,19 @@
  * bar, labels below, and the highest bar in `primary` with the word "Highest". Screen readers get
  * the title and a summary, then the bars as a list in reading order. With `onSelect` each column is a
  * button and the selected bar is the `primary` one (interaction-pass.md IN2); columns that don't fit
- * at a width that keeps every amount whole scroll sideways, opening at the newest. Candidate for packages/ui.
+ * at a width that keeps every amount whole scroll sideways, opening at the newest. Above 100% text all
+ * columns grow with it and scroll, so nothing is cut (accessibility.md §7). Candidate for packages/ui.
  */
 import { radii } from '@paisaroll/design-tokens';
-import { Text, useTheme } from '@paisaroll/ui';
+import { Text, useTheme, Pressable } from '@paisaroll/ui';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type ScrollViewInstance,
+} from 'react-native';
 
 export interface Bar {
   /** Under the bar, e.g. "Jul". */
@@ -28,6 +35,8 @@ export function BarChart(props: {
   title: string;
   /** Read after the title, e.g. "Highest in October: …". */
   summary: string;
+  /** The summary with its amount and month in full, for screen readers. */
+  summaryA11y?: string;
   bars: readonly Bar[];
   highestWord: string;
   /** The selected bar's position; with `onSelect`. */
@@ -38,6 +47,11 @@ export function BarChart(props: {
   children?: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const grown = fontScale > 1;
+  const lines = grown ? undefined : 1;
+  // 72 fits "Part month" on one line, which keeps the bars level.
+  const wide = grown && { minWidth: 72 * fontScale };
   const scroll = useRef<ScrollViewInstance>(null);
   const { onSelect } = props;
   const max = Math.max(1, ...props.bars.map((b) => b.value));
@@ -45,7 +59,7 @@ export function BarChart(props: {
   const strong = onSelect ? props.selected : highest;
   const column = (b: Bar, i: number) => (
     <>
-      <Text variant="caption" numberOfLines={1}>
+      <Text variant="caption" numberOfLines={lines}>
         {b.valueText}
       </Text>
       <View
@@ -57,20 +71,34 @@ export function BarChart(props: {
           },
         ]}
       />
-      <Text variant="caption" color="text.3" numberOfLines={1}>
+      <Text variant="caption" color="text.3" numberOfLines={lines}>
         {b.label}
       </Text>
-      <Text variant="caption" color={i === highest ? 'primary' : 'text.3'} numberOfLines={1}>
+      <Text variant="caption" color={i === highest ? 'primary' : 'text.3'} numberOfLines={lines}>
         {i === highest ? props.highestWord : (b.note ?? ' ')}
       </Text>
     </>
+  );
+  const still = (
+    <View style={[styles.bars, grown && styles.grown]} accessibilityRole="list">
+      {props.bars.map((b, i) => (
+        <View
+          key={`${b.label}-${i}`}
+          style={[styles.column, wide]}
+          accessible
+          accessibilityLabel={b.a11y}
+        >
+          {column(b, i)}
+        </View>
+      ))}
+    </View>
   );
   return (
     <View style={styles.root} testID={props.testID}>
       <Text variant="headline" accessibilityRole="header">
         {props.title}
       </Text>
-      <Text variant="footnote" color="text.2">
+      <Text variant="footnote" color="text.2" accessibilityLabel={props.summaryA11y}>
         {props.summary}
       </Text>
       {onSelect ? (
@@ -88,25 +116,19 @@ export function BarChart(props: {
               accessibilityLabel={b.a11y}
               accessibilityState={{ selected: i === props.selected }}
               onPress={() => onSelect(i)}
-              style={styles.target}
+              style={[styles.target, wide]}
+              testID={props.testID ? `${props.testID}-bar-${i}` : undefined}
             >
               {column(b, i)}
             </Pressable>
           ))}
         </ScrollView>
+      ) : grown ? (
+        <ScrollView horizontal contentContainerStyle={styles.fill}>
+          {still}
+        </ScrollView>
       ) : (
-        <View style={styles.bars} accessibilityRole="list">
-          {props.bars.map((b, i) => (
-            <View
-              key={`${b.label}-${i}`}
-              style={styles.column}
-              accessible
-              accessibilityLabel={b.a11y}
-            >
-              {column(b, i)}
-            </View>
-          ))}
-        </View>
+        still
       )}
       {props.children}
     </View>
@@ -116,6 +138,8 @@ export function BarChart(props: {
 const styles = StyleSheet.create({
   root: { gap: 8 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, minHeight: HEIGHT + 56 },
+  grown: { flexGrow: 1 },
+  fill: { flexGrow: 1 },
   column: { flex: 1, alignItems: 'center', gap: 4 },
   tappable: { flexGrow: 1, alignItems: 'flex-end', minHeight: HEIGHT + 56 },
   // The whole column is the target, bar or not, so the gap is inside it. 60 fits "₹99,999" uncut.

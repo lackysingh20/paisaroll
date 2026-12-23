@@ -69,15 +69,15 @@ Three GCP projects (WS4 README; IDs **Proposed**, Q11): `paisaroll-ops` (Terrafo
  paisaroll-ops:  Artifact Registry "containers" (asia-south1) <-- GitHub Actions (OIDC, no keys)
 ```
 
-| Container | Image / command (WS4 README, entry files **Proposed** for WS2) | Ingress | Invoked by | Prod scaling (WS4 `envs/prod/env.tf`) |
-|---|---|---|---|---|
-| `api` | `api` image, default command | LB only | Mobile app via LB | min 2, max 30, concurrency 80, 1 GiB, DB pool 2 |
-| `admin-api` | `api` image, `dist/admin.js` | LB only, behind IAP | admin-web via LB path `/admin/*` (**Proposed**, WS10) | min 0, max 3, pool 2 |
-| `worker` | `api` image, `dist/worker.js` | Internal only | Cloud Tasks (OIDC as `tasks-invoker`) | max 10, concurrency 10, pool 1, timeout 600 s |
-| Scheduled jobs | `api` image, `dist/jobs.js <job>` | n/a (jobs) | Cloud Scheduler as `scheduler-invoker` | pool 2 each |
-| `migrate` | `api` image, `dist/migrate.js` | n/a (job) | CI before each traffic shift | pool 2, no retries |
-| `admin-web` | `admin-web` image | LB only, behind IAP | Staff browsers | max 3 |
-| `statement-parser` | `statement-parser` image (Python 3.13, WS5) | Internal only | `run-api` only (IAM) | max 5, concurrency 2, 2 GiB (WS5's suggestion, adopted on `ws4/infra`; still **Proposed**, Q10) |
+| Container          | Image / command (WS4 README, entry files **Proposed** for WS2) | Ingress             | Invoked by                                            | Prod scaling (WS4 `envs/prod/env.tf`)                                                           |
+| ------------------ | -------------------------------------------------------------- | ------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `api`              | `api` image, default command                                   | LB only             | Mobile app via LB                                     | min 2, max 30, concurrency 80, 1 GiB, DB pool 2                                                 |
+| `admin-api`        | `api` image, `dist/admin.js`                                   | LB only, behind IAP | admin-web via LB path `/admin/*` (**Proposed**, WS10) | min 0, max 3, pool 2                                                                            |
+| `worker`           | `api` image, `dist/worker.js`                                  | Internal only       | Cloud Tasks (OIDC as `tasks-invoker`)                 | max 10, concurrency 10, pool 1, timeout 600 s                                                   |
+| Scheduled jobs     | `api` image, `dist/jobs.js <job>`                              | n/a (jobs)          | Cloud Scheduler as `scheduler-invoker`                | pool 2 each                                                                                     |
+| `migrate`          | `api` image, `dist/migrate.js`                                 | n/a (job)           | CI before each traffic shift                          | pool 2, no retries                                                                              |
+| `admin-web`        | `admin-web` image                                              | LB only, behind IAP | Staff browsers                                        | max 3                                                                                           |
+| `statement-parser` | `statement-parser` image (Python 3.13, WS5)                    | Internal only       | `run-api` only (IAM)                                  | max 5, concurrency 2, 2 GiB (WS5's suggestion, adopted on `ws4/infra`; still **Proposed**, Q10) |
 
 All HTTP services answer `GET /health` on `$PORT` 8080, never `/healthz`, because Cloud Run reserves some paths ending in "z" (orchestrator ruling, `docs/plans/STATUS.md`, 2026-12-05). WS4 has moved its probes and uptime check to `/health` on `ws4/infra`; `main` still shows `/healthz` until that branch merges.
 
@@ -186,6 +186,7 @@ Cloud Scheduler (Asia/Kolkata)
 - Salary day 29–31 in a short month means the last day of that month (SH §10.7).
 - **Ordering (Proposed).** `cycle-close` checks a per-user marker written by `salary-credit` instead of relying on the five-minute gap, so a slow run cannot close a cycle before its salary is credited.
 - **Idempotency.** Each job derives keys per user and cycle (for example `salary:<user>:<cycle_start>`, unique `(user_id, cycle_start)` on monthly summaries), so a re-run changes nothing.
+- **One user's failure stays theirs.** `salary-credit`, `cycle-close`, `coins`, `coin-expiry` and `weekly-checkin` run one transaction per user. A user whose transaction fails is rolled back and logged as `job_user_failed` (codes only), the others go on, and the job exits 1 so its one retry takes the rest again.
 - **Push timing.** Quiet hours are 22:00–08:00 and non-transactional pushes are capped at 2 a day (plan §4). SH §15 suggests 09:00 for "salary added" and 10:00 for the monthly read. **Proposed:** one salary-day push at 10:00, scheduled with Cloud Tasks `scheduleTime` (up to 30 days ahead is allowed, [quotas](https://docs.cloud.google.com/tasks/docs/quotas)). Push text never contains balance or salary (plan §4), so SH §15's "You can spend ₹X a day" copy cannot be used.
 - **Push receipts.** Expo recommends checking receipts about 15 minutes after sending, keeps them 24 hours, and returns `DeviceNotRegistered` when a token is dead ([Expo docs](https://docs.expo.dev/push-notifications/sending-notifications/)).
 - Late offline entries for a just-closed cycle are covered in [offline-sync §9](offline-sync.md#9-time-days-and-clocks).
@@ -214,18 +215,18 @@ Details: [auth-sessions §8](auth-sessions.md#8-admin-sign-in-iap). Every admin 
 
 ## 5. Module boundaries and dependency rules
 
-| Package / app | Purpose | May import | Must not import | Owner (plan §10) |
-|---|---|---|---|---|
-| `packages/engine` | Pure financial logic and golden tests | Nothing at runtime | Any I/O, Node or DOM API (ADR 0101 makes these type errors), React, other workspace packages | WS1 |
-| `packages/contracts` | zod schemas → OpenAPI 3.1, generated clients | zod, `@hono/zod-openapi` | engine internals, `db` | Orchestrator |
-| `packages/db` | Drizzle schema, migrations, seeds | drizzle-orm, Postgres driver | `apps/*`, `contracts` | Orchestrator |
-| `packages/design-tokens` | Light/dark tokens, contrast tests | Nothing | Everything else | Orchestrator |
-| `packages/ui` | React Native components, Storybook | `design-tokens` | `db`, `contracts`, `apps/*` | WS3 |
-| `packages/config` | ESLint, tsconfig, Prettier presets | — | — | Orchestrator |
-| `apps/mobile` | Expo app | `engine`, `contracts` (client and types), `design-tokens`, `ui` | `db`, other apps | WS3, WS7, WS8 |
-| `apps/api` | api, admin-api, worker, jobs, migrate | `engine`, `contracts`, `db` | `ui`, other apps | WS2, WS6, WS10 |
-| `apps/admin` | Vite SPA | `contracts` (admin client), `design-tokens` | `engine`, `db`, `apps/api` internals | WS10 |
-| `apps/statement-parser` | Python parser | Its own dependencies | Any TypeScript package; its contract is its OpenAPI (WS5) | WS5 |
+| Package / app            | Purpose                                      | May import                                                      | Must not import                                                                              | Owner (plan §10) |
+| ------------------------ | -------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------- |
+| `packages/engine`        | Pure financial logic and golden tests        | Nothing at runtime                                              | Any I/O, Node or DOM API (ADR 0101 makes these type errors), React, other workspace packages | WS1              |
+| `packages/contracts`     | zod schemas → OpenAPI 3.1, generated clients | zod, `@hono/zod-openapi`                                        | engine internals, `db`                                                                       | Orchestrator     |
+| `packages/db`            | Drizzle schema, migrations, seeds            | drizzle-orm, Postgres driver                                    | `apps/*`, `contracts`                                                                        | Orchestrator     |
+| `packages/design-tokens` | Light/dark tokens, contrast tests            | Nothing                                                         | Everything else                                                                              | Orchestrator     |
+| `packages/ui`            | React Native components, Storybook           | `design-tokens`                                                 | `db`, `contracts`, `apps/*`                                                                  | WS3              |
+| `packages/config`        | ESLint, tsconfig, Prettier presets           | —                                                               | —                                                                                            | Orchestrator     |
+| `apps/mobile`            | Expo app                                     | `engine`, `contracts` (client and types), `design-tokens`, `ui` | `db`, other apps                                                                             | WS3, WS7, WS8    |
+| `apps/api`               | api, admin-api, worker, jobs, migrate        | `engine`, `contracts`, `db`                                     | `ui`, other apps                                                                             | WS2, WS6, WS10   |
+| `apps/admin`             | Vite SPA                                     | `contracts` (admin client), `design-tokens`                     | `engine`, `db`, `apps/api` internals                                                         | WS10             |
+| `apps/statement-parser`  | Python parser                                | Its own dependencies                                            | Any TypeScript package; its contract is its OpenAPI (WS5)                                    | WS5              |
 
 Rules:
 
@@ -238,11 +239,11 @@ Rules:
 
 ## 6. Environments
 
-| Env | Where | Data | Purpose |
-|---|---|---|---|
-| `local` | Docker Compose (`infra/docker/compose.yml`, WS4 M2) | Synthetic seeds | Development, CI end-to-end runs |
-| `staging` | GCP `paisaroll-staging`, asia-south1 | Synthetic only | Integration, release candidates, load tests, restore drills |
-| `prod` | GCP `paisaroll-prod`, asia-south1; backups in asia-south2 | Real users | Live service |
+| Env       | Where                                                     | Data            | Purpose                                                     |
+| --------- | --------------------------------------------------------- | --------------- | ----------------------------------------------------------- |
+| `local`   | Docker Compose (`infra/docker/compose.yml`, WS4 M2)       | Synthetic seeds | Development, CI end-to-end runs                             |
+| `staging` | GCP `paisaroll-staging`, asia-south1                      | Synthetic only  | Integration, release candidates, load tests, restore drills |
+| `prod`    | GCP `paisaroll-prod`, asia-south1; backups in asia-south2 | Real users      | Live service                                                |
 
 Mobile build profiles: `development`, `preview` (staging API), `production` (plan §7). Full detail: [infra/environments.md](../infra/environments.md).
 
@@ -250,19 +251,19 @@ Mobile build profiles: `development`, `preview` (staging API), `production` (pla
 
 Target: about 10,000 daily users with 10× headroom (plan §1, §6).
 
-| Quantity | Value | Source / reasoning |
-|---|---|---|
-| Daily requests | 10k users × 3 sessions × 15 calls ≈ 450k/day | plan §6 |
-| Average rate | ≈ 5.2 requests/s | 450,000 ÷ 86,400 |
-| Expected peaks | ≈ 50 requests/s (salary-day mornings, 21:00 nudge) | plan §6 |
-| Load-test target | **500 requests/s with p95 < 300 ms** | plan §6 (10× the peak) |
-| `api` instances | min 2, max 30, concurrency 80 → at most 2,400 requests in flight | WS4 prod env |
-| Per-instance throughput | **Proposed** planning figure: 100–250 requests/s per instance for JSON plus 1–3 indexed queries (single-threaded Node). 500 requests/s then needs about 2–5 instances | To be measured by k6 ([testing §2.5](testing.md#25-load-k6)) |
-| Database | Cloud SQL Enterprise edition, 2 vCPU / 8 GB, HA (prod) | plan §6; WS4 `cloudsql-postgres` |
-| Connection budget | api 60 + worker 10 + admin-api 6 + jobs 8 + migrate 2 = **86 ≤ 100** | plan §6; WS4 README |
-| Cloud Tasks | 500 dispatches/s per queue; task ≤ 1 MiB; schedule ≤ 30 days ahead | [Cloud Tasks quotas](https://docs.cloud.google.com/tasks/docs/quotas) |
-| Expo Push | ≤ 600 notifications/s per project; ≤ 100 messages per request | [Expo docs](https://docs.expo.dev/push-notifications/sending-notifications/) |
-| Play Integrity | 10,000 token requests and 10,000 decryptions per day by default; increases need a linked Play Console project | [Play Integrity setup](https://developer.android.com/google/play/integrity/setup) |
+| Quantity                | Value                                                                                                                                                                 | Source / reasoning                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Daily requests          | 10k users × 3 sessions × 15 calls ≈ 450k/day                                                                                                                          | plan §6                                                                           |
+| Average rate            | ≈ 5.2 requests/s                                                                                                                                                      | 450,000 ÷ 86,400                                                                  |
+| Expected peaks          | ≈ 50 requests/s (salary-day mornings, 21:00 nudge)                                                                                                                    | plan §6                                                                           |
+| Load-test target        | **500 requests/s with p95 < 300 ms**                                                                                                                                  | plan §6 (10× the peak)                                                            |
+| `api` instances         | min 2, max 30, concurrency 80 → at most 2,400 requests in flight                                                                                                      | WS4 prod env                                                                      |
+| Per-instance throughput | **Proposed** planning figure: 100–250 requests/s per instance for JSON plus 1–3 indexed queries (single-threaded Node). 500 requests/s then needs about 2–5 instances | To be measured by k6 ([testing §2.5](testing.md#25-load-k6))                      |
+| Database                | Cloud SQL Enterprise edition, 2 vCPU / 8 GB, HA (prod)                                                                                                                | plan §6; WS4 `cloudsql-postgres`                                                  |
+| Connection budget       | api 60 + worker 10 + admin-api 6 + jobs 8 + migrate 2 = **86 ≤ 100**                                                                                                  | plan §6; WS4 README                                                               |
+| Cloud Tasks             | 500 dispatches/s per queue; task ≤ 1 MiB; schedule ≤ 30 days ahead                                                                                                    | [Cloud Tasks quotas](https://docs.cloud.google.com/tasks/docs/quotas)             |
+| Expo Push               | ≤ 600 notifications/s per project; ≤ 100 messages per request                                                                                                         | [Expo docs](https://docs.expo.dev/push-notifications/sending-notifications/)      |
+| Play Integrity          | 10,000 token requests and 10,000 decryptions per day by default; increases need a linked Play Console project                                                         | [Play Integrity setup](https://developer.android.com/google/play/integrity/setup) |
 
 Consequences:
 
@@ -272,40 +273,40 @@ Consequences:
 
 ## 8. Non-functional requirements
 
-| NFR | Target | Source | Verified by |
-|---|---|---|---|
-| Platforms | Android 8+ (API 26); iOS 16.4+ (Expo SDK 58 minimum) | SH §18.3; research §1 | Build config, device matrix (WS9) |
-| App size | < 30 MB | SH §18.3; plan §5.8 | Size check after EAS build ([cicd](../infra/cicd.md)) |
-| Cold start | < 2 s on a mid-range Android phone | SH §18.3 | WS9 device test; Sentry app-start data |
-| Screen load | < 1 s | SH §18.3 | WS9; API latency SLO |
-| Add-spend response | ≤ 400 ms | plan §5.2 (Doherty threshold) | RNTL and Maestro timing checks (**Proposed**) |
-| API availability | 99.5% monthly for core APIs | SH §18.3 | SLO on 28-day rolling window (WS4 `monitoring`) |
-| API latency | p95 < 300 ms at 500 requests/s | plan §6 | k6; latency SLO (95% < 300 ms) |
-| Offline | Expense add works offline and syncs later; other features show "No internet" | SH §18.3 | Sync property and fault tests; Maestro |
-| Crash-free sessions | ≥ 99.5% | plan §3 KPIs | Sentry release health |
-| Data export / deletion | Export within 72 h; deletion runs 30 days after the OTP-confirmed request and can be cancelled until then (conflict-log 62) | plan §3 G; SH §14.2 | `privacy-requests` job tests and monitoring |
-| Log retention | ≥ 1 year, kept in India | plan §8 (DPDP, CERT-In) | WS4 `logging` (400 days, asia-south1) |
-| Recovery | **Proposed:** RPO ≤ 5 minutes and RTO ≤ 4 hours for data errors (PITR); RPO ≤ 24 hours for loss of asia-south1 | Needs owner sign-off | [database-restore](runbooks/database-restore.md) drills |
+| NFR                    | Target                                                                                                                      | Source                        | Verified by                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------- |
+| Platforms              | Android 8+ (API 26); iOS 16.4+ (Expo SDK 58 minimum)                                                                        | SH §18.3; research §1         | Build config, device matrix (WS9)                       |
+| App size               | < 30 MB                                                                                                                     | SH §18.3; plan §5.8           | Size check after EAS build ([cicd](../infra/cicd.md))   |
+| Cold start             | < 2 s on a mid-range Android phone                                                                                          | SH §18.3                      | WS9 device test; Sentry app-start data                  |
+| Screen load            | < 1 s                                                                                                                       | SH §18.3                      | WS9; API latency SLO                                    |
+| Add-spend response     | ≤ 400 ms                                                                                                                    | plan §5.2 (Doherty threshold) | RNTL and Maestro timing checks (**Proposed**)           |
+| API availability       | 99.5% monthly for core APIs                                                                                                 | SH §18.3                      | SLO on 28-day rolling window (WS4 `monitoring`)         |
+| API latency            | p95 < 300 ms at 500 requests/s                                                                                              | plan §6                       | k6; latency SLO (95% < 300 ms)                          |
+| Offline                | Expense add works offline and syncs later; other features show "No internet"                                                | SH §18.3                      | Sync property and fault tests; Maestro                  |
+| Crash-free sessions    | ≥ 99.5%                                                                                                                     | plan §3 KPIs                  | Sentry release health                                   |
+| Data export / deletion | Export within 72 h; deletion runs 30 days after the OTP-confirmed request and can be cancelled until then (conflict-log 62) | plan §3 G; SH §14.2           | `privacy-requests` job tests and monitoring             |
+| Log retention          | ≥ 1 year, kept in India                                                                                                     | plan §8 (DPDP, CERT-In)       | WS4 `logging` (400 days, asia-south1)                   |
+| Recovery               | **Proposed:** RPO ≤ 5 minutes and RTO ≤ 4 hours for data errors (PITR); RPO ≤ 24 hours for loss of asia-south1              | Needs owner sign-off          | [database-restore](runbooks/database-restore.md) drills |
 
 ## 9. Scaling path
 
 Adopt each step only when a measurement calls for it (plan §6).
 
-| Step | Trigger (**Proposed** thresholds) | Change |
-|---|---|---|
-| 0. Baseline | — | As above |
-| 1. Bigger database | Cloud SQL CPU above 60% at daily peak for a week, or the connection budget is reached | Next tier (for example 4 vCPU / 16 GB); revisit pool sizes |
-| 2. Read replica | Insight and admin reads dominate database time | Route those reads to a replica |
-| 3. Memorystore (Valkey) | Rate-limit or session lookups become hot, or `rate_limits` contention shows in Query Insights | Move counters and caches (ADR 0007) |
-| 4. GKE Autopilot | Sidecars needed, long-running workers, or sustained > 1k requests/s (plan §6) | Move services; images and Terraform carry over |
+| Step                    | Trigger (**Proposed** thresholds)                                                             | Change                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 0. Baseline             | —                                                                                             | As above                                                   |
+| 1. Bigger database      | Cloud SQL CPU above 60% at daily peak for a week, or the connection budget is reached         | Next tier (for example 4 vCPU / 16 GB); revisit pool sizes |
+| 2. Read replica         | Insight and admin reads dominate database time                                                | Route those reads to a replica                             |
+| 3. Memorystore (Valkey) | Rate-limit or session lookups become hot, or `rate_limits` contention shows in Query Insights | Move counters and caches (ADR 0007)                        |
+| 4. GKE Autopilot        | Sidecars needed, long-running workers, or sustained > 1k requests/s (plan §6)                 | Move services; images and Terraform carry over             |
 
 ## 10. Known open points
 
-| Point | Owner |
-|---|---|
-| Health path: `/health` is fixed on `ws4/infra`; `main` still shows `/healthz` until it merges | WS4, orchestrator |
-| Parser sizing: WS5's concurrency 2 / 2 GiB is adopted on `ws4/infra` but still **Proposed** (Q10) | Owner, WS5 |
-| `push-fanout` rate × batch size vs Expo's 600/s (§7) | WS4, WS6 |
-| `nudges` runs every 15 minutes (reminder time is editable in 15-minute steps) and `notifications-dispatch` every 5 minutes (`apps/api/src/jobs/registry.ts`); their Terraform schedules are still to come | WS4 |
-| Statement rows vs manual entries: double counting (§4.3) | WS6, product |
-| Late entries after cycle close; streak credit vs backdated entries ([offline-sync §9](offline-sync.md#9-time-days-and-clocks)) | WS1, WS6, product |
+| Point                                                                                                                                                                                                     | Owner             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Health path: `/health` is fixed on `ws4/infra`; `main` still shows `/healthz` until it merges                                                                                                             | WS4, orchestrator |
+| Parser sizing: WS5's concurrency 2 / 2 GiB is adopted on `ws4/infra` but still **Proposed** (Q10)                                                                                                         | Owner, WS5        |
+| `push-fanout` rate × batch size vs Expo's 600/s (§7)                                                                                                                                                      | WS4, WS6          |
+| `nudges` runs every 15 minutes (reminder time is editable in 15-minute steps) and `notifications-dispatch` every 5 minutes (`apps/api/src/jobs/registry.ts`); their Terraform schedules are still to come | WS4               |
+| Statement rows vs manual entries: double counting (§4.3)                                                                                                                                                  | WS6, product      |
+| Late entries after cycle close; streak credit vs backdated entries ([offline-sync §9](offline-sync.md#9-time-days-and-clocks))                                                                            | WS1, WS6, product |

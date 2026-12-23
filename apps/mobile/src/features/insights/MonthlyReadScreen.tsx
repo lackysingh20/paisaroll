@@ -9,7 +9,7 @@
  * (P-Share has no identity card yet).
  */
 import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
-import { Loaded, Button, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
+import { Loaded, Button, Screen, SkeletonBlock, Text, StatusText } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -90,7 +90,7 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
           state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'read.offline' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'read.offline' : 'error')} />
             <Button
               variant="secondary"
               label={t('retry')}
@@ -176,7 +176,15 @@ function Read({
   return (
     <>
       <View>
-        <Text variant="subhead" color="text.2">
+        <Text
+          variant="subhead"
+          color="text.2"
+          accessibilityLabel={dates.spoken.cycle(
+            read.cycle.start as never,
+            read.cycle.end as never,
+            today,
+          )}
+        >
           {dates.cycle(read.cycle.start as never, read.cycle.end as never, today)}
         </Text>
         {soFar ? (
@@ -185,7 +193,7 @@ function Read({
           </Text>
         ) : null}
         {read.coveredDays !== undefined ? (
-          <Text variant="footnote" color="text.2">
+          <Text variant="footnote" color="text.2" testID="monthly-read-covered">
             {t('read.covered', { count: read.coveredDays })}
           </Text>
         ) : null}
@@ -195,9 +203,7 @@ function Read({
           </Text>
         ) : null}
         {offline ? (
-          <Text variant="footnote" color="text.2" accessibilityLiveRegion="polite">
-            {t('offlineCached')}
-          </Text>
+          <StatusText variant="footnote" color="text.2" text={t('offlineCached')} />
         ) : null}
       </View>
       {total === 0 ? (

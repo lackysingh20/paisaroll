@@ -23,9 +23,17 @@ export async function salaryCreditJob() {
     const deps = buildJobDeps({ config, db, logger });
     const s = await creditSalaries(deps);
     logger.info(
-      { code: 'salary_credit_run', credited: s.credited, skipped: s.skipped, not_due: s.notDue },
+      {
+        code: 'salary_credit_run',
+        credited: s.credited,
+        skipped: s.skipped,
+        not_due: s.notDue,
+        failed: s.failed,
+      },
       'salary credit run finished',
     );
+    // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
+    if (s.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

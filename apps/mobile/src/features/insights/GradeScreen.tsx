@@ -14,6 +14,8 @@ import {
   Text,
   categoryIcons,
   IconTile,
+  StatusText,
+  useReflow,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +31,7 @@ import { useInsightLabels } from './ui/labels';
 export function GradeScreen() {
   const { t } = useTranslation(INSIGHTS);
   const l = useInsightLabels();
+  const reflow = useReflow();
   const { state, refresh } = useReportCard();
   const card = state.kind === 'ready' ? state.data : null;
 
@@ -50,13 +53,15 @@ export function GradeScreen() {
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
             <Button variant="secondary" label={t('retry')} onPress={refresh} />
           </View>
         ) : null}
         {card?.status === 'building_baseline' ? (
           <Card style={styles.section}>
-            <Text variant="title3">{t('grade.building')}</Text>
+            <Text variant="title3" accessibilityRole="header">
+              {t('grade.building')}
+            </Text>
             <Text variant="body">{t('grade.buildingBody', { count: card.cyclesLeft })}</Text>
           </Card>
         ) : null}
@@ -102,11 +107,11 @@ export function GradeScreen() {
                     grade: c.grade,
                     amount: l.words(c.spentPaise),
                   })}
-                  style={styles.row}
+                  style={[styles.row, reflow.row]}
                   testID={`grade-category-${c.category}`}
                 >
                   <IconTile name={categoryIcons[c.category]} />
-                  <Text variant="headline" style={styles.flex}>
+                  <Text variant="headline" style={reflow.main}>
                     {l.category(c.category)}
                   </Text>
                   <AmountText paise={paise(c.spentPaise)} variant="amountM" />

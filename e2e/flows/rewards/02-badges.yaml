@@ -15,6 +15,23 @@ tags:
     visible:
       id: rewards-balance
     timeout: 10000
+# The coin tiles (components.md §26): the balance has its coin, and so has each way to earn.
+# By position: a plain card isn't its content's parent in Android's view tree (run 51239541246).
+- assertVisible:
+    id: coin-glyph
+    above:
+      id: rewards-streak
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: rewards-all-ways
+- scrollUntilVisible:
+    element:
+      id: rewards-way-goal_milestone
+- assertVisible:
+    id: coin-glyph
+    childOf:
+      id: rewards-way-goal_milestone
 - runFlow:
     file: ../common/scroll-tap.yaml
     env:
@@ -25,6 +42,11 @@ tags:
     timeout: 5000
 - assertVisible:
     text: '.*[Ll]ocked.*'
+    childOf:
+      id: rewards-badge-sheet
+# A locked badge shows the lock in place of its picture.
+- assertVisible:
+    id: badge-lock
     childOf:
       id: rewards-badge-sheet
 - waitForAnimationToEnd

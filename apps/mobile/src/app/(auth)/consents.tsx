@@ -3,9 +3,9 @@ import {
   Checkbox,
   haptic,
   Screen,
+  StatusText,
   Text,
   TextField,
-  useAnnounce,
   useTheme,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
@@ -45,12 +45,13 @@ const PROCESSORS = ['codes', 'notifications', 'crashes'] as const;
  * code, which creates the account.
  */
 export default function ConsentsScreen() {
-  usePreventScreenCapture(); // The code is still in play on this step.
+  usePreventScreenCapture('consents'); // The code is still in play on this step.
   const { t, i18n } = useTranslation(AUTH);
   const { colors } = useTheme();
   const flow = useAuthFlow();
   const { config, refresh } = useAppConfig();
   const [adult, setAdult] = useState(false);
+  const [ageUnticked, setAgeUnticked] = useState(false);
   const [terms, setTerms] = useState(false);
   const [updates, setUpdates] = useState(false);
   const [marketing, setMarketing] = useState(false);
@@ -62,7 +63,6 @@ export default function ConsentsScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
-  useAnnounce(error);
 
   const ready = adult && terms && updates;
   const locale: Locale = i18n.language.startsWith('hi') ? 'hi' : 'en';
@@ -174,7 +174,10 @@ export default function ConsentsScreen() {
         testID="consents-age"
         label={t('consents.age')}
         checked={adult}
-        onChange={setAdult}
+        onChange={(next) => {
+          setAdult(next);
+          setAgeUnticked(!next);
+        }}
       />
       <Checkbox
         testID="consents-terms"
@@ -225,11 +228,7 @@ export default function ConsentsScreen() {
         />
       )}
 
-      {error ? (
-        <Text color="error" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <StatusText tone="error" text={error} testID="consents-error" /> : null}
       <Button
         testID="consents-submit"
         label={t('consents.submit')}
@@ -238,7 +237,8 @@ export default function ConsentsScreen() {
       />
       {ready ? null : (
         <Text variant="footnote" color="text.2">
-          {t('consents.hint')}
+          {/* Took the 18+ tick away: say who the app is for (consents.md §9). */}
+          {t(ageUnticked ? 'consents.adultsOnly' : 'consents.hint')}
         </Text>
       )}
     </Screen>

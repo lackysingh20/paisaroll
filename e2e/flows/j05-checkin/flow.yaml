@@ -23,8 +23,24 @@ tags:
     timeout: 15000
 - assertVisible:
     id: streak-strip
-# CI2: "One thing to try" opens the place where the step is done, when its step has one (investing
-# has none). It leaves the check-in unfinished, so the check-in opens again from its link.
+- repeat:
+    while:
+      notVisible:
+        id: check-in-card-spending
+    times: 4
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: check-in-next
+      - tapOn:
+          id: check-in-next
+      - waitForAnimationToEnd
+# CI1: this account planned Lifestyle, so "Spending" shows its bar, with the amounts in words.
+- assertVisible:
+    id: check-in-lifestyle-bar
+    text: '.*rupees.*'
+# CI2: "One thing to try" opens the place where the step is done. It leaves the check-in unfinished,
+# so the check-in opens again from its link.
 - repeat:
     while:
       notVisible:
@@ -40,24 +56,18 @@ tags:
 - scrollUntilVisible:
     element:
       id: check-in-try-next-action
-    timeout: 3000
-    optional: true
+- tapOn:
+    id: check-in-try-next-action
+# Its first step is health cover (common/quiz.yaml answers "no"): the plan inputs open on that step.
+- extendedWaitUntil:
+    visible:
+      id: quiz-selfHealth-no
+    timeout: 10000
+- runFlow: ../common/relaunch.yaml
 - runFlow:
-    when:
-      visible:
-        id: check-in-try-next-action
-    commands:
-      - tapOn:
-          id: check-in-try-next-action
-      - extendedWaitUntil:
-          notVisible:
-            id: check-in-card-try_next
-          timeout: 10000
-      - runFlow: ../common/relaunch.yaml
-      - runFlow:
-          file: ../common/open-link.yaml
-          env:
-            LINK: paisaroll://check-in
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://check-in
 - runFlow: ../common/checkin-cards.yaml
 - scrollUntilVisible:
     element:

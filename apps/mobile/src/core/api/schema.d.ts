@@ -2117,6 +2117,11 @@ export interface components {
        * @example 2026-12-05T18:30:00+05:30
        */
       setUpAt: string;
+      /**
+       * @description The known monthly salary, from the quiz or given at setup; null when it is "Not sure". Lets the quiz pre-fill it on the skip path, where GET /profile/financial is 404 (prd-v1.md §4.3 rule 9).
+       * @example 2350000
+       */
+      salaryPaise: number | null;
     };
     SaveTrackerProfileRequest: {
       /** @description Day of the month; 29–31 in a short month means its last day (SH §10.7). */
@@ -2811,7 +2816,7 @@ export interface components {
        */
       amountPaise: number;
       /**
-       * @description Today by default; within the current cycle.
+       * @description Today by default; within the current cycle, or up to 7 days after the previous cycle closed (conflict-log row 106).
        * @example 2026-12-05
        */
       depositDate: string;

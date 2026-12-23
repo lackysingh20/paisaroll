@@ -4,11 +4,11 @@
  * scripts/licences.mjs and bundled, so it works offline. Above it, the credits for outside art and
  * animation (conflict-log 97), from assets/art/credits.json; a row opens the source's page.
  */
-import { haptic, Text, useTheme } from '@paisaroll/ui';
+import { haptic, Text, useTheme, useReflow, Pressable } from '@paisaroll/ui';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import credits from '../../../assets/art/credits.json';
 import licences from './data/licences.json';
@@ -67,6 +67,7 @@ function LicenceRow({
 }) {
   const { t } = useTranslation(YOU);
   const { colors } = useTheme();
+  const reflow = useReflow();
   const testID = `licence-${licence.name}`;
   return (
     <View style={[styles.wrap, { borderBottomColor: colors['border.subtle'] }]}>
@@ -78,7 +79,7 @@ function LicenceRow({
         style={({ pressed }) => [styles.row, pressed ? { backgroundColor: colors.tint } : null]}
         testID={testID}
       >
-        <Text variant="body" style={styles.flex}>
+        <Text variant="body" style={reflow.main}>
           {licence.name}
         </Text>
         <Text variant="footnote" color="text.2">
@@ -97,5 +98,4 @@ function LicenceRow({
 const styles = StyleSheet.create({
   wrap: { borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 8 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  flex: { flex: 1 },
 });

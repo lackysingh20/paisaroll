@@ -2,9 +2,9 @@
 
 > Status: V1 product spec. The master list of every V1 screen, sheet and full-screen flow. Behaviour, elements and acceptance criteria for each screen are in `prd-v1.md` (section given in the "PRD" column). Components are the ones in `docs/design/components.md` §0.4. Shugyo IDs (`S-…`) refer to the Shugyo BRD §3.3 and the Shugyo App Journeys (SJ, page number).
 >
-> **Routes** are suggestions for Expo Router, written as logical paths by screen name. They don't depend on the current `apps/mobile` files (still the Expo template). `(tabs)` is the native tab group (Home · Spends · Goals · You, plan §4 navigation). "Modal" = full-screen modal; "sheet" = form sheet / BottomSheet. Deep links use the `paisaroll://` scheme with the same paths (**Proposed**: the scheme and the universal-link paths are agreed with the website owner, plan D17).
+> **Routes** are the Expo Router paths in `apps/mobile/src/app` (screen-view names: `apps/mobile/src/core/telemetry/screens.ts`). Where a built path differs from the logical one, the Route cell gives the built path. `(tabs)` is the native tab group (Home · Spends · Goals · You, plan §4 navigation). "Modal" = full-screen modal; "sheet" = form sheet / BottomSheet. Deep links use the `paisaroll://` scheme with the same paths (**Proposed**: the scheme and the universal-link paths are agreed with the website owner, plan D17).
 >
-> **Counts:** 71 app screens · 11 admin screens · 3 web pages = **85**.
+> **Counts:** 72 app screens · 11 admin screens · 3 web pages = **86**.
 
 ## Legend
 
@@ -26,8 +26,8 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 
 | ID | Name | Route | Shugyo | Entry points | Exits | States | Key components | PRD |
 |---|---|---|---|---|---|---|---|---|
-| P-Splash | Splash and bootstrap | `/` (index redirect) | S-Splash (logo only) | App launch | P-SystemGate · P-Intro (first launch) · P-Welcome (no session) · P-Home (session) · resumes an unfinished quiz/setup | L, Er (config fetch failed → use cached config; no cache → retry) | Native splash, Skeleton | §12.1 |
-| P-SystemGate | Update needed / service paused | `/system-gate` (modal, not dismissible) | — | Bootstrap when app version < `min_supported_version` or `maintenance_mode` is on (remote config) | Store page · retry | Er | EmptyState, Button | §12.1 |
+| P-Splash | Splash and bootstrap | launch gate in `/(tabs)` index (`features/home/launch.ts`) | S-Splash (logo only) | App launch | P-SystemGate · P-Intro (first launch) · P-Welcome (no session) · P-Home (session) · resumes an unfinished quiz/setup | L, Er (config fetch failed → use cached config; no cache → retry) | Native splash, Skeleton | §12.1 |
+| P-SystemGate | Update needed / service paused | none: `SystemGateBoundary` in the root layout stands in for every route (not dismissible) | — | Bootstrap when app version < `min_supported_version` or `maintenance_mode` is on (remote config) | Store page · retry | Er | EmptyState, Button | §12.1 |
 | P-RootWarning | Rooted/jailbroken device warning | `/root-warning` (sheet) | — | Bootstrap on a rooted/jailbroken device, once per install (plan §8: warn only) | Continue | — | BottomSheet, Button | §12.1 |
 
 ## 2. Intro and account
@@ -38,34 +38,34 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-Welcome | Welcome back | `/(onboarding)/welcome` | WS7 | S-Splash | Launch with no session after the intro was seen; after logout, device switch or deletion | P-Quiz1 · P-Phone (log in) · P-Phone (skip path) | Banner variants: logged out on another phone, account deleted, session expired | Button, Card | §4.2 |
 | P-Phone | Enter your mobile number | `/(auth)/phone` | WS3 | S-Login | P-Reveal "Save my plan" · P-Intro/P-Welcome · skip path | P-OTP | Er (invalid number, rate limited), O (blocked: needs internet) | Header, TextField (Phone), Button, Disclaimer (DIS-10) | §5.2 |
 | P-OTP | Enter the code | `/(auth)/otp` | WS3 | S-Login | P-Phone | P-Consent (new user or new notice version) · P-Home / P-Setup (returning) · back to P-Phone ("Change number") | L (verifying), Er (wrong, expired, locked), O | OTPField (single field), Button, resend timer | §5.3 |
-| P-Consent | Before we save your plan | `/(auth)/consent` | WS3 | S-Login (ticks) | P-OTP for new users; any login after a notice version change | P-Name · P-Welcome (back = cancel, nothing stored) | Er, O | Notice text (consents.md §4.1), Checkbox ×3, Button | §5.4 |
-| P-Name | What should we call you? | `/(auth)/name` | WS3 | S-Profile | P-Consent | P-Setup | Er (validation, invalid invite code), O | TextField (name, email, invite code), Button | §5.5 |
+| P-Consent | Before we save your plan | `/(auth)/consents` | WS3 | S-Login (ticks) | P-OTP for new users; any login after a notice version change | P-Name · P-Welcome (back = cancel, nothing stored) | Er, O | Notice text (consents.md §4.1), Checkbox ×3, Button, TextField (invite code, collapsed) | §5.4 |
+| P-Name | What should we call you? | `/(auth)/profile` | WS3 | S-Profile | P-Consent | P-Setup | Er (validation), O | TextField (name, email), Button | §5.5 |
 
 ## 3. Assessment (WS7)
 
 | ID | Name | Route | Shugyo | Entry points | Exits | States | Key components | PRD |
 |---|---|---|---|---|---|---|---|---|
-| P-Quiz1 | Let's get to know you (age, city, salary, other income) | `/quiz/1` (modal stack) | — (site quiz step 1) | P-Intro · P-Welcome · Home "Find your money level" · P-Level/P-Plan "Change my numbers" (as retake) | P-Quiz2 · "Do it later" → P-Phone (skip path) or back to Home (signed in) · under-18 block | Er (validation), P (not sure chosen) | Header, StepProgress, TextField (age), Chip (city), AmountInput (Quiz), Button | §4.3 |
-| P-Quiz2 | Where does your money go? | `/quiz/2` | — (site step 2) | P-Quiz1 | P-Quiz3 · back | Er | AmountInput ×5 (Quiz), live spent/left bar, Button | §4.3 |
-| P-Quiz3 | Insurance | `/quiz/3` | — (site step 3) | P-Quiz2 | P-Quiz4 · back | Er | Chip groups ×3, AmountInput (premium, optional), Disclaimer (DIS-4) | §4.3 |
-| P-Quiz4 | Emergency fund | `/quiz/4` | — (site step 4) | P-Quiz3 | P-Quiz5 · back | Er | AmountInput (Quiz) + "Nothing yet", target line | §4.3 |
-| P-Quiz5 | Investments | `/quiz/5` | — (site step 5) | P-Quiz4 | P-Reveal ("See my money identity") · back | Er | AmountInput (Quiz) + "Nothing yet", Button | §4.3 |
+| P-Quiz1 | Let's get to know you (age, city, salary, other income) | `/quiz` (full-screen flow; step 1; `?step=1` opens it) | — (site quiz step 1) | P-Intro · P-Welcome · Home "Find your money level" · P-Level/P-Plan "Change my numbers" (as retake) | P-Quiz2 · "Do it later" → P-Phone (skip path) or back to Home (signed in) · under-18 block | Er (validation), P (not sure chosen) | Header, StepProgress, TextField (age), Chip (city), AmountInput (Quiz), Button | §4.3 |
+| P-Quiz2 | Where does your money go? | `/quiz` (step 2) | — (site step 2) | P-Quiz1 | P-Quiz3 · back | Er | AmountInput ×5 (Quiz), live spent/left bar, Button | §4.3 |
+| P-Quiz3 | Insurance | `/quiz` (step 3) | — (site step 3) | P-Quiz2 | P-Quiz4 · back | Er | Chip groups ×3, AmountInput (premium, optional), Disclaimer (DIS-4) | §4.3 |
+| P-Quiz4 | Emergency fund | `/quiz` (step 4) | — (site step 4) | P-Quiz3 | P-Quiz5 · back | Er | AmountInput (Quiz) + "Nothing yet", target line | §4.3 |
+| P-Quiz5 | Investments | `/quiz` (step 5) | — (site step 5) | P-Quiz4 | P-Reveal ("See my money identity") · back | Er | AmountInput (Quiz) + "Nothing yet", Button | §4.3 |
 | P-Reveal | Your money identity (staged checks → result) | `/reveal` (modal) | — (site result) | P-Quiz5 | P-Phone ("Save my plan") · P-Share · P-Quiz1 ("Change my numbers") · P-Quiz1 cleared ("Start again") · P-Home ("Done", signed in) · P-HowCalc | L (staged checks ≤ 2 s), P, Er (engine failure → retry) | RevealChecklist, Ladder, PlanBar, Card (dark "What you might be missing"), ListRow (next steps), Button, Disclaimer (DIS-1, DIS-5) | §4.4 |
-| P-HowCalc | How we calculated this | `/reveal/how` (sheet) | — | P-Reveal · P-Plan · P-Level | Back | P | BottomSheet, Disclaimer (DIS-2, DIS-3, DIS-6/7) | §4.5 |
+| P-HowCalc | How we calculated this | sheet (no route): inside P-Reveal, and on the saved assessment from P-Plan and P-Level | — | P-Reveal · P-Plan · P-Level ("How we calculated this") | Back | P | BottomSheet, Disclaimer (DIS-2, DIS-3, DIS-6/7) | §4.5 |
 | P-Plan | Your monthly plan | `/plan` | — | P-Level · P-Insights header · P-You · Home money card "See plan" | P-PlanInputs · P-HowCalc · P-Bucket | L, P, E (no quiz → "Find your money level"), O (cached) | PlanBar, Card (Roll), Button, Disclaimer | §4.6 |
 | P-PlanInputs | Plan inputs (edit quiz answers) | `/plan/inputs` → `/plan/inputs/[step]` | — | P-You · P-Plan · P-Level · bucket "Update your plan" · provisional chip | Save → recalculation summary sheet → P-Plan or P-LevelUp | L, Er, O (blocked: saving needs internet) | ListRow, quiz step components (pre-filled), BottomSheet (summary) | §4.7 |
-| P-Level | Your level (bridge detail + ladder) | `/level` | — | Home bridge · P-You | P-Plan · P-PlanInputs · P-GoalEdit (EF suggestion) · P-Quiz1 (no quiz) | L, P, E (no quiz state) | BridgeScene, Ladder, Card, Button, Disclaimer | §4.8 |
-| P-LevelUp | Level-up moment | `/level-up` (modal) | — | After P-MonthlyRead · after P-PlanInputs save · after an EF deposit · N20 push | P-Level · P-Referral prompt (once, I09) · Home | — (Reduce Motion: fade) | BridgeScene (planks animate), Button | §4.9 |
+| P-Level | Your level (money rings + ladder) | `/level` | — | Home level card · P-You | P-Plan · P-PlanInputs · P-GoalEdit (EF suggestion) · P-Quiz1 (no quiz) | L, P, E (no quiz state) | MoneyRings (lg), Ladder, Card, Button, Disclaimer | §4.8 |
+| P-LevelUp | Level-up moment | `/level-up` (modal) | — | After P-MonthlyRead · after P-PlanInputs save · after an EF deposit · N20 push | P-Level · P-Referral prompt (once, I09) · Home | — (Reduce Motion: fade) | MoneyRings (lg; new arcs fill, tick), Button | §4.9 |
 
 ## 4. Home and onboarding hand-off (WS7)
 
 | ID | Name | Route | Shugyo | Entry points | Exits | States | Key components | PRD |
 |---|---|---|---|---|---|---|---|---|
-| P-Home | Home | `/(tabs)/home` | S-Home | Tab · app open · most pushes | P-Spends (money card) · P-AddSheet / P-VoiceText (add bar) · P-Level (bridge) · P-Rewards (coin pill) · P-StreakSheet (streak chip) · contextual cards | L (skeleton), E (tracker not set up → setup card), O, P (bridge chip), outdated balance, negative balance, no-quiz bridge | Header (greeting), CoinPill, StreakChip, Card (money), VoiceInputBar, BridgeScene, InsightTile, Card (contextual), Toast | §6.2 |
+| P-Home | Home | `/(tabs)` index (`/`); `paisaroll://home` → `/home` dismisses to it | S-Home | Tab · app open · most pushes | P-Spends (money card) · P-AddSheet / P-VoiceText (add bar) · P-Level (level card) · P-Rewards (coin pill) · P-StreakSheet (streak chip) · contextual cards | L (skeleton), E (tracker not set up → setup card), O, P (level card chip), outdated balance, negative balance, no quiz (empty rings + "Find your money level") | Header (greeting), CoinPill, StreakChip, Card (money), VoiceInputBar, MoneyRings (sm), InsightTile, Card (contextual), Toast | §6.2 |
 | P-Setup | Set up your money (create / edit) | `/setup` (create, modal) · `/you/salary` (edit) | S-ExpSetup | After P-Name · Home setup card · P-You "Salary and salary date" | P-GoalEdit (suggested) or P-Home · back (edit) | Er, O (blocked) | AmountInput (Keypad), day picker (BottomSheet), Card (info), Button | §6.3 |
 | P-FirstSpend | Guided first spend | Overlay on `/(tabs)/home` | S-ExpFirst | First Home visit after setup (plan §4 stage 5) | P-NotifPrime after save · dismiss | O (works offline) | VoiceInputBar with coach mark, Toast | §6.4 |
-| P-NotifPrime | Want a 9 pm nudge? (reminders pre-prompt) | `/notifications-prime` (sheet) | — | After the first spend saves (plan §4 stage 5) · once after the day-7 check-in if declined · P-Reminders when OS permission is off | OS permission dialog · Not now | — | BottomSheet, Button (text: consents.md §4.2) | §6.5 |
-| P-AnalyticsCard | Help us improve PaisaRoll? | `/analytics-consent` (sheet) | — | Once, after tracker setup (consents.md §3, §4.3) | Allow / Not now → continue | O (needs internet; retried next open) | BottomSheet, Button | §5.6 |
+| P-NotifPrime | Want a 9 pm nudge? (reminders pre-prompt) | sheet on P-Home (`RemindersSheet`, no route) | — | After the first spend saves (plan §4 stage 5) · once after the day-7 check-in if declined · P-Reminders when OS permission is off | OS permission dialog · Not now | — | BottomSheet, Button (text: consents.md §4.2) | §6.5 |
+| P-AnalyticsCard | Help us improve PaisaRoll? | sheet on P-Home (`AnalyticsSheet`, no route) | — | Once, after tracker setup (consents.md §3, §4.3) | Allow / Not now → continue | O (needs internet; retried next open) | BottomSheet, Button | §5.6 |
 
 ## 5. Spends (WS8)
 
@@ -90,23 +90,23 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 |---|---|---|---|---|---|---|---|---|
 | P-Goals | Goals | `/(tabs)/goals` | S-Goal list (SJ p.11) | Tab · N15 | P-GoalDetail · P-GoalEdit (new, suggested EF) · P-Deposit | L, E (no goals), O, limit reached | Header, Card (EF), GoalProgress, ListRow, Button, EmptyState | §7.2 |
 | P-GoalDetail | Goal detail | `/goals/[id]` | S-Goal (edit / add money) | P-Goals · goal milestone toast | P-Deposit (add / take out) · P-GoalEdit · Delete (ConfirmSheet) | L, O, achieved | GoalProgress (25/50/75/100 markers), ListRow (deposits), Button | §7.3 |
-| P-GoalEdit | New goal / edit goal / suggested first goal | `/goals/new?suggested=` · `/goals/new?tile=` · `/goals/[id]/edit` | S-Goal (SJ p.11) | After P-Setup (suggested) · P-Goals · P-Level · goal tip | Start my goal → P-Home (onboarding) or P-GoalDetail · "Later" | Er, O (blocked: goals need internet to create), limit reached | Chip (tile variant), AmountInput (Keypad), SegmentedControl (3/6/12 months) + date, Card ("Save every month"), Button | §7.4 |
+| P-GoalEdit | New goal / edit goal / suggested first goal | `/goals/new?suggested=` · `/goals/new?tile=` · `/goals/[id]/edit` | S-Goal (SJ p.11) | After P-Setup (suggested) · P-Goals · P-Level · goal tip | Start my goal → P-Home (onboarding) or P-GoalDetail · "Later" | Er, O (blocked: goals need internet to create), limit reached | Chip (tile variant), AmountInput (Keypad), SegmentedControl (3/6/12 months; no date picker in V1, conflict-log 106), Card ("Save every month"), Button | §7.4 |
 | P-Deposit | Add money / take money out | `/goals/[id]/deposit?mode=` (sheet) | S-Goal "add money" | P-GoalDetail · EF card · P-AddSheet | Save → back with Toast or milestone sheet → maybe P-LevelUp (EF) | Er, O (a deposit waits to sync, conflict-log 103; taking money out is blocked: it needs internet, offline-sync §1) | AmountInput (Keypad), date, Button | §7.5 |
 
 ## 7. Insights, check-in and the monthly read (WS8)
 
 | ID | Name | Route | Shugyo | Entry points | Exits | States | Key components | PRD |
 |---|---|---|---|---|---|---|---|---|
-| P-Insights | Spends · Insights view | `/(tabs)/spends/insights` | S-Analytics-Free + S-Analytics (SJ p.15–16) | Segment on Spends · Home insight card | P-Bucket · P-MoneyType · P-Grade · P-DayMap · P-MonthlyRead · P-EntryList (tiles) · P-Plan | L, E (too little data), O (cached), no-plan state (skip path), building-baseline state | SegmentedControl, PlanBar/BarChart, Card (Roll), InsightTile, Card (money type, grade), Button | §8.2 |
+| P-Insights | Spends · Insights view | `/(tabs)/spends?view=insights` | S-Analytics-Free + S-Analytics (SJ p.15–16) | Segment on Spends · Home insight card | P-Bucket · P-MoneyType · P-Grade · P-DayMap · P-MonthlyRead · P-EntryList (tiles) · P-Plan | L, E (too little data), O (cached), no-plan state (skip path), building-baseline state | SegmentedControl, PlanBar/BarChart, Card (Roll), InsightTile, Card (money type, grade), Button | §8.2 |
 | P-Bucket | Bucket detail | `/insights/bucket/[bucket]` | S-Bucket (SJ p.15–16) | P-Insights · P-Plan | P-CategoryMap (remap) · P-EntryList | L, E, O | SegmentedControl (Week/Month/Year), BarChart (last 3 months), ListRow | §8.3 |
 | P-CategoryMap | Categories and buckets | `/categories` (or sheet for one category) | "Wrong bucket?" (SH §12.4) | P-Bucket · P-You "Categories" | Save · reset | O (blocked: mapping is a profile setting, online-only) | ListRow, Chip (bucket picker), ConfirmSheet | §8.4 |
 | P-DayMap | Day by day | `/insights/daymap` | S-DayMap (SJ p.16) | P-Insights | Day → P-EntryList (that day) | L, E, O | Heatmap, BarChart (weekday averages), ListRow (facts) | §8.5 |
 | P-MoneyType | Your money type | `/insights/money-type` (sheet) | S-Analytics money type sheet | P-Insights card | Back | L, locked (not enough data), "so far this month" | BottomSheet, ListRow (last 6 months) | §8.6 |
 | P-MoneyTypeReveal | Meet your money type | `/insights/money-type/reveal` (modal) | — | First unlock (plan §4 stage 8) · N16 | P-Share · P-Insights | — | StoryCard, ShareCard, Button | §8.7 |
 | P-Grade | Report card | `/insights/grade` | S-Analytics grade · Wrap report card | P-Insights | P-EntryList (fix one thing) | L, building baseline (before the 4th salary day, conflict-log 32) | Card, ListRow (category grades) | §8.8 |
-| P-MonthlyRead | Your month (monthly read) | `/monthly-read/[cycleId]` (modal) | S-Wrap (SJ p.16) | N09/N11 merged push · Home card · P-Insights | P-Share · P-LevelUp (if level changed) · Done → Home | L, short read (too little data), O (cached once loaded) | StoryCard (5), ShareCard, Button | §8.9 |
+| P-MonthlyRead | Your month (monthly read) | `/monthly-read?cycle=` (full-screen flow; `/monthly-read/[cycleId]` redirects, N11) | S-Wrap (SJ p.16) | N09/N11 merged push · Home card · P-Insights | P-Share · P-LevelUp (if level changed) · Done → Home | L, short read (too little data), O (cached once loaded) | StoryCard (5), ShareCard, Button | §8.9 |
 | P-Share | Share preview | `/share/[kind]` (sheet) | Wrap share (SH §12.9) | P-Reveal · P-MonthlyRead · P-MoneyTypeReveal · P-LevelUp | WhatsApp / system share · close | — | ShareCard, Button | §8.10 |
-| P-CheckIn | Weekly check-in | `/check-in/[weekId]` (modal) | — | N14 · Home card · day-7 streak | Done → coins Toast → Home · P-FreezeSheet (day 7) | L, O (cached once generated) | StoryCard (≤ 5), Button | §9.6 |
+| P-CheckIn | Weekly check-in | `/check-in` (full-screen flow; `/check-in/[weekId]` redirects to the current check-in, N14) | — | N14 · Home card · day-7 streak | Done → coins Toast → Home · P-FreezeSheet (day 7) | L, O (cached once generated) | StoryCard (≤ 5), Button | §9.6 |
 
 ## 8. Rewards and referrals (WS8)
 
@@ -134,6 +134,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-Help | Help | `/you/help` | Help and support (SH §14.1) | P-You · N03 · error screens | WhatsApp · phone call · P-FAQ | L (FAQ list), O (FAQ cached; contact links still work) | ListRow, Button | §10.8 |
 | P-FAQ | FAQ article | `/you/help/[faqId]` | FAQ | P-Help | Back · contact | L, Er, O (cached) | Text, Button | §10.8 |
 | P-Legal | About & legal | `/you/legal` | — | P-You · consent links | In-app browser: Terms, Privacy Policy, Grievance, Disclaimer | O (pages need internet) | ListRow, Disclaimer (DIS-1) | §10.9 |
+| P-Licences | Licences | `/you/licences` | — | P-Legal | Back | O | ListRow | §10.9 |
 | P-EMI | EMI calculator | `/tools/emi` | S-EMI (SJ p.5) | P-You "Tools" · P-BillEdit (category EMIs) | P-BillEdit ("Add as an EMI reminder") | — (fully on device) | SegmentedControl (loan type), AmountInput (slider + box), Chip (tenure), Card (result), Disclaimer (DIS-11) | §11 |
 
 ## 10. Plus (built, hidden while `plus_enabled = false`, plan C5) (WS8)

@@ -115,9 +115,14 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
       ]),
     );
   }
+  // The phone's name, and the per-install ids the native SDKs add.
   if (event.contexts?.device) {
-    const { name: _name, ...device } = event.contexts.device;
-    out.contexts = { ...event.contexts, device };
+    const { name: _name, id: _id, ...device } = event.contexts.device;
+    out.contexts = { ...out.contexts, device };
+  }
+  if (event.contexts?.app) {
+    const { device_app_hash: _hash, ...app } = event.contexts.app;
+    out.contexts = { ...out.contexts, app };
   }
   return out;
 }

@@ -4,7 +4,17 @@
  */
 import { touchTarget } from '@paisaroll/design-tokens';
 import { localDate, type LocalDate } from '@paisaroll/engine';
-import { Button, Card, Slider, Text, haptic, showToast } from '@paisaroll/ui';
+import {
+  Button,
+  Card,
+  Slider,
+  Text,
+  haptic,
+  showToast,
+  StatusText,
+  useReflow,
+  useAnnounce,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,8 +56,13 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
     t('detail.pace', { monthly: f(plan.monthly), daily: f(plan.daily) }),
   );
   const date = labels.month(by, today);
+  const reflow = useReflow();
+  // The slider says its own new value; − and + are buttons, so the new date is said for them.
+  const [stepped, setStepped] = useState(false);
+  useAnnounce(stepped && moved ? `${labels.fullMonth(by, today)}. ${pace.a11y}` : null);
 
-  function move(to: number) {
+  function move(to: number, byButton: boolean) {
+    setStepped(byButton);
     setProblem(null);
     setMonths(to);
   }
@@ -74,8 +89,8 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
 
   return (
     <Card variant="outlined" style={styles.card}>
-      <View style={styles.row}>
-        <Text variant="headline" style={styles.flex}>
+      <View style={[styles.row, reflow.row]} testID="goal-date-row">
+        <Text variant="headline" style={reflow.main}>
           {t('date.title')}
         </Text>
         <Text variant="headline" testID="goal-date-value">
@@ -88,7 +103,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
           label="−"
           accessibilityLabel={t('date.earlier')}
           disabled={months <= 1}
-          onPress={() => move(Math.min(months - 1, SLIDE_MONTHS))}
+          onPress={() => move(Math.min(months - 1, SLIDE_MONTHS), true)}
           style={styles.step}
           testID="goal-date-earlier"
         />
@@ -98,7 +113,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
             index={Math.min(SLIDE_MONTHS, Math.max(1, months)) - 1}
             // A saved date past the end keeps its place: the end of the track is where it already is.
             onChange={(i) => {
-              if (months <= SLIDE_MONTHS || i + 1 < SLIDE_MONTHS) move(i + 1);
+              if (months <= SLIDE_MONTHS || i + 1 < SLIDE_MONTHS) move(i + 1, false);
             }}
             accessibilityLabel={t('date.title')}
             valueText={moved ? `${date}. ${pace.a11y}` : date}
@@ -110,7 +125,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
           label="+"
           accessibilityLabel={t('date.later')}
           disabled={months >= SLIDE_MONTHS}
-          onPress={() => move(Math.max(months, 0) + 1)}
+          onPress={() => move(Math.max(months, 0) + 1, true)}
           style={styles.step}
           testID="goal-date-later"
         />
@@ -122,6 +137,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
             accessibilityLabel={pace.a11y}
             accessibilityLiveRegion="polite"
             style={styles.tabular}
+            testID="goal-date-pace"
           >
             {pace.text}
           </Text>
@@ -146,11 +162,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
         onPress={() => router.push(`/goals/${goal.id}/edit`)}
         testID="goal-date-pick"
       />
-      {problem ? (
-        <Text variant="body" color="error" accessibilityLiveRegion="polite">
-          {problem.text}
-        </Text>
-      ) : null}
+      {problem ? <StatusText tone="error" text={problem.text} /> : null}
     </Card>
   );
 }

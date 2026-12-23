@@ -14,6 +14,7 @@ import {
   Disclaimer,
   BottomSheet,
   showToast,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -109,7 +110,7 @@ export function ThemesScreen() {
           {state.kind === 'offline' || state.kind === 'error' ? (
             <View style={styles.section}>
               <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-              <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+              <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
               <Button
                 variant="secondary"
                 label={t('retry')}
@@ -123,16 +124,8 @@ export function ThemesScreen() {
               <Text variant="body" color="text.2">
                 {t('themes.body')}
               </Text>
-              {offline ? (
-                <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-                  {t('offlineList')}
-                </Text>
-              ) : null}
-              {problem && !buying ? (
-                <Text variant="body" color="error" accessibilityLiveRegion="polite">
-                  {problem}
-                </Text>
-              ) : null}
+              {offline ? <StatusText color="text.2" text={t('offlineList')} /> : null}
+              {problem && !buying ? <StatusText tone="error" text={problem} /> : null}
               {data.themes.map((theme) => {
                 const status = theme.selected
                   ? t('themes.inUse')
@@ -166,6 +159,7 @@ export function ThemesScreen() {
                       <Button
                         variant="secondary"
                         label={t('themes.use')}
+                        accessibilityLabel={t('use.useNamed', { name: name(theme.theme) })}
                         disabled={offline}
                         onPress={() => void use(theme)}
                         testID={`rewards-theme-use-${theme.theme}`}
@@ -175,6 +169,7 @@ export function ThemesScreen() {
                       <Button
                         variant="secondary"
                         label={t('themes.buy')}
+                        accessibilityLabel={t('use.buyNamed', { name: name(theme.theme) })}
                         disabled={offline || more > 0}
                         onPress={() => {
                           setProblem(null);
@@ -207,11 +202,7 @@ export function ThemesScreen() {
               {t('themes.confirmTitle', { count: buying.priceCoins, theme: name(buying.theme) })}
             </Text>
             <Text variant="body">{t('themes.confirmBody')}</Text>
-            {problem ? (
-              <Text variant="body" color="error" accessibilityLiveRegion="polite">
-                {problem}
-              </Text>
-            ) : null}
+            {problem ? <StatusText tone="error" text={problem} /> : null}
             <Button
               label={t('themes.confirm', { count: buying.priceCoins })}
               disabled={busy}

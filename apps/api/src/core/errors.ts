@@ -74,9 +74,12 @@ export const errors = {
   notFound: () => new AppError(404, 'not_found', 'Not found.'),
 
   otpInvalid: (attemptsLeft: number) =>
-    new AppError(400, 'otp_invalid', "That code didn't match. Please try again.", {
-      attemptsLeft,
-    }),
+    new AppError(
+      400,
+      'otp_invalid',
+      `That code didn't match. ${attemptsLeft === 1 ? '1 try' : `${attemptsLeft} tries`} left.`,
+      { attemptsLeft },
+    ),
   otpExpired: () => new AppError(410, 'otp_expired', 'That code has expired. Get a new one.'),
   otpLocked: (seconds: number) =>
     new AppError(

@@ -24,6 +24,11 @@ export const TrackerProfile = z
     balance: z.object({ amountPaise: Paise, updatedAt: Timestamp }),
     trackingSince: IsoDate,
     setUpAt: Timestamp,
+    salaryPaise: Paise.nullable().openapi({
+      description:
+        'The known monthly salary, from the quiz or given at setup; null when it is "Not sure". ' +
+        'Lets the quiz pre-fill it on the skip path, where GET /profile/financial is 404 (prd-v1.md §4.3 rule 9).',
+    }),
   })
   .openapi('TrackerProfile');
 

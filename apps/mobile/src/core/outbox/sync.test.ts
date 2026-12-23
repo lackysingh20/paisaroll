@@ -58,6 +58,8 @@ function fakeServer() {
   let seq = 0;
   let epoch = 1;
   let poison: string | null = null;
+  /** The first-sync window the server states on pages pulled without a cursor (§7). */
+  let window: string | null = null;
   let onHang: (() => void) | undefined;
 
   function apply(event: SyncEvent): PushResult {
@@ -165,6 +167,7 @@ function fakeServer() {
       nextCursor: `c${epoch}:${last}`,
       hasMore: newer.length > limit,
       syncEpoch: epoch,
+      windowStart: cursor ? null : window,
     });
   }
 
@@ -194,6 +197,10 @@ function fakeServer() {
       epoch += 1;
     },
     live: () => [...rows.values()].filter((r) => !r.deleted),
+    /** Sets the first-sync window (offline-sync §7) the server states from now on. */
+    setWindow: (date: string | null) => {
+      window = date;
+    },
   };
 }
 
@@ -504,6 +511,49 @@ describe('sync engine: resync (410)', () => {
     expect(store.getEntry(lost.id)!.syncState).toBe('synced');
     expect(store.getEntry(deleted.id)).toBeUndefined();
     expect(store.status().pending).toBe(0);
+  });
+});
+
+describe('sync engine: resync uses the window the server states (offline-sync §7, §13)', () => {
+  it('a restore that lost every entry: all of them inside the window are pushed again', async () => {
+    const a = store.createEntry(spend(1000, '2026-12-02'));
+    const b = store.createEntry(spend(2000, '2026-12-03'));
+    await engine.sync();
+    server.setWindow('2026-12-01');
+    server.restore([a.id, b.id]);
+    await engine.sync();
+    expect(
+      server
+        .live()
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual([a.id, b.id].sort());
+    expect(store.status().pending).toBe(0);
+  });
+
+  it('a lost entry older than every surviving one but inside the window is pushed again', async () => {
+    const lost = store.createEntry(spend(1000, '2026-11-10'));
+    const kept = store.createEntry(spend(2000, '2026-11-20'));
+    await engine.sync();
+    server.setWindow('2026-11-01');
+    server.restore([lost.id]);
+    await engine.sync();
+    expect(
+      server
+        .live()
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual([kept.id, lost.id].sort());
+  });
+
+  it('an entry dated before the window is left alone: the server may still have it', async () => {
+    const old = store.createEntry(spend(1000, '2026-10-20'));
+    await engine.sync();
+    server.setWindow('2026-11-01');
+    server.restore([old.id]);
+    await engine.sync();
+    expect(server.live().map((r) => r.id)).toEqual([]);
+    expect(store.getEntry(old.id)!.syncState).toBe('synced');
   });
 });
 

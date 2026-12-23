@@ -4,10 +4,10 @@
  * reminders" with Add a bill. Shows nothing while bills load or when none could be read.
  */
 import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
-import { Button, Text, useTheme } from '@paisaroll/ui';
+import { Button, Text, useTheme, useReflow, Pressable } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { dueStatus, upcomingBills, type Bill } from '@/features/bills/model/bills';
 import { BILLS } from '@/features/bills/strings';
@@ -29,12 +29,13 @@ export function UpcomingBills({
   const { t: tb } = useTranslation(BILLS);
   const { colors } = useTheme();
   const labels = useBillLabels();
+  const reflow = useReflow();
   if (state.kind !== 'ready') return null;
   const bills = upcomingBills(state.data, nextSalaryDate);
   return (
     <View style={styles.section} testID="upcoming-bills">
-      <View style={styles.header}>
-        <Text variant="title3" accessibilityRole="header" style={styles.flex}>
+      <View style={[styles.header, reflow.row]}>
+        <Text variant="title3" accessibilityRole="header" style={reflow.main}>
           {t('upcomingBills.title')}
         </Text>
         {state.data.length > 0 ? (
@@ -68,7 +69,7 @@ export function UpcomingBills({
         </Text>
       ) : (
         bills.map((bill) => {
-          const due = labels.due(dueStatus(bill, today), today);
+          const status = dueStatus(bill, today);
           return (
             <Pressable
               key={bill.id}
@@ -76,12 +77,13 @@ export function UpcomingBills({
               accessibilityLabel={tb('rowA11y', {
                 name: bill.name,
                 amount: amountToWords(paise(bill.amountPaise)),
-                due,
+                due: labels.spokenDue(status, today),
                 category: t(`categories.${bill.category}`),
               })}
               onPress={() => router.push('/bills')}
               style={({ pressed }) => [
                 styles.row,
+                reflow.row,
                 {
                   borderBottomColor: colors['border.subtle'],
                   backgroundColor: pressed ? colors.tint : 'transparent',
@@ -89,10 +91,10 @@ export function UpcomingBills({
               ]}
               testID={`upcoming-bill-${bill.id}`}
             >
-              <View style={styles.flex}>
+              <View style={reflow.main}>
                 <Text variant="headline">{bill.name}</Text>
                 <Text variant="subhead" color="text.2">
-                  {due}
+                  {labels.due(status, today)}
                 </Text>
               </View>
               <Text variant="headline" style={styles.tabular}>
@@ -109,7 +111,6 @@ export function UpcomingBills({
 const styles = StyleSheet.create({
   section: { gap: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
   row: {
     minHeight: 56,
     flexDirection: 'row',

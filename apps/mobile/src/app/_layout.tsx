@@ -1,9 +1,10 @@
-import '@/core/strings';
+import { SHELL } from '@/core/strings';
 
-import { ThemeProvider, useTheme } from '@paisaroll/ui';
-import { Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import { LoadingLabel, ScreenInFront, ThemeProvider, useTheme } from '@paisaroll/ui';
+import { Stack, ThemeProvider as NavigationThemeProvider, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { captureInstallReferrer } from '@/core/auth/referral';
 import { ConfigProvider } from '@/core/config';
@@ -18,6 +19,7 @@ import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/
 import { useReceivedLinkLog } from '@/core/telemetry/received-links';
 import { useScreenViews } from '@/core/telemetry/screens';
 import { navigationTheme } from '@/core/theme/navigationTheme';
+import { GoalMilestoneHost, showGoalMilestone } from '@/features/goals/milestone';
 import { showCaughtUp } from '@/features/spends/caught-up';
 
 // Crash reports from launch, before the first render (owner, 2026-12-10).
@@ -25,7 +27,11 @@ startCrashReporting();
 
 const SHEET = { presentation: 'transparentModal', animation: 'none' } as const;
 
-const OUTBOX_OPTIONS: OutboxOptions = { onStuck: reportSyncStuck, onCaughtUp: showCaughtUp };
+const OUTBOX_OPTIONS: OutboxOptions = {
+  onStuck: reportSyncStuck,
+  onCaughtUp: showCaughtUp,
+  onMilestone: showGoalMilestone,
+};
 
 // A flow opened from a link still has the tabs underneath, so it presents as a modal and Close
 // returns to Home.
@@ -59,11 +65,13 @@ function AppNavigator() {
         <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
       <AppToastHost />
+      <GoalMilestoneHost />
     </NavigationThemeProvider>
   );
 }
 
 export default function RootLayout() {
+  const { t } = useTranslation(SHELL);
   useReceivedLinkLog();
   useEffect(() => {
     applyStoredPrefs();
@@ -77,7 +85,11 @@ export default function RootLayout() {
             <OutboxProvider options={OUTBOX_OPTIONS}>
               {/* P-SystemGate stands in for every route while it applies (PRD §12.1). */}
               <SystemGateBoundary>
-                <AppNavigator />
+                <LoadingLabel value={t('common.loading')}>
+                  <ScreenInFront value={useIsFocused}>
+                    <AppNavigator />
+                  </ScreenInFront>
+                </LoadingLabel>
               </SystemGateBoundary>
             </OutboxProvider>
           </TelemetryProvider>

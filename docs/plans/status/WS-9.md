@@ -543,3 +543,118 @@ Tests:       1470 passed, 1470 total
 **09:15 IST (23 Dec).** Merged `ws3/locked-grey-token` 706e606 (Q2: new token `surface.neutral`, light #ECECEE, dark #36343A, declared contrast pair; locked badge tiles use it; two expectations changed, each citing owner question 2 and row 106) and `docs/drop-badge-new-tag` 6900564 (Q3: no "New" tag in V1, docs only). Gate on 2a2be49: turbo lint and typecheck 16/16; design-tokens Tests 107 passed; ui Tests 471 passed; mobile test exit 0, Tests 1470 passed; sweeps 0 findings; format clean. New today (orchestrator): lane S (security) and lane A (accessibility) branches, to be gated the same way. A branch that edits an existing test without citing an owner decision is rejected.
 
 Lanes E (end-to-end coverage and reliability: `ws9/e2e-reliability`, `ws9/e2e-ix-batch8`, `ws9/e2e-coverage-*`, `ws7/testid-*`, `ws8/testid-*`) and P (load and performance: `ws9/load-*`, `ws2/perf-*`, `ws6/perf-*`, `ws8/perf-*`) also start today (orchestrator). `db-proposal/*` branches are never merged here; they wait for the orchestrator.
+
+**09:20 IST (23 Dec).** Merged `ws8/queued-deposit-milestone` 5045e45 (Q5: a queued deposit that reaches the server within 5 minutes of being saved shows its milestone sheet in the app; later ones keep N15 only; no push. Touches `core/outbox` and `app/_layout.tsx`. Adds tests only). Gate on c3e9474: mobile lint 0, typecheck 0, mobile test exit 0, Test Suites 151 passed, Tests 1474 passed; sweeps 0 findings; flow-ids 88 files 0 unknown (the milestone sheet keeps its test IDs); flow-order clean; format clean. PROPOSED in it: the 5 minutes are measured by the phone's clock.
+
+Lanes R (rules conformance: `ws1/conf-*`, `ws6/conf-*`, `ws8/conf-*`), M (statement parser: `ws5/*`), D (doc/code drift: `docs/drift-*`, `ws*/drift-*`) and W (admin and platform: `ws10/*`, `ws2/*`) also start today (orchestrator). `proposal/*` and `db-proposal/*` branches are never merged here.
+
+**09:30 IST (23 Dec).** Merged `ws6/deposit-late-allowance` b78a6c8 (Q6: a deposit dated in the cycle just closed is accepted until salary day + 6, as entries are, per CL 63; withdrawals stay in the current cycle). One existing integration test moves its refused date to an older cycle and now also checks that the late date is accepted, citing owner question 6 and row 106. In the merge, `offline-sync.md` §11's deposit paragraph kept both new sentences (Q5's and Q6's). **That completes the owner-approved builder queue:** Q2, Q3, Q4, Q5, Q6, Q7 (PL2), Q8 (Q18), Q11 (Q14), Q12 (Q15), Q14 (Q20). The builder's Q numbers are the orchestrator's order; the owner-question numbers are in brackets.
+
+Full gate on 861b86d, all green: `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; engine 505 passed, 1 skipped; design-tokens 107; ui 471; contracts 41; api unit 187; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 151 passed, Tests 1474 passed; five sweeps 0 findings; flow-ids 88 files 0 unknown; flow-order 3 configs 0 problems; sweep tests 53 pass; admin API types match; `pnpm format:check` clean; bundle ios 7.6 MB, android 8.6 MB of 10, art 492 KB; licences match (90). Every author since 676a7cb is Lacky Singh; no attribution lines; `1c76b2a` absent. Not run here: api integration tests (no Docker; the builder reports 1114 passed with Postgres).
+
+**09:35 IST (23 Dec). Batch-8 release candidate: d0a97ae.** Merged the builder report e341029 (docs only). The code is identical to 861b86d, gated green above. RC nightlies on cdc5375 (same code): Android 51236722317, iOS 51236726003.
+
+**09:52 IST (23 Dec).** The orchestrator's runs on 873302d were cancelled: Android 51232960125 after 15 flows passed and 0 failed (no app death in the new crash section), and iOS 51232963485. The release-candidate runs on cdc5375 are live: Android 51236722317 running, iOS 51236726003 pending.
+
+**10:00 IST (23 Dec). Release candidate: cdc5375** (orchestrator). Its checks pass: `maestro check-syntax` 85 files, 0 errors; actionlint clean apart from SC2337; gitleaks on `origin/main..HEAD` no leaks; 283 commits, all Lacky Singh, no attribution lines; `1c76b2a` absent. The commits after it on this branch (the builder report and these status notes) are docs only. From now on, lane branches go to `ws9/batch-9`, off cdc5375, so the candidate stays fixed. `ws9/batch-8` gets only the result of its two nightlies (51236722317, 51236726003).
+
+**12:15 IST (23 Dec). Release-candidate nightlies on cdc5375:**
+
+| Run | Platform | Result |
+|---|---|---|
+| 51236722317 | Android | **77 of 77, success.** Main 50/50, screenshots 18/18, aged and clock flows all passed |
+| 51236726003 | iOS | **60 of 69.** Main flows **46/46**, the first full iOS main pass. Dark screenshots 9/9; aged flows all passed. **Light screenshot pass 0/9**: "Screens signed out" tapped `reveal-how` at y 794–842 of an 844-pt screen, the bottom edge, where the home-indicator zone can swallow a tap, and the How-we-calculated sheet never opened. The other 8 light flows then failed because J1's user wasn't signed back in (cascade). The same flows passed in the dark pass |
+
+Verdict: a **flow** fault, not the app. It's fixed on `ws9/batch-9` (eb1ef99: `centerElement: true` on that scroll), so the release candidate is unchanged. Release-candidate verdict: every app journey passed on both platforms. The only failures were one screenshot tap at the screen's edge, and the cascade behind it.
+
+## Batch 9 (integrator), `ws9/batch-9` from the batch-8 release candidate cdc5375
+
+_Started 23 Dec. Lane branches from lanes A, B, D, E, M, P, R, S and W go here, so cdc5375 stays fixed._
+
+**Merged (12:40 IST):** `ws1/conf-engine` (R), `ws10/config-versions` (W), `docs/drift-analytics` (D), the integrator's flow fix eb1ef99 (`screens/01-signed-out` centres `reveal-how`), `ws9/overnight-builder-report`, `ws9/lane-b-status`, `docs/masvs-rebaseline`, `docs/masvs-doc-differences`, `docs/a11y-plan-refresh`, `ws3/sec-consent-age`, `ws3/sec-permissions`, `ws3/sec-release-checks`, `ws3/sec-capture-tags`, `ws3/sec-sentry-user`, `ws3/a11y-shell-ui`, `ws3/a11y-sweep` (which carried `ws7/a11y-onboarding-home` and `ws8/a11y-{spends,goals,insights,rewards-you}`), `ws7/prd-home-provisional` (B), `ws2/perf-queries`, `ws2/perf-jobs`, `ws2/perf-concurrency`, `ws9/load-history-seed`, `ws9/load-report`, `ws8/testid-e2e-flows`, `ws9/e2e-reliability` (it carries the T4 sheet fix and the iOS first-link wait), `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`. Every branch: no `1c76b2a`, author Lacky Singh, no attribution lines. The only existing-test lines removed were import lines that gained names. No new dependency, contract or schema change.
+
+**Conflicts resolved by hand:**
+- `e2e/sweeps/android-manifest.test.mjs` (`sec-permissions` and `sec-release-checks`): kept both sets of new tests and one import of `ALLOWED, check, checkBuild, read`. 9 base tests + 2 + 5 = 16, all pass.
+- `statements/ui/BarChart.tsx`: kept the a11y lane's `wide` style and the testid lane's `-bar-N` test ID.
+- `voice/VoiceTextScreen.tsx`: kept the a11y lane's `LineError` and gave it an optional `testID`, so the error text carries `item-N-problem`, which `j19-examples` checks with its text.
+
+**Held, not merged:**
+- `ws6/perf-entry-list` (P): it restructures `EntryListScreen` for a virtualised list, and the a11y lane edited the same JSX. Too large to merge by hand; it needs a rebase on `ws9/batch-9`.
+- `docs/adr-cert-pinning` (S): an ADR for a new dependency, which waits for the owner.
+
+**Gate on c3af308:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; engine 555 passed, 1 skipped; design-tokens 107; ui 525; contracts 41; api unit 189; admin 78; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 160 passed, Tests 1724 passed, with the API types, migrations, events (87) and art credits matching; no-score, copy-words and a11y 0 findings; flow-ids 105 files 0 unknown; flow-order 3 configs 0 problems; sweep tests 77 pass; admin API types match; `pnpm format:check` clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90). Not run here: api integration tests (no Docker).
+
+**12:50 IST.** The orchestrator checked b20d954: `maestro check-syntax` 102 files, 0 errors; actionlint clean apart from SC2337; gitleaks no leaks; 92 commits, all Lacky Singh, no attribution lines; `1c76b2a` absent; no `.skip` or `.only` added. Lane P will port `ws6/perf-entry-list` onto a new branch, `ws6/perf-entry-list-2`, off `ws9/batch-9`, keeping lane A's accessibility props (no rebase). `docs/adr-cert-pinning` stays held for the owner. No batch-9 nightlies yet. `ws9/batch-8` waits for the owner's yes to push to main.
+
+**12:55 IST.** Merged `ws8/conf-premium` 4dbc44d (R): `toEngineAnswers` sends the premium as not applicable (a confirmed ₹0) when no cover answer is Yes, per engine-spec §4.1 rule 2 and §8.3 rule 1. Before, a typed premium went into Essentials, and "Not sure" made the result provisional. Adds one test; no existing expectation changed.
+Gate: mobile lint 0, typecheck 0, mobile test exit 0, Tests:       1725 passed, 1725 total
+
+**13:10 IST.** Merged `ws6/conf-notifications` e6003d5 (R): the CL 80 rule refuses digits after ₹, Rs or INR whatever the white space between them (`\s?` becomes `\s*`), and a §5 criterion 6 test checks that every push copy variant has no amount. Adds tests only. In lane R's status file, the two merged copies of its progress table are now one table with the newest rows. Gate: api lint 0, typecheck 0, api unit Test Files 24 passed, Tests 232 passed; sweeps 0; format clean. Lane R ran the api integration tests on Postgres 16: 964 passed.
+
+**13:20 IST.** Merged `ws5/synthetic-statements` 47c48a0 (M): a seeded synthetic-statement generator for 6 bank layouts, plus property and fuzz tests. Three parser fixes, each red first: a rotated or scanned page gives `unsupported_layout` instead of a partial result; a damaged file gives `unreadable` instead of a raw error or lost pages; a signed layout keeps an unsigned first-row credit. No dependency change; only a test helper's formatter was rewritten. Gate: `cd apps/statement-parser && uv run pytest` → 498 passed in 49.40s; sweeps 0; format clean. Lane M's known limit: with `PARSER_FUZZ_CASES=600`, 2 of 600 damaged files lose their last pages without a warning (the default run is fixed and green). Owner questions M-Q1 to M-Q4 went to the orchestrator.
+
+**13:30 IST.** Merged `ws5/categorisation` 860066d (M): a 79-narration corpus measured against categories.md went from 71/79 to 79/79, from merchant-list fixes only: the chains' operating companies are eating out (CL 86), DMart is food, LIC Housing Finance is EMIs, JioHotstar is fun. 14 words missing from WS1's dictionary are pinned as known gaps. Gate: `uv run pytest` → 593 passed; sweeps 0; format clean. Owner questions M-Q5 and M-Q6 went to the orchestrator.
+
+**13:40 IST.** Merged `ws8/drift-freeze-reason` 548374d (D: `freeze_purchase_failed.reason` sends the events.md §4.6 values `max_held`, `insufficient_coins` or `offline` instead of raw API codes, and other failures send no event) and `ws7/drift-freeze-from` c66052b (D: Home's freeze card opens the sheet with `from=home_card`, as events.md §4.6 allows). Each adds tests only. Gate: mobile lint 0, typecheck 0, mobile test exit 0, Test Suites 160 passed, Tests 1729 passed, events match (87); sweeps 0; flow-ids 105 files 0 unknown; format clean. No flow uses the old `from=home`.
+
+**13:50 IST.** Merged `ws7/prd-provisional-chip` 29ca878 (lane B, A2: the Provisional chip on P-Plan and P-Level opens the "Not sure" answers; `ProvisionalChip` in `packages/ui` takes `onPress` and `hint`; tests added, one import widened) and `ws5/hardening` 687de23 (M: 21 tests through the sandboxed parse process covering size and page limits, decompression and nesting bombs, timeouts, passwords kept out of logs, temp files and error bodies; no app code changed). Gate: ui and mobile lint 0, typecheck 0; ui Tests 527 passed; mobile test exit 0, Test Suites 160 passed, Tests 1732 passed; `uv run pytest` → 614 passed; sweeps 0 findings; format clean.
+
+**14:05 IST.** Merged six more branches:
+- `docs/drift-engineering` ae08087 (D): `offline-sync.md` and `api.md` brought in line with the code; docs only.
+- `ws6/conf-no-score` 54bbecf (R): a test that walks every response schema in both OpenAPI files for score-like fields. 0 findings; the 4 open maps are allowlisted with reasons.
+- `ws7/prd-howcalc-entries` 039a528 (lane B, A3): "How we calculated this" on P-Plan and P-Level opens P-HowCalc.
+- `ws5/contract-conformance` d5c7c4c (M): parser output matches the published model, and all 10 parser error codes are handled by the api.
+- `ws7/drift-numerals` a4c9d9d (D): "Five short questions" and "the five questions" now use numerals, per copy-style §9.1 rule 6.
+- `ws2/drift-otp-messages` dd052a1 (D): a wrong OTP now says "2 tries left" or "1 try left", per PRD §5.3 and auth-sessions §10.
+
+None removes an assertion. The one conflict was `bridge/plan.test.tsx`, where A2 and A3 each added a test in the same place; I kept both (8 base + 1 + 1 = 10, all pass). No flow or test asserts the old OTP or "five" wording.
+
+**Gate on 27e8446, all green:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; engine 555 passed, 1 skipped; ui 527; contracts 41; api unit Test Files 27 passed, Tests 253 passed; admin 78; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 161 passed, Tests 1737 passed; `uv run pytest` → 656 passed; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; admin API types match; `pnpm format:check` clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90); authors only Lacky Singh; `1c76b2a` absent. Not run: api integration tests (no Docker).
+
+**14:20 IST.** Merged `ws7/prd-engine-error-copy` 6a2ba52 (lane B, A5: P-Reveal's engine-error title is "We couldn't work this out", per PRD §4.11; adds a test; no flow checks the title), `ws9/lane-b-status` 204b85d, and lane D's docs branches `docs/drift-copy` 5c7b468, `docs/drift-product` 505a465, `docs/drift-qa` 685444c, `docs/drift-design` 98ebde2, `docs/drift-offline-stuck` 2acde82, `docs/drift-summary` de59097 and `docs/lane-d-status` 8918c28.
+
+`docs/drift-qa` edits compliance docs, so I checked it cell by cell. In `privacy-data-map.md` only the "Where stored" and "On `main`" columns changed: no purpose, basis, retention or processor changed. The one storage fact that changed (DM-06: the install ID is in Keychain/Keystore, this device only) matches `core/api/device.ts`. In the store-listing drafts, only the Sentry status note changed.
+
+One conflict: `screens.md` P-HowCalc. A3 says `/reveal/how`, drift-product says "no route". The code has no such route: P-Plan and P-Level open `HowCalcFromSaved` as a sheet. The row now reads "sheet (no route): inside P-Reveal, and on the saved assessment from P-Plan and P-Level".
+
+Gate on f671d0a: mobile lint 0, typecheck 0, `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1738 passed; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; format clean.
+
+**14:35 IST.** Merged:
+- `orch/deposit-date-doc` ba237a1 (orchestrator contract change: the `depositDate` description adds "or up to 7 days after the previous cycle closed", per row 106 Q6). Contracts 41 pass; `pnpm openapi` gives no diff; mobile API types match.
+- `ws9/lane-b-status` 7f2b065.
+- `ws5/narrations-and-docs` d654d23 (M: a narration that continued onto the next page lost its tail; it no longer does, and a new property test was red first. Plus a support matrix in statement-parser.md).
+
+**Held, sent back: `ws7/prd-share-identity` 394ca5f (lane B, A7).** Merged with lane A's work, its new `reveal/IdentityShareScreen.tsx` fails the a11y sweep's `text-scale` rule 6 times: it caps text with `maxFontSizeMultiplier={1.3}`, as the insights share card does. But only `features/insights/ShareScreen.tsx` is exempt in `e2e/sweeps/a11y.mjs` `OWN_SIZE`. A7 was cut before that rule landed. Either drop the caps, or add the identity card to `OWN_SIZE` with lane A's agreement. That's the lanes' call, so I didn't loosen the sweep. The merge is kept locally on `local/batch-9-with-a7`.
+
+Gate on bbf32cd: turbo lint and typecheck 16/16; contracts 41; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1738 passed; `uv run pytest` → 696 passed; five sweeps 0 findings; format clean.
+
+**14:50 IST.** The orchestrator's checks on 8450c59: api integration (Docker, Postgres 17) 80 files, 964/964 passed; `maestro check-syntax` 102 files, 0 errors; gitleaks no leaks; 129 commits all Lacky Singh; `1c76b2a` absent; no `.skip` or `.only`.
+
+Merged:
+- `ws10/admin-security` 736deb4 (W): admin-api refuses cross-site writes and unknown top-level body keys; 26 new tests. No contract or dependency change.
+- `ws7/prd-home-chip-wire` 02a9ad1 (lane B): Home's Provisional chip opens `/plan/inputs?open=unknown`. Lane B notes a concern for lane A: the chip sits inside the level Card, which is one button, so a screen reader may not reach the chip on its own.
+- `ws8/conf-sync` 317d700 (R), two sync fixes, each red first:
+  - After a 410, the app re-pushes lost entries from the server's `windowStart`, not from the oldest entry it still has. Before, a restore that lost every entry re-pushed nothing.
+  - The deposit 5-minute check now uses the send time, as the server does.
+- `ws5/lane-p-seed-measure` 2ae0632 (M, status only).
+- `ws6/tracker-salary` 82d5559 (the builder's contract change, authorised by the orchestrator): a nullable `TrackerProfile.salaryPaise` on the GET and PUT responses. The request body `SaveTrackerProfileRequest` is unchanged, so the change is additive for clients.
+
+None removes a test line. Lane R's progress table merged into duplicate rows again; it is now one table with the newest row for each area.
+
+**Gate on e051bc0, all green:** `pnpm install --frozen-lockfile` done; turbo lint, typecheck and build 19/19; contracts 41; `pnpm openapi` gives no diff; api unit 253; admin 78, admin API types match; ui 527; engine 555 passed, 1 skipped; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 162 passed, Tests 1743 passed, API types match; five sweeps 0 findings; flow-ids 105 files 0 unknown; sweep tests 77 pass; format clean; bundle android 8.6 MB, ios 7.6 MB of 10; licences match (90); authors only Lacky Singh; `1c76b2a` absent.
+
+**15:00 IST.** Merged `ws7/prd-share-identity` at 740bb80 (lane B, A7, now passing the a11y sweep: the six `maxFontSizeMultiplier` caps are dropped and nothing is exempted, as the orchestrator asked; "Share on WhatsApp" on P-Reveal opens the identity share card, text only, with no amounts) and `ws2/export-retry-wiring` b3b8c83 (W: an admin-api wiring test of the export retry with the real GCS adapter on a fake fetch; test only, and two mutations proved it). **Not merged:** `ws7/prd-share-identity-v2` (the same change) and `ws7/prd-share-identity-b9` (commit 3dd1892 has committer "Claude <noreply@anthropic.com>"; never merge it; deleting it from origin is the owner's call).
+
+**New check, before every push:** committers as well as authors (`git log --format='%cn <%ce>'`). Run now over both batch branches: `ws9/batch-8`, 190 commits since 676a7cb, and `ws9/batch-9`, 360, are all committed by Lacky Singh.
+
+**Privacy data map (orchestrator, 14:38 IST):** `docs/drift-qa` stays merged. Its "On `main`" cells become true when batch-9 merges as a whole. **If batch-9 is ever split, re-check those cells first.**
+
+**Owner/WS4 item from lane W (I-1):** the exports bucket grants `run-jobs` only objectCreator. Today the hourly export-expiry and erasure deletes fail with 403, and a retry after an upload-then-commit failure can't overwrite `<id>.json`. Details are in `lane-W-2026-12-23.md` (I-1 to I-4).
+
+Gate on the merge: mobile and api lint 0, typecheck 0; `pnpm --filter @paisaroll/mobile test` exit 0, Test Suites 163 passed, Tests 1744 passed; five sweeps 0 findings (a11y 227 files); flow-ids 105 files 0 unknown; format clean; authors and committers only Lacky Singh.
+
+**15:10 IST.** Merged `ws6/conf-cycles-coins` 1ee699b (R: tests and docs only. A late goal deposit marks the closed cycle's read without moving the Roll, and coins carry no money anywhere in either API document; no bugs found). Lane R's progress table is lane R's current version. Gate: api lint 0, typecheck 0, api unit Test Files 28 passed, Tests 263 passed; sweeps 0; format clean.
+
+**15:15 IST.** The orchestrator's checks on 85795cb: api integration tests (Postgres 17) 81 files, 992/992 passed; all 459 commits have Lacky Singh as author and committer; gitleaks no leaks. A7 (740bb80) was already merged at 15:00. The orchestrator is passing the Provisional-chip screen-reader note to lane A.
+
+**15:25 IST.** Merged `ws10/admin-conformance` adc621f (W: `docs/qa/conformance/admin.md` and `apps/admin/test/states.test.tsx`, 33 tests of loading, empty and error states on 11 views. No source change; a mutation turned 19 red). In the `docs/qa/README.md` conflict, kept batch-9's newer accessibility-audit and device-matrix rows and added the admin conformance row. Gate: admin lint 0, typecheck 0, admin Test Files 9 passed, Tests 111 passed; admin API types match; sweeps 0; format clean.

@@ -14,6 +14,8 @@ import {
   Text,
   useTheme,
   Disclaimer,
+  StatusText,
+  useReflow,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -72,7 +74,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
         {state.kind === 'offline' || state.kind === 'error' ? (
           <View style={styles.section}>
             <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-            <Text variant="body">{t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
             <Button
               variant="secondary"
               label={t('retry')}
@@ -91,11 +93,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
         ) : null}
         {state.kind === 'ready' && (state.data.entries.length > 0 || held.length > 0) ? (
           <View style={styles.section}>
-            {state.offline ? (
-              <Text variant="body" color="text.2" accessibilityLiveRegion="polite">
-                {t('offlineList')}
-              </Text>
-            ) : null}
+            {state.offline ? <StatusText color="text.2" text={t('offlineList')} /> : null}
             <View>
               {held.map((p) => (
                 <PendingRow key={p.id} item={p} today={today} />
@@ -104,11 +102,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
                 <EntryRow key={e.id} entry={e} today={today} />
               ))}
             </View>
-            {problem ? (
-              <Text variant="body" color="error" accessibilityLiveRegion="polite">
-                {problem}
-              </Text>
-            ) : null}
+            {problem ? <StatusText tone="error" text={problem} /> : null}
             {state.data.nextCursor ? (
               <Button
                 variant="secondary"
@@ -132,6 +126,7 @@ function EntryRow({ entry, today }: { entry: CoinEntry; today: string }) {
   const { t } = useTranslation(REWARDS);
   const { colors } = useTheme();
   const labels = useRewardsLabels(today);
+  const reflow = useReflow();
   const type = t(`history.types.${entry.type}`);
   const reason = entry.detail
     ? t(`history.details.${entry.detail}`)
@@ -149,10 +144,10 @@ function EntryRow({ entry, today }: { entry: CoinEntry; today: string }) {
     <View
       accessible
       accessibilityLabel={t('history.rowA11y', { type, reason, coins, date })}
-      style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+      style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
       testID={`rewards-history-${entry.id}`}
     >
-      <View style={styles.flex}>
+      <View style={reflow.main}>
         <Text variant="headline">{reason}</Text>
         <Text variant="subhead" color="text.2">
           {t('history.line', { type, date })}
@@ -172,6 +167,7 @@ function PendingRow({ item, today }: { item: PendingCoin; today: string }) {
   const { t } = useTranslation(REWARDS);
   const { colors } = useTheme();
   const labels = useRewardsLabels(today);
+  const reflow = useReflow();
   const type = t('history.pending');
   const reason = t(`earn.reasons.${item.reason}`);
   const coins = t('plusCoins', { count: item.coins });
@@ -180,10 +176,10 @@ function PendingRow({ item, today }: { item: PendingCoin; today: string }) {
     <View
       accessible
       accessibilityLabel={t('history.rowA11y', { type, reason, coins, date })}
-      style={[styles.row, { borderBottomColor: colors['border.subtle'] }]}
+      style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
       testID={`rewards-history-pending-${item.id}`}
     >
-      <View style={styles.flex}>
+      <View style={reflow.main}>
         <Text variant="headline">{reason}</Text>
         <Text variant="subhead" color="text.2">
           {t('history.line', { type, date })}

@@ -1,0 +1,123 @@
+# J16 steps 4 and 7: take money out of a goal, then fill it to 100%: the sheet, the goal marked done
+# (no more Add money) and the Goal Achiever badge. The +250 coins need a goal 30 days old, so they stay
+# with the api's integration tests (goals.test.ts). Test number 3, before J13.
+appId: com.paisaroll.app
+name: J16 take out and reach a goal
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- scrollUntilVisible:
+    element:
+      id: goal-start-trip
+    centerElement: true
+- tapOn:
+    id: goal-start-trip
+- extendedWaitUntil:
+    visible:
+      id: goal-target
+    timeout: 10000
+- tapOn:
+    id: goal-target
+- inputText: '2000'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: goal-by-6
+- scrollUntilVisible:
+    element:
+      id: goal-save
+- tapOn:
+    id: goal-save
+- extendedWaitUntil:
+    visible:
+      id: goal-add-money
+    timeout: 10000
+- tapOn:
+    id: goal-add-money
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '400'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+      text: '.*20 percent.*'
+    timeout: 10000
+- tapOn:
+    id: goal-take-out
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '100'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+      text: '.*15 percent.*'
+    timeout: 10000
+- tapOn:
+    id: goal-add-money
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '1700'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: milestone-sheet
+    timeout: 10000
+- tapOn:
+    id: milestone-ok
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+      text: '.*100 percent.*'
+    timeout: 10000
+- assertNotVisible:
+    id: goal-add-money
+- assertNotVisible:
+    id: goal-take-out
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: rewards-badge-goal_achiever
+- assertVisible:
+    id: rewards-badge-goal_achiever
+    text: 'Goal Achiever badge, earned .*'

@@ -4,7 +4,7 @@
  * number must be the account's own; the app only knows it masked, so the user types it (PROPOSED).
  * The code is handed to the screen, which sends it with its own request and reports any error.
  */
-import { Button, haptic, Text, TextField } from '@paisaroll/ui';
+import { Button, haptic, TextField, StatusText } from '@paisaroll/ui';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +37,7 @@ export interface OtpFormProps {
 }
 
 export function OtpForm(props: OtpFormProps) {
-  usePreventScreenCapture(); // codes on screen: FLAG_SECURE on Android (Plan §8), as P-OTP does
+  usePreventScreenCapture(props.testID); // codes on screen: FLAG_SECURE on Android (Plan §8), as P-OTP does
   const { t } = useTranslation(YOU);
   const { api } = useSession();
   const writeError = useWriteError();
@@ -135,7 +135,7 @@ export function OtpForm(props: OtpFormProps) {
       />
       {sent ? (
         <>
-          <Text variant="body">{t('otp.sentTo', { phone: shown })}</Text>
+          <StatusText text={t('otp.sentTo', { phone: shown })} />
           <TextField
             label={t('otp.code')}
             variant="code"
@@ -157,6 +157,7 @@ export function OtpForm(props: OtpFormProps) {
           <Button
             variant="text"
             label={waitMs > 0 ? t('otp.resendIn', { time: countdown }) : t('otp.resend')}
+            accessibilityLabel={waitMs > 0 ? t('otp.resendInA11y', { count: seconds }) : undefined}
             onPress={() => void send(sent.phone)}
             disabled={busy || waitMs > 0}
             testID={`${props.testID}-resend`}

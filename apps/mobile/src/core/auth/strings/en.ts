@@ -23,6 +23,8 @@ export const authEn = {
     body: 'We sent it to {{phone}}.',
     label: 'One-time code, 6 digits',
     resendIn: "Didn't get it? Resend in {{time}}",
+    resendInA11y_one: "Didn't get it? Resend in {{count}} second",
+    resendInA11y_other: "Didn't get it? Resend in {{count}} seconds",
     resendReady: 'You can resend the code now',
     resend: 'Resend code',
     whatsapp: 'Get the code on WhatsApp',
@@ -100,6 +102,8 @@ export const authEn = {
     marketing:
       'Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time.',
     hint: 'Tick all three to continue.',
+    /** consents.md §9, item 2: shown when the 18+ tick is taken away. */
+    adultsOnly: 'PaisaRoll is for people 18 and over.',
     inviteToggle: 'Have an invite code?',
     inviteLabel: 'Invite code',
     inviteApplied: 'Invite code applied: {{code}}',

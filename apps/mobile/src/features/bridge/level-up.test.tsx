@@ -18,6 +18,10 @@ let mockFocused = true;
 let mockOnFocus: (() => void) | undefined;
 let mockAssessment: ApiAssessment;
 jest.mock('@paisaroll/ui', () => ({ ...jest.requireActual('@paisaroll/ui'), haptic: jest.fn() }));
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (ref: unknown) => ref,
+}));
 jest.mock('expo-router', () => ({
   useIsFocused: () =>
     jest.requireActual<typeof import('react')>('react').useSyncExternalStore(
@@ -136,4 +140,19 @@ it('no digit in what is shown or read out', async () => {
   await render(page());
   await wait(ALL + 500);
   expect(allWords('level-up').join(' ')).not.toMatch(/\d/);
+});
+
+it('starts with focus on the heading; See what’s next can’t be reached until it shows', async () => {
+  const focus = jest
+    .spyOn(AccessibilityInfo, 'setAccessibilityFocus')
+    .mockClear()
+    .mockImplementation(() => undefined);
+  await render(page());
+  expect(focus).toHaveBeenCalledTimes(1);
+  const target = focus.mock.calls[0]?.[0] as unknown as { props: { testID?: string } };
+  expect(target.props.testID).toBe('level-up-title');
+  expect(screen.queryByTestId('level-up-next')).toBeNull();
+  expect(screen.getByTestId('level-up-done')).toBeOnTheScreen();
+  await wait(ALL + 500);
+  expect(screen.getByTestId('level-up-next')).toBeOnTheScreen();
 });

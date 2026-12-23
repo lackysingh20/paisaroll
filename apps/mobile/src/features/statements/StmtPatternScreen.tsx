@@ -14,6 +14,7 @@ import {
   categoryIcons,
   IconTile,
   type IconName,
+  useReflow,
 } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,7 @@ export function StmtPatternScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const preview = previewOf(id);
   const month = (m: string) => ts(`date.months.${`m${+m.slice(5, 7)}` as MonthKey}`);
+  const fullMonth = (m: string) => ts(`date.monthsFull.${`m${+m.slice(5, 7)}` as MonthKey}`);
   const inr = (p: number) => formatInr(paise(p));
 
   const header = (
@@ -87,6 +89,10 @@ export function StmtPatternScreen() {
               month: month(top.month),
               amount: inr(top.spentPaise),
             })}
+            summaryA11y={t('pattern.summary', {
+              month: fullMonth(top.month),
+              amount: amountToWords(paise(top.spentPaise)),
+            })}
             highestWord={t('pattern.highest')}
             bars={totals.map((m) => ({
               label: month(m.month),
@@ -95,11 +101,11 @@ export function StmtPatternScreen() {
               note: m.partial ? t('pattern.partial') : undefined,
               a11y: m.partial
                 ? t('pattern.partialA11y', {
-                    month: month(m.month),
+                    month: fullMonth(m.month),
                     amount: amountToWords(paise(m.spentPaise)),
                   })
                 : t('pattern.barA11y', {
-                    month: month(m.month),
+                    month: fullMonth(m.month),
                     amount: amountToWords(paise(m.spentPaise)),
                   }),
             }))}
@@ -199,14 +205,15 @@ function Section(props: { title: string; helper?: string; children: React.ReactN
 
 /** ListRow, plain variant (components.md §11): one element for screen readers. */
 function Row(props: { icon?: IconName; title: string; trailing: string; a11y?: string }) {
+  const reflow = useReflow();
   return (
     <View
-      style={styles.row}
+      style={[styles.row, reflow.row]}
       accessible
       accessibilityLabel={props.a11y ?? `${props.title}, ${props.trailing}`}
     >
       {props.icon ? <IconTile name={props.icon} /> : null}
-      <Text variant="headline" style={styles.flex}>
+      <Text variant="headline" style={reflow.main}>
         {props.title}
       </Text>
       <Text variant="body" color="text.2">

@@ -45,6 +45,7 @@ let clock: number;
 let store: OutboxStore;
 let engine: SyncEngine;
 let onStuck: jest.Mock;
+let onMilestone: jest.Mock;
 /** Every deposit request, in order; `calls` is every request. */
 let sent: Sent[];
 let calls: string[];
@@ -100,6 +101,7 @@ function newEngine() {
     now: () => clock,
     random: () => 0.5,
     onStuck,
+    onMilestone,
   });
 }
 
@@ -124,6 +126,7 @@ beforeEach(async () => {
   faults = [];
   offline = false;
   onStuck = jest.fn();
+  onMilestone = jest.fn();
   store = createOutboxStore(db, { now: () => clock });
   engine = newEngine();
 });
@@ -234,6 +237,57 @@ describe('goal deposits in the outbox', () => {
     queue(KEYS[0], 50_000);
     await engine.sync();
     expect(sent).toHaveLength(1);
+  });
+
+  describe('a milestone it crosses is shown in the app (owner, 2026-12-23; CL 95)', () => {
+    const crossing = (milestonesCrossed: number[], coinsAwarded: number) => () =>
+      json(201, {
+        deposit: { id: 'd', amountPaise: 50_000, depositDate: '2026-12-05' },
+        goal: { id: PHONE, name: 'New phone', savedPaise: 50_000 },
+        milestonesCrossed,
+        coinsAwarded,
+        levelChange: null,
+      });
+
+    it('synced within 5 minutes: the highest milestone, the coins and the goal name', async () => {
+      faults = [crossing([25, 50], 25)];
+      queue(KEYS[0], 50_000);
+      clock += 4 * MINUTE;
+      await engine.sync();
+      expect(onMilestone).toHaveBeenCalledTimes(1);
+      expect(onMilestone).toHaveBeenCalledWith({ milestone: 50, coins: 25, name: 'New phone' });
+    });
+
+    it('none when it crosses no milestone', async () => {
+      queue(KEYS[0], 50_000);
+      await engine.sync();
+      expect(onMilestone).not.toHaveBeenCalled();
+    });
+
+    it('sent at 4:59 and answered at 5:01: shown in the app, since the server sends no N15', async () => {
+      // The server's CL 95 check reads the time the request was sent (clientTime); the app must
+      // read the same instant, or a deposit near 5 minutes gets neither the push nor the sheet.
+      faults = [
+        () => {
+          clock += 2_000;
+          return crossing([25], 0)();
+        },
+      ];
+      queue(KEYS[0], 50_000);
+      const recordedAt = clock;
+      clock += 5 * MINUTE - 1_000;
+      await engine.sync();
+      expect(Date.parse(String(sent[0]!.body.clientTime)) - recordedAt).toBe(5 * MINUTE - 1_000);
+      expect(onMilestone).toHaveBeenCalledTimes(1);
+    });
+
+    it('none after 5 minutes: the server sends N15 for a background deposit instead', async () => {
+      faults = [crossing([25], 0)];
+      queue(KEYS[0], 50_000);
+      clock += 6 * MINUTE;
+      await engine.sync();
+      expect(onMilestone).not.toHaveBeenCalled();
+    });
   });
 
   it('once synced, the saved goals have the server’s new amount', async () => {

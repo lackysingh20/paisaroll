@@ -22,6 +22,8 @@ export interface BridgeCard {
   /** What that line is about, for its icon; null when nothing is in the way. */
   obstacleKey: ObstacleKey | null;
   next: { text: string; label: string } | null;
+  /** "Not sure" answers: the Provisional chip and DIS-5 go with the identity (PRD §3.2). */
+  provisional: boolean;
   a11yLabel: string;
 }
 
@@ -36,6 +38,7 @@ export function bridgeCard(t: TFunction<'reveal'>, a: ApiAssessment | null): Bri
       obstacle,
       obstacleKey: 'unplanned',
       next: null,
+      provisional: false,
       a11yLabel: obstacle,
     };
   }
@@ -51,6 +54,9 @@ export function bridgeCard(t: TFunction<'reveal'>, a: ApiAssessment | null): Bri
     obstacle: missingLine(t, result),
     obstacleKey: result.bridge.obstacle,
     next,
-    a11yLabel: `${heading}. ${next.label}`,
+    provisional: a.provisional,
+    a11yLabel: a.provisional
+      ? `${heading}. ${t('identity.provisional')}. ${next.label}`
+      : `${heading}. ${next.label}`,
   };
 }

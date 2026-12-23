@@ -1,0 +1,42 @@
+{
+ "invalid_request": {
+  "status": 400,
+  "message": "Something in the request wasn't right."
+ },
+ "not_pdf": {
+  "status": 400,
+  "message": "Please upload your statement as a PDF."
+ },
+ "unreadable": {
+  "status": 400,
+  "message": "We couldn't read this PDF. Try downloading it again from your bank."
+ },
+ "password_required": {
+  "status": 401,
+  "message": "This PDF has a password. Enter it to continue."
+ },
+ "password_incorrect": {
+  "status": 401,
+  "message": "That password didn't work."
+ },
+ "too_large": {
+  "status": 413,
+  "message": "This file is too big. Upload a PDF under 10 MB."
+ },
+ "too_short": {
+  "status": 422,
+  "message": "Upload at least 3 months."
+ },
+ "no_transactions": {
+  "status": 422,
+  "message": "We couldn't find any transactions in this statement."
+ },
+ "unsupported_layout": {
+  "status": 422,
+  "message": "We can't read this statement's layout yet. You can add your spends by hand."
+ },
+ "internal_error": {
+  "status": 500,
+  "message": "Something went wrong on our side. Please try again."
+ }
+}

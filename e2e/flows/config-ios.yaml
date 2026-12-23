@@ -2,7 +2,8 @@
 # J12 is android-only, and a flow named in flowsOrder but left out of the run ends the ordering
 # there, so the flows after it ran in any order (iOS run 50311721640: J19 ran after J3 and found its
 # reveal). Keep the two lists the same apart from the android-only flows
-# (J10 statement data delete, J12, J13 unsynced warning, J4 pending coins offline).
+# (J10 statement data delete, both J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
+# phone number offline, J4 pending coins offline).
 flows:
   - 'j*/*'
   # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
@@ -10,6 +11,7 @@ flows:
   - 'home/*'
   - 'insights/*'
   - 'links/*'
+  - 'plan/*'
   - 'rewards/*'
   - 'spends/*'
   - 'you/*'
@@ -25,15 +27,19 @@ executionOrder:
     - Home money level
     - Insights
     - Bucket category to entries
+    - Insights fold row
+    - Plan monthly roll
     - Rewards
     - Rewards badges
     - Notification links
     - J10 statement upload
     - J16 goals
+    - J16 goal date and amount chips
     - J17 bills
     - Spends goal card and bills
     - J16 add money from a goal card
     - J19 voice or text entry
+    - J19 examples and a missing amount
     - You tab
     - You profile edit
     - You reminders
@@ -61,4 +67,6 @@ executionOrder:
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo
+    - J3 missing answer added later
+    - J16 take out and reach a goal
     - J13 account deletion

@@ -6,6 +6,7 @@ flows:
   - 'home/*'
   - 'insights/*'
   - 'links/*'
+  - 'plan/*'
   - 'rewards/*'
   - 'spends/*'
   - 'you/*'
@@ -14,10 +15,11 @@ flows:
 # from a clear install. Test number 2: the J20 consent check, then J2 makes the account, and the
 # returning-number, parser-prompt, freeze and salary flows reuse it. Test number 3: J9 makes the
 # account, J14 finishes it, the batch 3 and 4 Spends flows (J4 pending coins, preselected
-# category, investment, refund, delete) use it with no new code, and J13 deletes it, last. No number gets more than 3 code sends in 10
-# minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
+# category, investment, refund, delete), the missing answer (J3) and the reached goal (J16) use it with
+# no new code, and J13 deletes it, last. No number gets more than 3 code sends in 10 minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
 # config-ios.yaml is the same list without the android-only flows (J10 statement data delete, J12,
-# J13 unsynced warning, J4 pending coins offline): keep the two in step.
+# J12 log out, J13 unsynced warning, J15 plan inputs saved offline, J1 phone number offline, J4 pending
+# coins offline): keep the two in step.
 # A failure doesn't stop the run, so one nightly report shows every broken flow.
 executionOrder:
   continueOnFailure: true
@@ -31,18 +33,24 @@ executionOrder:
     - Home money level
     - Insights
     - Bucket category to entries
+    - Insights fold row
+    - Plan monthly roll
     - Rewards
     - Rewards badges
     - Notification links
     - J10 statement upload
     - J10 statement data delete
     - J12 offline add and sync
+    - J12 log out with unsynced changes
     - J13 unsynced warning
+    - J15 plan inputs saved offline
     - J16 goals
+    - J16 goal date and amount chips
     - J17 bills
     - Spends goal card and bills
     - J16 add money from a goal card
     - J19 voice or text entry
+    - J19 examples and a missing amount
     - You tab
     - You profile edit
     - You reminders
@@ -57,6 +65,7 @@ executionOrder:
     - J3 other city
     - J1 quiz branches
     - J20 under 18
+    - J1 phone number offline
     - J2 skip path
     - J1 returning number
     - J4 no-spend chip
@@ -71,4 +80,6 @@ executionOrder:
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo
+    - J3 missing answer added later
+    - J16 take out and reach a goal
     - J13 account deletion

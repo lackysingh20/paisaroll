@@ -2,6 +2,8 @@
 
 > **Status:** v0.1, 2026-12-06. The accessibility standard for the PaisaRoll app, how each rule maps to components and screens, and the test procedure and acceptance checklist for gate G3. WS3 builds accessible components, WS7 and WS8 build accessible screens, and WS9 runs the G3 audit (Plan §5.8, §10). Components are specified in [components.md](components.md); colours and contrast in [brand-and-tokens.md](brand-and-tokens.md); motion and haptics in [motion-haptics.md](motion-haptics.md).
 
+> **Updated (2026-12-23):** the bridge scene is retired; the money level is `MoneyRings` ([direction-ac.md](direction-ac.md) §3.1, conflict-log 104). The words-only label rules are unchanged.
+
 **How sources are cited.** Research claims link to URLs from [research.md](research.md). WCAG success criteria link to the W3C *Understanding WCAG 2.2* pages, the standard the plan adopts (Plan §5.6). *Plan* = `docs/plans/master-plan.md`; *PRD* = `docs/product/prd-v1.md`; *Screens* = `docs/product/screens.md` (P-… IDs); *Copy* = `docs/product/copy-style.md`; *BRD* = `Shugyo-BRD.pdf`; *WS3 code* = branch `ws3/mobile-foundation`, read 2026-12-06. **Proposed — needs sign-off** marks a gap the sources don't settle.
 
 ---
@@ -25,7 +27,7 @@
 
 | SC | Level | What it means in PaisaRoll | Components | Screens to check first | How to test |
 |---|---|---|---|---|---|
-| [1.1.1 Non-text content][sc-111] | A | Every meaningful image, icon and chart has a text alternative; decorative art is hidden. The bridge and ladder get words-only labels | IconButton, BridgeScene, Ladder, PlanBar, BarChart, Heatmap, Badge, EmptyState art, ShareCard preview | P-Home, P-Level, P-Reveal, P-DayMap | Screen reader sweep; Accessibility Scanner / Inspector "missing label" |
+| [1.1.1 Non-text content][sc-111] | A | Every meaningful image, icon and chart has a text alternative; decorative art is hidden. The money rings and the ladder get words-only labels | IconButton, MoneyRings, Ladder, PlanBar, BarChart, Heatmap, BadgeArt (hidden; the tile's text carries the name), EmptyState art, ShareCard preview | P-Home, P-Level, P-Reveal, P-DayMap | Screen reader sweep; Accessibility Scanner / Inspector "missing label" |
 | 1.2.x Time-based media | A/AA | Not applicable: no audio or video in V1 | — | — | — |
 | [1.3.1 Info and relationships][sc-131] | A | Headings marked as headings; chip groups carry the question; labels tied to fields; list rows grouped into one element | Header, Chip, TextField, AmountInput, ListRow, Card | P-Quiz1–5, P-Consent, P-Spends | Navigate by headings; check each field reads its label |
 | [1.3.2 Meaningful sequence][sc-132] | A | Reading order follows the visual order (§6) | All | P-Home, P-Reveal, P-Entry | Swipe through with TalkBack and VoiceOver |
@@ -36,7 +38,7 @@
 | 1.4.2 Audio control | A | Not applicable: no audio | — | — | — |
 | [1.4.3 Contrast (minimum)][sc-143] | AA | 4.5:1 for normal text, 3:1 for large text, in both themes. Only declared token pairs are used | All | All | `packages/design-tokens` contrast tests in CI; spot checks with a contrast tool |
 | [1.4.4 Resize text][sc-144] | AA | Text scales to 200% without loss; font scaling is never turned off except on the share image | Text, all | All | §7 procedure |
-| [1.4.5 Images of text][sc-145] | AA | No text in art; all words are live text (Copy §10 rule 8). The share image is an image of text by purpose; its preview carries the same words as a label | ShareCard, StoryCard, BridgeScene | P-Share, P-MonthlyRead | Visual review; art handoff checklist (art-direction.md §11) |
+| [1.4.5 Images of text][sc-145] | AA | No text in art; all words are live text (Copy §10 rule 8). The share image is an image of text by purpose; its preview carries the same words as a label | ShareCard, StoryCard | P-Share, P-MonthlyRead | Visual review; art handoff checklist (art-direction.md §11) |
 | [1.4.10 Reflow][sc-1410] | AA | At 200% text, content reflows into one column and scrolls vertically; no sideways scrolling except where a list alternative exists (the day map) | Screen, Ladder, PlanBar, Heatmap, InsightTile | P-Home, P-Reveal, P-DayMap, P-Insights | §7 procedure |
 | [1.4.11 Non-text contrast][sc-1411] | AA | Control boundaries, slider tracks, focus rings and chart marks reach 3:1. Plan bars print their values, so segment colours don't need 3:1 between each other | Chip, TextField, AmountInput, Checkbox, PlanBar, Heatmap | P-Quiz1–5, P-Plan, P-DayMap | Contrast tests (non-text pairs); visual check |
 | [1.4.12 Text spacing][sc-1412] | AA | Users can't change spacing in a native app, but containers never clip text that grows taller: no fixed heights on text | Text, Card, ListRow, Button | All | §7 procedure |
@@ -50,8 +52,8 @@
 | [2.1.2 No keyboard trap][sc-212] | A | Focus can always leave a component; sheets close with Escape / Back | BottomSheet, ConfirmSheet | P-Entry, P-FreezeSheet | Keyboard pass |
 | 2.1.4 Character key shortcuts | A | Not applicable: no single-key shortcuts | — | — | — |
 | [2.2.1 Timing adjustable][sc-221] | A | Story cards never auto-advance (**Proposed**). Toasts stay at least 4s, pause while touched and last longer with a screen reader on (**Proposed**); a toast with an action ("Undo") stays 5s without a screen reader and, while one is on, stays until it is used or closed (conflict-log 102); nothing important lives only in a toast. The 5-minute OTP is a security limit with Resend available | StoryCard, Toast, OTPField | P-MonthlyRead, P-Intro, P-OTP | Screen reader pass; timer review |
-| [2.2.2 Pause, stop, hide][sc-222] | A | Rive scenes settle within 5s, so no pause control is needed; the skeleton pulse is a loading indicator and stops under Reduce Motion | BridgeScene, Skeleton, VoiceInputBar | P-Home, P-Level | Watch each scene; time it |
-| [2.3.1 Three flashes][sc-231] | A | Nothing flashes more than three times a second, including celebrations | Rive art, Lottie | P-LevelUp, P-Reveal | Art review at R4 (art-direction.md §12) |
+| [2.2.2 Pause, stop, hide][sc-222] | A | The money rings' motion runs once and rests (the level-up within 2.2 s), so no pause control is needed; the skeleton pulse is a loading indicator and stops under Reduce Motion | MoneyRings, Skeleton, VoiceInputBar | P-Home, P-Level | Watch each scene; time it |
+| [2.3.1 Three flashes][sc-231] | A | Nothing flashes more than three times a second, including celebrations | MoneyRings level-up glow, Lottie | P-LevelUp, P-Reveal | Visual review of P-LevelUp and the Lottie tick |
 | 2.4.1 Bypass blocks | A | Native screens: headings let screen-reader users jump; no repeated web-style blocks | Header | — | Heading navigation |
 | [2.4.2 Page titled][sc-242] | A | Every screen and sheet has a title that is announced on arrival | Header, BottomSheet | All | Screen reader pass |
 | [2.4.3 Focus order][sc-243] | A | Focus moves in a logical order (§6); modals hold focus and return it to the trigger | All | P-Reveal, P-Entry, P-FreezeSheet | Screen reader and keyboard passes |
@@ -116,7 +118,7 @@
 1. One stop per list row: "Lunch, Food, 1:15 pm, two hundred fifty rupees spent" (components.md §11; amount wording per §4).
 2. Labels never include the role ("button") or the gesture ("double tap to"); the system adds those.
 3. Every screen has exactly one top heading, announced first on arrival.
-4. Decorative art is hidden; meaningful art (bridge, ladder, scene) has a words-only label.
+4. Decorative art is hidden; meaningful drawings (the money rings, the ladder) have a words-only label.
 5. No numeric score, rank, level number or "12 of 20" in any label or hint (Plan §3 rule 1; Copy §3 rule 6).
 6. Disabled controls stay focusable where the reason matters, and the reason is visible text nearby ("Answer the question or choose Not sure to continue"; "Tick all three to continue.", PRD §5.4).
 7. Pending server values say so: "420 coins, 20 pending" (PRD §6.2).
@@ -133,7 +135,7 @@
 | Loading | "Loading", once | WS3's `Skeleton` (busy, single label) |
 | Voice | "Listening", then "Stopped" | Live region on the bar |
 | Reveal checks | One announcement for all three checks | Then focus moves to the identity heading (motion-haptics.md §6.1) |
-| Level-up | "You're now The Strategist. {tagline}. Your bridge grew." | Focus on the heading |
+| Level-up | "You're now The Strategist." then the tagline | Focus on the heading |
 | OTP resend | "You can resend the code now", once | Not every second of the countdown |
 
 Prefer a visible element with a live region on Android over one-off announcements, and test both on every Android version in the device list (§14.1).
@@ -170,7 +172,7 @@ Prefer a visible element with a live region on Android over one-off announcement
 
 ## 4. Amounts, numbers and dates read aloud
 
-**Rule:** every amount is read as words (Plan §5.6; PRD §3.3 rule 4). WS3's `AmountText` sets the label from the engine's `amountToWords`, which uses the Indian system (thousand, lakh, crore) and the rounded rupee value. Screen readers don't read Indian digit grouping reliably across voices and languages, so the app supplies the words itself.
+**Rule:** every amount is read as words (Plan §5.6; PRD §3.3 rule 4). WS3's `AmountText` sets the label from the engine's `amountToWords`, which uses the Indian system (thousand, lakh, crore) and the rounded rupee value. Screen readers don't read Indian digit grouping reliably across voices and languages, so the app supplies the words itself. A "₹" amount inside a sentence is covered too: `Text`, `useAnnounce`, `showToast` and field hints pass it through `spokenMoney` (`packages/ui`) unless the caller gives a label of its own.
 
 | On screen | Engine `amountToWords` today | Copy §8 style | Notes |
 |---|---|---|---|
@@ -204,7 +206,7 @@ Every chart has a visible title and an accessibility label in words (Plan §5.1 
 | BarChart | Title + summary ("Average spend by weekday. Highest on Saturday: one thousand one hundred fifty rupees"), then each bar as a list item |
 | Heatmap | Each day a button: "Saturday 28 November: high spending day, one thousand four hundred twenty rupees. Opens that day's spends." No-spend and nothing-logged days say so. A **List view** shows the same data as a list and is the default at large text (components.md §22) |
 | Ladder | One element: "Money levels: The Rookie, The Grinder, you're here, The Strategist, The Money Master, The High Roller." |
-| BridgeScene | One image element, words only: "You're The Grinder. Next: build your emergency fund to one month's salary." (Plan §5.2). Never a plank count |
+| MoneyRings | One image element, words only: "You are The Grinder. Next: build your emergency fund to one month's salary." (Plan §5.2). Never an arc, ring or plank count (direction-ac.md §2 rule 4) |
 | GoalProgress | Progress bar with value text: "Saving for a new phone: forty percent. Six thousand of fifteen thousand rupees, by March." |
 | StepProgress | Hidden; "Step 2 of 5" is in the question heading |
 | StreakChip, CoinPill | "12-day streak. 2 streak freezes ready." · "420 coins. Opens rewards." |
@@ -219,7 +221,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 |---|---|
 | P-Quiz2 | Back · Do it later · heading "Step 2 of 5. Where does your money go?" · for each amount: label, hint, amount box, slider, Not sure · live spent/left line · Next |
 | P-Reveal | (after the checks) identity heading · tagline · provisional chip and DIS-5 if shown · Ladder · personal reason · "Your monthly plan" heading and its rows · "What you might be missing" · 3 next steps · milestone · Save my plan · Share · Change my numbers · How we calculated this · DIS-1 |
-| P-Home | Greeting heading · coin pill · streak chip · what changed · money card (left until salary first) · add bar (field, mic, add) · bridge card · contextual card · insight · tab bar |
+| P-Home | Greeting heading · coin pill · streak chip · what changed · money card (left until salary first) · add bar (field, mic, add) · level card · next step · contextual card · insight · tab bar |
 | P-Entry | Title "Add a spend" · amount (focused, keypad open) · What was it? · category group · date · Save · Close |
 | P-MonthlyRead | Card heading · card content · Next · Back · Close; last card: Share · Done |
 | P-Consent | Heading · notice text · Terms and Privacy links · three ticks · hint · Continue |
@@ -233,7 +235,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 | Screens scroll | WS3's `Screen` scrolls by default; the "one page, no scroll" rule is superseded | WS3 code; PRD §3.3 rule 3 |
 | No fixed text heights | Containers grow with their text | §2.1 (1.4.12) |
 | Amounts never truncate | They wrap or the row stacks; never "₹1,0…" | WS3 `AmountText` comment |
-| Layout switches at large sizes | Ladder → vertical list; PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up; balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
+| Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up; balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
 | Copy room | Layouts allow at least 40% text expansion | Copy §10 rule 7 |
 
 **Test sizes:** Android 14 or later at the largest font size (200%), plus the largest display size at default font; iOS at the accessibility text sizes. Confirm the scale on each device with `PixelRatio.getFontScale()` (at least 2.0 for the 200% pass). Above 200% (iOS's largest accessibility sizes) content must stay usable and scroll, though spacing may be tighter (**Proposed**).
@@ -264,7 +266,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 ## 11. Reduced motion
 
 - Detected live by WS3's `useReduceMotion()` (motion-haptics.md §8.1).
-- Movement becomes fades; scenes show still poses; nothing loops; plank builds happen in one step (motion-haptics.md §8.2).
+- Movement becomes fades; the money rings show their last frame and new arcs fade in; nothing loops (motion-haptics.md §8.2).
 - No meaning is carried by motion alone ([Apple accessibility][apple-a11y]; [WCAG 2.3.3][sc-233]; PRD §3.3 rule 6).
 - P-Reveal and P-LevelUp use fades only (PRD §4.13 criterion 10).
 
@@ -322,12 +324,12 @@ G3 = all flows plus an accessibility audit in both themes (Plan §5.8). WS9 runs
 - [ ] No open Blocker or Major defects; Minors have owners and dates.
 - [ ] Every flow completed end to end with TalkBack and with VoiceOver.
 - [ ] Every amount reads in words; no "minus" in spend lists if the §4 proposal is accepted; compact amounts read in full.
-- [ ] No numeric score, rank, level number or plank count in any visible text, label, hint, push or share card (Plan §3 rule 1).
+- [ ] No numeric score, rank, level number, or plank, arc or ring count in any visible text, label, hint, push or share card (Plan §3 rule 1).
 - [ ] CI contrast tests green for every declared pair in both themes, including the destructive pairs.
 - [ ] Greyscale review: every state still distinguishable (chips, errors, heatmap, ladder, badges).
 - [ ] 200% text: no clipped, truncated or overlapping text on any screen; amounts intact.
 - [ ] Every target ≥ 48 × 48 (Scanner clean; heatmap measured).
-- [ ] Reduce Motion: fades only on P-Reveal and P-LevelUp; Rive stills; nothing loops; live switching works.
+- [ ] Reduce Motion: fades only on P-Reveal and P-LevelUp; money rings fade only; nothing loops; live switching works.
 - [ ] Haptics off: nothing lost; `celebrate` fires exactly once per reveal and level-up when on.
 - [ ] Status messages (save, sync, coins, errors, loading, listening) announced without moving focus.
 - [ ] Focus: lands on the heading of every new screen; sheets trap and return it; never on a destructive button first.

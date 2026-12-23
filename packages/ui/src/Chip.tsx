@@ -5,6 +5,7 @@ import { haptic } from './haptics';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useFocusRing } from './useFocusRing';
 import { useMotionValue } from './useMotionValue';
 
 export interface ChipOption<T extends string> {
@@ -71,11 +72,13 @@ interface ChipProps {
 function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDisabled = disabled === true;
+  const { focus, ring } = useFocusRing();
   // Fill crossfade, `micro`; instant under Reduce Motion (motion-haptics.md §5).
   const fill = useMotionValue(selected ? 1 : 0, { duration: 'micro', easing: 'standard' });
   const restFill = scheme === 'dark' ? colors['surface.cool'] : colors.bg;
   return (
     <Pressable
+      {...focus}
       accessibilityRole="radio"
       accessibilityLabel={label}
       testID={testID}
@@ -92,6 +95,7 @@ function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
               borderColor: colors['border.control'],
             },
         isDisabled && styles.disabled,
+        ring,
       ]}
     >
       {/* The selected fill, over the style above, which holds the state's final colours. Gone at 0,

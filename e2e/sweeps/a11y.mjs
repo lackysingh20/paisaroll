@@ -13,6 +13,18 @@
  *   style (inline, or a `styles.x` entry from the file's `StyleSheet.create`), after `hitSlop`,
  *   unless a `minHeight` or `minWidth` of 48 or more is set too.
  * A touchable with `accessible={false}` (a scrim, a tap-anywhere area) or spread props is skipped.
+ *
+ * And the classes of problem the G3 code audit found (docs/qa/accessibility-audit.md):
+ * - `ios-silent`: a live region in a file that never announces. iOS has no live regions, so use
+ *   `StatusText`, or `useAnnounce` beside the region (WCAG 4.1.3).
+ * - `silent-error`: `t(… 'error')` in a plain `Text`; `StatusText` announces it.
+ * - `colour-only`: error-coloured text in a file with no error icon (1.4.1).
+ * - `text-scale`, `cut-text`: text that ignores the phone's text size, or is held to a fixed
+ *   number of lines (1.4.4; accessibility.md §7).
+ * - `hidden-one-platform`: hidden from TalkBack or from VoiceOver but not both, outside an element
+ *   that is read as one.
+ * - `silent-skeleton`: a `SkeletonBlock` outside `Loaded` or `Skeleton`, which say "Loading".
+ * - `no-focus-ring`: the app pressing through React Native's `Pressable`, not the kit's (2.4.7).
  * Static only; the G3 device audit (docs/qa/accessibility-audit-plan.md) is the real check.
  *
  * Exits 1 on any finding, so CI keeps the count at 0 (it was 0 when the sweep was added).
@@ -77,7 +89,23 @@ function openingTag(src, i) {
     }
     attrs.set(m[0], value);
   }
-  return { attrs, spread };
+  return { attrs, spread, end: i, selfClosing: src[i] === '/' };
+}
+
+/** The attributes of the JSX opening tag of `m`, a match of `<Name`. */
+const tagAt = (src, m) => openingTag(src, m.index + m[0].length);
+
+/** Index of the closing tag of the element `tag` whose opening tag ends at `from`. */
+function closing(src, tag, from) {
+  let depth = 1;
+  const re = new RegExp(`<(/?)${tag.replaceAll('.', '\\.')}(?![\\w.])`, 'g');
+  re.lastIndex = from;
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    if (m[1]) depth -= 1;
+    else if (!openingTag(src, re.lastIndex).selfClosing) depth += 1;
+    if (depth === 0) return m.index;
+  }
+  return src.length;
 }
 
 /** `StyleSheet.create` entries: name → body text. */
@@ -153,8 +181,64 @@ function sizeFindings(attrs, sheet) {
   return out;
 }
 
-/** Findings in one file's source: `{ line, rule, tag }`. */
-export function check(raw) {
+const ANNOUNCES = /\b(?:useAnnounce|StatusText|announceForAccessibility\w*)\b/;
+/** The only text with a size of its own: the icon font, and P-Share's picture (§7). */
+const OWN_SIZE = /(?:packages\/ui\/src\/Icon|features\/insights\/ShareScreen)\.tsx$/;
+const NATIVE_IMPORT = /import\s*\{([^}]*)\}\s*from\s*'react-native'/g;
+
+/** The classes of problem the G3 code audit found: `{ line, rule, tag }`. */
+function auditFindings(src, rel) {
+  const found = [];
+  const announces = ANNOUNCES.test(src);
+  const errorIcon = /<StatusText\b|\bname="error"/.test(src);
+  const saysLoading = /<(?:Loaded|LoadedContent|Skeleton)\b/.test(src);
+  const nativePressable =
+    !rel.startsWith('packages/ui/') &&
+    [...src.matchAll(NATIVE_IMPORT)].some((m) => /\bPressable\b/.test(m[1]));
+  /** Elements read as one, whose parts iOS skips by itself: [start, end]. */
+  const whole = [];
+  const add = (index, rule, tag) =>
+    found.push({ line: src.slice(0, index).split('\n').length, rule, tag });
+
+  if (nativePressable && !/<Pressable\b/.test(src))
+    add(src.indexOf('Pressable'), 'no-focus-ring', 'Pressable');
+  for (const m of src.matchAll(/<([A-Z][\w.]*)/g)) {
+    const tag = m[1];
+    const { attrs, end, selfClosing } = tagAt(src, m);
+    const off = attrs.get('accessible') === 'false';
+    const one = attrs.has('accessible') || TOUCHABLE.test(tag);
+    if (one && !off && !selfClosing) whole.push([end, closing(src, tag, end)]);
+
+    if (tag === 'Pressable' && nativePressable && !off) add(m.index, 'no-focus-ring', tag);
+    const live = attrs.get('accessibilityLiveRegion');
+    if (live && live !== 'none' && !announces) add(m.index, 'ios-silent', tag);
+    if (tag === 'SkeletonBlock' && !saysLoading) add(m.index, 'silent-skeleton', tag);
+    if (/^\d+$/.test(attrs.get('numberOfLines') ?? '')) add(m.index, 'cut-text', tag);
+    if (
+      (attrs.get('allowFontScaling') === 'false' || attrs.has('maxFontSizeMultiplier')) &&
+      !OWN_SIZE.test(rel)
+    )
+      add(m.index, 'text-scale', tag);
+    if (tag === 'Text') {
+      if (attrs.get('color') === 'error' && !errorIcon) add(m.index, 'colour-only', tag);
+      const words = selfClosing ? '' : src.slice(end, closing(src, tag, end));
+      if (!live && /'error'\s*,?\s*\)/.test(words)) add(m.index, 'silent-error', tag);
+    }
+
+    const android = attrs.get('importantForAccessibility');
+    const ios = attrs.has('accessibilityElementsHidden');
+    const hiddenOnce =
+      (android === 'no-hide-descendants' && !ios) ||
+      (tag === 'Text' && android === 'no') ||
+      (ios && !android);
+    if (hiddenOnce && !off && !whole.some(([a, b]) => m.index > a && m.index < b))
+      add(m.index, 'hidden-one-platform', tag);
+  }
+  return found;
+}
+
+/** Findings in one file's source: `{ line, rule, tag }`. `rel` is its path from the repo root. */
+export function check(raw, rel = '') {
   const src = stripComments(raw);
   const sheet = sheetStyles(src);
   const found = [];
@@ -162,7 +246,7 @@ export function check(raw) {
     const tag = m[1];
     const touchable = TOUCHABLE.test(tag);
     if (!touchable && !UI_BUTTON.test(tag)) continue;
-    const { attrs, spread } = openingTag(src, m.index + m[0].length);
+    const { attrs, spread } = tagAt(src, m);
     if (spread || attrs.get('accessible') === 'false') continue;
     const line = src.slice(0, m.index).split('\n').length;
     const has = (names) => names.some((n) => attrs.has(n));
@@ -177,6 +261,7 @@ export function check(raw) {
         : ['no-label'];
     for (const rule of rules) found.push({ line, rule, tag });
   }
+  found.push(...auditFindings(src, rel));
   return found;
 }
 
@@ -212,7 +297,7 @@ function main() {
   let count = 0;
   for (const rel of sweptFiles()) {
     files += 1;
-    for (const f of check(readFileSync(join(ROOT, rel), 'utf8'))) {
+    for (const f of check(readFileSync(join(ROOT, rel), 'utf8'), rel)) {
       const key = feature(rel);
       if (!byFeature.has(key)) byFeature.set(key, []);
       byFeature.get(key).push(`${rel}:${f.line}  [${f.rule}]  <${f.tag}>`);

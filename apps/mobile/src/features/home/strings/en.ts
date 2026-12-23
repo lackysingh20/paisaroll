@@ -32,6 +32,7 @@ export const homeEn = {
     dayLast: 'Last day of every month', // PROPOSED: 31 is the last day (PRD §6.3)
     dayDefault: 'Default',
     dayChange: 'Change',
+    dayChangeA11y: 'Change salary date',
     dayPicker: 'Pick your salary date',
     balanceLabel: 'Money in your bank today',
     balanceHelper:
@@ -76,7 +77,7 @@ export const homeEn = {
     notSetUpTitle: 'Track your salary and save for a goal',
     setUp: 'Set up',
     findLevelTitle: 'Find your money level', // D2: the skip path's persistent card
-    findLevelBody: 'Five short questions turn your salary into a plan.', // PROPOSED
+    findLevelBody: '5 short questions turn your salary into a plan.', // PROPOSED
     findLevel: 'Find my money level',
     insightTitle: 'Today',
   },

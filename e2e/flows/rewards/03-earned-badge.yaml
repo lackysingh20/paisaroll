@@ -1,0 +1,44 @@
+# The badge tiles (components.md §26), earned: the 7-Day Streak shows its own picture and the day it was
+# earned, on P-Rewards and in its sheet, next to a locked one. Aged-account phase, after `week-logged`
+# (seven logged days). The locked sheet is "Rewards badges".
+appId: com.paisaroll.app
+name: Earned badge
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: rewards-badge-streak_7
+    centerElement: true
+- assertVisible:
+    id: rewards-badge-streak_7
+    text: '7-Day Streak badge, earned .*'
+- assertVisible:
+    id: badge-icon
+- tapOn:
+    id: rewards-badge-streak_7
+- extendedWaitUntil:
+    visible:
+      id: rewards-badge-sheet
+    timeout: 5000
+- assertVisible:
+    text: '7-Day Streak badge, earned .*'
+    childOf:
+      id: rewards-badge-sheet
+- waitForAnimationToEnd
+- takeScreenshot: badge-sheet-earned
+- tapOn:
+    id: rewards-badge-close
+- extendedWaitUntil:
+    notVisible:
+      id: rewards-badge-sheet
+    timeout: 5000

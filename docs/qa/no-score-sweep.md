@@ -11,7 +11,7 @@ node e2e/sweeps/no-score.mjs                 # exit 1 with file:line for each fi
 node --test 'e2e/sweeps/*.test.mjs'          # the sweep's own tests
 ```
 
-No dependencies. **Request to WS4:** add both commands to `ci.yml` so every PR runs them.
+No dependencies. Both run in `ci.yml` on every PR.
 
 ## 2. What it reads
 
@@ -40,9 +40,9 @@ The shadow token `level1` is not a match.
 
 | Gap | Covered by |
 |---|---|
-| Text built at run time, e.g. screen-reader labels with amounts in words, the bridge label | Each screen's own test. WS7's P-Level, P-Plan, P-PlanInputs and P-LevelUp walk every text, label and hint for the same words (`apps/mobile/src/features/bridge/testing/words.ts`) |
+| Text built at run time, e.g. screen-reader labels with amounts in words, the money-rings label (built on `ws9/batch-9`, not on `main`; the bridge label on `main`) | Each screen's own test. WS7's P-Level, P-Plan, P-PlanInputs and P-LevelUp walk every text, label and hint for the same words (`apps/mobile/src/features/bridge/testing/words.ts`) |
 | A push filled with what the user typed, e.g. a bill name containing an amount | The dispatcher refuses any filled push that contains a rupee amount (`hasRupeeAmount`, apps/api `notifications/dispatcher.ts`) |
-| Share cards | None are built on `main` yet (P-Share is WS8's). Re-run the sweep when they land, and add their files to §2 |
+| Share cards | P-Share (money type) is built and its literals are swept (`features/insights/ShareScreen.tsx`); the identity variant isn't built. Re-check the rendered card when image capture lands |
 | The admin console | Out of scope: staff only, and it never shows users anything |
 | Store listing copy | Checked by hand at M4 (`store-listing/`) |
 

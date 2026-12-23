@@ -101,6 +101,8 @@ $ git merge-base --is-ancestor 1c76b2a HEAD → exit 128 (absent)
 | 51198346893 | iOS | 3897c13 | 66 of 69. J15 (link not taken within 10 s) and J4 (Home still loading after 10 s) timed out, and Bucket category failed as their cascade; all three passed in 51164687421. Its api log names T3's code |
 | 51198351802 | Android | 3897c13 | 76 of 77. J1 quiz branches: the app's process died after "Start again" (T4). No native crash; every OTP verify 200 |
 | **51213069689** | **Android** | **abb5546** | **77 of 77, success.** No app death (T4 didn't recur) |
+| **51236722317** | **Android** | **cdc5375 (release candidate)** | **77 of 77, success** |
+| **51236726003** | **iOS** | **cdc5375 (release candidate)** | **60 of 69: main flows 46/46**; the light screenshot pass failed from one edge-of-screen tap (flow fault, fixed on `ws9/batch-9`) and its cascade; dark screenshots and aged flows passed |
 
 Batch 7 baselines: Android 70 of 72, iOS 54 of 65.
 

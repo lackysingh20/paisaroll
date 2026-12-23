@@ -17,8 +17,10 @@ import { fontFor } from './fonts';
 import { Icon } from './Icon';
 import { nearestIndex } from './nearestIndex';
 import { Slider } from './Slider';
+import { spokenMoney } from './spokenMoney';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { useAnnounce } from './useAnnounce';
 
 /** Ten digits is above every range (₹10 crore), so a long paste can't overflow. */
 const MAX_DIGITS = 10;
@@ -81,6 +83,7 @@ export function QuizAmountInput({
   const [focused, setFocused] = useState(false);
   const [left, setLeft] = useState(false);
   const shownError = left && !focused ? (error ?? null) : null;
+  useAnnounce(shownError);
 
   const unknown = value?.kind === 'unknown';
   const rupees = value?.kind === 'amount' ? value.paise / 100 : value?.kind === 'none' ? 0 : null;
@@ -115,6 +118,8 @@ export function QuizAmountInput({
       ? { borderColor: colors.primary, borderWidth: 2 }
       : { borderColor: colors['border.control'], borderWidth: 1 };
 
+  const hint = shownError ?? undefined;
+
   return (
     <View style={styles.root} testID={testID}>
       <View style={styles.text}>
@@ -139,7 +144,7 @@ export function QuizAmountInput({
         ]}
       >
         {shownError ? <FieldErrorBorder /> : null}
-        <Text variant="amountM" color="text.2" importantForAccessibility="no">
+        <Text variant="amountM" color="text.2" accessible={false} importantForAccessibility="no">
           ₹
         </Text>
         <TextInput
@@ -152,7 +157,7 @@ export function QuizAmountInput({
           placeholder={unknown ? strings.notSure : undefined}
           placeholderTextColor={colors['text.3']}
           accessibilityLabel={words ? strings.amountA11y(fullLabel, words) : fullLabel}
-          accessibilityHint={shownError ?? undefined}
+          accessibilityHint={hint === undefined ? undefined : spokenMoney(hint)}
           aria-invalid={shownError ? true : undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => {

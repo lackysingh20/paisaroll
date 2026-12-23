@@ -8,7 +8,7 @@ import { SharedArray } from 'k6/data';
 import exec from 'k6/execution';
 
 import { baseUrl } from '../lib/env.js';
-import { signedInCall } from '../lib/mix.js';
+import { MIX_ROUTES, SUMMARY_STATS, signedInCall, thresholds } from '../lib/mix.js';
 
 const tokens = new SharedArray('tokens', () => {
   if (!__ENV.TOKENS) exec.test.abort('Set TOKENS to the seed output (load/README.md)');
@@ -26,10 +26,8 @@ export const options = {
       maxVUs: 1000,
     },
   },
-  thresholds: {
-    http_req_failed: ['rate<0.001'],
-    'http_req_duration{expected_response:true}': ['p(95)<300'],
-  },
+  summaryTrendStats: SUMMARY_STATS,
+  thresholds: thresholds(MIX_ROUTES),
 };
 
 export function setup() {
@@ -37,5 +35,5 @@ export function setup() {
 }
 
 export default function ({ base }) {
-  signedInCall(base, tokens[exec.scenario.iterationInTest % tokens.length].accessToken);
+  signedInCall(base, tokens);
 }

@@ -3,7 +3,7 @@
  * personal reason → plan bars → what you might be missing → three next steps → milestone → actions →
  * disclaimers. Runs the engine on the phone; works offline. The checks and the one success haptic
  * play only on the fresh reveal right after the quiz (`fresh=1`); reopening shows the result directly.
- * Share on WhatsApp waits for WS8's P-Share. Motion: motion-haptics.md §6.1.
+ * Share on WhatsApp opens P-Share's identity variant. Motion: motion-haptics.md §6.1.
  */
 import { durations, easings } from '@paisaroll/design-tokens';
 import { IDENTITIES } from '@paisaroll/engine';
@@ -258,6 +258,12 @@ export function RevealScreen() {
           label={signedIn ? t('actions.done') : t('actions.save')}
           onPress={save}
           testID="reveal-save"
+        />
+        <Button
+          label={t('actions.share')}
+          variant="secondary"
+          onPress={() => router.push('/share/identity')}
+          testID="reveal-share"
         />
         <Button
           label={t('actions.change')}

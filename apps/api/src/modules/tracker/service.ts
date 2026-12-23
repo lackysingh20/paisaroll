@@ -68,18 +68,19 @@ export async function currentCycleStart(deps: AppDeps, db: DbOrTx, userId: strin
   return row ? cycleAt(row, today).start : today;
 }
 
-function toProfileBody(row: TrackerRow): TrackerProfileBody {
+async function toProfileBody(db: DbOrTx, row: TrackerRow): Promise<TrackerProfileBody> {
   return {
     salaryDay: row.salaryDay,
     nextSalaryDay: row.nextSalaryDay,
     balance: { amountPaise: row.balanceBasePaise, updatedAt: row.balanceBaseAt.toISOString() },
     trackingSince: row.trackingSince,
     setUpAt: row.setUpAt.toISOString(),
+    salaryPaise: await knownSalary(db, row.userId),
   };
 }
 
 export async function getTrackerProfile(db: DbOrTx, userId: string) {
-  return toProfileBody(await requireTracker(db, userId));
+  return toProfileBody(db, await requireTracker(db, userId));
 }
 
 /**
@@ -98,7 +99,7 @@ export async function saveTrackerProfile(deps: AppDeps, userId: string, body: Sa
 
     if (body.balancePaise !== undefined) throw trackerErrors.balanceNotHere();
     if (body.salaryPaise !== undefined) await changeSalary(tx, deps, userId, body.salaryPaise);
-    return toProfileBody(await changeSalaryDay(tx, deps, existing, body.salaryDay));
+    return toProfileBody(tx, await changeSalaryDay(tx, deps, existing, body.salaryDay));
   });
 }
 
@@ -186,7 +187,7 @@ async function setUp(
   await ensureCurrentPlan(tx, deps, userId);
   // The friend finished setup: decide a referral, if they signed up with a code (§4.5 step 4).
   await qualifyReferral(tx, deps, userId, today);
-  return toProfileBody(row!);
+  return toProfileBody(tx, row!);
 }
 
 /** PUT /tracker/balance: a new balance base; clears the outdated state (SH §10.6–10.7). */

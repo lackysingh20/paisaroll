@@ -6,8 +6,8 @@
  * future = dashed outline. Cells are 44 with 4 gaps, so each target is 48. Candidate for packages/ui.
  */
 import { radii } from '@paisaroll/design-tokens';
-import { Text, useTheme } from '@paisaroll/ui';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, useTheme, Pressable } from '@paisaroll/ui';
+import { StyleSheet, View } from 'react-native';
 
 import type { components } from '@/core/api';
 
@@ -112,6 +112,7 @@ export function HeatmapCell({
       accessibilityRole="button"
       accessibilityLabel={a11y}
       onPress={onPress}
+      hitSlop={2}
       style={style}
       testID={testID}
     >

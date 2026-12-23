@@ -1,0 +1,49 @@
+# IN2 (interaction-pass.md): a bar picks its month and the line under the bars says its amount; See
+# entries opens that month's entries for this bucket only. Aged-account phase, after "J7 late
+# entries": the older bar is the closed cycle, with ₹700 of Food (Daily needs) and a ₹1,000 investment.
+appId: com.paisaroll.app
+name: Bucket bars
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/bucket/daily_needs
+- extendedWaitUntil:
+    visible:
+      id: bucket-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: bucket-months-entries
+    centerElement: true
+# The open month is picked first, and it isn't the ₹700 one.
+- assertNotVisible:
+    id: bucket-months-entries
+    text: '.*seven hundred rupees.*'
+- tapOn:
+    id: bucket-months-bar-0
+- extendedWaitUntil:
+    visible:
+      id: bucket-months-entries
+      text: '.*seven hundred rupees.*'
+    timeout: 5000
+- tapOn:
+    id: bucket-months-entries
+- extendedWaitUntil:
+    visible:
+      id: entry-list-title
+      text: 'Daily needs'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: '.*one hundred rupees spent.*'
+    timeout: 10000
+- assertNotVisible: '.*one thousand rupees invested.*'
+- tapOn:
+    id: entry-list-back
+- extendedWaitUntil:
+    visible:
+      id: bucket-screen
+    timeout: 10000

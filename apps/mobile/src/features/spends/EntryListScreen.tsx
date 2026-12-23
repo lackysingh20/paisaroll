@@ -13,6 +13,7 @@ import {
   Screen,
   SkeletonBlock,
   Text,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -171,16 +172,26 @@ export function EntryListScreen({
 
   return (
     <GestureHandlerRootView style={styles.fill}>
-      <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <Screen edges={['top', 'left', 'right', 'bottom']} testID="entry-list">
         <View style={styles.header}>
-          <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+          <Text
+            variant="title2"
+            accessibilityRole="header"
+            style={styles.flex}
+            testID="entry-list-title"
+          >
             {isCategory(category)
               ? t(`categories.${category}`)
               : isBucket(bucket)
                 ? ti(`buckets.${bucket}`)
                 : t('list.title')}
           </Text>
-          <Button variant="text" label={t('list.back')} onPress={() => router.back()} />
+          <Button
+            variant="text"
+            label={t('list.back')}
+            onPress={() => router.back()}
+            testID="entry-list-back"
+          />
         </View>
         {readOnly ? (
           <Text variant="body" color="text.2">
@@ -207,9 +218,7 @@ export function EntryListScreen({
               <ArtObject
                 source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
               />
-              <Text variant="body">
-                {t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
-              </Text>
+              <StatusText text={t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')} />
               <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
             </View>
           ) : null}

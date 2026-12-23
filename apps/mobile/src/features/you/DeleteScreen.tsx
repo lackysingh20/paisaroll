@@ -5,7 +5,7 @@
  * signs out and returns to the start. The deleted banner on P-Welcome needs the session to report
  * why it ended (request to WS3, status file).
  */
-import { haptic, Text, ConfirmSheet } from '@paisaroll/ui';
+import { haptic, Text, ConfirmSheet, StatusText } from '@paisaroll/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -72,9 +72,11 @@ export function DeleteScreen() {
         ))}
       </View>
       {unsynced > 0 ? (
-        <Text variant="body" color="error" testID="delete-unsynced-warning">
-          {t('delete.unsynced', { count: unsynced })}
-        </Text>
+        <StatusText
+          tone="error"
+          text={t('delete.unsynced', { count: unsynced })}
+          testID="delete-unsynced-warning"
+        />
       ) : null}
       <OtpForm
         purpose="delete"

@@ -25,14 +25,17 @@ export function useGoalLabels() {
     a11y: fn((p) => amountToWords(paise(p))),
   });
 
-  /** "Mar", or "Mar 2028" when it isn't this year (copy-style §8). */
-  const month = (d: string, today: LocalDate) => {
-    const name = ts(`date.months.${`m${+d.slice(5, 7)}` as MonthKey}`);
+  const monthIn = (months: 'months' | 'monthsFull') => (d: string, today: LocalDate) => {
+    const name = ts(`date.${months}.${`m${+d.slice(5, 7)}` as MonthKey}`);
     return d.slice(0, 4) === today.slice(0, 4) ? name : `${name} ${d.slice(0, 4)}`;
   };
+  /** "Mar", or "Mar 2028" when it isn't this year (copy-style §8). */
+  const month = monthIn('months');
 
   return {
     month,
+    /** The month in full, for screen readers (accessibility.md §4). */
+    fullMonth: monthIn('monthsFull'),
     /** "₹6,000 of ₹15,000 · by Mar". */
     savedOf(goal: Goal, today: LocalDate): Spoken {
       const by = goal.targetDate ? t('progress.by', { date: month(goal.targetDate, today) }) : null;

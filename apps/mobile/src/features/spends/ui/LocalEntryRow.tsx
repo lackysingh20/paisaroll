@@ -109,7 +109,12 @@ export function LocalEntryRow({ entry, onPress, onDelete }: LocalEntryRowProps) 
 export function DayHeading({ day, today }: { day: LocalDate; today: LocalDate }) {
   const labels = useDateLabels();
   return (
-    <Text variant="subhead" color="text.2" accessibilityRole="header">
+    <Text
+      variant="subhead"
+      color="text.2"
+      accessibilityRole="header"
+      accessibilityLabel={labels.spoken.day(day, today)}
+    >
       {labels.day(day, today)}
     </Text>
   );

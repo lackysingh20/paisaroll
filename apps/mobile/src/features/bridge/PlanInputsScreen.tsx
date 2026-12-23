@@ -15,11 +15,13 @@ import {
   BottomSheet,
   haptic,
   useSheetExit,
+  Pressable,
+  StatusText,
 } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
@@ -93,8 +95,13 @@ export function PlanInputsScreen() {
   }, [api, attempt]);
 
   // `?step=4` (a next step's "Add my answer") opens that question once, with the list behind it.
-  const { step: asked } = useLocalSearchParams<{ step?: string }>();
-  const target = STEPS.find((n) => String(n) === asked);
+  // `?open=unknown` (the Provisional chip, journeys J3 step 5) opens the one step with a "Not sure"
+  // answer; with several, the list stays, where each shows its Add chip (owner question OQ-B2).
+  const { step: asked, open } = useLocalSearchParams<{ step?: string; open?: string }>();
+  const unknown =
+    edit && open === 'unknown' ? STEPS.filter((n) => hasNotSure(n, edit.answers)) : [];
+  const target =
+    STEPS.find((n) => String(n) === asked) ?? (unknown.length === 1 ? unknown[0] : undefined);
   const opened = useRef(false);
   const ready = load === 'ready' && edit !== null;
   useEffect(() => {
@@ -145,9 +152,7 @@ function PlanInputs({
   if (!edit)
     return (
       <Screen>
-        <Text variant="body" accessibilityLiveRegion="polite" testID="plan-inputs-load-error">
-          {t('inputs.loadError')}
-        </Text>
+        <StatusText text={t('inputs.loadError')} testID="plan-inputs-load-error" />
         <Button variant="secondary" label={t('setup.retry')} onPress={onRetry} />
       </Screen>
     );
@@ -210,11 +215,7 @@ function PlanInputs({
           <StepRow key={step} step={step} title={tq(TITLE_KEYS[step])} answers={edit.answers} />
         ))}
       </View>
-      {error ? (
-        <Text variant="body" accessibilityLiveRegion="polite" testID="plan-inputs-error">
-          {errorText[error]}
-        </Text>
-      ) : null}
+      {error ? <StatusText text={errorText[error]} testID="plan-inputs-error" /> : null}
       <Button
         label={t('inputs.save')}
         disabled={!isChanged(edit) || saving}

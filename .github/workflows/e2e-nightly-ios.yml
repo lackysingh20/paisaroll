@@ -239,6 +239,7 @@ jobs:
           flows suggestion j10-suggestion
           age week-logged
           flows checkin j05-checkin
+          flows earned-badge rewards/03-earned-badge.yaml
           age salary-day
           node apps/api/dist/jobs.js salary-credit
           node apps/api/dist/jobs.js cycle-close
@@ -248,6 +249,16 @@ jobs:
             "SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '1 month')::date")
           flows monthly-read-link links/02-monthly-read-link.yaml -e CYCLE="$cycle"
           flows late-entries j07-late-entries
+          flows read-tiles insights/04-monthly-read-tiles.yaml
+          flows bucket-bars insights/05-bucket-bars.yaml
+          age held-referral
+          flows held-coins j04-held-coins
+          age freeze-used
+          flows freeze-used j18-freeze-used
+          age money-type
+          flows money-type j06-money-type
+          # Last: it switches J2's account off.
+          flows under-18 j20-account-under-18
           exit "$rc"
 
       # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the built app's
@@ -301,6 +312,14 @@ jobs:
               grep -E 'ERROR|Exception|crash' "$f" | tail -15 | cut -c1-300 || true
               echo "::endgroup::"
             done
+          # Maestro's own iOS driver dying, not the app: its test fails on a screen element that has just
+          # gone (kAXErrorInvalidUIElement, in iOS's keyboard process), and every later flow of that
+          # `maestro test` then fails within seconds with no assertion (51100444821 at J2, 50961822356
+          # at J1). Each flow's log repeats the ones before it, so each death is printed once.
+          echo "--- deaths of Maestro's iOS driver (none is good)"
+          find "$RUNNER_TEMP/maestro-out" -name device-xctest.log -exec \
+            grep -hE -A20 'testHttpServer\] : ' {} + |
+            grep -E "testHttpServer\] : |Test Case .* failed|Flushing" | sort -u | cut -c1-400 || true
 
       - name: Keep the screenshot pass (screens.md, light and dark)
         if: always()

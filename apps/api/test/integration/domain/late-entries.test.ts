@@ -1,4 +1,10 @@
-import { getMonthlyRead, markBillPaid, pushEntries } from '@paisaroll/contracts';
+import {
+  createGoal,
+  createGoalDeposit,
+  getMonthlyRead,
+  markBillPaid,
+  pushEntries,
+} from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { and, asc, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -205,6 +211,33 @@ describe('late entries for the cycle just closed (T-16)', () => {
       updatedWithLateEntries: true,
       spentPaise: rs(6_800),
     });
+    expect((await read(u)).updatedWithLateEntries).toBe(true);
+  });
+
+  // CL 106 Q6 (owner, 2026-12-23): a goal deposit dated in the cycle just closed gets the same
+  // 7-day allowance, and updates that cycle's read as a late entry does (lane R conformance).
+  it('a late goal deposit marks the closed read; it is not a spend, so the Roll does not move', async () => {
+    const u = await t16();
+    const goal = await u.as('POST', '/goals', {
+      kind: 'custom',
+      tile: 'new_phone',
+      name: 'New phone',
+      targetPaise: rs(15_000),
+      targetDate: '2027-06-06',
+    });
+    expectContract(goal, createGoal, 201);
+    const dep = await u.as(
+      'POST',
+      `/goals/${goal.body.id}/deposits`,
+      { direction: 'deposit', amountPaise: rs(500), depositDate: '2027-01-30' },
+      { 'idempotency-key': randomUUID() },
+    );
+    expectContract(dep, createGoalDeposit, 201);
+
+    const [jan, feb] = await plans(u);
+    expect(jan).toMatchObject({ rollSpentPaise: rs(1_000), rollClosingPaise: rs(1_500) });
+    expect(feb).toMatchObject({ rollOpeningPaise: rs(1_500) });
+    expect(await summaryOf(u)).toMatchObject({ updatedWithLateEntries: true });
     expect((await read(u)).updatedWithLateEntries).toBe(true);
   });
 });

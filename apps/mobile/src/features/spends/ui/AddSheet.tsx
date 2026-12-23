@@ -5,10 +5,10 @@
  * to a goal" opens a goal picker in the same sheet, then P-Deposit. "Add an investment" is
  * PROPOSED (categories §8.4) and shown only where the screen opts in.
  */
-import { Button, Text, useTheme, BottomSheet } from '@paisaroll/ui';
+import { Button, Text, useTheme, BottomSheet, Pressable } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { SPENDS } from '../strings';
 

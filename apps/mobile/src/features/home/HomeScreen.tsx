@@ -24,6 +24,7 @@ import {
   ConfirmSheet,
   showToast,
   VoiceInputBar,
+  StatusText,
 } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -370,9 +371,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
 
         {plan.state.kind === 'failed' ? (
           <Card testID="home-plan-failed">
-            <Text variant="body" accessibilityLiveRegion="polite">
-              {t(plan.state.offline ? 'savePlan.offline' : 'savePlan.error')}
-            </Text>
+            <StatusText text={t(plan.state.offline ? 'savePlan.offline' : 'savePlan.error')} />
             <Button variant="secondary" label={t('savePlan.retry')} onPress={plan.retry} />
           </Card>
         ) : null}
@@ -516,7 +515,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
                 <Button
                   variant="secondary"
                   label={t('context.getFreeze')}
-                  onPress={() => router.push('/rewards/freeze?from=home')}
+                  onPress={() => router.push('/rewards/freeze?from=home_card')}
                   testID="home-freeze-get"
                 />
               </>

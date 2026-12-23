@@ -15,6 +15,7 @@ import {
   ConfirmSheet,
   showToast,
   categoryIcons,
+  StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -91,7 +92,7 @@ export function CategoryMapScreen() {
         </Text>
         <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={320} /> : null}>
           {state.kind === 'offline' || state.kind === 'error' ? (
-            <Text variant="body">{t(state.kind === 'offline' ? 'offline' : 'error')}</Text>
+            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
           ) : null}
           {state.kind === 'ready'
             ? CATEGORIES.map((c) => {
@@ -103,6 +104,7 @@ export function CategoryMapScreen() {
                       icon={categoryIcons[c]}
                       label={name}
                       a11y={`${t('map.rowA11y', { category: name, bucket: bucket ? l.bucket(bucket) : '' })}. ${t('map.change')}`}
+                      expanded={open === c}
                       onPress={() => setOpen(open === c ? null : c)}
                       testID={`category-map-${c}`}
                     >
@@ -126,9 +128,11 @@ export function CategoryMapScreen() {
               })
             : null}
           {problem ? (
-            <Text variant="body" accessibilityLiveRegion="polite">
-              {t(problem === 'offline' ? 'map.offline' : 'error')}
-            </Text>
+            <StatusText
+              tone="error"
+              text={t(problem === 'offline' ? 'map.offline' : 'error')}
+              testID="category-map-error"
+            />
           ) : null}
           {state.kind === 'ready' ? (
             <>

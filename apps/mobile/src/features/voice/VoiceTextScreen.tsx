@@ -19,11 +19,14 @@ import {
   showToast,
   categoryIcons,
   IconTile,
+  Icon,
+  useAnnounce,
+  Pressable,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/telemetry/analytics';
 import { useTrackerSummary } from '@/features/spends/data/hooks';
@@ -38,6 +41,7 @@ import {
 } from '@/features/spends/model/parse';
 import { localSummary } from '@/features/spends/model/summary';
 import { SPENDS } from '@/features/spends/strings';
+import { TYPING_PAUSE_MS } from '@/features/spends/ui/LeftAfter';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { VOICE } from './strings';
@@ -258,6 +262,7 @@ export function VoiceTextScreen({
                 {item.part === null && item.amountPaise !== null ? (
                   <AmountText
                     paise={paise(item.amountPaise)}
+                    accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
                   />
                 ) : (
@@ -277,6 +282,7 @@ export function VoiceTextScreen({
                   variant="secondary"
                   label={item.checkCategory ? `${category} · ${t('checkCategory')}` : category}
                   accessibilityLabel={t('changeCategory', { label })}
+                  accessibilityValue={{ text: category }}
                   onPress={() => setPicking(item.key)}
                   testID={`item-${index + 1}-category`}
                 />
@@ -291,26 +297,13 @@ export function VoiceTextScreen({
                     ×
                   </Text>
                 </Pressable>
-                {message ? (
-                  <Text
-                    variant="footnote"
-                    color="error"
-                    accessibilityLiveRegion="polite"
-                    style={styles.full}
-                  >
-                    {message}
-                  </Text>
-                ) : null}
-                {!item.dateOk ? (
-                  <Text variant="footnote" color="error" style={styles.full}>
-                    {t('tooOld')}
-                  </Text>
-                ) : null}
+                {message ? <LineError text={message} testID={`item-${index + 1}-problem`} /> : null}
+                {!item.dateOk ? <LineError text={t('tooOld')} /> : null}
               </View>
             );
           })}
           {left !== null ? (
-            <View style={styles.left}>
+            <View style={styles.left} testID="voice-left">
               <Text variant="subhead" color="text.2">
                 {t('leftAfter')}
               </Text>
@@ -319,9 +312,7 @@ export function VoiceTextScreen({
           ) : null}
         </View>
       ) : text.trim() && parsed.unparsed.length === 0 ? (
-        <Text variant="footnote" color="error">
-          {t('nothing')}
-        </Text>
+        <LineError text={t('nothing')} />
       ) : null}
       {blocked && items.length > 0 ? (
         <Text variant="footnote" color="text.2">
@@ -388,6 +379,30 @@ export function VoiceTextScreen({
   );
 }
 
+/** What is wrong with a line, read out once typing pauses, not at every key (as `LeftAfter`). */
+function LineError({ text, testID }: { text: string; testID?: string }) {
+  const [settled, setSettled] = useState<string | null>(null);
+  useEffect(() => {
+    const pause = setTimeout(() => setSettled(text), TYPING_PAUSE_MS);
+    return () => clearTimeout(pause);
+  }, [text]);
+  useAnnounce(settled);
+  return (
+    <View style={styles.error}>
+      <Icon name="error" size={16} color="error" />
+      <Text
+        variant="footnote"
+        color="error"
+        accessibilityLiveRegion="polite"
+        style={styles.flex}
+        testID={testID}
+      >
+        {text}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
@@ -405,9 +420,11 @@ const styles = StyleSheet.create({
   itemText: { flex: 1, minWidth: 120 },
   amount: { width: 136 },
   remove: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  full: { width: '100%' },
+  error: { width: '100%', flexDirection: 'row', gap: 4 },
   left: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 12,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 8,

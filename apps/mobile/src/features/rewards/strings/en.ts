@@ -85,6 +85,8 @@ export const rewardsEn = {
     themes: 'Wrap themes', // PRD §9.2
     themesBody: 'Colours for your monthly read', // PROPOSED
     use: 'Use', // PRD §9.2
+    useNamed: 'Use {{name}}', // PROPOSED spoken form
+    buyNamed: 'Buy {{name}}', // PROPOSED spoken form
     cost_one: '{{count}} coin',
     cost_other: '{{count}} coins',
     // PRD §9.2 "how many more coins are needed, without urgency". PROPOSED wording.

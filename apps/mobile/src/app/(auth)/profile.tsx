@@ -1,6 +1,6 @@
-import { Button, haptic, Screen, Text, TextField, useAnnounce } from '@paisaroll/ui';
+import { Button, haptic, Screen, StatusText, Text, TextField, type FieldRef } from '@paisaroll/ui';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler } from 'react-native';
 
@@ -29,7 +29,8 @@ export default function ProfileScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
-  useAnnounce(error);
+  const nameField = useRef<FieldRef>(null);
+  const emailField = useRef<FieldRef>(null);
 
   const checkName = () => {
     const ok = NAME.test(name.trim());
@@ -52,8 +53,9 @@ export default function ProfileScreen() {
 
   const submit = async () => {
     setFailure(null);
-    const valid = [checkName(), checkEmail()].every(Boolean);
-    if (!valid) {
+    const [nameOk, emailOk] = [checkName(), checkEmail()];
+    if (!nameOk || !emailOk) {
+      (nameOk ? emailField : nameField).current?.focus();
       haptic('error');
       return;
     }
@@ -85,6 +87,7 @@ export default function ProfileScreen() {
         {t('profile.title')}
       </Text>
       <TextField
+        ref={nameField}
         label={t('profile.nameLabel')}
         value={name}
         onChangeText={setName}
@@ -96,6 +99,7 @@ export default function ProfileScreen() {
         testID="name-input"
       />
       <TextField
+        ref={emailField}
         label={t('profile.emailLabel')}
         optionalText={t('consents.optional')}
         value={email}
@@ -108,11 +112,7 @@ export default function ProfileScreen() {
         autoCapitalize="none"
         testID="email-input"
       />
-      {error ? (
-        <Text color="error" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <StatusText tone="error" text={error} testID="profile-error" /> : null}
       <Button
         testID="profile-submit"
         label={t('profile.submit')}

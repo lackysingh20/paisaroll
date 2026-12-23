@@ -173,6 +173,24 @@ describe('P-Plan (PRD §4.6)', () => {
     );
   });
 
+  it('a provisional plan: the chip opens P-PlanInputs at the unknown answer (J3 step 5)', async () => {
+    serve({ plan: { status: 200, body: { ...monthlyPlan(), provisional: true } } });
+    const router = await renderRouter(APP, { initialUrl: '/plan' });
+    await user().press(await screen.findByRole('button', { name: 'Provisional' }));
+    await waitFor(() => expect(router).toHavePathname('/plan/inputs'));
+    expect(router).toHaveSearchParams({ open: 'unknown' });
+  });
+
+  it('How we calculated this opens P-HowCalc (screens.md P-HowCalc entries)', async () => {
+    serve({});
+    await renderRouter(APP, { initialUrl: '/plan' });
+    await user().press(await screen.findByTestId('plan-how'));
+    const sheet = await screen.findByTestId('how-calc');
+    expect(within(sheet).getByRole('header', { name: 'How we calculated this' })).toBeOnTheScreen();
+    await user().press(within(sheet).getByTestId('how-calc-close'));
+    await waitFor(() => expect(screen.queryByTestId('how-calc')).toBeNull());
+  });
+
   it('the deficit banner when fixed costs are more than the salary', async () => {
     serve({ plan: { status: 200, body: monthlyPlan({ planned: { deficitPaise: 300_000 } }) } });
     await renderRouter(APP, { initialUrl: '/plan' });
