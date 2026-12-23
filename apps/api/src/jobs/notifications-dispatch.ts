@@ -33,11 +33,13 @@ export async function notificationsDispatchJob() {
         deferred: s.deferred,
         failed: s.failed,
         provider_errors: s.providerErrors,
+        users_failed: s.usersFailed,
       },
       'notifications dispatch run finished',
     );
-    // Dead tokens and switched-off users are normal; a push or SMS service failing is not.
-    if (s.providerErrors > 0) process.exitCode = 1;
+    // Dead tokens and switched-off users are normal; a push or SMS service failing is not,
+    // nor is a user left out: the next run takes them again.
+    if (s.providerErrors > 0 || s.usersFailed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

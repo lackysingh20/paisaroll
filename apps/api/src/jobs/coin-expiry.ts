@@ -30,11 +30,12 @@ export async function coinExpiryJob() {
         expired: e.expired,
         failed: e.failed,
         pushes: p.scheduled,
+        pushes_failed: p.failed,
       },
       'coin expiry run finished',
     );
     // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
-    if (e.failed) process.exitCode = 1;
+    if (e.failed || p.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

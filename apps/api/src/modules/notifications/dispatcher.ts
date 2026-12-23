@@ -5,6 +5,7 @@ import type { PhoneCipher } from '../../core/crypto';
 import { errorFields, type Logger } from '../../core/logger';
 import type { SmsSender } from '../../core/sms';
 import { PUSH_COPY, defOf, isKind, type Kind } from './catalogue';
+import { logUserFailed } from '../tracker';
 import { deliverDeletionNotice } from './deletion-notice';
 import type { PushMessage, PushSender } from './push';
 import { removeDeadToken } from './receipts';
@@ -45,6 +46,8 @@ export interface DispatchSummary {
   failed: number;
   /** Failures of the push or SMS service itself (the job exits 1 on these). */
   providerErrors: number;
+  /** Users whose messages couldn't be planned or saved; left out when there are none. */
+  usersFailed?: number;
 }
 
 interface Outgoing {
@@ -61,21 +64,31 @@ interface Outgoing {
  */
 export async function dispatchDue(deps: DispatchDeps): Promise<DispatchSummary> {
   const now = deps.clock.now();
-  const summary: DispatchSummary = {
-    sent: 0,
-    skipped: 0,
-    waiting: 0,
-    deferred: 0,
-    failed: 0,
-    providerErrors: 0,
-  };
+  const summary = noneYet();
   // N18 has no job of its own: friends who just joined are planned here, then sent below.
-  await scheduleFriendJoinedPushes(deps);
+  let usersFailed = (await scheduleFriendJoinedPushes(deps)).failed ?? 0;
   for (const userId of await dueUserIds(deps.db, now)) {
-    await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, summary));
+    // Not `eachUser`: its lock would hold up the user's sync while the push service answers.
+    try {
+      const own = noneYet();
+      await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, own));
+      for (const k of Object.keys(own) as (keyof typeof own)[]) summary[k] += own[k];
+    } catch (err) {
+      usersFailed += 1;
+      logUserFailed(deps.logger, 'notifications-dispatch', userId, err);
+    }
   }
-  return summary;
+  return usersFailed ? { ...summary, usersFailed } : summary;
 }
+
+const noneYet = () => ({
+  sent: 0,
+  skipped: 0,
+  waiting: 0,
+  deferred: 0,
+  failed: 0,
+  providerErrors: 0,
+});
 
 async function dispatchUser(
   tx: Tx,
