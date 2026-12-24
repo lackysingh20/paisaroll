@@ -1,0 +1,102 @@
+# J16 step 5: a goal reached after 30 days earns 250 coins, and deleting it takes them back (PRD §7.6
+# rules 5 and 6). Aged-account phase, after age-account.mjs `goal-31-days`: a ₹2,000 Trip goal at 75%,
+# made 31 days ago with three deposit days, so ₹500 today is the fourth. J16 take out has the same goal
+# reached on the day it was made, with no coins. The goal is deleted at the end, as the flows after this
+# expect. Its Delete button has no testID, so it is picked by its label.
+appId: com.paisaroll.app
+name: J16 goal coins and their reversal
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- scrollUntilVisible:
+    element:
+      text: 'Trip: 75 percent.*'
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Trip: 75 percent.*'
+- extendedWaitUntil:
+    visible:
+      id: goal-add-money
+    timeout: 10000
+- tapOn:
+    id: goal-add-money
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '500'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: milestone-sheet
+    timeout: 10000
+- assertVisible: '\+250 coins'
+- tapOn:
+    id: milestone-ok
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+      text: '.*100 percent.*'
+    timeout: 10000
+# Deleting it: the sheet says the coins go back too.
+- scrollUntilVisible:
+    element:
+      text: 'Delete'
+    centerElement: true
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: 'Delete'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible:
+      id: delete-goal-sheet
+    timeout: 10000
+# The sheet slides up; a tap while it moves misses the button.
+- waitForAnimationToEnd
+- assertVisible: '.*Coins from this goal that you haven.t spent will be taken back\.'
+- tapOn:
+    id: delete-goal-confirm
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 10000
+# Both are in the coin history, newest first.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 15000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: rewards-open-history
+- extendedWaitUntil:
+    visible:
+      id: 'rewards-history-[0-9a-f]{8}-[0-9a-f-]+'
+      text: 'Taken back, Goal deleted, .250 coins,.*'
+    timeout: 10000
+- assertVisible:
+    id: 'rewards-history-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Earned, Reach a goal, \+250 coins,.*'
