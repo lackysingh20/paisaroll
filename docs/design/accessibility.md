@@ -242,7 +242,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 
 ## 8. Touch targets
 
-- Minimum 48 × 48 on both platforms (`touchTarget` token); smaller visuals use `hitSlop` (WS3 `Chip`: 40 + 4 above and below). Apple's minimum is 44pt and Android's 48dp ([Apple][apple-a11y]; [Android][android-a11y]); WCAG's AA minimum is 24px ([2.5.8][sc-258]).
+- Minimum 48 × 48 on both platforms (`touchTarget` token); smaller visuals use `hitSlop` (WS3 `Chip`: 40 + 4 above and below, and 3 each side when its label is one character). A text field takes the tap over at least 48 of its height, not only on its words. `features/touch-targets.test.tsx` measures every screen and every UI kit story. Apple's minimum is 44pt and Android's 48dp ([Apple][apple-a11y]; [Android][android-a11y]); WCAG's AA minimum is 24px ([2.5.8][sc-258]).
 - Adjacent targets never overlap; at least 8 between targets in chip groups.
 - Heatmap cells: 44 visual + 4 gap = 48 hit area; 12 side padding on narrow phones (components.md §22).
 - Links inside paragraphs are avoided: document links on P-Consent are separate rows (components.md §8).

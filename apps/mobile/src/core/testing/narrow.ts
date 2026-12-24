@@ -71,7 +71,18 @@ const wide = (text: string, px: number) => [...text].reduce((sum, c) => sum + le
 /** PROPOSED: a scrolling part shorter than a control and its margins is no use. */
 const LEAST = 96;
 
+interface Size {
+  w: number;
+  h: number;
+}
+
 export function whatDoesntFit(): string[] {
+  return layOut().found;
+}
+
+/** What doesn't fit, and the size each element that was laid out came to, in dp. */
+export function layOut(): { found: string[]; sizes: ReadonlyMap<Node, Size> } {
+  const sizes = new Map<Node, Size>();
   const { width: W, height: H, fontScale } = Dimensions.get('window');
   const found = new Set<string>();
   const name = (n: Node) => {
@@ -139,6 +150,12 @@ export function whatDoesntFit(): string[] {
 
   /** Lays `n` out `w` wide, and `h` high where that is set from outside. Its height. */
   function lay(n: Node, w: number, h: number | null): number {
+    const high = layIn(n, w, h);
+    sizes.set(n, { w, h: high });
+    return high;
+  }
+
+  function layIn(n: Node, w: number, h: number | null): number {
     const s = styleOf(n);
     if (n.props['aria-hidden'] === true && /RNSScreen/.test(n.type)) return h ?? 0;
     const inW = w - inside(s, 'Left', 'Right');
@@ -256,13 +273,17 @@ export function whatDoesntFit(): string[] {
           lay(i.c, i.w, lines.length === 1 && stretches(i.cs, s) ? inH : null) +
           outside(i.cs, 'Top', 'Bottom'),
       );
-      high += Math.max(0, ...heights);
+      const tallest = Math.max(0, ...heights);
+      for (const { c, cs, w } of line)
+        if (stretches(cs, s) && cs.height === undefined)
+          sizes.set(c, { w, h: Math.max(sizes.get(c)!.h, tallest - outside(cs, 'Top', 'Bottom')) });
+      high += tallest;
     }
     return high;
   }
 
   if (screen.root) lay(screen.root, W, H);
-  return [...found];
+  return { found: [...found], sizes };
 }
 
 /** The narrowest windows (accessibility.md §7; WCAG 1.4.10), as `describe.each` rows. */
