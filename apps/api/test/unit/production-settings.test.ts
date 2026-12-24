@@ -118,6 +118,11 @@ describe('settings production cannot start without', () => {
 
 const apiRoot = fileURLToPath(new URL('../..', import.meta.url));
 
+// These start the real entry point from source, so tsx finds and compiles about 500 modules each
+// time: 1.4 s of CPU alone, over vitest's 5 s when other suites share the cores. The built bundle
+// starts in under 0.2 s. A process that really hangs is still killed here, and fails the test.
+const START_LIMIT_MS = 30_000;
+
 describe('each entry point refuses to start in production without them', () => {
   const base = {
     PATH: process.env.PATH ?? '',
@@ -149,7 +154,7 @@ describe('each entry point refuses to start in production without them', () => {
         cwd: apiRoot,
         env: { ...base, ...env },
         encoding: 'utf8',
-        timeout: 30_000,
+        timeout: START_LIMIT_MS,
       });
       expect(res.status).toBe(1);
       const line = res.stderr.split('\n').find((l) => l.includes('CRITICAL'));
@@ -157,5 +162,6 @@ describe('each entry point refuses to start in production without them', () => {
       expect(line).toContain(name);
       expect(line).toContain('prod');
     },
+    START_LIMIT_MS + 5_000,
   );
 });
