@@ -1,13 +1,13 @@
 import type { Streak as StreakSchema, StreakWeek as StreakWeekSchema } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { addDays, closeDay, FREEZE, type LocalDate, type StreakState } from '@paisaroll/engine';
-import { and, asc, between, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, between, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { grantBadge } from '../badges';
 import { award } from '../coins';
-import { loggedDayOf } from '../entries/store';
+import { loggedDayOf, receivedSince } from '../entries/store';
 import { istMidnight, istToday } from '../tracker/dates';
 import { eachUser } from '../tracker/each-user';
 
@@ -42,7 +42,8 @@ async function activity(db: DbOrTx, userId: string, from: LocalDate, to: LocalDa
         eq(entries.userId, userId),
         inArray(entries.source, [...PHONE_SOURCES]),
         inArray(entries.type, ['expense', 'income']),
-        or(gte(entries.occurredAtCorrected, since), gte(entries.receivedAt, since)),
+        // The corrected time is never after the receive time (entries/time.ts).
+        receivedSince(userId, since),
       ),
     );
   const days = new Map<LocalDate, 'logged' | 'no_spend'>();
