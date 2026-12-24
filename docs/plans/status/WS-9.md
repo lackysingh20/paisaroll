@@ -1220,3 +1220,9 @@ The 2 expected-fail engine tests (`invariants.test.ts`, `it.fails`) record code-
 - **Sent back:** `ws2/error-codes` 8b3d352. It changes both OpenAPI documents but not the generated clients. After merging, `pnpm --filter @paisaroll/mobile api:generate` and the admin equivalent change `schema.d.ts` (+63 and +36 lines), and both `check-api-schema` steps fail ("schema.d.ts is stale"), which would break the mobile and admin test scripts. I undid my unpushed trial merge (kept as local/batch-9-with-error-codes). It needs a commit that regenerates both clients.
 
 **12:38 IST.** Merged `ws2/error-codes` 4c736a1, the orchestrator's normal-name copy of lane H's proposal plus the client regeneration. It's an additive 400 on 11 routes that already return it, with a contract test, and the regenerated mobile and admin `schema.d.ts`. Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and both `api:generate` leave no diff; forced turbo lint+typecheck 16/16; contracts 60; mobile 2336 (including check-api-schema); admin 211; api unit 394; format:check clean.
+
+**12:42 IST. Nightly pair on ad3cfb9 finished.**
+- **Android 51502228807: 106/106.**
+- **iOS 51502231532: 89/90** (job 03:44–07:09 UTC, 205 of 240 minutes). The only failure is the known T9 (`rewards/02-badges`, coin-glyph), which waits for the owner (N18, `ws9/rewards-badges-ios`).
+- With the home-bar taps, the prd-gap/09 fix and both Home pills fixes, J3, prd-gap/06, prd-gap/09 and every journey pass on both platforms. No new failure on either.
+- The next pair, at 15:09 IST on the head at that time, is the one the orchestrator takes to the owner for main.
