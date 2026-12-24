@@ -231,7 +231,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 - This needs no new column on `consents`. Phase 2 can do the same for `lender_sharing`.
 
 **Rules:**
-- **Append-only.** The app's database role may only `INSERT` into `consents`.
+- **Append-only.** The app's database role may only `INSERT` into `consents`. Built (P2, migration `0007_consents_append_only`): a row trigger refuses UPDATE and DELETE for every role except the NOLOGIN purge role the retention purge uses (data-model.md).
 - **Kept for** the life of the account plus **3 years** after deletion. **Proposed — counsel to confirm**, so we can prove consent in a dispute (Act s.6(10)).
   - Since pass 2, `consents.user_id` restricts deletes, so the database refuses to delete a user who has consent rows.
   - The deletion job keeps a pseudonymised `users` row with status `deleted` (§12, C6; `retention.md` §7).
