@@ -186,10 +186,10 @@ describe.each(LISTS)('$path a page at a time', ({ path, title, row, body, offlin
 
   it('asks without a scroll when the page is shorter than the screen', async () => {
     await open();
-    await fireEvent(heading(), 'layout', {
-      nativeEvent: { layout: { width: 400, height: 800 } },
-    });
-    await fireEvent(heading(), 'contentSizeChange', 400, 500);
+    let list = heading();
+    while (list.type !== 'RCTScrollView') list = list.parent!;
+    await fireEvent(list, 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } });
+    await fireEvent(list, 'contentSizeChange', 400, 500);
     expect(await screen.findByTestId(rowOf(4))).toBeOnTheScreen();
   });
 

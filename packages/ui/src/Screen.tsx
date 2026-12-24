@@ -1,8 +1,9 @@
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useTheme } from './theme';
+import { useNearEnd } from './useNearEnd';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -28,11 +29,7 @@ export function Screen({
   onNearEnd,
 }: ScreenProps) {
   const { colors } = useTheme();
-  const size = useRef({ content: 0, screen: 0, y: 0 });
-  const measured = (now: Partial<typeof size.current>) => {
-    const { content, screen, y } = Object.assign(size.current, now);
-    if (screen > 0 && content > 0 && content - y - screen < screen) onNearEnd?.();
-  };
+  const nearEnd = useNearEnd(onNearEnd);
   return (
     <SafeAreaView
       edges={edges}
@@ -48,18 +45,7 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           // The iOS number pad has no Done key: a drag closes the keyboard so it never hides Next.
           keyboardDismissMode="on-drag"
-          onScroll={
-            onNearEnd &&
-            (({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) =>
-              measured({
-                content: contentSize.height,
-                screen: layoutMeasurement.height,
-                y: contentOffset.y,
-              }))
-          }
-          onContentSizeChange={onNearEnd && ((_, height) => measured({ content: height }))}
-          onLayout={onNearEnd && ((e) => measured({ screen: e.nativeEvent.layout.height }))}
-          scrollEventThrottle={onNearEnd && 100}
+          {...nearEnd}
         >
           {children}
         </ScrollView>

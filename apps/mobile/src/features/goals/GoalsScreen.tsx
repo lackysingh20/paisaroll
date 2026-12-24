@@ -7,6 +7,7 @@
  */
 import {
   Loaded,
+  AnimatedList,
   AnimatedRows,
   Button,
   Card,
@@ -61,44 +62,71 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
     />
   );
 
-  return (
-    <View style={styles.fill}>
-      <Screen onNearEnd={nearEnd}>
-        <OfflineBanner tab="goals" />
-        <Text variant="title1" accessibilityRole="header">
-          {t('title')}
-        </Text>
-        {state.kind === 'signedOut' ? (
-          <EmptyState
-            icon="flag"
-            art={emptyArt.goals}
-            title={t('list.emptyTitle')}
-            body={t('list.emptyBody')}
+  const achieved = state.kind === 'ready' && showAchieved ? splitGoals(state.data).achieved : [];
+
+  const header = (
+    <View style={[styles.top, (achieved.length > 0 || more.kind !== 'idle') && styles.beforeRows]}>
+      <OfflineBanner tab="goals" />
+      <Text variant="title1" accessibilityRole="header">
+        {t('title')}
+      </Text>
+      {state.kind === 'signedOut' ? (
+        <EmptyState
+          icon="flag"
+          art={emptyArt.goals}
+          title={t('list.emptyTitle')}
+          body={t('list.emptyBody')}
+        />
+      ) : null}
+      <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
+        {state.kind === 'offline' || state.kind === 'error' ? (
+          <View style={styles.section}>
+            <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : null}
+        {state.kind === 'ready' ? (
+          <Ready
+            goals={state.data}
+            offline={state.offline}
+            row={row}
+            showAchieved={showAchieved}
+            onToggleAchieved={() => setShowAchieved((v) => !v)}
           />
         ) : null}
-        <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
-          {state.kind === 'offline' || state.kind === 'error' ? (
-            <View style={styles.section}>
-              <ArtObject source={state.kind === 'offline' ? emptyArt.offline : emptyArt.error} />
-              <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
-              <Button variant="secondary" label={t('retry')} onPress={refresh} />
-            </View>
-          ) : null}
-          {state.kind === 'ready' ? (
-            <Ready
-              goals={state.data}
-              offline={state.offline}
-              row={row}
-              showAchieved={showAchieved}
-              onToggleAchieved={() => setShowAchieved((v) => !v)}
+      </Loaded>
+    </View>
+  );
+
+  return (
+    <View style={styles.fill}>
+      <Screen scroll={false} contentStyle={styles.screen}>
+        <AnimatedList
+          items={achieved}
+          keyOf={(g) => g.id}
+          // Opened or closed is a new list: its rows just appear.
+          listKey={String(showAchieved)}
+          gap={GAP}
+          header={header}
+          footer={
+            <MoreRows
+              more={more}
+              loadMore={loadMore}
+              words={{ offline: t('offlineNoCopy'), error: t('error'), retry: t('retry') }}
+              testID="goals-more"
             />
-          ) : null}
-        </Loaded>
-        <MoreRows
-          more={more}
-          loadMore={loadMore}
-          words={{ offline: t('offlineNoCopy'), error: t('error'), retry: t('retry') }}
-          testID="goals-more"
+          }
+          onNearEnd={nearEnd}
+          contentContainerStyle={styles.content}
+          renderItem={(g) => (
+            <View style={styles.achieved} testID={`goal-achieved-${g.id}`}>
+              <Text variant="caption" color="primary">
+                {t('detail.achievedBadge')}
+              </Text>
+              {row(g, false)}
+            </View>
+          )}
         />
       </Screen>
     </View>
@@ -161,25 +189,13 @@ function Ready({
         </>
       )}
       {achieved.length > 0 ? (
-        <View style={styles.section}>
-          <Button
-            variant="text"
-            label={`${t('list.achieved')} (${achieved.length})`}
-            accessibilityState={{ expanded: showAchieved }}
-            onPress={onToggleAchieved}
-            testID="goals-achieved-toggle"
-          />
-          {showAchieved
-            ? achieved.map((g) => (
-                <View key={g.id} style={styles.achieved} testID={`goal-achieved-${g.id}`}>
-                  <Text variant="caption" color="primary">
-                    {t('detail.achievedBadge')}
-                  </Text>
-                  {row(g, false)}
-                </View>
-              ))
-            : null}
-        </View>
+        <Button
+          variant="text"
+          label={`${t('list.achieved')} (${achieved.length})`}
+          accessibilityState={{ expanded: showAchieved }}
+          onPress={onToggleAchieved}
+          testID="goals-achieved-toggle"
+        />
       ) : null}
     </View>
   );
@@ -223,10 +239,18 @@ function FirstGoal() {
   );
 }
 
+/** Between two goals. */
+const GAP = 12;
+
 const styles = StyleSheet.create({
   achieved: { gap: 4 },
   fill: { flex: 1 },
-  section: { gap: 12 },
+  // The list scrolls instead of the Screen, with the Screen's own padding and gap.
+  screen: { padding: 0 },
+  content: { flexGrow: 1, padding: 16 },
+  top: { gap: 24 },
+  beforeRows: { marginBottom: GAP },
+  section: { gap: GAP },
   first: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   center: { textAlign: 'center' },
   // Three to a row; fewer when large text needs the room.

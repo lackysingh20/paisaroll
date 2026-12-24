@@ -18,10 +18,11 @@ export async function salaryCreditJob() {
     version: config.version,
     gcpProjectId: config.gcpProjectId,
   });
-  const { db, pool } = createDb(readDbConfig());
+  const dbConfig = readDbConfig();
+  const { db, pool } = createDb(dbConfig);
   try {
     const deps = buildJobDeps({ config, db, logger });
-    const s = await creditSalaries(deps);
+    const s = await creditSalaries(deps, dbConfig.max);
     logger.info(
       {
         code: 'salary_credit_run',
