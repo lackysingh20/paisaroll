@@ -1,6 +1,6 @@
 # Batch 9 release notes
 
-_Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main`. These notes cover what batch 9 adds on top of it, up to `3821d704`, which adds lane E's day-four tests and every day-five branch merged so far (24 December 2026). Lane D wrote them and lane Q brought them up to date three times, from `git log origin/main..origin/ws9/batch-9` and the merged branches' own notes. The commits are listed at the end. Owner decisions are conflict-log row 107 ([owner-decisions-2026-12-24.md](../business/owner-decisions-2026-12-24.md))._
+_Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main`. These notes cover what batch 9 adds on top of it, up to `0c090c8a` (25 December 2026). `main` has the first part of it, up to `3a257cbb`; the rest is on batch 9 only. Lane D wrote them and lane Q brought them up to date four times, from the commits since batch 8 and the merged branches' own notes. The commits are listed at the end. Owner decisions are conflict-log row 107 ([owner-decisions-2026-12-24.md](../business/owner-decisions-2026-12-24.md))._
 
 ## For people using the app
 
@@ -39,6 +39,8 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 - One large emergency-fund deposit that passes every step now finishes the goal. It used to stay open for good.
 - The app knows about more everyday spend words, so more entries land in the right category without a correction. "Coffee" is Food (L4). Words such as bhai, maa and ghar count only for what you type, not for statement lines (J7).
 - A statement's regular payments are offered as bills; subscriptions are no longer a separate list in V1 (C10).
+- Money you add to the emergency fund changes the plan from the next month, not the running one. A new plan starts from what the emergency-fund goal holds, not from the quiz answer.
+- Statements: a merchant's name inside a UPI ID is now read, and so are dates printed with a day name. Rows are checked against the opening and closing balances the bank printed.
 
 - Plurals count as the same word, so "snacks" goes where "snack" does (G12). "Didi" joins the family words.
 
@@ -52,6 +54,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 - The report card and the monthly read open from the fourth salary day on. They showed an error before.
 - "vs usual" and the category jump compare a finished short month with whole months, as the rest of the screen does.
 - In a past month, editing an entry can't hide another one from its day.
+- The monthly read opens when a goal took more than about ₹2.14 crore in the month. It showed an error before.
 - Coin history marks only held referral coins as "Pending" (C8), and badges stay on Rewards, not on You, in V1 (C7).
 
 **Offline**
@@ -65,11 +68,19 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 - Changing something the server refused no longer loses your change: it stays on show.
 - Putting a wrong phone clock right no longer holds sync back, and sync can't loop when an answer settles nothing.
 - After a server restore, a resync that was cut short starts over, so nothing the restore lost is missed.
+- An answer that starts and then stalls is given up after 15 seconds (60 for a statement). Before, the screen and sync could wait for good.
+- Sync pauses while the app is in the background and runs as soon as you come back.
+- A passing disk error no longer wipes the phone's saved data, with the changes still waiting to sync.
+- Opened offline from cold, a screen shows its saved copy even when the phone's database is slow to open. It could say there was none.
+- A Wi-Fi sign-in page no longer signs you out.
 
 **Privacy**
 
 - Signing out clears your quiz answers and the copies of your data kept on the phone.
 - It also deletes a statement PDF that was picked but not sent, and what Home remembered of your last visit.
+- When someone else signs in on the same phone, they never see the last person's data, not even for a moment.
+- Signing out while the app is renewing your session no longer signs you back in at the next launch.
+- Withdrawing consent to analytics also drops what was waiting to be sent.
 - PostHog, our analytics provider, is loaded only when analytics starts, so less loads when the app opens.
 - Deleting your account, or withdrawing consent to analytics, also deletes your data at PostHog, our analytics provider, once PostHog is switched on (E38).
 - Your data export now also says which badge was for what, when each bill was settled, which statement a bill came from and why a notification wasn't sent.
@@ -128,6 +139,9 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 - An inviter who is waiting for deletion earns no referral coins.
 - An admin can't change their own staff row by writing their ID in capitals. That could have left the console with no admin.
 - A content publish that waited behind a roll back is refused with `409`. It used to undo the roll back.
+- A member can upload one statement at a time.
+- Applying a statement, deleting a goal and the admin referral review read and write their items together, not one query for each.
+- When the database closes a connection (a restart or failover), the api keeps running. A request in flight gets `503`, which the app sends again.
 
 ## For operations
 
@@ -137,6 +151,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
   - export requests after 1 year;
   - deletion requests, the audit log and a deleted account's consents after 3 years;
   - staff accounts 3 years after they were switched off.
+  - the fraud markers of an erased account after 12 months. They were never deleted before.
   
   These periods are **Proposed** in retention.md §3.1. Counsel signs them off before launch (I1).
 - **Database migrations:**
@@ -149,7 +164,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 - **First admin:** a one-off command adds the first admin to an empty console. The steps are in the first-staging-deploy runbook (W-8).
 - **Runbooks** for the first staging deploy, secret rotation and re-running a scheduled job.
 - **Signing-key rotation:** the api can accept the old key alongside the new one, so nobody is signed out.
-- **Phone-key rotation:** a one-off job, `rekey-phones`, re-encrypts every phone number after a key change. Terraform doesn't yet map the second key, so it can't be run on Google Cloud (secret-rotation runbook §6).
+- **Phone-key rotation:** a one-off job, `rekey-phones`, re-encrypts every phone number after a key change. Terraform now maps the second key while a rotation runs (secret-rotation runbook §6).
 - **After a database restore:** a reviewed script raises `sync_epoch`, so every phone sends back what the restore lost.
 - **Edge limit:** the limit on asking for codes now covers the web deletion page too.
 - **Alert:** three failed privacy-job runs in three hours email the alert addresses, because erasure has a legal deadline.
@@ -164,6 +179,9 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
   - the audit CSV's format is written down in [admin.md](../qa/conformance/admin.md) and tested.
 - **Jobs:** one user's failure no longer stops a whole scheduled job. The job logs `job_user_failed` and exits with 1.
 - **Jobs at 100,000 members:** `cycle-close` and `coins` now take 8 members at once, on 8 database connections each. One at a time they would have overrun their 30 minutes. The connection budget is 90 of 100. Two runs of any job at once, or a run cut short and repeated, leave the same rows as one clean run ([load-and-performance.md](../qa/load-and-performance.md)).
+- **All scheduled jobs** now fit their time at 100,000 members. The [connection budget](../infra/connection-budget.md) is written down service by service.
+- **Least access on Google Cloud:** each service account keeps only the roles its code uses, the default accounts lose the automatic Editor role, and only the api can read export files. Terraform tests hold this. Nothing has been applied yet.
+- **Leaked secret:** a runbook, with a drill that rotates the keys on the built api. Every scheduled job has its own runbook section too.
 - **Staging api:** 10 database connections and 20 requests an instance.
 - **One hour under load:** 810,000 requests at about 70% of a core, none failed, 95% answered within 14 ms. Process memory still rose by 17 MB, so it needs a day's watch on staging.
 - **Infra:** the jobs service may now delete export files (H3). MSG91 and Sentry settings are wired, and production refuses to start without them. The WhatsApp, Apple and PostHog settings are wired too, empty until the owner has them. The worker no longer gets database settings or keys it doesn't use (W-6).
@@ -174,10 +192,12 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
   - the owner's merchant mappings (D5) and insurer-name rule (D6), and "PG" after a payment gateway's name.
   - amounts printed without paise are read in the right column. In SBI, Axis, Kotak and generic layouts, such rows were lost or changed direction;
   - a badly formed upload is refused as invalid, not answered with a server error.
-- **Crash reports:** no install ID is sent to Sentry before sign-in, from JavaScript errors or native crash reports (M4).
+- **Certificate pinning:** store builds trust only the api's two certificate authorities (ADR 0314). The ADR's checks on a real phone come before a store build.
+- **Push token:** the app now registers the phone after sign-in, once reminders are agreed to and allowed. It needs an EAS project ID first; until then nothing is sent.
+- **Crash reports:** custom fields and hidden values are dropped, checked on the built app. No install ID is sent to Sentry before sign-in, from JavaScript errors or native crash reports (M4).
 - **iOS:** store builds allow no local HTTP (M8), and screens with a code are blurred in the app switcher (M9). Links open only listed routes.
 - **App size:** Sentry's web replay and feedback code is left out, about 150 KB (M26).
-- **Nightly tests:** the iOS nightly may run up to 240 minutes (M24). New flows cover the offline banner, the new chips and questions, Share, past months and badges. A failed aged flow prints what it saw in the job log. The last full Android nightly, on `adb4cb05`, passed: 73 of 73 flows, both screenshot passes and both test-clock flows. The iOS half needed a database fix (`51196795`) and was still running on `ws9/batch-9-rc` when these notes were written. Nothing merged after `adb4cb05` has run on a device yet.
+- **Nightly tests:** the iOS nightly may run up to 240 minutes (M24). New flows cover the offline banner, the new chips and questions, Share, past months and badges. A failed aged flow prints what it saw in the job log. The last nightlies ran on `46ba7a96`. Android (51616717333): every flow passed but one, J7's monthly read, a fault in the flow that is now fixed. iOS (51616721184): 60 of 62 main flows and 23 of 27 on the aged account. Rewards badges is the known T9; the other five were faults in the flows or the workflow, now fixed. Nothing merged after `46ba7a96` has run on a device yet. Failure recordings made Android runs 18% slower, so they are now off unless a run asks for them.
 - **Android:** minimum Android 8 (API 26). The advertising-ID, SMS and contacts permissions are blocked in `app.json`, so no library can add them (P5).
 - **Design notes (Proposed, nothing installed):** ADR 0316 (device attestation in the app, C13) and ADR 0803 (the voice mic's speech recognition, C14).
 - **Checks on every pull request:** broken links in the docs, and environment variables the docs miss, now fail CI.
@@ -197,9 +217,9 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 | T5 | On iOS, Maestro's driver can die mid-run (`kAXErrorInvalidUIElement`), failing the flows after it with no assertion. This is in the test tool, not the app. | Open, outside the app |
 | T9 | `rewards/02-badges` can't find the 48-pt coin on iOS, and never could: the coin is hidden from screen readers there. The flow fix is ready on `ws9/rewards-badges-ios` | Waiting for the owner |
 | M21 | Signing back in during the 30 days before deletion shows errors, until "Keep my account" has its own screen | Waiting for the owner's wording |
-| — | When the database closes an idle connection (a restart, failover or maintenance), the api process stops and Cloud Run has to start a new one. Found in the runbook rehearsal on the local stack | Open; the fix is in `packages/db` |
-| — | A new month can open with ₹0 rolled over: if the app is opened on salary day before the 00:10 close, the new month starts at 0 and stays there. Proven on day six | Open, with lane H |
+| — | A new month can open with ₹0 rolled over: if the app is opened on salary day before the 00:10 close, the new month starts at 0 and stays there. Proven on day six | The fix is on `proposal/lane-h-held`, not merged |
 | — | If the nightly close misses a night, that month is never closed, and its monthly read never appears | Open, with lane H |
+| — | Decided, not built yet (conflict-log 108): offline, Save on four edit screens and **Send code** on Delete are disabled with a reason (O1), and every offline line says "Showing what was saved." (O3) | Waiting for the app change and its flows |
 | — | Not built yet, though approved: the rooted-phone warning (Android, Play Integrity, C12); server analytics events and aggregates (E27; design note [server-analytics-note.md](../engineering/server-analytics-note.md)) | Scheduled |
 
 ## Open owner items
@@ -216,7 +236,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
   - its queue is stored unencrypted;
   - Sentry sends errors only;
   - Sentry starts before sign-in;
-  - no push token yet;
+  - the push token: the app now sends it, once there is an EAS project ID;
   - four tables are new to the map.
 - **Waiting on inputs:**
   - the reminder times in the consent text (E4, at legal review);
@@ -227,7 +247,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 
 ## Commits
 
-Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is read here at `3821d704`: 757 commits without merges. The 293 that only update a status file are left out.
+Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is read here at `0c090c8a`: 920 commits without merges. The 356 that only update a status file are left out.
 
 ### App
 
@@ -339,6 +359,19 @@ Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is rea
 - `e8f5ce71` fix(mobile): a refused statement can be sent again without choosing it again
 - `c2cdaebe` proposal(ui): a sheet that never finishes leaving can't block the next forever
 - `052bb3a6` fix(mobile): focus goes back after a save, and to the field in error
+- `ee53049a` fix(mobile): the 15-second limit covers the whole answer, not only its headers
+- `e35a5cd3` fix(mobile): a token refresh never touches a session that ended meanwhile
+- `14bf4b14` fix(mobile): sync pauses in the background, and its 15 minutes start at launch
+- `b6ac76ae` fix(mobile): an answer without a status is a failure, not a 200
+- `d9e65bb6` fix(mobile): a saved copy never shows to the next person, and shows when it opens late
+- `324dc9b4` feat(mobile): the phone's push token follows sign-in, consent and sign-out
+- `62d9457e` fix(mobile): analytics waiting for the network is dropped when consent is withdrawn
+- `0fcd649a` fix(mobile): a passing disk error no longer wipes the phone's database
+- `2e973af2` perf(mobile): achieved goals mount only the rows near the screen
+- `87123c11` perf(mobile): a sync draws only the entry rows it changed
+- `1fcc83a0` fix(mobile): crash reports drop custom contexts and hidden fields, checked on the built bundles
+- `0a2ed9c1` feat(mobile): store builds pin both certificate authorities of the api (ADR 0314)
+- `70fb9e04` refactor(ui): AnimatedList gives its scroller a header component, not the element
 
 ### API and database
 
@@ -402,6 +435,18 @@ Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is rea
 - `5f8afbfd` fix(api): a content publish waiting behind a roll back no longer undoes it
 - `a64b652e` fix(admin-api): refuse a change to your own staff row however the id is written
 - `8f17c390` fix(api): the web deletion page no longer shows which numbers have an account
+- `a75b8906` fix(db): a closed connection no longer stops the api
+- `c3066268` fix(api): one statement upload at a time per member
+- `fc785569` fix(api): a refresh in progress no longer outlives a sign-out or theft detection
+- `58c116b8` fix(api): the rotation drill waits for the log line and reads no setting
+- `87817d64` perf(api): one query for all of a request's items, not one for each
+- `67bc530d` perf(api): leave Zod's other languages out of the bundles
+- `cfc252cf` perf(api): the other scheduled jobs fit their time at 100,000 members
+- `58bcd5d5` perf(api): the audit log reads its index in order, and a k6 scenario for the admin console
+- `80efb1c2` fix(api): delete an erased account's referral hashes after 12 months; test the whole deletion timeline
+- `7db91cf5` fix(insights): the monthly read shows when a goal takes more than ₹2.14 crore in a cycle
+- `785e77fb` fix(plan): saving to the emergency fund changes the plan from the next cycle, not this one
+- `65cccd49` fix(plan): a plan opens with the emergency fund as the cycle began
 
 ### Admin console
 
@@ -416,6 +461,10 @@ Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is rea
 - `cc162169` chore(admin): the vite config names the real admin-api dev command
 - `2bbe2f65` feat(admin): filter the log by every action, show config defaults, link referrals to review
 - `c18d5331` fix(admin): recover from a broken page, a failed next page and an expired sign-in
+- `3c3bca99` fix(admin): opening a member moves focus to its heading, and Review says which referral
+- `f4388ed4` fix(admin): Load more keeps the keyboard's place, and a stale place in a list can be left
+- `184c1b5a` fix(admin): keep the keyboard's place after a refused form and when a row goes away
+- `e06c1ecf` refactor(admin): keep the member page's focus change apart from other work on it
 
 ### Engine and categories
 
@@ -434,6 +483,10 @@ Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is rea
 - `ed602e9f` style(parser): parenthesise the self_transfer pattern (ruff ISC004)
 - `b3173edc` fix(parser): an over-long form boundary is an invalid request, not a 500
 - `41303fa6` fix(parser): read whole-rupee amounts in their own column
+- `70a949b6` fix(parser): check the running balance across rows that print none, and unreadable amounts
+- `9be1022c` feat(parser): check the rows against the printed opening and closing balances
+- `6285d0f0` feat(parser): read dates printed with a day name
+- `c9a1bcda` fix(parser): read merchant names hidden in UPI handles, and never take a handle's suffix for one
 
 ### Infrastructure and CI
 
@@ -462,6 +515,10 @@ Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is rea
 - `9f69fab0` feat(sweeps): report known vulnerabilities in the native libraries a build resolves
 - `74edf898` ci(gitleaks): allow the made-up statement password in the statement lifecycle test
 - `51196795` ci(e2e-ios): the local Postgres user is a superuser, as on Android
+- `cdb23fbd` feat(infra): map the second phone key while it is being rotated
+- `cd6562b2` fix(infra): service accounts keep only the roles their code uses, held by tftests
+- `d5fc9777` fix(infra): take the automatic editor role from the default service accounts
+- `45603728` fix(infra): only the api can read export files; tests hold backups and private buckets
 
 ### Tests
 
@@ -602,6 +659,43 @@ Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is rea
 - `57f20308` ci(e2e): fail on real-looking personal data in flows and fixtures
 - `8fd0f3b0` test(api): read the goal's coins in the order they were written
 - `9bcb5fc4` test(api): one whole day of jobs on the production schedule, each run twice
+- `e8f471e9` test(mobile): the sync test's server refuses an unknown entry as the api does
+- `20d936ba` test(e2e): run J12 and J13's unsynced changes on iOS with the api stopped
+- `3e1b96e8` test(api): bill due dates over short months and around midnight IST
+- `4f11779e` test(e2e): open the fourth month's read, report card and summary
+- `72463c0d` test(e2e): cover edits, deletes and counts of changes waiting to sync
+- `48444c73` test(e2e): cover Enter to save and a refused spend
+- `f5ac67df` test(e2e): cover each screen's empty, error and offline states
+- `84d55bff` test(e2e): report whether the iOS nightly can afford each flow's limits
+- `0db935b8` test(e2e): reach every main control at Android's largest text
+- `5b3dc74c` test(statements): the same statement twice, and two that overlap
+- `26bdcd47` test(statements): check the request between the api and the parser on both sides
+- `922f0768` test(engine): check every table in the engine spec against the code
+- `6efb082a` test(mobile): every request the app makes fits the contract
+- `e012a599` test(parser): commit a table of what each bank's statements read as
+- `534b71f9` test(mobile): sync soak with random disconnects, lost answers and app kills
+- `90bfef4b` test(engine): hold the edges of insights, habits and coins that no test noticed
+- `eaf8bb1d` test(e2e): the reason for the two-changes words
+- `929b7cc5` test(e2e): the reasons for the screen-state words
+- `9935947b` test(e2e): the reasons for the fourth read's words
+- `2926b4ac` test(engine): the category to fix is the worst grade, not the biggest spend
+- `b88e90e6` test(admin): hold a page's answer without a newer library type
+- `b48343f2` test(api): the web deletion routes answer alike at the address limit and for an account being erased
+- `15c4a60b` test(api): drop an unused variable
+- `3a828240` test(api): bill dates keep the member signed in by refresh, so they use up no sign-in codes
+- `cc702739` test(api): every list route pages by cursor or gives its reason
+- `9402f5ba` chore(e2e): iOS flow times from nightly 51562843468
+- `8e74c1fd` test(e2e): the premium-field flow taps No where iOS can take it
+- `004f369c` test(api): every write sent twice does what one does; a repeated roll back is refused
+- `b650b7a9` test(api): two phones writing the same entry, goal or bill at once
+- `810f7669` test(api): push words and links are the ones in notifications.md
+- `7cdab16a` test(api): streak days and check-ins across time zones, wrong clocks and late sends
+- `ca919bf1` test(api): every value the data export reads is in the file
+- `92d016a2` test(api): every error answer is one the contract and api.md declare
+- `bad8184d` test(api): a year in the life of one member, checked against the PRD on paper
+- `0a45409a` test(e2e): J7 monthly read scrolls back up to Home's greeting
+- `b7fd6ef6` ci(e2e): failure recordings only when a run asks for them
+- `594c264f` ci(e2e): read the closed cycle's start from the close, not from the clock
 
 ### Docs
 
@@ -717,4 +811,35 @@ Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is rea
 - `41307da0` docs(qa): admin console checklist for NVDA and VoiceOver
 - `bdb95b07` docs: threat model and MASVS checklist after lane S's day five
 - `b1886130` docs(qa): every place the api decides by a date, and the IST helper it uses
+- `71273986` docs(adr): propose ruff and mypy for the statement parser
+- `3c707c7f` docs(engine): list every rounding and the spec line that allows it
+- `a90541c6` docs(engineering): offline sync as lane G's day-five branches build it
+- `35f59f8c` docs(parser): move the test's line so the branches merge cleanly
+- `f80c1802` docs(parser): move the test's line so the branches merge cleanly
+- `c75622e0` docs(parser): move the test's line so the branches merge cleanly
+- `c23ad761` docs(engine): note where the site compares rounded amounts
+- `9eec8f8a` docs(infra): the database connection budget, service by service
+- `5a5658b1` docs(qa): trace every screen state in screens.md to its code and test
+- `d56b1b9e` docs(infra): a runbook section for every scheduled job
+- `88a52777` docs(qa): trace every numbered PRD line to its code, test and flow
+- `c78d90ba` docs(qa): name the screens trace by its branch until both merge
+- `cbadf8f4` docs(infra): leaked secret runbook, with a drill that rotates the keys on the built api
+- `8e918977` docs(compliance): map every personal column, and mark those with no retention row
+- `481e0711` docs(compliance): draft the store data-safety facts, each with its proof file
+- `c6532f9d` docs(infra): plainer words for the deletion page's headers
+- `c676903d` docs(security): threats A18 to A21, and the launch checklist
+- `db55f1fa` docs(releases): batch 9 notes cover the day-five merges
+- `cfbb0ad7` docs: correct claims the day-five merges made out of date
+- `b978fedd` docs(security): two scanners are on main, not on a branch
+- `721f6e57` docs(plans): every open owner question from days 3 to 6, in one list
+- `8f59607a` docs(engineering): what differs when a Mac is set up instead of Ubuntu
+- `dc8e9850` docs(qa): the memory growth in the soak is not a leak
+- `342dea85` docs(qa): fifty statement uploads at once, and what each route adds to the bundle
+- `743aa724` docs(infra): the job pools that 100,000 members need
+- `86041c9c` docs(api): Zod has 63 languages
+- `77f1606a` docs(qa): monthly reads stay whole until the owner decides
+- `5b7898d6` docs(qa): held coins stay in one answer until the owner decides
+- `ae63fc1a` docs(qa): day-five e2e flows checked against screens.md
+- `0ce2f95f` docs: record owner decisions O1-O5 (conflict-log 108) and correct screens.md
+- `e579b800` docs(glossary): add conflict-log 108
 
