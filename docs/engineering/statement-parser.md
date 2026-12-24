@@ -154,6 +154,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/test_category_snapshot.py`: today's category for every corpus line, frozen in `tests/fixtures/category-snapshot.json`. A change fails with the lines that moved; after checking them, regenerate it with `uv run python -m tests.test_category_snapshot`.
 - `tests/test_paise_totals.py`: every money field is an integer in paise, and the rows add up to the statement's own totals.
 - `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
+- `tests/test_contract_request.py`: the path, form fields, header and size limits of a request, kept in `tests/fixtures/parse-request.json`. The api's contract test checks the request it really sends against the same file, and that it refuses any money field that isn't an integer.
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
 - `tests/test_narration_edges.py`: in every bank's layout, a narration over two lines, a reversal or refund, a zero-amount line, whole-rupee amounts, month boundaries and the same line twice.
 
