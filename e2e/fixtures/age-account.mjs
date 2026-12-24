@@ -151,6 +151,16 @@ const STAGES = {
     END IF;
   END;`,
 
+  'emis-answered': `
+  IF EXISTS (SELECT 1 FROM bills WHERE user_id = u AND category = 'emis' AND deleted_at IS NULL) THEN
+    RAISE EXCEPTION 'The account already has a bill in EMIs';
+  END IF;
+  INSERT INTO financial_profiles (user_id, version, answers, source)
+  SELECT u, version + 1,
+    jsonb_set(answers, '{expenses,emis}', '{"status": "known", "value": 500000}'), 'plan_inputs'
+  FROM financial_profiles WHERE user_id = u ORDER BY version DESC LIMIT 1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no quiz answers'; END IF;`,
+
   'no-fund': `
   IF NOT EXISTS (SELECT 1 FROM financial_profiles WHERE user_id = u) THEN
     RAISE EXCEPTION 'The account has no quiz answers';
@@ -162,16 +172,6 @@ const STAGES = {
     jsonb_set(jsonb_set('${J2_ANSWERS}'::jsonb, '{insurance,selfHealth,value}', 'true'),
               '{monthlyInvestments}', '{"status": "unknown"}'), 'plan_inputs'
   FROM financial_profiles WHERE user_id = u;`,
-
-  'emis-answered': `
-  IF EXISTS (SELECT 1 FROM bills WHERE user_id = u AND category = 'emis' AND deleted_at IS NULL) THEN
-    RAISE EXCEPTION 'The account already has a bill in EMIs';
-  END IF;
-  INSERT INTO financial_profiles (user_id, version, answers, source)
-  SELECT u, version + 1,
-    jsonb_set(answers, '{expenses,emis}', '{"status": "known", "value": 500000}'), 'plan_inputs'
-  FROM financial_profiles WHERE user_id = u ORDER BY version DESC LIMIT 1;
-  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no quiz answers'; END IF;`,
 
   'a-grade': `
   UPDATE tracker_profiles SET tracking_since = (today - interval '4 months')::date,
