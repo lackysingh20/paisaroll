@@ -51,7 +51,7 @@ node --test 'e2e/sweeps/*.test.mjs'
 ```
 
 ```bash
-for s in no-score copy-words flow-ids flow-order flow-text-selectors a11y doc-links env-docs test-data; do node "e2e/sweeps/$s.mjs" || echo "FAILED: $s"; done
+for s in no-score copy-words flow-ids flow-order flow-text-selectors a11y doc-links env-docs test-data api-doc; do node "e2e/sweeps/$s.mjs" || echo "FAILED: $s"; done
 ```
 
 **Formatting, and the database schema matching its migrations:**
