@@ -58,6 +58,9 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | S15 | Freezes are never sold for money | api (contract) | unit/coins-no-cash.conformance.test.ts "no route sells coins, freezes or themes" |
 | S16 | The best streak is kept after a break | api | streaks.test.ts "S-9" |
 | S17 | Statement imports and salary credits don't count as logging | api | streak-rules.test.ts "statement spends and the salary credit do not" |
+| S18 | The day turns at midnight in India whatever zone the phone is set to; flying out and back keeps the streak | api | streak-days.test.ts "a phone in another time zone" |
+| S19 | A phone clock more than 10 minutes out: the save counts on the day received | api | streak-days.test.ts "a phone whose clock is wrong" |
+| S20 | "No spend today" tapped offline counts if it arrives within 48 hours, and is refused after | api | streak-days.test.ts "tapped offline" |
 
 ## Goals (PRD §7.4–7.7)
 
@@ -201,6 +204,8 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | K1 | The first at a 7-day streak, then Sundays at 7 pm, until the next | api | checkins.test.ts "none before a 7-day streak", "Sundays at 7 pm only" |
 | K2 | Cards only with data; the week's 7 days | api | checkins.test.ts "carries the week day by day", "a later week" |
 | K3 | Done pays 10 coins once a week | api | checkins.test.ts "Done pays 10 coins once" |
+| K4 | A check-in can be opened and finished until the next Sunday 7 pm, and not after | api | streak-days.test.ts "stays to the last moment" |
+| K5 | After the first, one comes every Sunday even if the streak breaks | api | streak-days.test.ts "keeps coming each Sunday" |
 
 ## Statements (PRD §6.13–6.15)
 
