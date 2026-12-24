@@ -253,17 +253,27 @@ jobs:
           flows late-entries j07-late-entries
           flows read-tiles insights/04-monthly-read-tiles.yaml
           flows bucket-bars insights/05-bucket-bars.yaml
+          # The closed month (conflict-log 107 C5, L3, F4).
+          flows past-months insights/06-past-months.yaml
+          flows past-cycle spends/02-past-cycle.yaml -e CYCLE="$cycle"
+          flows read-share insights/08-monthly-read-share.yaml
           age held-referral
           flows held-coins j04-held-coins
           age freeze-used
           flows freeze-used j18-freeze-used
           age money-type
           flows money-type j06-money-type
+          flows reveal-once insights/07-reveal-once.yaml
           # Lane B's PRD-gap screens no nightly account reaches by itself (prd-gap 09 to 11).
           age level-below
           flows deposit-level-up prd-gap/09-deposit-level-up.yaml
           age emis-answered
           flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
+          # The A Grade badge, awarded at the close (conflict-log 107 C6).
+          age a-grade
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows a-grade rewards/04-a-grade-badge.yaml
           age no-tracker
           flows set-up prd-gap/11-spends-set-up.yaml
           # Last: it switches J2's account off.
