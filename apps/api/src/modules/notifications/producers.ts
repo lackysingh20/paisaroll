@@ -73,7 +73,7 @@ function istAt(day: LocalDate, hour: number): Date {
  * slot and who haven't logged today. The dispatcher checks again when it sends (G5). Idempotent:
  * one per user and day.
  */
-export async function scheduleDailyNudges(deps: Deps) {
+export async function scheduleDailyNudges(deps: Deps, atOnce = 1) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
   const minutes = Math.floor((now.getTime() - istDayStart(now).getTime()) / MINUTE_MS);
@@ -107,6 +107,7 @@ export async function scheduleDailyNudges(deps: Deps) {
       });
       return row ? 1 : 0;
     },
+    atOnce,
   );
   return { slot: time, ...planned };
 }
@@ -115,7 +116,7 @@ export async function scheduleDailyNudges(deps: Deps) {
  * After the 01:00 streak close (`coins` job): N13 at 9 am for each user whose streak used a freeze
  * for yesterday (plan D6). Idempotent: one per user and frozen day.
  */
-export async function scheduleFreezePushes(deps: Deps) {
+export async function scheduleFreezePushes(deps: Deps, atOnce = 1) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
   const yesterday = addDays(today, -1);
@@ -145,6 +146,7 @@ export async function scheduleFreezePushes(deps: Deps) {
       });
       return row ? 1 : 0;
     },
+    atOnce,
   );
 }
 
@@ -203,7 +205,7 @@ export async function scheduleMoneyTypePushes(deps: Deps, atOnce = 1) {
  * first check-in is made when the user opens the app, so it gets no push. Idempotent: one per
  * user and week.
  */
-export async function scheduleCheckinPushes(deps: Deps) {
+export async function scheduleCheckinPushes(deps: Deps, atOnce = 1) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
   const rows = await deps.db
@@ -233,6 +235,7 @@ export async function scheduleCheckinPushes(deps: Deps) {
       });
       return row ? 1 : 0;
     },
+    atOnce,
   );
 }
 
@@ -241,7 +244,7 @@ export async function scheduleCheckinPushes(deps: Deps) {
  * 30 days, one per user and expiry date (SH §13.7). Dates up to 5 days nearer are planned too, so a
  * missed run is caught up while the push can still be sent (§1.2). Idempotent per date.
  */
-export async function scheduleCoinExpiryPushes(deps: Deps) {
+export async function scheduleCoinExpiryPushes(deps: Deps, atOnce = 1) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
   const from = addDays(today, N17_MIN_DAYS_LEFT);
@@ -260,7 +263,7 @@ export async function scheduleCoinExpiryPushes(deps: Deps) {
     )
     .orderBy(asc(coinLedger.userId), asc(coinLedger.expiresOn));
   const lots = byUser(rows);
-  return planEach(deps, 'coin-expiry', [...lots.keys()], async (tx, userId) => {
+  const plan = async (tx: Tx, userId: string) => {
     const ledger = await ledgerRows(tx, userId);
     let scheduled = 0;
     for (const { on } of lots.get(userId)!) {
@@ -276,7 +279,8 @@ export async function scheduleCoinExpiryPushes(deps: Deps) {
       if (row) scheduled += 1;
     }
     return scheduled;
-  });
+  };
+  return planEach(deps, 'coin-expiry', [...lots.keys()], plan, atOnce);
 }
 
 /**

@@ -25,7 +25,7 @@ import {
   StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -39,7 +39,7 @@ import { track } from '@/core/telemetry/analytics';
 import { isEditable } from './EntryScreen';
 import { deleteWithUndo } from './data/deletes';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
-import { useOutbox, type LocalEntry } from '@/core/outbox';
+import { useOutbox, type LocalEntry, type Outbox } from '@/core/outbox';
 import {
   errorShownOf,
   NETWORK_ERROR,
@@ -300,18 +300,11 @@ export function EntryListScreen({
                 <DayHeading day={item.day} today={today} />
               </View>
             ) : (
-              <LocalEntryRow
+              <EntryItem
                 entry={item.entry}
-                onPress={
-                  !readOnly && isEditable(item.entry)
-                    ? () => router.push(`/entry/${item.entry.id}`)
-                    : undefined
-                }
-                onDelete={
-                  !readOnly && isEditable(item.entry)
-                    ? () => deleteWithUndo(stableOutbox!, item.entry, today)
-                    : undefined
-                }
+                readOnly={readOnly}
+                outbox={stableOutbox}
+                today={today}
               />
             )
           }
@@ -320,6 +313,35 @@ export function EntryListScreen({
     </GestureHandlerRootView>
   );
 }
+
+interface EntryItemProps {
+  entry: LocalEntry;
+  readOnly: boolean;
+  outbox: Outbox | null;
+  today: LocalDate;
+}
+
+/**
+ * One entry, drawn again only when a value of it changed: every save and sync hands the list new
+ * copies of all its entries.
+ */
+const EntryItem = memo(
+  function EntryItem({ entry, readOnly, outbox, today }: EntryItemProps) {
+    const editable = !readOnly && isEditable(entry);
+    return (
+      <LocalEntryRow
+        entry={entry}
+        onPress={editable ? () => router.push(`/entry/${entry.id}`) : undefined}
+        onDelete={editable ? () => deleteWithUndo(outbox!, entry, today) : undefined}
+      />
+    );
+  },
+  (a, b) =>
+    a.readOnly === b.readOnly &&
+    a.outbox === b.outbox &&
+    a.today === b.today &&
+    (Object.keys(b.entry) as (keyof LocalEntry)[]).every((k) => a.entry[k] === b.entry[k]),
+);
 
 /**
  * A closed cycle's head (conflict-log 107 L3): its range as the title and what it spent, from

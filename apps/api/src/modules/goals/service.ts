@@ -33,7 +33,7 @@ import {
 } from '../assessment';
 import { grantBadge } from '../badges';
 import { applyLateEntries } from '../cycle-close/late';
-import { award, coinErrors, ledgerRows, reverseEarn } from '../coins';
+import { award, coinErrors, ledgerRows, reverseEarns } from '../coins';
 import { correctedSaveTime, insertGoalDepositEntry } from '../entries';
 import { moveLevelUpPush, planGoalMilestonePush, planLevelUpPush } from '../notifications';
 import { rollOpeningNow, syncCurrentPlan } from '../plan';
@@ -360,14 +360,12 @@ async function reverseGoalRewards(
       (r.ref === goalId || r.ref?.startsWith(`${goalId}:`)) &&
       rewardReversalDue(r.on as LocalDate, today),
   );
-  for (const r of rewards) {
-    await reverseEarn(tx, deps, userId, {
-      earnId: r.id,
-      on: today,
-      detail,
-      awardKey: `reversal:${r.id}`,
-    });
-  }
+  await reverseEarns(
+    tx,
+    deps,
+    userId,
+    rewards.map((r) => ({ earnId: r.id, on: today, detail, awardKey: `reversal:${r.id}` })),
+  );
 }
 
 /** Re-runs the assessment when the emergency fund changes (PRD §7.6 rule 7, §4.10 rule 9). */

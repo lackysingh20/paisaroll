@@ -14,7 +14,8 @@ import {
   type CoinSpendReason,
   type LocalDate,
 } from '@paisaroll/engine';
-import { and, asc, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, lte, notExists, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
@@ -122,23 +123,30 @@ export async function award(
 }
 
 /**
- * Takes back a reward under CL 34 (engine `reverse`): only what is left of its own lot, so the
- * balance never goes below zero. `awardKey` makes it happen once. Returns the coins taken back.
+ * Takes back rewards under CL 34 (engine `reverse`), in order: only what is left of each one's own
+ * lot, so the balance never goes below zero. `awardKey` makes each happen once. One read and one
+ * write, however many there are.
  */
-export async function reverseEarn(
+export async function reverseEarns(
   tx: Tx,
   deps: AppDeps,
   userId: string,
-  input: { earnId: string; on: LocalDate; detail: string | null; awardKey: string },
+  inputs: readonly { earnId: string; on: LocalDate; detail: string | null; awardKey: string }[],
 ) {
+  if (inputs.length === 0) return;
   await lockUser(tx, userId);
   const rows = await ledgerRows(tx, userId);
-  const id = randomUUID();
-  const res = reverse(toEngineLedger(rows), { earnId: input.earnId, on: input.on, id });
-  if (!res.entry) return { coins: 0 };
-  const inserted = await tx
-    .insert(coinLedger)
-    .values({
+  const made = new Set(rows.map((r) => r.awardKey));
+  const ledger = toEngineLedger(rows);
+  const first = nextStamp(rows, deps.clock.now()).getTime();
+  const reversals: (typeof coinLedger.$inferInsert)[] = [];
+  for (const input of inputs) {
+    if (made.has(input.awardKey)) continue;
+    const id = randomUUID();
+    const res = reverse(ledger, { earnId: input.earnId, on: input.on, id });
+    if (!res.entry) continue;
+    ledger.push(res.entry);
+    reversals.push({
       id,
       userId,
       type: 'reverse',
@@ -148,11 +156,10 @@ export async function reverseEarn(
       reversesId: input.earnId,
       detail: input.detail,
       awardKey: input.awardKey,
-      createdAt: nextStamp(rows, deps.clock.now()),
-    })
-    .onConflictDoNothing()
-    .returning({ id: coinLedger.id });
-  return { coins: inserted.length ? res.coins : 0 };
+      createdAt: new Date(first + reversals.length),
+    });
+  }
+  if (reversals.length > 0) await tx.insert(coinLedger).values(reversals).onConflictDoNothing();
 }
 
 /** The coin spend made with this Idempotency-Key, if any (api.md rule 8). */
@@ -287,8 +294,19 @@ export function coinBalanceBody(
  * date has come (engine `expireDue`), for users not waiting for deletion. Idempotent: the award key
  * is the lot, and a lot already expired has nothing left.
  */
-export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
+export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>, atOnce = 1) {
   const today = istToday(deps.clock);
+  // Without the lots expired on an earlier night: else, after a year, this is everybody every night.
+  const expiry = alias(coinLedger, 'expiry');
+  const alreadyExpired = deps.db
+    .select({ id: expiry.id })
+    .from(expiry)
+    .where(
+      and(
+        eq(expiry.userId, coinLedger.userId),
+        eq(expiry.awardKey, sql`'expiry:' || ${coinLedger.id}`),
+      ),
+    );
   const owners = await deps.db
     .selectDistinct({ userId: coinLedger.userId })
     .from(coinLedger)
@@ -298,6 +316,7 @@ export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>
         eq(coinLedger.type, 'earn'),
         lte(coinLedger.expiresOn, today),
         eq(users.status, 'active'),
+        notExists(alreadyExpired),
       ),
     )
     .orderBy(asc(coinLedger.userId));
@@ -336,6 +355,7 @@ export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>
     (n) => {
       expired += n;
     },
+    atOnce,
   );
   return { users: owners.length, expired, ...failed };
 }

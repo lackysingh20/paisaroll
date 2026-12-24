@@ -25,7 +25,7 @@ export async function coinsJob() {
   try {
     const deps = buildJobDeps({ config, db, logger });
     const s = await closeAllStreaks(deps, dbConfig.max);
-    const freeze = await scheduleFreezePushes(deps);
+    const freeze = await scheduleFreezePushes(deps, dbConfig.max);
     const moneyType = await scheduleMoneyTypePushes(deps, dbConfig.max);
     logger.info(
       {
