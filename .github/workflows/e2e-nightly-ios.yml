@@ -60,7 +60,7 @@ jobs:
       PHONE_HMAC_KEY: local-only-not-a-secret-phone-hmac-000000000000000000000000000000
       PHONE_ENCRYPTION_KEY: local-only-not-a-secret-phone-encryption-0000000000000000000000000
       OTP_HMAC_KEY: local-only-not-a-secret-otp-hmac-00000000000000000000000000000000
-      OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003'
+      OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003,+919000000004'
       OTP_TEST_CODE: '246810'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -267,8 +267,17 @@ jobs:
           flows read-share insights/08-monthly-read-share.yaml
           age held-referral
           flows held-coins j04-held-coins
+          # The same friend, now qualified and paid (J9 step 3).
+          age paid-referral
+          flows inviter-list j09-referral/02-inviter-list.yaml
           age freeze-used
           flows freeze-used j18-freeze-used
+          # The same missed day: a spend dated back to it, then one saved on it that arrives late.
+          missed=$("$psql" -h 127.0.0.1 -U paisaroll -d paisaroll -Atc \
+            "SELECT to_char((now() AT TIME ZONE 'Asia/Kolkata')::date - 2, 'FMDD FMMonth')")
+          flows backdated j18-late-entry/01-backdated.yaml -e MISSED_DAY="$missed"
+          age late-entry
+          flows late-entry j18-late-entry/02-late-entry.yaml -e MISSED_DAY="$missed"
           age money-type
           flows money-type j06-money-type
           flows reveal-once insights/07-reveal-once.yaml
@@ -277,11 +286,22 @@ jobs:
           flows deposit-level-up prd-gap/09-deposit-level-up.yaml
           age emis-answered
           flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
-          # The A Grade badge, awarded at the close (conflict-log 107 C6).
-          age a-grade
+          # A close that raises the level by itself (J7 step 8).
+          age level-at-close
           node apps/api/dist/jobs.js salary-credit
           node apps/api/dist/jobs.js cycle-close
+          flows salary-level j07-salary-level
+          # The A Grade badge, awarded at the close (conflict-log 107 C6).
+          age a-grade
+          # The same close works out the start card's result (prd-gap 15).
+          age no-fund
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows start-card prd-gap/15-start-card-reach.yaml
           flows a-grade rewards/04-a-grade-badge.yaml
+          # J16 step 5: the +250 coins for a goal 31 days old, and their reversal.
+          age goal-31-days
+          flows goal-coins j16-goal-coins
           age no-tracker
           flows set-up prd-gap/11-spends-set-up.yaml
           # Last: it switches J2's account off.
