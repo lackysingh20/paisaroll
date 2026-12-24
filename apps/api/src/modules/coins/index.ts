@@ -8,7 +8,7 @@ export {
   coinsExpiringOn,
   expireCoins,
   ledgerRows,
-  reverseEarn,
+  reverseEarns,
   spendByKey,
   spendCoins,
   toEngineLedger,

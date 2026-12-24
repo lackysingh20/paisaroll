@@ -69,25 +69,31 @@ interface ClaimedPushes {
  * time under the user's send lock, through the rules in `rules.ts`. A push is sent at most once: its
  * row is saved as sent before the push service is called, so whatever fails afterwards, a later run
  * finds nothing to do. A crash between the two loses that push rather than sending it twice.
- * Provider failures are then recorded as failed, not retried.
+ * Provider failures are then recorded as failed, not retried. `atOnce` users go side by side, so the
+ * push service's answer for one doesn't hold up the rest.
  */
-export async function dispatchDue(deps: DispatchDeps): Promise<DispatchSummary> {
-  const now = deps.clock.now();
+export async function dispatchDue(deps: DispatchDeps, atOnce = 1): Promise<DispatchSummary> {
   const summary = noneYet();
   // N18 has no job of its own: friends who just joined are planned here, then sent below.
   let usersFailed = (await scheduleFriendJoinedPushes(deps)).failed ?? 0;
-  for (const userId of await dueUserIds(deps.db, now)) {
-    // Not `eachUser`: its lock would hold up the user's sync while the push service answers.
-    try {
-      const own = noneYet();
-      const claimed = await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, own));
-      for (const k of Object.keys(own) as (keyof typeof own)[]) summary[k] += own[k];
-      await sendPushes(deps, claimed, summary);
-    } catch (err) {
-      usersFailed += 1;
-      logUserFailed(deps.logger, 'notifications-dispatch', userId, err);
+  const left = (await dueUserIds(deps.db, deps.clock.now())).values();
+  const takeNext = async () => {
+    for (const userId of left) {
+      // Not `eachUser`: its lock would hold up the user's sync while the push service answers.
+      try {
+        const own = noneYet();
+        // Read for each user: a long run may reach quiet hours.
+        const now = deps.clock.now();
+        const claimed = await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, own));
+        for (const k of Object.keys(own) as (keyof typeof own)[]) summary[k] += own[k];
+        await sendPushes(deps, claimed, summary);
+      } catch (err) {
+        usersFailed += 1;
+        logUserFailed(deps.logger, 'notifications-dispatch', userId, err);
+      }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: atOnce }, takeNext));
   return usersFailed ? { ...summary, usersFailed } : summary;
 }
 

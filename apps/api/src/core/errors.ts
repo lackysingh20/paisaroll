@@ -160,4 +160,7 @@ export const errors = {
     new AppError(503, 'config_unavailable', 'Something is being updated. Please try again soon.'),
   internal: () =>
     new AppError(500, 'internal_error', 'Something went wrong on our side. Please try again.'),
+  /** 503, so the app's outbox waits and never counts it against an entry (offline-sync.md §11). */
+  databaseUnavailable: () =>
+    new AppError(503, 'internal_error', 'Something went wrong on our side. Please try again.'),
 };
