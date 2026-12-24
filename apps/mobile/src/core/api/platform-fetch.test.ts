@@ -135,3 +135,17 @@ describe('platformFetch and the body of the answer (offline-sync §11: 15 s for 
     expect(await response.text()).toBe('');
   });
 });
+
+it('an answer without a status is a failure, never a success', async () => {
+  // As Jest's stand-in for Expo's native fetch answers; `new Response` would call it a 200.
+  const before = globalThis.fetch;
+  globalThis.fetch = (async () => ({ headers: new Headers(), text: async () => '' })) as never;
+  try {
+    await expect(platformFetch(new Request('https://api.test/me'))).rejects.toMatchObject({
+      name: 'TransportError',
+      kind: 'network',
+    });
+  } finally {
+    globalThis.fetch = before;
+  }
+});

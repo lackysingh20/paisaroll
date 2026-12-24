@@ -29,6 +29,8 @@ export async function wholeAnswer(
   const read = async () => {
     const answer = await send(controller.signal);
     const { status, statusText, headers } = answer;
+    // `new Response` would take a missing status for 200 OK.
+    if (!status) throw new Error('an answer without a status');
     // A 204 may not be given a body, even an empty one.
     return new Response((await answer.text()) || null, { status, statusText, headers });
   };
