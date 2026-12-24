@@ -203,26 +203,33 @@ export async function qualifyReferral(
 }
 
 /**
- * Referral rewards paid to this referrer in `today`'s calendar month: the member's "rewarded this
- * month" and WS10's A-07 monthly count signal (PRD §13.7).
+ * Referral rewards paid to each of these referrers in `today`'s calendar month, those with none left
+ * out: the member's "rewarded this month" and WS10's A-07 monthly count signal (PRD §13.7).
  */
-export async function referrerMonthCount(
+export async function referrerMonthCounts(
   db: DbOrTx,
-  userId: string,
+  userIds: readonly string[],
   today: LocalDate,
-): Promise<number> {
-  const [month] = await db
-    .select({ n: count() })
+): Promise<Map<string, number>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await db
+    .select({ userId: coinLedger.userId, n: count() })
     .from(coinLedger)
     .where(
       and(
-        eq(coinLedger.userId, userId),
+        inArray(coinLedger.userId, [...new Set(userIds)]),
         eq(coinLedger.type, 'earn'),
         eq(coinLedger.reason, 'referral'),
         gte(coinLedger.on, `${today.slice(0, 7)}-01`),
       ),
-    );
-  return month?.n ?? 0;
+    )
+    .groupBy(coinLedger.userId);
+  return new Map(rows.map((r) => [r.userId, r.n]));
+}
+
+/** The same for one referrer. */
+export async function referrerMonthCount(db: DbOrTx, userId: string, today: LocalDate) {
+  return (await referrerMonthCounts(db, [userId], today)).get(userId) ?? 0;
 }
 
 /**

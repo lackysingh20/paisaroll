@@ -17,10 +17,11 @@ export async function nudgesJob() {
     version: config.version,
     gcpProjectId: config.gcpProjectId,
   });
-  const { db, pool } = createDb(readDbConfig());
+  const dbConfig = readDbConfig();
+  const { db, pool } = createDb(dbConfig);
   try {
     const deps = buildJobDeps({ config, db, logger });
-    const s = await scheduleDailyNudges(deps);
+    const s = await scheduleDailyNudges(deps, dbConfig.max);
     logger.info(
       { code: 'nudges_run', slot: s.slot, scheduled: s.scheduled, failed: s.failed },
       'nudges planned',
