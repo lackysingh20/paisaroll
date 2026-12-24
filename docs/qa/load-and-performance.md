@@ -553,7 +553,7 @@ Android, Hermes bytecode: 7.5 MB (7,538,984 bytes) with 1.5 MB of assets; iOS 7.
 Two things looked at:
 
 - **Sentry's web replay and feedback code.** Left out on day three (conflict-log 107, M26; `ws6/sentry-bundle`): Android's bytecode went from 7,600,204 to 7,332,404 bytes and iOS's from 7,485,040 to 7,229,052, about 260 KB each. The 150 KB estimated before counted only what the source map attributes to modules. Five modules went and nothing else. `bundle-modules.mjs` fails the app's build if they come back.
-- **The Material Symbols font**, not removed because the bundle is within budget: 976 KB, two thirds of the assets. It comes with `expo-symbols`; our own source doesn't import it, but expo-router depends on it, so removing it needs care.
+- **The Material Symbols font**, not removed because the bundle is within budget: 976 KB, two thirds of the assets. It comes with `expo-symbols`, which draws the four icons of the Android tab bar ([ADR 0317](../engineering/adr/0317-tab-icons-without-expo-symbols.md)).
 
 ### What each route adds
 
@@ -576,11 +576,11 @@ Day five. One Android bundle holds every route, so a route costs what it adds to
 
 Our screens aren't where the size is: 5,038 KB of 6,100 is there before the first one. Spends and All entries lead only because of `react-native-gesture-handler` (210 KB), which swiping a row needs.
 
-**The three biggest cuts, PROPOSED:**
+**The three biggest cuts, PROPOSED** (what became of them: [bundle-cuts.md](bundle-cuts.md)):
 
 1. **`@sentry/conventions`, 341 KB,** the largest single file in the app. Nearly all of it is descriptions of Sentry's attributes ("The type of the exception…"), which the app loads at every start. Sentry's code should need only the short names, so a Metro stand-in with just the names would do, as `metro.config.js` does for web replay. Check first that nothing reads the descriptions.
 2. **The licence texts, 141 KB** (`licences.json`). One screen reads them. Shipped as a file that the screen opens, they'd leave the JavaScript.
-3. **`expo-symbols`, 80 KB,** mostly a table of Android icon names. Only expo-router's native tabs use it, and our source uses neither. It would also take the 976 KB Material Symbols font with it, the larger gain, and has the same care to take as above.
+3. **`expo-symbols`, 80 KB,** mostly a table of Android icon names. Only expo-router's native tabs use it, for the four Android icons that `app/(tabs)/_layout.tsx` names. Replacing those would also take the 976 KB Material Symbols font with it, the larger gain, and has the same care to take as above.
 
 Cold start and APK size from the Android nightly are in [device-matrix.md](device-matrix.md).
 
