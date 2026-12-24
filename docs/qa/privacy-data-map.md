@@ -104,7 +104,7 @@ These api tables hold personal or pseudonymous data but no row above names them 
 | "Intro seen", pending invite code | Plain MMKV (no financial data) | Until uninstall |
 | Entries, plan, goals | SQLCipher database, one per user, key in Keychain/Keystore (`core/db`) | While signed in (retention §10) |
 
-Also in plain MMKV (conflict-log 107, E33; a fact for counsel and WS3, no position changed): PostHog's client state, in `paisaroll.analytics` (`core/telemetry/analytics.ts`). Whether its queued events (user UUID plus bands such as `salary_band`) are stored there between sends is unverified. `paisaroll.telemetry` holds whether analytics was allowed for a user ID (`TelemetryProvider.tsx`).
+Also in plain MMKV (conflict-log 107, E33; a fact for counsel and WS3, no position changed): PostHog's client state, in `paisaroll.analytics` (`core/telemetry/analytics.ts`). Its queued events (user UUID plus bands such as `salary_band`) are stored there between sends (`analytics-queue.test.ts`). `paisaroll.telemetry` holds whether analytics was allowed for a user ID (`TelemetryProvider.tsx`). Signing out empties `paisaroll.analytics`, offline too (`analytics-signout.test.tsx`); the answer stays until the account is deleted (`storage-clear-matrix.test.tsx`).
 
 Android backup is off (`allowBackup: false`, `app.json`), and the nightly's manifest check fails a build that turns it on (`e2e/sweeps/android-manifest.mjs`).
 

@@ -38,8 +38,8 @@ export interface CommonProperties {
 }
 
 let client: PostHog | null = null;
-/** The running client's: once withdrawn, it writes nothing more to the phone. */
-let clientConsent = { withdrawn: false };
+/** The running client's: once closed, it writes nothing more to the phone. */
+let clientStorage = { closed: false };
 let storage: MMKV | undefined;
 let common: CommonProperties = {};
 
@@ -101,7 +101,7 @@ function checked(event: string, properties: Record<string, PropertyValue>) {
  */
 export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY) {
   if (!apiKey) return false;
-  const consent = (clientConsent = { withdrawn: false });
+  const kept = (clientStorage = { closed: false });
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when it is used
   const lib = require('posthog-react-native') as typeof import('posthog-react-native');
   client = new lib.default(apiKey, {
@@ -111,7 +111,7 @@ export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_
     customStorage: {
       getItem: (key) => store().getString(key) ?? null,
       setItem: (key, value) => {
-        if (!consent.withdrawn) store().set(key, value);
+        if (!kept.closed) store().set(key, value);
       },
     },
     // Only the events we send: no autocapture, lifecycle events, replay, surveys or error capture.
@@ -129,24 +129,30 @@ export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_
   return true;
 }
 
+/** Deletes everything analytics keeps on this phone. */
+export function forgetAnalytics() {
+  store().clearAll();
+}
+
 /**
  * Withdrawing analytics opts out at once and drops what is queued (consents.md §7); signing out
- * sends what is queued first. Either way the identity is forgotten on this phone.
+ * sends what is queued first, once. Either way the phone keeps no event and no id from this moment:
+ * offline, that last send takes seconds to give up, and the app may be closed before it does.
  */
 export async function stopAnalytics({ withdrawn }: { withdrawn: boolean }) {
   const current = client;
   client = null;
   common = {};
   if (!current) return;
-  if (withdrawn) {
-    clientConsent.withdrawn = true;
-    // `optOut` only refuses new events. The library still sends the ones waiting, retries a failed
-    // batch, and `reset` keeps them, so its way out is closed too.
-    current.fetch = () => Promise.reject(new Error('analytics withdrawn'));
-    current.optOut();
-  } else await current.flush().catch(() => undefined);
+  // The library works from memory from here; it would write its queue back after the clear.
+  clientStorage.closed = true;
+  forgetAnalytics();
+  if (withdrawn) current.optOut();
+  else await current.flush().catch(() => undefined);
+  // `optOut` only refuses new events. The library still sends the ones waiting, retries a failed
+  // batch, and `reset` keeps them, so its way out is closed too.
+  current.fetch = () => Promise.reject(new Error('analytics stopped'));
   current.reset();
-  store().clearAll();
 }
 
 /** Sets common properties sent with every later event (events.md §2). */
