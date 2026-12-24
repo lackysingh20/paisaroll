@@ -15,11 +15,11 @@ In this order. The first six hold finished work or are wrong for a member today;
 
 | ID | Question and recommendation | Asked by | Blocks |
 |---|---|---|---|
-| OD-147 | **batch-9's gate is red: may two test lines change?** Yes. Two pairs of merged branches disagree, and the merged behaviour is right in both. Merge `proposal/batch-9-green`, which has both edits. `proposal/declared-503` and `proposal/statement-upload-overlap` are the same two, one each: take the first or the pair, not all three | H28.1, R28.1, S28.1 | **Everything.** No lane can gate green, and finished branches wait unpushed |
+| OD-147 | **batch-9's gate is red: may two test lines change?** Yes. Two pairs of merged branches disagree, and the merged behaviour is right in both. Merge `proposal/batch-9-green`, which has both edits. `proposal/declared-503` and `proposal/statement-upload-overlap` are the same two, one each: take the first or the pair, not all three | H28.1, R28.1, S28.1, A28.1 | **Everything.** No lane can gate green without it. Then `proposal/lane-a-held`, which already contains it |
 | OD-1 | **Putting money in a goal raises "left until salary".** Follow PRD §6.18 rule 2, so it stays the same: a ₹2,000 deposit moves it from ₹31,000 to ₹33,000 today. The same goes for investments. Conflict-log 39 | H25.2, Q27, F28.2, R28.2 | A money figure shown on Home. Lane F has built it: `proposal/goal-deposit-balance`, *not pushed* |
 | OD-121 | **A cycle close missed for a day is never made up.** Let lane E's `age-account-four-closes.test.ts` change: it expects only the newest of three unclosed months to close, and catching up closes all three (`closed: 1, caughtUp: 2`) | H27.1, H28.2 | `proposal/cycle-close-catch-up`. Until then a month missed by one night's run is never closed |
 | OD-3 | **Admin-only approval of held referrals: may four tests change?** Yes. The rule is decided (J5); two api tests and two console tests still approve as support. Merge both branches together, or support sees a button that answers "no access" | S27.1, S28.3, Q28.1 | `proposal/referral-approve-role` (*not pushed*), `proposal/approve-admins-only` |
-| OD-146 | **Do the paging changes go in before the first store build?** Yes. Lists that send everything today would send one page, so an installed app that doesn't follow the cursor would lose rows | Q28.2 | `proposal/paging-goals`, `-history`, `-account` and `-admin`, each with its app or console half |
+| OD-146 | **Do the paging changes go in before the first store build?** Yes. Lists that send everything today would send one page, so an installed app that doesn't follow the cursor would lose rows | Q28.2 | `proposal/paging-goals`, `-history`, `-account` and `-admin`, each with its app half (`-mobile`, on top of `proposal/lane-a-held`) or console half (`proposal/paging-admin-console`) |
 | OD-57 | **May N03, the new-phone alert, be sent in quiet hours?** Yes, it is a security alert. Answer OD-58 and OD-59 with it: together they settle who gets a push | H24.9, H25.4 | Launch; push going live |
 | OD-70 | **A separate database login for migrations.** Yes, before the first deploy. It needs one command by hand in each environment | S25.14, S28.4 | Launch; `proposal/migration-login`, *not pushed* |
 | OD-87 | **Who publishes the web deletion page, and when?** Needs a name and a date from you | Q27 | Google's form needs its address, so the Play submission |
@@ -77,7 +77,7 @@ In this order. The first six hold finished work or are wrong for a member today;
 | OD-38 | **Disabled buttons are faded twice on Android.** Fade once, as the design says | A25.OQ-M | Nothing |
 | OD-39 | **P-FreezeSheet has no load error.** Add one | A25.OQ-N | Copy |
 | OD-40 | **Rows in screens.md with nothing behind them.** Take out P-Splash's error, P-Quiz3 Er, P-HowCalc P, and the loading states of P-StmtPattern, P-Help and P-FAQ; give P-OTP the button's busy state | A26.A1–A3 | screens.md |
-| OD-41 | **P-Privacy's statements after a server error.** Say "Couldn't load", not "You're offline" | A26.A4 | One existing test |
+| OD-41 | **P-Privacy's statements after a server error.** Say "Couldn't load", not "You're offline" | A26.A4, A28.10 | One existing test |
 | OD-42 | **Back from P-Consent.** Go to P-Welcome, as PRD §5.4 rule 7 says; today it opens P-OTP, whose code is used | A26.A6 | One existing test |
 | OD-43 | **Exits.** Add the built ones to screens.md, and take out the two nothing leads to | A26.A7, A8 | screens.md |
 | OD-44 | **Unfinished setup.** Change the docs to "Home, with its Set up card" | A26.A9 | screens.md |
@@ -92,7 +92,7 @@ In this order. The first six hold finished work or are wrong for a member today;
 | OD-53 | **Wi-Fi with no internet.** Keep actions open and explain a failure | G24.6 | Nothing |
 | OD-54 | **A deposit that times out.** Save it to the outbox, as with no network | G24.7 | Nothing |
 | OD-55 | **Lost database key.** Show a one-time notice; the outbox already reports it | G24.8 | Copy |
-| OD-56 | **What works offline after a restart.** `ws3/offline-persist` saves the plan. For coin history and goal deposits, which screens.md also promises, merge `proposal/offline-persist`: it changes a day-five test that says these two keep no copy | G26.3, G28.1 | `proposal/offline-persist`; screens.md is wrong until then |
+| OD-56 | **What works offline after a restart.** `ws3/offline-persist` saves the plan. For coin history and goal deposits, which screens.md also promises, merge `proposal/offline-persist`: it changes a day-five test that says these two keep no copy | G26.3, G28.1, A28.2 | `proposal/offline-persist`; screens.md is wrong until then |
 | OD-131 | **What the app says after a server fault.** Use copy-style's "Something went wrong on our side. Try again in a moment." The server says "Please try again." | H27.11, H28 error words 1, A27.B1 | One line in the api; `deposit-times.test.tsx` changes with it |
 | OD-132 | **"Not found." and "Some details are missing or not valid."** Say what to do next, as copy-style §9.2 rule 1 asks. About ten messages have this gap (`docs/api-error-words`). Add a next step only where there is one | H27.12, H28 error words 3, A27.B2 | Copy |
 | OD-133 | **P-FreezeSheet can say "You need 50 coins. You have 120."** when the phone's balance is out of date. Show the server's words then | A27.B3 | `rewards.test.tsx` |
@@ -106,6 +106,11 @@ In this order. The first six hold finished work or are wrong for a member today;
 | OD-155 | **Home's money card offline, once the month has ended.** Say that these are last month's amounts. Today it shows them with "1 day to salary" | G28.5 | Copy |
 | OD-162 | **Four wording choices.** Wrong code: keep "That code didn't match. {n} tries left." Empty statement: "We couldn't find any spends in this statement. Try another month's PDF." Date outside the month: "Pick a date since your last salary day." And let copy-style.md link to the full list of server messages | H28 error words 2, 4, 5, 6 | Copy |
 | OD-175 | **When is the code offered on WhatsApp?** After the second send. The app waits for the third, following the PRD's text; the PRD's acceptance line B-AC3 and the server say earlier or allow it | Q28.3 | `sign-in.test.tsx` changes with it (lanes A and H) |
+| OD-177 | **Three small app changes, each with an edit to an existing test.** Accept them: `bills-add`, a missing test ID on P-Bills; a loading and error state for P-Bucket's category map (add Er to its row in screens.md); and counting a notification prompt only when the phone shows one | A28.3, A28.4, A28.6 | `proposal/testids-overnight`, `proposal/bucket-map-error`, `proposal/permission-prompt-event` |
+| OD-178 | **The offline line is shown twice on Home, Spends and Goals** once O3's wording is in: in the banner and on the card. Drop the card's. Merge the wording together with lane E's flows, which assert the old words | A28.5 | `proposal/offline-wording`; tests that look for the card's line |
+| OD-179 | **Focus and names.** Keep "slider" in slider names; let Return in earlier boxes only leave the box, as accessibility.md §6.1 says; leave focus on the button after a wrong code or statement password | A28.7, A28.8, A28.9 | A line in accessibility.md |
+| OD-180 | **P-Bucket's "Last 3 months" vanishes when it can't load.** Say so. Needs your words | A28.11 | Copy |
+| OD-181 | **P-Plan, P-PlanInputs and P-Level have no way back on screen while they load.** Show the title and Close from the start | A28.12 | Nothing |
 
 ## 4. Notifications
 
@@ -229,6 +234,7 @@ In this order. The first six hold finished work or are wrong for a member today;
 | OD-166 | **CLAUDE.md §10's "one package, one pattern" command** doesn't do what it says. Change it to `pnpm --filter @paisaroll/engine exec vitest run allocation` | R28.6 | CLAUDE.md is yours to change |
 | OD-168 | **Job alerts: email after one failed run, even for the job that runs every 5 minutes?** Yes to start, then 3 failures in 15 minutes if it is noisy | S28.5 | Nothing |
 | OD-172 | **Server errors in Google Error Reporting, not Sentry (ADR 0203).** Yes: free, no new processor, and it reads the logs already kept in Mumbai. It changes the plan's "Sentry (app + API)" | S28.9 | ADR 0203 |
+| OD-182 | **Analytics events that can't be sent as events.md says.** Correct the doc: give `cold_start_ms` its bands, leave `source` out of `app_opened`, drop `had_reward` from `goal_deleted` and `network` from `sync_failed`, and accept the seven events the app doesn't send | A28.13–16 | events.md |
 
 ## 10. No longer open
 
