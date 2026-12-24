@@ -1,6 +1,6 @@
 # apps/api: conventions
 
-One image, six entry files: `server` (api), `admin` (admin-api), `worker`, `migrate`, `jobs`, and `load-seed` (load tests only, refused in prod).
+One image, seven entry files: `server` (api), `admin` (admin-api), `worker`, `migrate`, `jobs`, `load-seed` (load tests only, refused in prod), and `bootstrap-admin` (the first admin, once per environment).
 
 - **Owner:** WS2 (platform). WS6 adds domain modules, WS10 admin-api.
 - **Brief:** `docs/plans/workstreams/WS-2.md`. **Decisions:** ADR 0200.

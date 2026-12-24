@@ -10,10 +10,12 @@ const dist = `${root}dist`;
 rmSync(dist, { recursive: true, force: true });
 
 await build({
-  entryPoints: ['server', 'admin', 'worker', 'migrate', 'jobs', 'load-seed'].map((name) => ({
-    in: `${root}src/entrypoints/${name}.ts`,
-    out: name,
-  })),
+  entryPoints: ['server', 'admin', 'worker', 'migrate', 'jobs', 'load-seed', 'bootstrap-admin'].map(
+    (name) => ({
+      in: `${root}src/entrypoints/${name}.ts`,
+      out: name,
+    }),
+  ),
   outdir: dist,
   bundle: true,
   platform: 'node',
@@ -38,4 +40,4 @@ cpSync(
   },
 );
 
-console.warn('built dist/{server,admin,worker,migrate,jobs,load-seed}.js');
+console.warn('built dist/{server,admin,worker,migrate,jobs,load-seed,bootstrap-admin}.js');
