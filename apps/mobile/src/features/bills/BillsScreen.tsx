@@ -365,6 +365,7 @@ function MarkPaidForm({
             ]}
             value={oneByOne}
             onChange={setOneByOne}
+            testID="mark-paid-one-by-one"
           />
         </View>
       ) : (

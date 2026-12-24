@@ -129,6 +129,7 @@ function Ready({
             accessibilityLabel={offline ? `${t('list.efStart')}, ${t('needsInternet')}` : undefined}
             disabled={offline}
             onPress={() => router.push('/goals/new?suggested=emergency')}
+            testID="goals-ef-start"
           />
         </Card>
       )}
@@ -161,6 +162,7 @@ function Ready({
             label={`${t('list.achieved')} (${achieved.length})`}
             accessibilityState={{ expanded: showAchieved }}
             onPress={onToggleAchieved}
+            testID="goals-achieved-toggle"
           />
           {showAchieved
             ? achieved.map((g) => (
