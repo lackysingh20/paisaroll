@@ -32,6 +32,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | [`business/conflict-log.md`](business/conflict-log.md) | Where the sources disagree and how each case is resolved | Two docs say different things | Ready | Orch |
 | [`business/open-questions.md`](business/open-questions.md) | Questions only the business can answer, with labelled proposals | You hit an undefined rule or threshold | Ready | Orch |
 | [`business/glossary.md`](business/glossary.md) | Shared terms (Roll, bridge, plank, paise…) | Naming things in code or copy | Ready | Orch |
+| [`glossary.md`](glossary.md) | Every screen, journey, decision, notification and job ID, in one line each | You meet an ID you don't know | Ready | Lane Q |
 
 ## Product
 
