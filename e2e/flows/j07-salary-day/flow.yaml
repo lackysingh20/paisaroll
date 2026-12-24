@@ -30,6 +30,32 @@ tags:
     id: level-up-scene
 - assertVisible:
     id: level-up-title
+# Share (conflict-log 107 F4) opens P-Share's identity card for the new level, with no amount on it;
+# Close comes back here. Share's own sheet is the phone's, so Send is only checked, as in J6.
+- scrollUntilVisible:
+    element:
+      id: level-up-share
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: level-up-share
+- tapOn:
+    id: level-up-share
+- extendedWaitUntil:
+    visible:
+      id: share-card
+      text: '.*The Grinder.*'
+    timeout: 15000
+- assertNotVisible:
+    id: share-card
+    text: '.*(₹|rupee).*'
+- assertVisible:
+    id: share-send
+- tapOn: 'Close'
+- extendedWaitUntil:
+    visible:
+      id: level-up-done
+    timeout: 10000
 # Step 9: Done offers the invite sheet once per account; Not now closes it and P-LevelUp.
 - tapOn:
     id: level-up-done
