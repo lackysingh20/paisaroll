@@ -80,7 +80,7 @@ Defined in `packages/db/src/schema/{assessment,tracking,engagement}.ts`. Each ta
 | `weekly_checkins` | Weekly check-ins | Cards are the contract's `CheckinCard` list |
 | `monthly_summaries` | What a cycle closed with | Actuals, the category map in force, money type, report card and the monthly read. Late entries within 7 days update actuals only |
 | `notification_prefs` | Reminder switches | Daily reminder time defaults to 21:00 |
-| `notifications` | Every notification planned or sent | Quiet hours, the 2-a-day cap and no repeats. Never holds text with amounts |
+| `notifications` | Every notification planned or sent | Quiet hours, the 2-a-day cap and no repeats. `variant` is the push copy variant sent, so N12 never repeats one twice in a row; null for an SMS (owner, conflict-log 107 G4; migration 0006). Never holds text with amounts |
 | `insight_impressions` | Which insight was shown where and when | Cooldowns and no repeats |
 | `user_moments` | One-time moments already shown | So a new phone doesn't repeat them |
 | `funnel_counters` | Anonymous pre-sign-up step counts | Step and IST day only: no user, device, install id or IP (Proposed) |

@@ -373,6 +373,11 @@ export const notifications = pgTable(
     scheduledFor: timestamp({ withTimezone: true }).notNull(),
     sentAt: timestamp({ withTimezone: true }),
     skipReason: text(),
+    /**
+     * The copy variant sent (`v1`, `read_v1`…), so N12 never repeats one twice in a row
+     * (owner, conflict-log 107 G4). Null for an SMS or a row sent before it was recorded.
+     */
+    variant: text(),
     createdAt: createdAt(),
   },
   (t) => [
