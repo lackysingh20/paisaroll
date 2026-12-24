@@ -106,6 +106,11 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
     return () => clearTimeout(timer);
   }, [revealed]);
 
+  // Recording a withdrawal takes away the button it was opened from.
+  useEffect(() => {
+    if (notice && document.activeElement === document.body) panel.current?.focus();
+  }, [notice, user.dataUpdatedAt]);
+
   if (user.isPending) return <Loading />;
   if (user.isError) return <ErrorView error={user.error} onRetry={() => void user.refetch()} />;
   const u = user.data;
