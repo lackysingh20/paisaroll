@@ -102,7 +102,7 @@
 
 | Need | React Native | TalkBack | VoiceOver |
 |---|---|---|---|
-| Role | `accessibilityRole` (button, header, radio, checkbox, switch, adjustable, progressbar, tab, image) | Reads the role after the label | Reads the trait |
+| Role | `accessibilityRole` (button, link for the documents on P-Consent, header, radio, checkbox, switch, adjustable, progressbar, tab, image) | Reads the role after the label | Reads the trait |
 | Name | `accessibilityLabel`; amounts via `AmountText` | Label | Label |
 | Extra help | `accessibilityHint`, short and only when the result isn't obvious | Read after a pause | Read after a pause (users can turn hints off) |
 | State | `accessibilityState` (`selected`, `checked`, `disabled`, `busy`, `expanded`) | "Selected", "Checked", "Disabled" | "Selected", "Dimmed" |
@@ -151,7 +151,7 @@ Prefer a visible element with a live region on Android over one-off announcement
 | Sheet opens | The sheet title, or the amount field on P-Entry (keypad open) |
 | Sheet closes | The control that opened it |
 | ConfirmSheet opens | The title; never the destructive button |
-| Submit fails | The first field in error |
+| Submit fails | The first field in error; a question answered with chips has no box, so its first chip |
 | Reveal finishes or is skipped | The identity heading |
 | Story card changes | The new card's heading |
 | Toast appears | Focus doesn't move |
@@ -250,6 +250,10 @@ Tab goes through a screen in the order above. Enter in the last box does what th
 | P-OTP | Tries six digits again (the sixth digit already sends them) |
 | P-Quiz | In a step's last box, Next, once every question has an answer |
 | P-Entry | In "What was it?", Save, or what is missing |
+| P-Name, P-ProfileEdit | In the email, Continue or Save, or what is wrong |
+| P-Consent | In the invite code, Continue, once the three required ticks are there |
+| P-PhoneChange, P-Export, P-Delete | In the number, Send code; in the code, the button under it, once all six digits are there |
+| P-Setup, P-Balance, P-Bills "Mark paid" | In the amount, the button under it, or what is missing |
 
 In a box with more under it, Enter only leaves the box: Android's keyboard on the screen sends the same key for ✓, and that must not save half an answer. `apps/mobile/src/features/keyboard.test.tsx` checks the order and Enter; that focus really moves so is on the [device checklist](../qa/accessibility-device-checklist.md).
 
@@ -259,7 +263,7 @@ In a box with more under it, Enter only leaves the box: Android's keyboard on th
 |---|---|---|
 | Scaling stays on | WS3's `Text` never turns font scaling off; `maxFontSizeMultiplier` only on the share image | WS3 code; Plan §5.4; [RN Text][rn-text] |
 | Screens scroll | WS3's `Screen` scrolls by default; the "one page, no scroll" rule is superseded | WS3 code; PRD §3.3 rule 3 |
-| No fixed text heights | Containers grow with their text; `features/largest-text.test.tsx` checks every screen and UI kit story at Android's and iOS's largest text | §2.1 (1.4.12) |
+| No fixed text heights | Containers grow with their text; `features/largest-text.test.tsx` checks every screen and UI kit story at Android's and iOS's largest text, `largest-text-states-*.test.tsx` every state of `screens.md`, where no words lie over others either | §2.1 (1.4.12) |
 | Amounts never truncate | They wrap or the row stacks; never "₹1,0…" | WS3 `AmountText` comment |
 | Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up, except badges on P-Rewards, which stay two to a row (conflict-log 107, M15); balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
 | Copy room | Layouts allow at least 40% text expansion | Copy §10 rule 7 |

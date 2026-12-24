@@ -292,3 +292,52 @@ describe('data that arrives moves nothing and keeps the control in place', () =>
     expect(focused()).toEqual([]);
   });
 });
+
+describe('and so do the rest of the forms', () => {
+  /** Where the keyboard, then the screen reader, went. */
+  const goesTo = async (act: () => Promise<void>) => {
+    const went: unknown[] = [];
+    const spy = jest
+      .spyOn(TextInput.prototype ?? {}, 'focus' as never)
+      .mockImplementation(function (this: { props: { testID?: string } }) {
+        went.push(this.props.testID);
+      } as never);
+    focused();
+    await act();
+    spy.mockRestore();
+    return [...went, ...focused()];
+  };
+
+  it.each([
+    ['P-PhoneChange', '/you/phone', 'phone-change'],
+    ['P-Export', '/you/privacy/export', 'export-otp'],
+    ['P-Delete', '/you/privacy/delete', 'delete-otp'],
+  ])('%s, a number that can’t be one', async (_, path, form) => {
+    await open(path);
+    if (path.endsWith('export')) await press('export-request');
+    await fireEvent.changeText(await screen.findByTestId(`${form}-phone`), '1234567890');
+    expect(await goesTo(() => press(`${form}-send-code`))).toEqual([`${form}-phone`]);
+  });
+
+  it('P-Bills, Mark paid without an amount', async () => {
+    await open('/bills');
+    await user().press(screen.getAllByTestId('bill-mark-paid')[1]!); // Rent; a card bill asks first
+    await settle();
+    await fireEvent.changeText(screen.getByTestId('mark-paid-amount'), '');
+    expect(await goesTo(() => press('mark-paid-confirm'))).toEqual(['mark-paid-amount']);
+  });
+
+  // Nothing to type in: the screen reader goes to the first of the choices.
+  it('P-BillEdit, no due day', async () => {
+    await open('/bills/new');
+    await fireEvent.changeText(screen.getByTestId('bill-name'), 'Rent');
+    await fireEvent.changeText(screen.getByTestId('bill-amount'), '12000');
+    expect(await goesTo(() => press('bill-save'))).toEqual(['bill-due-day-1']);
+  });
+
+  it('P-GoalEdit, no kind of goal', async () => {
+    await open('/goals/new');
+    const first = screen.getAllByTestId(/^goal-tile-/)[0]!.props.testID as string;
+    expect(await goesTo(() => press('goal-save'))).toEqual([first]);
+  });
+});

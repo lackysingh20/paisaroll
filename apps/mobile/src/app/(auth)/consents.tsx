@@ -73,7 +73,7 @@ export default function ConsentsScreen() {
   const inviteCode = () => (invite ? normalizeReferralCode(invite) : null);
 
   const submit = async () => {
-    if (!ready || !flow.code || busy) return;
+    if (!ready || !flow.code || busy || !online) return;
     setBusy(true);
     setError(undefined);
     setFailure(null);
@@ -218,6 +218,7 @@ export default function ConsentsScreen() {
               : undefined
           }
           error={inviteError}
+          onSubmitEditing={submit}
           autoCapitalize="characters"
           autoCorrect={false}
           testID="invite-input"

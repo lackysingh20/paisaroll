@@ -25,6 +25,7 @@ import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 
 import { useThemes } from './data/rewards';
@@ -87,6 +88,7 @@ export function ThemesScreen() {
     setProblem(null);
     try {
       const res = await unwrap(api.PUT('/themes/selected', { body: { theme: theme.theme } }));
+      track('theme_applied', { theme_code: theme.theme });
       set({ ...data, themes: res.themes });
       showToast(t('themes.selected', { theme: name(theme.theme) }));
     } catch (e) {

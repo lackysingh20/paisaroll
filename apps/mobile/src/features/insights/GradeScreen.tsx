@@ -23,10 +23,23 @@ import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
+import { useShownEvent } from '@/core/telemetry/screens';
 
 import { useReportCard } from './data/insights';
 import { INSIGHTS } from './strings';
 import { useInsightLabels } from './ui/labels';
+
+/** events.md §4.7 `grade_viewed`. */
+const GRADE = {
+  A: 'a',
+  'A-': 'a_minus',
+  'B+': 'b_plus',
+  B: 'b',
+  'B-': 'b_minus',
+  'C+': 'c_plus',
+  C: 'c',
+  D: 'd',
+} as const;
 
 export function GradeScreen() {
   const { t } = useTranslation(INSIGHTS);
@@ -34,6 +47,7 @@ export function GradeScreen() {
   const reflow = useReflow();
   const { state, refresh } = useReportCard();
   const card = state.kind === 'ready' ? state.data : null;
+  useShownEvent('grade_viewed', card?.status === 'ready' ? { grade: GRADE[card.overall] } : null);
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']} testID="grade">

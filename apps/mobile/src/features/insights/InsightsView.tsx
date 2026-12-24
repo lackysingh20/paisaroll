@@ -26,6 +26,8 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/core/session/SessionProvider';
+import { useShownEvent } from '@/core/telemetry/screens';
+import { track } from '@/core/telemetry';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { insightText } from '@/features/home/model/insight';
@@ -83,6 +85,11 @@ function Ready({ summary }: { summary: Summary }) {
     1,
     ...summary.buckets.map((b) => Math.max(b.actualPaise, b.plannedPaise ?? 0)),
   );
+  useShownEvent('insights_viewed', {
+    has_plan: hasPlan,
+    has_money_type: summary.moneyType.status === 'ready',
+    has_grade: summary.reportCard.status === 'ready',
+  });
   const tiles = summary.tiles.flatMap((tile) => {
     const words = (inr: (p: number) => string, day: (iso: string) => string) =>
       insightText(tile, {
@@ -301,7 +308,10 @@ function Ready({ summary }: { summary: Summary }) {
                 key={tile.key}
                 accessibilityLabel={a11y}
                 accessibilityHint={t('tiles.open')}
-                onPress={() => router.push({ pathname: '/entries', params: { category: filter } })}
+                onPress={() => {
+                  track('insight_tile_tapped', { insight_code: tile.key });
+                  router.push({ pathname: '/entries', params: { category: filter } });
+                }}
                 testID={`insights-tile-${tile.key}`}
               >
                 {body}
@@ -337,7 +347,10 @@ function Ready({ summary }: { summary: Summary }) {
                   })
                 : undefined
             }
-            onPress={() => router.push(`/goals/${tip.goalId}/edit`)}
+            onPress={() => {
+              track('goal_tip_tapped');
+              router.push(`/goals/${tip.goalId}/edit`);
+            }}
             testID="insights-goal-tip"
           />
         ) : null}
