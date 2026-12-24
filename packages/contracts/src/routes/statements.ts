@@ -200,6 +200,6 @@ export const deleteStatementData = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     204: { description: 'Deleted.' },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });

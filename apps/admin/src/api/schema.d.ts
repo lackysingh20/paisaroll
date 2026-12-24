@@ -1432,6 +1432,15 @@ export interface operations {
           'application/json': components['schemas']['AdminUserDetail'];
         };
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -1479,6 +1488,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminUserTracker'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -1594,6 +1612,15 @@ export interface operations {
           'application/json': {
             items: components['schemas']['AdminUserReferral'][];
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -2103,6 +2130,15 @@ export interface operations {
           'application/json': {
             items: components['schemas']['AdminPrivacyNote'][];
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
