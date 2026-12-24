@@ -11,7 +11,15 @@ jest.mock('expo-file-system', () => ({
   },
 }));
 
+// Expo's runtime patches Node's FormData to push onto React Native's `_parts`, which Node's has not.
+const RealFormData = globalThis.FormData;
+beforeEach(() => {
+  globalThis.FormData = class {
+    append() {}
+  } as unknown as typeof FormData;
+});
 afterEach(() => {
+  globalThis.FormData = RealFormData;
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
