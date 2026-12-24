@@ -321,6 +321,13 @@ function words(): string[] {
   if (screen.root) walk(screen.root);
   return out;
 }
+/** What each field on the screen holds. */
+const fields = () =>
+  screen.root
+    ? screen.root
+        .queryAll((n) => n.type === 'TextInput')
+        .map((n) => [n.props.testID, n.props.value] as [string, string])
+    : [];
 /** `otp_invalid`, `http_502`: a code, never a word. */
 const RAW = /\b[a-z0-9]+(?:_[a-z0-9]+)+\b/;
 const noCode = () => expect(words().filter((w) => RAW.test(w))).toEqual([]);
@@ -361,6 +368,17 @@ describe.each(CALLED.filter((r) => ACTIONS[r.route]))('$route', ({ route, codes 
     await settle();
     expect(respond).toHaveBeenCalled();
   };
+
+  // screens.md, legend, Er: "input kept".
+  it('keeps what was typed', async () => {
+    for (const step of before) await step();
+    // On P-OTP the sixth figure is what sends it.
+    const typed = fields().map(([id, v]) => [id, id === 'otp-input' ? '123456' : v]);
+    answersWith(route, () => fails(500, 'internal_error'));
+    await tap();
+    await settle();
+    expect(fields()).toEqual(typed);
+  });
 
   it.each(codes)('%s %s', async (status, code) => {
     await tapped(() => fails(status, code));
