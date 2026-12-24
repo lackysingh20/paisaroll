@@ -68,7 +68,7 @@ All changes go through Terraform and CI except in a true emergency. **Proposed r
 
 | Situation | First actions |
 |---|---|
-| Leaked runtime secret | Add a new secret version (`gcloud secrets versions add <name> --data-file=- --project=<project>`), deploy a new revision so services pick it up, disable the old version, rotate at the provider. For `phone-hmac-key` or `phone-encryption-key`, see [security §3](../security.md#3-secrets) (re-key job) |
+| Leaked runtime secret | Follow [secret-leak](../../infra/runbooks/secret-leak.md). In short: Add a new secret version (`gcloud secrets versions add <name> --data-file=- --project=<project>`), deploy a new revision so services pick it up, disable the old version, rotate at the provider. For `phone-hmac-key` or `phone-encryption-key`, see [security §3](../security.md#3-secrets) (re-key job) |
 | Leaked or forged access tokens | Rotate `jwt-signing-key` and revoke all sessions (users sign in again with OTP) ([auth-sessions §4.1](../auth-sessions.md#41-access-token)) |
 | One user's account taken over | Revoke their sessions in admin (`/admin/users/:id/sessions/revoke`); lock OTP if needed; talk to the user through support |
 | Staff account compromised | Switch them off in A-11 (their next request is refused) and remove them from the `ADMIN_ALLOWED_MEMBERS` secret, then run `infra` with action `apply`, so IAP stops them too ([security §8](../security.md#8-api-and-admin-security), A1); review `audit_log` for their actions |

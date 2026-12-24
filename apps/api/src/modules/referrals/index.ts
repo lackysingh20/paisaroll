@@ -6,6 +6,7 @@ export {
   referralsForReview,
   referralsOf,
   referrerMonthCount,
+  referrerMonthCounts,
   type ReferralFlag,
   type ReviewItem,
 } from './service';

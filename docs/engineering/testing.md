@@ -174,7 +174,7 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 | Parser tests (`uv run pytest`); the benchmark export matches the workbook | `ci.yml` | Every PR and push to `main` |
 | Docker builds of all three images; Trivy; gitleaks | `ci.yml` | Every PR and push to `main` |
 | Dependency review: a new dependency with a known vulnerability fails | `ci.yml` | Every PR |
-| Sweeps (`e2e/sweeps/`, each with its `*.test.mjs`): `no-score.mjs` (no score shown), `copy-words.mjs` (banned copy words), `flow-ids.mjs` (every Maestro flow `id:` exists in the app), `flow-order.mjs` (every ordered flow is one its config picks up), `flow-text-selectors.mjs` (every selector by words has a reason it uses no testID), `a11y.mjs` (touchables have a role, a label and a 48 target), `doc-links.mjs` (every relative link and anchor in the docs resolves), `env-docs.mjs` (environments.md lists exactly the variables the apps read); `user-text.mjs` is the shared text reader. Elsewhere: `bundle-size.mjs`, `bundle-growth.mjs` and `bundle-modules.mjs` (Sentry's web replay and feedback stay out of the bundle) run in the `apps/mobile` build, `android-manifest.mjs` and `ios-info-plist.mjs` in the nightly e2e jobs. By hand: `contrast.mjs` (words against their background on the nightlies' screenshots) | `ci.yml` | Every PR and push to `main` |
+| Sweeps (`e2e/sweeps/`, each with its `*.test.mjs`): `no-score.mjs` (no score shown), `copy-words.mjs` (banned copy words), `flow-ids.mjs` (every Maestro flow `id:` exists in the app), `flow-order.mjs` (every ordered flow is one its config picks up), `flow-text-selectors.mjs` (every selector by words has a reason it uses no testID), `a11y.mjs` (touchables have a role, a label and a 48 target), `doc-links.mjs` (every relative link and anchor in the docs resolves), `env-docs.mjs` (environments.md lists exactly the variables the apps read), `test-data.mjs` (no real-looking personal data in flows and fixtures); `user-text.mjs` is the shared text reader. Elsewhere: `bundle-size.mjs`, `bundle-growth.mjs` and `bundle-modules.mjs` (Sentry's web replay and feedback stay out of the bundle) run in the `apps/mobile` build, `android-manifest.mjs` and `ios-info-plist.mjs` in the nightly e2e jobs. By hand, with only their own tests in CI: `contrast.mjs` (words against their background on the nightlies' screenshots), `licences.mjs` (every production dependency's licence), `alert-runbooks.mjs` (every alert has its runbook section), `glossary.mjs` (every ID has a row) and `native-libs.mjs` (known vulnerabilities in the native libraries a build uses) | `ci.yml` | Every PR and push to `main` |
 | Maestro flows on an Android emulator against the local Compose stack (ADR 0900) | `e2e-nightly.yml` | Nightly, 03:10 IST; by hand |
 | Maestro flows on an iOS simulator against the same services, run without Docker | `e2e-nightly-ios.yml` | Nightly, 03:40 IST; by hand |
 | App bundle: both platforms export, and each stays under its size budget and within 2% of its baseline | `apps/mobile` `build` through turbo in `ci.yml` | PRs that touch the app; every push to `main` |
@@ -185,14 +185,13 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 
 ### 5.1 What CI does not do yet
 
-_Checked 2026-12-26: every step this page and master plan §7 claim, against `.github/workflows/`._
+_Checked 2026-12-26 and again 2026-12-27: every step this page and master plan §7 claim, against `.github/workflows/`._
 
 | Claimed in | Step | State |
 |---|---|---|
 | Master plan §7; §2.8 | OpenAPI breaking-change diff | **Planned.** No tool chosen; [infra/cicd §10](../infra/cicd.md#10-open-points) |
 | Master plan §7 | Renovate | **Planned.** ADR 0401 makes updates by hand; still an open point there |
 | §2.3 | A limit on the store build's full size (30 MB) | **Planned.** CI limits the JS bundle and assets only |
-| §2.2 | A recorder that checks every api answer for score-like names | **Planned** (Proposed). Today the contract test and strict response checks do this |
 | §3 | A test run in another time zone | **Planned** (Proposed) |
 | §3 | A content check for named securities, funds, insurers and policies | **Planned** (Proposed). `copy-words.mjs` looks for banned words, not product names |
 | §4 | Coverage limits outside three engine files | **Planned** (Proposed) |

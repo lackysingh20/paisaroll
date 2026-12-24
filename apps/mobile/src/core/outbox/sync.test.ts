@@ -79,7 +79,9 @@ function fakeServer() {
     } else if (event.op === 'day.no_spend') {
       const marker = { id: event.entityId, version: 1, changeSeq: ++seq };
       result = { eventId: event.eventId, status: 'applied', entity: marker };
-    } else if (!row || row.deleted) {
+    } else if (!row) {
+      result = { eventId: event.eventId, status: 'rejected', code: 'invalid_entry' };
+    } else if (row.deleted) {
       result = { eventId: event.eventId, status: 'gone' };
     } else {
       if (event.op === 'entry.update') Object.assign(row.fields, event.payload);

@@ -39,12 +39,13 @@ resource "google_storage_bucket_iam_member" "creators" {
   member = each.value
 }
 
-resource "google_storage_bucket_iam_member" "viewers" {
-  for_each = toset(var.object_viewers)
-
-  bucket = google_storage_bucket.this.name
-  role   = "roles/storage.objectViewer"
-  member = each.value
+# Google gives a new uniform-access bucket a default grant of this role to everyone with the
+# project's viewer role, which includes the Terraform plan account pull requests use. The binding
+# is authoritative: only object_viewers keep it. Read by name; no list.
+resource "google_storage_bucket_iam_binding" "readers" {
+  bucket  = google_storage_bucket.this.name
+  role    = "roles/storage.legacyObjectReader"
+  members = var.object_viewers
 }
 
 # Create and delete, no read or list: what a writer needs to replace an object (an overwrite
