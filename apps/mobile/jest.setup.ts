@@ -98,6 +98,16 @@ jest.mock('@/core/push/notification-responses', () => ({
   useLastNotificationResponse: jest.fn(() => null),
 }));
 
+// This phone's push token: notifications not allowed, unless a test says otherwise
+// (core/push/use-push-token.test.tsx).
+jest.mock('@/core/push/expo-push', () => ({
+  addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+  getExpoPushTokenAsync: jest.fn(async () => ({ type: 'expo', data: 'ExponentPushToken[test]' })),
+  getPermissionsAsync: jest.fn(async () => ({ granted: false })),
+  setAutoServerRegistrationEnabledAsync: jest.fn(async () => undefined),
+  unregisterForNotificationsAsync: jest.fn(async () => undefined),
+}));
+
 // Telemetry SDKs (native, and ESM inside): stubs, so screens and layouts render in tests. Tests
 // that check telemetry mock them with their own fakes.
 jest.mock('@sentry/react-native', () => ({
