@@ -19,6 +19,20 @@ export default { title: 'Components/ConfirmSheet', component: ConfirmSheet } sat
 
 export const Light: Story = { render: Sheet, parameters: { scheme: 'light' } };
 export const Dark: Story = { render: Sheet, parameters: { scheme: 'dark' } };
+export const Standard: Story = {
+  render: () => (
+    <ConfirmSheet
+      visible
+      title="Reset every category?"
+      body="Every category goes back to its usual bucket from this cycle."
+      cancelLabel="Keep my buckets"
+      confirmLabel="Reset"
+      onCancel={noop}
+      onConfirm={noop}
+    />
+  ),
+  parameters: { scheme: 'light' },
+};
 export const LongText: Story = {
   render: () => (
     <ConfirmSheet

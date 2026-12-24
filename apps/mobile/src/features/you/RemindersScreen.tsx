@@ -162,7 +162,7 @@ export function RemindersScreen() {
       overlay={
         current ? (
           <TimeSheet
-            visible={picking}
+            visible={picking && !offline}
             selected={current.dailyTime}
             onClose={() => setPicking(false)}
             onPick={(slot) => {

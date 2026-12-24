@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import {
   NETWORK_ERROR,
@@ -99,6 +100,7 @@ function Form({ saved }: { saved: Saved }) {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
+  const online = useOnline();
 
   const edit = salaryEdit(saved.salary, salary);
   const dayChanged = day !== (saved.nextSalaryDay ?? saved.salaryDay);
@@ -195,11 +197,14 @@ function Form({ saved }: { saved: Saved }) {
       <Button
         label={t('salaryEdit.save')}
         onPress={onSave}
-        disabled={saving}
+        disabled={saving || !online}
         testID="salary-edit-save"
       />
+      {online ? null : (
+        <StatusText variant="footnote" color="text.3" text={t('setup.needsInternet')} />
+      )}
       <ConfirmSheet
-        visible={confirming}
+        visible={confirming && online}
         title={t('salaryEdit.confirmTitle')}
         body={t('salaryEdit.confirmBody')}
         cancelLabel={t('salaryEdit.keep')}

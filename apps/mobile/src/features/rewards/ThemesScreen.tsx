@@ -23,7 +23,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
-import { unwrap } from '@/core/api';
+import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 
@@ -50,7 +50,9 @@ export function ThemesScreen() {
         ? t('needsInternet')
         : code === 'theme_owned'
           ? t('themes.owned409')
-          : t('error'),
+          : e instanceof ApiError && e.message
+            ? e.message
+            : t('error'),
     );
   }
 
@@ -203,10 +205,13 @@ export function ThemesScreen() {
             {problem ? <StatusText tone="error" text={problem} /> : null}
             <Button
               label={t('themes.confirm', { count: buying.priceCoins })}
-              disabled={busy}
+              disabled={busy || offline}
               onPress={() => void buy(buying)}
               testID="rewards-theme-confirm"
             />
+            {offline ? (
+              <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
+            ) : null}
             <Button
               variant="text"
               label={t('themes.cancel')}

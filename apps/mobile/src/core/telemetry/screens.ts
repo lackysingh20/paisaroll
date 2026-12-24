@@ -81,8 +81,7 @@ export const SCREEN_IDS: Record<string, string | null> = {
   'you/help': 'P-Help',
   'you/help/[faqId]': 'P-FAQ',
   'you/legal': 'P-Legal',
-  // No P-ID in screens.md for the licence list (PRD §10.9 row); PROPOSED.
-  'you/licences': null,
+  'you/licences': 'P-Licences',
   'r/[code]': null,
   // Storybook (ADR 0310): a developer tool in Storybook builds only, not a product screen.
   storybook: null,
