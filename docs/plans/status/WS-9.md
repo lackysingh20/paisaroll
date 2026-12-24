@@ -1298,3 +1298,5 @@ Gate: Lacky Singh; no `1c76b2a`; the only removed flow line is that config comme
 - I made **`ws9/batch-9-rc`** from adb4cb0 and **cherry-picked only 51196795**, as 3a257cbb (Lacky Singh; `-x` records the source). The rc differs from adb4cb0 only in the iOS workflow (+3/−1); YAML parses; no `1c76b2a`.
 - **iOS nightly only, dispatched on rc 3a257cbb: 51562843468.** It replaces the failed iOS half of the 15:09 pair. Android 51557595169 on adb4cb0 still counts for the code.
 - The same fix goes into batch-9 after `ws9/e2e-goal-coins-order`, while batch-9 merges stay held until it's green.
+
+**15:55 IST.** Queued after batch-9 is green again, in order: `ws9/e2e-goal-coins-order` (lane E's fix), `ci/ios-postgres-createrole`, then lane B's `ws3/leaving-sheets-timeout` c2cdaebe (packages/ui, red-first test) and `ci/android-failure-recordings` 6c6baee6 (e2e-nightly.yml; watch the next Android run's timeouts and drop it if they rise). Neither of the last two goes into ws9/batch-9-rc.
