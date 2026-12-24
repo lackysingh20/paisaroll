@@ -69,8 +69,8 @@ A dash means the shared checks in §2 are enough for that pass.
 | P-SystemGate | A build older than the minimum version | The message is read at once; you can't swipe to the app behind it | The store button is reachable | You can't Tab to the app behind it | [ ] | [ ] | [ ] |
 | P-Intro | First launch | "Card 1 of 3. Salary aayi." Listen to how the Hinglish sounds | Next and Skip on every card | Next, Back and Skip without swiping | [ ] | [ ] | [ ] |
 | P-Welcome | After the intro | After a log-out elsewhere, the banner is read first | Both ways in are reachable | — | [ ] | [ ] | [ ] |
-| P-Phone | Welcome → log in | A wrong number: the error is read and focus goes to the field. In flight mode, why Send is off | The disclaimer is whole | Type, then Tab to Send | [ ] | [ ] | [ ] |
-| P-OTP | Send a code | The wait is said in seconds, and only when you land on it, not every second. The code screen is still read although screenshots are blocked | All six digits are visible | Paste a code | [ ] | [ ] | [ ] |
+| P-Phone | Welcome → log in | A wrong number: the error is read and focus goes to the field. In flight mode, why Send is off | The disclaimer is whole | Type, then Enter sends the code. Tab: number, Send, and Close at the top | [ ] | [ ] | [ ] |
+| P-OTP | Send a code | The wait is said in seconds, and only when you land on it, not every second. The code screen is still read although screenshots are blocked | All six digits are visible | Paste a code. After a wrong one, Enter tries again | [ ] | [ ] | [ ] |
 | P-Consent | A new number | Each tick says what it is for and whether it is ticked. Terms and Privacy are separate rows | Every tick beside its own words | Space ticks a box | [ ] | [ ] | [ ] |
 | P-Name | After consent | Email and invite code are said to be optional | — | — | [ ] | [ ] | [ ] |
 
@@ -78,8 +78,8 @@ A dash means the shared checks in §2 are enough for that pass.
 
 | Screen | Open it by | SR: listen for | 200: look at | SW: try | SR | 200 | SW |
 |---|---|---|---|---|---|---|---|
-| P-Quiz1 | Start the quiz | "Step 1 of 5". The slider says rupees in words as you swipe up or down | "Close" and "Do it later" are both whole | Set the salary with no dragging | [ ] | [ ] | [ ] |
-| P-Quiz2 | Next | What is spent and left is said a moment after you stop typing, not on every key | — | — | [ ] | [ ] | [ ] |
+| P-Quiz1 | Start the quiz | "Step 1 of 5". The slider says rupees in words as you swipe up or down | "Close" and "Do it later" are both whole | Set the salary with no dragging. Enter in "Other regular income" goes to step 2 | [ ] | [ ] | [ ] |
+| P-Quiz2 | Next | What is spent and left is said a moment after you stop typing, not on every key | — | Tab: each amount, then its None and Not sure. Enter in Lifestyle goes on | [ ] | [ ] | [ ] |
 | P-Quiz3 | Next | The chosen chip says so | Long chips wrap inside their outline | Arrows or Tab reach each chip | [ ] | [ ] | [ ] |
 | P-Quiz4 | Next | The target line is in words | — | — | [ ] | [ ] | [ ] |
 | P-Quiz5 | Next | — | — | — | [ ] | [ ] | [ ] |
@@ -107,7 +107,7 @@ A dash means the shared checks in §2 are enough for that pass.
 |---|---|---|---|---|---|---|---|
 | P-Spends | Spends tab | Activity or Insights says which is selected. Each spend is one stop, with Edit and Delete in its actions | The amount goes under the name | Edit and delete without a swipe | [ ] | [ ] | [ ] |
 | P-AddSheet | "+" | Each choice says why when it is off | Scrolls to the last choice | Escape closes it | [ ] | [ ] | [ ] |
-| P-Entry | "+" → a spend | Amount, note, category, date, Save. Save with no amount: the error is spoken | Save with the keyboard open | — | [ ] | [ ] | [ ] |
+| P-Entry | "+" → a spend | Amount, note, category, date, Save. Save with no amount: the error is spoken | Save with the keyboard open | Tab: amount, note, category, date, Save. Enter in the note saves; Enter in the amount doesn't | [ ] | [ ] | [ ] |
 | P-VoiceText | "+" → several, or type in the bar | A line it can't read is spoken after you pause | Each spend's category and amount | — | [ ] | [ ] | [ ] |
 | P-Balance | Home → Edit on the card | In flight mode, "Needs internet" is spoken | — | — | [ ] | [ ] | [ ] |
 | P-EntryList | Spends → see all | The chosen filter says so. Days are read in full | — | — | [ ] | [ ] | [ ] |
