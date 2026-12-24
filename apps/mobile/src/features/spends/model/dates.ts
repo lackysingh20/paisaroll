@@ -96,3 +96,8 @@ export function dayHeading(d: LocalDate, today: LocalDate): DayHeading {
 export function salaryDayOf(cycle: { start: string; nextSalaryDate: string }): SalaryDay {
   return Math.max(+cycle.start.slice(8, 10), +cycle.nextSalaryDate.slice(8, 10));
 }
+
+/** Day 1 is the cycle's first. */
+export function dayOfCycle(start: LocalDate, today: LocalDate): number {
+  return (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
+}

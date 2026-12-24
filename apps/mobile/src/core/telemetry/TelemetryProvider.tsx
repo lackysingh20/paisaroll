@@ -15,6 +15,7 @@ import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { dropHeldEvents, holdEvents, startAnalytics, stopAnalytics } from './analytics';
+import { useAppOpened } from './useAppOpened';
 import { setCrashReportingUser } from './sentry';
 
 type FunnelStep = components['schemas']['FunnelStep'];
@@ -63,6 +64,7 @@ export function TelemetryProvider({ children }: { children: ReactNode }) {
   const { config } = useAppConfig();
   // Before any screen's own effects, so the first screen's events wait for the answer below.
   useState(holdEvents);
+  useAppOpened();
   const user = status === 'signedIn' ? userId : null;
   /** The answer heard this session; until then, the one saved on this phone. */
   const [answer, setAnswer] = useState<{ user: string; allowed: boolean } | null>(null);

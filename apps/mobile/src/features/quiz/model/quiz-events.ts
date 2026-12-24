@@ -4,17 +4,9 @@
  */
 import { ageBand } from '@paisaroll/engine';
 
-import { knownPaise, STEP_ANSWERS, type QuizDraftAnswers, type QuizStep } from './answers';
+import { durationBand } from '@/core/telemetry/bands';
 
-/** events.md §3.1 `duration_band`. */
-export function durationBand(ms: number): string {
-  const s = ms / 1000;
-  if (s < 30) return 'lt_30';
-  if (s < 60) return '30_59';
-  if (s < 120) return '60_119';
-  if (s < 300) return '120_299';
-  return '300_plus';
-}
+import { knownPaise, STEP_ANSWERS, type QuizDraftAnswers, type QuizStep } from './answers';
 
 /** events.md §3.1 `salary_band`. */
 function salaryBand(d: QuizDraftAnswers): string {
