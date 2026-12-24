@@ -102,7 +102,7 @@ The worker gets none of these until it needs the database (W-6).
 | `DB_SSL` | See above | `verify-full`, or `disable` for local Compose (ADR 0201) | `verify-full` |
 | `DB_CA_CERT` | See above | The instance's server CAs in PEM (public) | Required with `verify-full` |
 | `DB_SSL_SERVERNAME` | See above | The name the server certificate must carry: the instance's DNS name, as services connect to its IP | The host in `DB_HOST` |
-| `DB_POOL_MAX` | See above | Most connections one instance opens (1 to 50), from the connection budget. Terraform sets 2 for each service, and 10 for the staging api ([why](#staging-api-sizing)) | `5` |
+| `DB_POOL_MAX` | See above | Most connections one instance opens (1 to 50), from the [connection budget](connection-budget.md). Terraform sets 2 for each service, and 10 for the staging api ([why](#staging-api-sizing)) | `5` |
 | `FIRST_ADMIN_EMAIL` | `dist/bootstrap-admin.js` only | Google account email of the first admin | Required |
 
 ### 4.3 Keys (secrets)

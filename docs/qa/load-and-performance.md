@@ -14,6 +14,7 @@ The WS9 M2 runs of 2026-12-23 and 2026-12-24 (brief items 6–9; [testing.md](..
 - `ws9/batch-9` is as fast as day one's build.
 - **Two indexes for the purges** are in migration `0008`: without them, deleting a device or an old consent reads a whole table each time ([below](#the-purges)).
 - The full entry list draws 431 nodes instead of 5,586.
+- **The memory that kept rising is not a leak** (day five): two hours with heap snapshots, level live memory, and the process gave the rest back once the load ended ([below](#two-hours-with-heap-snapshots-day-five)).
 
 These figures compare one build with another. They don't predict production.
 
@@ -178,6 +179,30 @@ One process with a pool of 10, warmed up first, `scenarios/soak.js`. The api was
 | 59 | 21.4 | 272 | 7 | 67 | 11.0 | 13.7 |
 | 60 | 21.4 | 272 | 10 | 67 | 11.0 | 13.9 |
 
+### Two hours, with heap snapshots (day five)
+
+**Not a leak.** Day four's soak saw process memory rise 17 MB in an hour and not stop. Over two hours live memory stayed level, process memory stopped rising after about half an hour, and it went back when the load ended. No code was changed for it.
+
+2026-12-24: two api processes side by side from the same build (batch-9 with day four's branches), each with a pool of 10 and about 90 requests a second for 122 minutes. One had a clean-up forced every minute and heap snapshots taken at minutes 1, 60 and 120. The other was left alone, as in production. 1.29 million requests, none failed.
+
+| Minute | Live memory, MB (forced clean-up) | Process memory, MB (left alone) | Outside JavaScript's heap, MB (left alone) |
+|---|---|---|---|
+| 1 | 21.8 | 284 | 19 |
+| 5 | 20.4 | 321 | 91 |
+| 30 | 24.2 | 344 | 58 |
+| 60 | 21.8 | 343 | 104 |
+| 70 | 20.9 | 334 | 49 |
+| 90 | 21.7 | 319 | 70 |
+| 120 | 24.4 | 327 | 81 |
+| 124, no load | **18.4** | **91** | 41 |
+
+- **What the snapshots hold:** 29.0 MB, 28.9 MB and 32.1 MB. Between minutes 1 and 60 the only growth was 0.6 MB of compiled code and V8's own lists. The 3 MB more at minute 120 is 94 requests that were being answered at that moment (1 at minute 60), with their promises and strings. With no load, live memory fell to 18.4 MB in both processes.
+- **Nothing is added for each request:** listeners on the process, open sockets and timers were level at minutes 1, 60 and 120. The api keeps no cache that grows; the only ones hold one token each.
+- **What the rise is:** V8 keeps space for new objects (about 110 MB here) and frees old ones only when it needs to. The process keeps what it once used, until it's idle.
+- **For sizing:** at most 345 MB left alone, and 431 MB in the process that was measured. The api has 1 GB.
+- **Don't read the times from this run.** Other work was running on the box, so 170,000 requests couldn't be started and p95 was 2.6 to 3.0 s. That makes the memory result stricter, because more requests were open at once, but it says nothing about speed. Day four's soak has the times.
+- **Not checked:** more than two hours, and Google Cloud. Watch an instance's memory for a day on staging.
+
 ### What causes the slow spells (day three)
 
 One process with a pool of 10, measured every second from inside: event-loop lag, time spent waiting for a CPU, garbage collection, the pool's queue, and the time of each route. This box is faster than day two's: 200 a second takes 69% of a core here and took about 90% there. So the rate was raised to reach the same load.
@@ -257,6 +282,24 @@ Per route at 150 a second, first run of each; 0% failed:
 | /entries | 11.4 | 7.6 / 10.7 / 13.0 |
 | the other 22 | under 9 | p95 3.2 to 8.9 |
 
+### The admin console
+
+Day five: `scenarios/admin.js` ([load/README.md](../../load/README.md#admin-console)) for a minute, with 50 staff opening screens and 10 audit exports a minute, against one process with production's pool of 2, 500 members and 500,000 audit rows. **PROPOSED:** 5 staff expected, so 50 is ten times that. Nothing failed and every limit passed.
+
+| Request | p95 before the fix | p95 now | Limit |
+|---|---|---|---|
+| Audit log, newest first | **189 ms** | 12 ms | 300 ms |
+| Audit export, 10,000 rows | 240 ms | 131 ms | 3 s |
+| Audit log, one rare action | 82 ms | 56 ms | 300 ms |
+| Referrals to review | 64 ms | 57 ms | 300 ms |
+| A member's five panels, the slowest | 65 ms | 56 ms | 300 ms |
+| Everything else (8 requests) | at most 20 ms | at most 15 ms | 300 ms |
+
+- **Fixed: the audit list and export sorted the whole log for each page.** `audit_log_at_idx` puts nulls last, and the query asked for nulls first, so Postgres couldn't use the index's order. The query now asks for what the index has. `at` is never null, so the rows and their order are the same. The cost grew with the log, which nobody deletes from for years.
+- **Six more indexes have the same mismatch, not changed:** `audit_log_target_at_idx`, `consents_user_type_created_idx`, `otp_requests_phone_created_idx`, `assessments_user_created_idx`, `balance_updates_user_at_idx` and `coin_ledger_user_created_idx`. Drizzle writes `desc nulls last` in an index and plain `desc` in a query. Each of these is narrowed to one member or phone first, so only a few rows are sorted. **PROPOSED for the orchestrator:** correct the definitions in the next migration.
+- **A filter on a rare action reads the whole log** (about 40 ms for 500,000 rows). It has no index and doesn't need one yet.
+- **Not covered:** changes by staff, sign-in through Google's IAP, and the admin web app itself.
+
 ## Where the time goes
 
 **Not in the database.** Every query on the user-facing routes uses an index. For the user with the most entries (1,386), the slowest plans took 2 ms (streak activity), 0.8 ms (the entries pull) and 0.3 ms (five months of expenses).
@@ -264,6 +307,23 @@ Per route at 150 a second, first run of each; 0% failed:
 **In the number of queries.** Each costs the api CPU to build, send and read, and one wait for a connection. The fix took saving an entry from 49 queries to 28, `/coins` from 21 to 16, `/insights/summary` from 28 to 25, `/insights/today` from 24 to 21 and `/insights/year` from 9 to 5.
 
 **No index is proposed for the user-facing routes.** Day two found one for the [purges](#the-purges). On day one the only candidate was `rate_limits (window_start)` for the hourly purge. With 2 million live rows and 20,000 expired, the purge takes 351 ms without it and 8 ms with it. Saving a third of a second an hour isn't worth another index on a table nearly every write touches.
+
+## Api start
+
+Day five, from starting `node dist/server.js` to its first answer, on this box with nothing else running; the median of 20 starts of each, taken in turn:
+
+| | First `/health` answer | First answer that reads the database | CPU used | Memory | `server.js` |
+|---|---|---|---|---|---|
+| Before | 288 ms | 323 ms | 310 ms | 92 MB | 2.13 MB |
+| **Now: Zod's messages in English only** | **263 ms** | **294 ms** | 300 ms | 88 MB | 1.76 MB |
+| Now, with Node's compile cache (not turned on) | 234 ms | 266 ms | 270 ms | 81 MB | 1.76 MB |
+| A bare Node server | 78 ms | – | 60 ms | 57 MB | – |
+
+- **Cut:** Zod ships its error messages in 63 languages, and a bundler can't drop them, so every start compiled 341 KB that is never used. `scripts/build.mjs` keeps English, the only one the api sets. All eight bundles are smaller by the same amount, so the jobs start faster too. If a Zod update moves the file, the build stops and says so.
+- **What it loads before it listens, KB:** Zod 381, our own code 279, Drizzle 209, the benchmark data 104, contracts 102, `pg` 91, the OpenAPI helper 69, Hono 66, Pino 54. The routes need nearly all of it for their first request, and it opens no connection and reads no secret from the network while it starts.
+- **Minifying gains nothing:** 252 ms with and without it, in the same run.
+- **PROPOSED, not done: the compile cache.** It would save about 29 ms more. It has to be filled inside the image build by the same Node that runs it, which can only be proved in a deployed image.
+- **On Cloud Run** the container's own start comes on top, and wasn't measured. The start gets extra CPU there (`startup_cpu_boost`). Production keeps 2 instances warm, so its users meet a cold start only when it scales up; staging keeps none.
 
 ## Fixes
 
@@ -278,6 +338,23 @@ Per route at 150 a second, first run of each; 0% failed:
 | A push goes out at most once: the row is saved as sent before the push service is called, and marked failed if the service refuses it | when the save failed after the send, the push went out again on every run | once; if the job dies between the two, that push is lost, not repeated | `ws6/push-once` |
 
 Each has a test that failed first. `query-counts.test.ts` pins the query counts.
+
+## A query for each item
+
+Day five read the code for queries inside a loop, then counted every query each request sent through the whole api integration suite (1,771 tests). Four places ran one query for each item, and each now runs one for all of them. `queries-per-item.test.ts` counts them with a few items and with many.
+
+| Request | Queries before, with one item and with several | Now |
+|---|---|---|
+| Applying a statement, by days whose "No spend today" mark it clears | 14 with 1, 38 with 5 | the same for any number |
+| Applying a statement, by days it adds to a cycle just closed | 26 with 1, 32 with 4 | the same |
+| Deleting a goal, by coins to take back | 10 with 1, 16 with 3 | the same |
+| Admin's referral review, by referrer | 3 with 1, 6 with 4 | the same |
+
+Left as they are:
+
+- **`POST /entries`** takes its events one at a time, each in its own transaction, so one bad event can't undo the others (offline-sync §6). A batch is at most 100 events.
+- **Fixed, small numbers:** the 4 goal milestones, the 2 editable config keys, a new account's 1 or 2 phones, and the streak's reads, which are for each year, not each day.
+- **The same read more than once in a request.** A goal change reads the latest assessment up to 6 times and a check-in reads the month's plan 3 times. That doesn't grow with the data and each read is under a millisecond.
 
 ## Correct under load
 
@@ -389,6 +466,24 @@ A million live sessions, and a backlog in every table the new purges clean: 1,00
 | of it: 1,000 devices | **54.0 s** | 0.016 s |
 | of it: 3,000 consents | **23.2 s** | 0.039 s |
 
+## Fifty statements at once
+
+Day five, a measurement only (the parser is lane F's). Production runs up to 5 parser instances, each with 1 CPU and 2 parses at a time, so 50 members uploading together make a queue of 10 for each. One instance was given its 10: the real parser on one core, two requests at a time and the rest waiting, as on Cloud Run. Invented statements, on a busy box.
+
+| Each statement | One parse, two side by side | Done, median | Last one done | Inside the api's 30 s | Memory at most, both parses |
+|---|---|---|---|---|---|
+| 5 pages, 182 transactions | 1.9 s | 5.7 s | 9.7 s | 10 of 10 | not measured |
+| 25 pages, 912 transactions | 10.3 s | 30.0 s | 51.2 s | **5 of 10** | 494 MB |
+| 25 pages, filled up to the 10 MB limit | 18.5 s | 58.1 s | 95.1 s | **2 of 10** | 594 MB |
+| 50 pages, 2,880 transactions (the page limit) | stopped at 20 s | – | 101.9 s | **0 of 10**, all "unreadable" | 1,053 MB |
+
+- **Ordinary statements are fine.** A six-month statement of 5 pages is done within 10 seconds even at the back of the queue.
+- **At the limits most uploads fail.** The api gives up after 30 seconds (`PARSE_TIMEOUT_MS`), and that includes the wait. The member is then asked to try again in a few minutes. When a parse is stopped at 20 seconds, the member is told that the file can't be read, which isn't true.
+- **Memory fits:** at most 1,053 MB of the instance's 2 GB.
+- **File size costs time by itself:** the same 25 pages took 1.8 times as long with 10 MB of padding.
+- **What would help (PROPOSED):** the faster bill detection (day four's question 3) first. Then one parse at a time for each instance with more instances, which costs nothing while nobody uploads: two on one CPU only make each other late. Staging has 2 instances, so its queue would be 25.
+- **Simulated:** Cloud Run's own queue and its time to start instances weren't measured, and come on top.
+
 ## The app
 
 Measured in jest for a user with 1,000 entries over 6 months, 250 in the open cycle. Node counts carry over to a phone; milliseconds don't.
@@ -404,6 +499,41 @@ Measured in jest for a user with 1,000 entries over 6 months, 250 in the open cy
 
 - **Coin history** isn't virtualized and doesn't need to be: it loads 50 rows at a time, "Show more" draws only the new 50, and a typical seeded ledger has 38 to 63 rows.
 - **MoneyRings and BarChart** aren't drawn again by a save; the React Compiler memoises them. `render-counts.test.tsx` guards this, and fails for the rings and coin history with the compiler off.
+
+### Long lists
+
+Measured in jest on day five, on a busy box. The longest commit stands in for dropped frames: jest draws none, and its milliseconds aren't a phone's, so compare rows with each other.
+
+| List | Nodes | Longest commit | Memory added |
+|---|---|---|---|
+| All entries: 1,000 in the cycle | 452 | 72 ms | 13 MB |
+| All entries: 3,000 in the cycle | 452 | 71 ms | 12 MB |
+| Goals: opening 50 achieved goals | 1,132, now 537 | 356 ms, now 171 ms | 13 MB, now 5 MB |
+| Coin history: 50 rows | 827 | 134 ms | 18 MB |
+| Coin history: 750 rows, a very active year | 9,927 | 2,331 ms | 185 MB |
+| A goal with 50 deposits | 465 | 67 ms | 9 MB |
+| A goal with 500 deposits | 2,715 | 438 ms | 35 MB |
+| 24 past cycles | 243 | 28 ms | 6 MB |
+
+- **Goals** now mounts only the achieved goals near the screen. `long-lists.test.tsx` guards it.
+- **Coin history** reaches 750 rows only after 14 taps on "Show more". The fix is on `proposal/coin-history-list`, because it changes what a test in `render-counts.test.tsx` pins.
+- **A goal's deposits** are lane A's: `proposal/goal-deposits-paging-mobile` pages them.
+
+### One keystroke, one sync
+
+Counted in jest on day five, with an outbox that hands the screens new copies of every entry on each change, as the phone's database does. `keystroke-renders.test.tsx` guards these.
+
+| | Draws again |
+|---|---|
+| Home: a key in the add bar | the bar only |
+| Home: a sync | the money card; not the rings |
+| A new spend: a key in the amount | the screen, the amount, the note field, Save; not the category chips |
+| A new spend: a key in the note | the screen, the note field, Save |
+| All entries: a sync | every row on the screen (11), now the row that changed |
+| All entries: a sync that brought nothing | every row on the screen (11), now none |
+
+- **Why it matters for All entries:** each pull tells the screens about a change even when it brought none (`core/outbox/sync.ts`), so one saved spend drew the rows three times: the save, the push and the pull. The rows now compare their values. The sync itself is unchanged: it's lane G's.
+- "Add" on Home opens a sheet with nothing to type in, so the new-spend screen stands for it here.
 
 ### What's in the bundle
 
@@ -424,6 +554,33 @@ Two things looked at:
 
 - **Sentry's web replay and feedback code.** Left out on day three (conflict-log 107, M26; `ws6/sentry-bundle`): Android's bytecode went from 7,600,204 to 7,332,404 bytes and iOS's from 7,485,040 to 7,229,052, about 260 KB each. The 150 KB estimated before counted only what the source map attributes to modules. Five modules went and nothing else. `bundle-modules.mjs` fails the app's build if they come back.
 - **The Material Symbols font**, not removed because the bundle is within budget: 976 KB, two thirds of the assets. It comes with `expo-symbols`; our own source doesn't import it, but expo-router depends on it, so removing it needs care.
+
+### What each route adds
+
+Day five. One Android bundle holds every route, so a route costs what it adds to the 5,038 KB that the app needs before any route: React Native, the root layout and what they load. Minified JavaScript before Hermes, from Metro's own dependency table; the whole bundle is 6,100 KB in 3,240 modules.
+
+| Route | Adds | Of that, used by no other route |
+|---|---|---|
+| Spends tab | 333 KB | 12 KB |
+| All entries | 298 KB | 10 KB |
+| You › Licences | 178 KB | **155 KB** |
+| Home tab | 109 KB | 40 KB |
+| Monthly read | 80 KB | 11 KB |
+| Weekly check-in | 73 KB | 12 KB |
+| Reveal | 68 KB | 10 KB |
+| Rewards | 57 KB | 16 KB |
+| Level | 53 KB | 8 KB |
+| Plan | 51 KB | 11 KB |
+| Goals tab | 47 KB | 7 KB |
+| The other 52 screens | 3 to 44 KB each | 0 to 17 KB each |
+
+Our screens aren't where the size is: 5,038 KB of 6,100 is there before the first one. Spends and All entries lead only because of `react-native-gesture-handler` (210 KB), which swiping a row needs.
+
+**The three biggest cuts, PROPOSED:**
+
+1. **`@sentry/conventions`, 341 KB,** the largest single file in the app. Nearly all of it is descriptions of Sentry's attributes ("The type of the exception…"), which the app loads at every start. Sentry's code should need only the short names, so a Metro stand-in with just the names would do, as `metro.config.js` does for web replay. Check first that nothing reads the descriptions.
+2. **The licence texts, 141 KB** (`licences.json`). One screen reads them. Shipped as a file that the screen opens, they'd leave the JavaScript.
+3. **`expo-symbols`, 80 KB,** mostly a table of Android icon names. Only expo-router's native tabs use it, and our source uses neither. It would also take the 976 KB Material Symbols font with it, the larger gain, and has the same care to take as above.
 
 Cold start and APK size from the Android nightly are in [device-matrix.md](device-matrix.md).
 

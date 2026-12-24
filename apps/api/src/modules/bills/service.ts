@@ -9,7 +9,7 @@ import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
 import { coinErrors } from '../coins';
 import { applyLateEntries } from '../cycle-close/late';
-import { clearNoSpendMark, insertBillEntry, toEntryBody, type EntryRow } from '../entries';
+import { clearNoSpendMarks, insertBillEntry, toEntryBody, type EntryRow } from '../entries';
 import { getTrackerRow } from '../tracker';
 import { istDateOf, istToday } from '../tracker/dates';
 import { trackerErrors } from '../tracker/errors';
@@ -239,7 +239,7 @@ export async function markBillPaid(
       at: now,
     });
     await settle(tx, id, current.dueDate, 'paid', now, entryId);
-    if (spend) await clearNoSpendMark(tx, deps, userId, paidOn, now);
+    if (spend) await clearNoSpendMarks(tx, deps, userId, [paidOn], now);
     if (window === 'late_closed') await applyLateEntries(tx, deps, userId, [paidOn]);
     return {
       bill: billBody(
