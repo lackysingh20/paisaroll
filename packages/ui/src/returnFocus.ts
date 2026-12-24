@@ -24,6 +24,11 @@ interface Opener {
   route: string;
 }
 let pressed: Opener | null = null;
+/**
+ * A function, for the React Compiler: it takes `const opener = pressed` for the same thing as
+ * `pressed`, and would read it as the modal closes, when the last press is the modal's own Close.
+ */
+const lastPressed = () => pressed;
 /** Sheets on screen: a press inside one doesn't count, so a sheet it leads to returns past both. */
 let sheets = 0;
 
@@ -68,7 +73,7 @@ export function useReturnFocus(up: boolean, kind: keyof typeof WAIT_MS): void {
   const route = useContext(CurrentRoute);
   useEffect(() => {
     if (!up) return;
-    const opener = pressed;
+    const opener = lastPressed();
     if (kind === 'sheet') sheets += 1;
     return () => {
       if (kind === 'sheet') sheets -= 1;

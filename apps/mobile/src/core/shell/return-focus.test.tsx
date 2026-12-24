@@ -170,6 +170,20 @@ const ROUTES = homeRoutes({
   }),
 });
 
+const INSIGHTS = {
+  cycle: { start: CYCLE.start, end: CYCLE.end },
+  spentPaise: 0,
+  incomePaise: 0,
+  vsLastCycleBps: null,
+  buckets: [],
+  saved: { plannedPaise: 0, depositedPaise: 0 },
+  roll: { availablePaise: 0, usedPaise: 0, leftPaise: 0, beyondRollPaise: 0 },
+  moneyType: { status: 'locked' },
+  reportCard: { status: 'building_baseline', cyclesLeft: 3 },
+  tilesLocked: true,
+  tiles: [],
+  goalTip: null,
+};
 const LESS_SALARY = {
   ...PARITY,
   salary: { kind: 'amount', paise: 4_500_000 },
@@ -459,6 +473,15 @@ describe('a modal screen', () => {
     expect(focused()).toEqual([control]);
   });
 
+  it('closed by its own button, which is not the control that opened it', async () => {
+    await renderRouter(APP, { initialUrl: '/spends' });
+    await press('cycle-chip');
+    focused();
+    await user().press(screen.getByRole('button', { name: 'Close' }));
+    await settle();
+    expect(focused()).toEqual(['cycle-chip']);
+  });
+
   it('an entry, back to its row', async () => {
     const e = outbox.createEntry({
       type: 'expense',
@@ -473,6 +496,116 @@ describe('a modal screen', () => {
     focused();
     await back();
     expect(focused()).toEqual([`entry-${e.id}`]);
+  });
+});
+
+describe('the full-screen flows', () => {
+  const back = async () => {
+    await act(async () => router.back());
+    await settle();
+  };
+  const CLOSED = { start: '2026-11-01', end: '2026-11-30' };
+  const reads = (rose = false) => ({
+    ...ROUTES,
+    'GET /me/moments': ok({ seen: ['invite_prompt'] }),
+    'GET /cycles': ok({ cycles: [CYCLE, { ...CYCLE, ...CLOSED, status: 'closed' }] }),
+    'GET /insights/summary': ok(INSIGHTS),
+    'GET /insights/monthly-reads': ok({
+      reads: [{ cycle: CLOSED, createdAt: '2026-12-05T18:40:00.000Z' }],
+    }),
+    'GET /insights/monthly-read': ok({
+      cycle: CLOSED,
+      soFar: false,
+      updatedWithLateEntries: false,
+      theme: 'classic',
+      cards: [
+        {
+          kind: 'next_month',
+          next: ASSESSMENT.next,
+          levelChange: rose ? { from: 'rookie', to: ASSESSMENT.identity } : null,
+        },
+      ],
+      createdAt: '2026-12-05T18:40:00.000Z',
+    }),
+  });
+
+  it.each([
+    ['its back', back],
+    ['Done', () => press('monthly-read-done')],
+  ])('the monthly read from Home, closed by %s', async (_, close) => {
+    serve({ ...reads(), 'GET /checkins/current': ok({ checkin: null }) });
+    await renderRouter(APP, { initialUrl: '/' });
+    await press('home-monthly-read-open');
+    expect(screen).toHavePathname('/monthly-read');
+    focused();
+    await close();
+    expect(screen).toHavePathname('/');
+    // Its card has gone from Home once it is read, so there is no control to go back to.
+    expect(focused()).toEqual([]);
+  });
+
+  it('the monthly read from Insights, back to its link', async () => {
+    serve(reads());
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    await press('insights-monthly-read-open');
+    expect(screen).toHavePathname('/monthly-read');
+    focused();
+    await back();
+    expect(focused()).toEqual(['insights-monthly-read-open']);
+  });
+
+  it('a past month’s read, back to its row, then to the link to past months', async () => {
+    serve(reads());
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    await press('insights-past-months-open');
+    await press('cycle-2026-11-01');
+    expect(screen).toHavePathname('/monthly-read');
+    focused();
+    await back();
+    expect(focused()).toEqual(['cycle-2026-11-01']);
+    await back();
+    expect(focused()).toEqual(['insights-past-months-open']);
+  });
+
+  it('P-LevelUp after the monthly read, back past both', async () => {
+    serve(reads(true));
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    await press('insights-past-months-open');
+    await press('cycle-2026-11-01');
+    await press('monthly-read-done');
+    expect(screen).toHavePathname('/level-up');
+    focused();
+    await press('level-up-done');
+    expect(screen).toHavePathname('/cycles');
+    expect(focused()).toEqual(['cycle-2026-11-01']);
+  });
+
+  it('P-LevelUp, its invite sheet too, back to the control behind them', async () => {
+    serve({ ...reads(true), 'GET /me/moments': ok({ seen: [] }) });
+    await renderRouter(APP, { initialUrl: `/goals/${GOAL}` });
+    await press('goal-add-money');
+    // As a deposit that raises the level does.
+    await act(async () => router.replace({ pathname: '/level-up', params: { from: 'rookie' } }));
+    await settle();
+    expect(screen).toHavePathname('/level-up');
+    focused();
+    await press('level-up-done');
+    await press('invite-sheet-not-now');
+    expect(screen).toHavePathname(`/goals/${GOAL}`);
+    expect(focused()).toEqual(['goal-add-money']);
+  });
+
+  it('the reveal, back past the quiz to what started it', async () => {
+    await signOut();
+    await renderRouter(APP, { initialUrl: '/welcome' });
+    await saveDraft({ answers: PARITY, step: 5, finished: false });
+    await press('welcome-find');
+    await press('quiz-next');
+    expect(screen).toHavePathname('/reveal');
+    focused();
+    await back();
+    expect(screen).toHavePathname('/welcome');
+    expect(focused()).toEqual(['welcome-find']);
   });
 });
 
