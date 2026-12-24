@@ -97,6 +97,7 @@ Rules:
 | `cloudtasks.enqueuer`, and acting as `tasks-invoker` | `run-api`, `run-worker` | A service creates its first Cloud Task; only that service gets them |
 | Reading `sentry-dsn` | `run-statement-parser` | WS5 adopts Sentry |
 | Acting as `scheduler-invoker` and `tasks-invoker` | `deploy-<env>` | Never: nothing is deployed to run as them |
+| `roles/editor`, which Google grants by itself | The default Compute Engine account of each environment project | Never: nothing runs as it (`google_project_default_service_accounts` in the `iam` module) |
 
 `envs/*/tests/least_privilege.tftest.hcl` holds this table as a test, for both environments: project roles, who may act or sign as each account, and that each account can read exactly the secrets its services are given. `modules/iam/tests/basic_roles.tftest.hcl` fails on an owner or editor role in any Terraform file, the bootstrap included.
 

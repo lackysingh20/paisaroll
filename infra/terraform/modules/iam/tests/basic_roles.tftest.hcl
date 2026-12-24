@@ -51,3 +51,14 @@ run "invoker_accounts_are_not_open_to_the_deployer" {
     error_message = "The deployer acts only as accounts that run a service or a job."
   }
 }
+
+# Google gives the project's default Compute Engine account the editor role by itself when the API
+# is switched on, so no scan of these files can see it.
+run "google_default_accounts_lose_their_editor_role" {
+  command = plan
+
+  assert {
+    condition     = google_project_default_service_accounts.this.action == "DEPRIVILEGE" && google_project_default_service_accounts.this.project == var.project_id
+    error_message = "The default service accounts keep Google's automatic editor role."
+  }
+}

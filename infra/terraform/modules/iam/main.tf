@@ -10,6 +10,13 @@ resource "google_service_account" "this" {
   description  = each.value.description
 }
 
+# Switching the Compute API on creates a default account that Google makes a project editor. No
+# service or job runs as it, so it loses the role. The account itself stays (Google expects it).
+resource "google_project_default_service_accounts" "this" {
+  project = var.project_id
+  action  = "DEPRIVILEGE"
+}
+
 locals {
   project_grants = merge([
     for sa, cfg in var.service_accounts : {
