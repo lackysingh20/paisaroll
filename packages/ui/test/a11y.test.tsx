@@ -1,7 +1,7 @@
 /** The accessibility pass (gate G3; docs/design/accessibility.md): what the shared kit promises. */
 import { colors } from '@paisaroll/design-tokens';
 import { paise } from '@paisaroll/engine';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native';
 
@@ -27,7 +27,10 @@ import {
   StatusText,
   Text,
   TextField,
+  ToastHost,
   VoiceInputBar,
+  resetToastForTests,
+  showToast,
   type FieldRef,
 } from '../src';
 import { mockReduceMotion, renderThemed } from './utils';
@@ -300,6 +303,40 @@ describe('keyboard focus is visible: a 2 `primary` ring, offset 2 (2.4.7)', () =
     expect(style()).toMatchObject(ring);
     await fireEvent(screen.getByTestId(id), 'blur');
     expect(style().outlineWidth).toBeUndefined();
+  });
+
+  // `primary` on `surface.inverse` is 2.72:1 in light, under 3:1 (conflict-log 107, M13).
+  it.each(['light', 'dark'] as const)(
+    '%s: `accent.onInverse` for a control on a hero card or a toast',
+    async (scheme) => {
+      await renderThemed(
+        <>
+          <Card variant="hero">
+            <Button testID="on-hero" label="Go" />
+          </Card>
+          <ToastHost />
+        </>,
+        scheme,
+      );
+      const undo = { label: 'Undo', onPress: jest.fn(), onClose: jest.fn() };
+      await act(async () => showToast('Deleted', undefined, undo));
+      for (const id of ['on-hero', 'toast-action']) {
+        await fireEvent(screen.getByTestId(id), 'focus');
+        expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({
+          ...ring,
+          outlineColor: colors[scheme]['accent.onInverse'],
+        });
+      }
+      resetToastForTests();
+    },
+  );
+
+  it('stays `primary` around a hero card that is a button: its ring is on the screen, not the card', async () => {
+    await renderThemed(
+      <Card variant="hero" testID="x" accessibilityLabel="Go" onPress={jest.fn()} />,
+    );
+    await fireEvent(screen.getByTestId('x'), 'focus');
+    expect(StyleSheet.flatten(screen.getByTestId('x').props.style)).toMatchObject(ring);
   });
 
   it('AmountInput’s box, as TextField’s', async () => {

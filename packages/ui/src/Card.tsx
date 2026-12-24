@@ -12,7 +12,7 @@ import {
 
 import { useTheme } from './theme';
 import { useOpener } from './returnFocus';
-import { useFocusRing } from './useFocusRing';
+import { OnInverse, useFocusRing } from './useFocusRing';
 import { usePressScale } from './usePressScale';
 
 export type CardVariant = 'default' | 'outlined' | 'hero';
@@ -42,10 +42,22 @@ function look(variant: CardVariant, c: ThemeColors, light: boolean): ViewStyle {
   };
 }
 
-export function Card({ variant = 'default', onPress, disabled, style, ...rest }: CardProps) {
+export function Card({
+  variant = 'default',
+  onPress,
+  disabled,
+  style,
+  children,
+  ...rest
+}: CardProps) {
   const { colors, scheme } = useTheme();
   const base = [styles.base, look(variant, colors, scheme === 'light'), style];
-  if (!onPress) return <View {...rest} style={base} />;
+  if (!onPress)
+    return (
+      <View {...rest} style={base}>
+        <OnInverse.Provider value={variant === 'hero'}>{children}</OnInverse.Provider>
+      </View>
+    );
   return (
     <PressableCard
       {...rest}
@@ -53,7 +65,9 @@ export function Card({ variant = 'default', onPress, disabled, style, ...rest }:
       disabled={disabled}
       hero={variant === 'hero'}
       base={base}
-    />
+    >
+      {children}
+    </PressableCard>
   );
 }
 
