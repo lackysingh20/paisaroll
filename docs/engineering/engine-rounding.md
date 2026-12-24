@@ -34,6 +34,17 @@ Each is a small choice the code makes. None is known to be wrong; the spec needs
 | `analytics/money-type.ts` | The shares and the weekend ratio in the proof line | Half-up to a basis point, or one decimal | Display only: the type is chosen on exact amounts |
 | `analytics/money-type.ts`, Comeback Kid | Its 15% test reads `vsUsual`'s **rounded** change | Half-up to a basis point | A drop of 14.996% passes. §1.3 "Comparisons" says never to compare through rounded values |
 
+### Draft lines for the spec (PROPOSED, for the owner)
+
+Text to paste into [`engine-spec.md`](engine-spec.md) once approved. Lines 1 to 5 describe the code as it is today, so nothing changes for users. Line 6 is a choice.
+
+1. **§15.1, after the amount forms.** "An amount typed with more than two decimals is rounded to the nearest paisa: ₹99.999 is ₹100.00."
+2. **§9.2, the emergency step.** "Months covered = `roundHalfUp(E × 10 ÷ S)`, shown with one decimal: 2.95 months shows as 3.0. Display only: the caps of §8.2 compare the exact amounts."
+3. **§13.4, day map.** "The daily plan = (Daily needs + Lifestyle) ÷ the days in the cycle, rounded down to the paisa."
+4. **§13.3, goal tip.** "With an even number of spends, the typical spend is the average of the middle two, rounded down to the paisa. The extra saving a month is rounded down to the rupee, and the days to the goal are rounded up, so the tip never promises more than the user would get."
+5. **§13.5, money type.** "The type is chosen on exact amounts. The proof line's shares are rounded half-up to 0.01%, and the weekend ratio half-up to one decimal, for display only."
+6. **§13.5, Comeback Kid.** Recommended: "The 15% drop is tested on the exact amounts: `(usual − now) × 100 ≥ 15 × usual`." Today the test reads the rounded change, so a drop of 14.996% passes. The recommended text needs a small code change, and keeps to §1.3 "Comparisons". The other choice is to write down today's rule: "The 15% drop is tested on the change rounded to 0.01%."
+
 ## Exact, though they use a rounding function
 
 - `fractionToBps` reads the workbook's 0.15 as 1500; every rate in the data is a whole number of basis points.
