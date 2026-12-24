@@ -258,6 +258,24 @@ A million live sessions, and a backlog in every table the new purges clean: 1,00
 | of it: 1,000 devices | **54.0 s** | 0.016 s |
 | of it: 3,000 consents | **23.2 s** | 0.039 s |
 
+## Fifty statements at once
+
+Day five, a measurement only (the parser is lane F's). Production runs up to 5 parser instances, each with 1 CPU and 2 parses at a time, so 50 members uploading together make a queue of 10 for each. One instance was given its 10: the real parser on one core, two requests at a time and the rest waiting, as on Cloud Run. Invented statements, on a busy box.
+
+| Each statement | One parse, two side by side | Done, median | Last one done | Inside the api's 30 s | Memory at most, both parses |
+|---|---|---|---|---|---|
+| 5 pages, 182 transactions | 1.9 s | 5.7 s | 9.7 s | 10 of 10 | not measured |
+| 25 pages, 912 transactions | 10.3 s | 30.0 s | 51.2 s | **5 of 10** | 494 MB |
+| 25 pages, filled up to the 10 MB limit | 18.5 s | 58.1 s | 95.1 s | **2 of 10** | 594 MB |
+| 50 pages, 2,880 transactions (the page limit) | stopped at 20 s | – | 101.9 s | **0 of 10**, all "unreadable" | 1,053 MB |
+
+- **Ordinary statements are fine.** A six-month statement of 5 pages is done within 10 seconds even at the back of the queue.
+- **At the limits most uploads fail.** The api gives up after 30 seconds (`PARSE_TIMEOUT_MS`), and that includes the wait. The member is then asked to try again in a few minutes. When a parse is stopped at 20 seconds, the member is told that the file can't be read, which isn't true.
+- **Memory fits:** at most 1,053 MB of the instance's 2 GB.
+- **File size costs time by itself:** the same 25 pages took 1.8 times as long with 10 MB of padding.
+- **What would help (PROPOSED):** the faster bill detection (day four's question 3) first. Then one parse at a time for each instance with more instances, which costs nothing while nobody uploads: two on one CPU only make each other late. Staging has 2 instances, so its queue would be 25.
+- **Simulated:** Cloud Run's own queue and its time to start instances weren't measured, and come on top.
+
 ## The app
 
 Measured in jest for a user with 1,000 entries over 6 months, 250 in the open cycle. Node counts carry over to a phone; milliseconds don't.
@@ -293,6 +311,33 @@ Two things looked at:
 
 - **Sentry's web replay and feedback code.** Left out on day three (conflict-log 107, M26; `ws6/sentry-bundle`): Android's bytecode went from 7,600,204 to 7,332,404 bytes and iOS's from 7,485,040 to 7,229,052, about 260 KB each. The 150 KB estimated before counted only what the source map attributes to modules. Five modules went and nothing else. `bundle-modules.mjs` fails the app's build if they come back.
 - **The Material Symbols font**, not removed because the bundle is within budget: 976 KB, two thirds of the assets. It comes with `expo-symbols`; our own source doesn't import it, but expo-router depends on it, so removing it needs care.
+
+### What each route adds
+
+Day five. One Android bundle holds every route, so a route costs what it adds to the 5,038 KB that the app needs before any route: React Native, the root layout and what they load. Minified JavaScript before Hermes, from Metro's own dependency table; the whole bundle is 6,100 KB in 3,240 modules.
+
+| Route | Adds | Of that, used by no other route |
+|---|---|---|
+| Spends tab | 333 KB | 12 KB |
+| All entries | 298 KB | 10 KB |
+| You › Licences | 178 KB | **155 KB** |
+| Home tab | 109 KB | 40 KB |
+| Monthly read | 80 KB | 11 KB |
+| Weekly check-in | 73 KB | 12 KB |
+| Reveal | 68 KB | 10 KB |
+| Rewards | 57 KB | 16 KB |
+| Level | 53 KB | 8 KB |
+| Plan | 51 KB | 11 KB |
+| Goals tab | 47 KB | 7 KB |
+| The other 52 screens | 3 to 44 KB each | 0 to 17 KB each |
+
+Our screens aren't where the size is: 5,038 KB of 6,100 is there before the first one. Spends and All entries lead only because of `react-native-gesture-handler` (210 KB), which swiping a row needs.
+
+**The three biggest cuts, PROPOSED:**
+
+1. **`@sentry/conventions`, 341 KB,** the largest single file in the app. Nearly all of it is descriptions of Sentry's attributes ("The type of the exception…"), which the app loads at every start. Sentry's code should need only the short names, so a Metro stand-in with just the names would do, as `metro.config.js` does for web replay. Check first that nothing reads the descriptions.
+2. **The licence texts, 141 KB** (`licences.json`). One screen reads them. Shipped as a file that the screen opens, they'd leave the JavaScript.
+3. **`expo-symbols`, 80 KB,** mostly a table of Android icon names. Only expo-router's native tabs use it, and our source uses neither. It would also take the 976 KB Material Symbols font with it, the larger gain, and has the same care to take as above.
 
 Cold start and APK size from the Android nightly are in [device-matrix.md](device-matrix.md).
 
