@@ -8504,11 +8504,48 @@
                       "minLength": 1,
                       "maxLength": 200,
                       "description": "Opaque cursor from the previous page. Never parse it."
+                    },
+                    "bucketCategories": {
+                      "type": "object",
+                      "properties": {
+                        "home_bills": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "daily_needs": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "family": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "loans_emis": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "lifestyle": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        }
+                      },
+                      "description": "Which categories were in each bucket that cycle: the map a closed cycle closed with, today's for the open one (owner B3; categories.md §5 rule 3). P-Bucket's See entries filters by it, so the list matches the bar."
                     }
                   },
                   "required": [
                     "entries",
-                    "nextCursor"
+                    "nextCursor",
+                    "bucketCategories"
                   ]
                 }
               }

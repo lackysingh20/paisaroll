@@ -58,6 +58,7 @@ import { useDateLabels } from './ui/labels';
 /** By type only: no category or bucket picker in V1 (conflict-log 107 C9). */
 type Filter = 'all' | 'expense' | 'income' | 'investment';
 type ServerEntry = components['schemas']['Entry'];
+type BucketCategories = Record<string, readonly string[]>;
 
 /** A server entry shown in a closed cycle. */
 function fromServer(e: ServerEntry): LocalEntry {
@@ -78,7 +79,8 @@ function fromServer(e: ServerEntry): LocalEntry {
 
 type PastState =
   | { kind: 'loading' }
-  | { kind: 'ready'; entries: LocalEntry[] }
+  /** `buckets`: which categories were in each bucket that cycle (owner B3), from the server. */
+  | { kind: 'ready'; entries: LocalEntry[]; buckets: BucketCategories }
   | { kind: 'offline' }
   | { kind: 'error'; failure: ErrorShown };
 
@@ -91,17 +93,19 @@ function usePastCycle(start: string | undefined): { state: PastState; retry: () 
     let active = true;
     (async () => {
       const out: LocalEntry[] = [];
+      let buckets: BucketCategories = {};
       let cursor: string | undefined;
       do {
         const page = await unwrap(
           api.GET('/cycles/{start}/entries', { params: { path: { start }, query: { cursor } } }),
         );
         out.push(...page.entries.map(fromServer));
+        buckets = page.bucketCategories;
         cursor = page.nextCursor ?? undefined;
       } while (cursor);
-      return out;
+      return { entries: out, buckets };
     })().then(
-      (entries) => active && setState({ kind: 'ready', entries }),
+      ({ entries, buckets }) => active && setState({ kind: 'ready', entries, buckets }),
       (e: unknown) =>
         active &&
         setState(
@@ -146,11 +150,11 @@ export function EntryListScreen({
 }: EntryListScreenProps) {
   const { t } = useTranslation(SPENDS);
   const { t: ti } = useTranslation(INSIGHTS);
-  const inBucket = useInBucket(bucket);
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
   const { state: summary } = useTrackerSummary(stableOutbox);
   const past = usePastCycle(cycleStart);
+  const inBucket = useInBucket(bucket, past.state.kind === 'ready' ? past.state.buckets : null);
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<'activity' | 'insights'>('activity');
   const today = istToday(now());
@@ -413,12 +417,19 @@ type Bucket = (typeof BUCKETS)[number];
 const isBucket = (b: string | undefined): b is Bucket => BUCKETS.includes(b as Bucket);
 
 /**
- * A test for one bucket's spends: the user's category map, else the default buckets (as P-Bucket
- * counts them). Only spends are in a bucket. Null when no bucket is asked for.
+ * A test for one bucket's spends: a past cycle's own map from the server, else the user's category
+ * map, else the default buckets (as P-Bucket counts them). Only spends are in a bucket. Null when no
+ * bucket is asked for.
  */
-function useInBucket(bucket: string | undefined) {
+function useInBucket(bucket: string | undefined, pastBuckets: BucketCategories | null) {
   const map = useCategoryMap().state;
   if (!isBucket(bucket)) return null;
+  // A past cycle: the categories that were in the bucket that month, from the server (owner B3).
+  if (pastBuckets) {
+    const kept = pastBuckets[bucket] ?? [];
+    return (e: Pick<LocalEntry, 'type' | 'category'>) =>
+      e.type === 'expense' && e.category !== null && kept.includes(e.category);
+  }
   const moved = new Map(
     map.kind === 'ready' ? map.data.categories.map((c) => [c.category, c.bucket]) : [],
   );

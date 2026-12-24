@@ -49,20 +49,20 @@ export async function cycleTotals(
   return totalsOf(await liveEntries(db, userId, cycle), remaps);
 }
 
-/** `cycleTotals` for several cycles, given oldest first, in one read. */
+/** `cycleTotals` for several cycles, given oldest first, in one read; `remaps[i]` is cycle i's map. */
 export async function totalsByCycle(
   db: DbOrTx,
   userId: string,
   cycles: readonly { start: string; end: string }[],
-  remaps: Remaps,
+  remaps: readonly Remaps[],
 ): Promise<CycleTotals[]> {
   const [first, last] = [cycles[0], cycles.at(-1)];
   if (!first || !last) return [];
   const rows = await liveEntries(db, userId, { start: first.start, end: last.end });
-  return cycles.map((c) =>
+  return cycles.map((c, i) =>
     totalsOf(
       rows.filter((r) => r.on >= c.start && r.on <= c.end),
-      remaps,
+      remaps[i]!,
     ),
   );
 }

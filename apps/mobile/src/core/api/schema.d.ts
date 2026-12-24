@@ -5835,6 +5835,14 @@ export interface operations {
             entries: components['schemas']['Entry'][];
             /** @description Opaque cursor from the previous page. Never parse it. */
             nextCursor: string | null;
+            /** @description Which categories were in each bucket that cycle: the map a closed cycle closed with, today's for the open one (owner B3; categories.md §5 rule 3). P-Bucket's See entries filters by it, so the list matches the bar. */
+            bucketCategories: {
+              home_bills?: components['schemas']['Category'][];
+              daily_needs?: components['schemas']['Category'][];
+              family?: components['schemas']['Category'][];
+              loans_emis?: components['schemas']['Category'][];
+              lifestyle?: components['schemas']['Category'][];
+            };
           };
         };
       };

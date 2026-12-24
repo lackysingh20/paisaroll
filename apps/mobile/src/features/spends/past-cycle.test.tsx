@@ -153,6 +153,43 @@ describe('P-Spends for a past cycle (conflict-log 107 L3)', () => {
     expect(requested).not.toContain('/insights/summary');
   });
 
+  // Owner B3: a past month's bucket list uses the categories that were in the bucket that month
+  // (the server's bucketCategories), not today's map, so it matches the bar it was opened from.
+  it('a past month’s bucket list follows that month’s map, not today’s', async () => {
+    const served = (platformFetch as jest.Mock).getMockImplementation()!;
+    const DINNER = {
+      ...SHOES,
+      id: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e90',
+      category: 'eating_out',
+      note: 'Dinner',
+    };
+    (platformFetch as jest.Mock).mockImplementation(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/cycles/2026-11-01/entries')
+        return json(200, {
+          entries: [SHOES, DINNER],
+          nextCursor: null,
+          bucketCategories: {
+            home_bills: ['rent', 'bills'],
+            daily_needs: ['food', 'travel', 'health', 'other'],
+            family: ['family'],
+            loans_emis: ['emis'],
+            lifestyle: ['shopping', 'fun', 'eating_out'],
+          },
+        });
+      // Today the user keeps Eating out in Daily needs.
+      if (path === '/categories/map')
+        return json(200, {
+          categories: [{ category: 'eating_out', bucket: 'daily_needs', isDefault: false }],
+          effectiveFrom: '2026-12-01',
+        });
+      return served(req);
+    });
+    await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01&bucket=lifestyle' });
+    expect(await screen.findByText('Shoes')).toBeOnTheScreen();
+    expect(await screen.findByText('Dinner')).toBeOnTheScreen();
+  });
+
   it('a past cycle’s bucket or category list stays a plain list', async () => {
     await renderRouter(APP, { initialUrl: '/entries?cycle=2026-11-01&category=shopping' });
     expect(await screen.findByText('Shoes')).toBeOnTheScreen();

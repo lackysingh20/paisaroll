@@ -25,7 +25,7 @@ import {
 import { and, between, desc, eq, isNull, lt } from 'drizzle-orm';
 import type { DbOrTx } from '../../core/db';
 import { cycleTotals, type CycleTotals } from '../entries/store';
-import { getRemaps, type Remaps } from '../categories';
+import { remapsForCycle, type Remaps } from '../categories';
 import { planRowForCycle, type PlanRow } from '../plan';
 import type { TrackerRow } from '../tracker';
 
@@ -188,7 +188,8 @@ export async function cycleFacts(
 ): Promise<CycleFacts> {
   const open = today <= span.end;
   const asOf = open ? today : span.end;
-  const remaps = await getRemaps(db, userId);
+  // A closed cycle keeps the map it closed with (owner B3; categories.md §5 rule 3).
+  const remaps = await remapsForCycle(db, userId, span.start, open);
   const totals = await cycleTotals(db, userId, span, remaps);
   // This cycle's expenses and the earlier ones', in one read.
   const past = pastFullCycles(tracker, span);
