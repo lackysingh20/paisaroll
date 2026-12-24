@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, IfRole, useMe } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
-import { Empty, ErrorView, Loading, PageHeader, useCatchFocus } from '../components/ui';
+import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatCount, formatDate, formatDateTime } from '../format';
 import {
   COIN_REASON_LABEL,
@@ -70,8 +70,7 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
   const [revealing, setRevealing] = useState<RevealField | null>(null);
   const [revealed, setRevealed] = useState<Revealed>({});
   const [notice, setNotice] = useState('');
-  // Recording a withdrawal takes away the button it was opened from.
-  const panel = useCatchFocus<HTMLElement>(notice, user.dataUpdatedAt);
+  const panel = useRef<HTMLElement>(null);
 
   // A revealed value replaces its Reveal button, so there is no opener for focus to return to.
   useEffect(() => {
@@ -95,6 +94,11 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
     );
     return () => clearTimeout(timer);
   }, [revealed]);
+
+  // Recording a withdrawal takes away the button it was opened from.
+  useEffect(() => {
+    if (notice && document.activeElement === document.body) panel.current?.focus();
+  }, [notice, user.dataUpdatedAt]);
 
   if (user.isPending) return <Loading />;
   if (user.isError) return <ErrorView error={user.error} onRetry={() => void user.refetch()} />;
