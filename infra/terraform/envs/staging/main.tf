@@ -16,7 +16,8 @@ locals {
   smoke    = "serviceAccount:run-smoke@${var.project_id}.iam.gserviceaccount.com"
   sa       = module.iam.members
 
-  telemetry_roles = ["roles/logging.logWriter", "roles/monitoring.metricWriter", "roles/cloudtrace.agent"]
+  # Metric and trace roles come back with the code that writes them (observability.md sections 3 and 4).
+  telemetry_roles = ["roles/logging.logWriter"]
 }
 
 # ---------------- Foundation ----------------
@@ -94,15 +95,14 @@ module "iam" {
       display_name = "Deploy smoke test (in-VPC /health checks; no roles)"
     }
     "scheduler-invoker" = {
-      display_name = "Cloud Scheduler -> Cloud Run jobs"
+      display_name  = "Cloud Scheduler -> Cloud Run jobs"
+      runs_workload = false
     }
     "tasks-invoker" = {
-      display_name = "Cloud Tasks -> worker (OIDC)"
-      # api and worker create tasks that carry this account's OIDC token.
-      act_as_members = [
-        "serviceAccount:run-api@${var.project_id}.iam.gserviceaccount.com",
-        "serviceAccount:run-worker@${var.project_id}.iam.gserviceaccount.com",
-      ]
+      # Nothing creates tasks yet. The service that does needs act_as_members here (tasks carry
+      # this account's OIDC token) and enqueuers on module.tasks.
+      display_name  = "Cloud Tasks -> worker (OIDC)"
+      runs_workload = false
     }
   }
 
@@ -128,7 +128,7 @@ module "secrets" {
     "msg91-auth-key"            = { accessors = [local.sa["run-api"], local.sa["run-jobs"], local.sa["run-privacy"]] }
     "whatsapp-token"            = { accessors = [local.sa["run-api"]] }
     "expo-access-token"         = { accessors = [local.sa["run-jobs"]] }
-    "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-privacy"], local.sa["run-statement-parser"]] }
+    "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-privacy"]] }
     "revenuecat-webhook-secret" = { accessors = [local.sa["run-api"]] }
     # PostHog personal API key with person:write: erasure deletes the member's analytics (CL 107 E38).
     "posthog-personal-api-key" = { accessors = [local.sa["run-privacy"]] }
@@ -282,7 +282,6 @@ module "tasks" {
 
   project_id = var.project_id
   region     = local.region
-  enqueuers  = [local.sa["run-api"], local.sa["run-worker"]]
 
   # PROPOSED queues. Statement PDFs never go through Cloud Tasks (1 MiB payload cap, and
   # PDFs are never stored): the api calls statement-parser directly (ruling, 2026-12-06).
@@ -411,7 +410,6 @@ module "statement_parser" {
   memory                = "2Gi" # PROPOSED by WS5
   request_timeout       = "120s"
   env                   = { APP_ENV = local.env }
-  secret_env            = { SENTRY_DSN = "sentry-dsn" }
   labels                = local.labels
 
   depends_on = [module.secrets]

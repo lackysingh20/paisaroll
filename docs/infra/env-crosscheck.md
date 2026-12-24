@@ -39,4 +39,4 @@ The api, admin-api and the scheduled jobs also read `PHONE_ENCRYPTION_KEY_PREVIO
 | `db` settings, `db-password`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` | worker | The worker connects to no database and reads no phone key today. **W-6, done:** removed, with the worker's access to those secrets (`worker-terraform.test.ts`) |
 | `EXPO_ACCESS_TOKEN` | jobs | **Fixed** (read since this branch) |
 
-The statement parser (Python, WS5) is outside this check. It receives `SENTRY_DSN` and has no Sentry code yet (security.md §3).
+The statement parser (Python, WS5) is outside this check. It gets no secret: `SENTRY_DSN` is removed until it has Sentry code (security.md §3).
