@@ -1,0 +1,116 @@
+# Throwaway: finds a way to put a PDF where the iOS simulator's document picker shows it (lane E,
+# task 9). Never merged. Safari's file input opens the same system picker as the app, so no app build.
+name: ios-files-probe
+on:
+  push:
+    branches: [ws9/e2e-ios-files-probe]
+permissions: {}
+defaults:
+  run:
+    shell: bash
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Statements
+        working-directory: apps/statement-parser
+        env:
+          CATEGORIES_PATH: ${{ github.workspace }}/data/categories/v1/categories.json
+        run: |
+          brew install uv
+          mkdir -p "$RUNNER_TEMP/site"
+          uv run python ../../e2e/fixtures/make-statement.py "$RUNNER_TEMP/site/paisaroll-statement.pdf"
+          uv run python ../../e2e/fixtures/make-prd-gap-statements.py "$RUNNER_TEMP/prd-gap"
+          ls -l "$RUNNER_TEMP/site" "$RUNNER_TEMP/prd-gap"
+      - name: Simulator (as the nightly)
+        run: |
+          xcode=$(printf '%s\n' /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          udid=$(xcrun simctl list devices available -j |
+            jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[]
+              | select(.name | test("^iPhone"))] | last | .udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+      - name: Maestro
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: 1. simctl addmedia
+        run: |
+          xcrun simctl help addmedia || true
+          xcrun simctl addmedia "$SIM_UDID" "$RUNNER_TEMP/site/paisaroll-statement.pdf" || echo "addmedia exit $?"
+        continue-on-error: true
+      - name: 2. The Files app's own storage
+        run: |
+          xcrun simctl get_app_container "$SIM_UDID" com.apple.DocumentsApp groups || true
+          data="$HOME/Library/Developer/CoreSimulator/Devices/$SIM_UDID/data/Containers/Shared/AppGroup"
+          for d in "$data"/*/; do
+            id=$(plutil -extract MCMMetadataIdentifier raw "$d/.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null || true)
+            case "$id" in *FileProvider*|*DocumentsApp*) echo "$id $d"; ls -la "$d" ;; esac
+          done
+      - name: Copy into On My iPhone
+        run: |
+          data="$HOME/Library/Developer/CoreSimulator/Devices/$SIM_UDID/data/Containers/Shared/AppGroup"
+          for d in "$data"/*/; do
+            id=$(plutil -extract MCMMetadataIdentifier raw "$d/.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null || true)
+            if [ "$id" = group.com.apple.FileProvider.LocalStorage ]; then
+              mkdir -p "$d/File Provider Storage"
+              cp "$RUNNER_TEMP/site/paisaroll-statement.pdf" "$RUNNER_TEMP"/prd-gap/*.pdf "$d/File Provider Storage/"
+              ls -la "$d/File Provider Storage"
+              echo "copied=1"
+            fi
+          done
+      - name: The picker, from Safari
+        run: |
+          cat > "$RUNNER_TEMP/site/index.html" <<'HTML'
+          <meta name="viewport" content="width=device-width"><h1>Probe page</h1>
+          <input type="file" accept="application/pdf" aria-label="Choose a PDF" style="font-size:40px"
+            onchange="document.getElementById('o').textContent='picked '+this.files[0].name+' '+this.files[0].size">
+          <p id="o">nothing yet</p>
+          HTML
+          (cd "$RUNNER_TEMP/site" && nohup python3 -m http.server 8099 > /dev/null 2>&1 &)
+          show() { # what Maestro sees: every text, label and id, with its place
+            echo "::group::$1"
+            maestro --udid "$SIM_UDID" hierarchy 2>/dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/$1.json" || true
+            jq -r '.. | objects | select(.attributes?) | .attributes
+              | select((.accessibilityText//"")+(.text//"")+(."resource-id"//"") != "")
+              | [.accessibilityText,.text,."resource-id",.bounds,.enabled] | @tsv' "$RUNNER_TEMP/$1.json" || true
+            echo "::endgroup::"
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/$1.png" || true
+          }
+          step() {
+            printf 'appId: %s\n---\n%s\n' "$2" "$3" > "$RUNNER_TEMP/$1.yaml"
+            maestro --udid "$SIM_UDID" test "$RUNNER_TEMP/$1.yaml" || echo "STEP $1 FAILED"
+            show "$1"
+          }
+          xcrun simctl openurl "$SIM_UDID" http://127.0.0.1:8099/
+          sleep 15
+          show page
+          step open com.apple.mobilesafari $'- tapOn:\n    text: "Choose a PDF.*|Choose File.*"\n- waitForAnimationToEnd:\n    timeout: 8000'
+          step file com.apple.mobilesafari $'- tapOn:\n    text: "Choose Files?"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 8000'
+          step browse com.apple.mobilesafari $'- tapOn:\n    text: "Browse"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000\n- tapOn:\n    text: "On My iPhone"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000'
+          step pick com.apple.mobilesafari $'- tapOn:\n    text: "paisaroll-statement.*"\n- waitForAnimationToEnd:\n    timeout: 5000\n- tapOn:\n    text: "Open|Done"\n    optional: true\n- assertVisible: "picked paisaroll-statement.*"'
+          step files com.apple.DocumentsApp $'- launchApp\n- waitForAnimationToEnd:\n    timeout: 8000'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: probe
+          path: |
+            ${{ runner.temp }}/*.png
+            ${{ runner.temp }}/*.json
