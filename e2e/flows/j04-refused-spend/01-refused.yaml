@@ -1,0 +1,50 @@
+# A spend the server refuses stays on the list and says why (offline-sync.md §6, §8): "Not saved", and
+# what to do about it. With no tracker the api refuses every entry. P-Spends has no add bar then, so the
+# form is opened by its link. Aged-account phase, straight after age-account.mjs `no-tracker`; "PRD gap
+# spends set up" comes next, then 02-fixed.yaml.
+appId: com.paisaroll.app
+name: J4 refused spend
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entry/new?type=expense
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '55'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    notVisible:
+      id: entry-amount
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries
+- extendedWaitUntil:
+    visible:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*fifty-five rupees spent\. Not saved\. Set up your money first, then try again\.'
+    timeout: 20000
+- assertVisible:
+    id: refusal-icon
+- waitForAnimationToEnd
+- takeScreenshot: refused-spend
