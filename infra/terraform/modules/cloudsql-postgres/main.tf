@@ -183,3 +183,26 @@ resource "google_secret_manager_secret_version" "privacy_password" {
   secret_data_wo         = ephemeral.random_password.privacy.result
   secret_data_wo_version = var.privacy_password_version
 }
+
+# PROPOSED (N126; security.md section 8.1): migrations sign in as this user, which then owns the
+# tables, so the app's user can't change the structure (packages/db, migration 0011). Cloud SQL gives
+# every user made here cloudsqlsuperuser; it must be taken from the app's and the privacy job's by
+# hand, once (docs/infra/runbooks/first-staging-deploy.md section 3), and the migration checks it.
+ephemeral "random_password" "migrate" {
+  length  = 40
+  special = false
+}
+
+resource "google_sql_user" "migrate" {
+  project             = var.project_id
+  instance            = google_sql_database_instance.this.name
+  name                = var.migrate_user_name
+  password_wo         = ephemeral.random_password.migrate.result
+  password_wo_version = var.migrate_password_version
+}
+
+resource "google_secret_manager_secret_version" "migrate_password" {
+  secret                 = var.migrate_password_secret_id
+  secret_data_wo         = ephemeral.random_password.migrate.result
+  secret_data_wo_version = var.migrate_password_version
+}

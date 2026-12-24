@@ -84,7 +84,11 @@ module "iam" {
       project_roles = local.telemetry_roles
     }
     "run-jobs" = {
-      display_name  = "Scheduled jobs and migrations"
+      display_name  = "Scheduled jobs"
+      project_roles = local.telemetry_roles
+    }
+    "run-migrate" = {
+      display_name  = "migrate job (its own database user)"
       project_roles = local.telemetry_roles
     }
     "run-privacy" = {
@@ -120,6 +124,7 @@ module "secrets" {
   # PROPOSED secret set; WS2 confirms names and consumers.
   secrets = {
     "db-password"               = { externally_written = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"]] }
+    "db-migrate-password"       = { externally_written = true, accessors = [local.sa["run-migrate"]] }
     "db-privacy-password"       = { externally_written = true, accessors = [local.sa["run-privacy"]] }
     "jwt-signing-key"           = { generated = true, accessors = [local.sa["run-api"]] }
     "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"], local.sa["run-privacy"]] }
@@ -151,6 +156,8 @@ module "db" {
   password_secret_id = module.secrets.ids["db-password"]
   # The privacy-requests job's own user (security.md section 8.1, A6).
   privacy_password_secret_id = module.secrets.ids["db-privacy-password"]
+  # The migrations' own user, which owns the tables (security.md section 8.1; PROPOSED, N126).
+  migrate_password_secret_id = module.secrets.ids["db-migrate-password"]
   labels                     = local.labels
   deletion_protection        = true
 
@@ -438,11 +445,11 @@ module "job_migrate" {
   region                = local.region
   name                  = "migrate"
   args                  = ["dist/migrate.js"]
-  service_account_email = module.iam.emails["run-jobs"]
+  service_account_email = module.iam.emails["run-migrate"]
   max_retries           = 0
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, { DB_POOL_MAX = "2" })
-  secret_env            = { DB_PASSWORD = "db-password" }
+  env                   = merge(local.common_env, local.db_env, { DB_POOL_MAX = "2", DB_USER = module.db.migrate_user_name })
+  secret_env            = { DB_PASSWORD = "db-migrate-password" }
   labels                = local.labels
 
   depends_on = [module.secrets, module.db]

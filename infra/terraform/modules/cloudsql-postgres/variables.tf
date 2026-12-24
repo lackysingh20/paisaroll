@@ -91,6 +91,23 @@ variable "privacy_password_version" {
   default     = 1
 }
 
+variable "migrate_user_name" {
+  description = "Database user the migrations run as; it owns the tables."
+  type        = string
+  default     = "paisaroll_migrate"
+}
+
+variable "migrate_password_secret_id" {
+  description = "Secret Manager secret (ID or full name) that receives the migration user's password."
+  type        = string
+}
+
+variable "migrate_password_version" {
+  description = "Bump to rotate the migration user's password (writes a new password to the user and the secret)."
+  type        = number
+  default     = 1
+}
+
 variable "labels" {
   description = "Resource labels."
   type        = map(string)

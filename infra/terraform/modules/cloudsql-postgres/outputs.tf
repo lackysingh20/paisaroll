@@ -38,6 +38,11 @@ output "privacy_user_name" {
   value       = google_sql_user.privacy.name
 }
 
+output "migrate_user_name" {
+  description = "Database user the migrations run as."
+  value       = google_sql_user.migrate.name
+}
+
 output "backup" {
   description = "Backup settings. Read by the data-at-rest tests."
   value = {

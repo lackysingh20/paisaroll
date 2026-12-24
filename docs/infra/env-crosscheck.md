@@ -25,7 +25,7 @@ _Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read 
 | | `EXPO_ACCESS_TOKEN` | **Fixed:** set before but never read; the jobs now read it and send it to Expo |
 | | `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` (`POSTHOG_HOST` optional) | Yes, since branch `ws2/posthog-erasure`: the `posthog-personal-api-key` secret and `local.provider_ids` (empty) |
 | | `EXTERNAL_PROVIDERS`, `TEST_CLOCK_OFFSET_DAYS` | Not set, on purpose (as for the api) |
-| migrate (`migrate.ts`) | db | Yes |
+| migrate (`migrate.ts`) | db, as its own login (`paisaroll_migrate`, `db-migrate-password`) | Yes (`migrate-job-terraform.test.ts`) |
 | load-seed (`load-seed.ts`) | as the api | Not deployed by Terraform: load tests only, refused in prod (WS-2 request to WS4) |
 
 The api, admin-api and the scheduled jobs also read `PHONE_ENCRYPTION_KEY_PREVIOUS`, only while the phone encryption key is being rotated: `phone_encryption_previous_version` in `variables.tf`, null otherwise (`runbooks/secret-rotation.md` §6; `tests/phone_key_rotation.tftest.hcl` in both environments).

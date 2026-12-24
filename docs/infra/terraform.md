@@ -101,7 +101,7 @@ So a prod change needs a manual run of the right workflow on `main` **and** the 
 | Thing | Pattern | Examples |
 |---|---|---|
 | Projects | `paisaroll-<ops\|staging\|prod>` (**Proposed**) | `paisaroll-prod` |
-| Runtime service accounts | `run-<service>`, plus `run-jobs`, `run-privacy` (the `privacy-requests` job), `run-smoke` (deploy smoke test), `scheduler-invoker`, `tasks-invoker` | `run-api`, `run-jobs` |
+| Runtime service accounts | `run-<service>`, plus `run-jobs`, `run-migrate` (the `migrate` job), `run-privacy` (the `privacy-requests` job), `run-smoke` (deploy smoke test), `scheduler-invoker`, `tasks-invoker` | `run-api`, `run-jobs` |
 | CI service accounts | `tf-plan`, `tf-apply-<env>`, `deploy-<env>` | `deploy-prod` |
 | Cloud Run services and jobs | Lower-case, hyphenated, same in every env | `statement-parser`, `salary-credit` |
 | Secrets | Lower-case, hyphenated | `phone-hmac-key` |

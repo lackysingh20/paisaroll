@@ -67,6 +67,19 @@ gcloud scheduler jobs list --location=asia-south1 --project=$P  # the 9 schedule
 gcloud sql instances describe paisaroll-pg --project=$P --format='value(state)'   # RUNNABLE
 ```
 
+### Take the structure away from the services' logins (once per environment)
+
+**PROPOSED (N126), not run on Google Cloud yet.** Cloud SQL gives `cloudsqlsuperuser` to every login it makes, and that role owns the database. Only `paisaroll_migrate` should keep it. After the first apply, and before the first deploy:
+
+```bash
+for U in paisaroll_app paisaroll_privacy; do
+  gcloud sql users assign-roles $U --instance=paisaroll-pg --project=$P \
+    --type=BUILT_IN --database-roles= --revoke-existing-roles
+done
+```
+
+Migration `0011_migration_login` checks both logins and stops the deploy if either can still create a table. If this instance was ever migrated as `paisaroll_app`, that login owns the tables, and this isn't enough: change the owner first (`REASSIGN OWNED BY paisaroll_app TO paisaroll_migrate`, as `postgres`).
+
 ## 4. Third-party secrets and settings (owner)
 
 These start as `UNSET` (secrets) or empty (`env.tf`). Staging starts without them, but SMS OTP, push, error reports and deleting a member's analytics don't work until they're set; prod refuses to start without the MSG91 and Sentry ones (`docs/infra/environments.md` §4, "Production settings guard").
@@ -93,7 +106,7 @@ gcloud compute ssl-certificates list --global --project=$P --format='table(name,
 
 GitHub → Actions → `deploy-services` → **Run workflow** on `main`: environment `staging`, action `deploy`, SHA empty (this commit). A push to `main` that touches `apps/api/**`, `apps/admin/**`, `apps/statement-parser/**`, `packages/**`, `data/**` or the root build files does the same on its own.
 
-The workflow builds the three images once, runs the `migrate` job (stops on failure; migration `0007_consents_append_only` creates the NOLOGIN role `paisaroll_consent_purge`, which needs CREATEROLE: the Terraform-made Cloud SQL user has it through `cloudsqlsuperuser`, so no Terraform change is needed; migration `0009_purge_login` needs the `paisaroll_privacy` user that Terraform makes, and stops if it isn't there: apply Terraform first), deploys no-traffic revisions tagged `sha-<12>`, runs the in-VPC `smoke` job against them, then moves staging to 100% and points every job at the new image (`docs/engineering/runbooks/deploy-and-rollback.md` §2).
+The workflow builds the three images once, runs the `migrate` job (stops on failure; migration `0007_consents_append_only` creates the NOLOGIN role `paisaroll_consent_purge`, which needs CREATEROLE: the job's own login, `paisaroll_migrate`, has it through `cloudsqlsuperuser`; migration `0009_purge_login` needs the `paisaroll_privacy` user that Terraform makes, and stops if it isn't there: apply Terraform first; migration `0011_migration_login` stops until §3's last step is done), deploys no-traffic revisions tagged `sha-<12>`, runs the in-VPC `smoke` job against them, then moves staging to 100% and points every job at the new image (`docs/engineering/runbooks/deploy-and-rollback.md` §2).
 
 ## 7. Check it works
 
