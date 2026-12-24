@@ -1,0 +1,92 @@
+# J12 step 8 on iOS (offline-sync.md §12), with the api stopped instead of the network: Log out's sheet
+# says what hasn't synced; Stay logged in keeps it, and it syncs once the server is back. Android runs
+# j12-log-out-unsynced/ in airplane mode. J1's user, after "J12 add and sync, server unreachable".
+appId: com.paisaroll.app
+name: J12 log out, server unreachable
+tags:
+  - nightly-ios
+onFlowComplete:
+  - runScript:
+      file: ../common/server.js
+      env:
+        SERVER: start
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- runScript:
+    file: ../common/server.js
+    env:
+      SERVER: stop
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '70'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: waiting-to-sync
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you
+- extendedWaitUntil:
+    visible:
+      id: you-screen
+    timeout: 10000
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-log-out
+- extendedWaitUntil:
+    visible:
+      id: you-log-out-sheet
+    timeout: 10000
+- assertVisible:
+    text: '.*1 change hasn.t synced yet\. Logging out now removes it from this phone\..*'
+    childOf:
+      id: you-log-out-sheet
+- tapOn:
+    id: you-log-out-cancel
+- extendedWaitUntil:
+    notVisible:
+      id: you-log-out-sheet
+    timeout: 5000
+- runFlow: ../common/server-back.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 30000

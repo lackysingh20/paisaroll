@@ -1,0 +1,117 @@
+# P-Privacy, P-Reminders, P-ProfileEdit, P-Export and P-Delete offline (screens.md; consents.md §8): consents and
+# reminders are off, and a profile change, an export and a deletion each say they need the internet. The last
+# asks for a code while offline, so none is sent. Saves nothing. J1's user, after Offline insights. Android
+# only (airplane mode).
+appId: com.paisaroll.app
+name: Offline You
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: privacy-consent-analytics-switch
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/reminders
+- extendedWaitUntil:
+    visible:
+      id: reminders-master-switch
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/profile
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 15000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\. Needs internet'
+- scrollUntilVisible:
+    element:
+      id: privacy-consent-analytics-switch
+- extendedWaitUntil:
+    visible:
+      id: privacy-consent-analytics-switch
+      enabled: false
+    timeout: 20000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/reminders
+- extendedWaitUntil:
+    visible:
+      id: reminders-master-switch
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: reminders-master-switch
+      enabled: false
+    timeout: 20000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/profile
+- extendedWaitUntil:
+    visible:
+      id: profile-save
+    timeout: 15000
+- tapOn:
+    id: profile-save
+- extendedWaitUntil:
+    visible:
+      id: profile-error
+    timeout: 20000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/export
+- extendedWaitUntil:
+    visible:
+      id: export-retry
+    timeout: 20000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/delete
+- extendedWaitUntil:
+    visible:
+      id: delete-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: delete-otp-phone
+- tapOn:
+    id: delete-otp-phone
+- inputText: '9000000001'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: delete-otp-send-code
+- tapOn:
+    id: delete-otp-send-code
+- extendedWaitUntil:
+    visible:
+      id: delete-otp-error
+    timeout: 20000
+- assertNotVisible:
+    id: delete-otp-code
