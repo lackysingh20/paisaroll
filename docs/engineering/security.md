@@ -282,7 +282,7 @@ Security incidents follow [incident-response](runbooks/incident-response.md): CE
 | The two EAS-held service-account keys (§3 rule 6; Q14) | Owner |
 | EAS Submit's Play service-account key vs "no service-account keys" (§3) | Owner |
 | CAA record and pin set (§7) | Owner (DNS, Q7), WS3 |
-| A separate database login for migrations, so the services' login doesn't own the tables (§8.1, A6 and A15) | Owner, WS4 |
+| A database user that can't change `audit_log` (§8.1, A6) | Orchestrator, WS4 |
 | Request size limits: §8 says one per route, but only statement uploads have one of their own | Orchestrator, WS2 |
 | On-device speech recognition (§6) | WS8 |
 | Admin-activity audit logs stay in the global `_Required` bucket unless an organisation sets India as the default storage location ([observability §2.6](observability.md#26-where-logs-live-and-for-how-long)) | Owner (Q12) |
