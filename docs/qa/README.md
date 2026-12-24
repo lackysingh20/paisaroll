@@ -10,6 +10,7 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 
 | File | State | Contents |
 |---|---|---|
+| [offline-rule-map.md](offline-rule-map.md) | Done (lane G, 2026-12-24) | Every rule in offline-sync.md and the test that proves it, with the gaps |
 | [masvs-l1-checklist.md](masvs-l1-checklist.md) | Draft | OWASP MASVS L1 controls with status, evidence and the gaps to close before the closed beta |
 | [privacy-data-map.md](privacy-data-map.md) | Draft | Every personal data item: purpose, consent, where stored, retention, processors |
 | [store-listing/play-data-safety-draft.md](store-listing/play-data-safety-draft.md) | Draft, for business and legal review | Google Play Data safety answers, from the data map |
