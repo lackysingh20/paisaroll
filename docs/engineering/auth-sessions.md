@@ -112,7 +112,7 @@ Counters live in Postgres (`rate_limits`), incremented atomically with `INSERT �
 |---|---|---|---|
 | Per number: sends | 3 / 10 min; 5 / IST day | api | SH §4.2 |
 | Per number: wrong codes | 3 → 15-minute lock | api | SH §4.2 |
-| Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`) | WS4 `lb-armor` (**Proposed** value) |
+| Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`, `/web/privacy/delete`) | WS4 `lb-armor` (**Proposed** value) |
 | Per IP: everything | 1,200 requests / 60 s, then `429`. Generous because mobile carriers put many users behind one IP (CGNAT) | Cloud Armor | WS4 `lb-armor` (**Proposed** value) |
 | Per device: sends | 10 / IST day, to any numbers | api | Owner, conflict-log 107 M25 |
 | Device without a passing attestation | 3 sends / IST day, 1 number. Needs an attestation token on `/auth/otp/send`, which the contract doesn't carry yet (§13) | api | **Proposed** |
