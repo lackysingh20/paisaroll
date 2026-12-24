@@ -70,6 +70,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "build": "expo export --platform android --platform ios --source-maps --output-dir dist && node ../../e2e/sweeps/bundle-size.mjs dist && node ../../e2e/sweeps/bundle-modules.mjs dist && node scripts/licences.mjs --check dist",
+    "start-time": "node scripts/start-time/measure.cjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check && node --test scripts/art-credits.test.mjs scripts/events-catalogue.test.mjs plugins/with-e2e-gwp-asan.test.mjs plugins/with-min-sdk.test.mjs plugins/with-store-ats.test.mjs && node scripts/art-credits.mjs --check",
