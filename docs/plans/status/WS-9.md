@@ -1179,3 +1179,5 @@ Gate on the combined head: Lacky Singh; no `1c76b2a`; both nightly workflows par
 **10:22 IST.** Orchestrator confirmed 8a43703: api integration 1170/1170 on Postgres 17, including push-once; 689 commits since main, all Lacky Singh; gitleaks clean; no AI mentions in commit messages. The combined check on d2afb3c (lane E's workflows plus the a-grade stage) is pending.
 
 **10:27 IST.** Orchestrator confirmed d2afb3c: check-syntax 126 files, 0 errors; actionlint only SC2337; flow-ids 129, 0 unknown; flow-order 0; api integration 1175/1175 on Postgres 17, including the a-grade stage; 707 commits, all Lacky Singh; gitleaks clean. It wants a fresh pair on d2afb3c once the ad3cfb9 pair finishes, before batch-9 goes to the owner for main. Under the 6-hour rule that pair can go at 15:09 IST (09:39 UTC) at the earliest, unless the owner overrides.
+
+**10:28 IST.** The orchestrator agrees: keep the 6-hour rule and dispatch at 15:09 IST (09:39 UTC) on whatever the head is then, with no hold on merges. I'll report the dispatched SHA so it can run the pre-push checks on that exact commit.
