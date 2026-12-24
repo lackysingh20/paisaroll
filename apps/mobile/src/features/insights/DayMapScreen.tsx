@@ -22,6 +22,8 @@ import { StyleSheet, View } from 'react-native';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import type { components } from '@/core/api';
+import { useShownEvent } from '@/core/telemetry/screens';
+import { track } from '@/core/telemetry';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { BarChart } from '@/features/statements/ui/BarChart';
@@ -45,6 +47,10 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
   const [picked, setPicked] = useState<boolean | null>(null);
   const list = picked ?? large;
   const today = istToday(now());
+  useShownEvent(
+    'daymap_opened',
+    state.kind === 'loading' || state.kind === 'signedOut' ? null : {},
+  );
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']} testID="daymap">
@@ -96,7 +102,10 @@ function Ready({ map, today, list }: { map: DayMap; today: string; list: boolean
   const l = useInsightLabels();
   const reflow = useReflow();
 
-  const open = (day: string) => router.push({ pathname: '/entries', params: { day } });
+  const open = (day: string) => {
+    track('daymap_day_opened');
+    router.push({ pathname: '/entries', params: { day } });
+  };
   const label = (d: DayMap['days'][number]) => {
     const day = l.longDay(d.date);
     const base = SPEND_BANDS.includes(d.band)

@@ -41,6 +41,8 @@ import { ApiError, unwrap, type components } from '@/core/api';
 import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
+import { useShownEvent } from '@/core/telemetry/screens';
+import { track } from '@/core/telemetry';
 import { errorCode, useRemote, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 
@@ -225,6 +227,10 @@ function Form({
         await unwrap(
           api.PATCH('/goals/{id}', { params: { path: { id: existing.id } }, body: patch }),
         );
+        track('goal_edited', {
+          target_lowered: target < existing.targetPaise,
+          date_changed: by !== existing.targetDate,
+        });
         haptic('spendSaved');
         showToast(t('edit.updated'));
         router.back();
@@ -404,6 +410,10 @@ export function reachLine(
 function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }) {
   const { state, refresh } = useSuggestedAssessment();
   useErrorShown(remoteErrorShown(state));
+  useShownEvent(
+    'goal_suggestion_shown',
+    state.kind === 'ready' ? { goal_type: 'emergency_fund' } : null,
+  );
   return (
     <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
       <Suggestion state={state} refresh={refresh} onStart={onStart} saving={saving} />

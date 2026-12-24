@@ -38,7 +38,8 @@ import { planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { AmountRow, PlanBreakdown } from '@/features/reveal/ui/PlanBreakdown';
 import { useOutbox } from '@/core/outbox';
-import { useErrorShown } from '@/core/telemetry/screens';
+import { track } from '@/core/telemetry';
+import { useErrorShown, useShownEvent } from '@/core/telemetry/screens';
 import { useRemote, type RemoteCache, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
@@ -64,6 +65,16 @@ export function PlanScreen({ now = Date.now }: { now?: () => number }) {
   );
   const { state, refresh } = useRemote('plan:current', loadPlan, cache);
   useErrorShown(remoteErrorShown(state));
+  const shown = state.kind === 'ready' ? state.data : null;
+  useShownEvent(
+    'plan_viewed',
+    shown
+      ? {
+          provisional: (shown.plan ?? shown.assessment).provisional,
+          deficit: (shown.plan?.planned ?? shown.assessment.plan).deficitPaise > 0,
+        }
+      : null,
+  );
 
   return (
     <Loaded
@@ -186,7 +197,10 @@ function Plan({
       <Button
         variant="text"
         label={tr('actions.howCalc')}
-        onPress={() => setHowCalc(true)}
+        onPress={() => {
+          track('how_calculated_opened', { from: 'plan' });
+          setHowCalc(true);
+        }}
         testID="plan-how"
       />
       {provisional ? <Disclaimer text={tr('disclaimers.provisional')} /> : null}

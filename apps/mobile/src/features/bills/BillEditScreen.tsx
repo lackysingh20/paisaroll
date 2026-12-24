@@ -164,6 +164,7 @@ function Form({
         );
       } else {
         await unwrap(api.POST('/bills', { body: input }));
+        track('bill_added', { category, source: prefill?.emiLoanType ? 'emi_calc' : 'manual' });
         if (prefill?.emiLoanType) track('emi_reminder_created', { loan_type: prefill.emiLoanType });
       }
       haptic('spendSaved');

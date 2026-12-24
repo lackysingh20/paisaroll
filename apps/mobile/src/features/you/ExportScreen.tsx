@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { unwrap } from '@/core/api';
 import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 
 import { lastExportId, rememberExport, useMe, type ExportRequest } from './data/account';
 import { YOU } from './strings';
@@ -109,7 +110,10 @@ export function ExportScreen() {
             ) : null}
             <Button
               label={t('export.download')}
-              onPress={() => void openBrowserAsync(current.downloadUrl!)}
+              onPress={() => {
+                track('export_downloaded');
+                void openBrowserAsync(current.downloadUrl!);
+              }}
               testID="export-download"
             />
           </>

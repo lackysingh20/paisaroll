@@ -19,6 +19,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
+import { useShownEvent } from '@/core/telemetry/screens';
 
 import { useMoneyType } from './data/insights';
 import { INSIGHTS } from './strings';
@@ -29,6 +30,11 @@ export function MoneyTypeScreen() {
   const l = useInsightLabels();
   const reflow = useReflow();
   const { state, refresh } = useMoneyType();
+  const current = state.kind === 'ready' ? state.data.current : null;
+  useShownEvent(
+    'money_type_viewed',
+    current?.status === 'ready' ? { type_code: current.type, so_far: current.soFar } : null,
+  );
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']} testID="money-type">

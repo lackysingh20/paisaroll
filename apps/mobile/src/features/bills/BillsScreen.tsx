@@ -332,6 +332,10 @@ function MarkPaidForm({
               : { record: 'spend', amountPaise: amount, category },
         }),
       );
+      track('bill_marked_paid', {
+        on_time: istToday(Date.now()) <= bill.current.dueDate,
+        created_type: isCard && oneByOne === 'yes' ? 'card_bill_payment' : 'spend',
+      });
       haptic('spendSaved');
       onPaid(res.bill);
     } catch (e) {

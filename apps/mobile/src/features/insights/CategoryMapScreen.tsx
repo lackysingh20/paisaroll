@@ -25,6 +25,7 @@ import { StyleSheet, View } from 'react-native';
 import { unwrap } from '@/core/api';
 import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 import { errorCode } from '@/features/spends/data/remote';
 
 import { useCategoryMap } from './data/insights';
@@ -60,6 +61,9 @@ export function CategoryMapScreen() {
     setProblem(null);
     try {
       const next = await unwrap(api.PUT('/categories/map', { body: { remaps: remapsFrom(map) } }));
+      for (const c of CATEGORIES)
+        if (saved[c] && map[c] && map[c] !== saved[c])
+          track('category_remapped', { category: c, from_bucket: saved[c], to_bucket: map[c] });
       set(next);
       setDraft({});
       setOpen(null);

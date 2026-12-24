@@ -28,7 +28,7 @@ import { milestoneLines, missingLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { Ladder } from '@/features/reveal/ui/Ladder';
 import { StepCards } from '@/features/reveal/ui/StepCards';
-import { useErrorShown } from '@/core/telemetry/screens';
+import { useErrorShown, useShownEvent } from '@/core/telemetry/screens';
 import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 
 import { fromApi, loadAssessment, type ApiAssessment } from './assessment';
@@ -38,6 +38,8 @@ import { remoteErrorShown } from './error-shown';
 export function LevelScreen() {
   const { state, refresh } = useRemote('level:assessment', loadAssessment);
   useErrorShown(remoteErrorShown(state));
+  const shown = state.kind === 'ready' ? state.data : null;
+  useShownEvent('level_viewed', shown ? { obstacle_code: shown.bridge.obstacle } : null);
 
   return (
     <Loaded

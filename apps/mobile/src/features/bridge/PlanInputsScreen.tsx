@@ -32,6 +32,7 @@ import {
   useErrorShown,
   type ErrorShown,
 } from '@/core/telemetry/screens';
+import { track } from '@/core/telemetry';
 import { isOffline } from '@/features/home/model/save-plan';
 import { HOME } from '@/features/home/strings';
 import {
@@ -48,7 +49,7 @@ import { milestoneLines, planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 
 import { fromApi, loadAssessment, type ApiAssessment } from './assessment';
-import { hasNotSure, isChanged, planEdit, usePlanEdit } from './plan-edit';
+import { hasNotSure, isChanged, planEdit, usePlanEdit, whatChanged } from './plan-edit';
 
 const STEPS = [1, 2, 3, 4, 5] as const;
 const TITLE_KEYS = {
@@ -169,6 +170,7 @@ function PlanInputs({
           body: { answers, source: 'plan_inputs', baseVersion: edit.version },
         }),
       );
+      track('plan_inputs_saved', whatChanged(edit));
       setAfter(res.assessment);
     } catch (e) {
       setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));

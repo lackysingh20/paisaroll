@@ -29,6 +29,7 @@ import {
   NETWORK_ERROR,
   errorShownOf,
   useErrorShown,
+  useShownEvent,
   type ErrorShown,
 } from '@/core/telemetry/screens';
 import { suggestOnboardingGoal } from '@/features/goals/model/onboarding-goal';
@@ -56,6 +57,10 @@ function useSavedAnswers() {
 
 export function SetupScreen() {
   const { state, refresh } = useSavedAnswers();
+  useShownEvent(
+    'tracker_setup_started',
+    state.kind === 'ready' ? { salary_needed: !state.data.salaryKnown } : null,
+  );
   return (
     <Loaded
       fill
