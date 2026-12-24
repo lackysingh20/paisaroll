@@ -4,13 +4,17 @@
  * own `capture`, so the guard on names, text and amounts (events.md §3) is part of the check.
  */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { getPermissionsAsync, requestPermissionsAsync } from 'expo-notifications';
 import { openBrowserAsync } from 'expo-web-browser';
 import { Share } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
 import { platformFetch } from '@/core/api/platform-fetch';
+import { SCREEN_IDS } from '@/core/telemetry/screens';
 
+import { markPromptDue } from './home/model/prompts';
 import { endEveryScreen, EVERY_SCREEN, show, startEveryScreen } from './testing/every-screen';
 import { rememberExport } from './you/data/account';
 
@@ -23,6 +27,12 @@ jest.mock('@/core/outbox/OutboxProvider', () =>
     .mockOutboxProvider(),
 );
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 5 },
+  setNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+}));
 const mockCapture = jest.fn();
 jest.mock('posthog-react-native', () => ({
   __esModule: true,
@@ -422,4 +432,49 @@ it('system_gate_shown: once, when the app is paused', async () => {
   await settle();
   expect(screen.getByTestId('system-gate')).toBeVisible();
   expect(sent('system_gate_shown')).toEqual([{ kind: 'maintenance' }]);
+});
+
+/** Screens with a P-ID of their own to report (the quiz's steps send `quiz_step_completed`). */
+const REPORTED = new Set(Object.values(SCREEN_IDS));
+const ROUTED = EVERY_SCREEN.filter((s) => REPORTED.has(s.id) && !s.signedOut && !s.part);
+it.each(ROUTED.map((s) => [s.id]))('screen_viewed: once, for %s, opened at launch', async (id) => {
+  await open(id);
+  await settle();
+  const views = mockCapture.mock.calls.filter(([name]) => name === 'screen_viewed');
+  expect(views.map(([, p]: [string, { screen_id: string }]) => p.screen_id)).toEqual([id]);
+});
+
+it('first_spend_guided: once, for the first spend only', async () => {
+  await open('P-FirstSpend');
+  const spend = async (text: string) => {
+    await act(async () => router.push('/entry/new?type=expense'));
+    await settle();
+    await type('entry-amount', text);
+    await press('entry-save');
+    await settle();
+  };
+  await spend('120');
+  await spend('80');
+  expect(sent('first_spend_guided')).toEqual([{ method: 'manual' }]);
+});
+
+describe('the notification prompt', () => {
+  const turnOn = async () => {
+    markPromptDue(USER, 'notifPrime');
+    answers(/^PUT \/consents\/reminders$/);
+    answers(/^GET \/me\/moments$/, () => ({ seen: [] }));
+    await renderRouter('./src/app', { initialUrl: '/' });
+    await settle();
+    await press('home-reminders-on');
+  };
+
+  it('notification_permission_prompted and _result: once each, with the answer', async () => {
+    jest
+      .mocked(getPermissionsAsync)
+      .mockResolvedValue({ granted: false, canAskAgain: true } as never);
+    jest.mocked(requestPermissionsAsync).mockResolvedValue({ granted: false } as never);
+    await turnOn();
+    expect(sent('notification_permission_prompted')).toEqual([{ context: 'first_spend' }]);
+    expect(sent('notification_permission_result')).toEqual([{ granted: false }]);
+  });
 });

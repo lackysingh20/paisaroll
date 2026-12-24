@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { useAppConfig } from '@/core/config';
-import { useSession } from '@/core/session/SessionProvider';
 import { SHELL } from '@/core/strings';
 import { track } from '@/core/telemetry';
 import { emptyArt } from '@/features/art/sources';
@@ -62,16 +61,10 @@ export function SystemGateBoundary({ children }: { children: ReactNode }) {
   const { config, refresh } = useAppConfig();
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
   const kind = systemGate(config, platform, nativeApplicationVersion ?? '0.0.0');
-  const { status } = useSession();
   useEffect(() => {
-    if (!kind || status !== 'signedIn') return;
-    // After TelemetryProvider's own effect: a cached config can show the gate in the same render
-    // that starts analytics.
-    const id = setTimeout(() =>
-      track('system_gate_shown', { kind: kind === 'update' ? 'force_update' : 'maintenance' }),
-    );
-    return () => clearTimeout(id);
-  }, [kind, status]);
+    if (kind)
+      track('system_gate_shown', { kind: kind === 'update' ? 'force_update' : 'maintenance' });
+  }, [kind]);
   if (!kind) return children;
   return (
     <SystemGate
