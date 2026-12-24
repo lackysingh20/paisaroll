@@ -13,6 +13,10 @@
  *                   yesterday. Run the salary-credit and cycle-close jobs next: they write the read.
  *   held-referral   a friend's 100 referral coins wait for review (J4). The friend is any other
  *                   account of the run, so no new number signs up. Needs nothing before it.
+ *   paid-referral   that friend qualified after all, and the 100 coins are paid (J9, the inviter's list):
+ *                   the referral and ledger rows the api writes when it pays. After `held-referral`. The
+ *                   device check a friend really passes needs a real phone. Tested in
+ *                   age-account-referral-paid.test.ts.
  *   freeze-used     nothing was logged the day before yesterday, and the freeze J5 bought was held by
  *                   then, so the api uses it when it closes the streak again (J18 step 2). That day's
  *                   ₹100 moves to the day before, so no total changes.
@@ -96,6 +100,20 @@ const STAGES = {
   WHERE id <> u AND id NOT IN (SELECT friend_id FROM referrals)
   ORDER BY created_at LIMIT 1;
   IF NOT FOUND THEN RAISE EXCEPTION 'No other account to be the friend'; END IF;`,
+
+  'paid-referral': `
+  DECLARE
+    r uuid;
+    c uuid;
+  BEGIN
+    SELECT id INTO r FROM referrals WHERE referrer_id = u AND status = 'pending_review';
+    IF r IS NULL THEN RAISE EXCEPTION 'The account has no held referral'; END IF;
+    INSERT INTO coin_ledger (user_id, type, reason, coins, "on", expires_on, ref, award_key)
+    VALUES (u, 'earn', 'referral', 100, today, (today + interval '12 months')::date, r,
+            'referral:' || r)
+    RETURNING id INTO c;
+    UPDATE referrals SET status = 'rewarded', coin_entry_id = c, updated_at = now() WHERE id = r;
+  END;`,
 
   'freeze-used': `
   UPDATE entries SET entry_date = today - 3, occurred_at = occurred_at - interval '1 day',
