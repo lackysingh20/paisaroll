@@ -18,11 +18,12 @@ export async function weeklyCheckinJob() {
     version: config.version,
     gcpProjectId: config.gcpProjectId,
   });
-  const { db, pool } = createDb(readDbConfig());
+  const dbConfig = readDbConfig();
+  const { db, pool } = createDb(dbConfig);
   try {
     const deps = buildJobDeps({ config, db, logger });
-    const s = await generateCheckins(deps);
-    const p = await scheduleCheckinPushes(deps);
+    const s = await generateCheckins(deps, dbConfig.max);
+    const p = await scheduleCheckinPushes(deps, dbConfig.max);
     logger.info(
       {
         code: 'weekly_checkin_run',
