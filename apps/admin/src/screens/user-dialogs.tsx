@@ -1,7 +1,14 @@
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
-import { Dialog, ErrorView, ReasonField, reasonText, type ReasonValue } from '../components/ui';
+import {
+  Dialog,
+  ErrorView,
+  ReasonField,
+  reasonText,
+  useKeepFocus,
+  type ReasonValue,
+} from '../components/ui';
 import { formatCount } from '../format';
 
 type Contact = Schemas['AdminRevealedContact'];
@@ -19,12 +26,14 @@ function Actions({
   pending: boolean;
   danger?: boolean;
 }) {
+  const submit = useKeepFocus(pending);
   return (
     <div className="dialog-actions">
       <button type="button" onClick={onCancel}>
         Cancel
       </button>
       <button
+        ref={submit}
         type="submit"
         className={danger ? 'danger' : 'primary'}
         disabled={disabled || pending}

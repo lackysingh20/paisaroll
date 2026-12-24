@@ -232,6 +232,20 @@ The app reads it once with the Play Install Referrer library (needs an ADR; `prd
 | Valid JSON (no comments outside the AASA `comment` fields, no trailing commas) | Both |
 | `X-Robots-Tag: noindex` or `<meta name="robots" content="noindex">` | `/r/*`, `/delete-account` |
 | No third-party scripts or trackers | `/r/*`, `/delete-account` |
+| Security headers below (**Proposed**) | `/delete-account` |
+
+**`/delete-account` sends these headers itself.** The api sets its own on every answer (`security.md` §8; `web-delete-hardening.test.ts`), but the page is served by the website's host, so its host must be told:
+
+```
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://api.paisaroll.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+```
+
+- The page takes a phone number and a code, so nothing from another site may run on it or frame it. Keep scripts and styles in files: the policy blocks inline ones.
+- Show the same words for every number (§5). Once the page is live, check the headers: `curl -sI https://paisaroll.com/delete-account`.
 
 **Caching.**
 - Apple's CDN caches the AASA file and refreshes it on its own schedule (*not verified*: how long). Check what Apple holds with the CDN URL in §9.

@@ -37,3 +37,14 @@ output "privacy_user_name" {
   description = "Database user of the privacy-requests job."
   value       = google_sql_user.privacy.name
 }
+
+output "backup" {
+  description = "Backup settings. Read by the data-at-rest tests."
+  value = {
+    enabled                = google_sql_database_instance.this.settings[0].backup_configuration[0].enabled
+    point_in_time_recovery = google_sql_database_instance.this.settings[0].backup_configuration[0].point_in_time_recovery_enabled
+    log_days               = google_sql_database_instance.this.settings[0].backup_configuration[0].transaction_log_retention_days
+    location               = google_sql_database_instance.this.settings[0].backup_configuration[0].location
+    retained_backups       = google_sql_database_instance.this.settings[0].backup_configuration[0].backup_retention_settings[0].retained_backups
+  }
+}
