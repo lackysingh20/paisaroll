@@ -13,9 +13,11 @@ tags:
     file: ../common/open-link.yaml
     env:
       LINK: paisaroll://goals
+# Wait for the goal's own button: J2 has only the emergency fund, and GL2 (conflict-log 106) hides
+# New goal then.
 - extendedWaitUntil:
     visible:
-      id: new-goal
+      text: 'Add money, Emergency fund'
     timeout: 10000
 - scrollUntilVisible:
     element:
