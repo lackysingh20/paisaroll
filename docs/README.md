@@ -93,6 +93,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | `compliance/consents.md` | Consent types, notices, withdrawal | Consent or onboarding work | Being written | Orch |
 | `compliance/retention.md` | Retention and deletion schedule | Storage, export, deletion | Being written | Orch |
 | `compliance/store-policies.md` | App Store and Play policy requirements | Store submission, account features | Being written | Orch |
+| `compliance/store-data-safety.md` | DRAFT for the owner and counsel: what the code collects and sends, with the file that proves each answer | Store submission | Draft (lane Q) | Orch |
 | `compliance/regulatory-boundaries.md` | SEBI, IRDAI and RBI lines we must not cross | Plan, investing or insurance copy | Being written | Orch |
 | `compliance/dark-patterns-checklist.md` | CCPA's 13 dark patterns as a PR checklist | Every UI PR | Being written | Orch |
 
