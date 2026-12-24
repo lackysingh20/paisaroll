@@ -28,7 +28,7 @@ _Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read 
 | migrate (`migrate.ts`) | db | Yes |
 | load-seed (`load-seed.ts`) | as the api | Not deployed by Terraform: load tests only, refused in prod (WS-2 request to WS4) |
 
-The api, admin-api and the jobs also read `PHONE_ENCRYPTION_KEY_PREVIOUS`, optional and not mapped by Terraform. It is needed only to rotate the phone encryption key (`runbooks/secret-rotation.md` §6). For WS4.
+The api, admin-api and the scheduled jobs also read `PHONE_ENCRYPTION_KEY_PREVIOUS`, only while the phone encryption key is being rotated: `phone_encryption_previous_version` in `variables.tf`, null otherwise (`runbooks/secret-rotation.md` §6; `tests/phone_key_rotation.tftest.hcl` in both environments).
 
 ## 2. Set by Terraform but read by nothing
 
