@@ -45,6 +45,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
 | `j01-quiz-branches/` | J1 branches: Change my numbers keeps answers, Back keeps answers, the app killed mid-quiz resumes, Start again clears after a ConfirmSheet | none |
 | `j01-returning-number/` | J1 branch: a new install saves the plan with J2's number (test number 2) → no consent or name → "Use these new answers?" → Use these. After J2 | local Compose stack |
+| `j01-otp-errors/` | J1 step 13: a wrong code ("2 tries left"), a code a newer one replaced ("That code has expired. Get a new one."), Resend, "You've asked for a few codes already", then the third wrong code locks the number for 15 minutes. Test number 4, used by nothing else. `newer-code.js` asks the api for the newer code | local Compose stack on port 8080 |
 | `j03-other-city/` | J3 step 6: Change my numbers → city Other → the reveal is provisional | none |
 | `j05-freeze/` | J5 steps 4–5: P-CheckIn by its link (none yet), then P-FreezeSheet by its link → Use 50 coins → toast. J2's user (J18 needs J1's to hold no freeze) | local Compose stack |
 | `j10-statement-delete/` | J10 step 8 (Android only): P-Privacy → delete data from J10's statement → ConfirmSheet → toast. After J10 | local Compose stack |
