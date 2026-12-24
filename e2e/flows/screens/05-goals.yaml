@@ -6,7 +6,7 @@ name: Screens goals
 tags:
   - screens
 ---
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
@@ -37,7 +37,7 @@ tags:
     file: ../common/shot.yaml
     env:
       NAME: 62-P-Deposit
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:

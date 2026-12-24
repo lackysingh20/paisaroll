@@ -5,7 +5,7 @@ name: Screens rewards
 tags:
   - screens
 ---
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
@@ -38,21 +38,21 @@ tags:
       LINK: paisaroll://invite
       WAIT: 'invite-screen'
       NAME: 73-P-Referral
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://rewards/freeze
       WAIT: 'rewards-freeze-sheet'
       NAME: 74-P-FreezeSheet
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://rewards/streak
       WAIT: 'rewards-streak-sheet'
       NAME: 75-P-StreakSheet
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
