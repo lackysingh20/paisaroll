@@ -14,4 +14,4 @@ export const Default: Story = {
   ),
 };
 
-const styles = StyleSheet.create({ frame: { height: 160 } });
+const styles = StyleSheet.create({ frame: { minHeight: 160 } });

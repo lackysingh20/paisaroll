@@ -4,7 +4,7 @@
  */
 import { CoinGlyph, Crossfade, Text } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { HOME } from '../strings';
 import { Pill } from './Pill';
@@ -30,11 +30,13 @@ export function CoinPill({
       testID="home-coins-open"
     >
       <CoinGlyph size={20} testID="coin-mark" />
-      <Crossfade value={balance}>
-        <Text variant="callout" style={styles.tabular} testID="home-coins">
-          {t('home.coins', { count: balance })}
-        </Text>
-      </Crossfade>
+      <View style={styles.words}>
+        <Crossfade value={balance}>
+          <Text variant="callout" style={styles.tabular} testID="home-coins">
+            {t('home.coins', { count: balance })}
+          </Text>
+        </Crossfade>
+      </View>
       {pending > 0 ? (
         <Text variant="callout" color="text.2" style={styles.tabular} testID="home-coins-pending">
           {t('home.coinsPending', { count: pending })}
@@ -44,4 +46,7 @@ export function CoinPill({
   );
 }
 
-const styles = StyleSheet.create({ tabular: { fontVariant: ['tabular-nums'] } });
+const styles = StyleSheet.create({
+  tabular: { fontVariant: ['tabular-nums'] },
+  words: { flexShrink: 1 },
+});
