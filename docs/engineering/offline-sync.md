@@ -304,6 +304,8 @@ After a point-in-time restore or any other server-side rewrite, operators increa
 2. Local tombstones that the server still shows as live are pushed again as deletes.
 3. Server-made entries come from the server.
 
+The new cursor is saved together with these steps, not page by page. A resync cut short (no network, or the app was closed) therefore gets `410` again and starts over, so step 1 is never skipped.
+
 So devices act as a recovery source for entries made after the restore point.
 
 ## 14. Security

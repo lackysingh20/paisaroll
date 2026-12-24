@@ -14,6 +14,15 @@ type Change = Schemas['Entry'] | Schemas['EntryTombstone'];
 type OutboxRow = typeof outbox.$inferSelect;
 type Tx = Parameters<Parameters<LocalDb['transaction']>[0]>[0];
 
+/** A full pull (§13): what the server sent so far, kept in memory until it can be reconciled. */
+interface Resync {
+  seen: Map<string, Change>;
+  cursor?: string;
+  epoch?: number;
+  /** The first-sync window the first page states (§7); null: no window. */
+  windowStart?: string | null;
+}
+
 /** Offline-sync §6, §7, §11 (values marked Proposed there). */
 export const MAX_BATCH = 100;
 export const PAGE_SIZE = 500;
@@ -429,13 +438,10 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     });
   }
 
-  /** `window.start` records the first-sync window the first page states (§7); null: no window. */
-  async function pull(
-    seen?: Map<string, Change>,
-    window?: { start?: string | null },
-  ): Promise<SyncOutcome> {
+  /** A resync pulls from the start and leaves the saved cursor to `resync()`. */
+  async function pull(full?: Resync): Promise<SyncOutcome> {
     for (;;) {
-      const cursor = meta().pullCursor ?? undefined;
+      const cursor = full ? full.cursor : (meta().pullCursor ?? undefined);
       let reply;
       try {
         reply = await api.GET('/entries', { params: { query: { cursor, limit: PAGE_SIZE } } });
@@ -446,13 +452,18 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       if (!data) {
         if (response.status === 401) return { state: 'stopped', reason: 'unauthorized' };
         if (response.status === 403) return { state: 'stopped', reason: 'device_mismatch' };
-        if (response.status === 410 && !seen) return resync();
+        if (response.status === 410 && !full) return resync();
         return backoff(retryAfterMs(response, now()));
       }
-      if (window && window.start === undefined) window.start = data.windowStart;
-      applyPage(data.changes, seen);
+      applyPage(data.changes, full?.seen);
+      const at = { pullCursor: data.nextCursor, syncEpoch: data.syncEpoch };
+      if (full) {
+        if (full.windowStart === undefined) full.windowStart = data.windowStart;
+        full.cursor = at.pullCursor;
+        full.epoch = at.syncEpoch;
+      }
       db.update(syncMeta)
-        .set({ pullCursor: data.nextCursor, syncEpoch: data.syncEpoch, lastPullOkAt: now() })
+        .set({ ...(full ? {} : at), lastPullOkAt: now() })
         .run();
       succeeded();
       store.notify();
@@ -464,17 +475,17 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
    * 410 (cursor expired or sync epoch changed): pull everything again, then reconcile (§13). Entries
    * this phone synced that the server no longer has are pushed again as creates; local deletes the
    * server shows as live are pushed again. Only inside the window the server sent: older entries
-   * are left alone, because the server may still have them.
+   * are left alone, because the server may still have them. The old cursor stays until the
+   * reconcile is saved with the new one, so a resync cut short gets 410 again and starts over.
    */
   async function resync(): Promise<SyncOutcome> {
-    db.update(syncMeta).set({ pullCursor: null }).run();
     const seen = new Map<string, Change>();
+    const full: Resync = { seen };
+    const pulled = await pull(full);
+    if (pulled.state !== 'done') return pulled;
     // The window the server states, not the oldest entry it still has: after a restore that lost
     // everything there is no oldest entry (§7, §13). A null window means every date is inside it.
-    const window: { start?: string | null } = {};
-    const pulled = await pull(seen, window);
-    if (pulled.state !== 'done') return pulled;
-    const windowStart = window.start ?? null;
+    const windowStart = full.windowStart ?? null;
     const at = now();
     db.transaction((tx) => {
       for (const row of tx.select().from(entries).all()) {
@@ -524,6 +535,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
           })
           .run();
       }
+      tx.update(syncMeta).set({ pullCursor: full.cursor, syncEpoch: full.epoch }).run();
     });
     store.notify();
     return { state: 'done' };
