@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { SegmentedControl } from '../src';
-import { type Story, type StoryMeta } from './csf';
+import { noop, type Story, type StoryMeta } from './csf';
 
 const OPTIONS = [
   { value: 'week', label: 'Week' },
@@ -30,3 +30,16 @@ function Example({ role }: { role: 'tab' | 'radio' }) {
 
 export const Tabs: Story = { render: () => <Example role="tab" /> };
 export const Radios: Story = { render: () => <Example role="radio" /> };
+export const LongText: Story = {
+  render: () => (
+    <SegmentedControl
+      label="Range"
+      options={[
+        { value: 'cycle', label: 'This salary cycle' },
+        { value: 'last', label: 'Last salary cycle' },
+      ]}
+      value="cycle"
+      onChange={noop}
+    />
+  ),
+};

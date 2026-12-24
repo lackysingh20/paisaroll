@@ -13,3 +13,12 @@ export const Variants: Story = {
     </>
   ),
 };
+export const Disabled: Story = {
+  render: () => (
+    <>
+      <IconButton icon="close" label="Close" disabled onPress={noop} />
+      <IconButton icon="mic" label="Speak a spend" variant="tonal" disabled onPress={noop} />
+      <IconButton icon="add" label="Add" variant="filled" disabled onPress={noop} />
+    </>
+  ),
+};
