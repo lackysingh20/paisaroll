@@ -17,8 +17,12 @@ locals {
     disk_size_gb      = 20
   }
 
+  # api, on the module's default of 1 CPU: one instance has room for 100 to 150 requests a second,
+  # but not with a pool of 2. At 20 requests at once Cloud Run adds an instance (at 12, its 60%)
+  # before they queue for the pool's 10 connections. The measurements: docs/infra/environments.md.
+  # Connection budget (must stay <= 100): api 4 x 10 = 40, admin-api 2 x 2 = 4, jobs and migrate.
   run = {
-    api              = { min = 0, max = 5, concurrency = 80, memory = "1Gi", db_pool = 2 }
+    api              = { min = 0, max = 4, concurrency = 20, memory = "1Gi", db_pool = 10 }
     admin_api        = { min = 0, max = 2, concurrency = 80, db_pool = 2 }
     worker           = { max = 3, concurrency = 10 }
     admin_web        = { max = 2 }
