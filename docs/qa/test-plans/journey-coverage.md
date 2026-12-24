@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 9, 2026-12-24 (batch 9 at a492e568) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (51255353292) and on iOS (51323017126); the red checks are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md) and [lane-E-2026-12-24.md](../../plans/status/lane-E-2026-12-24.md). Flows marked **draft 7** came with batch 9: `prd-gap/` (lane B's screens; 07 to 11 are lane M's) and `home/03-lifestyle-left.yaml`. Flows marked **draft 9** are on `ws9/e2e-day3-main` and `ws9/e2e-day3-aged`; they pass the three checks above and haven't run on a device yet.
+> **Status:** draft 10, 2026-12-24 (batch 9 at 2d33a26e) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (51255353292) and on iOS (51323017126); the red checks are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md) and [lane-E-2026-12-24.md](../../plans/status/lane-E-2026-12-24.md). Flows marked **draft 7** came with batch 9: `prd-gap/` (lane B's screens; 07 to 11 are lane M's) and `home/03-lifestyle-left.yaml`. Flows marked **draft 9** are on `ws9/e2e-day3-main` and `ws9/e2e-day3-aged`; they pass the three checks above. Flows marked **draft 10** are on lane E's day-four branches; device results for drafts 9 and 10 are in [lane-E-2026-12-25.md](../../plans/status/lane-E-2026-12-25.md).
 
 **Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs the phone's own date to move. Days the server must have seen are given by the test clock, or by ageing the account (`e2e/fixtures/age-account.mjs`).
 
@@ -18,7 +18,7 @@
 | J1 | Step 12: Send code is always on; a number that can't be right says "Enter a valid 10-digit mobile number" (conflict-log 107 K1) | `prd-gap/14-phone-invalid.yaml` (**draft 9**) | Signed out; no code is sent |
 | J1 | Quiz step 3: the premium box shows only once a cover is Yes (107 G1) | `prd-gap/13-premium-field.yaml` (**draft 9**) | Signed out, by the step's link |
 | J1 | The quiz opened again by a signed-in user: "From your quiz" under the filled answers (107 F2) | `prd-gap/12-quiz-retake-prefill.yaml` (**draft 9**) | J1's user. It leaves a quiz draft on the phone, so it runs last before J11's reinstall |
-| J1 | OTP lockout, expired code, rate limit | Not automated | 3 wrong codes lock a shared test number for 15 minutes and would fail the flows after it; covered by the api's integration tests |
+| J1 | Step 13: a wrong code, a code that no longer works, "You've asked for a few codes already", the 15-minute lock | `j01-otp-errors/` (**draft 10**) | Test number 4, used by nothing else: the flow ends with it locked. The code stops working because a newer one was asked for; the 5-minute expiry shows the same words and is in the api's tests |
 | J2 | Skip path, setup with salary, quiz later | `j02-skip-path/` | **Draft 9:** "From your setup" under the salary the quiz starts with (107 F2) |
 | J3 | Steps 1–3: "Not sure" → provisional reveal | `j03-provisional/` | |
 | J3 | Step 6: "Other city" → provisional | `j03-other-city/` (**new**) | |
@@ -41,13 +41,15 @@
 | J5 | Steps 1–3: day-7 push | Can't | A push can't be tapped |
 | J6 | Steps 4–5: the money type unlocked → P-MoneyTypeReveal → P-Share | `j06-money-type/` (**draft 6**, aged account) | Stage `money-type`: 11 spends over 21 days. Since conflict-log 107 C4 the reveal opens by itself on the first Insights visit, and the flow waits for it. N16 is a push. Its share sheet is the phone's own. `insights/07-reveal-once.yaml` (**draft 9**, aged account): the second visit doesn't open it again |
 | J7 | Steps 8–9: P-LevelUp, the I09 invite sheet, Home's invite card | `j07-salary-day/`, `j07-invite-once/` (**batch 6**) | **Draft 9:** Share on P-LevelUp opens the level's card, with no amount on it (107 F4) |
-| J7 | Step 8 on the test clock: See what's next → P-Level | `j07-level-up-clock/` (**batch 8**, Android) | The level is raised in plan inputs, not by the salary itself |
+| J7 | Step 8 on the test clock: See what's next → P-Level | `j07-level-up-clock/` (**batch 8**, Android) | The level is raised in plan inputs; the salary's own rise is the next row |
+| J7 | Step 8: a level the salary's own close raised: read → Done → P-LevelUp | `j07-salary-level/` (**draft 10**, aged account) | Stage `level-at-close`; the real salary-credit and cycle-close jobs raise it |
 | J7 | Steps 6–7: monthly read from Home's card | `j07-monthly-read/` (**batch 6**, aged account) | The cycle is closed by the real job. `insights/08-monthly-read-share.yaml` (**draft 9**, aged account): Share on the last card (107 F4) |
 | J7 | Late entries: "Updated with late entries", an investment listed but not counted | `j07-late-entries/` (**batch 6**, aged account) | |
 | J7 | Steps 1–5, 10: salary added, push | Can't yet | The 9 am push can't be tapped |
 | J8 | Steps 1, 3, 4: outdated balance → P-Balance | `j08-balance-outdated/` (test clock) | Steps 2, 5, 6: push, coins job, monthly read placeholder |
 | J9 | Friend: link → P-Consent invite field → P-Name | `j09-referral/` | |
-| J9 | Inviter: P-Referral code and share buttons | `you/07-invite.yaml` | Status list and rewards need a qualified friend (Play Integrity / App Attest); the store and install referrer are outside the app |
+| J9 | Inviter: P-Referral code and share buttons | `you/07-invite.yaml` | The store and install referrer are outside the app |
+| J9 | Inviter's list with a friend who qualified: Joined, Finishing setup, Rewarded, Not eligible | `j09-referral/02-inviter-list.yaml` (**draft 10**, aged account) | Stage `paid-referral`. The device check (Play Integrity / App Attest) needs real devices |
 | J10 | Step 3's gate; steps 4–7 on Android | `j10-statement/` | |
 | J10 | Step 8: delete data from this statement | `j10-statement-delete/` (**new**, Android only) | iOS can't pick a statement (system picker) |
 | J10 | Steps 1–2: the I05 suggestion card | `j10-suggestion/` (**batch 6**, aged account) | Tracker day 10, one logged day |
@@ -71,26 +73,28 @@
 | J16 | Batch 7: Add money on a goal's card (P-Goals, P-Spends) | `j16-card-add-money/` (**batch 7**) | |
 | J16 | The month slider, the amount chips (GD1, GD2) | `j16-goal-date/` (**draft 6**) | |
 | J16 | Steps 4, 7: take out; goal reached, Goal Achiever | `j16-take-out/` (**draft 6**), `prd-gap/05-achieved-goal.yaml` (**draft 7**) | Test number 3. The second opens the Achieved group: the reached goal carries "Goal Achiever" |
-| J16 | The emergency-fund start card and its suggested target; the chip on a provisional suggestion | `prd-gap/04-goals-start-card.yaml`, `prd-gap/06-provisional-chips.yaml` (**draft 7**) | "Target: one month's salary" only; see *Not covered yet* for "Reach …" |
-| J16 | Steps 5–6: the +250 coins and their reversal; level-up from an emergency-fund deposit | Not automated | The coins need a goal 30 days old: the api's integration tests. P-LevelUp after a deposit: `prd-gap/09-deposit-level-up.yaml` (**draft 7**, aged account) |
+| J16 | The emergency-fund start card and its suggested target; the chip on a provisional suggestion | `prd-gap/04-goals-start-card.yaml`, `prd-gap/06-provisional-chips.yaml` (**draft 7**) | "Target: one month's salary" on 04. "Reach … → The Strategist" with its chip: `prd-gap/15-start-card-reach.yaml` (**draft 10**, aged account, stage `no-fund`) |
+| J16 | Step 5: the +250 coins for a goal 30 days old, and their reversal when it's deleted | `j16-goal-coins/` (**draft 10**, aged account) | Stage `goal-31-days` |
+| J16 | Step 6: level-up from an emergency-fund deposit | `prd-gap/09-deposit-level-up.yaml` (**draft 7**, aged account) | |
 | J17 | Steps 1, 3: add a bill, Mark paid | `j17-bills/` | |
 | J17 | Credit-card bill: "Did you add these card spends one by one?" | `j17-bills/02-card-bill.yaml` (**draft 9**) | 107 C11: asked when the bill's name has "card" or "credit". The flow answers Yes, which adds no spend; No is left to the unit tests |
 | J17 | Step 2: N07/N08 reminders | Can't | Pushes |
 | J18 | Step 3: no freeze → fresh start | `j18-missed-day/` (test clock) | |
 | J18 | Step 2: freeze held → used | `j18-freeze-used/` (**draft 6**, aged account) | Stage `freeze-used`. The push N13 can't be checked |
-| J18 | Steps 4–5: late entry, backdating | Not automated | Covered by the api's integration tests |
+| J18 | Step 4: a spend saved on the missed day that arrives late repairs the streak and gives the freeze back | `j18-late-entry/02-late-entry.yaml` (**draft 10**, aged account) | Stage `late-entry` makes the entry: the phone's own date can't move |
+| J18 | Step 5: a spend dated back to the missed day repairs nothing | `j18-late-entry/01-backdated.yaml` (**draft 10**, aged account) | The spend is added in the app |
 | J19 | Steps 1–2, 4: typed entry, correction, save | `j19-voice-text/` | Text only: simulators have no microphone |
 | J19 | Step 3: parser-improvement prompt → Allow | `j19-parser-prompt/` (**new**) | J2's user (first correction ever) |
 | J19 | Step 5: "We couldn't read an amount"; the examples (VO1, VO2) | `j19-examples/` (**draft 6**) | Typed only |
 | J20 | Step 1: under 18 blocks the quiz | `j20-under-18/` | |
-| J20 | Step 2: P-Consent without the 18+ tick | `j20-consent-tick/` (**new**) | Test number 2 before J2; no account made |
+| J20 | Step 2: P-Consent without the 18+ tick | `j20-consent-tick/` (**new**) | Test number 2 before J2; no account made. **Draft 10:** taking the 18+ tick away says "PaisaRoll is for people 18 and over." and turns Continue off |
 | J20 | Step 3: an existing account edited to under 18 | `j20-account-under-18/` (**draft 6**, aged account) | Ends J2's account, so it is the last aged flow |
 
 **Not journeys, also run nightly:** the screen flows below (`insights/`, `rewards/`, `spends/`, `you/`, the last now with the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
 
-**Totals (draft 9):** 76 rows, four of them new: 66 with a flow; 2 can't yet (J7's push steps; J13 keep, not built); 5 can't (a push, the website, a second phone, the phone's own date); 3 left to the api's integration tests.
+**Totals (draft 10):** 80 rows, four more than draft 9: 73 with a flow; 2 can't yet (J7's push steps; J13 keep, not built); 5 can't (a push, the website, a second phone, the phone's own date). None is left to the api's integration tests alone.
 
-**Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, the batch 5 J4 flows, J3's missing answer and J16's reached goal (no new code), J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, and number 1 at 4 (J1, J11 and the screenshot pass twice).
+**Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 4: `j01-otp-errors/` only, which locks it. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, the batch 5 J4 flows, J3's missing answer and J16's reached goal (no new code), J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, number 1 at 3 (J1, J11 and the screenshot pass, which signs in once now), and number 4 at 3 (two from the app, one from the flow's script; a fourth is refused, which is what it checks).
 
 **journeys.md J19 example:** step 3 says "auto" is changed from Other to Travel, but the category dictionary already reads "auto" as travel (`data/categories/v1/categories.json`). The flows correct Lunch (food → eating out) instead. The journey's example needs a different word (product doc; owner's call).
 
@@ -142,10 +146,10 @@ By gap number in [lane-B-2026-12-23.md](../../plans/status/lane-B-2026-12-23.md)
 | C4 | "Add your spends by hand" for a statement that can't be read | `prd-gap/07` (Android, unreadable PDF) |
 | C6 | P-Bills suggests adding EMIs | `prd-gap/10` (aged, stage `emis-answered`) |
 | C7 | "Needs internet" on P-Setup, P-Balance, P-StmtUpload, P-PlanInputs | `prd-gap/03`, `j15-offline-save/` (Android) |
-| D1 | The emergency-fund start card's target | `prd-gap/04`, without its "Reach …" form |
+| D1 | The emergency-fund start card's target | `prd-gap/04`; its "Reach …" form in `prd-gap/15` (aged, stage `no-fund`) |
 | D2 | Goal Achiever in the Achieved group | `prd-gap/05` |
 | D3 | A deposit that raises the level | `prd-gap/09` (aged, stage `level-below`) |
-| D4 | The chip on a provisional emergency-fund suggestion | `prd-gap/06`, on P-GoalEdit; not on P-Goals' card |
+| D4 | The chip on a provisional emergency-fund suggestion | `prd-gap/06` on P-GoalEdit, `prd-gap/15` on P-Goals' card |
 
 ## Built on 24 Dec: where each is checked
 
@@ -173,14 +177,7 @@ The fixtures lane M built are in the table above. A *stage* is a new entry in `e
 
 | What | Why not today | Fixture or account it needs |
 |---|---|---|
-| "Reach … → The Strategist" on the start card (D1), and the chip beside it (D4) | Every nightly account either has an emergency-fund goal or has no saved result it holds back | A stage on J2's account: no emergency-fund goal, and answers for which the emergency fund is what holds the level (one of them "Not sure" for the chip) |
-| J16 step 5: +250 coins for a goal reached after 30 days, and their reversal | The run's goals are minutes old | A stage that dates the Trip goal and its first deposit 31 days back, on number 3 before `j16-take-out/` |
-| J9: the inviter's list with a friend who qualified | Needs a friend with a passed device check, and the app sends none (conflict-log 107, C13) | A stage like `held-referral` with the referral paid. The list only; the device check itself needs real devices |
-| J7: the salary's own money-level rise, not one from plan inputs | No account's answers cross a level when a cycle closes | A stage whose closed cycle raises the level, before the `cycle-close` job |
-| J18 steps 4–5 in the app: a late entry repairs a closed day | The api's tests cover the rule | Stage `freeze-used` again, then an entry for the missed day, synced within 48 hours of it |
-| J1: wrong code, expired code, "a few codes already" | Three wrong codes lock a shared number for 15 minutes | A fourth number in `OTP_TEST_NUMBERS`, used by nothing else. Both nightlies and the Compose file list the numbers |
 | J13: Keep my account | Not built (M21) | None: number 3 after `j13-delete/`, with one more code. That is its fourth send in the run (J9, J14, J13), and the limit is 3 in 10 minutes and 5 a day |
-| J20: "PaisaRoll is for people 18 and over." when the 18+ tick is taken away | No flow takes it away. Found in this pass; nothing blocks it | None: straight after `j20-consent-tick/`, which stops on that screen, so no new code |
 | A5: the engine's error | No input makes it fail | None sensible: a build switch that breaks the engine would be test-only code in the app. Keep the unit test |
 | J10 to Apply, C3 and C4 on iOS | The simulator's document picker has no file, and Maestro can't add one | A step in the iOS nightly that puts the PDF in the simulator's Files app. Not tried |
 | J12, J13 warning, J15 step 6, B4, C7 on iOS | Airplane mode is Android only | A way to cut the simulator's network, for example stopping the local api. That gives "can't reach the server", not "offline", so it checks other words |
@@ -192,9 +189,9 @@ The fixtures lane M built are in the table above. A *stage* is a new entry in `e
 
 testing.md §2.4 says flows select by `testID`. Before each flow is written, WS9 lists the IDs it needs and asks the screen's owner for any that are missing. The IDs the first four flows needed were added on `ws3/e2e-test-ids`: the auth buttons and consent ticks, the quiz's chip questions, and the suggested goal's buttons. `ChipGroup` now gives each chip `<testID>-<value>`. The next five flows' IDs were added on `ws8/e2e-test-ids`: category chips, goal tile, by-when and save, add money and take out, deposit save, the milestone sheet's OK, and each parsed voice item's category button (`item-<n>-category`, by position).
 
-**Requests from this lane:** all three are answered (conflict-log 107, M21–M23): the Provisional chip is a button and a deposit opens P-LevelUp, both on batch 9; "Keep my account" (J13) is still to be built. No testID is missing for a flow above, and no fourth test number is needed.
+**Requests from this lane:** all three are answered (conflict-log 107, M21–M23): the Provisional chip is a button and a deposit opens P-LevelUp, both on batch 9; "Keep my account" (J13) is still to be built. The controls found by their words, with no testID yet, are listed by `node e2e/sweeps/flow-text-selectors.mjs`.
 
 ## What the backend needs (WS2)
 
-- **Fixed OTP code for listed test numbers** (testing.md §6): built on `ws2/otp-test-numbers` (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; refused outside test adapters). The local Compose stack lists three numbers.
+- **Fixed OTP code for listed test numbers** (testing.md §6): built on `ws2/otp-test-numbers` (`OTP_TEST_NUMBERS`, `OTP_TEST_CODE`; refused outside test adapters). The local Compose stack lists four numbers.
 - **A way to move the server's clock** for J7, J8 and J18 (salary day, a missed day): built on `ws2/test-clock`. `TEST_CLOCK_OFFSET_DAYS` (whole days, 0–366, **PROPOSED**) moves every time the api and the jobs read; refused unless test adapters, like the OTP numbers, so never in staging or prod. No route: a harness restarts the Compose `api` with a new value and runs the day's jobs (`docker compose run --rm api dist/jobs.js salary-credit`). The phone's clock isn't moved: the server already logs an entry on its own day when the phone's clock is more than 10 minutes off (offline-sync.md §9). The nightly's test-clock phase is that harness step (J8, 2026-12-18): after the main flows it restarts the api ahead, runs `salary-credit` and runs the flows tagged `clock` (J8, and J18's fresh start since 2026-12-18). The refresh token lasts 30 days and slides at each refresh (policy.ts, SH-BRD §4.4), so a jump of 30 days or more signs the phone out. Reach a salary day a month away in two steps, opening the app in between.
