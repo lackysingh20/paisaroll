@@ -92,9 +92,9 @@ export async function sendOtp(
 /**
  * Records a send under the number's limits and lockout, then delivers the code if `deliver`.
  * The web deletion page passes `deliver: false` for a number with no account, so its answer and
- * limits are the same either way and no code goes out (website-setup.md §5). `hideSendFailure` keeps
- * that true when the provider fails: only a number with an account can fail, so an error would say
- * it has one. The failure is still logged.
+ * limits are the same either way and no code goes out (website-setup.md §5). `inBackground` keeps that
+ * true while the provider is slow or failing: only a number with an account has a send to wait for, so
+ * the caller isn't told about it. A failure is still logged.
  */
 export async function issueOtp(
   deps: AppDeps,
@@ -105,7 +105,7 @@ export async function issueOtp(
     channel: OtpChannel;
     installId: string | null;
     deliver: boolean;
-    hideSendFailure?: boolean;
+    inBackground?: boolean;
   },
   ctx: { ip: string | null },
 ) {
@@ -184,7 +184,7 @@ export async function issueOtp(
     expiresInSeconds: seconds(OTP_POLICY.validityMs),
     resendAfterSeconds: seconds(OTP_POLICY.resendAfterMs),
   };
-  if (input.deliver) {
+  const deliver = async () => {
     try {
       await deps.otpSender.send({ phone: input.phone, code, channel: input.channel });
     } catch (err) {
@@ -192,18 +192,24 @@ export async function issueOtp(
         { code: 'otp_send_failed', channel: input.channel, ...errorFields(err) },
         'otp send failed',
       );
-      if (input.hideSendFailure) return issued;
-      throw errors.otpSendFailed();
+      return false;
     }
+    deps.logger.info(
+      { code: 'otp_sent', channel: input.channel, purpose: input.purpose },
+      'otp sent',
+    );
+    return true;
+  };
+  if (!input.deliver) {
+    deps.logger.info(
+      { code: 'otp_withheld', channel: input.channel, purpose: input.purpose },
+      'otp recorded, not sent: no account',
+    );
+  } else if (input.inBackground) {
+    void deliver();
+  } else if (!(await deliver())) {
+    throw errors.otpSendFailed();
   }
-  deps.logger.info(
-    {
-      code: input.deliver ? 'otp_sent' : 'otp_withheld',
-      channel: input.channel,
-      purpose: input.purpose,
-    },
-    input.deliver ? 'otp sent' : 'otp recorded, not sent: no account',
-  );
   return issued;
 }
 
