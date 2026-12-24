@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Static checks for infra/terraform and .github/workflows, run from pinned Docker
 # images so local runs and CI use identical tool versions (ADR 0400). Applies nothing.
-#   infra/scripts/check.sh            # fmt, validate, tflint, checkov, actionlint
-#   infra/scripts/check.sh fmt|validate|tflint|checkov|actionlint
+#   infra/scripts/check.sh            # fmt, validate, test, tflint, checkov, actionlint
+#   infra/scripts/check.sh fmt|validate|test|tflint|checkov|actionlint
 set -euo pipefail
 
 # shellcheck source=infra/scripts/images.sh
@@ -37,6 +37,16 @@ check_validate() {
   done
 }
 
+# Module tests (modules/*/tests/*.tftest.hcl): plans against a mock provider, no GCP.
+check_test() {
+  local d
+  for d in $(cd "$REPO/$TF_DIR" && find . -name '*.tftest.hcl' -not -path '*/.terraform/*' -exec dirname {} \; | xargs -r -n1 dirname | sort -u); do
+    echo "== terraform test: $d"
+    run "$TERRAFORM_IMAGE" -chdir="$d" init -backend=false -input=false -no-color >/dev/null
+    run "$TERRAFORM_IMAGE" -chdir="$d" test -no-color
+  done
+}
+
 check_tflint() {
   echo "== tflint --recursive"
   run "$TFLINT_IMAGE" --init --config "/w/$TF_DIR/.tflint.hcl" >/dev/null
@@ -59,9 +69,10 @@ check_actionlint() {
 case "${1:-all}" in
   fmt) check_fmt ;;
   validate) check_validate ;;
+  test) check_test ;;
   tflint) check_tflint ;;
   checkov) check_checkov ;;
   actionlint) check_actionlint ;;
-  all) check_fmt; check_validate; check_tflint; check_checkov; check_actionlint ;;
-  *) echo "usage: $0 [fmt|validate|tflint|checkov|actionlint|all]" >&2; exit 2 ;;
+  all) check_fmt; check_validate; check_test; check_tflint; check_checkov; check_actionlint ;;
+  *) echo "usage: $0 [fmt|validate|test|tflint|checkov|actionlint|all]" >&2; exit 2 ;;
 esac

@@ -36,6 +36,15 @@ resource "google_secret_manager_secret_version" "generated" {
   secret                 = google_secret_manager_secret.this[each.key].id
   secret_data_wo         = ephemeral.random_password.generated[each.key].result
   secret_data_wo_version = each.value.version
+
+  # Bumping `version` replaces this resource. Keep the old version in Secret Manager, so running
+  # services can still read it and JWT_SIGNING_KEY_PREVIOUS can point at it; the rotation runbook
+  # disables it by hand (docs/infra/runbooks/secret-rotation.md).
+  deletion_policy = "ABANDON"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "google_secret_manager_secret_version" "placeholder" {

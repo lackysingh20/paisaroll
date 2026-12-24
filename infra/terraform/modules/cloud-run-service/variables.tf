@@ -123,6 +123,20 @@ variable "secret_versions" {
   default     = {}
 }
 
+variable "previous_secret_env" {
+  description = "Only during a key rotation: env var name => the secret and the old version it reads (docs/infra/runbooks/secret-rotation.md)."
+  type = map(object({
+    secret  = string
+    version = string
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for v in values(var.previous_secret_env) : can(regex("^[0-9]+$", v.version))])
+    error_message = "Name the old version by its number. \"latest\" is the new key."
+  }
+}
+
 variable "labels" {
   description = "Resource labels."
   type        = map(string)

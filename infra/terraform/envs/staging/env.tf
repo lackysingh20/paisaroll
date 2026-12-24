@@ -33,6 +33,10 @@ locals {
     "phone-encryption-key" = "1"
   }
 
+  # Only while rotating jwt-signing-key: the old version's number, for example "1", so the api
+  # still accepts tokens signed with it (secret-rotation.md section 2). null = no previous key.
+  jwt_previous_version = null
+
   # MSG91 DLT ids, not secrets: the OTP template, the N05 deletion-notice template, and the Android
   # SMS Retriever hash of the release signing key. Empty until the owner has them (D14); the api
   # and jobs then start in staging, and refuse to start in prod.

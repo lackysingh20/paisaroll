@@ -9,7 +9,7 @@ Everything PaisaRoll runs on, as code: GCP in Mumbai (`asia-south1`) through Ter
 ```
 infra/
   scripts/images.sh           every pinned tool image (tag + digest), shared with the workflows
-  scripts/check.sh            fmt, validate, tflint, checkov, actionlint
+  scripts/check.sh            fmt, validate, test, tflint, checkov, actionlint
   scripts/tf.sh               Terraform for one env, in the pinned image (CI; refuses apply elsewhere)
   docker/compose.yml          local stack (below)
   docker/admin-web/nginx.conf admin-web's nginx config
@@ -34,8 +34,8 @@ infra/
 Docker must be running. Nothing is installed on the host; images are pinned in `scripts/images.sh` (ADR 0400, 0401).
 
 ```bash
-infra/scripts/check.sh            # all five
-infra/scripts/check.sh validate   # or fmt | validate | tflint | checkov | actionlint
+infra/scripts/check.sh            # all six
+infra/scripts/check.sh validate   # or fmt | validate | test | tflint | checkov | actionlint
 ```
 
 Every Checkov skip is written next to the resource as `#checkov:skip=ID:reason`.
@@ -133,7 +133,7 @@ CI runs it; the order is handled by dependencies. After the first apply:
 
 1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn` and `revenuecat-webhook-secret`. Add the real values as new versions; Terraform never reads or overwrites them:
    `printf %s "$VALUE" | gcloud secrets versions add msg91-auth-key --data-file=- --project=paisaroll-prod`
-2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`). **Except the phone keys:** services read `phone-hmac-key` and `phone-encryption-key` at a pinned version (`secret_versions` in `env.tf`), because a new key would make stored phone data unreadable or unfindable. Rotating them needs a re-key job first, then a bump of the pin (ADR 0201).
+2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`), following `docs/infra/runbooks/secret-rotation.md`. Terraform keeps the old version of a generated secret; the runbook disables it. **Except the phone keys:** services read `phone-hmac-key` and `phone-encryption-key` at a pinned version (`secret_versions` in `env.tf`), because a new key would make stored phone data unreadable or unfindable. Rotating them needs a re-key job first, then a bump of the pin (ADR 0201).
 3. **DNS.** Create the records below. The managed certificate turns ACTIVE only after DNS points at the LB, which takes 15–60 minutes.
 4. **Deploy.** The first deploy replaces Google's placeholder images. Terraform ignores `image` and `traffic` from then on, so it never rolls a deploy back.
 

@@ -14,16 +14,44 @@ Secrets live in Secret Manager, replicated only in India (`modules/secrets`). Se
 
 Generated values are ephemeral and write-only: they are never in Terraform state or in the repo.
 
-## 2. Generated secrets (`jwt-signing-key`, `otp-hmac-key`)
+## 2. Generated secrets
 
-1. In `infra/terraform/envs/<env>/main.tf`, `module "secrets"`, add or bump `version` on that secret, for example `"jwt-signing-key" = { generated = true, version = 2, accessors = [...] }`.
-2. Open a PR. `infra.yml` runs the checks; the plan shows one new `google_secret_manager_secret_version`.
+Bumping `version` writes a new value and keeps the old version in Secret Manager, enabled, until you disable it.
+
+### `jwt-signing-key`, planned
+
+The api signs with the new key and accepts the old one too, so no member notices.
+
+1. Find the version in use, the highest enabled number:
+
+   ```bash
+   gcloud secrets versions list jwt-signing-key --project=$P --filter=state:ENABLED
+   ```
+
+2. In one PR:
+   - in `infra/terraform/envs/<env>/main.tf`, `module "secrets"`, bump `version` on the secret: `"jwt-signing-key" = { generated = true, version = 2, accessors = [...] }`;
+   - in `envs/<env>/env.tf`, set `jwt_previous_version` to the number from step 1, in quotes: `"1"`. The api then gets `JWT_SIGNING_KEY_PREVIOUS`.
+
+   `main.tf` is the same in both environments, so make both edits in staging and in prod.
+
+   `infra.yml` runs the checks. The plan replaces one `google_secret_manager_secret_version`; Terraform calls it a replacement, but the old version is kept (`deletion_policy = "ABANDON"`). It also adds one env var to the api.
 3. Merge. The push to `main` applies staging. For prod, run `infra` with environment `prod`, action `apply` (owner approves).
-4. Roll the api (§5).
+4. Roll the api at once (§5). In prod, promote as soon as the canary checks pass: revisions from before the rotation refuse tokens signed with the new key, so while both serve, some members' apps refresh more often.
+5. Wait at least 31 minutes after the new revision serves all traffic. Access tokens last 30 minutes, plus 60 seconds of leeway.
+6. In a second PR, set `jwt_previous_version = null`. Merge, apply and roll the api again.
+7. Only then disable the old version. Done earlier, new api instances can't start, because they still read it.
 
-Effect on members:
-- **`jwt-signing-key`:** access tokens signed with the old key stop working at once. The app gets a 401, refreshes (refresh tokens are opaque database rows, not signed with this key) and carries on, so nobody is signed out. The api can also accept the previous key during a window (`JWT_SIGNING_KEY_PREVIOUS`, ADR 0200), but Terraform can't map it yet: `secret_env` maps one env var to one secret, and `secret_versions` pins a secret, not an env var. **Gap**, for WS4: a second secret, or a per-env-var version.
-- **`otp-hmac-key`:** codes sent in the last few minutes stop matching. Members ask for a new code.
+   ```bash
+   gcloud secrets versions disable <old-version> --secret=jwt-signing-key --project=$P
+   ```
+
+### `jwt-signing-key`, leaked
+
+Anyone with the old key can forge tokens, so **leave `jwt_previous_version` null**. Do steps 1 to 4 without it, then step 7. Then follow [incident-response §6](../../engineering/runbooks/incident-response.md#6-containment-playbooks), which also revokes sessions. Tokens signed with the old key stop working once the new revision serves all traffic: the app gets a 401 and refreshes.
+
+### `otp-hmac-key`
+
+As for a planned `jwt-signing-key` rotation, without `jwt_previous_version` and without the wait: steps 2 to 4, then disable the old version. Codes sent in the last few minutes stop matching, and members ask for a new one.
 
 ## 3. The database password
 
