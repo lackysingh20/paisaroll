@@ -595,6 +595,8 @@ module "monitoring" {
 
   # PROPOSED threshold (otp-provider-outage.md section 2).
   otp_send_failures = { service = "api", ratio = 0.2 }
+  # PROPOSED surge alert: off until the owner picks a number, after two weeks of beta traffic.
+  otp_sends_per_hour = null
 
   depends_on = [module.services]
 }

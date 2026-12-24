@@ -304,6 +304,37 @@ resource "google_monitoring_alert_policy" "job_failures" {
   }
 }
 
+# PROPOSED: off until the owner sets the number from beta traffic (otp-provider-outage.md section 5).
+resource "google_monitoring_alert_policy" "otp_send_surge" {
+  count = var.otp_sends_per_hour == null ? 0 : 1
+
+  project               = var.project_id
+  display_name          = "One-time codes surging"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "More than ${var.otp_sends_per_hour} codes in an hour"
+    condition_threshold {
+      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.otp_sends[0].name}\" AND resource.type=\"cloud_run_revision\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = var.otp_sends_per_hour
+      duration        = "0s"
+
+      aggregations {
+        alignment_period     = "3600s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  documentation {
+    content   = "See docs/engineering/runbooks/otp-provider-outage.md#5-sms-pumping-or-abuse."
+    mime_type = "text/markdown"
+  }
+}
+
 # ---------- Budget ----------
 resource "google_billing_budget" "this" {
   billing_account = var.billing_account

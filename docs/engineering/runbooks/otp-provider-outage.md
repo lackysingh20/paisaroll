@@ -59,6 +59,14 @@ gcloud logging read 'resource.type=cloud_run_revision AND jsonPayload.code=("otp
 
 ## 5. SMS pumping or abuse
 
+**Alert:** `One-time codes surging`
+
+**Proposed, and switched off.** It fires when the api sends more codes in an hour than `otp_sends_per_hour` (`infra/terraform/envs/<env>/main.tf`), which is empty until the owner sets it from two weeks of beta traffic. When it fires:
+
+1. Count the last hour's sends by channel, with the command in §2 and `--freshness=1h`.
+2. **Compare with sign-ins.** Codes far above `signed_in` log entries mean nobody is typing them in, which is pumping. A launch, a campaign or a database restore raises both together: that isn't abuse. Check the SMS balance and close the alert.
+3. If it is abuse, go through the table below.
+
 Signs: sends far above normal, many numbers from few IPs or devices, low verify rate, delivery to unusual number ranges.
 
 | Step | Action |
@@ -66,7 +74,7 @@ Signs: sends far above normal, many numbers from few IPs or devices, low verify 
 | 1 | Require a passing attestation for every send (**Proposed** flag `otp.require_attestation = true`) ([auth-sessions §3](../auth-sessions.md#3-device-attestation)). **Blocked:** `/auth/otp/send` has no attestation field yet (requested for contracts pass 2) |
 | 2 | Tighten the per-device and per-IP API limits in config |
 | 3 | Tighten Cloud Armor's OTP-path limit (WS4 `sensitive_rate_limit`, today 30 per 60 s per IP, **Proposed**) through a Terraform PR; in a SEV1 the owner may change it in the console and back-port the same day ([incident-response §6](incident-response.md#6-containment-playbooks)) |
-| 4 | Ask MSG91 for a spend cap or alert if the account supports one (**Proposed**). **Alert wanted:** a surge in codes has no alert of ours yet |
+| 4 | Ask MSG91 for a spend cap or alert if the account supports one (**Proposed**) |
 | 5 | Record costs and patterns in the incident record |
 
 ## 6. Recover
