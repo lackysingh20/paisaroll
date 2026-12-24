@@ -77,7 +77,7 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
       <Text variant="title3" accessibilityRole="header" style={styles.flex}>
         {t('read.title')}
       </Text>
-      <Button variant="text" label={t('close')} onPress={leave} />
+      <Button variant="text" label={t('close')} onPress={leave} testID="monthly-read-close" />
     </View>
   );
 

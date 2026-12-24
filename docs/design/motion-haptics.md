@@ -133,7 +133,7 @@ PRD §4.9: shown once per level change and **never for a level-down** (the I08 m
 ### 6.4 Story cards: P-MonthlyRead, P-Intro, P-CheckIn, P-MoneyTypeReveal
 
 - First card enters over `long`, `emphasizedDecelerate`; card to card over `medium`, in the direction of travel.
-- Swipe or tap to advance (PRD §4.2, §8.9). **No auto-advance (Proposed)**: nothing on these cards is timed, so there is nothing to pause ([WCAG 2.2.2][wcag-pause]).
+- Swipe or tap to advance (PRD §4.2, §8.9). **No auto-advance** (conflict-log 107, M16): nothing on these cards is timed, so there is nothing to pause ([WCAG 2.2.2][wcag-pause]).
 - Wrap theme backgrounds are still images: no parallax.
 - A level-up reached from the monthly read plays on P-LevelUp (§6.2), after Done.
 - Reduce Motion: crossfades over `short`.

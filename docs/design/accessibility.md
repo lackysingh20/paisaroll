@@ -51,7 +51,7 @@
 | [2.1.1 Keyboard][sc-211] | A | Every action works with an external keyboard and switch access, without gestures | All interactive | P-Quiz1–5, P-OTP, P-Entry, P-You | Keyboard and Switch Access pass (§14) |
 | [2.1.2 No keyboard trap][sc-212] | A | Focus can always leave a component; sheets close with Escape / Back | BottomSheet, ConfirmSheet | P-Entry, P-FreezeSheet | Keyboard pass |
 | 2.1.4 Character key shortcuts | A | Not applicable: no single-key shortcuts | — | — | — |
-| [2.2.1 Timing adjustable][sc-221] | A | Story cards never auto-advance (**Proposed**). Toasts stay at least 4s, pause while touched and last longer with a screen reader on (**Proposed**); a toast with an action ("Undo") stays 5s without a screen reader and, while one is on, stays until it is used or closed (conflict-log 102); nothing important lives only in a toast. The 5-minute OTP is a security limit with Resend available | StoryCard, Toast, OTPField | P-MonthlyRead, P-Intro, P-OTP | Screen reader pass; timer review |
+| [2.2.1 Timing adjustable][sc-221] | A | Story cards never auto-advance (conflict-log 107, M16). Toasts stay at least 4s and wait while touched, then have their full time again (conflict-log 107, M16); lasting longer with a screen reader on is **Proposed**; a toast with an action ("Undo") stays 5s without a screen reader and, while one is on, stays until it is used or closed (conflict-log 102); nothing important lives only in a toast. The 5-minute OTP is a security limit with Resend available | StoryCard, Toast, OTPField | P-MonthlyRead, P-Intro, P-OTP | Screen reader pass; timer review |
 | [2.2.2 Pause, stop, hide][sc-222] | A | The money rings' motion runs once and rests (the level-up within 2.2 s), so no pause control is needed; the skeleton pulse is a loading indicator and stops under Reduce Motion | MoneyRings, Skeleton, VoiceInputBar | P-Home, P-Level | Watch each scene; time it |
 | [2.3.1 Three flashes][sc-231] | A | Nothing flashes more than three times a second, including celebrations | MoneyRings level-up glow, Lottie | P-LevelUp, P-Reveal | Visual review of P-LevelUp and the Lottie tick |
 | 2.4.1 Bypass blocks | A | Native screens: headings let screen-reader users jump; no repeated web-style blocks | Header | — | Heading navigation |
@@ -205,7 +205,7 @@ Every chart has a visible title and an accessibility label in words (Plan §5.1 
 | PlanBar | Group title as a heading; each row one element: "Emergency, seven thousand five hundred rupees a month". Plan vs actual: "Lifestyle: spent three thousand two hundred of five thousand rupees planned. Within plan." |
 | BarChart | Title + summary ("Average spend by weekday. Highest on Saturday: one thousand one hundred fifty rupees"), then each bar as a list item |
 | Heatmap | Each day a button: "Saturday 28 November: high spending day, one thousand four hundred twenty rupees. Opens that day's spends." No-spend and nothing-logged days say so. A **List view** shows the same data as a list and is the default at large text (components.md §22) |
-| Ladder | One element: "Money levels: The Rookie, The Grinder, you're here, The Strategist, The Money Master, The High Roller." |
+| Ladder | A list labelled "Money levels: The Rookie, The Grinder, you're here, The Strategist, The Money Master, The High Roller."; each row is a button that reads its name (conflict-log 98; 107, M18; components.md §19) |
 | MoneyRings | One image element, words only: "You are The Grinder. Next: build your emergency fund to one month's salary." (Plan §5.2). Never an arc, ring or plank count (direction-ac.md §2 rule 4) |
 | GoalProgress | Progress bar with value text: "Saving for a new phone: forty percent. Six thousand of fifteen thousand rupees, by March." |
 | StepProgress | Hidden; "Step 2 of 5" is in the question heading |
@@ -223,7 +223,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 | P-Reveal | (after the checks) identity heading · tagline · provisional chip and DIS-5 if shown · Ladder · personal reason · "Your monthly plan" heading and its rows · "What you might be missing" · 3 next steps · milestone · Save my plan · Share · Change my numbers · How we calculated this · DIS-1 |
 | P-Home | Greeting heading · coin pill · streak chip · what changed · money card (left until salary first) · add bar (field, mic, add) · level card · next step · contextual card · insight · tab bar |
 | P-Entry | Title "Add a spend" · amount (focused, keypad open) · What was it? · category group · date · Save · Close |
-| P-MonthlyRead | Card heading · card content · Next · Back · Close; last card: Share · Done |
+| P-MonthlyRead | Close (at the top; conflict-log 107, M17) · card heading, where focus starts · card content · Next · Back; last card: Done · Share |
 | P-Consent | Heading · notice text · Terms and Privacy links · three ticks · hint · Continue |
 | P-DayMap | Heading · List view toggle · legend · day cells week by week · facts · weekday bars |
 
@@ -235,7 +235,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 | Screens scroll | WS3's `Screen` scrolls by default; the "one page, no scroll" rule is superseded | WS3 code; PRD §3.3 rule 3 |
 | No fixed text heights | Containers grow with their text | §2.1 (1.4.12) |
 | Amounts never truncate | They wrap or the row stacks; never "₹1,0…" | WS3 `AmountText` comment |
-| Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up; balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
+| Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up, except badges on P-Rewards, which stay two to a row (conflict-log 107, M15); balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
 | Copy room | Layouts allow at least 40% text expansion | Copy §10 rule 7 |
 
 **Test sizes:** Android 14 or later at the largest font size (200%), plus the largest display size at default font; iOS at the accessibility text sizes. Confirm the scale on each device with `PixelRatio.getFontScale()` (at least 2.0 for the 200% pass). Above 200% (iOS's largest accessibility sizes) content must stay usable and scroll, though spacing may be tighter (**Proposed**).
@@ -344,8 +344,8 @@ G3 = all flows plus an accessibility audit in both themes (Plan §5.8). WS9 runs
 |---|---|---|
 | 1 | Portrait lock vs WCAG 1.3.4 | Decided (owner, 2026-12-07): support landscape; WS3 removes the lock (conflict-log 65) |
 | 2 | Amount words with or without "and"; "minus" vs "spent"/"received" in lists (§4; components.md §0.6 S7) | Engine (WS1) and copy owners |
-| 3 | Toast timing (≥ 4s, pause on touch, longer with a screen reader) | **Proposed**; the action-toast rule with a screen reader is decided (conflict-log 102) |
-| 4 | Story cards never auto-advance | **Proposed** |
+| 3 | Toast timing (≥ 4s, longer with a screen reader) | **Proposed**; waiting while touched (conflict-log 107, M16) and the action-toast rule with a screen reader (conflict-log 102) are decided |
+| 4 | Story cards never auto-advance | Decided (conflict-log 107, M16) |
 | 5 | Hinglish pronunciation check with TalkBack and VoiceOver; language tagging when Hindi arrives | **Proposed** |
 | 6 | Defect severities and the device models | **Proposed**; WS9 |
 | 7 | iOS Bold Text weight step and Increase Contrast variants | **Proposed** (brand-and-tokens.md) |

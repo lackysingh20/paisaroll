@@ -1,8 +1,8 @@
 import { colors } from '@paisaroll/design-tokens';
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Platform, View } from 'react-native';
 
-import { resetToastForTests, showToast, TOAST_MS, ToastHost } from '../src';
+import { ACTION_TOAST_MS, resetToastForTests, showToast, TOAST_MS, ToastHost } from '../src';
 import { renderThemed } from './utils';
 
 describe('Toast', () => {
@@ -73,5 +73,49 @@ describe('Toast', () => {
     await act(async () => showToast('Saved'));
     expect(screen.getByTestId('toast-host')).toHaveStyle({ bottom: 120 });
     expect(screen.getByText('Saved')).toHaveStyle({ color: colors.dark['text.onInverse'] });
+  });
+});
+
+// Conflict-log 107, M16 (WCAG 2.2.1).
+describe('a toast waits while it is touched', () => {
+  const undo = () => ({ label: 'Undo', onPress: jest.fn(), onClose: jest.fn() });
+  beforeEach(() => {
+    jest.useFakeTimers();
+    resetToastForTests();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ['a plain one', undefined, TOAST_MS],
+    ['one with an action', undo(), ACTION_TOAST_MS],
+  ])('%s, then has its full time again', async (_, action, ms) => {
+    await renderThemed(<ToastHost />);
+    await act(async () => showToast('Saved', undefined, action as never));
+    await act(async () => jest.advanceTimersByTime(ms - 500));
+    await fireEvent(screen.getByTestId('toast'), 'touchStart');
+    await act(async () => jest.advanceTimersByTime(ms * 10));
+    expect(screen.getByTestId('toast')).toBeOnTheScreen();
+    expect(screen.getByTestId('toast-host')).not.toHaveProp('pointerEvents', 'none');
+
+    await fireEvent(screen.getByTestId('toast'), 'touchEnd');
+    await act(async () => jest.advanceTimersByTime(ms - 500));
+    expect(screen.getByTestId('toast')).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTime(1_000));
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  it('a finger that slides away lets it go, and the next toast is not held', async () => {
+    await renderThemed(<ToastHost />);
+    await act(async () => showToast('Saved'));
+    await fireEvent(screen.getByTestId('toast'), 'touchStart');
+    await fireEvent(screen.getByTestId('toast'), 'touchCancel');
+    await act(async () => jest.advanceTimersByTime(TOAST_MS + 500));
+    expect(screen.queryByTestId('toast')).toBeNull();
+
+    await act(async () => showToast('Saved'));
+    await fireEvent(screen.getByTestId('toast'), 'touchStart');
+    await act(async () => showToast('Synced'));
+    await act(async () => jest.advanceTimersByTime(TOAST_MS + 500));
+    expect(screen.queryByTestId('toast')).toBeNull();
   });
 });

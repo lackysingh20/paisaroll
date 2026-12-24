@@ -321,6 +321,15 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
   });
 });
 
+// The one grid that keeps its columns: names wrap and nothing is cut (conflict-log 107, M15).
+it('badges stay two to a row at 200% text', async () => {
+  await open('/rewards');
+  expect(flat((await screen.findAllByTestId(/^rewards-badge-/))[0]!.props.testID)).toMatchObject({
+    width: '50%',
+  });
+  expect(findings()).toEqual([]);
+});
+
 describe('on its side, at 200% text (1.3.4)', () => {
   let turnBack: () => void;
   beforeEach(() => {

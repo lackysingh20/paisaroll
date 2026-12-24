@@ -477,6 +477,22 @@ describe('reading order (§6)', () => {
   });
 });
 
+// Conflict-log 107, M17: Close is at the top, so it is read first; focus starts on the heading.
+it('P-MonthlyRead: Close comes before the card (§6)', async () => {
+  await open('/monthly-read');
+  const order = ['monthly-read-close', 'monthly-read-card-headline', 'monthly-read-next'];
+  await screen.findByTestId('monthly-read-next');
+  expect(readingOrder(order)).toEqual(order);
+});
+
+// Conflict-log 107, M16 (WCAG 2.2.1).
+it('a story card never moves on by itself', async () => {
+  await open('/monthly-read');
+  await screen.findByTestId('monthly-read-card-headline');
+  await act(async () => void jest.advanceTimersByTime(5 * 60_000));
+  expect(screen.getByTestId('monthly-read-card-headline')).toBeOnTheScreen();
+});
+
 describe('on its side, at 200% text (1.3.4)', () => {
   let turnBack: () => void;
   beforeEach(() => {
