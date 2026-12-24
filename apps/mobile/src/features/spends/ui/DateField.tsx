@@ -50,6 +50,7 @@ export function DateField({ value, options, today, onChange }: DateFieldProps) {
             onChange(d);
             setOpen(false);
           }}
+          testID="entry-date-option"
         />
         <Button variant="text" label={t('form.close')} onPress={() => setOpen(false)} />
       </BottomSheet>

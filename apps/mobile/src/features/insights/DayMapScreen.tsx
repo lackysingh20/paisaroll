@@ -52,7 +52,12 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {t('dayMap.title')}
         </Text>
-        <Button variant="text" label={t('back')} onPress={() => router.back()} />
+        <Button
+          variant="text"
+          label={t('back')}
+          onPress={() => router.back()}
+          testID="daymap-back"
+        />
       </View>
       <Loaded
         skeleton={

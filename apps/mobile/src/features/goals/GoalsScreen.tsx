@@ -161,6 +161,7 @@ function Ready({
             label={`${t('list.achieved')} (${achieved.length})`}
             accessibilityState={{ expanded: showAchieved }}
             onPress={onToggleAchieved}
+            testID="goals-achieved-toggle"
           />
           {showAchieved
             ? achieved.map((g) => (

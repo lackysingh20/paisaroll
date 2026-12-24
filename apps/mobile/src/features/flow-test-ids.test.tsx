@@ -1,0 +1,160 @@
+/**
+ * The controls the end-to-end flows used to find by their wording have test IDs (ADR 0900), so a
+ * copy change doesn't break a flow. Each is found here by its ID, does its job, and keeps its words.
+ */
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+
+import type { Goal } from './goals/model/goals';
+import { homeRoutes, NOW, serve, signIn, signOut } from './home/testing/signed-in-home';
+import {
+  createMemoryOutbox,
+  resetEntriesOutboxForTests,
+  type Outbox,
+} from './spends/testing/memory-outbox';
+
+jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
+jest.mock('@/core/outbox/OutboxProvider', () =>
+  jest
+    .requireActual<typeof import('./spends/testing/memory-outbox')>(
+      './spends/testing/memory-outbox',
+    )
+    .mockOutboxProvider(),
+);
+
+const CARD_BILL = {
+  id: '0193a1b2-0000-7000-8000-000000000006',
+  name: 'HDFC Credit Card',
+  amountPaise: 1_250_000,
+  dueDay: 15,
+  repeatsMonthly: true,
+  category: 'bills',
+  remind: true,
+  source: 'manual',
+  nextDueDate: '2026-12-15',
+  current: { dueDate: '2026-12-15', status: 'unpaid', settledOn: null },
+};
+const ACHIEVED: Goal = {
+  id: '0193a1b2-0000-7000-8000-000000000001',
+  kind: 'custom',
+  tile: 'new_phone',
+  name: 'New phone',
+  targetPaise: 1_500_000,
+  savedPaise: 1_500_000,
+  openingPaise: 0,
+  targetDate: '2027-03-10',
+  etaMonths: null,
+  monthlyTargetPaise: 150_000,
+  dailyTargetPaise: 5_000,
+  milestonesReached: [25, 50, 75, 100],
+  status: 'achieved',
+  createdAt: '2026-11-01T10:00:00+05:30',
+  achievedAt: '2026-12-01T10:00:00+05:30',
+};
+
+let outbox: Outbox;
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const open = (initialUrl: string) => renderRouter('./src/app', { initialUrl });
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  await signIn();
+  outbox = createMemoryOutbox({ now: () => NOW });
+  resetEntriesOutboxForTests(outbox);
+  serve(
+    homeRoutes({
+      'GET /bills': { status: 200, body: { bills: [CARD_BILL] } },
+      'GET /goals': { status: 200, body: { goals: [ACHIEVED] } },
+    }),
+  );
+});
+afterEach(async () => {
+  jest.useRealTimers();
+  await signOut();
+});
+
+it('the See all entries filter chips', async () => {
+  const on = { entryDate: '2026-12-10', source: 'manual' } as const;
+  outbox.createEntry({
+    type: 'expense',
+    amountPaise: 25_000,
+    category: 'food',
+    note: 'Lunch',
+    ...on,
+  });
+  outbox.createEntry({ type: 'investment', amountPaise: 100_000, note: 'SIP', ...on });
+  outbox.createEntry({
+    type: 'income',
+    amountPaise: 50_000,
+    incomeKind: 'gift',
+    note: 'Diwali',
+    ...on,
+  });
+  await open('/entries');
+  await screen.findByText('Lunch');
+  for (const [value, label, shown] of [
+    ['expense', 'Spends', ['Lunch']],
+    ['income', 'Income', ['Diwali']],
+    ['investment', 'Investments', ['SIP']],
+    ['all', 'All', ['Lunch', 'SIP', 'Diwali']],
+  ] as const) {
+    const chip = screen.getByTestId(`entry-list-filter-${value}`);
+    expect(chip).toHaveTextContent(label);
+    await user().press(chip);
+    expect(chip).toBeChecked();
+    for (const note of ['Lunch', 'SIP', 'Diwali'])
+      expect(screen.queryAllByText(note)).toHaveLength(
+        (shown as readonly string[]).includes(note) ? 1 : 0,
+      );
+  }
+});
+
+it('Yes and No on a card bill', async () => {
+  await open('/bills');
+  await user().press(await screen.findByTestId('bill-mark-paid'));
+  const no = await screen.findByTestId('mark-paid-one-by-one-no');
+  expect(no).toHaveTextContent('No');
+  await user().press(no);
+  expect(screen.getByTestId('category-shopping')).toBeOnTheScreen();
+  const yes = screen.getByTestId('mark-paid-one-by-one-yes');
+  expect(yes).toHaveTextContent('Yes');
+  await user().press(yes);
+  expect(screen.queryByTestId('category-shopping')).toBeNull();
+  expect(yes).toBeChecked();
+});
+
+it('the days of the date picker', async () => {
+  await open('/entry/new');
+  await user().press(await screen.findByTestId('entry-date'));
+  const yesterday = await screen.findByTestId('entry-date-option-2026-12-09');
+  expect(yesterday).toHaveTextContent('Yesterday');
+  await user().press(yesterday);
+  await waitFor(() =>
+    expect(screen.getByTestId('entry-date')).toHaveAccessibleName('Date, Yesterday'),
+  );
+});
+
+it('the Achieved group on P-Goals', async () => {
+  await open('/goals');
+  const group = await screen.findByTestId('goals-achieved-toggle');
+  expect(group).toHaveTextContent('Achieved (1)');
+  await user().press(group);
+  expect(screen.getByTestId(`goal-achieved-${ACHIEVED.id}`)).toBeOnTheScreen();
+});
+
+it.each([
+  ['P-Share, identity', '/share/identity', 'share-close', 'Close'],
+  ['P-Share, money type', '/share/money-type', 'share-close', 'Close'],
+  ['P-CheckIn', '/check-in', 'check-in-close', 'Close'],
+  ['P-Bucket', '/insights/bucket/daily_needs', 'bucket-back', 'Back'],
+  ['P-DayMap', '/insights/daymap', 'daymap-back', 'Back'],
+])('leaving %s', async (_, url, id, label) => {
+  const app = await open('/home');
+  await screen.findByTestId('home-greeting');
+  await act(async () => router.push(url as '/'));
+  const button = await screen.findByTestId(id);
+  expect(button).toHaveTextContent(label);
+  await user().press(button);
+  await waitFor(() => expect(app.getPathname()).not.toBe(url));
+});
