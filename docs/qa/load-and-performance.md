@@ -181,6 +181,24 @@ Per route at 150 a second, first run of each; 0% failed:
 | /entries | 11.4 | 7.6 / 10.7 / 13.0 |
 | the other 22 | under 9 | p95 3.2 to 8.9 |
 
+### The admin console
+
+Day five: `scenarios/admin.js` ([load/README.md](../../load/README.md#admin-console)) for a minute, with 50 staff opening screens and 10 audit exports a minute, against one process with production's pool of 2, 500 members and 500,000 audit rows. **PROPOSED:** 5 staff expected, so 50 is ten times that. Nothing failed and every limit passed.
+
+| Request | p95 before the fix | p95 now | Limit |
+|---|---|---|---|
+| Audit log, newest first | **189 ms** | 12 ms | 300 ms |
+| Audit export, 10,000 rows | 240 ms | 131 ms | 3 s |
+| Audit log, one rare action | 82 ms | 56 ms | 300 ms |
+| Referrals to review | 64 ms | 57 ms | 300 ms |
+| A member's five panels, the slowest | 65 ms | 56 ms | 300 ms |
+| Everything else (8 requests) | at most 20 ms | at most 15 ms | 300 ms |
+
+- **Fixed: the audit list and export sorted the whole log for each page.** `audit_log_at_idx` puts nulls last, and the query asked for nulls first, so Postgres couldn't use the index's order. The query now asks for what the index has. `at` is never null, so the rows and their order are the same. The cost grew with the log, which nobody deletes from for years.
+- **Six more indexes have the same mismatch, not changed:** `audit_log_target_at_idx`, `consents_user_type_created_idx`, `otp_requests_phone_created_idx`, `assessments_user_created_idx`, `balance_updates_user_at_idx` and `coin_ledger_user_created_idx`. Drizzle writes `desc nulls last` in an index and plain `desc` in a query. Each of these is narrowed to one member or phone first, so only a few rows are sorted. **PROPOSED for the orchestrator:** correct the definitions in the next migration.
+- **A filter on a rare action reads the whole log** (about 40 ms for 500,000 rows). It has no index and doesn't need one yet.
+- **Not covered:** changes by staff, sign-in through Google's IAP, and the admin web app itself.
+
 ## Where the time goes
 
 **Not in the database.** Every query on the user-facing routes uses an index. For the user with the most entries (1,386), the slowest plans took 2 ms (streak activity), 0.8 ms (the entries pull) and 0.3 ms (five months of expenses).
