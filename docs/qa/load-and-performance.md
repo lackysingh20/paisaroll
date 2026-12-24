@@ -203,6 +203,23 @@ Per route at 150 a second, first run of each; 0% failed:
 
 Each has a test that failed first. `query-counts.test.ts` pins the query counts.
 
+## A query for each item
+
+Day five read the code for queries inside a loop, then counted every query each request sent through the whole api integration suite (1,771 tests). Four places ran one query for each item, and each now runs one for all of them. `queries-per-item.test.ts` counts them with a few items and with many.
+
+| Request | Queries before, with one item and with several | Now |
+|---|---|---|
+| Applying a statement, by days whose "No spend today" mark it clears | 14 with 1, 38 with 5 | the same for any number |
+| Applying a statement, by days it adds to a cycle just closed | 26 with 1, 32 with 4 | the same |
+| Deleting a goal, by coins to take back | 10 with 1, 16 with 3 | the same |
+| Admin's referral review, by referrer | 3 with 1, 6 with 4 | the same |
+
+Left as they are:
+
+- **`POST /entries`** takes its events one at a time, each in its own transaction, so one bad event can't undo the others (offline-sync §6). A batch is at most 100 events.
+- **Fixed, small numbers:** the 4 goal milestones, the 2 editable config keys, a new account's 1 or 2 phones, and the streak's reads, which are for each year, not each day.
+- **The same read more than once in a request.** A goal change reads the latest assessment up to 6 times and a check-in reads the month's plan 3 times. That doesn't grow with the data and each read is under a millisecond.
+
 ## Correct under load
 
 | Check | Result |
