@@ -7,17 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { closeCycles, creditSalaries } from '../../../src/modules/cycle-close';
 import { TEST_ENV } from '../../support/config';
 import { useHarness } from '../../support/harness';
-import {
-  ev,
-  expense,
-  istDay,
-  newUser,
-  push,
-  rs,
-  setUpTracker,
-  takeQuiz,
-  type User,
-} from './helpers';
+import { ev, expense, istDay, newUser, push, rs, setUpTracker, takeQuiz } from './helpers';
 
 // e2e/fixtures/age-account.mjs for the flows of conflict-log 107 C5, C6 and L3, run as the nightly
 // runs it: its SQL on the real schema and the real jobs, then what the api answers.
@@ -25,6 +15,8 @@ const h = useHarness();
 const FIXTURE = fileURLToPath(
   new URL('../../../../../e2e/fixtures/age-account.mjs', import.meta.url),
 );
+
+type User = Awaited<ReturnType<typeof newUser>>;
 
 async function age(stage: string, u: User) {
   const out = execFileSync(process.execPath, [FIXTURE, stage, u.phone], {
