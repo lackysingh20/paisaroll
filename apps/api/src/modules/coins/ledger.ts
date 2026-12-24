@@ -14,7 +14,8 @@ import {
   type CoinSpendReason,
   type LocalDate,
 } from '@paisaroll/engine';
-import { and, asc, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, lte, notExists, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
@@ -293,8 +294,19 @@ export function coinBalanceBody(
  * date has come (engine `expireDue`), for users not waiting for deletion. Idempotent: the award key
  * is the lot, and a lot already expired has nothing left.
  */
-export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
+export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>, atOnce = 1) {
   const today = istToday(deps.clock);
+  // Without the lots expired on an earlier night: else, after a year, this is everybody every night.
+  const expiry = alias(coinLedger, 'expiry');
+  const alreadyExpired = deps.db
+    .select({ id: expiry.id })
+    .from(expiry)
+    .where(
+      and(
+        eq(expiry.userId, coinLedger.userId),
+        eq(expiry.awardKey, sql`'expiry:' || ${coinLedger.id}`),
+      ),
+    );
   const owners = await deps.db
     .selectDistinct({ userId: coinLedger.userId })
     .from(coinLedger)
@@ -304,6 +316,7 @@ export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>
         eq(coinLedger.type, 'earn'),
         lte(coinLedger.expiresOn, today),
         eq(users.status, 'active'),
+        notExists(alreadyExpired),
       ),
     )
     .orderBy(asc(coinLedger.userId));
@@ -342,6 +355,7 @@ export async function expireCoins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>
     (n) => {
       expired += n;
     },
+    atOnce,
   );
   return { users: owners.length, expired, ...failed };
 }
