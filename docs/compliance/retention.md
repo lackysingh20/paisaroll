@@ -221,7 +221,8 @@ Product updates the banner (C7).
 
 | Item | Storage | Rule | Source |
 |---|---|---|---|
-| Quiz draft before sign-up | Encrypted local storage | Cleared when the account is created; expires after 30 days (**Proposed**) | `prd-v1.md` §4 |
+| Quiz draft before sign-up | Encrypted local storage | Cleared when the account is created; expires after 30 days (**Proposed**). A retake while signed in puts the saved answers in the same place, so it is also cleared whenever a signed-in session ends | `prd-v1.md` §4 |
+| Copies of server data in memory (profile, insights, past months) | Memory only | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
 | Local database (entries, plan, goals) | expo-sqlite with SQLCipher; key in Keystore / Keychain via expo-secure-store | Kept while signed in | `offline-sync.md` §3; `security.md` §7 |
 | Tokens | Keystore / Keychain | Deleted on logout | `auth-sessions.md` §7 |
 | Voluntary logout | — | Final sync, warning for unsynced entries, then local data cleared. Consent state is unchanged (`consents.md` §8) | `offline-sync.md` §12 |

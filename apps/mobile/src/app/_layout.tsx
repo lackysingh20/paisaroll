@@ -20,6 +20,7 @@ import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/
 import { useReceivedLinkLog } from '@/core/telemetry/received-links';
 import { useScreenViews } from '@/core/telemetry/screens';
 import { navigationTheme } from '@/core/theme/navigationTheme';
+import { useForgetUser } from '@/features/forget-user';
 import { GoalMilestoneHost, showGoalMilestone } from '@/features/goals/milestone';
 import { showCaughtUp } from '@/features/spends/caught-up';
 
@@ -40,6 +41,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 function AppNavigator() {
   const { scheme } = useTheme();
+  useForgetUser();
   useLeaveWhenSignedOut();
   useScreenViews();
   useNotificationTaps();
