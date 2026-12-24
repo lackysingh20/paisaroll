@@ -104,7 +104,7 @@ export function EntryRow({
           {pendingLabel ? (
             <View style={styles.chip} testID="waiting-to-sync">
               <Icon name="schedule" size={16} color="text.2" />
-              <Text variant="footnote" color="text.2">
+              <Text variant="footnote" color="text.2" style={styles.shrink}>
                 {pendingLabel}
               </Text>
             </View>
@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
   amount: { flexDirection: 'row', alignItems: 'baseline' },
   refusal: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
   flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
   reject: { gap: 8, paddingBottom: 8 },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
 });

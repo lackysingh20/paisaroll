@@ -233,7 +233,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 |---|---|---|
 | Scaling stays on | WS3's `Text` never turns font scaling off; `maxFontSizeMultiplier` only on the share image | WS3 code; Plan §5.4; [RN Text][rn-text] |
 | Screens scroll | WS3's `Screen` scrolls by default; the "one page, no scroll" rule is superseded | WS3 code; PRD §3.3 rule 3 |
-| No fixed text heights | Containers grow with their text | §2.1 (1.4.12) |
+| No fixed text heights | Containers grow with their text; `features/largest-text.test.tsx` checks every screen and UI kit story at Android's and iOS's largest text | §2.1 (1.4.12) |
 | Amounts never truncate | They wrap or the row stacks; never "₹1,0…" | WS3 `AmountText` comment |
 | Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up, except badges on P-Rewards, which stay two to a row (conflict-log 107, M15); balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
 | Copy room | Layouts allow at least 40% text expansion | Copy §10 rule 7 |
