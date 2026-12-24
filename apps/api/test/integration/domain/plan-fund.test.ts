@@ -18,11 +18,11 @@ async function member(ef: number) {
   expect((await setUpTracker(u)).status).toBe(200);
   const goal = await u.as('POST', '/goals', { kind: 'emergency' });
   expect(goal.status).toBe(201);
-  const deposit = async (rupees: number) => {
+  const deposit = async (rupees: number, depositDate = '2026-12-06') => {
     const res = await u.as(
       'POST',
       `/goals/${goal.body.id}/deposits`,
-      { direction: 'deposit', amountPaise: rs(rupees), depositDate: '2026-12-06' },
+      { direction: 'deposit', amountPaise: rs(rupees), depositDate },
       { 'idempotency-key': randomUUID() },
     );
     expect(res.status).toBe(201);
@@ -81,5 +81,18 @@ describe('a deposit to the emergency fund during the cycle', () => {
     expect((await takeQuiz(u, { ...quiz, ef: 330_000 }, 1)).status).toBe(200);
     // ₹2,000 less rent goes to investing at once (PR-BRD §04); the fund still counts from the start.
     expect((await plan(u)).planned).toMatchObject({ ...DEC, investmentPaise: rs(14_000) });
+  });
+
+  it('is left out of a plan made after it: the plan opens with the fund as the cycle began', async () => {
+    const { u, deposit } = await member(330_000);
+    // Salary day, before the plan is made: the first thing the member does is save.
+    h.clock.set('2027-01-01T04:30:00.000Z');
+    await u.renew();
+    await deposit(30_000, '2027-01-01');
+    expect(await plan(u)).toMatchObject({
+      cycle: { start: '2027-01-01' },
+      planned: { ...DEC, emergencyComplete: false },
+      emergency: { openingPaise: rs(330_000) },
+    });
   });
 });
