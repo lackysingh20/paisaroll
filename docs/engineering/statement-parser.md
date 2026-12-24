@@ -90,6 +90,7 @@ Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *own
 - **Salary.** Credits within ±10% of the previous one in the group, all within ±3 days of one common day of the month (month-end aware: the 31st, 28 Feb and 30 Apr line up), in 3+ months. If several groups qualify, the largest amount wins. `day_of_month` is the median offset from that common day, so 30th/1st/2nd gives the 1st. It may be 29–31; **clamp it to the month's length**.
 - **Bills.** Spend debits **to the same payee** within ±5%, on dates within ±3 days of one common day, in 3+ months. Plus a **frequency guard** (*owner*): a bill's payments must be at least half of that payee's debits in the months it spans. Without it, frequent merchants (food delivery, cabs) match the amount-and-date rule by chance.
 - **Pattern.** Calendar months (*owner*). Averages are prorated: the category total ÷ exact months covered (days ÷ 30.4375). Suggested budgets then round up to ₹500.
+- **Opening and closing balances.** Where the statement prints them (a row in the table, a summary under it or lines above it, with the amount beside its name or under it), the rows must lead from the opening balance to the closing one, or the result carries `balance_mismatch`. This is what shows a lost first or last row. If a balance is printed more than once, the first opening and the last closing count.
 - **Closing balance.** Only if `0 ≤ today − period.to ≤ 7` days.
 
 ## Banks
@@ -136,7 +137,7 @@ HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are *
 
 ### Known limits
 
-- A damaged file that loses its **last** pages, with the page tree rebuilt consistently, gives a short result with no warning. No later row shows the gap. This happens in about 2 of 600 fuzzed files (`tests/test_malformed_inputs.py`; owner question M-Q2).
+- A damaged file that loses its **last** pages, with the page tree rebuilt consistently, gives a short result with no warning, unless the statement prints its closing balance above the table. No later row shows the gap. This happens in about 2 of 600 fuzzed files (`tests/test_malformed_inputs.py`; owner question M-Q2).
 - A word split by wrapping is rejoined with a space (`Paym ent`), except inside numbers and UPI handles, where masking needs the whole token.
 
 ### Testing
@@ -156,6 +157,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/test_paise_totals.py`: every money field is an integer in paise, and the rows add up to the statement's own totals.
 - `tests/test_balance_reconcile.py`: in every layout, a dropped row, a swapped debit and credit, or an amount one paisa out gives `balance_mismatch`; a balance printed once a day doesn't.
 - `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
+- `tests/test_opening_closing.py`: in every layout, a dropped, swapped or misread first row, or a dropped last row, gives `balance_mismatch` when the statement prints its opening and closing balances.
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
 - `tests/test_narration_edges.py`: in every bank's layout, a narration over two lines, a reversal or refund, a zero-amount line, whole-rupee amounts, month boundaries and the same line twice.
 

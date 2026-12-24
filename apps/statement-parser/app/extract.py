@@ -48,6 +48,8 @@ _EDGE_END = re.compile(r"[A-Za-z0-9._@]*$")
 _EDGE_START = re.compile(r"^[A-Za-z0-9._@]*")
 _NUMBER_CHARS = set("0123456789Xx*")
 _PRINTED_AS_MONEY = re.compile(r"\d\.\d{2}\b|\d,\d{2,3}\b")  # 240.00 or 1,00,000
+_END_LABEL = re.compile(r"\b(opening|closing) bal(?:ance)?\b", re.IGNORECASE)
+_LABEL_FILLER = re.compile(r"(?:as|on|is|inr|rs|₹|[^\w₹]+)*$", re.IGNORECASE)  # "as on … : Rs."
 _DEBIT_MARK = {"DR", "D", "DEBIT", "WITHDRAWAL"}
 _CREDIT_MARK = {"CR", "C", "CREDIT", "DEPOSIT"}
 
@@ -110,11 +112,13 @@ def _lines(words: list[Word]) -> list[list[Word]]:
 
 
 def _merge_drcr_suffix(line: list[Word]) -> list[Word]:
-    """Join "12,345.00" + "Cr" into one word so the suffix stays with its amount."""
+    """Join "12,345.00" + "Cr" into one word so the suffix stays with its amount. The "Dr" of a
+    summary's "Dr Count" isn't a suffix."""
     merged: list[Word] = []
-    for w in line:
+    for w, following in zip(line, [*line[1:], None]):
         if (
             merged
+            and not (following and following.text.lower() == "count")
             and w.text.upper().strip("().") in ("CR", "DR")
             and parse_amount(merged[-1].text) is not None
             and w.x0 - merged[-1].x1 < 6
@@ -249,12 +253,58 @@ def _stacked(top: list[Word], bottom: list[Word]) -> list[Word]:
     return sorted(merged, key=lambda w: w.x0)
 
 
+def _signed_amount(word: Word) -> int | None:
+    if _PRINTED_AS_MONEY.search(word.text) and (parsed := parse_amount(word.text)):
+        return parsed[0] * (parsed[1] or 1)
+    return None
+
+
+def _end_balances(line: list[Word], below: list[Word]) -> dict[str, int]:
+    """The opening and closing balances a line outside the table prints, each just after its name
+    ("Closing Balance as on 04/12/2026 : Rs. 1,234.00") or under it, where a line of names has a
+    line of amounts below."""
+    found: dict[str, int] = {}
+    for i, (first, second) in enumerate(zip(line, line[1:])):
+        label = _END_LABEL.match(f"{first.text} {second.text}")
+        if label is None:
+            continue
+        rest = line[i + 2 :]
+        while rest and (_LABEL_FILLER.match(rest[0].text) or parse_date(rest[0].text)):
+            rest = rest[1:]
+        balance = _signed_amount(rest[0]) if rest else None
+        if balance is None and all(parse_amount(w.text) for w in below):
+            under = (_signed_amount(w) for w in below if w.x0 < second.x1 and w.x1 > first.x0)
+            balance = next((b for b in under if b is not None), None)
+        if balance is not None:
+            found[label[1].lower()] = balance
+    return found
+
+
+def _ends_meet(rows: list[Row], ends: dict[str, int]) -> bool:
+    """Whether the rows lead from the printed opening balance to the first row's balance, and from the
+    last row's to the printed closing balance. With no balance on any row, from one end to the other."""
+    opening, closing = ends.get("opening"), ends.get("closing")
+    running = opening
+    printed = [i for i, r in enumerate(rows) if r.balance is not None]
+    if printed:
+        first, last = printed[0], printed[-1]
+        if opening is not None and opening + _net(rows[: first + 1]) != rows[first].balance:
+            return False
+        running, rows = rows[last].balance, rows[last + 1 :]
+    return running is None or closing is None or running + _net(rows) == closing
+
+
+def _net(rows: list[Row]) -> int:
+    return sum(r.credit - r.debit for r in rows)
+
+
 def read_rows(pages) -> Extraction:
     """`pages` is a sequence of pdfplumber pages."""
     aliases = _alias_index()
     pending: list[_Pending] = []
     columns: list[Column] | None = None
     preamble = ""
+    ends: dict[str, int] = {}  # the opening (first printed) and closing (last printed) balances
 
     current: _Pending | None = None
     open_row: _Pending | None = None  # the row still open at the last non-footer line
@@ -285,10 +335,13 @@ def read_rows(pages) -> Extraction:
                 columns, current = header, None
                 may_continue = carried is not None
                 continue
+            cells = _assign(line, columns) if columns else {}
+            day = parse_date(cells.get("date", ""))
+            if day is None:
+                printed = _end_balances(line, lines[i] if i < len(lines) else [])
+                ends = {**ends, **printed, **({"opening": ends["opening"]} if "opening" in ends else {})}
             if columns is None:
                 continue
-            cells = _assign(line, columns)
-            day = parse_date(cells.get("date", ""))
             line_height = max(w.bottom - w.top for w in line)
             if day is not None:
                 current = _pending_row(day, cells)
@@ -314,6 +367,8 @@ def read_rows(pages) -> Extraction:
     if columns is None:
         raise ParseError("unsupported_layout")
     rows, warnings = _resolve(pending)
+    if not _ends_meet(rows, ends) and "balance_mismatch" not in warnings:
+        warnings.append("balance_mismatch")
     return Extraction(rows, preamble, warnings)
 
 
