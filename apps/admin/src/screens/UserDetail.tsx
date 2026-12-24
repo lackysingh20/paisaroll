@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useCanGoBack, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, IfRole, useMe } from '../auth';
@@ -71,6 +71,17 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
   const [revealed, setRevealed] = useState<Revealed>({});
   const [notice, setNotice] = useState('');
   const panel = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const fromAnotherPage = useCanGoBack();
+  const loaded = user.data !== undefined;
+
+  // The link that opened this member is gone, so focus would stay at the top of the page. Someone
+  // who has moved on while it loaded keeps their place.
+  useEffect(() => {
+    if (fromAnotherPage && loaded && document.activeElement === document.body) {
+      heading.current?.focus();
+    }
+  }, [fromAnotherPage, loaded]);
 
   // A revealed value replaces its Reveal button, so there is no opener for focus to return to.
   useEffect(() => {
@@ -103,7 +114,7 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
 
   return (
     <>
-      <PageHeader title={`User ${u.phoneMasked}`}>
+      <PageHeader title={`User ${u.phoneMasked}`} headingRef={heading}>
         <p className="muted">
           {STATUS_LABEL[u.status]} · joined {formatDate(u.createdAt)} ·{' '}
           <Link to="/audit" search={{ targetUserId: u.id }}>

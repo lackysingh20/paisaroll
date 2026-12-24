@@ -103,6 +103,8 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
   - A-09: opening the roll-back form left focus on the button above it, and Cancel lost it.
   - A-03: a revealed value replaces its Reveal button, which lost focus; it now goes to the tab's panel.
   - A-01, A-10: a refused search or filter now moves focus to the field in error (accessibility.md §3.4).
+  - A-02 (2026-12-27): opening a member dropped focus to the top of the page; it now goes to the member's heading, unless the reader has already moved on. Opening the page directly still leaves Tab at the skip link. Tests: `a11y-focus.test.tsx`.
+  - A-07 (2026-12-27): "Review" is now described by its row's referrer and friend, so a screen reader says which referral. No visible text changed.
 - **Admin schema check:** `node apps/admin/scripts/check-api-schema.mjs` → "Admin API types match admin-openapi.json".
 
 ## 6. Actions and the tests that cover them
