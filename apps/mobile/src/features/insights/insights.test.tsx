@@ -86,6 +86,7 @@ const SUMMARY: Summary = {
     ],
     fixOne: 'eating_out',
   },
+  tilesLocked: false,
   tiles: [
     {
       key: 'days_of_work',
@@ -277,12 +278,20 @@ describe('P-Insights (PRD §8.2)', () => {
     const view = await openInsights({
       ...SUMMARY,
       tiles: [],
+      tilesLocked: true,
       moneyType: { status: 'locked', spendsNeeded: 1, daysNeeded: 0 },
     });
     expect(
       within(view).getByText('Add a few more spends to unlock your insights'),
     ).toBeOnTheScreen();
     expect(within(view).getByText('Your money type unlocks after 10 spends')).toBeOnTheScreen();
+  });
+
+  // Conflict-log 107 (orchestrator I1): with 10 or more spends and no insight that applies, the
+  // tiles are empty but not locked, so "Add a few more spends" would not be true.
+  it('no tiles but not locked: no "Add a few more spends" line', async () => {
+    const view = await openInsights({ ...SUMMARY, tiles: [], tilesLocked: false });
+    expect(within(view).queryByText('Add a few more spends to unlock your insights')).toBeNull();
   });
 
   it('skip path: actuals only, the find-your-level prompt and no Roll card', async () => {
@@ -892,6 +901,6 @@ describe('P-Share (PRD §8.10)', () => {
 });
 
 it('insights not ready: the locked tiles show their art', async () => {
-  const view = await openInsights({ ...SUMMARY, tiles: [] });
+  const view = await openInsights({ ...SUMMARY, tiles: [], tilesLocked: true });
   await waitFor(() => expect(artIn(view)).toEqual(['magnifying-glass-tilted-left']));
 });

@@ -4356,6 +4356,10 @@
             "maxItems": 2,
             "description": "Empty until 10 spends this cycle."
           },
+          "tilesLocked": {
+            "type": "boolean",
+            "description": "True only while this cycle has fewer than 10 spends (PRD §8.2 \"Add a few more spends\"). With 10 or more, tiles can still be empty when no insight applies; tilesLocked is then false (conflict-log 107, orchestrator I1)."
+          },
           "goalTip": {
             "$ref": "#/components/schemas/GoalTip"
           },
@@ -4395,6 +4399,7 @@
           "moneyType",
           "reportCard",
           "tiles",
+          "tilesLocked",
           "goalTip"
         ]
       },

@@ -168,6 +168,12 @@ export const InsightsSummary = z
     moneyType: MoneyTypeCard,
     reportCard: ReportCard,
     tiles: z.array(Insight).max(2).openapi({ description: 'Empty until 10 spends this cycle.' }),
+    tilesLocked: z.boolean().openapi({
+      description:
+        'True only while this cycle has fewer than 10 spends (PRD §8.2 "Add a few more spends"). ' +
+        'With 10 or more, tiles can still be empty when no insight applies; tilesLocked is then false ' +
+        '(conflict-log 107, orchestrator I1).',
+    }),
     goalTip: GoalTip.nullable(),
     usual: z
       .array(z.object({ category: Category, usualPaise: Paise }))

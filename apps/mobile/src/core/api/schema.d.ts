@@ -3177,6 +3177,8 @@ export interface components {
       reportCard: components['schemas']['ReportCard'];
       /** @description Empty until 10 spends this cycle. */
       tiles: components['schemas']['Insight'][];
+      /** @description True only while this cycle has fewer than 10 spends (PRD §8.2 "Add a few more spends"). With 10 or more, tiles can still be empty when no insight applies; tilesLocked is then false (conflict-log 107, orchestrator I1). */
+      tilesLocked: boolean;
       goalTip: components['schemas']['GoalTip'];
       /** @description Each category's usual spend: the average of the 3 earlier full cycles, up to the same day of the cycle while it is open, for "18% more than usual" on P-Bucket (prd-v1.md §8.3; SH §12.6). Only categories with usual spend. Null until 3 full cycles are tracked (the report card's baseline, conflict-log 32). */
       usual?:
