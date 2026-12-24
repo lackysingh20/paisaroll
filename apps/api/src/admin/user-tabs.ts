@@ -1,4 +1,5 @@
 import { errors } from '../core/errors';
+import { pageOfList, type PageRequest } from '../core/paging';
 import { ledgerRows, type LedgerRow } from '../modules/coins';
 import { notificationRowsOf } from '../modules/notifications';
 import { referralRowsOf } from '../modules/referrals';
@@ -46,9 +47,11 @@ export async function listUserCoins(
 }
 
 /** A-02 referrals tab, through WS6's referral module: statuses and flags, never the other person. */
-export async function listUserReferrals(deps: AdminDeps, userId: string) {
+export async function listUserReferrals(deps: AdminDeps, userId: string, page: PageRequest) {
   await findUser(deps.db, userId);
-  return { items: await referralRowsOf(deps.db, userId) };
+  const all = await referralRowsOf(deps.db, userId);
+  const { rows, nextCursor } = pageOfList(all, page, ['desc', 'desc'], (r) => [r.createdAt, r.id]);
+  return { items: rows, nextCursor };
 }
 
 /** A-02 tracker tab, through WS6's `trackerAdminSummary`: cycle, freshness, streak, counts; no amounts. */

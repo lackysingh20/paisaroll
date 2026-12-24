@@ -193,7 +193,7 @@ Every `/admin/*` route needs IAP. "Sign-in" is the lowest staff role the route t
 | `GET /admin/users/{id}` | Viewer | 200 | 401, 403, 404 | 404 `not_found` |
 | `GET /admin/users/{id}/tracker` | Viewer | 200 | 401, 403, 404 | 404 `not_found` |
 | `GET /admin/users/{id}/coins` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
-| `GET /admin/users/{id}/referrals` | Viewer | 200 | 401, 403, 404 | 404 `not_found` |
+| `GET /admin/users/{id}/referrals` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /admin/users/{id}/notifications` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/users/{id}/reveal` | Support | 200 | 400, 401, 403, 404, 429 | 404 `not_found`; 429 `rate_limited` |
 | `POST /admin/users/{id}/sessions/revoke` | Support | 204 | 400, 401, 403, 404 | 404 `not_found` |
@@ -201,7 +201,7 @@ Every `/admin/*` route needs IAP. "Sign-in" is the lowest staff role the route t
 | `POST /admin/users/{id}/consents/{type}/withdraw` | Support | 204 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `consent_not_changeable` |
 | `GET /admin/privacy/requests` | Viewer | 200 | 400, 401, 403 | — |
 | `POST /admin/privacy/requests/{id}/retry` | Support | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `privacy_request_not_retryable` |
-| `GET /admin/privacy/requests/{id}/notes` | Support | 200 | 401, 403, 404 | 404 `not_found` |
+| `GET /admin/privacy/requests/{id}/notes` | Support | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/privacy/requests/{id}/notes` | Support | 201 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/coins/adjust` | Admin | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `insufficient_coins`, `idempotency_key_reused` |
 | `GET /admin/referrals/review` | Viewer | 200 | 400, 401, 403 | — |
@@ -218,7 +218,7 @@ Every `/admin/*` route needs IAP. "Sign-in" is the lowest staff role the route t
 | `GET /admin/content/{key}/versions` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /admin/audit` | Viewer | 200 | 400, 401, 403 | — |
 | `GET /admin/audit/export` | Admin | 200 | 400, 401, 403 | — |
-| `GET /admin/staff` | Admin | 200 | 401, 403 | — |
+| `GET /admin/staff` | Admin | 200 | 400, 401, 403 | — |
 | `POST /admin/staff` | Admin | 201 | 400, 401, 403, 409 | 409 `staff_exists` |
 | `PATCH /admin/staff/{id}` | Admin | 200 | 400, 401, 403, 404, 409 | 403 also for your own row; 404 `not_found`; 409 `last_admin` |
 
