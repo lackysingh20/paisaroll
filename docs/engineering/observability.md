@@ -140,6 +140,7 @@ The latency SLO matches the load-test target of p95 under 300 ms at 500 requests
 | Cloud SQL CPU | Above 80% for 10 minutes | WS4 |
 | Cloud SQL disk | Above 85% for 10 minutes | WS4 |
 | One-time codes failing | More than 20% of sends refused by the provider over 5 minutes (**Proposed**) | WS4 `monitoring` (`otp_send_failures`) |
+| One-time codes surging | More sends in an hour than a set number. **Proposed, off:** the owner sets the number from beta traffic | WS4 `monitoring` (`otp_sends_per_hour`) |
 | Erasure job failing | 3 failed runs of `privacy-requests` within 3 hours, so 3 in a row (retention §7.3) | WS4 `monitoring` (`job_failure_alerts`) |
 | Budget | Monthly budget per project (₹40,000 prod, ₹10,000 staging, **Proposed** values) | WS4 |
 
