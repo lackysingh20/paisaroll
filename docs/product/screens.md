@@ -13,7 +13,7 @@
 | E | Empty: explains what will appear + one action (plan §5.2 "Home") |
 | L | Loading: skeleton on first load; never a blank screen (plan §5.2) |
 | Er | Error: inline message + retry, input kept (copy-style §9.2) |
-| O | Offline: cached content + offline banner; actions that need the server are disabled with a reason (SH §18.3). What works offline follows `docs/engineering/offline-sync.md` §1: entries (spends, income), quiz and reveal, and cached reads |
+| O | Offline: cached content + offline banner (on the four tabs: "You're offline. Showing what was saved.", conflict-log 107, C1); actions that need the server are disabled with a reason (SH §18.3). What works offline follows `docs/engineering/offline-sync.md` §1: entries (spends, income), quiz and reveal, and cached reads |
 | P | Provisional: result built with "Not sure" answers, shows the provisional chip + DIS-5 (plan §3 rule 2) |
 | D | Dark theme: follows the phone (plan D8). **Every screen supports D**; it's listed once here and not repeated |
 | — | Not applicable |
@@ -102,7 +102,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-CategoryMap | Categories and buckets | `/categories` (or sheet for one category) | "Wrong bucket?" (SH §12.4) | P-Bucket · P-You "Categories" | Save · reset | O (blocked: mapping is a profile setting, online-only) | ListRow, Chip (bucket picker), ConfirmSheet | §8.4 |
 | P-DayMap | Day by day | `/insights/daymap` | S-DayMap (SJ p.16) | P-Insights | Day → P-EntryList (that day) | L, E, O | Heatmap, BarChart (weekday averages), ListRow (facts) | §8.5 |
 | P-MoneyType | Your money type | `/insights/money-type` (sheet) | S-Analytics money type sheet | P-Insights card | Back | L, locked (not enough data), "so far this month" | BottomSheet, ListRow (last 6 months) | §8.6 |
-| P-MoneyTypeReveal | Meet your money type | `/insights/money-type/reveal` (modal) | — | First unlock (plan §4 stage 8) · N16 | P-Share · P-Insights | — | StoryCard, ShareCard, Button | §8.7 |
+| P-MoneyTypeReveal | Meet your money type | `/insights/money-type/reveal` (modal) | — | The first Insights visit after the unlock (plan §4 stage 8; conflict-log 107, C4) · N16 | P-Share · P-Insights | — | StoryCard, ShareCard, Button | §8.7 |
 | P-Grade | Report card | `/insights/grade` | S-Analytics grade · Wrap report card | P-Insights | P-EntryList (fix one thing) | L, building baseline (before the 4th salary day, conflict-log 32) | Card, ListRow (category grades) | §8.8 |
 | P-MonthlyRead | Your month (monthly read) | `/monthly-read?cycle=` (full-screen flow; `/monthly-read/[cycleId]` redirects, N11) | S-Wrap (SJ p.16) | N09/N11 merged push · Home card · P-Insights | P-Share (not built yet) · P-LevelUp (if level changed) · Done → Home | L, short read (too little data), O (cached once loaded) | StoryCard (5), ShareCard, Button | §8.9 |
 | P-Share | Share preview | `/share/[kind]` (sheet; `identity`, `money-type`) | Wrap share (SH §12.9) | P-Reveal · P-MoneyTypeReveal · P-MonthlyRead (not built yet) · P-LevelUp (not built yet; owner, conflict-log 107) | System share sheet (text) · close | — | ShareCard, Button | §8.10 |

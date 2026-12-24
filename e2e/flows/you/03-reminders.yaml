@@ -63,6 +63,10 @@ tags:
     element:
       id: reminders-time-close
     timeout: 60000
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reminders-time-close
 - tapOn:
     id: reminders-time-close
 - extendedWaitUntil:

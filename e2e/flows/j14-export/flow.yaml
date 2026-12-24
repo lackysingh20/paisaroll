@@ -22,6 +22,10 @@ env:
 - scrollUntilVisible:
     element:
       id: profile-submit
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: profile-submit
 - tapOn:
     id: profile-submit
 - extendedWaitUntil:
@@ -39,6 +43,10 @@ env:
 - scrollUntilVisible:
     element:
       id: setup-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: setup-save
 - tapOn:
     id: setup-save
 - tapOn:
@@ -82,6 +90,10 @@ env:
 - scrollUntilVisible:
     element:
       id: export-otp-submit
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: export-otp-submit
 - tapOn:
     id: export-otp-submit
 - extendedWaitUntil:

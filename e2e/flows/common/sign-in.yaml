@@ -8,21 +8,37 @@ appId: com.paisaroll.app
     element:
       id: consents-age
     timeout: 20000
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: consents-age
 - tapOn:
     id: consents-age
 - scrollUntilVisible:
     element:
       id: consents-terms
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: consents-terms
 - tapOn:
     id: consents-terms
 - scrollUntilVisible:
     element:
       id: consents-updates
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: consents-updates
 - tapOn:
     id: consents-updates
 - scrollUntilVisible:
     element:
       id: consents-submit
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: consents-submit
 - tapOn:
     id: consents-submit
 # Continue creates the account; the first one on a new database has taken 11 s on iOS.
@@ -37,5 +53,9 @@ appId: com.paisaroll.app
 - scrollUntilVisible:
     element:
       id: profile-submit
+- runFlow:
+    file: clear-home-bar.yaml
+    env:
+      ID: profile-submit
 - tapOn:
     id: profile-submit

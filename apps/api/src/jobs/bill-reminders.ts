@@ -21,7 +21,12 @@ export async function billRemindersJob() {
   try {
     const deps = buildJobDeps({ config, db, logger });
     const s = await scheduleBillReminders(deps);
-    logger.info({ code: 'bill_reminders_run', scheduled: s.scheduled }, 'bill reminders planned');
+    logger.info(
+      { code: 'bill_reminders_run', scheduled: s.scheduled, failed: s.failed },
+      'bill reminders planned',
+    );
+    // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
+    if (s.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

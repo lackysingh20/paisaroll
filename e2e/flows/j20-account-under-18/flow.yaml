@@ -17,6 +17,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: plan-update
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: plan-update
 - tapOn:
     id: plan-update
 - tapOn:
@@ -33,11 +37,19 @@ tags:
 - scrollUntilVisible:
     element:
       id: plan-step-done
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: plan-step-done
 - tapOn:
     id: plan-step-done
 - scrollUntilVisible:
     element:
       id: plan-inputs-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: plan-inputs-save
 - tapOn:
     id: plan-inputs-save
 - extendedWaitUntil:

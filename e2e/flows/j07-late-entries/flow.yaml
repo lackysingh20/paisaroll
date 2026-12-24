@@ -22,6 +22,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: entry-date
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-date
 - tapOn:
     id: entry-date
 - extendedWaitUntil:
@@ -34,6 +38,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
 - tapOn:
     id: entry-save
 - extendedWaitUntil:
@@ -55,6 +63,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
 - tapOn:
     id: monthly-read-next
 - extendedWaitUntil:
@@ -68,6 +80,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: monthly-read-entries
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-entries
 - tapOn:
     id: monthly-read-entries
 - scrollUntilVisible:

@@ -160,7 +160,7 @@ describe('push and pull (offline-sync.md §6–§8)', () => {
     expect(res.results[0]).toMatchObject({ status: 'rejected', code: 'tracker_not_set_up' });
   });
 
-  it('refuses another install (403), oversized batches (413) and phone-claimed sources (400)', async () => {
+  it('refuses another install (403) and oversized batches (413); a bad event is rejected alone', async () => {
     const u = await trackedUser();
     const other = await push(h, u, [ev.create(h, expense(h, rs(10)))], { deviceId: randomUUID() });
     expectContract(other, pushEntries, 403);
@@ -171,15 +171,41 @@ describe('push and pull (offline-sync.md §6–§8)', () => {
     expectContract(big, pushEntries, 413);
     expect(big.body.error.code).toBe('batch_too_large');
 
+    // Conflict-log 107 G9 (owner approved this expectation's change): an event that fails the
+    // contract is rejected on its own with invalid_entry, not the whole batch with 400.
     for (const bad of [
       expense(h, rs(10), { source: 'statement' }),
       expense(h, 0),
       expense(h, 100_000_001),
     ]) {
       const res = await push(h, u, [ev.create(h, bad)]);
-      expectContract(res, pushEntries, 400);
+      expectContract(res, pushEntries, 200);
+      expect(res.body.results[0]).toMatchObject({ status: 'rejected', code: 'invalid_entry' });
     }
     expect(await entryRows(u.id)).toHaveLength(0);
+  });
+
+  it('G9, scenario 18: one bad event in a batch is rejected; the others apply, in order', async () => {
+    const u = await trackedUser();
+    const good1 = ev.create(h, expense(h, rs(10)));
+    const bad = ev.create(h, expense(h, 0));
+    const good2 = ev.create(h, expense(h, rs(20)));
+    const res = await push(h, u, [good1, bad, good2]);
+    expectContract(res, pushEntries, 200);
+    expect(
+      res.body.results.map((r: { eventId: string; status: string }) => [r.eventId, r.status]),
+    ).toEqual([
+      [good1.eventId, 'applied'],
+      [bad.eventId, 'rejected'],
+      [good2.eventId, 'applied'],
+    ]);
+    expect(await entryRows(u.id)).toHaveLength(2);
+  });
+
+  it('G9: a body whose envelope or an event id is broken is still refused whole (400)', async () => {
+    const u = await trackedUser();
+    const noId = { ...ev.create(h, expense(h, 0)), eventId: 'not-a-uuid' };
+    expectContract(await push(h, u, [noId]), pushEntries, 400);
   });
 
   it('keeps server-made entries read-only; statement entries take corrections only (§8)', async () => {

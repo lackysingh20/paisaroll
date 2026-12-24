@@ -37,6 +37,9 @@ import {
   withdrawConsent,
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
+import { HOUR_MS } from '../core/clock';
+import { ADMIN_LIMITS } from '../core/policy';
+import { enforceLimit } from '../core/rate-limit';
 import { honoPath } from '../core/router';
 import * as audit from './audit';
 import * as configService from './config';
@@ -111,6 +114,11 @@ export function createAdminRoutes(deps: AdminDeps) {
   });
 
   app.openapi(revealUser, async (c) => {
+    // Counted before the reveal, refused or not, so a burst can't outrun it (CL 107 H2).
+    await enforceLimit(deps.db, deps.clock, `admin-reveal:${staffOf(c).id}`, {
+      limit: ADMIN_LIMITS.revealsPerStaffPerHour,
+      windowMs: HOUR_MS,
+    });
     const { id } = c.req.valid('param');
     const { reason, ...request } = c.req.valid('json');
     return c.json(await usersService.revealContact(deps, id, request, actionOf(c, reason)), 200);

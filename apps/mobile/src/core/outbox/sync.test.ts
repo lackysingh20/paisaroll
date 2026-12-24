@@ -546,6 +546,23 @@ describe('sync engine: resync uses the window the server states (offline-sync §
     ).toEqual([kept.id, lost.id].sort());
   });
 
+  // Lane D, via the orchestrator: occurredAt sets the streak day (offline-sync §10), so a re-push
+  // after a restore keeps the time the user saved the entry, not the time of the resync.
+  it('a re-pushed entry keeps the time it was first saved', async () => {
+    const lost = store.createEntry(spend(1000, '2026-12-03'));
+    const savedAt = store.getEntry(lost.id)!.occurredAt;
+    await engine.sync();
+    clock += 3 * 86_400_000;
+    server.setWindow('2026-12-01');
+    server.restore([lost.id]);
+    await engine.sync();
+    const repushed = server.pushes
+      .flat()
+      .filter((e) => e.entityId === lost.id)
+      .at(-1)!;
+    expect(Date.parse(repushed.occurredAt)).toBe(savedAt);
+  });
+
   it('an entry dated before the window is left alone: the server may still have it', async () => {
     const old = store.createEntry(spend(1000, '2026-10-20'));
     await engine.sync();

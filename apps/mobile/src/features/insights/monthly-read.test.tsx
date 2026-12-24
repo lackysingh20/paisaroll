@@ -308,6 +308,16 @@ describe('P-MonthlyRead: cards (PRD §8.9)', () => {
     expect(screen).toHavePathname('/');
   });
 
+  it('Share on the last card opens the identity card from the saved assessment (CL 107 F4)', async () => {
+    serveRead({}, { 'GET /assessment': () => json(200, apiAssessmentFor(PARITY)) });
+    await open();
+    await goTo('next_month');
+    await user().press(screen.getByTestId('monthly-read-share'));
+    await waitFor(() => expect(screen).toHavePathname('/share/identity'));
+    expect(screen).toHaveSearchParams({ kind: 'identity', from: 'assessment' });
+    expect(await screen.findByTestId('share-card')).toHaveTextContent(/The Grinder/);
+  });
+
   it('next month when improving: the next step in words', async () => {
     serveRead({
       cards: [

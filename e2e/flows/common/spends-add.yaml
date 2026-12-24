@@ -22,5 +22,19 @@ appId: com.paisaroll.app
 - scrollUntilVisible:
     element:
       id: add-${CHOICE}
+# As clear-home-bar.yaml, written out: flow-ids.mjs can't follow a variable through two files.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: add-${CHOICE}
+          centerElement: true
+          timeout: 1500
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: add-${CHOICE}
 - tapOn:
     id: add-${CHOICE}

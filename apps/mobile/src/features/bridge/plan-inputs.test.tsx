@@ -129,13 +129,12 @@ describe('P-PlanInputs (PRD §4.7)', () => {
     await waitFor(() => expect(router).toHavePathname('/plan/inputs/2'));
   });
 
-  it('?open=unknown with several Not sure steps stays on the list (owner question OQ-B2)', async () => {
+  it('?open=unknown with several Not sure steps opens the first in quiz order (conflict-log 107 C2)', async () => {
     serve({
       profile: { ...PARITY, family: { kind: 'unknown' }, emergencyFund: { kind: 'unknown' } },
     });
     const router = await renderRouter(APP, { initialUrl: '/plan/inputs?open=unknown' });
-    expect(await screen.findByTestId('plan-inputs-step-4')).toBeOnTheScreen();
-    expect(router).toHavePathname('/plan/inputs');
+    await waitFor(() => expect(router).toHavePathname('/plan/inputs/2'));
   });
 
   it('a step opens pre-filled; Back drops the change, Done keeps it for Save', async () => {

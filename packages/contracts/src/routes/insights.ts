@@ -142,6 +142,11 @@ export const InsightsSummary = z
   .object({
     cycle: CycleSpan,
     spentPaise: Paise,
+    incomePaise: Paise.openapi({
+      description:
+        "The cycle's income as the money card counts it (refunds that reduce spend excluded), for " +
+        "a past month's Spends (conflict-log 107 L3).",
+    }),
     vsLastCycleBps: z.number().int().nullable().openapi({
       description: 'Change against the previous cycle in basis points; null in the first cycle.',
     }),

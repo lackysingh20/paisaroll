@@ -57,6 +57,7 @@ const TRACKER: TrackerSummary = {
 const SUMMARY: Summary = {
   cycle: CYCLE,
   spentPaise: 1_480_000,
+  incomePaise: 0,
   vsLastCycleBps: -800,
   buckets: [
     { bucket: 'home_bills', plannedPaise: 1_500_000, actualPaise: 1_200_000, health: 'healthy' },
@@ -763,6 +764,17 @@ describe('P-DayMap (PRD §8.5)', () => {
   });
 });
 
+// Conflict-log 107 C5: past reads through a "Past months" row (PRD §8.2 row 8).
+describe('Past months', () => {
+  it('a row under Your month so far opens the month picker', async () => {
+    serve({ 'GET /insights/summary': () => json(200, SUMMARY) });
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    await user().press(await screen.findByTestId('insights-past-months-open'));
+    await waitFor(() => expect(screen).toHavePathname('/cycles'));
+    expect(screen).toHaveSearchParams({ from: 'insights' });
+  });
+});
+
 describe('P-MoneyType (PRD §8.6)', () => {
   it('how it is decided, so far this month and the last 6 months', async () => {
     serve({
@@ -793,6 +805,33 @@ describe('P-MoneyType (PRD §8.6)', () => {
     });
     await renderRouter(APP, { initialUrl: '/insights/money-type' });
     expect(await screen.findByText('Your money type unlocks after 10 spends')).toBeOnTheScreen();
+  });
+});
+
+// Conflict-log 107 C4: the reveal shows the first time Insights opens after the type unlocks.
+describe('P-MoneyTypeReveal on the first Insights visit after the unlock', () => {
+  const open = async (current: unknown) => {
+    serve({
+      'GET /insights/summary': () => json(200, SUMMARY),
+      'GET /insights/money-type': () => json(200, { current, history: [] }),
+    });
+    return renderRouter(APP, { initialUrl: '/spends?view=insights' });
+  };
+
+  it('locked: Insights stays', async () => {
+    const app = await open({ status: 'locked', spendsNeeded: 4, daysNeeded: 3 });
+    await screen.findByTestId('insights');
+    expect(app).toHavePathname('/spends');
+  });
+
+  it('unlocked: the reveal opens once; the next visit stays on Insights', async () => {
+    const first = await open(SUMMARY.moneyType);
+    await waitFor(() => expect(first).toHavePathname('/insights/money-type/reveal'));
+    await first.unmount();
+    resetMemoryCacheForTests();
+    const again = await open(SUMMARY.moneyType);
+    await screen.findByTestId('insights');
+    expect(again).toHavePathname('/spends');
   });
 });
 

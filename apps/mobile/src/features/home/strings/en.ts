@@ -204,6 +204,7 @@ export const homeEn = {
     title: "You're now {{identity}}",
     seeNext: "See what's next",
     done: 'Done',
+    share: 'Share', // conflict-log 107 F4 (PROPOSED label)
   },
   // P-AnalyticsCard: consents.md §4.3 word for word (Proposed — legal sign-off there).
   analytics: {

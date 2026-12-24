@@ -57,7 +57,12 @@ export { Heading, type HeadingProps, type HeadingRef } from './Heading';
 export { BottomSheet, SCRIM_OPACITY, type BottomSheetProps } from './BottomSheet';
 export { ConfirmSheet, type ConfirmSheetProps } from './ConfirmSheet';
 export { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
-export { AnimatedRows, type AnimatedRowsProps } from './AnimatedRows';
+export {
+  AnimatedList,
+  AnimatedRows,
+  type AnimatedListProps,
+  type AnimatedRowsProps,
+} from './AnimatedRows';
 export { Crossfade, type CrossfadeProps } from './Crossfade';
 export { ProgressFill } from './ProgressFill';
 export { FieldErrorMessage } from './FieldError';

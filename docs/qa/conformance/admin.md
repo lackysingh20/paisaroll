@@ -92,7 +92,7 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
 | Input: every handler uses the contract schema; every admin request body is a strict object, nested ones included, so an unknown key is 400 | `packages/contracts/src/admin/routes.ts` | `contracts/test/admin-strict.test.ts`, `admin-security`, each route's tests |
 | CSV formula escaping (`=`, `+`, `-`, `@`, tab, CR) | `admin/audit.ts` | `admin-audit`, `admin-security` |
 | Page size 1–100 on all 9 lists; CSV export at most 10,000 rows | contract `Paging`; `AUDIT_EXPORT_MAX_ROWS` | `admin-security`, `admin-audit` |
-| Rate limits | Not built: none is set by a document (owner question W-2) | — |
+| Rate limits: reveals, 30 an hour per staff member (CL 107 H2); nothing else | `admin/routes.ts`, `core/policy.ts` `ADMIN_LIMITS` | `admin-reveal-limit` |
 
 ## 5. SPA quality
 

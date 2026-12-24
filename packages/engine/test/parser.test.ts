@@ -90,7 +90,8 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
 
   it('with two numbers in a part, the first is the amount and the part is flagged', () => {
     const r = parseEntries('2 coffee 300');
-    expect(r.items).toEqual([{ ...item('coffee 300', 2, 'other'), ambiguous: true }]);
+    // conflict-log 107 L4: 'coffee' is a Food word now; this test is about the amount rule.
+    expect(r.items).toEqual([{ ...item('coffee 300', 2, 'food'), ambiguous: true }]);
   });
 
   it('only its own date words are date words: inherited object keys are ordinary words', () => {

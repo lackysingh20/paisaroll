@@ -31,6 +31,10 @@ env:
 - scrollUntilVisible:
     element:
       id: setup-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: setup-save
 - tapOn:
     id: setup-save
 # P-GoalEdit (suggested): one month's salary, no milestone line (J2 step 4).
@@ -59,6 +63,10 @@ env:
 - scrollUntilVisible:
     element:
       id: home-find-level-start
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: home-find-level-start
 - tapOn:
     id: home-find-level-start
 - runFlow:

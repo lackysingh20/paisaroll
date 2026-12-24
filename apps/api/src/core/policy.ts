@@ -124,3 +124,6 @@ export const RETENTION_POLICY = {
  * with the held coins (GET /coins/pending). Today once that day has passed.
  */
 export const REFERRAL_POLICY = { reviewDays: 7 } as const;
+
+/** Owner, conflict log 107 H2: revealing a member's personal data, per staff member. */
+export const ADMIN_LIMITS = { revealsPerStaffPerHour: 30 } as const;

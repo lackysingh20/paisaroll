@@ -152,6 +152,7 @@ export const insightsEn = {
     // PRD §8.2 rows 7–9.
     dayMap: 'Day by day',
     yourMonth: 'Your month so far',
+    pastMonths: 'Past months', // conflict-log 107 C5
     reportCard: 'Report card',
   },
   // copy-style §7 DIS-1.
@@ -324,6 +325,7 @@ export const insightsEn = {
   read: {
     // PRD §8.9; the name is a placeholder (Q4).
     title: 'Your month',
+    share: 'Share', // conflict-log 107 F4 (PROPOSED label)
     soFar: 'So far this month',
     lateEntries: 'Updated with late entries', // conflict-log 63
     // A short first cycle: journeys J7's wording (owner, 2026-12-23).

@@ -27,10 +27,11 @@ import {
   StatusText,
 } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
@@ -48,8 +49,9 @@ import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
-import { useRemote } from '@/features/spends/data/remote';
+import { useRemote, type RemoteCache } from '@/features/spends/data/remote';
 import { usePendingCoins, usePendingStreak } from '@/features/rewards/data/pending';
+import type { CoinBalance, Streak } from '@/features/rewards/model/rewards';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
@@ -160,8 +162,17 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const focused = useIsFocused();
 
   const me = useRemote('home:me', (c) => unwrap(c.GET('/me'))).state;
-  const coins = useRemote('home:coins', (c) => unwrap(c.GET('/coins'))).state;
-  const streak = useRemote('home:streak', (c) => unwrap(c.GET('/streak'))).state;
+  // The pills keep the last values when a refresh fails (PRD §3.2 "Cached content").
+  const coins = useRemote(
+    'home:coins',
+    (c) => unwrap(c.GET('/coins')),
+    useKept<CoinBalance>(userId),
+  ).state;
+  const streak = useRemote(
+    'home:streak',
+    (c) => unwrap(c.GET('/streak')),
+    useKept<Streak>(userId),
+  ).state;
   // "+N pending" as P-Rewards shows it (PRD §6.2 row 2; offline-sync §10).
   const pendingCoins = usePendingCoins(
     coins.kind === 'ready' ? coins.data : null,
@@ -343,6 +354,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   return (
     <View style={styles.fill}>
       <Screen>
+        <OfflineBanner tab="home" />
         <Text variant="title1" accessibilityRole="header" testID="home-greeting">
           {greeting}
         </Text>
@@ -588,6 +600,18 @@ const styles = StyleSheet.create({
   // Wraps at large text sizes; 8 between rows keeps the pills' 48 targets apart.
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
+
+function keptValue<T>(): RemoteCache<T> {
+  let kept: T | undefined;
+  return { read: () => kept, save: (value) => void (kept = value) };
+}
+
+/** The last loaded value, in memory while Home is mounted, for this user only. */
+function useKept<T>(userId: string | null): RemoteCache<T> {
+  // A new user starts with nothing kept.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => keptValue<T>(), [userId]);
+}
 
 /**
  * I06: the visit before this one, read when Home comes into view; this visit is saved when Home

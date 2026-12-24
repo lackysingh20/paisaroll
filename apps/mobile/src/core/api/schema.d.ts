@@ -3117,6 +3117,11 @@ export interface components {
        * @example 2350000
        */
       spentPaise: number;
+      /**
+       * @description The cycle's income as the money card counts it (refunds that reduce spend excluded), for a past month's Spends (conflict-log 107 L3).
+       * @example 2350000
+       */
+      incomePaise: number;
       /** @description Change against the previous cycle in basis points; null in the first cycle. */
       vsLastCycleBps: number | null;
       buckets: {

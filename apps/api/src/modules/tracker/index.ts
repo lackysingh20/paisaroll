@@ -16,6 +16,6 @@ export {
   type TrackerRow,
 } from './service';
 export { istDateOf, istMidnight, istToday } from './dates';
-export { eachUser } from './each-user';
+export { eachUser, logUserFailed } from './each-user';
 export { lockUser, lockUserShared } from './lock';
 export { registerTrackerRoutes } from './routes';

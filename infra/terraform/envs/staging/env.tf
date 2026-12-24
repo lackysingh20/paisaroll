@@ -42,6 +42,15 @@ locals {
     sms_app_hash       = ""
   }
 
+  # Other provider ids the api reads, not secrets; empty until the owner has them (D14). WhatsApp
+  # Cloud API: the sending number's ID and the approved OTP template's name (the WhatsApp OTP
+  # channel). Apple: the developer team ID, part of App Attest's app ID (TEAMID.com.paisaroll.app).
+  provider_ids = {
+    whatsapp_phone_number_id = ""
+    whatsapp_template_name   = ""
+    apple_team_id            = ""
+  }
+
   # Tune WAF false positives here first, then enforce in prod.
   waf_preview = true
 

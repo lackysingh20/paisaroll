@@ -104,7 +104,7 @@ Plus switched on, Hindi UI, web-quiz import (early-access users retake the quiz,
 | Empty | Says what will appear and offers one action (plan §5.2; NN/g). Copy pattern: `copy-style.md` §9.3 |
 | Loading | Skeleton on first load of a screen with server data; never a blank screen or spinner-only page for more than 300 ms (**Proposed** threshold). Cached data shows immediately with a quiet refresh |
 | Error | Inline message saying what happened and what to do, with Retry; user input is kept (`copy-style.md` §9.2). Server messages from the API error catalogue are shown as is only when marked user-facing (parser errors are, parser "Errors") |
-| Offline | Cached content + offline banner (SH §18.3). Offline-capable actions per sync §1 (entries, quiz, reveal). Every other action is disabled with "Needs internet", never a silent failure |
+| Offline | Cached content + offline banner (SH §18.3): on the four tabs, one line at the top, "You're offline. Showing what was saved." (conflict-log 107, C1). Offline-capable actions per sync §1 (entries, quiz, reveal). Every other action is disabled with "Needs internet", never a silent failure |
 | Provisional | Provisional chip + DIS-5 wherever an identity, plan line or milestone built on unknowns is shown (plan §3 rule 2) |
 | Dark | Follows the phone setting (D8); every screen, chart and illustration has a dark variant; tokens per plan §5.3 |
 
@@ -208,7 +208,7 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 6. Each screen says in one line why it asks (plan §5.1 rule 4).
 7. "Do it later" text link on every step (D2) → J2. Answers given so far are kept and pre-fill later (plan §4 skip path).
 8. Answers are kept on the phone only (encrypted local storage) until the account is created (consents §3). The draft expires after 30 days (**Proposed**).
-9. Signed-in users (retake or skip path) see known answers pre-filled and labelled "From your setup" or "From your quiz" (plan §4 anti-repetition; WCAG 3.3.7).
+9. Signed-in users (retake or skip path) see known answers pre-filled and labelled "From your setup" or "From your quiz" (plan §4 anti-repetition; WCAG 3.3.7). The label is a small grey caption under the field, gone once that field is edited (owner, conflict-log 107 F2). "From your quiz" is the saved quiz; on the skip path, "From your setup" is the salary given at P-Setup. An answer already in the phone's draft is kept as it is, with no label.
 
 **Slider steps (owner, 2026-12-10, conflict-log 71):** the same scales as paisaroll.com's quiz (`levelquiz.js`), kept in one config table. The slider offers only these values.
 
@@ -252,7 +252,7 @@ The amount box accepts any whole rupee up to ₹10,00,000 a month, or ₹10,00,0
 | Your own health insurance | Yes / No / Not sure | No "Not applicable": own cover always applies (Q9 WS1-5). Cover through an employer counts as Yes (**Proposed**, Q1) | PR-BRD §01; Q1 |
 | Family health insurance | Yes / No / Not sure / No family to cover | "No family to cover" = not applicable, weight excluded | PR-BRD §06 |
 | Term life insurance | Yes / No / Not sure / No one depends on my income | "No one depends…" = not applicable | PR-BRD §06 |
-| Total premium per month (optional) | AmountInput | Helper "Paying yearly? Divide by 12. Don't add this again in step 2." Counted once in mandatory expenses | PR-BRD §01 "prevent double counting insurance" |
+| Total premium per month (optional) | AmountInput, shown once any cover is Yes (conflict-log 107 G1) | Helper "Paying yearly? Divide by 12. Don't add this again in step 2." Counted once in mandatory expenses, and only when some cover is Yes (engine-spec §4.1 rule 2) | PR-BRD §01 "prevent double counting insurance" |
 | Disclaimer | DIS-4 | — | plan §8 IRDAI |
 
 **P-Quiz4: Emergency fund** (PR-BRD §01 screen 4)
@@ -406,7 +406,7 @@ WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan 
 |---|---|---|
 | Title | "Enter your mobile number"; line "We'll send a code to save your plan." (log-in mode: "Welcome back") | plan §5.1 rule 4 |
 | Mobile number | +91 fixed; 10 digits; must start 6–9; numeric keypad; error on leave "Enter a valid 10-digit mobile number" | SH §4.2 |
-| **Send code** | Enabled when valid; sends a 6-digit code by SMS (N01) | SH §4.2 |
+| **Send code** | Always enabled (except offline, below); an invalid number shows the number error and puts the cursor back in the field; a valid one gets a 6-digit code by SMS (N01) (owner, conflict-log 107 K1) | SH §4.2 |
 | DIS-10 | "We never ask for your net-banking password, card PIN or UPI PIN…" | copy-style DIS-10 |
 | Rate limits | 3 sends per 10 minutes, 5 per day per number (SH §4.2): "You've asked for a few codes already. Try again in {n} minutes." / "Try again tomorrow, or contact support." (conflict-log 107 K2) | SH §4.2 |
 | Offline | Button disabled: "Needs internet to send your code." The quiz result stays on the phone | sync §1 |
@@ -599,11 +599,13 @@ A spend larger than the balance is allowed; the balance goes negative and the mo
 
 ### 6.11 P-EntryList
 
-All entries of the selected cycle grouped by day (newest first), with filters by category, bucket and type (opened pre-filtered from insight tiles and buckets). Tap → P-Entry (edit). Empty for a filter: "No spends here this cycle."
+All entries of the selected cycle grouped by day (newest first), with type chips (All · Spends · Income · Investments). There is no category or bucket picker in V1: a category or bucket filter comes only from the link that opened the list (insight tiles, buckets; conflict-log 107 C9). Tap → P-Entry (edit). Empty for a filter: "No spends here this cycle."
 
 ### 6.12 P-CyclePicker
 
 List of cycles ("1–30 Nov") newest first. A past cycle opens Spends and Insights read-only (SH §10.3); its plan, map and money type are the ones it closed with (categories §5 rule 3).
+
+A past cycle's Spends (owner, conflict-log 107 L3; OQ-B24): its range is the title, then its Income and Spent (`/insights/summary?cycle=`), its entries read-only, and the Activity · Insights segment, where Insights shows that cycle. There's no balance card or add bar: the balance belongs to this cycle only. A list filtered to one category, bucket or day stays a plain list.
 
 ### 6.13 P-StmtUpload
 
@@ -622,7 +624,7 @@ Banks with templates first: HDFC, SBI, ICICI, Axis, Kotak; others through the ge
 
 ### 6.14 P-StmtPattern
 
-Average monthly spend; 6 monthly bars with the highest highlighted (partial months labelled); **Where it goes**: top 4 categories with ₹ and %; **Your usual spend**: monthly average per category (rounded up to ₹500), shown as a pattern, not a budget (Q6 **Proposed**); **We found**: salary + date, EMIs and bills, subscriptions (SH §11.7; parser fields). A `balance_mismatch` warning shows "Some rows didn't add up. Check what we found before using it." (**Proposed**). **Use this to set up my tracker** → P-StmtReview.
+Average monthly spend; 6 monthly bars with the highest highlighted (partial months labelled); **Where it goes**: top 4 categories with ₹ and %; **Your usual spend**: monthly average per category (rounded up to ₹500), shown as a pattern, not a budget (Q6 **Proposed**); **We found**: salary + date, EMIs and bills (SH §11.7; parser fields). No separate "subscriptions" in V1: regular payments are offered as bills (conflict-log 107 C10). A `balance_mismatch` warning shows "Some rows didn't add up. Check what we found before using it." (**Proposed**). **Use this to set up my tracker** → P-StmtReview.
 
 ### 6.15 P-StmtReview ("Check what we found")
 
@@ -803,7 +805,7 @@ Amount (₹1 upwards; deposits above the target are allowed and progress stops a
 | 5 | Insight tiles ×2 | Two highest-scoring insights from the pool (§8.11); tap → P-EntryList filtered | SH §12.3, §12.6 |
 | 6 | Goal tip | "Cut 2 food orders a week and your phone comes 3 weeks early" → P-GoalEdit; shown only if it moves the date ≥ 2 weeks | SH §12.6 |
 | 7 | Day by day | → P-DayMap | SH §12.3 |
-| 8 | Your month | "Your month so far" and past reads → P-MonthlyRead | SH §12.9 |
+| 8 | Your month | "Your month so far" → P-MonthlyRead; a "Past months" row opens the month picker for earlier reads (conflict-log 107, C5) | SH §12.9 |
 | 9 | Report card | → P-Grade | SH §12.8 |
 | — | No-plan state (skip path) | Buckets show actuals only + "Find your money level to see your plan"; Roll card hidden | D2; categories §3 note 4 |
 | — | Too little data | Fewer than 10 spends in the cycle: tiles replaced by "Add a few more spends to unlock your insights" | SH §12.6 |
@@ -836,7 +838,7 @@ How the type is decided, in words; the last 6 months' types; "So far this month"
 
 ### 8.7 P-MoneyTypeReveal
 
-Story card on first unlock (plan §4 stage 8): type name, art, proof line, "also" type; **Share** → P-Share (type name only); **See my insights** → P-Insights. Shown once (journeys AR8).
+Story card, shown the first time Insights opens after the unlock (plan §4 stage 8; conflict-log 107, C4): type name, art, proof line, "also" type; **Share** → P-Share (type name only); **See my insights** → P-Insights. Shown once (journeys AR8).
 
 ### 8.8 P-Grade (report card)
 
@@ -920,7 +922,7 @@ Hidden while their features are off: Plus redemption (990), memberships, score r
 
 ### 9.3 P-CoinHistory
 
-Ledger list, newest first: earned, spent, expired, reversed, each with reason in words, amount (+/−) and date (SH §13.2, §13.7). Pending items are labelled until the server confirms.
+Ledger list, newest first: earned, spent, expired, reversed, each with reason in words, amount (+/−) and date (SH §13.2, §13.7). Referral coins held for review come first, labelled "Pending" with the expected date (`GET /coins/pending`); held referrals are the only pending items here. Coins the phone predicts offline stay as "+N pending" on the coin pill and balance (sync §10), not in the list (conflict-log 107 C8).
 
 ### 9.4 P-Themes (Wrap themes)
 
@@ -954,7 +956,7 @@ Classic (free, default) plus two paid themes, re-coloured to the PaisaRoll palet
 | A Grade | An overall A report card | SH §13.6 |
 | Squad Builder | 3 friends qualified through the user's invites | plan §2.3 |
 
-Earned badges show on P-You and goal cards; on share cards except ₹10K Saver (§8.10). Sheet: art, name, how it was earned, date.
+Earned badges show on P-Rewards and goal cards. Not on P-You in V1 (conflict-log 107 C7; YO2 wasn't approved) and never on share cards (conflict-log 67; §8.10). Sheet: art, name, how it was earned, date.
 
 ### 9.8 Referrals (P-Referral)
 
@@ -1389,7 +1391,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-11 | A | First (partial) cycle | Plan applies in full, not prorated; Roll opening ₹0 | journeys J2, J7 |
 | PQ-12 | A | Re-install with new quiz answers on an existing account | Ask before replacing saved answers | journeys J1 |
 | PQ-13 | B | OTP auto-verify at 6 digits | Yes | §5.3 |
-| PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200) | §5.5, §9.8 |
+| PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200). The field is on P-Consent (conflict-log 107 C3) | §5.4, §9.8 |
 | PQ-15 | B | Attestation failure at sign-up | Allowed; account can't trigger referral rewards | §5.7 |
 | PQ-16 | B | ~~Hide OTP screens in the iOS app switcher?~~ Decided: yes (conflict-log 107, M9) | Hide content in the app switcher | §3.7 |
 | PQ-17 | C | Balance definition | Spending money only (salary account + cash); goal money excluded | §6.18 r2; P5 |

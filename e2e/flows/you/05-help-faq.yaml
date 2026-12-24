@@ -18,6 +18,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: help-faq-search
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: help-faq-search
 - tapOn:
     id: help-faq-search
 - inputText: 'coins'
@@ -25,6 +29,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: help-faq-coins
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: help-faq-coins
 - tapOn:
     id: help-faq-coins
 - extendedWaitUntil:

@@ -21,24 +21,28 @@ import {
   Pressable,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useSession } from '@/core/session/SessionProvider';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { insightText } from '@/features/home/model/insight';
+import { markMoneyTypeRevealSeen, moneyTypeRevealSeen } from '@/features/home/model/prompts';
 import { HOME } from '@/features/home/strings';
 
-import { useInsightsSummary } from './data/insights';
+import { useInsightsSummary, useMoneyType } from './data/insights';
 import { bucketStatus, daysBetweenIso, type Summary } from './model/insights';
 import { INSIGHTS } from './strings';
 import { useInsightLabels } from './ui/labels';
 import { LinkRow } from './ui/LinkRow';
 
-export function InsightsView() {
+/** `cycle`: a closed cycle's start, for P-Spends in a past cycle (conflict-log 107 L3). */
+export function InsightsView({ cycle }: { cycle?: string } = {}) {
   const { t } = useTranslation(INSIGHTS);
-  const { state, refresh } = useInsightsSummary();
+  const { state, refresh } = useInsightsSummary(cycle);
+  useRevealOnFirstUnlock();
 
   return (
     <View style={styles.root} testID="insights">
@@ -351,6 +355,11 @@ function Ready({ summary }: { summary: Summary }) {
           testID="insights-monthly-read-open"
         />
         <LinkRow
+          label={t('links.pastMonths')}
+          onPress={() => router.push('/cycles?from=insights')}
+          testID="insights-past-months-open"
+        />
+        <LinkRow
           label={t('links.reportCard')}
           onPress={() => router.push('/insights/grade')}
           testID="insights-grade-open"
@@ -466,3 +475,18 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
 });
+
+/**
+ * Conflict-log 107 C4: the first time Insights opens after the money type unlocks, P-MoneyTypeReveal
+ * opens on top (shown once, PRD §8.7). Read from /insights/money-type, the reveal's own source.
+ */
+function useRevealOnFirstUnlock() {
+  const { userId } = useSession();
+  const { state } = useMoneyType();
+  const unlocked = state.kind === 'ready' && state.data.current.status === 'ready';
+  useEffect(() => {
+    if (!unlocked || !userId || moneyTypeRevealSeen(userId)) return;
+    markMoneyTypeRevealSeen(userId);
+    router.push('/insights/money-type/reveal');
+  }, [unlocked, userId]);
+}

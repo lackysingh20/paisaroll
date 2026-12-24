@@ -4240,6 +4240,11 @@
             "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
             "example": 2350000
           },
+          "incomePaise": {
+            "type": "integer",
+            "description": "The cycle's income as the money card counts it (refunds that reduce spend excluded), for a past month's Spends (conflict-log 107 L3).",
+            "example": 2350000
+          },
           "vsLastCycleBps": {
             "type": [
               "integer",
@@ -4386,6 +4391,7 @@
         "required": [
           "cycle",
           "spentPaise",
+          "incomePaise",
           "vsLastCycleBps",
           "buckets",
           "saved",

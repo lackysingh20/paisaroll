@@ -21,6 +21,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: quiz-salary-box
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: quiz-salary-box
 - tapOn:
     id: quiz-salary-box
 - inputText: '20000'

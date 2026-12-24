@@ -20,6 +20,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: privacy-consent-marketing-switch
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: privacy-consent-marketing-switch
 - tapOn:
     id: privacy-consent-marketing-switch
 - extendedWaitUntil:

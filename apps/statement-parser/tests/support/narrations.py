@@ -152,15 +152,34 @@ CORPUS: tuple[Case, ...] = (
     spend("IMPS-412345678901-SURESH RAO-landlord", "rent", "§9.1 landlord", "imps"),
     spend("UPI/DR/412345678901/RAVI KUMAR/ravi@ybl/for parents", "family", "§9.1 parents", "upi"),
     spend("UPI/DR/412345678901/WELLNESS STORE/wellness@ybl/medicine", "health", "§9.1 medicine", "upi"),
+    # Merchants the docs left open, as the owner decided (2026-12-24, conflict-log 107, D5).
+    spend("UPI/DR/412345678901/HOTEL SAI PALACE/saipalace@ybl/dinner", "eating_out", "D5: restaurant or hotel words beat meal words", "upi"),
+    spend("UPI/DR/412345678901/GREEN LEAF RESTAURANT/greenleaf@ybl/lunch", "eating_out", "D5: restaurant or hotel words beat meal words", "upi"),
+    spend("UPI/DR/412345678901/BUNDL TECHNOLOGIES/swiggy@icici/order", "eating_out", "D5: Swiggy's company", "upi"),
+    spend("NEFT DR-ICIC0000001-BUNDL TECHNOLOGIES PVT LTD-N123456789012", "eating_out", "D5: Swiggy's company", "neft"),
+    spend("UPI/DR/412345678901/ETERNAL LIMITED/zomato@hdfcbank/order", "eating_out", "D5: Zomato named", "upi"),
+    spend("UPI/DR/412345678901/ETERNAL LIMITED/blinkit@hdfcbank/order", "food", "D5: Blinkit named", "upi"),
+    spend("POS 412345XXXXXX1234 ETERNAL LIMITED", "other", "D5: their company alone is Check category", "card"),
+    spend("POS 412345XXXXXX1234 AMAZON FRESH", "food", "D5: Amazon Fresh", "card"),
+    spend("UPI/DR/412345678901/JIOMART/jiomart@ybl/", "food", "D5: JioMart", "upi"),
+    spend("UPI/DR/412345678901/RELIANCE RETAIL LTD/reliance@ybl/", "other", "D5: Reliance Retail is Check category", "upi"),
+    spend("UPI/DR/412345678901/OLA ELECTRIC/olaelectric@ybl/booking", "shopping", "D5: Ola Electric", "upi"),
+    spend("UPI/DR/412345678901/GOOGLE PLAY/playstore@axisbank/", "fun", "D5: Google Play", "upi"),
+    non_spend("UPI/DR/412345678901/PAYTM WALLET/paytm@paytm/add money", "self_transfer", "upi"),
+    non_spend("WALLET TOPUP 412345678901 MOBIKWIK", "self_transfer", "other"),
+    # D6: no insurer names in our lists; the mandate rule decides, and the bill keeps the payee's name.
+    spend("ACH D- HDFC LIFE-412345678901", "emis", "D6: no insurer names; mandate rule", "emi"),
+    # Owner, CL 107 (L4): coffee is a Food word (ws1/conf-dictionary-1224).
+    spend("UPI/DR/412345678901/BLUE TOKAI/bluetokai@ybl/coffee", "food", "§9.1 coffee (L4)", "upi"),
 )
 
 # Dictionary words categories.md §9.1 lists but data/categories/v1/categories.json doesn't have yet.
 # The dictionary is WS1's (statement-parser.md: "Keywords from the shared dictionary ... curated by
 # WS1"), so these are a request to WS1, not a parser fix. A test keeps the list honest: each entry
 # must still fail, so the list shrinks when WS1 adds the word.
-# "coffee" is held back pending the owner (item L4: an engine test expects "other" for it).
+# Plurals (owner, CL 107, G12) are still to come from lane R.
 DICTIONARY_GAPS: tuple[Case, ...] = (
-    spend("UPI/DR/412345678901/BLUE TOKAI/bluetokai@ybl/coffee", "food", "§9.1 coffee", "upi"),
+    spend("UPI/DR/412345678901/NAVEEN BAKERY/naveen@ybl/snacks", "food", "§9.1 snack, plural (G12, lane R)", "upi"),
 )
 
 
@@ -186,36 +205,5 @@ class Ambiguous:
     recommendation: str
 
 
-AMBIGUOUS: tuple[Ambiguous, ...] = (
-    Ambiguous("UPI/DR/412345678901/HOTEL SAI PALACE/saipalace@ybl/dinner",
-              "§9.1 puts \"dinner\" in Food and \"hotel (meal)\" in Eating out; the dictionary's Food words win.",
-              "eating_out when the line names a restaurant, hotel, cafe or dhaba; meal words alone stay food. "
-              "WS1 owns the dictionary order."),
-    Ambiguous("UPI/DR/412345678901/BUNDL TECHNOLOGIES/swiggy@icici/order",
-              "Swiggy's company name is on both delivery (eating_out) and Instamart (food) orders.",
-              "eating_out: delivery is the larger share; the user moves grocery orders."),
-    Ambiguous("UPI/DR/412345678901/ETERNAL LIMITED/zomato@hdfcbank/order",
-              "Zomato's parent company is on Zomato (eating_out) and Blinkit (food) orders.",
-              "Leave as other (\"Check category\") unless the line also says ZOMATO or BLINKIT."),
-    Ambiguous("POS 412345XXXXXX1234 AMAZON FRESH",
-              "Amazon is shopping (§9.1), but Amazon Fresh is groceries.",
-              "food for AMAZON FRESH, shopping for every other Amazon line."),
-    Ambiguous("UPI/DR/412345678901/JIOMART/jiomart@ybl/",
-              "JioMart sells groceries mostly; JIO alone is a phone bill.",
-              "food."),
-    Ambiguous("UPI/DR/412345678901/RELIANCE RETAIL LTD/reliance@ybl/",
-              "One company name for groceries (Smart), electronics (Digital) and clothes (Trends).",
-              "other (\"Check category\")."),
-    Ambiguous("UPI/DR/412345678901/OLA ELECTRIC/olaelectric@ybl/booking",
-              "\"OLA\" sorts this as a cab ride (travel); it is a scooter purchase or its EMI.",
-              "shopping for OLA ELECTRIC; travel stays for OLA CABS and plain OLA."),
-    Ambiguous("UPI/DR/412345678901/GOOGLE PLAY/playstore@axisbank/",
-              "Apps, games and subscriptions: fun or shopping.",
-              "fun (subscriptions and games are listed under fun in §2)."),
-    Ambiguous("UPI/DR/412345678901/PAYTM WALLET/paytm@paytm/add money",
-              "A wallet top-up isn't a spend yet; the spend happens later in the wallet.",
-              "a non-spend kind (self_transfer), so it stays out of the averages; needs the owner's OK."),
-    Ambiguous("ACH D- HDFC LIFE-412345678901",
-              "An insurance premium by mandate; without the word INSURANCE it falls to emis (mandate rule).",
-              "bills, per §9.1 (insurance/premium); needs a list of insurer names, which product rule 6 says the app never shows."),
-)
+# Every narration the docs left open has an owner answer now (conflict-log 107, D5 and D6).
+AMBIGUOUS: tuple[Ambiguous, ...] = ()

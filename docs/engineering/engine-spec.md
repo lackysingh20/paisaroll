@@ -1019,6 +1019,8 @@ plan §2.3 (CL 15), replacing the BRD's "friend's PAN is new" because V1 collect
 
 Plus: at most 5 referral rewards per calendar month (plan §2.3; WS1-16); one account per device and per mobile number (SH §13.4). Squad Builder badge at 3 qualified friends (plan §2.3).
 
+One exception, admin only and audited: an admin may approve a held referral payout when the device check failed or was missing (A-07; PRD §9.8, §13.7; owner, conflict-log 107 J5).
+
 ### 12.6 Badges
 
 plan §3 E; SH §13.6 (Phone Achiever renamed Goal Achiever):
@@ -1029,7 +1031,7 @@ plan §3 E; SH §13.6 (Phone Achiever renamed Goal Achiever):
 | 7-Day Streak | Streak reaches 7 |
 | No-Spend Hero | 8 no-spend days in one cycle |
 | ₹10K Saver | ₹10,000 saved in total: the sum of goal deposits, including the emergency-fund goal (**PROPOSED (engine)**) |
-| A Grade | Overall report-card grade A (§13.6) |
+| A Grade | Overall report-card grade A for a closed cycle, awarded at the cycle close only, never for a mid-cycle "so far" grade (§13.6; conflict-log 107 C6) |
 | Squad Builder | 3 qualified referrals |
 
 ---

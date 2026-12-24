@@ -159,7 +159,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Show unmasked contact details (support or admin; reason logged) */
+    /**
+     * Show unmasked contact details (support or admin; reason logged)
+     * @description At most 30 reveals an hour per staff member (owner, conflict log 107 H2); past that, 429 rate_limited.
+     */
     post: operations['adminRevealUser'];
     delete?: never;
     options?: never;
@@ -1739,6 +1742,15 @@ export interface operations {
       };
       /** @description Not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
         headers: {
           [name: string]: unknown;
         };

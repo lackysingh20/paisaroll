@@ -876,3 +876,180 @@ Correction to my 01:05 note on J15: the iOS failure was the online flow `j15-pla
 - **New owner questions** from lane S's file: Q1 (the quiz-draft key) and Q2 (keep a coded device marker for 12 months after the device purge, so referrals can't be earned twice; recommended yes). From lane E's file: J18 card check, and T9 on Android only (both recommended yes).
 
 **03:25 IST.** Merged lane R's `ws6/conf-goals-bills` d9a1509. It adds one api integration test (two bills due the same day get one reminder each, PRD §6.19) and the goals and bills conformance tables, with no source change. Lacky Singh; no `1c76b2a`; no removed test lines; api tsc and eslint clean; no-score 0 findings; prettier clean. Lane R reports integration all passed on Postgres 16.
+
+**03:35 IST.** Merged the builder's `ws3/c1-offline-banner` a4396a3 (C1, conflict-log 107). While offline, Home, Spends, Goals and You show "You're offline. Showing what was saved." (`offline-banner-{tab}`). `offline_banner_shown` is sent once per session and is already in events.md. `useOnline` now keeps one shared connection state. It adds a new test and removes no lines. Gate: Lacky Singh; no `1c76b2a`; mobile 2117/2117, events match (87), node --test 20/20; tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean. The offline flows (j05-checkin-offline, prd-gap/02) will show the banner from the next pair. The builder says `useOnline` wasn't in P-PlanInputs at 23a1a5f, so the iOS J15 online-save failure has another cause; 51444079090 will tell.
+
+**03:40 IST.** Merged the builder's `ws8/fix-by-hand-password` follow-up 73d7a7a. The by-hand link now also shows for `statement_unsupported_layout` and `statement_no_transactions`; a wrong or missing password is still excluded. It adds two tests and removes none. Gate: Lacky Singh; no `1c76b2a`; statements tests 31/31; mobile tsc and eslint clean; copy-words 0 findings; prettier clean.
+
+**03:50 IST.** Merged lane E's `ws9/e2e-home-bar-taps` 4b9d925, which the orchestrator cleared: check-syntax on the merge 115 files, 0 errors. It adds a `common/clear-home-bar.yaml` step before 100 iPhone taps near the home bar. It adds 433 flow lines and removes none, so no selector or assertion changes. `e2e-nightly-ios.yml` conflicted only on the timeout line, where both sides say 240 (M24); I kept batch-9's side. Gate: Lacky Singh; no `1c76b2a`; YAML parses, timeout 240; flow-ids 118 files, 0 unknown; flow-order 0 problems; sweep self-tests 79/79; prettier clean.
+- Orchestrator confirmed c82bd90: api integration 1110/1110 on Postgres 17; gitleaks clean; 434 commits, all Lacky Singh; check-syntax 114 files, 0 errors; actionlint only SC2337.
+- Still held: `ws9/rewards-badges-ios` (owner, T9); `ws9/j18-card-check` (owner); lane P's three branches, which the orchestrator is checking now.
+
+**03:58 IST.** Merged lane P's three branches, which the orchestrator cleared at 03:50 (lane P's brief is owner-approved, so no hand-off file is needed):
+- `ws2/perf-export-connection` 53bc357: an export no longer holds a DB connection while it uploads. Adds a new integration test.
+- `ws6/perf-entry-list-2` dc278bc: the entry list draws only the rows near the screen. Changes ui `AnimatedRows`; adds new tests.
+- `ws9/load-soak` 69bf28f: a k6 soak scenario.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/16; mobile 2126/2126, events match (87), node --test 20/20; ui 550; api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean. **Watch in the next pair:** j04, j07 and any flow that scrolls to an older entry. If a flow there fails with "element not found", the windowed list is the likely cause; it goes to lane P and the builder.
+
+**04:05 IST.** Merged the builder's `docs/c3-invite-field` fad7396 (C3): PRD PQ-14 now says the invite code field is on P-Consent (§5.4). Docs only; Lacky Singh; no `1c76b2a`; prettier clean. Holding `ws7/c2-first-unknown` c2e738f (C2) until the orchestrator confirms its test change: the several-unknowns case in plan-inputs.test now expects `/plan/inputs/2` instead of the list. That test was written to describe owner question OQ-B2, which C2 answers. Not for merge yet: `ws8/c4-money-type-reveal` d79ba32d, which waits for the orchestrator.
+
+**04:12 IST.** Merged lane M's `ws5/merchant-mappings` b4d0e20 (D5, D6; `gateway-pg` and `bank-narrations` were already in).
+- Mappings: Bundl Technologies → eating_out; Amazon Fresh and JioMart → food; Ola Electric → shopping; Google Play → fun; wallet top-ups → self_transfer (non-spend).
+- Restaurant, hotel, cafe and dhaba words beat meal words. Eternal alone and Reliance Retail stay other. No insurer names are added.
+- The old "Ambiguous" pins become the approved answers, with the corpus changes citing D5 and D6.
+- Gate: Lacky Singh; no `1c76b2a`; parser 798 passed; no-score 0 findings; prettier clean; lane M status file has 12 fences.
+- Nit: ruff (not in CI) finds one new ISC004 in `app/categorise.py:28`, the wallet regex split over two lines inside the tuple. That's style, not a bug; the batch-9 count goes from 20 to 21. Passed to lane M.
+- Lane M's open LIC question goes to the owner.
+
+**04:16 IST.** Merged lane M's `ws5/ruff-isc004` ed602e9, which parenthesises the self_transfer pattern with no behaviour change. Parser ruff findings are back to 20, all older than lane M's work. Parser 798 passed; Lacky Singh; no `1c76b2a`.
+
+**04:25 IST.** Merged three builder branches for row-107 C items:
+- `ws7/c2-first-unknown` c2e738f (C2): the Provisional chip opens the first Not sure step. The orchestrator cleared its one test change, OQ-B2 → `/plan/inputs/2`.
+- `ws8/c5-past-months` 05b70db (C5): a "Past months" row on Insights opens `/cycles?from=insights`.
+- `ws6/c6-a-grade-at-close` 0c8158e (C6): the cycle close grants `a_grade` the first time. It adds an engine-spec row and a new integration test; the builder reports api 1390 on Postgres.
+
+Gate: Lacky Singh; no `1c76b2a`; C5 and C6 remove no test lines; turbo lint+typecheck 16/16; mobile 2128/2128, events match (87), node --test 20/20; api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean.
+- Approved test changes now: B2, G9, L4, M4, M10, M11, E3, K3, L1, L2, C2 and C4. C4's j06 edit still needs check-syntax.
+- Orchestrator confirmed d8a879c: api integration 1115/1115 on Postgres 17; 461 commits, all Lacky Singh; gitleaks clean; check-syntax 115 files, 0 errors.
+
+**04:32 IST.** Merged the builder's `ws8/c4-money-type-reveal` 578e5bc (C4, cleared by the orchestrator: check-syntax 114 files, 0 errors). The money-type reveal opens on the first Insights visit after the unlock. `j06-money-type` gains only the wait for the reveal and the "See my insights" tap. The insights a11y test setup marks the reveal as seen, and no assertion changes. Nothing is removed in tests or flows. Gate: Lacky Singh; no `1c76b2a`; mobile 2130/2130, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; flow-order 0 problems; prettier clean. C5 and C6, merged at 04:25, edit no existing test or flow: they only add lines. Lane M's LIC pattern stays as it is; it's with the owner as N22.
+
+**04:40 IST.** Merged the builder's `docs/c7-no-badges-on-you` b2b2d40 (C7) and `docs/c8-pending-held-only` ea54f9d (C8), docs only. Lacky Singh; no `1c76b2a`; no-score 0 findings; format:check clean. **Sent back:** `ws8/c9-investment-chip` e78d924 (C9). The app change is fine (mobile 2131/2131 on a trial merge), but it reformats every table divider in `prd-v1.md` (`|---|` → padded). That's 1,184 changed lines for a one-line doc edit, unrelated to C9, and it would conflict with every other PRD branch. I undid my local trial merge (unpushed; kept as local/batch-9-with-c9) and asked the builder for a branch with only the C9 lines.
+
+**04:45 IST.** Pre-checked lane R's `ws1/conf-dictionary-1224` 9dd30da (L4 coffee → Food; J7 typed-only words in categories.json). Lacky Singh; no `1c76b2a`; its one changed expectation is the L4-approved "2 coffee 300" → food, and it cites L4. **Holding** it until lane M's companion branch arrives: alone, it turns two of lane M's coffee pins red in the parser, by design. "didi" (in J7) is held back because `parser.test.ts` expects "gift didi" to stay Other; sent to the orchestrator.
+
+**04:48 IST.** Orchestrator confirmed 8c5df0a: api integration 1117/1117 on Postgres 17, including a-grade; 474 commits, all Lacky Singh; gitleaks clean.
+
+**04:50 IST.** The orchestrator confirmed that J7 covers "didi": "gift didi" leaving Other is the approved change. J7 is added to the approved test changes. Lane R will add didi to `keywords_typed_only` with a J7 comment on the changed `parser.test.ts` line. `ws1/conf-dictionary-1224` merges together with lane M's companion branch. C9 stays sent back (the orchestrator agrees).
+
+**04:52 IST.** Merged the builder's `docs/c10-no-subscriptions` 97f85aa (C10): PRD §6.14 "We found" no longer lists subscriptions. One line, docs only; Lacky Singh; no `1c76b2a`; prettier clean. C11 is waiting for its head.
+
+**04:57 IST.** Merged the builder's `ws8/c11-card-bill-question` 28de77c (C11). Marking paid a bill named "card" or "credit" asks whether its spends were added one by one: Yes sends `card_bill_payment`, No sends a spend in the picked category. categories.md §8.5 is now decided. It adds three tests and removes no test lines; no flow changes, since j17's bill is Rent. Gate: Lacky Singh; no `1c76b2a`; mobile 2133/2133, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean.
+
+**05:05 IST.** Merged three branches:
+- **Lane M `ws5/dictionary-1224` 126852d** (L4, J7). It brings lane R's `ws1/conf-dictionary-1224` 9dd30da: coffee → Food; `keywords_typed_only` for family words and "food", read by the engine and ignored by the parser.
+  - Lane M's corpus pins move to the approved answers: coffee is food, and on statements bhai, ghar and maa read Other.
+  - A new parser test checks that typed-only words are ignored.
+  - Lane R's didi addition (J7) comes as a separate head.
+- **Lane R `ws8/conf-permissions` 7130751** (P5, product rule 8): `blockedPermissions` gains READ_SMS, RECEIVE_SMS and READ_CONTACTS. Adds a new permissions test.
+- **Builder `docs/c12-c14-design-notes` 0ea5aea:** ADR 0316 device attestation (C13) and ADR 0803 voice recognition (C14). Both are Proposed design notes; nothing is built or installed.
+
+Gate: Lacky Singh; no `1c76b2a`; engine 560 passed + 1 skipped; parser 800; mobile 2135/2135, events match (87), node --test 20/20; turbo lint+typecheck 16/16; sweeps 0 findings; flow-ids 0 unknown; sweep self-tests 79/79; format:check clean.
+
+**05:10 IST.** Merged lane D's `docs/releases-batch-9-merged` e13455f (release notes catch up to 069a8dc) and `docs/b9-sync-2` 8cf6417 (PRD, screens and journeys for C1, C2, C4 and C5). Docs only; Lacky Singh; no `1c76b2a`; prettier clean; no-score and copy-words 0 findings. Since 069a8dc, the release notes still lack C7, C8, C10, C11, L4/J7, P5 permissions and ADRs 0316/0803; sent to lane D.
+
+**05:15 IST.** Merged lane B's `ws7/f4-share-levelup-monthly` f282bdc (F4). Share buttons on P-LevelUp (`level-up-share`) and the monthly read's last card (`monthly-read-share`) open `/share/identity?from=assessment`, which reads the saved assessment. It adds new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2137/2137, events match (87); tsc and eslint clean; no-score, copy-words and a11y 0 findings; flow-ids 0 unknown; prettier clean.
+
+**05:22 IST.** Merged three branches:
+- Lane R `ws6/conf-premium-api` 8554ce2 (G2): `storeAssessment` counts a premium only when some cover is Yes (engine-spec §4.1 rule 2). The engine is untouched. Adds a new integration test.
+- Lane R `ws8/conf-premium-field` c5789ab (G1): quiz step 3 shows the premium field only once a cover is Yes, and the PRD §4.3 row says so. Adds a new test. No e2e flow refers to the premium field.
+- Lane D `docs/releases-batch-9-pass3` ea60471: the release notes add C7, C8, C10, C11, ADRs 0316/0803, L4, J7 and P5.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; turbo lint+typecheck 16/16; mobile 2139/2139, events match (87); api unit 277; sweeps 0 findings; flow-ids 0 unknown; format:check clean. No emulator here for G1's screenshots; the next nightly's screenshot pass covers quiz step 3.
+
+**05:30 IST.** Merged lane B's `ws8/l3-past-cycle-spends` ef0d7f7 (L3). A closed cycle's `/entries?cycle=X` is P-Spends read-only:
+- the range as the title, plus Spent;
+- an Activity/Insights segment (`past-cycle-segment`);
+- no add bar and no balance card.
+
+PRD §6.12 is updated. It adds new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2142/2142 (with lane P's windowed list), events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean. **Watch** `j07-late-entries` in the next pair: it scrolls the past cycle's list, which now has lane P's windowing and L3's new header.
+
+**05:35 IST.** Merged lane R's `ws8/conf-resync-time` 0994bee (lane D item 1). A re-pushed lost entry now sends its own saved `occurredAt`, not now; the entry id stays and the event id is new (G10). Adds a new test. Gate: Lacky Singh; no `1c76b2a`; mobile 2143/2143; tsc and eslint clean; prettier clean. Owner caveat, coming on lane R's docs branch: the server's 48-hour rule (engine-spec §12.2 rule 2) still dates an old re-pushed entry by the day it arrives.
+
+**05:42 IST.** Merged two branches:
+- **Lane W `ws4/env-crosscheck` 6109fd2.** Code and Terraform only; nothing applied.
+  - `docs/infra/env-crosscheck.md` checks code reads against Terraform, both ways.
+  - Fix: the jobs now read `EXPO_ACCESS_TOKEN` and the dispatcher sends it. Adds a new integration test.
+  - H3: admin-api gets `EXPORTS_BUCKET` and joins the bucket's create/delete-only writers. The api gets the WhatsApp and Apple provider IDs, empty until the owner has them.
+  - My terraform.md nit is fixed, and lane W fixed its own WS-10.md:56.
+  - The N4 gate still stands before any apply.
+- **Lane R `ws6/conf-markpaid-streak` 2dec717** (J4): a bill marked paid counts for that day's streak (source `bill`). Adds a new integration test.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and eslint clean; no-score 0 findings; format:check clean; lane status files have even fence counts. Lane W reports terraform fmt, validate, tflint and checkov clean, and api 1279 on Postgres 16. Lane R reports 1112.
+
+**05:48 IST.** Merged lane B's `ws7/f2-prefill-caption` 4cece40 (F2/B17, with A6). A signed-in quiz pre-fills known answers with a grey caption ("From your quiz" or "From your setup") that goes once the field is edited. PRD §4.3 rule 9 is updated. It merged cleanly with G1's premium-field change in `steps.tsx`. It adds a new test and removes no test lines; no flow edits (common/quiz.yaml erases the salary first). Gate: Lacky Singh; no `1c76b2a`; mobile 2147/2147, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean. **Watch** J2 and J3 in the next pair.
+
+**05:55 IST.** Merged the builder's clean C9, `ws8/c9-investment-chip-v2` 289e2b0: P-EntryList's type chips gain Investments, also in L3's past-cycle view. It's 4 files, +20/−2, with one PRD §6.11 line and no table reformat. The old `ws8/c9-investment-chip` e78d924 is dropped. Gate: Lacky Singh; no `1c76b2a`; mobile 2148/2148, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean.
+- Orchestrator confirmed a1d96d1: api integration 1118/1118 on Postgres 17; 517 commits, all Lacky Singh; gitleaks clean; check-syntax 115 files, 0 errors. The engine's one skip is the existing `benchmarks.test` skipIf(!HAS_WORKBOOK).
+- Coming: L3 Income, which adds `incomePaise` to InsightsSummary. The contract change is authorised by the orchestrator; I'll check the openapi regen when it arrives.
+
+**04:10 IST wake-up** (07:37 UTC trigger read at 22:39 UTC; logged at 04:15 IST).
+- **iOS 51444079090 attempt 1 never ran:** "not acquired by Runner of type hosted", the macOS arm64 capacity problem again. I re-ran the failed job; attempt 2 is running. Android 51444075091 is still running.
+- Merged from lane P's hand-off (`lane-P-2026-12-24.md` on `ws9/load-report-2`):
+  - `ws6/perf-push-senders` 9dd0b0e: one user's failure no longer stops later users' pushes or job steps. Adds a new integration test `push-failures.test.ts`, and the architecture.md rule changes with it. It merged cleanly with lane W's Expo token change: `notifications-dispatch.ts` still passes `accessToken: config.expoAccessToken`.
+  - `ws9/load-report-2` 819065c: the load report and the hand-off file.
+- Merged lane B's `ws9/lane-b-status` bd88403.
+- Gate: Lacky Singh; no `1c76b2a`; no removed test lines; api unit 277, tsc and eslint clean; no-score 0 findings; format:check clean.
+- Lane P asks for P-EntryList in the Android nightly, in both themes and with TalkBack, for the windowed list. That's in the 09:08 pair's screenshot pass; TalkBack needs a person.
+
+**04:16 IST.** Correction to the line above: that wake-up fired at 22:37 UTC (04:07 IST), not 07:37 UTC.
+
+**04:20 IST.** Merged lane R's `ws6/conf-goal-date` d87f316 (G5): goal create and edit refuse a `targetDate` before today (IST) with the existing `invalidRequest` error, so there's no contract change. Adds a new integration test. Lacky Singh; no `1c76b2a`; api tsc and eslint clean; prettier clean.
+
+**04:24 IST.** Merged lane W's `ws4/runbooks` 8000e2d. Docs only: runbooks for the first staging deploy, secret rotation and job re-runs, plus a database-restore fix. Lacky Singh; no `1c76b2a`; format:check clean; no secret-looking values. The first-staging-deploy §0 lists 7 owner items before any deploy (bootstrap with N4, 11 repo vars, 3 secrets, the production environment, the first infra apply, third-party values, DNS). New gaps: W-8 (nothing creates the first admin) and W-9 (`JWT_SIGNING_KEY_PREVIOUS` can't be mapped in Terraform); both go to the orchestrator.
+
+**04:32 IST.** Merged lane B's `ws6/l3-income-contract` d254484, a **contract change** authorised by the orchestrator (L3 Income).
+- Additive `incomePaise: Paise` on InsightsSummary.
+- A past month's Spends shows Income beside Spent.
+- Adds a new integration test (insights-summary) and a new mobile test. Two typed mobile fixtures gain `incomePaise: 0`, with no assertion changed and no test lines removed.
+
+Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the committed openapi.json and schema.d.ts byte for byte, and the mobile `check-api-schema` passes. Contracts 58; turbo lint+typecheck 16/16; mobile 2149/2149 (merged with C9 v2 in EntryListScreen), events match (87); api unit 277; admin 111; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Lane B reports api 1398 on Postgres.
+
+**04:42 IST.**
+- Merged lane B's `docs/k1-send-code-enabled` 97964e3 (K1): PRD §5.2 says Send code is always enabled, offline aside. One line; Lacky Singh; no `1c76b2a`; prettier clean.
+- Not merging lane B's `docs/m21-keep-account-proposed` 017ae7e: it waits for N17.
+- **Sent back:** lane R's `ws6/conf-tiles-locked` 6c0004e (I1, a contract change the orchestrator authorised).
+  - Alone it is sound: openapi and schema regenerate exactly, mobile jest 2150, contracts 58, api unit 277.
+  - On batch-9 it **fails mobile typecheck**: `past-cycle.test.tsx(54)`, lane B's L3 fixture, lacks the new required `tilesLocked`. The two branches were cut before each other.
+  - Jest passes, because it doesn't type-check, so only `tsc` caught it.
+  - I undid my unpushed trial merge (kept as local/batch-9-with-tiles-locked) and asked lane R for a commit on top of batch-9 that adds the field to that fixture.
+  - Its own test edits only supply the new required field (`tilesLocked: false`, or `true` on the two existing locked cases), with expectations unchanged; I've noted them for the orchestrator.
+- Orchestrator confirmed 6c169b6: api integration 1136/1136 on Postgres 17; 544 commits, all Lacky Singh; gitleaks clean; check-syntax 115 files, 0 errors. L3 Income d254484 is cleared and merged.
+
+**04:50 IST.** Merged lane R's `ws6/conf-n16-evening` 668ad7b (G7): a capped N16 defers to the next 7 pm 'evening' slot, for up to 2 days, and notifications.md §1.2 says so. Adds a new unit test. Lacky Singh; no `1c76b2a`; api unit 278 (in a single run here, so lane R's two timeouts with parallel gates didn't recur); tsc and eslint clean; format:check clean. Holding lane W's `ws10/reveal-rate-limit` edc85e9 (H2: admin reveal limited to 30/hour per staff member) for the orchestrator. It changes `packages/contracts` (the admin reveal route declares 429; admin-openapi.json regenerated).
+
+**04:55 IST.** Orchestrator confirmed 8a0b5de: api integration 1138/1138 on Postgres 17 (insights-summary income, goals, streaks, push-failures); 554 commits, all Lacky Singh; gitleaks clean.
+
+**08:10 IST.** The session sat idle 04:57–08:07, so the 05:07, 06:07, 07:07 and 08:07 wake-ups were read late.
+- Merged lane W's `ws10/reveal-rate-limit` edc85e9 (H2, row 107; the orchestrator cleared its admin contract change). POST /admin/users/{id}/reveal is limited to 30 an hour per staff member; the 31st gets a 429 with no audit row. Adds a new integration test.
+- Gate: Lacky Singh; no `1c76b2a`; no removed test lines. `pnpm openapi` and the admin `api:generate` reproduce `admin-openapi.json` and the admin `schema.d.ts` exactly, and the app `openapi.json` is unchanged. Contracts 58; turbo lint+typecheck 16/16; api unit 278; admin 111 plus check-api-schema; no-score 0 findings; format:check clean; lane W status file has 22 fences.
+- The orchestrator cleared I1's fixture-only test lines; tiles-locked merges once lane R brings in batch-9 and fixes the past-cycle fixture.
+
+**Nightly pair on 389e5f4** (dispatched 03:08 IST; iOS was re-run after a runner-capacity miss):
+- **Android 51444075091: 104/106.** Job 21:38–23:31 UTC.
+- **iOS 51444079090 attempt 2: 86/90.** Job 22:40–01:45 UTC, 185 of the 240 minutes; every phase ran.
+- Fixed since the last pair: J15 plan inputs, the monthly read and its notification link (T10 doesn't repeat), Earned badge (L7) and the aged Lifestyle flow (L1). All four now pass on iOS.
+- Failures:
+  - **`prd-gap/09-deposit-level-up`, both platforms: a flow fault in lane M's new flow.** It waits for `new-goal`, but J2's account has only the emergency fund, and GL2 (CL 106, `goals.test.tsx` "no New goal") removes that button in exactly that case. The hierarchy shows the EF card loaded and no New goal button. Sent to lane M: wait for the EF card (or `loaded-content`) instead. It needs the orchestrator's check-syntax.
+  - **`J4 held referral coins`, Android only:** failed after 2 minutes with no assertion text and no hierarchy group in the log. It passed on iOS here and on Android on 23a1a5f. Unexplained for now. The e2e-android artifact (17717712254) has the Maestro output, but its host is blocked here. Watch the next pair.
+  - **`J3 missing answer added later`, iOS only:** stuck on P-Reveal with `reveal-save` at y 793–841, on the home bar. This SHA predates lane E's home-bar fix (912e548, merged 03:50), which covers exactly `j03-missing-answer` `reveal-save`.
+  - **`prd-gap/06-provisional-chips`, iOS only:** a knock-on from J3. It expects J3 to have answered the emergency fund, so P-Plan still showed Provisional.
+  - **T9 `rewards/02-badges`, iOS only:** known; waits for the owner's answer on `ws9/rewards-badges-ios`.
+
+**08:35 IST.** Merged from lane E's updated hand-off (`lane-E-2026-12-24.md` on `ws9/lane-e-day-two-2`):
+- `ws6/home-pills-keep` 1a2eca2, an **app fix**: Home keeps the coin and streak pills when a refresh fails (PRD §3.2), instead of hiding them. Lane E found it in iOS run 51412895791. Adds a new test in `pills.test.tsx`; the only removed test line is an import widening.
+- `ws9/lane-e-day-two-2` 386a881: lane E's triage and journey-coverage draft 8.
+
+Also merged lane P's `ws9/load-report-2` follow-up 9c5d8e6 (status only).
+
+Lane E's triage of the 389e5f4 pair agrees with mine. **J4 held referral coins on Android is explained:** Maestro's Android driver died before the flow's first step ("Device server died during 'deviceInfo' … DEADLINE_EXCEEDED"), and the next flow passed. That's not an app or flow bug unless it repeats.
+
+Not fixed, per lane E: opened offline from a cold start, Home still has no pills (offline-sync.md §1). That's for the builder.
+
+Gate: Lacky Singh; no `1c76b2a`; mobile 2150/2150, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; format:check clean; lane status files have even fence counts.
+
+**08:40 IST.** Merged lane M's `ws5/lane-m-final` fc43353 (status only). Lacky Singh; no `1c76b2a`; format clean. Lane M stopped at 07:00 without the prd-gap/09 fix. Its final report to the orchestrator has the one-step change (wait for text 'Add money, Emergency fund' instead of `new-goal`), and the orchestrator decides who makes it.
+
+**08:45 IST.** Merged the orchestrator's `ws5/prd-gap-09-ef-only` b0f4783 (its check-syntax: 115 files, 0 errors). `prd-gap/09` waits for text 'Add money, Emergency fund' instead of `new-goal`, which GL2 hides when only the EF goal exists. One step plus a comment; no assertion removed; the flow is new today and has never passed. Lacky Singh; no `1c76b2a`; flow-ids 0 unknown; flow-order 0 problems; prettier clean. Lane M's `ws5/lane-m-final` was already merged at 08:40.
+
+**08:55 IST.** Merged lane R's final two branches. Lane R has now stopped.
+- `ws6/conf-batch-reject` a5c86b1 (G9): POST /entries rejects a bad event alone (`invalid_entry`, already in the contract's list) and applies the rest in order. The one changed expectation in `sync.test.ts` is the owner-approved G9 change, and it cites G9. Adds two new tests; offline-sync.md scenarios 23 and 24 follow.
+- `ws6/conf-docs-1224` 24adc60: the owner's doc decisions (G5, G6, G8, G11, J5), `docs/qa/conformance/owner-decisions-1224.md` with the 48-hour caveat, and lane R's final status.
+
+Gate: Lacky Singh; no `1c76b2a`; api unit 278, tsc and eslint clean; no-score 0 findings; format:check clean; lane R status file has 20 fences.
+
+Left by lane R (in its status file), with no owner yet:
+- `ws6/conf-tiles-locked` 6c0004e (I1), which needs batch-9 merged in plus `tilesLocked` on lane B's `past-cycle.test.tsx` fixture;
+- "didi" under J7;
+- three branches committed locally but not pushed: `ws6/conf-n12-variant` (G4, migration 0006), `ws1/conf-plurals` (G12) and `ws6/conf-goal-takeout`.

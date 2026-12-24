@@ -4,13 +4,22 @@
  * This cycle is read from the phone; a past cycle is
  * read from the server and can't be changed (PRD §6.12).
  */
-import { CATEGORY_IDS, localDate, type CategoryId, type LocalDate } from '@paisaroll/engine';
+import {
+  amountToWords,
+  CATEGORY_IDS,
+  localDate,
+  paise,
+  type CategoryId,
+  type LocalDate,
+} from '@paisaroll/engine';
 import {
   Loaded,
-  AnimatedRows,
+  AmountText,
+  AnimatedList,
   Button,
   ChipGroup,
   Screen,
+  SegmentedControl,
   SkeletonBlock,
   Text,
   StatusText,
@@ -39,12 +48,15 @@ import {
 } from '@/core/telemetry/screens';
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
-import { useCategoryMap } from '@/features/insights/data/insights';
+import { InsightsView } from '@/features/insights/InsightsView';
+import { useCategoryMap, useInsightsSummary } from '@/features/insights/data/insights';
 import { BUCKETS, DEFAULT_BUCKET } from '@/features/insights/model/insights';
 import { INSIGHTS } from '@/features/insights/strings';
 import { DayHeading, LocalEntryRow } from './ui/LocalEntryRow';
+import { useDateLabels } from './ui/labels';
 
-type Filter = 'all' | 'expense' | 'income';
+/** By type only: no category or bucket picker in V1 (conflict-log 107 C9). */
+type Filter = 'all' | 'expense' | 'income' | 'investment';
 type ServerEntry = components['schemas']['Entry'];
 
 /** A server entry shown in a closed cycle. */
@@ -140,8 +152,11 @@ export function EntryListScreen({
   const { state: summary } = useTrackerSummary(stableOutbox);
   const past = usePastCycle(cycleStart);
   const [filter, setFilter] = useState<Filter>('all');
+  const [view, setView] = useState<'activity' | 'insights'>('activity');
   const today = istToday(now());
   const readOnly = cycleStart !== undefined;
+  // A whole closed cycle is P-Spends read-only (conflict-log 107 L3); a filtered list stays a list.
+  const pastSpends = readOnly && !category && !bucket && !day;
   useErrorShown(
     !readOnly
       ? null
@@ -169,10 +184,25 @@ export function EntryListScreen({
       (!day || e.entryDate === day),
   );
   const days = [...new Set(shown.map((e) => e.entryDate))].sort().reverse() as LocalDate[];
+  const loading = readOnly && past.state.kind === 'loading';
+  const items: Item[] = (view === 'insights' ? [] : days).flatMap((d) => [
+    { day: d },
+    ...shown.filter((e) => e.entryDate === d).map((entry) => ({ entry })),
+  ]);
 
-  return (
-    <GestureHandlerRootView style={styles.fill}>
-      <Screen edges={['top', 'left', 'right', 'bottom']} testID="entry-list">
+  const back = (
+    <Button
+      variant="text"
+      label={t('list.back')}
+      onPress={() => router.back()}
+      testID="entry-list-back"
+    />
+  );
+  const header = (
+    <View style={styles.top}>
+      {pastSpends ? (
+        <PastCycleHead cycleStart={cycleStart} today={today} back={back} />
+      ) : (
         <View style={styles.header}>
           <Text
             variant="title2"
@@ -186,88 +216,197 @@ export function EntryListScreen({
                 ? ti(`buckets.${bucket}`)
                 : t('list.title')}
           </Text>
-          <Button
-            variant="text"
-            label={t('list.back')}
-            onPress={() => router.back()}
-            testID="entry-list-back"
-          />
+          {back}
         </View>
-        {readOnly ? (
-          <Text variant="body" color="text.2">
-            {t('list.readOnly')}
-          </Text>
-        ) : null}
-        <ChipGroup<Filter>
-          label={t('list.title')}
+      )}
+      {readOnly ? (
+        <Text variant="body" color="text.2">
+          {t('list.readOnly')}
+        </Text>
+      ) : null}
+      {pastSpends ? (
+        <SegmentedControl<'activity' | 'insights'>
+          role="tab"
+          label={ti('segment.label')}
           options={[
-            { value: 'all', label: t('list.all') },
-            { value: 'expense', label: t('list.spends') },
-            { value: 'income', label: t('list.income') },
+            { value: 'activity', label: ti('segment.activity') },
+            { value: 'insights', label: ti('segment.insights') },
           ]}
-          value={filter}
-          onChange={setFilter}
+          value={view}
+          onChange={setView}
+          testID="past-cycle-segment"
         />
-        <Loaded
-          skeleton={
-            readOnly && past.state.kind === 'loading' ? <SkeletonBlock height={240} /> : null
-          }
-        >
-          {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
-            <View style={styles.section}>
-              <ArtObject
-                source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
+      ) : null}
+      {view === 'insights' ? <InsightsView cycle={cycleStart} /> : null}
+      {view === 'insights' ? null : (
+        <>
+          <ChipGroup<Filter>
+            label={t('list.title')}
+            options={[
+              { value: 'all', label: t('list.all') },
+              { value: 'expense', label: t('list.spends') },
+              { value: 'income', label: t('list.income') },
+              { value: 'investment', label: t('list.investments') },
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
+          <Loaded skeleton={loading ? <SkeletonBlock height={240} /> : null}>
+            {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (
+              <View style={styles.section}>
+                <ArtObject
+                  source={past.state.kind === 'offline' ? emptyArt.offline : emptyArt.error}
+                />
+                <StatusText
+                  text={t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')}
+                />
+                <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
+              </View>
+            ) : null}
+            {source && shown.length === 0 ? (
+              <Text variant="body" color="text.2">
+                {t('list.empty')}
+              </Text>
+            ) : null}
+          </Loaded>
+        </>
+      )}
+    </View>
+  );
+
+  return (
+    <GestureHandlerRootView style={styles.fill}>
+      <Screen
+        edges={['top', 'left', 'right', 'bottom']}
+        scroll={false}
+        contentStyle={styles.screen}
+        testID="entry-list"
+      >
+        <AnimatedList
+          items={items}
+          keyOf={keyOf}
+          // A new filter or range is a new list: only saves and deletes animate.
+          listKey={`${filter}-${from}`}
+          loading={loading}
+          gap={GAP}
+          header={header}
+          contentContainerStyle={styles.content}
+          renderItem={(item) =>
+            'day' in item ? (
+              <View style={styles.day}>
+                <DayHeading day={item.day} today={today} />
+              </View>
+            ) : (
+              <LocalEntryRow
+                entry={item.entry}
+                onPress={
+                  !readOnly && isEditable(item.entry)
+                    ? () => router.push(`/entry/${item.entry.id}`)
+                    : undefined
+                }
+                onDelete={
+                  !readOnly && isEditable(item.entry)
+                    ? () => deleteWithUndo(stableOutbox!, item.entry, today)
+                    : undefined
+                }
               />
-              <StatusText text={t(past.state.kind === 'offline' ? 'list.offline' : 'list.error')} />
-              <Button variant="secondary" label={t('list.retry')} onPress={past.retry} />
-            </View>
-          ) : null}
-          {source && shown.length === 0 ? (
-            <Text variant="body" color="text.2">
-              {t('list.empty')}
-            </Text>
-          ) : null}
-          {(readOnly ? source : outbox) ? (
-            // A new filter or range is a new list: only saves and deletes animate.
-            <AnimatedRows key={`${filter}-${from}`} gap={24}>
-              {days.map((day) => (
-                <View key={day} style={styles.section}>
-                  <DayHeading day={day} today={today} />
-                  <AnimatedRows gap={4}>
-                    {shown
-                      .filter((e) => e.entryDate === day)
-                      .map((e) => (
-                        <LocalEntryRow
-                          key={e.id}
-                          entry={e}
-                          onPress={
-                            !readOnly && isEditable(e)
-                              ? () => router.push(`/entry/${e.id}`)
-                              : undefined
-                          }
-                          onDelete={
-                            !readOnly && isEditable(e)
-                              ? () => deleteWithUndo(stableOutbox!, e, today)
-                              : undefined
-                          }
-                        />
-                      ))}
-                  </AnimatedRows>
-                </View>
-              ))}
-            </AnimatedRows>
-          ) : null}
-        </Loaded>
+            )
+          }
+        />
       </Screen>
     </GestureHandlerRootView>
   );
 }
+
+/**
+ * A closed cycle's head (conflict-log 107 L3): its range as the title and what it spent, from
+ * `/insights/summary?cycle=`. No balance card: the balance is this cycle's only.
+ */
+function PastCycleHead({
+  cycleStart,
+  today,
+  back,
+}: {
+  cycleStart: string;
+  today: LocalDate;
+  back: React.ReactNode;
+}) {
+  const { t } = useTranslation(SPENDS);
+  const labels = useDateLabels();
+  const { state } = useInsightsSummary(cycleStart);
+  const summary = state.kind === 'ready' ? state.data : null;
+  return (
+    <View style={styles.section}>
+      <View style={styles.header}>
+        <Text
+          variant="title2"
+          accessibilityRole="header"
+          style={styles.flex}
+          testID="entry-list-title"
+        >
+          {summary
+            ? labels.cycle(localDate(summary.cycle.start), localDate(summary.cycle.end), today)
+            : t('list.title')}
+        </Text>
+        {back}
+      </View>
+      {summary ? (
+        <View style={styles.totals}>
+          <PastTotal
+            label={t('card.income')}
+            amount={summary.incomePaise}
+            testID="past-cycle-income"
+          />
+          <PastTotal
+            label={t('card.spent')}
+            amount={summary.spentPaise}
+            testID="past-cycle-spent"
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** One of a closed cycle's totals, read in words. */
+function PastTotal({ label, amount, testID }: { label: string; amount: number; testID: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}, ${amountToWords(paise(amount))}`}
+      style={styles.total}
+      testID={testID}
+    >
+      <Text variant="footnote" color="text.2">
+        {label}
+      </Text>
+      <AmountText paise={paise(amount)} variant="amountM" />
+    </View>
+  );
+}
+
+/** A day's heading, then its entries: one flat list, so a long month can be mounted in parts. */
+type Item = { day: LocalDate } | { entry: LocalEntry };
+const keyOf = (item: Item) => ('day' in item ? item.day : item.entry.id);
+
+/** Under each row and heading. */
+const GAP = 4;
+/** Between two days, and above the first. */
+const DAY_GAP = 24;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   section: { gap: 4 },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
+  total: { minWidth: 120 },
+  // The list scrolls instead of the Screen, with the Screen's own padding and gap.
+  screen: { padding: 0 },
+  content: { flexGrow: 1, padding: 16 },
+  // The empty Loaded's gap is the first day's: together with the day's own it is DAY_GAP.
+  top: { gap: DAY_GAP, marginBottom: GAP - DAY_GAP },
+  day: { paddingTop: DAY_GAP - GAP },
 });
 
 type Bucket = (typeof BUCKETS)[number];

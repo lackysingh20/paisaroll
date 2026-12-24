@@ -96,13 +96,12 @@ export function PlanInputsScreen() {
   }, [api, attempt]);
 
   // `?step=4` (a next step's "Add my answer") opens that question once, with the list behind it.
-  // `?open=unknown` (the Provisional chip, journeys J3 step 5) opens the one step with a "Not sure"
-  // answer; with several, the list stays, where each shows its Add chip (owner question OQ-B2).
+  // `?open=unknown` (the Provisional chip, journeys J3 step 5) opens the first step, in quiz order,
+  // with a "Not sure" answer (conflict-log 107 C2); the list stays behind it, each with its Add chip.
   const { step: asked, open } = useLocalSearchParams<{ step?: string; open?: string }>();
   const unknown =
     edit && open === 'unknown' ? STEPS.filter((n) => hasNotSure(n, edit.answers)) : [];
-  const target =
-    STEPS.find((n) => String(n) === asked) ?? (unknown.length === 1 ? unknown[0] : undefined);
+  const target = STEPS.find((n) => String(n) === asked) ?? unknown[0];
   const opened = useRef(false);
   const ready = load === 'ready' && edit !== null;
   useEffect(() => {

@@ -18,12 +18,14 @@ type Outcome = (typeof schema.streakDayOutcome.enumValues)[number];
 
 /** offline-sync.md §10 (Proposed): the last 3 closed IST days are closed again on every push. */
 export const RECLOSE_DAYS = 3;
-const PHONE_SOURCES = ['manual', 'voice', 'text'] as const;
+// The user's own logging: phone-made entries, and a bill marked paid (conflict-log 107 J4).
+// Statement imports and system rows (salary credits) don't count.
+const PHONE_SOURCES = ['manual', 'voice', 'text', 'bill'] as const;
 const SCAN_CHUNK_DAYS = 366;
 
 /**
  * What the user logged on each IST day in [from, to] (engine-spec §12.2 rules 1–2): a phone-made
- * expense or income on its logged day, else a "No spend today" tap. An entry deleted later still
+ * expense or income, or a bill marked paid, on its logged day, else a "No spend today" tap. An entry deleted later still
  * counts, because the day was logged (Proposed).
  */
 async function activity(db: DbOrTx, userId: string, from: LocalDate, to: LocalDate) {
