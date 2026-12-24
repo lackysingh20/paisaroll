@@ -5,6 +5,7 @@
  * Whether focus itself moves so can only be seen on a phone (docs/qa/accessibility-device-checklist.md).
  */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import * as Network from 'expo-network';
 
 import { platformFetch } from '@/core/api/platform-fetch';
 
@@ -238,5 +239,111 @@ describe('Enter', () => {
     await enter('entry-note');
     await settle();
     expect(screen.queryByTestId('entry-save')).toBeNull();
+  });
+
+  /** The last request that changes something, once Enter is pressed. */
+  const sends = async (testID: string) => {
+    const before = (platformFetch as jest.Mock).mock.calls.length;
+    await act(async () => void enter(testID));
+    await settle();
+    return (platformFetch as jest.Mock).mock.calls
+      .slice(before)
+      .map(([r]: [Request]) => `${r.method} ${new URL(r.url).pathname}`)
+      .filter((r) => !r.startsWith('GET'));
+  };
+  const LAST: [string, string | undefined, () => Promise<void>, string, string][] = [
+    ['P-Name', undefined, () => fill('name-input', 'Asha'), 'email-input', 'PATCH /me'],
+    ['P-ProfileEdit', undefined, () => fill('profile-name', 'Asha'), 'profile-email', 'PATCH /me'],
+    [
+      'P-Balance',
+      undefined,
+      () => fill('balance-amount', '5000'),
+      'balance-amount',
+      'PUT /tracker/balance',
+    ],
+    [
+      'P-Setup',
+      'create',
+      () => fill('setup-balance', '5000'),
+      'setup-balance',
+      'PUT /tracker/profile',
+    ],
+    [
+      'P-Delete',
+      undefined,
+      () => fill('delete-otp-phone', '9876543210'),
+      'delete-otp-phone',
+      'POST /auth/otp/send',
+    ],
+  ];
+  const goOffline = () =>
+    act(async () =>
+      (Network.addNetworkStateListener as jest.Mock).mock.calls.forEach(([told]) =>
+        told({ isConnected: false, isInternetReachable: false }),
+      ),
+    );
+  const fill = async (testID: string, text: string) => {
+    await fireEvent.changeText(screen.getByTestId(testID), text);
+  };
+
+  it.each(LAST)(
+    '%s %s: does what the button does, from the last box',
+    async (id, part, ready, box, sent) => {
+      await open(id, part);
+      await ready();
+      expect(await sends(box)).toEqual([sent]);
+    },
+  );
+
+  it.each(LAST)(
+    '%s %s: sends nothing offline, as the button is off',
+    async (id, part, ready, box) => {
+      await open(id, part);
+      await ready();
+      await goOffline();
+      expect(await sends(box)).toEqual([]);
+    },
+  );
+
+  /** The card bill is first, then Rent. */
+  const markPaid = async (which: 0 | 1) => {
+    await open('P-Bills');
+    await fireEvent.press(screen.getAllByTestId('bill-mark-paid')[which]!);
+    await settle();
+  };
+  it('P-Bills, Mark paid: marks it from the amount', async () => {
+    await markPaid(1);
+    expect(await sends('mark-paid-amount')).toEqual([expect.stringMatching(/^POST .*\/paid$/)]);
+  });
+  it('P-Bills, Mark paid on a card bill: waits for its question', async () => {
+    await markPaid(0);
+    expect(screen.getByTestId('mark-paid-confirm')).toBeDisabled();
+    expect(await sends('mark-paid-amount')).toEqual([]);
+  });
+
+  it('a code box sends its six digits', async () => {
+    await open('P-Delete');
+    codes();
+    await fill('delete-otp-phone', '9876543210');
+    await enter('delete-otp-phone');
+    await settle();
+    await fill('delete-otp-code', '12345');
+    await enter('delete-otp-code');
+    expect(screen.queryByTestId('delete-final-sheet')).toBeNull();
+    await fill('delete-otp-code', '123456');
+    await enter('delete-otp-code');
+    await settle();
+    expect(screen.getByTestId('delete-final-sheet')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['P-BillEdit', 'new', 'bill-amount'],
+    ['P-GoalEdit', 'new', 'goal-target'],
+    ['P-Deposit', undefined, 'deposit-amount'],
+  ])('%s: more to answer under the box, so Enter only leaves it', async (id, part, box) => {
+    await open(id, part);
+    await fill(box, '500');
+    expect(await sends(box)).toEqual([]);
+    expect(screen.getByTestId(box)).toBeOnTheScreen();
   });
 });

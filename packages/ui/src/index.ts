@@ -10,7 +10,7 @@ export { categoryIcons } from './categoryIcons';
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
 export { Card, type CardProps, type CardVariant } from './Card';
 export { Screen, type ScreenProps } from './Screen';
-export { ChipGroup, type ChipGroupProps, type ChipOption } from './Chip';
+export { ChipGroup, type ChipGroupProps, type ChipGroupRef, type ChipOption } from './Chip';
 export { ActionChip, type ActionChipProps } from './ActionChip';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Skeleton, SkeletonBlock, type SkeletonProps, type SkeletonBlockProps } from './Skeleton';
