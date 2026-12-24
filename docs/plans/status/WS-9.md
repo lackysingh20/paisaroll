@@ -1214,3 +1214,7 @@ The 2 expected-fail engine tests (`invariants.test.ts`, `it.fails`) record code-
 
 **12:27 IST.** The orchestrator gave the builder nine small items, cleared at design level, which I'll merge after my gate: chore/turbo-deps, contract-statuses, prettier-expo-env, the audit export IST date, the infra README PostHog note, the restore sync_epoch script, an admin vite comment, the flows README sweeps and PRD row 87. Items 2, 4 and 6 also get its Postgres run. Contract-statuses arrives as `proposal/` and needs a normal branch name like the other two.
 - **Gate change until chore/turbo-deps merges:** turbo can replay a stale pass when packages change, so gates that touch packages run with `--force`. A forced lint+typecheck on the current head is clean (16/16, no cache).
+
+**12:32 IST.**
+- Merged `ws9/sweeps-in-ci` 2516c4b, the orchestrator's normal-name copy of the proposal: ci.yml's sweep loop adds doc-links and env-docs. Lacky Singh; no `1c76b2a`; ci.yml parses; all seven sweeps 0 findings; self-tests 111/111; format:check clean.
+- **Sent back:** `ws2/error-codes` 8b3d352. It changes both OpenAPI documents but not the generated clients. After merging, `pnpm --filter @paisaroll/mobile api:generate` and the admin equivalent change `schema.d.ts` (+63 and +36 lines), and both `check-api-schema` steps fail ("schema.d.ts is stale"), which would break the mobile and admin test scripts. I undid my unpushed trial merge (kept as local/batch-9-with-error-codes). It needs a commit that regenerates both clients.
