@@ -1226,3 +1226,15 @@ The 2 expected-fail engine tests (`invariants.test.ts`, `it.fails`) record code-
 - **iOS 51502231532: 89/90** (job 03:44–07:09 UTC, 205 of 240 minutes). The only failure is the known T9 (`rewards/02-badges`, coin-glyph), which waits for the owner (N18, `ws9/rewards-badges-ios`).
 - With the home-bar taps, the prd-gap/09 fix and both Home pills fixes, J3, prd-gap/06, prd-gap/09 and every journey pass on both platforms. No new failure on either.
 - The next pair, at 15:09 IST on the head at that time, is the one the orchestrator takes to the owner for main.
+
+**12:48 IST.** Merged eight of the builder's orchestrator items (cleared at design level):
+- `chore/turbo-deps` 0c85624: test, lint and typecheck depend on `^build`, and mobile and admin declare `@paisaroll/contracts`. The lockfile is updated. A contracts change now invalidates the downstream turbo hashes, so the `--force` rule can lapse.
+- `chore/prettier-expo-env` 3c7c089.
+- `fix/audit-export-ist-date` 2adc7dc: the audit export file name uses the IST date. Adds a new test.
+- `docs/infra-readme-posthog` c0afaca.
+- `ops/restore-sync-epoch` 79dc6a4: a raise-sync-epoch SQL script for restores, run twice by a new test.
+- `chore/admin-vite-comment` cc16216.
+- `docs/flows-readme-sweeps` 8689364.
+- `docs/prd-row-87` b175b70.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done; forced turbo lint+typecheck 16/16; mobile 2336; admin 211; api unit 394; doc-links, env-docs, no-score and flow-ids 0; format:check clean. Item 2 (contract statuses) will come from the orchestrator under a normal name, with the client regeneration.
