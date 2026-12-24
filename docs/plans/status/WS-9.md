@@ -1069,3 +1069,10 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the
 **08:28 IST (02:58 UTC). Correction:** my stamps from 08:35 to 09:10 above ran ahead of the clock. Those entries were written between 08:12 and 08:27 IST, in the order shown. The next nightly pair is still due at 09:09 IST (03:39 UTC).
 
 **08:35 IST.** Merged `ws1/conf-didi` 4405466 (J7; lane B took it over from lane R). "didi" joins Family's `keywords_typed_only`. The one changed expectation, parser.test "gift for didi 2000" → family, is the approved J7 change and cites it. categories.md §9.1 is updated. Gate: Lacky Singh; no `1c76b2a`; engine 560 passed + 1 skipped, tsc clean; parser 800 (typed-only words never reach statements); format:check clean; no-score 0 findings.
+
+**08:48 IST.** Merged `ws6/conf-n12-variant` 2e99b5f (G4; lane B rebuilt it for lane R). This is a **database migration** the orchestrator authorised; row 107 approves the nullable `notifications.variant`.
+- `0006_n12_variant.sql` is one `ALTER TABLE "notifications" ADD COLUMN "variant" text;`, plus its snapshot and journal entry.
+- markSent records the push variant, and N12 starts after the last one; SMS rows stay null. data-model.md is updated.
+- Adds two new integration tests and removes no test lines.
+
+Gate: Lacky Singh; no `1c76b2a`; `pnpm db:generate` reports no schema changes (the migration matches the schema); db 6; turbo lint+typecheck 16/16; api unit 278; mobile 2153; admin 111; format:check clean. Lane B reports api 1424 on Postgres. The orchestrator should confirm the migration with integration on this head.
