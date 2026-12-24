@@ -139,6 +139,7 @@ The latency SLO matches the load-test target of p95 under 300 ms at 500 requests
 | Uptime | `GET https://api.<host>/health` failing from 2 or more locations for 5 minutes | WS4 `monitoring` (path `/health` on `ws4/infra`) |
 | Cloud SQL CPU | Above 80% for 10 minutes | WS4 |
 | Cloud SQL disk | Above 85% for 10 minutes | WS4 |
+| Erasure job failing | 3 failed runs of `privacy-requests` within 3 hours, so 3 in a row (retention §7.3) | WS4 `monitoring` (`job_failure_alerts`) |
 | Budget | Monthly budget per project (₹40,000 prod, ₹10,000 staging, **Proposed** values) | WS4 |
 
 ### 3.3 Application metrics (Proposed)

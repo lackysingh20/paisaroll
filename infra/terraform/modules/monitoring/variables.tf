@@ -27,6 +27,16 @@ variable "slo_services" {
   default = {}
 }
 
+variable "job_failure_alerts" {
+  description = "Cloud Run jobs to alert on, keyed by job name: alert at this many failed executions within the window. For an hourly job, 3 in 3 hours means 3 runs in a row."
+  type = map(object({
+    failures = number
+    window   = string
+    runbook  = string
+  }))
+  default = {}
+}
+
 variable "cloudsql_instance" {
   description = "Cloud SQL instance name to alert on; null = none."
   type        = string
