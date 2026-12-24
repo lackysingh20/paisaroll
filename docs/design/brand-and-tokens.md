@@ -109,7 +109,7 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | **alias** `accent.onInverse` | `surface.lavender` | `primary` | Accent headings on hero cards (Site `.lq-miss-h` uses lavender on ink) |
 | **alias** `border.control` | `muted` | `text.3` | 3:1 boundary for inputs, chips, outlined buttons; dark `border.subtle` is only 2.0:1 |
 | **alias** `onError` | `onPrimary` `#FFFFFF` | `bg` `#141218` | Label on destructive fills: 5.1:1 on `error` and 7.3:1 on pressed `error.strong` in light; 10.9:1 on `error` in dark ([components.md](components.md) §1) |
-| **alias** `tint.pressed` | `surface.lavender` | `border.subtle` `#49454F` | Pressed fill of the tonal IconButton. Dark `surface.lavender` is the rest fill, so pressed needs its own value. The step from rest is 1.51:1 in light and 1.54:1 in dark; `ink` on it is 9.6:1 and 7.2:1 *(computed)* |
+| **alias** `tint.pressed` | `surface.lavender` | `border.subtle` `#49454F` | Pressed fill of the tonal IconButton and, in dark, of a row on a sheet (the sheet is `tint` there). Dark `surface.lavender` is the rest fill, so pressed needs its own value. The step from rest is 1.51:1 in light and 1.54:1 in dark; `ink` on it is 9.6:1 and 7.2:1 *(computed)* |
 
 ### 3.5 Allowed pairings
 
