@@ -74,6 +74,7 @@ External services are replaced by **test adapters** (OTP, push, attestation, bil
 | Storybook | Every `packages/ui` component in light and dark (gate G1) | plan §10 WS3 |
 | Device checks | Each UI PR shows screenshots from an Android emulator and an iOS simulator, light and dark | CLAUDE.md §7 |
 | Accessibility audit | TalkBack and VoiceOver; 200% text | plan §11 |
+| Accessibility in code (Jest, on every PR that touches the app) | In `apps/mobile/src/features`, over every screen of screens.md (`testing/every-screen.tsx`): `touch-targets` (48 × 48 dp), `largest-text` (Android 200%, iOS 312%), `still-screens` (Reduce Motion), `contrast` (both themes), `reading-order` and `keyboard` (the busiest screens), `errors-announced` (one test per message). `every-screen.test.tsx` fails when a screen is added to screens.md and not to the list. In `packages/ui/test`: `story-states`, `reduced-motion`, `pairs`. By hand, on the nightlies' screenshots: `e2e/sweeps/contrast.mjs` | [accessibility.md](../design/accessibility.md) §6–§11 |
 | Performance | Cold start under 2 s on a mid-range Android; screens under 1 s | SH §18.3; plan §11 |
 | Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). The store build's full size: WS4's nightly job | SH §18.3; plan §8 risks |
 

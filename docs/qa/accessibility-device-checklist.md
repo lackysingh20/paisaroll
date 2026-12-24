@@ -1,6 +1,6 @@
 # Accessibility on a phone: a checklist per screen
 
-> **Status:** draft 1, 2026-12-24. **Nothing here has been run.** The tests cover what code can show; this is what only a phone can.
+> **Status:** draft 2, 2026-12-25. **Nothing here has been run.** The tests cover what code can show; this is what only a phone can.
 > **For:** the owner, or whoever holds the phones. It is the hands-on form of passes A, B and D in the [audit plan](accessibility-audit-plan.md) §3–§5, which stays the G3 record. Known limits are in [accessibility-audit.md](accessibility-audit.md) §5–§7.
 
 ## 1. Set up
@@ -41,22 +41,99 @@ Tick a screen's box only when all of these hold as well as its own line in §4.
 
 ## 3. Check these first
 
-They are new, or a test can't settle them.
+They are new, or a test can't settle them. Allow about 30 minutes for both phones. This is the list for the release candidate (OQ-E); the owner decides when it is run.
 
-| # | Do this | It should | SR Android | SR iPhone |
+### 3.1 Before you start
+
+1. Take one Android phone and one iPhone. Write down the model and the system version of each.
+2. Install the build being checked. Write down its version, from the foot of the You tab.
+3. Sign in to a test account with made-up numbers. It needs: a finished quiz, the tracker set up, one goal, one spend today, and one bill due this month.
+4. Give the quiz one "Not sure" answer: You → Plan inputs → "Where does your money go?" → under Family, press Not sure → Done → Save.
+5. Set the text size back to the phone's default and turn Reduce Motion off.
+6. Turn the screen reader on: TalkBack on Android, VoiceOver on iPhone (§1 says where). **Next** below means swipe right with one finger. **Press** means double-tap anywhere.
+
+For F1 to F5, after the last step wait two seconds without touching the phone, then listen to what is read and look at where the outline is.
+
+### 3.2 Focus comes back (screen reader)
+
+**F1. A sheet, closed**
+
+1. Go to Spends. Press Next until you hear "What do you want to add?, button". That is the "+".
+2. Press it. The sheet opens and its title is read.
+3. Press Next until you hear "Close, button". Press it.
+4. **Right:** the outline is on "+", and "What do you want to add?" is read. **Wrong:** the outline is at the top of the screen, or lands on "+" and then jumps.
+
+**F2. A screen opened from the sheet**
+
+1. On Spends, press "+", then "Add a spend".
+2. On "Add a spend", press Close beside the title.
+3. **Right:** once the screen has gone, the outline is on "+". **Wrong:** as F1.
+
+**F3. A badge**
+
+1. On Home, press the coins at the top. Rewards opens.
+2. Press Next until you reach the second badge under "Badges". Remember its name, and press it.
+3. Press Next until "Close, button". Press it.
+4. **Right:** the outline is on the same badge. **Wrong:** it is on the first badge, on the title, or nowhere.
+
+**F4. A question before deleting**
+
+1. Go to Goals and press the goal. Press Next until "Delete, button". Press it.
+2. "Delete this goal?" is read. Press Next until "Keep it, button". **Don't press the other one.** Press "Keep it".
+3. **Right:** the outline is on "Delete" again, and the goal is still there.
+
+**F5. The level card on Home**
+
+1. Go to Home. Press Next until you hear "You are The …".
+2. Press Next once.
+3. **Right:** you hear "Provisional, button" as a stop of its own. Press it: your "Not sure" answers open. **Wrong:** the chip is read as part of the card, or is skipped.
+
+### 3.3 Focus comes back (keyboard)
+
+**F6. The same as F1 with a keyboard**
+
+1. Turn the screen reader off. Connect a Bluetooth keyboard. On the iPhone, turn on Full Keyboard Access (§1).
+2. On Spends, press Tab until a ring is around "+". Press Space (iPhone) or Enter (Android). The sheet opens.
+3. Press Tab until the ring is on Close. Press Space or Enter.
+4. **Right:** the ring is around "+". **Wrong:** there is no ring, or it is somewhere else.
+
+### 3.4 Three more, a minute each
+
+**F7. "Needs internet" is spoken**
+
+1. Screen reader on. Go to Spends → See all, beside "Upcoming bills".
+2. Turn on flight mode from the quick settings, go back to Spends, and open the same list again.
+3. **Right:** without touching anything, you hear that you're offline and then "Needs internet".
+
+**F8. Split screen (Android only)**
+
+1. Screen reader off. Set the text size to its largest. Open PaisaRoll in one half of the screen, with any app in the other.
+2. Go to Spends → Insights → Past months and choose a month. If Home shows the weekly check-in, open that too.
+3. **Right:** on every card you can scroll to Next and press it.
+
+**F9. Reduce Motion, turned on part-way**
+
+1. Text size back to the default. Log out, delete the app and install it again. The first intro card shows.
+2. Without leaving the app for long, turn Reduce Motion on (Android: Remove animations), and come back.
+3. **Right:** the card stands still, and doesn't come in again. Next changes the card at once, with no slide.
+
+### 3.5 Write the result here
+
+P is pass, F is fail. For a fail, add a line below the table: which step, and what you heard or saw.
+
+| # | Android: model and version | Result | iPhone: model and version | Result |
 |---|---|---|---|---|
-| F1 | On Spends, press "+", then close the sheet | Return to "+", not to the top of the screen | [ ] | [ ] |
-| F2 | Press "+", choose to add a spend, then go back | Return to "+" once the screen has closed | [ ] | [ ] |
-| F3 | On Rewards, open a badge, then close it | Return to that badge | [ ] | [ ] |
-| F4 | On a goal, press Delete, then cancel | Return to Delete | [ ] | [ ] |
-| F5 | On Home with a "Not sure" answer in the quiz, swipe through the level card | Stop on the card, then on "Provisional" as its own button | [ ] | [ ] |
-| F6 | Do F1 with a keyboard in place of the screen reader | The focus ring returns to "+" | [ ] | [ ] |
+| F1 | | [ ] | | [ ] |
+| F2 | | [ ] | | [ ] |
+| F3 | | [ ] | | [ ] |
+| F4 | | [ ] | | [ ] |
+| F5 | | [ ] | | [ ] |
+| F6 | | [ ] | | [ ] |
+| F7 | | [ ] | | [ ] |
+| F8 | | [ ] | Not on iPhone | |
+| F9 | | [ ] | | [ ] |
 
-**About F1–F4:** the app waits 0.1 s after a sheet and 0.6 s after a screen before it moves focus. Both waits are guesses until a phone confirms them. If focus lands and then jumps, or lands at the top, write down which; the fix is one number.
-
-**Split screen, Android:** open PaisaRoll in half the screen at 200% text. In the weekly check-in and the monthly read you should be able to scroll to Next on every card. [ ]
-
-**Reduce Motion:** turn it on (Android: Remove animations) while an intro card is on screen. The card should stay still and not come in again. [ ]
+**About F1 to F4:** the app waits 0.1 s after a sheet and 0.6 s after a screen before it moves focus. Both waits are guesses until a phone confirms them. If focus lands and then jumps, or lands at the top, write down which; the fix is one number.
 
 ## 4. Screen by screen
 
