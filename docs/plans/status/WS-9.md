@@ -1279,3 +1279,12 @@ Migration 0009 refuses to run as a non-superuser until the `paisaroll_privacy` l
 **15:10 IST wake-up. Nightly pair dispatched on adb4cb0** (= feed90c plus WS-9 status lines only): Android 51557595169, iOS 51557598525. This is the pair the orchestrator takes to the owner for main. Merges stay held until the orchestrator says otherwise. Waiting: lane E's day-four branches and `docs/flows-readme-prd-gap`.
 
 **15:16 IST.** Merges resumed: the pair is pinned to adb4cb0, which stays the candidate for main. All 12 of lane E's day-four heads match its table (Lacky Singh; no `1c76b2a`; no unit-test lines removed). Holding them pending two answers from the orchestrator. First, owner approval for the edits to existing flows: j20-consent-tick (j20-untick), the 9 screenshot flows plus common/shot and visit (screens-faster), and 14 flows switched from text to testIDs (testid-switch, then text-selector-sweep). Second, check-syntax. Never merge: `ws9/e2e-day4-trial`, `ws9/e2e-ios-files-probe` and `ws9/e2e-ios-files`. FYI from lane E: a report-card 500 from the fourth close, also on main, which lane H fixes on `ws6/report-card-shape`.
+
+**15:22 IST.** Merged the seven add-only lane E day-four branches the orchestrator released (its check-syntax on all 12: 134 files, 0 errors; all sweeps pass):
+- `ws9/e2e-goal-coins` 8ab6d18c, `ws9/e2e-salary-level` 073e303f, `ws9/e2e-late-entry` 6be80adb, `ws9/e2e-referral-paid` bce53fea and `ws9/e2e-start-card-reach` 8d1788f9: new flows and age stages.
+- `ws9/e2e-otp-errors` 95d44b85: two new flows. Both execution orders add "J1 wrong and expired codes", and one config comment line is reworded.
+- `docs/flows-readme-prd-gap` 308c7cc0.
+
+Gate: Lacky Singh; no `1c76b2a`; the only removed flow line is that config comment; both nightly workflows parse, with the iOS timeout still 240; flow-ids 136 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; sweep self-tests 122/122; forced turbo lint+typecheck 16/16; api unit 500; format:check clean.
+
+**Held for the owner** (edits to existing flows; the orchestrator is asking): `ws9/e2e-j20-untick`, `ws9/e2e-screens-faster`, `ws9/e2e-testid-switch`, `ws9/e2e-text-selector-sweep`, and `docs/lane-e-day-four`, which merges last.
