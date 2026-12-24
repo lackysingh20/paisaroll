@@ -28,6 +28,7 @@ import { StyleSheet, View } from 'react-native';
 import { unwrap } from '@/core/api';
 import { useOutbox, type QueuedDeposit } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { errorCode } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
@@ -127,6 +128,8 @@ function Detail({
     setProblem(null);
     try {
       await unwrap(api.DELETE('/goals/{id}', { params: { path: { id: goal.id } } }));
+      // Not `had_reward`: only the server knows which coins this goal earned.
+      track('goal_deleted');
       showToast(t('detail.deleted'));
       router.dismissTo('/goals');
     } catch (e) {

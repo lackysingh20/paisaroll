@@ -18,6 +18,7 @@ import {
   showToast,
   categoryIcons,
   StatusText,
+  type ChipGroupRef,
   type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
@@ -112,6 +113,7 @@ function Form({
   // The first field in error gets focus (accessibility.md §3.4).
   const nameField = useRef<FieldRef>(null);
   const amountField = useRef<FieldRef>(null);
+  const dueDayField = useRef<ChipGroupRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
@@ -140,7 +142,7 @@ function Form({
   async function save() {
     setSubmitted(true);
     if (errors.name || errors.amount || errors.dueDay || amount === null || dueDay === null) {
-      (errors.name ? nameField : errors.amount ? amountField : null)?.current?.focus();
+      (errors.name ? nameField : errors.amount ? amountField : dueDayField).current?.focus();
       haptic('error');
       return;
     }
@@ -164,6 +166,7 @@ function Form({
         );
       } else {
         await unwrap(api.POST('/bills', { body: input }));
+        track('bill_added', { category, source: prefill?.emiLoanType ? 'emi_calc' : 'manual' });
         if (prefill?.emiLoanType) track('emi_reminder_created', { loan_type: prefill.emiLoanType });
       }
       haptic('spendSaved');
@@ -228,6 +231,7 @@ function Form({
       <View style={styles.gap}>
         <Text variant="subhead">{t('edit.dueDay')}</Text>
         <ChipGroup<string>
+          ref={dueDayField}
           label={t('edit.dueDay')}
           options={DAYS.map((d) => ({ value: d, label: d }))}
           value={dueDay === null ? null : String(dueDay)}

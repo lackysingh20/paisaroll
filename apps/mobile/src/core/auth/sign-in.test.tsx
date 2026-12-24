@@ -122,6 +122,23 @@ describe('sign-in', () => {
     clearPendingReferral();
   });
 
+  it('Enter in the invite code waits for the ticks, as Continue does', async () => {
+    savePendingReferral('asha2345');
+    const calls = fakeApi({ isNewUser: true });
+    const user = userEvent.setup();
+    await renderRouter(APP, { initialUrl: '/phone' });
+    await enterPhoneAndCode(user);
+    const verified = () => calls.filter((c) => c.path === '/auth/otp/verify').length;
+    await fireEvent(await screen.findByTestId('invite-input'), 'submitEditing');
+    expect(verified()).toBe(1);
+    await tickRequired(user);
+    await fireEvent(screen.getByTestId('invite-input'), 'submitEditing');
+    expect(
+      await screen.findByRole('header', { name: 'What should we call you?' }),
+    ).toBeOnTheScreen();
+    expect(verified()).toBe(2);
+  });
+
   it('new user: code, then the notice and ticks with the invite pre-filled, then name', async () => {
     savePendingReferral('asha2345');
     const calls = fakeApi({ isNewUser: true });

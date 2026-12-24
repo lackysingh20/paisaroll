@@ -54,6 +54,7 @@ export default function ProfileScreen() {
   );
 
   const submit = async () => {
+    if (!online || busy) return; // Enter in the box isn't stopped by a disabled button
     setFailure(null);
     const [nameOk, emailOk] = [checkName(), checkEmail()];
     if (!nameOk || !emailOk) {
@@ -107,6 +108,7 @@ export default function ProfileScreen() {
         value={email}
         onChangeText={setEmail}
         onBlur={() => email && checkEmail()}
+        onSubmitEditing={submit}
         error={emailError}
         keyboardType="email-address"
         textContentType="emailAddress"
