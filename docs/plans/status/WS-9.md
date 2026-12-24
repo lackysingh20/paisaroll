@@ -1042,3 +1042,14 @@ Gate: Lacky Singh; no `1c76b2a`; mobile 2150/2150, events match (87); tsc and es
 **08:40 IST.** Merged lane M's `ws5/lane-m-final` fc43353 (status only). Lacky Singh; no `1c76b2a`; format clean. Lane M stopped at 07:00 without the prd-gap/09 fix. Its final report to the orchestrator has the one-step change (wait for text 'Add money, Emergency fund' instead of `new-goal`), and the orchestrator decides who makes it.
 
 **08:45 IST.** Merged the orchestrator's `ws5/prd-gap-09-ef-only` b0f4783 (its check-syntax: 115 files, 0 errors). `prd-gap/09` waits for text 'Add money, Emergency fund' instead of `new-goal`, which GL2 hides when only the EF goal exists. One step plus a comment; no assertion removed; the flow is new today and has never passed. Lacky Singh; no `1c76b2a`; flow-ids 0 unknown; flow-order 0 problems; prettier clean. Lane M's `ws5/lane-m-final` was already merged at 08:40.
+
+**08:55 IST.** Merged lane R's final two branches. Lane R has now stopped.
+- `ws6/conf-batch-reject` a5c86b1 (G9): POST /entries rejects a bad event alone (`invalid_entry`, already in the contract's list) and applies the rest in order. The one changed expectation in `sync.test.ts` is the owner-approved G9 change, and it cites G9. Adds two new tests; offline-sync.md scenarios 23 and 24 follow.
+- `ws6/conf-docs-1224` 24adc60: the owner's doc decisions (G5, G6, G8, G11, J5), `docs/qa/conformance/owner-decisions-1224.md` with the 48-hour caveat, and lane R's final status.
+
+Gate: Lacky Singh; no `1c76b2a`; api unit 278, tsc and eslint clean; no-score 0 findings; format:check clean; lane R status file has 20 fences.
+
+Left by lane R (in its status file), with no owner yet:
+- `ws6/conf-tiles-locked` 6c0004e (I1), which needs batch-9 merged in plus `tilesLocked` on lane B's `past-cycle.test.tsx` fixture;
+- "didi" under J7;
+- three branches committed locally but not pushed: `ws6/conf-n12-variant` (G4, migration 0006), `ws1/conf-plurals` (G12) and `ws6/conf-goal-takeout`.
