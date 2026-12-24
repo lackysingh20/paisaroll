@@ -210,7 +210,7 @@ The fixtures lane M built are in the table above. A *stage* is a new entry in `e
 | J13: Keep my account | Not built (M21) | None: number 3 after `j13-delete/`, with one more code. That is its fourth send in the run (J9, J14, J13), and the limit is 3 in 10 minutes and 5 a day |
 | A5: the engine's error | No input makes it fail | None sensible: a build switch that breaks the engine would be test-only code in the app. Keep the unit test |
 | J10 to Apply, C3 and C4 on iOS | The nightly can put the PDFs in the simulator's Files app, and the picker lists them, but a tap doesn't choose one (tried from Safari) | One iOS nightly on `ws9/e2e-ios-files`, to see whether PaisaRoll's own picker takes the tap |
-| J15 step 6, B4, C7 on iOS | The iOS nightly can now stop the api, but the docs give no words for a phone that is online with a server it can't reach | The owner's words for that state (lane-E-2026-12-26.md, question 5) |
+| J15 step 6, B4, C7 on iOS | The iOS nightly can now stop the api, but the docs give no words for a phone that is online with a server it can't reach | The owner's words for that state (lane-E-2026-12-26.md, question 6) |
 | Pushes (J4–J8, J14, J17, J18) | A push can't be tapped on either platform, and none is sent without Firebase and APNs accounts | Real devices and the store accounts. The links the pushes carry are covered (`links/`) |
 | Voice (J19) | Simulators have no microphone | A real device |
 | J11 D–G, J13 web, J9's store install | A second phone, a replayed token, the website, a store | Real devices; W-01 when it exists |
