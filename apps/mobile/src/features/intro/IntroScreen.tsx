@@ -15,8 +15,8 @@ import {
   type HeadingRef,
   StepProgress,
 } from '@paisaroll/ui';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -89,15 +89,18 @@ export function IntroScreen() {
     setNav({ index: to, dir: to > index ? 1 : -1, first: false });
   };
 
-  // Android back steps back through the cards; on the first card it leaves the app as usual.
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (index === 0) return false;
-      setNav({ index: index - 1, dir: -1, first: false });
-      return true;
-    });
-    return () => sub.remove();
-  }, [index]);
+  // Android back steps back through the cards; on the first card it leaves the app as usual. Only
+  // while this screen is in front, so the quiz and P-Phone, opened from it, keep their own back.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (index === 0) return false;
+        setNav({ index: index - 1, dir: -1, first: false });
+        return true;
+      });
+      return () => sub.remove();
+    }, [index]),
+  );
 
   const leave = (exit: Exit) => {
     markIntroSeen();
