@@ -278,6 +278,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         value={note}
         onChangeText={onNote}
         maxLength={NOTE_MAX + 1}
+        onSubmitEditing={save}
         error={errors.note ? t('form.noteTooLong') : undefined}
         testID="entry-note"
       />

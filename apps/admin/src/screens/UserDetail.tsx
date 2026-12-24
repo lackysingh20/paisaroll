@@ -70,6 +70,14 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
   const [revealing, setRevealing] = useState<RevealField | null>(null);
   const [revealed, setRevealed] = useState<Revealed>({});
   const [notice, setNotice] = useState('');
+  const panel = useRef<HTMLElement>(null);
+
+  // A revealed value replaces its Reveal button, so there is no opener for focus to return to.
+  useEffect(() => {
+    if (revealing === null && document.activeElement === document.body) {
+      if (Object.keys(revealed).length > 0) panel.current?.focus();
+    }
+  }, [revealing, revealed]);
 
   // Each field is masked again REVEAL_MS after its own reveal.
   useEffect(() => {
@@ -110,6 +118,7 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
 
       <Tabs current={tab} userId={id} />
       <section
+        ref={panel}
         role="tabpanel"
         id={`panel-${tab}`}
         aria-labelledby={`tab-${tab}`}
@@ -121,7 +130,10 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
             user={u}
             revealed={revealed}
             onReveal={can(me.role, 'support') ? setRevealing : undefined}
-            onHide={() => setRevealed({})}
+            onHide={() => {
+              setRevealed({});
+              panel.current?.focus();
+            }}
           />
         ) : tab === 'devices' ? (
           <Devices

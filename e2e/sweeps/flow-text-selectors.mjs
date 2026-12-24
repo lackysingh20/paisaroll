@@ -40,6 +40,7 @@ const REASONS = [
     texts: [
       '.*(freeze|coins|[Rr]epair|[Bb]uy).*',
       '.*1 change hasn.t synced yet\\. Logging out now removes it from this phone\\..*',
+      'Achieved \\(1\\)',
       'Added from your statement',
       'All entries',
       'App',
@@ -58,6 +59,7 @@ const REASONS = [
       'No spends here this cycle\\.',
       'Pick the category it came back to',
       'So far this month',
+      'Start your emergency fund',
       'Target: one month.s salary',
       'The Strategist',
       'This cycle has closed\\. You can look, but not change it\\.',
@@ -113,14 +115,12 @@ const REASONS = [
   {
     why: 'A control with no testID in the app yet: switch to the ID when it has one',
     texts: [
-      'Achieved \\(1\\)',
       'Back',
       'Close',
       'Delete',
       'Investments',
       'No',
       'Resend code',
-      'Start your emergency fund',
       'Yes',
       'Yesterday',
     ],

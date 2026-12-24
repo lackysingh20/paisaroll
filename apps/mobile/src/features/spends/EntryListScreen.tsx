@@ -254,6 +254,7 @@ export function EntryListScreen({
             ]}
             value={filter}
             onChange={setFilter}
+            testID="entry-list-filter"
           />
           <Loaded skeleton={loading ? <SkeletonBlock height={240} /> : null}>
             {readOnly && (past.state.kind === 'offline' || past.state.kind === 'error') ? (

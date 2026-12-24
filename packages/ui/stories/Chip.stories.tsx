@@ -37,3 +37,17 @@ export const Disabled: Story = {
     <ChipGroup label="Where do you live?" options={OPTIONS} value="own" disabled onChange={noop} />
   ),
 };
+export const LongText: Story = {
+  render: () => (
+    <ChipGroup
+      label="Term life insurance"
+      options={[
+        { value: 'yes', label: 'Yes' },
+        { value: 'na', label: 'No one depends on my income' },
+        { value: 'long', label: 'I have cover through my employer, and my family has its own' },
+      ]}
+      value="long"
+      onChange={noop}
+    />
+  ),
+};

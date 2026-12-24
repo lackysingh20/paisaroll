@@ -74,6 +74,23 @@ variable "password_version" {
   default     = 1
 }
 
+variable "privacy_user_name" {
+  description = "Database user of the privacy-requests job. Migration 0009 grants to this name."
+  type        = string
+  default     = "paisaroll_privacy"
+}
+
+variable "privacy_password_secret_id" {
+  description = "Secret Manager secret (ID or full name) that receives the privacy user's password."
+  type        = string
+}
+
+variable "privacy_password_version" {
+  description = "Bump to rotate the privacy user's password (writes a new password to the user and the secret)."
+  type        = number
+  default     = 1
+}
+
 variable "labels" {
   description = "Resource labels."
   type        = map(string)

@@ -65,7 +65,7 @@ function mergeIntoCreate(payload: Payload, patch: EntryPatch): Payload {
 }
 
 /** The contract `NewEntry` for a row, to queue it again after the server rejected its create. */
-function newEntryFrom(row: EntryRow): NewEntry {
+export function newEntryFrom(row: EntryRow): NewEntry {
   const entry: Payload = {
     type: row.type,
     amountPaise: row.amountPaise,

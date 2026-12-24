@@ -38,6 +38,8 @@ const HEADER_BYTES = 1 + 4;
 export interface PhoneCipher {
   encrypt(phone: string): Buffer;
   decrypt(blob: Buffer): string;
+  /** The first bytes of every value written with the current key: format version and key id. */
+  currentHeader: Buffer;
 }
 
 /**
@@ -51,11 +53,12 @@ export function createPhoneCipher(current: string, previous: readonly string[] =
     const k = deriveKey(secret, 'phone-enc');
     ring.set(keyId(k).toString('hex'), k);
   }
-  const currentId = keyId(encKey);
+  const currentHeader = Buffer.concat([Buffer.from([PHONE_FORMAT_V1]), keyId(encKey)]);
 
   return {
+    currentHeader,
     encrypt(phone) {
-      const header = Buffer.concat([Buffer.from([PHONE_FORMAT_V1]), currentId]);
+      const header = currentHeader;
       const nonce = randomBytes(NONCE_BYTES);
       const cipher = createCipheriv('aes-256-gcm', encKey, nonce, { authTagLength: TAG_BYTES });
       cipher.setAAD(header);

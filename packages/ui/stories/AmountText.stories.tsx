@@ -14,3 +14,7 @@ export const Sizes: Story = {
     </>
   ),
 };
+/** The largest amount the app shows. */
+export const LongText: Story = {
+  render: () => <AmountText paise={paise(99_99_99_999_00)} variant="amountXL" />,
+};

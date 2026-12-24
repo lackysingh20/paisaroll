@@ -26,7 +26,7 @@ export const requestExport = createRoute({
   request: { body: { content: json(OtpProof), required: true } },
   responses: {
     202: { description: 'Queued.', content: json(ExportRequest) },
-    ...errors(400, 401, 403, 409, 410, 423, 429),
+    ...errors(400, 401, 403, 410, 423),
   },
 });
 
@@ -40,7 +40,7 @@ export const getExport = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     200: { description: 'The export request.', content: json(ExportRequest) },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -67,7 +67,7 @@ export const requestDeletion = createRoute({
   request: { body: { content: json(OtpProof), required: true } },
   responses: {
     202: { description: 'Scheduled.', content: json(DeletionRequest) },
-    ...errors(400, 401, 403, 410, 423, 429),
+    ...errors(400, 401, 403, 410, 423),
   },
 });
 

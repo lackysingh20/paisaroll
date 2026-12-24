@@ -56,6 +56,8 @@ export interface QuizAmountInputProps {
   zeroChipLabel?: string;
   /** The message for an out-of-range value; shown only after the field is left. */
   error?: string | null;
+  /** Enter on a keyboard, for the last box of a form. */
+  onSubmitEditing?: () => void;
   testID?: string;
 }
 
@@ -77,6 +79,7 @@ export function QuizAmountInput({
   strings,
   zeroChipLabel,
   error,
+  onSubmitEditing,
   testID,
 }: QuizAmountInputProps) {
   const { colors, scheme } = useTheme();
@@ -151,6 +154,7 @@ export function QuizAmountInput({
           testID={testID ? `${testID}-box` : undefined}
           value={digitsOf(value)}
           onChangeText={onType}
+          onSubmitEditing={onSubmitEditing}
           keyboardType="number-pad"
           inputMode="numeric"
           // The box reads "Not sure" while that chip is chosen (components.md §4).

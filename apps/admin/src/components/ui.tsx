@@ -46,6 +46,18 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => 
 }
 
 /**
+ * Focuses the element when it appears (and again when `when` changes), for a view that replaces the
+ * one the keyboard was on. Without it, focus falls back to the top of the page.
+ */
+export function useFocusOnShow<T extends HTMLElement>(when: unknown = true) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (when) ref.current?.focus();
+  }, [when]);
+  return ref;
+}
+
+/**
  * A modal on the native `<dialog>`: focus moves in and is trapped, Escape closes it, and focus
  * returns to the opener. Children mount only while open, so each opening starts fresh.
  */
@@ -69,7 +81,7 @@ export function Dialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
   return (
-    <dialog ref={ref} aria-labelledby={titleId} onClose={onClose}>
+    <dialog ref={ref} aria-labelledby={open ? titleId : undefined} onClose={onClose}>
       {open ? (
         <>
           <h2 id={titleId}>{title}</h2>

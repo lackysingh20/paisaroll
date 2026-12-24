@@ -35,3 +35,37 @@ export const WithError: Story = {
     />
   ),
 };
+export const Empty: Story = {
+  render: () => <TextField label="Mobile number" prefix="+91" value="" onChangeText={noop} />,
+};
+export const Disabled: Story = {
+  render: () => (
+    <TextField
+      label="Mobile number"
+      prefix="+91"
+      value="98765 43210"
+      editable={false}
+      onChangeText={noop}
+    />
+  ),
+};
+export const LongText: Story = {
+  render: () => (
+    <>
+      <TextField
+        label="What do you want to save for this year?"
+        optionalText="(optional)"
+        helper="A name only you see. You can change it later, and nothing you saved is lost."
+        value="A second-hand bike for the ride to work"
+        onChangeText={noop}
+      />
+      <TextField
+        label="Your spends"
+        value="Lunch 250, auto 80, chai 20, groceries 1,240 and 500 for petrol yesterday"
+        error="Fix or remove the lines above to save. Each one needs an amount."
+        multiline
+        onChangeText={noop}
+      />
+    </>
+  ),
+};

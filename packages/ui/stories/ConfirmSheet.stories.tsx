@@ -19,3 +19,18 @@ export default { title: 'Components/ConfirmSheet', component: ConfirmSheet } sat
 
 export const Light: Story = { render: Sheet, parameters: { scheme: 'light' } };
 export const Dark: Story = { render: Sheet, parameters: { scheme: 'dark' } };
+export const LongText: Story = {
+  render: () => (
+    <ConfirmSheet
+      visible
+      title="Delete the spends and bills that came from this statement?"
+      body="Your other entries stay. Coins from this goal that you haven’t spent will be taken back, and the money you saved goes back to your spending balance."
+      cancelLabel="Keep my spends and bills"
+      confirmLabel="Delete the spends and bills"
+      destructive
+      onCancel={noop}
+      onConfirm={noop}
+    />
+  ),
+  parameters: { scheme: 'light' },
+};

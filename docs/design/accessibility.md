@@ -17,7 +17,7 @@
 | Beyond AA | Reduce Motion honoured (WCAG 2.3.3 is AAA; Apple asks for it); 48dp targets everywhere (stricter than 2.5.8); text to 200% | Plan §5.1 rule 11; research.md §A.12 |
 | Product rules that are also accessibility rules | Every amount read as words; colour never the only signal; no numeric score in any label; no motion-only meaning | Plan §5.6, §3 rule 1; PRD §3.1 R1, §3.3 |
 | Superseded | BRD §18.3's 44px targets and 1.3× font scale, and the "one page, no scroll" layout rule | PRD §3.3 rule 3, §15 P1 |
-| Scope | All 71 app screens in Screens §1–10. The admin console (A-01 … A-11) and web pages (W-01 … W-03) are out of scope here | Screens |
+| Scope | All 72 app screens in Screens §1–10. The admin console (A-01 … A-11) and web pages (W-01 … W-03) are out of scope here | Screens |
 
 ## 2. WCAG 2.2 AA checklist
 
@@ -132,13 +132,14 @@
 | Offline save | "Saved. Waiting to sync" | Toast |
 | Coins earned | "Plus 20 coins for a 7-day streak" | Toast |
 | Submit error | The error text | Live region on the error line; focus moves to the first field in error |
+| Needs internet, or a screen that didn't load | The line | `StatusText`: a live region on Android, an announcement on iOS |
 | Loading | "Loading", once | WS3's `Skeleton` (busy, single label) |
 | Voice | "Listening", then "Stopped" | Live region on the bar |
 | Reveal checks | One announcement for all three checks | Then focus moves to the identity heading (motion-haptics.md §6.1) |
 | Level-up | "You're now The Strategist." then the tagline | Focus on the heading |
 | OTP resend | "You can resend the code now", once | Not every second of the countdown |
 
-Prefer a visible element with a live region on Android over one-off announcements, and test both on every Android version in the device list (§14.1).
+Prefer a visible element with a live region on Android over one-off announcements, and test both on every Android version in the device list (§14.1). `apps/mobile/src/features/errors-announced.test.tsx` has one test per error message.
 
 ### 3.4 Focus management
 
@@ -226,6 +227,29 @@ Reading order follows the visual order. These sequences are the checks for the s
 | P-MonthlyRead | Close (at the top; conflict-log 107, M17) · card heading, where focus starts · card content · Next · Back; last card: Done · Share |
 | P-Consent | Heading · notice text · Terms and Privacy links · three ticks · hint · Continue |
 | P-DayMap | Heading · List view toggle · legend · day cells week by week · facts · weekday bars |
+| P-Plan | Heading · cycle · five plan rows (Essentials to Investing) · Monthly Roll card (all four amounts in one stop) · used · left now · Update your plan · How we calculated this · DIS-2, DIS-1 |
+| P-Level | Rings (as one image, in words) · identity heading · tagline · Ladder · "What's stopping you" · next milestone · "Your next steps" and its steps · Change my numbers · How we calculated this · DIS-2, DIS-1 |
+| P-Spends | Heading · cycle chip · Activity, Insights · left until salary, a day, updated, Edit · Income, Spent, Lifestyle left · goal card · add bar · "Upcoming bills" and its bills · "Recent" and its entries · tab bar |
+| P-Insights | Heading · cycle chip · Activity, Insights · spent so far, against last month · "Your plan this month" and its five rows · "Monthly Roll": available, used, left · money type · "Worth knowing" · Day by day · Your month so far · Past months · Report card · DIS-1 |
+| P-Goals | Heading · emergency fund, then Add money · each goal, then its Add money · New goal · Achieved · tab bar |
+| P-GoalDetail | Goal's name heading · Close · progress · a month and a day · Add money · Take money out · "By when?": earlier, slider, later, Pick a date · Edit · Delete · "Money in and out" and its rows |
+| P-Bills | Heading · Close · each unpaid bill by due date, then its Mark paid and Skip this month · Add a bill · "Paid this cycle" and its bills |
+| P-You | Heading · name, number, email, Edit · "Your money" rows · "Habits" rows · "App" rows, Log out last · version · tab bar |
+
+The other quiz steps follow P-Quiz2's order. `apps/mobile/src/features/reading-order.test.tsx` checks the twelve busiest screens (P-Quiz, P-Home, P-Plan, P-Level, P-Spends, P-Insights, P-Entry, P-Goals, P-GoalDetail, P-Bills, P-MonthlyRead and P-You) against this table.
+
+### 6.1 External keyboard
+
+Tab goes through a screen in the order above. Enter in the last box does what the button under it does:
+
+| Screen | Enter |
+|---|---|
+| P-Phone | Sends the code; nothing while one is on its way |
+| P-OTP | Tries six digits again (the sixth digit already sends them) |
+| P-Quiz | In a step's last box, Next, once every question has an answer |
+| P-Entry | In "What was it?", Save, or what is missing |
+
+In a box with more under it, Enter only leaves the box: Android's keyboard on the screen sends the same key for ✓, and that must not save half an answer. `apps/mobile/src/features/keyboard.test.tsx` checks the order and Enter; that focus really moves so is on the [device checklist](../qa/accessibility-device-checklist.md).
 
 ## 7. Text size up to 200%
 
@@ -233,7 +257,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 |---|---|---|
 | Scaling stays on | WS3's `Text` never turns font scaling off; `maxFontSizeMultiplier` only on the share image | WS3 code; Plan §5.4; [RN Text][rn-text] |
 | Screens scroll | WS3's `Screen` scrolls by default; the "one page, no scroll" rule is superseded | WS3 code; PRD §3.3 rule 3 |
-| No fixed text heights | Containers grow with their text | §2.1 (1.4.12) |
+| No fixed text heights | Containers grow with their text; `features/largest-text.test.tsx` checks every screen and UI kit story at Android's and iOS's largest text | §2.1 (1.4.12) |
 | Amounts never truncate | They wrap or the row stacks; never "₹1,0…" | WS3 `AmountText` comment |
 | Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up, except badges on P-Rewards, which stay two to a row (conflict-log 107, M15); balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
 | Copy room | Layouts allow at least 40% text expansion | Copy §10 rule 7 |
@@ -242,7 +266,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 
 ## 8. Touch targets
 
-- Minimum 48 × 48 on both platforms (`touchTarget` token); smaller visuals use `hitSlop` (WS3 `Chip`: 40 + 4 above and below). Apple's minimum is 44pt and Android's 48dp ([Apple][apple-a11y]; [Android][android-a11y]); WCAG's AA minimum is 24px ([2.5.8][sc-258]).
+- Minimum 48 × 48 on both platforms (`touchTarget` token); smaller visuals use `hitSlop` (WS3 `Chip`: 40 + 4 above and below, and 3 each side when its label is one character). A text field takes the tap over at least 48 of its height, not only on its words. `features/touch-targets.test.tsx` measures every screen and every UI kit story. Apple's minimum is 44pt and Android's 48dp ([Apple][apple-a11y]; [Android][android-a11y]); WCAG's AA minimum is 24px ([2.5.8][sc-258]).
 - Adjacent targets never overlap; at least 8 between targets in chip groups.
 - Heatmap cells: 44 visual + 4 gap = 48 hit area; 12 side padding on narrow phones (components.md §22).
 - Links inside paragraphs are avoided: document links on P-Consent are separate rows (components.md §8).
@@ -250,6 +274,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 ## 9. Colour and contrast
 
 - Only declared token pairs are used; each pair is tested in both themes in CI (`packages/design-tokens/src/pairs.ts`, WS3; brand-and-tokens.md §3.5–3.6). The destructive-button pairs (`onError` on `error` and `error.strong`) were added in contracts pass 2 (components.md §0.5 W12).
+- Real screens are checked too: `apps/mobile/src/features/contrast.test.tsx` reads the colours of every screen's words in both themes, and `e2e/sweeps/contrast.mjs` measures them on the nightlies' screenshots (run by hand on the unzipped `screens-android` and `screens-ios` artifacts).
 - Banned for small text: violet on lavender (3.5:1) and white on `primary.light` (4.05:1) (Plan §5.3; WS3 negative tests).
 - Pastels are surfaces only; text on them is `ink` or `text.2` (Plan §5.3).
 - Colour is never alone (§2.1, 1.4.1): checks on selected chips, icon + words for errors and status, heatmap patterns, "You're here" on the ladder, "Locked" on badges, plan bars with printed values.

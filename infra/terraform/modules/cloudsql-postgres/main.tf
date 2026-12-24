@@ -162,3 +162,24 @@ resource "google_secret_manager_secret_version" "app_password" {
   secret_data_wo         = ephemeral.random_password.app.result
   secret_data_wo_version = var.password_version
 }
+
+# The privacy-requests job signs in as this user, the only one that may switch to the purge role
+# and delete consents or audit rows (packages/db, migration 0009; security.md section 8.1, A6).
+ephemeral "random_password" "privacy" {
+  length  = 40
+  special = false
+}
+
+resource "google_sql_user" "privacy" {
+  project             = var.project_id
+  instance            = google_sql_database_instance.this.name
+  name                = var.privacy_user_name
+  password_wo         = ephemeral.random_password.privacy.result
+  password_wo_version = var.privacy_password_version
+}
+
+resource "google_secret_manager_secret_version" "privacy_password" {
+  secret                 = var.privacy_password_secret_id
+  secret_data_wo         = ephemeral.random_password.privacy.result
+  secret_data_wo_version = var.privacy_password_version
+}

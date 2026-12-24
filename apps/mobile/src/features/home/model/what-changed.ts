@@ -68,6 +68,11 @@ export function saveVisit(visit: Visit): void {
   store().set(KEY, JSON.stringify(visit));
 }
 
+/** A session ended: the coins and streak it saw go (`useForgetUser`). */
+export function forgetVisit(): void {
+  store().remove(KEY);
+}
+
 /** Test-only. */
 export function clearVisitForTests(): void {
   store().remove(KEY);
