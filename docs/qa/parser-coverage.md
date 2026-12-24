@@ -6,7 +6,7 @@ Measured on 2026-12-24 at `ws9/batch-9` b549ff82, over the whole suite (801 test
 
 **Result.** All 125 functions run. 514 of 566 branch outcomes are taken (91%).
 
-"Fixed by" names the branch that adds the test.
+"Fixed by" names the branch that adds the test. Once those branches are merged, the gaps they name are closed and the rest of this page still stands.
 
 ## Banks
 
