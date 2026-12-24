@@ -1129,3 +1129,10 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and the mobile and admin `api:ge
 **09:40 IST.** Merged the orchestrator's `ws2/sessions-device-index-0008` 6ee9e38, lane P's index regenerated as **migration 0008** on top of P2's 0007. It has two CREATE INDEX statements (sessions.device_id, statements.consent_id), lane P's schema change and its test. The orchestrator's integration on migrations 0000–0008 passed 1162/1162. Gate: Lacky Singh; no `1c76b2a`; the journal is linear (0006, 0007, 0008); `db:generate` reports no schema changes and `drizzle-kit check` passes; db 8; turbo lint+typecheck 16/16; api unit 283; format:check clean. **Never merge** lane P's old `ws2/sessions-device-index` 99cef3e (a duplicate 0007).
 
 **09:42 IST.** The orchestrator confirmed P2 stays 0007, and the 0008 index is merged. W-6 c440d73 is authorised (given to the builder at 09:31) but stays held until lane S runs terraform fmt, validate, tflint and checkov on it. Don't dispatch infra.yml by hand. W-5, the builder's next task: remove GCP_REGION from common_env and add a test that every env var Terraform sets is read by the config. It also needs lane S's validate.
+
+**09:46 IST.** Merged the builder's `ws2/analytics-withdrawal-erase` 816cf63. It builds consents.md §7's existing rule that analytics withdrawal triggers PostHog person and event deletion by a job.
+- The hourly privacy-requests job erases each unhandled analytics withdrawal with E38's eraser and records an `analytics.erased` audit row naming the consent row only.
+- A failure is retried next hour. It does nothing while PostHog is unconfigured.
+- No contract or DB change. Adds a new integration test and removes no test lines.
+
+Gate: Lacky Singh; no `1c76b2a`; api unit 283, tsc and eslint clean; no-score 0 findings; format:check clean. The builder reports api 1444 on Postgres.
