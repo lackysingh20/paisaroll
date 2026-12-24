@@ -283,17 +283,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/**
- * Left as they are: month names that an existing test expects short (docs/qa/accessibility-audit.md,
- * owner questions), and P-Share's picture, the one place text growth is capped (accessibility.md §7).
- */
-const KNOWN = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/,
-  /^month: (Oct|Nov|Dec), [a-z -]+$/,
-  /^month: (Oct|Nov|Dec): [a-z -]+( so far)?\. See entries$/,
-  /^month: Nov, Comeback Kid$/,
-];
-const findings = () => auditA11y().filter((f) => !KNOWN.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([

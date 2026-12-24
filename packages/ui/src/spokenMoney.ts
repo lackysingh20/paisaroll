@@ -1,6 +1,6 @@
 import { amountToWords, paise } from '@paisaroll/engine';
 
-const AMOUNT = /([−-])?₹\s?(\d[\d,]*(?:\.\d+)?)(K|L|Cr)?(?![A-Za-z\d])/g;
+const AMOUNT = /([−-])?₹\s?(\d(?:[\d,]*\d)?(?:\.\d+)?)(K|L|Cr)?(?![A-Za-z\d])/g;
 const UNIT = { K: 1_000, L: 1_00_000, Cr: 1_00_00_000 };
 
 /**

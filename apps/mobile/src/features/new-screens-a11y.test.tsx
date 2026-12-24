@@ -136,12 +136,7 @@ const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const open = (initialUrl: string) => renderRouter(APP, { initialUrl });
 const settle = () => act(async () => void jest.advanceTimersByTime(4_000));
 
-/** Pinned by existing tests, as in the areas' own a11y tests (accessibility-audit.md §5). */
-const PINNED = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/,
-  /^money: (Salary ₹50,000, paid on day 1|Today’s balance ₹21,000)$/,
-];
-const findings = () => auditA11y().filter((f) => !PINNED.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 const os = Platform.OS;
 let said: jest.SpyInstance;

@@ -226,6 +226,7 @@ export function VoiceTextScreen({
             const label = item.label || ts(`categories.${item.category}`);
             const category = ts(`categories.${item.category}`);
             const day = labels.day(item.entryDate, today);
+            const spokenDay = labels.spoken.day(item.entryDate, today);
             const problem = item.part === null ? null : amountError(item.amountPaise);
             const message =
               problem === null
@@ -248,9 +249,9 @@ export function VoiceTextScreen({
                           label,
                           category,
                           amount: amountToWords(paise(item.amountPaise)),
-                          day,
+                          day: spokenDay,
                         })
-                      : t('itemNoAmount', { label, category, day })
+                      : t('itemNoAmount', { label, category, day: spokenDay })
                   }
                   style={styles.itemText}
                 >

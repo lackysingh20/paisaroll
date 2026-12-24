@@ -281,8 +281,8 @@ describe('P-CyclePicker (PRD §6.12)', () => {
     });
     await renderRouter(APP, { initialUrl: '/cycles' });
     const rows = await screen.findAllByTestId(/^cycle-/);
-    expect(rows[0]).toHaveAccessibleName('1–31 Dec, This cycle');
-    expect(rows[1]).toHaveAccessibleName('1–30 Nov, Closed');
+    expect(rows[0]).toHaveAccessibleName('1 to 31 December, This cycle');
+    expect(rows[1]).toHaveAccessibleName('1 to 30 November, Closed');
     await user().press(rows[1]!);
     await waitFor(() => expect(screen).toHavePathname('/entries'));
   });

@@ -190,7 +190,7 @@ Prefer a visible element with a live region on Android over one-off announcement
 | ₹300–799 (a band) | "three hundred to seven hundred ninety-nine rupees" | | Ranges read "to" |
 | 40% | "40 percent" | | Screen readers handle % |
 | 12-day streak · 420 coins | Read as written | | Counts, not scores |
-| 5 Dec · Sat 28 Nov | "5 December" · "Saturday 28 November" | | Labels expand abbreviations |
+| 5 Dec · Sat 28 Nov | "5 December" · "Saturday 28 November" | | Labels expand abbreviations, everywhere (conflict-log 107, M10). The audit in `core/testing/a11y-audit.ts` fails on a short month or "₹" digits in anything read out |
 | 1 – 30 Nov (cycle) | "1 to 30 November" | | |
 | Resend in 0:24 | "24 seconds" | | Not re-announced each second |
 

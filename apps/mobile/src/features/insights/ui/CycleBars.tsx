@@ -45,12 +45,8 @@ export function CycleBars({
   const selected = found === -1 ? cycles.length - 1 : found;
   const shown = cycles[selected]!;
   const top = cycles.reduce((m, c) => (c.paise > m.paise ? c : m));
-  const line = l.both((f) =>
-    t(shown.soFar ? 'bucket.selectedSoFar' : 'bucket.selected', {
-      month: l.month(shown.start),
-      amount: f(shown.paise),
-    }),
-  );
+  const line = (month: string, amount: string) =>
+    t(shown.soFar ? 'bucket.selectedSoFar' : 'bucket.selected', { month, amount });
 
   return (
     <BarChart
@@ -64,7 +60,7 @@ export function CycleBars({
         label: l.month(c.start),
         value: c.paise,
         valueText: formatInrCompact(paise(c.paise)),
-        a11y: `${l.month(c.start)}, ${l.words(c.paise)}`,
+        a11y: `${l.fullMonth(c.start)}, ${l.words(c.paise)}`,
         note: c.soFar ? t('bucket.soFar') : undefined,
       }))}
       highestWord={t('bucket.highest')}
@@ -73,8 +69,8 @@ export function CycleBars({
       testID={testID}
     >
       <LinkRow
-        label={line.text}
-        a11y={`${line.a11y}. ${t('bucket.seeEntries')}`}
+        label={line(l.month(shown.start), l.inr(shown.paise))}
+        a11y={`${line(l.fullMonth(shown.start), l.words(shown.paise))}. ${t('bucket.seeEntries')}`}
         onPress={() =>
           router.push({
             pathname: '/entries',

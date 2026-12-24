@@ -179,12 +179,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/** Left short because an existing test expects it (docs/qa/accessibility-audit.md, owner questions). */
-const KNOWN = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/,
-  /^month: .+, Needed for your account · Version 1\.0 · 5 Dec 2026$/,
-];
-const findings = () => auditA11y().filter((f) => !KNOWN.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 /** Asks for a code, as the user would. */
 async function askForCode(prefix: string) {

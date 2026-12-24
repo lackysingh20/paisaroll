@@ -106,7 +106,7 @@ export function MoneyTypeScreen() {
                     key={h.cycleStart}
                     accessible
                     accessibilityLabel={t('moneyType.historyA11y', {
-                      month: l.month(h.cycleStart),
+                      month: l.fullMonth(h.cycleStart),
                       type: l.type(h.type),
                     })}
                     style={[styles.row, reflow.row]}

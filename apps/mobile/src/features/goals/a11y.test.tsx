@@ -160,19 +160,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/**
- * Labels that an existing test expects with a short month, so they stay until the owner agrees to
- * change those tests (docs/qa/accessibility-audit.md, owner questions).
- */
-const PINNED = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/, // the Spends tab, mounted behind
-  /^month: .+ percent\. .+, by [A-Z][a-z]{2}( \d{4})?(\. .+)?$/,
-  /^month: (Added|Taken out) .+ rupees, \w{3} \d+ [A-Z][a-z]{2}$/,
-  /^month: [A-Z][a-z]{2} \d{4}$/,
-  /^month: By [A-Z][a-z]{2} \d{4}$/,
-];
-
-const findings = () => auditA11y().filter((f) => !PINNED.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([

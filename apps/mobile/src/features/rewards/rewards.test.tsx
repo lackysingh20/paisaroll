@@ -134,7 +134,7 @@ describe('P-Rewards (PRD §9.2)', () => {
     expect(within(screen.getByTestId('rewards-task-first_goal')).getByText('+25 coins'));
 
     expect(screen.getByTestId('rewards-badge-streak_7')).toHaveAccessibleName(
-      '7-Day Streak badge, earned 12 Nov',
+      '7-Day Streak badge, earned 12 November',
     );
     expect(screen.getByTestId('rewards-badge-no_spend_hero')).toHaveAccessibleName(
       'No-Spend Hero badge, locked. Mark 8 no-spend days in a cycle to earn it.',
@@ -422,13 +422,13 @@ describe('P-CoinHistory (PRD §9.3)', () => {
     });
     await renderRouter(APP, { initialUrl: '/rewards/history' });
     const used = await screen.findByTestId(`rewards-history-${ENTRIES[0]!.id}`);
-    expect(used).toHaveAccessibleName('Used, Streak freeze, −50 coins, 9 Dec');
+    expect(used).toHaveAccessibleName('Used, Streak freeze, −50 coins, 9 December');
     expect(screen.getByTestId(`rewards-history-${ENTRIES[1]!.id}`)).toHaveAccessibleName(
-      'Earned, Finish tracker setup, +50 coins, 2 Nov',
+      'Earned, Finish tracker setup, +50 coins, 2 November',
     );
     await user().press(screen.getByTestId('rewards-history-more'));
     expect(await screen.findByTestId(`rewards-history-${ENTRIES[2]!.id}`)).toHaveAccessibleName(
-      'Taken back, Goal deleted, −25 coins, 1 Oct 2025',
+      'Taken back, Goal deleted, −25 coins, 1 October 2025',
     );
     expect(screen.queryByTestId('rewards-history-more')).toBeNull();
     expect(screen.getByText(/Coins have no cash value/)).toBeOnTheScreen();
@@ -460,7 +460,7 @@ describe('P-CoinHistory (PRD §9.3)', () => {
       'rewards-history-pending-0193a1b2-0000-7000-8000-0000000000aa',
     );
     expect(held).toHaveAccessibleName(
-      'Pending, A friend sets up PaisaRoll with your code, +50 coins, expected 15 Dec',
+      'Pending, A friend sets up PaisaRoll with your code, +50 coins, expected 15 December',
     );
     const rows = screen.getAllByTestId(/^rewards-history-(pending-)?0193/);
     expect(rows[0]).toBe(held);

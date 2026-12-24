@@ -109,7 +109,7 @@ describe('P-Spends', () => {
     expect(within(card).getByText('Updated 2 hours ago')).toBeOnTheScreen();
     expect(within(card).getByText('Lifestyle left')).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Salary cycle 1–31 Dec. Change cycle' }),
+      screen.getByRole('button', { name: 'Salary cycle 1 to 31 December. Change cycle' }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'No spends yet' })).toBeOnTheScreen();
   });
@@ -304,7 +304,7 @@ describe('adding a spend (PRD §6.8, §6.19 AC2)', () => {
     expect(days[0]).toHaveAccessibleName('Today');
     expect(days[0]).toBeChecked();
     expect(days[1]).toHaveAccessibleName('Yesterday');
-    expect(days.at(-1)).toHaveAccessibleName('Tue 1 Dec');
+    expect(days.at(-1)).toHaveAccessibleName('Tuesday 1 December');
   });
 
   it('adds income with its source', async () => {

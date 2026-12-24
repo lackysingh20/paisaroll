@@ -85,3 +85,9 @@ describe('announced and hinted', () => {
     expect(say).toHaveBeenCalledWith('Saved two hundred fifty rupees');
   });
 });
+
+it('keeps the comma after an amount, which is a pause', () => {
+  expect(spokenMoney('Salary ₹50,000, paid on day 1')).toBe(
+    'Salary fifty thousand rupees, paid on day 1',
+  );
+});
