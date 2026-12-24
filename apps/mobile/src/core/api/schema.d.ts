@@ -4001,6 +4001,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -4760,6 +4769,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['DeletionRequest'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */

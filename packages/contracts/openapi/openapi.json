@@ -6060,6 +6060,16 @@
           "204": {
             "description": "Signed out."
           },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
             "content": {
@@ -7037,6 +7047,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DeletionRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

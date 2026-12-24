@@ -171,6 +171,6 @@ export const logout = createRoute({
   request: { body: { content: json(LogoutRequest), required: false } },
   responses: {
     204: { description: 'Signed out.' },
-    ...errors(401),
+    ...errors(400, 401),
   },
 });

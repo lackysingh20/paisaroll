@@ -80,6 +80,6 @@ export const cancelDeletion = createRoute({
   security: bearerAuth,
   responses: {
     200: { description: 'Cancelled.', content: json(DeletionRequest) },
-    ...errors(401, 404),
+    ...errors(400, 401, 404),
   },
 });
