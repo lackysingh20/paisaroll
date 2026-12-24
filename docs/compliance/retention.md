@@ -223,7 +223,7 @@ Product updates the banner (C7).
 |---|---|---|---|
 | Quiz draft before sign-up | Encrypted local storage | Cleared when the account is created; expires after 30 days (**Proposed**). A retake while signed in puts the saved answers in the same place, so it is also cleared whenever a signed-in session ends | `prd-v1.md` §4 |
 | Copies of server data in memory (profile, insights, past months, what a statement showed) | Memory only | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
-| A statement PDF picked for upload | A copy in the app's cache, not encrypted | Deleted once sent, when the upload screen closes, when a session ends and at the next launch | `apps/mobile/src/features/statements/data/picked-copies.ts` |
+| A statement PDF picked for upload | A copy in the app's cache, not encrypted | Deleted once it has been read, when the upload screen closes (until then a refused one can be sent again), when a session ends and at the next launch | `apps/mobile/src/features/statements/data/picked-copies.ts` |
 | Last visit to Home (coins, streak, ids still syncing) | App storage, not encrypted | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
 | Member id, "shown once" flags, the last export's id, the analytics answer | App storage, not encrypted; no personal data or money | Kept at sign-out, so the same member isn't asked twice; cleared when the account is deleted | `apps/mobile/src/features/forget-user.ts` |
 | Local database (entries, plan, goals) | expo-sqlite with SQLCipher; key in Keystore / Keychain via expo-secure-store | Kept while signed in | `offline-sync.md` §3; `security.md` §7 |

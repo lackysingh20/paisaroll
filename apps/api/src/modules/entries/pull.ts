@@ -31,8 +31,8 @@ const PullCursor = z.object({
 });
 type PullCursor = z.infer<typeof PullCursor>;
 
-/** Keyset cursor for an older cycle's entries, newest first. */
-const CycleCursor = z.object({ d: z.string(), q: z.number().int() });
+/** Keyset cursor for an older cycle's entries: the last one's day, save time and id. */
+const CycleCursor = z.object({ d: z.iso.date(), t: z.iso.datetime(), i: z.uuid() });
 
 const encode = (c: object) => Buffer.from(JSON.stringify(c)).toString('base64url');
 function decode<T>(schemaDef: z.ZodType<T>, raw: string): T {
@@ -147,7 +147,11 @@ export async function pullEntries(
   });
 }
 
-/** GET /cycles/{start}/entries: an older cycle's live entries, newest first (§3 retention). */
+/**
+ * GET /cycles/{start}/entries: an older cycle's live entries (§3 retention), newest day first, then
+ * by when each was saved, as the app sorts this cycle. An edit doesn't move an entry within its day,
+ * so one made between two pages can't hide it.
+ */
 export async function cycleEntries(
   deps: AppDeps,
   userId: string,
@@ -168,10 +172,10 @@ export async function cycleEntries(
         between(entries.entryDate, cycle.start, cycle.end),
         after === null
           ? undefined
-          : sql`(${entries.entryDate}, ${entries.changeSeq}) < (${after.d}::date, ${after.q})`,
+          : sql`(${entries.entryDate}, ${entries.occurredAt}, ${entries.id}) < (${after.d}::date, ${after.t}::timestamptz, ${after.i}::uuid)`,
       ),
     )
-    .orderBy(desc(entries.entryDate), desc(entries.changeSeq))
+    .orderBy(desc(entries.entryDate), desc(entries.occurredAt), desc(entries.id))
     .limit(query.limit + 1);
   const page = rows.slice(0, query.limit);
   const last = page.at(-1);
@@ -181,7 +185,9 @@ export async function cycleEntries(
   return {
     entries: page.map(toEntryBody),
     nextCursor:
-      rows.length > query.limit && last ? encode({ d: last.entryDate, q: last.changeSeq }) : null,
+      rows.length > query.limit && last
+        ? encode({ d: last.entryDate, t: last.occurredAt.toISOString(), i: last.id })
+        : null,
     bucketCategories: bucketCategories(remaps),
   };
 }

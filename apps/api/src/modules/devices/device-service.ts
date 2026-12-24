@@ -1,10 +1,10 @@
 import { schema } from '@paisaroll/db';
-import { and, asc, eq, isNull, ne } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { DbOrTx } from '../../core/db';
 import { scheduleNotification } from '../notifications/store';
 import type { AttestationResult } from './attestation';
 
-const { devices, sessions } = schema;
+const { devices, sessions, users } = schema;
 
 export interface DeviceInput {
   deviceId: string;
@@ -15,17 +15,12 @@ export interface DeviceInput {
 }
 
 /**
- * Makes refreshes and revocations of a user's sessions take turns. A refresh writes its new session
- * in a transaction a revocation can't see, so without this the new session would outlive it. Lock
- * the devices before any session row, always in this order.
+ * Serialises everything that makes or ends a member's sessions (auth-sessions.md §6). Take it before
+ * touching their devices or sessions: a revoke can't see the session a refresh is still adding, and
+ * that one would outlive it. NO KEY, so writes that only point at the member don't wait.
  */
-export async function lockDevices(tx: DbOrTx, scope: { userId: string } | { deviceRowId: string }) {
-  await tx
-    .select({ id: devices.id })
-    .from(devices)
-    .where('userId' in scope ? eq(devices.userId, scope.userId) : eq(devices.id, scope.deviceRowId))
-    .orderBy(asc(devices.id))
-    .for('no key update');
+export async function lockSessions(tx: DbOrTx, userId: string) {
+  await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('no key update');
 }
 
 /**
@@ -40,7 +35,7 @@ export async function activateDevice(
   device: DeviceInput,
   at: Date,
 ): Promise<string> {
-  await lockDevices(tx, { userId });
+  await lockSessions(tx, userId);
   const others = await tx
     .update(devices)
     .set({ active: false })
@@ -93,7 +88,7 @@ export async function activateDevice(
 
 /**
  * Revokes live sessions of a user, optionally only one device's or all but one family. Returns the
- * sessions it revoked. Call it in a transaction.
+ * sessions it revoked.
  */
 export async function revokeSessions(
   tx: DbOrTx,
@@ -101,7 +96,7 @@ export async function revokeSessions(
   reason: string,
   at: Date,
 ) {
-  await lockDevices(tx, { userId: scope.userId });
+  await lockSessions(tx, scope.userId);
   const conditions = [eq(sessions.userId, scope.userId), isNull(sessions.revokedAt)];
   if (scope.deviceRowId) conditions.push(eq(sessions.deviceId, scope.deviceRowId));
   if (scope.exceptFamilyId) conditions.push(ne(sessions.familyId, scope.exceptFamilyId));

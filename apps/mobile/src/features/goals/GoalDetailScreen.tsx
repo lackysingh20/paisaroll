@@ -193,6 +193,7 @@ function Detail({
           label={t('detail.delete')}
           disabled={offline}
           onPress={() => setConfirmDelete(true)}
+          testID="goal-detail-delete"
         />
       </View>
       {offline ? <StatusText variant="footnote" color="text.3" text={t('needsInternet')} /> : null}

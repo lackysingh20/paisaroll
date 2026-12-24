@@ -1,5 +1,5 @@
 import * as Application from 'expo-application';
-import PostHog from 'posthog-react-native';
+import type PostHog from 'posthog-react-native';
 import { Platform } from 'react-native';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
@@ -94,11 +94,14 @@ function checked(event: string, properties: Record<string, PropertyValue>) {
 /**
  * Starts PostHog for a signed-in user who allowed analytics (events.md §3.5; owner, 2026-12-10,
  * Q2). The user UUID is the only identity from the first event: no anonymous or install id. Off
- * without a project key (local builds, tests).
+ * without a project key (local builds, tests). PostHog's code is loaded here, not at launch: it is a
+ * tenth of what the app would load before its first screen (docs/qa/start-time.md).
  */
 export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY) {
   if (!apiKey) return false;
-  client = new PostHog(apiKey, {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when it is used
+  const lib = require('posthog-react-native') as typeof import('posthog-react-native');
+  client = new lib.default(apiKey, {
     host: POSTHOG_HOST,
     bootstrap: { distinctId: userId, isIdentifiedId: true },
     personProfiles: 'identified_only',
