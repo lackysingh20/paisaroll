@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useOutbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
@@ -26,6 +27,7 @@ export function DeleteScreen() {
   const outbox = useOutbox();
   const writeError = useWriteError();
   const me = useMe();
+  const online = useOnline();
   const [proof, setProof] = useState<OtpProof | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const unsynced = outbox?.status().pending ?? 0;
@@ -52,7 +54,7 @@ export function DeleteScreen() {
       overlay={
         <ConfirmSheet
           destructive
-          visible={proof !== null}
+          visible={proof !== null && online}
           title={t('delete.sheet.title')}
           body={t('delete.sheet.body')}
           cancelLabel={t('delete.sheet.cancel')}
