@@ -1275,3 +1275,5 @@ Migration 0009 refuses to run as a non-superuser until the `paisaroll_privacy` l
 **13:20 IST.** Orchestrator confirmed feed90c: api integration 1746/1746 on Postgres 17 with migrations through 0009; gitleaks clean; 960 commits, all Lacky Singh. **Merges are held until the 15:09 IST pair is dispatched**, so it runs on a confirmed head: feed90c plus status-only commits. Only status lines go in until then.
 
 **14:08 IST wake-up.** Merges are still held for the 15:09 IST pair. New branches seen are noted for after the dispatch; nothing merged.
+
+**15:10 IST wake-up. Nightly pair dispatched on adb4cb0** (= feed90c plus WS-9 status lines only): Android 51557595169, iOS 51557598525. This is the pair the orchestrator takes to the owner for main. Merges stay held until the orchestrator says otherwise. Waiting: lane E's day-four branches and `docs/flows-readme-prd-gap`.
