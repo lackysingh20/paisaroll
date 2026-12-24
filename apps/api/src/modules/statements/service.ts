@@ -247,15 +247,16 @@ async function applyMoney(tx: Tx, deps: AppDeps, userId: string, body: ApplyBody
     if (!body.salary || body.balancePaise === undefined) {
       throw statementErrors.setupNeedsSalaryAndBalance();
     }
-    await setUpTracker(tx, deps, userId, {
+    const setup = {
       salaryDay: body.salary.dayOfMonth,
       salaryPaise: body.salary.amountPaise,
       balancePaise: body.balancePaise,
-    });
+    };
+    await setUpTracker(tx, deps, userId, setup, 'statement');
     return (await getTrackerRow(tx, userId))!;
   }
   if (body.salary) {
-    await changeSalary(tx, deps, userId, body.salary.amountPaise);
+    await changeSalary(tx, deps, userId, body.salary.amountPaise, 'statement');
     await changeSalaryDay(tx, deps, tracker, body.salary.dayOfMonth);
   }
   if (body.balancePaise !== undefined) {

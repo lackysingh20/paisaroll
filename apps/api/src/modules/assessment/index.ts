@@ -12,5 +12,6 @@ export {
   type AssessmentTrigger,
   type FinancialAnswers,
   type ProfileRow,
+  type SalaryFrom,
 } from './service';
 export { registerAssessmentRoutes } from './routes';
