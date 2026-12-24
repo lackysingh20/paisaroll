@@ -1,10 +1,10 @@
-import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, ne, notInArray, sql } from 'drizzle-orm';
 
 import type { ApiClient, components } from '@/core/api';
 import { entries, outbox, syncMeta, type EntrySource, type LocalDb } from '@/core/db';
 import { uuidv7 } from '@/core/ids';
 
-import type { OutboxStore } from './store';
+import { newEntryFrom, type OutboxStore } from './store';
 import type { NewEntry } from './types';
 
 type Schemas = components['schemas'];
@@ -202,12 +202,45 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     store.notify();
   }
 
+  /**
+   * A refused create with later changes behind it: the server has no entry for them to change, so
+   * what the user left is queued as a fresh create, as when a refused entry is edited (store.ts).
+   * If they deleted it, it leaves the phone. False when nothing was behind it.
+   */
+  function replaceRefusedCreate(tx: Tx, event: OutboxRow): boolean {
+    const later = tx
+      .select({ seq: outbox.seq })
+      .from(outbox)
+      .where(and(eq(outbox.entityId, event.entityId), gt(outbox.seq, event.seq)))
+      .get();
+    if (!later) return false;
+    const row = tx.select().from(entries).where(eq(entries.id, event.entityId)).get()!;
+    tx.delete(outbox).where(eq(outbox.entityId, event.entityId)).run();
+    if (row.deleted) {
+      tx.delete(entries).where(eq(entries.id, event.entityId)).run();
+      return true;
+    }
+    tx.insert(outbox)
+      .values({
+        eventId: uuidv7(now()),
+        entityId: row.id,
+        op: 'entry.create',
+        payload: { ...newEntryFrom(row) },
+        occurredAt: row.occurredAt,
+      })
+      .run();
+    return true;
+  }
+
   /** False when the answer left an event out: its outcome is unknown, so it is queued again. */
   function applyResults(batch: OutboxRow[], response: PushResponse): boolean {
     const results = new Map(response.results.map((r) => [r.eventId, r]));
     const at = now();
     db.transaction((tx) => {
+      /** Entries whose refused create was replaced: the answers to their later events are void. */
+      const replaced = new Set<string>();
       for (const event of batch) {
+        if (replaced.has(event.entityId)) continue;
         const result = results.get(event.eventId);
         const isEntry = event.op !== 'day.no_spend';
         if (!result) {
@@ -215,6 +248,12 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
           continue;
         }
         if (result.status === 'rejected') {
+          // `id_conflict` is the one refusal where the server does have the entry.
+          const refusedCreate = event.op === 'entry.create' && result.code !== 'id_conflict';
+          if (refusedCreate && replaceRefusedCreate(tx, event)) {
+            replaced.add(event.entityId);
+            continue;
+          }
           tx.update(outbox)
             .set({ status: 'rejected', lastError: result.code })
             .where(eq(outbox.seq, event.seq))
@@ -422,8 +461,10 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
             .run();
           continue;
         }
-        // Pending edits win until pushed; a local delete is never undone by a pull.
-        if (local && (local.deleted || hasOpenEvents(tx, change.id))) continue;
+        // Pending edits win until pushed; a local delete is never undone by a pull; a refused edit
+        // stays on show until the user fixes or deletes it (§6).
+        const settled = local && !local.deleted && local.syncState !== 'rejected';
+        if (local && (!settled || hasOpenEvents(tx, change.id))) continue;
         const row = {
           type: change.type,
           amountPaise: change.amountPaise,
