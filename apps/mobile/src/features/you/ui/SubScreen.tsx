@@ -18,6 +18,7 @@ export function SubScreen({
   testID,
   children,
   overlay,
+  onNearEnd,
 }: {
   title: string;
   /** The screen's root testID; Back is `{testID}-back`. */
@@ -25,11 +26,18 @@ export function SubScreen({
   children: ReactNode;
   /** Sheets, rendered outside the scroll view. */
   overlay?: ReactNode;
+  /** For a list that loads more as the member scrolls (`Screen`). */
+  onNearEnd?: () => void;
 }) {
   const { t } = useTranslation(YOU);
   return (
     <View style={styles.fill}>
-      <Screen scroll edges={['top', 'left', 'right', 'bottom']} testID={testID}>
+      <Screen
+        scroll
+        edges={['top', 'left', 'right', 'bottom']}
+        testID={testID}
+        onNearEnd={onNearEnd}
+      >
         <View style={styles.header}>
           <Text variant="title2" accessibilityRole="header" style={styles.flex}>
             {title}

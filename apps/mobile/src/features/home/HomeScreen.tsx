@@ -50,8 +50,9 @@ import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
+import { everyPage } from '@/features/spends/data/pages';
 import { memoryCache, useRemote, type RemoteCache } from '@/features/spends/data/remote';
-import { useMe } from '@/features/you/data/account';
+import { statementsPage, useMe } from '@/features/you/data/account';
 import { usePendingCoins, usePendingStreak } from '@/features/rewards/data/pending';
 import type { CoinBalance, Streak } from '@/features/rewards/model/rewards';
 import { istToday } from '@/features/spends/model/dates';
@@ -815,7 +816,9 @@ function useRemindersPrime(userId: string | null, seen: readonly string[] | null
  */
 function useStatementSuggestion(userId: string | null, outbox: Outbox | null, today: LocalDate) {
   const tracker = useRemote('home:tracker', (c) => unwrap(c.GET('/tracker/profile'))).state;
-  const uploads = useRemote('home:statements', (c) => unwrap(c.GET('/statements'))).state;
+  const uploads = useRemote('home:statements', (c) =>
+    everyPage((cursor) => statementsPage(c, cursor)),
+  ).state;
   // Undefined until Home has come into view; null when never shown.
   const lastShown = useFocusSnapshot(() =>
     userId ? (statementSuggestionShown(userId) ?? null) : undefined,
@@ -828,7 +831,7 @@ function useStatementSuggestion(userId: string | null, outbox: Outbox | null, to
     lastShown === undefined ||
     tracker.kind !== 'ready' ||
     uploads.kind !== 'ready' ||
-    uploads.data.statements.some((s) => s.status !== 'failed') ||
+    uploads.data.some((s) => s.status !== 'failed') ||
     !outbox ||
     outbox.status().lastSyncedAt === null
   )

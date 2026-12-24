@@ -603,7 +603,7 @@ All entries of the selected cycle grouped by day (newest first), with type chips
 
 ### 6.12 P-CyclePicker
 
-List of cycles ("1–30 Nov") newest first. A past cycle opens Spends and Insights read-only (SH §10.3); its plan, map and money type are the ones it closed with (categories §5 rule 3).
+List of cycles ("1–30 Nov") newest first, 50 at a time: the next ones load as the member scrolls near the end. A past cycle opens Spends and Insights read-only (SH §10.3); its plan, map and money type are the ones it closed with (categories §5 rule 3).
 
 A past cycle's Spends (owner, conflict-log 107 L3; OQ-B24): its range is the title, then its Income and Spent (`/insights/summary?cycle=`), its entries read-only, and the Activity · Insights segment, where Insights shows that cycle. There's no balance card or add bar: the balance belongs to this cycle only. A list filtered to one category, bucket or day stays a plain list.
 
@@ -1063,7 +1063,7 @@ Name (2–50 letters and spaces) and email (optional, format checked) (SH §4.3)
 
 Per consents §4.8:
 1. **What you agreed to:** each purpose with version, date and status. Required (`terms_privacy`, `account_updates`): "Needed for your account"; withdrawing routes to P-Delete (consents §4.9). Optional: `marketing` (product news), and `reminders`, `analytics`, `parser_improvement` (none of these three is in the contract's consent types yet, contract change requested in §16.3): switches with the consents §4.9 confirmations.
-2. **Statements you shared:** each upload with date, bank and status; **Delete data from this statement** removes the bills and spends it created (consents §4.9).
+2. **Statements you shared:** each upload with date, bank and status; **Delete data from this statement** removes the bills and spends it created (consents §4.9). Newest first, 50 at a time: the next ones load as the member scrolls near the end.
 3. **Download my data** → P-Export. **Delete my account** → P-Delete.
 4. **Who we share with:** the processor list (dpdp.md §7).
 5. **Privacy contact / Grievance Officer:** name and email (consents §4.1).
