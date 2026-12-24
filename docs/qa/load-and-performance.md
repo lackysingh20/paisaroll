@@ -290,6 +290,23 @@ Per route at 150 a second, first run of each; 0% failed:
 
 **No index is proposed for the user-facing routes.** Day two found one for the [purges](#the-purges). On day one the only candidate was `rate_limits (window_start)` for the hourly purge. With 2 million live rows and 20,000 expired, the purge takes 351 ms without it and 8 ms with it. Saving a third of a second an hour isn't worth another index on a table nearly every write touches.
 
+## Api start
+
+Day five, from starting `node dist/server.js` to its first answer, on this box with nothing else running; the median of 20 starts of each, taken in turn:
+
+| | First `/health` answer | First answer that reads the database | CPU used | Memory | `server.js` |
+|---|---|---|---|---|---|
+| Before | 288 ms | 323 ms | 310 ms | 92 MB | 2.13 MB |
+| **Now: Zod's messages in English only** | **263 ms** | **294 ms** | 300 ms | 88 MB | 1.76 MB |
+| Now, with Node's compile cache (not turned on) | 234 ms | 266 ms | 270 ms | 81 MB | 1.76 MB |
+| A bare Node server | 78 ms | – | 60 ms | 57 MB | – |
+
+- **Cut:** Zod ships its error messages in 63 languages, and a bundler can't drop them, so every start compiled 341 KB that is never used. `scripts/build.mjs` keeps English, the only one the api sets. All eight bundles are smaller by the same amount, so the jobs start faster too. If a Zod update moves the file, the build stops and says so.
+- **What it loads before it listens, KB:** Zod 381, our own code 279, Drizzle 209, the benchmark data 104, contracts 102, `pg` 91, the OpenAPI helper 69, Hono 66, Pino 54. The routes need nearly all of it for their first request, and it opens no connection and reads no secret from the network while it starts.
+- **Minifying gains nothing:** 252 ms with and without it, in the same run.
+- **PROPOSED, not done: the compile cache.** It would save about 29 ms more. It has to be filled inside the image build by the same Node that runs it, which can only be proved in a deployed image.
+- **On Cloud Run** the container's own start comes on top, and wasn't measured. The start gets extra CPU there (`startup_cpu_boost`). Production keeps 2 instances warm, so its users meet a cold start only when it scales up; staging keeps none.
+
 ## Fixes
 
 | Fix | Before | After | Branch |
