@@ -24,7 +24,7 @@ const HELD = {
   'GET /goals': 'proposal/paging-goals',
   'GET /bills': 'proposal/paging-goals',
   'GET /cycles': 'proposal/paging-history',
-  'GET /insights/monthly-reads': 'proposal/paging-history',
+  'GET /insights/monthly-reads': 'one a month; with the owner',
   'GET /statements': 'proposal/paging-history',
   'GET /devices': 'proposal/paging-account',
   'GET /coins/pending': 'proposal/paging-account',

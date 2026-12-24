@@ -34,7 +34,7 @@ Each fix changes the contract, so each is on a proposal, held until the client f
 | `GET /goals` | 5 active custom goals at most, but achieved goals stay | `proposal/paging-goals` |
 | `GET /bills` | No limit on bills | `proposal/paging-goals` |
 | `GET /cycles` | One a month | `proposal/paging-history` |
-| `GET /insights/monthly-reads` | One a month | `proposal/paging-history` |
+| `GET /insights/monthly-reads` | One a month | None. `cycle-close.test.ts` asserts the exact answer without a cursor, so it is with the owner: leave it whole (recommended; 50 is four years) or change that test |
 | `GET /statements` | A row per upload | `proposal/paging-history` |
 | `GET /devices` | A row per install | `proposal/paging-account` |
 | `GET /coins/pending` | A row per held referral | `proposal/paging-account` |
