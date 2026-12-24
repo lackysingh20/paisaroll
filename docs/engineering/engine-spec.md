@@ -1170,8 +1170,8 @@ Rules only: no outside service ever sees an entry (D7). Voice uses on-device spe
 
 ### 15.1 Grammar
 
-1. **Split** the text into parts on commas, "and" and new lines (SH §11.3; SH-6.5 splits on `,` and `\band\b`). WS1 also splits on `;` and on Hinglish "aur" (seed — extend from data). PR-Cat §9.3 adds "&" and "+"; WS1 doesn't split on them yet (**PROPOSED (engine)**, §20 D-18).
-2. **Grouping commas** inside a number (`1,200`, `1,20,000`) don't split. WS1 treats every digit-comma-digit as grouping. This spec accepts only valid groupings (Indian `d{1,2}(,dd)*,ddd` or international `d{1,3}(,ddd)+`), so "250,80" splits into two parts (§20 D-16).
+1. **Split** the text into parts on commas, "and" and new lines (SH §11.3; SH-6.5 splits on `,` and `\band\b`). WS1 also splits on `;` and on Hinglish "aur" (seed — extend from data). PR-Cat §9.3 adds "&" and "+" (**PROPOSED (engine)**, §20 D-18). "&" between two letters is part of a name ("H&M 500") and doesn't split (**PROPOSED (engine)**).
+2. **Grouping commas** inside a number (`1,200`, `1,20,000`) don't split. Only valid groupings count (Indian `d{1,2}(,dd)*,ddd` or international `d{1,3}(,ddd)+`), so "250,80" splits into two parts and "1,200,80" into ₹1,200 and ₹80 (§20 D-16).
 3. **Amount**: each part is words plus a number (SH §11.3), and the number can stand anywhere in the part (plan §6 examples). Accepted forms:
 
 | Form | Example | Source |
@@ -1183,7 +1183,7 @@ Rules only: no outside service ever sees an entry (D7). Voice uses on-device spe
 | Thousands suffix | `2.5k` → ₹2,500 | **PROPOSED (engine)**: orchestrator brief; WS1 |
 | Suffixes | `240rs`, `240/-` | seed — extend from data (WS1) |
 | Words after the number | `250 rupees`, `250 rupaye` | PR-Cat §9.3; the words are fillers (rule 7) |
-| Hinglish multipliers | `5 sau` → ₹500, `2 hazaar` → ₹2,000, `dedh hazaar` → ₹1,500, `dhai hazaar` → ₹2,500 | **PROPOSED (engine)** from PR-Cat §9.3: `sau` × 100 and `hazaar` × 1,000, after a number or after `dedh` (1.5) or `dhai` (2.5); other spellings are seed — extend from data. Not in WS1 (§20 D-18) |
+| Hinglish multipliers | `5 sau` → ₹500, `2 hazaar` → ₹2,000, `dedh hazaar` → ₹1,500, `dhai hazaar` → ₹2,500 | **PROPOSED (engine)** from PR-Cat §9.3: `sau` × 100 and `hazaar` × 1,000, after a number or after `dedh` (1.5) or `dhai` (2.5); other spellings (`hazar`) are seed — extend from data (§20 D-18) |
 
 4. **Range**: ₹1–₹10,00,000 (SH §10.5). A part with no number, or a number outside the range, goes to `unparsed` as typed.
 5. **Several numbers in one part**: WS1 takes the first as the amount and flags `ambiguous`. This spec prefers a number with a currency marker (₹, Rs, k), else the last number (SH-6.5 reads the number at the end), and flags `ambiguous` (§20 D-15). Either way the user reviews the list before saving.
@@ -1201,7 +1201,7 @@ interface ParseResult { items: ParsedItem[]; unparsed: string[] }
 
 ### 15.2 Not supported in V1
 
-Number words other than the PR-Cat §9.3 multipliers ("pachaas", "two fifty"), "lakh"/"lac" suffixes and Devanagari digits appear in no source; they are not parsed (§19 G7). "dhai sau" (₹250) parses through the multiplier rule above.
+Number words other than the PR-Cat §9.3 multipliers ("pachaas", "two fifty"), "lakh"/"lac" suffixes and Devanagari digits appear in no source; they are not parsed (§19 G7). A number followed by one ("2 lakh car", "2 thousand rent") goes to `unparsed`; it is never read as ₹2. "dhai sau" (₹250) parses through the multiplier rule above.
 
 ---
 
@@ -1495,12 +1495,12 @@ D6 and CL 33 (streak and freeze):
 | P-9 | "samosa 30 and vada pav 20" | two items, Other (no keyword in any source) |
 | P-10 | "dinner" / "lunch 0" / "car 20,00,000" | each in `unparsed` |
 | P-11 | "2 samosa 40" | WS1: ₹2, ambiguous. This spec: ₹40, ambiguous (§20 D-15) |
-| P-12 | "Lunch 250,80 auto" | WS1: one item ₹25,080. This spec: lunch ₹250 and auto ₹80 (§20 D-16) |
+| P-12 | "Lunch 250,80 auto" | lunch ₹250 and auto ₹80 (§20 D-16) |
 | P-13 | "Swiggy 320" | swiggy, ₹320, Eating out → Lifestyle (CL 61). WS1 today: Food (§20 D-17) |
 | P-14 | "zomato 450, kirana 600" | Eating out ₹450; Food ₹600 |
 | P-15 | "lunch from swiggy 320" | ₹320, Eating out (§6.3 rule 4, PROPOSED) |
-| P-16 | "dedh hazaar rent" / "5 sau doodh" / "dhai sau chai" | ₹1,500 Rent / ₹500 Food / ₹250 (PROPOSED multipliers; WS1 today: `unparsed` / ₹5 / `unparsed`, §20 D-18) |
-| P-17 | "lunch 250 + auto 80" and "lunch 250 & auto 80" | two items each (PROPOSED; WS1 today: one item ₹250 flagged `ambiguous`, §20 D-18) |
+| P-16 | "dedh hazaar rent" / "5 sau doodh" / "dhai sau chai" | ₹1,500 Rent / ₹500 Food / ₹250 (PROPOSED multipliers, §20 D-18) |
+| P-17 | "lunch 250 + auto 80" and "lunch 250 & auto 80" | two items each (PROPOSED, §20 D-18) |
 | P-18 | "kal 500 petrol" typed 2026-12-01, salary day 1 | dated 2026-11-30, `late_closed`: saved into the closed cycle (CL 63; PR-Cat §10 check 7) |
 
 Categories (§6):
@@ -1624,9 +1624,9 @@ Where WS1 follows the site, the owner's decision (CL 31) makes WS1's behaviour t
 | D-13 | Reversing a goal reward whose coins were spent | CL 34 (owner, 2026-12-06) | Now follows CL 34: only the reward's unspent coins; balance never below zero (`coins.ts`, WS1-14) | Same (vectors C-6, C-7) | Resolved |
 | D-14 | "vs usual" with fewer than 3 past cycles | SH §12.6 ("3-cycle average"); CL 32 by analogy | Averages what exists and reports `cycles` (WS1-22) | No comparison until 3 full cycles, matching the grade rule | Business |
 | D-15 | Several numbers in one entry part | SH-6.5 (reads the number at the end) | First number, flagged `ambiguous` | Currency-marked number (₹, Rs, k) first, else the last number; flagged `ambiguous` (vector P-11) | Owner / product |
-| D-16 | Commas between digits | SH §11.3 (split by comma) | Every digit-comma-digit is grouping: "Lunch 250,80 auto" → one item ₹25,080 | Only valid Indian or international groupings; "250,80" splits into ₹250 and ₹80 (vector P-12) | WS1 + orchestrator |
+| D-16 | Commas between digits | SH §11.3 (split by comma) | Now follows this spec (`parser.ts`) | Only valid Indian or international groupings; "250,80" splits into ₹250 and ₹80 (vector P-12) | Resolved |
 | D-17 | Eating out category | CL 61 (owner, 2026-12-06); PR-Cat §2, §4, §9.1; `common.ts` `Category` | 10 categories, no `eating_out`; swiggy and zomato under Food; `test/categories.test.ts` asserts exactly 10 (`categories.ts`, `data/categories/v1/categories.json`) | 11 categories; `eating_out` → Lifestyle; swiggy, zomato, restaurant → Eating out; Eating out beats Food when both appear (PROPOSED, G28) (vectors P-13 … P-15, CAT-1 … CAT-3) | Decided (CL 61); WS1 to update its data file, ids and test |
-| D-18 | "&" and "+" separators; `sau`, `hazaar`, `dedh`, `dhai` | PR-Cat §9.3 (product; "engine spec governs") | Not split; not read: "lunch 250 + auto 80" → one item ₹250 `ambiguous`; "dedh hazaar rent" → `unparsed`; "5 sau doodh" → ₹5 | Split on both; multipliers read (vectors P-16, P-17) | Owner / product |
+| D-18 | "&" and "+" separators; `sau`, `hazaar`, `dedh`, `dhai` | PR-Cat §9.3 (product; "engine spec governs") | Now follows this spec (`parser.ts`) | Split on both; multipliers read (vectors P-16, P-17) | Resolved |
 | D-19 | Entry date window | CL 63 (owner, 2026-12-06); Sync doc §9 | No window function yet (not built) | `entryDateStatus` in the engine; last accepted day salary day + 6, measured on the receipt date (CL 63, CL 83; G26; vectors T-10 … T-15, P-18) | Decided (CL 63; boundary CL 83) |
 | D-20 | Which entries move a typed balance | Sync doc §9 "Balance since that time" (proposed there for this spec) compares the save time with the time the balance was set | Same as this spec (WS1-13) | Entry date after the balance date, or the same date and saved after the balance was set (WS1-13). A backdated entry saved after the balance was typed is already in the bank balance (vector T-6), which a save-time-only rule would count twice. Sync doc's own example (lunch saved 14:00, balance set 18:00, same day) gives the same answer under both | Orchestrator (Sync doc to align) |
 | D-22 | "and" in amount words | copy-style §8 ("four hundred and fifty-seven rupees") | No "and" (`amountToWords`) | No "and" (§16.4, F-6) | Copy and engine owners (components.md §0.6 S7) |

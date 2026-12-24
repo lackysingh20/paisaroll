@@ -134,6 +134,76 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
     }
   });
 
+  it('sau, hazaar, dedh and dhai multiply the number they follow (D-18, §15.1)', () => {
+    const read = (s: string) => parseEntries(s).items.map((i) => [i.label, i.amount]);
+    expect(read('5 sau doodh')).toEqual([['doodh', rupees(500)]]);
+    expect(read('2 hazaar petrol')).toEqual([['petrol', rupees(2_000)]]);
+    expect(read('dedh hazaar rent')).toEqual([['rent', rupees(1_500)]]);
+    expect(read('dhai hazaar rent')).toEqual([['rent', rupees(2_500)]]);
+    expect(read('dedh sau chai')).toEqual([['chai', rupees(150)]]);
+    expect(read('dhai sau chai')).toEqual([['chai', rupees(250)]]);
+    expect(read('Rent ₹1.1 Hazaar')).toEqual([['rent', rupees(1_100)]]);
+    expect(read('kal 2 hazaar ka petrol aur 5 sau ka khana')).toEqual([
+      ['petrol', rupees(2_000)],
+      ['khana', rupees(500)],
+    ]);
+    // Another spelling (seed: extend from data).
+    expect(read('2 hazar petrol')).toEqual([['petrol', rupees(2_000)]]);
+  });
+
+  it('a multiplier counts only straight after its number, and the range still holds', () => {
+    expect(parseEntries('sau chai')).toEqual({ items: [], unparsed: ['sau chai'] });
+    expect(parseEntries('dedh chai')).toEqual({ items: [], unparsed: ['dedh chai'] });
+    expect(parseEntries('2000 hazaar car')).toEqual({ items: [], unparsed: ['2000 hazaar car'] });
+    expect(parseEntries('1 hazaar 5 sau rent').items).toEqual([
+      { ...item('5 sau rent', 1_000, 'rent'), ambiguous: true },
+    ]);
+  });
+
+  it('a number word V1 does not read leaves the part for the user, never ₹2 (§19 G7)', () => {
+    for (const text of ['2 lakh car', 'car 1.5 lac', '2 lakhs car', '1 crore', '2 thousand rent'])
+      expect(parseEntries(text)).toEqual({ items: [], unparsed: [text] });
+    expect(parseEntries('dedh lakh car').unparsed).toEqual(['dedh lakh car']);
+  });
+
+  it('"&" and "+" split items (D-18, P-17)', () => {
+    for (const text of ['lunch 250 + auto 80', 'lunch 250 & auto 80', 'lunch 250+auto 80'])
+      expect(parseEntries(text)).toEqual({
+        items: [item('lunch', 250, 'food'), item('auto', 80, 'travel')],
+        unparsed: [],
+      });
+    // A name written with "&" stays whole.
+    expect(parseEntries('H&M 500').items).toEqual([item('h&m', 500, 'other')]);
+  });
+
+  it('only a valid Indian or international grouping joins digits across a comma (D-16, P-12)', () => {
+    const amounts = (s: string) => parseEntries(s).items.map((i) => i.amount);
+    expect(parseEntries('Lunch 250,80 auto')).toEqual({
+      items: [item('lunch', 250, 'food'), item('auto', 80, 'travel')],
+      unparsed: [],
+    });
+    expect(amounts('rent 1,200')).toEqual([rupees(1_200)]);
+    expect(amounts('rent 1,20,000')).toEqual([rupees(1_20_000)]);
+    expect(amounts('rent 120,000')).toEqual([rupees(1_20_000)]);
+    expect(amounts('rent 1,000,000')).toEqual([rupees(10_00_000)]);
+    expect(amounts('rent 1,200.50')).toEqual([rupees(1_200.5)]);
+    expect(amounts('rent 1,200,80 auto')).toEqual([rupees(1_200), rupees(80)]);
+    expect(amounts('chai 99.50,100 auto')).toEqual([rupees(99.5), rupees(100)]);
+    expect(amounts('lunch 250,1,200 rent')).toEqual([rupees(250), rupees(1_200)]);
+    expect(amounts('chai 20,30,40')).toEqual([rupees(20), rupees(30), rupees(40)]);
+  });
+
+  it('every valid grouping of an amount in range reads as that amount (property)', () => {
+    const western = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+    const indian = (n: number) => n.toLocaleString('en-IN');
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 10_00_000 }), (n) => {
+        for (const s of [String(n), western(n), indian(n)])
+          expect(parseEntries(`rent ${s}`).items.map((i) => i.amount)).toEqual([rupees(n)]);
+      }),
+    );
+  });
+
   it('P-18: "kal 500 petrol" typed on salary day is dated in the cycle that just closed (CL 63)', () => {
     const typedOn = localDate('2026-12-01');
     const [p] = parseEntries('kal 500 petrol').items;

@@ -41,9 +41,24 @@ const FILLER = new Set(
     ' ',
   ),
 );
-// A grouping comma (1,20,000) is masked so it doesn't split the text.
+/** PROPOSED (engine-spec §15.1): each multiplies the number, or the dedh or dhai, just before it. */
+const MULTIPLIERS = new Map<string, number>([
+  ['sau', 100],
+  ['hazaar', 1_000],
+  ['hazar', 1_000], // seed: extend from data
+]);
+const HALVES = new Map<string, number>([
+  ['dedh', 1.5],
+  ['dhai', 2.5],
+]);
+/** Not read in V1 (engine-spec §19 G7): "2 lakh" is left for the user to fix, never taken as ₹2. */
+const UNREAD_MULTIPLIERS = new Set('lakh lakhs lac lacs crore crores hundred thousand'.split(' '));
+// A grouping comma (1,20,000 or 120,000) is masked so it doesn't split the text; any other comma
+// splits, so "250,80" is two amounts (engine-spec §15.1 rule 2, D-16).
 const GROUP = '\u0000';
-const SPLIT = /[,;\n]|\b(?:and|aur)\b/i;
+const GROUPED = /(?<![\d.])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?!\d)/g;
+// "&" inside a name (h&m) doesn't split.
+const SPLIT = /[,;\n+]|(?<!\p{L})&|&(?!\p{L})|\b(?:and|aur)\b/iu;
 const NUMBER = /^(\d+)(?:\.(\d+))?(k)?$/;
 
 export function parseEntries(text: string, dict: CategoryData = CATEGORIES_V1): ParseResult {
@@ -51,7 +66,7 @@ export function parseEntries(text: string, dict: CategoryData = CATEGORIES_V1): 
   const unparsed: string[] = [];
   let dayOffset = 0;
 
-  for (const raw of text.replace(/(\d),(?=\d)/g, `$1${GROUP}`).split(SPLIT)) {
+  for (const raw of text.replace(GROUPED, (n) => n.replaceAll(',', GROUP)).split(SPLIT)) {
     const part = raw.split(GROUP).join(',').trim();
     if (!part) continue;
     const tokens = part
@@ -67,11 +82,19 @@ export function parseEntries(text: string, dict: CategoryData = CATEGORIES_V1): 
     let inr: number | undefined;
     let ambiguous = false;
     const words: string[] = [];
-    for (const t of tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i]!;
+      const next = tokens[i + 1] ?? '';
+      const multiplier = MULTIPLIERS.get(next);
       const n = NUMBER.exec(t.split(',').join(''));
+      const value = n
+        ? Number(`${n[1]}.${n[2] ?? 0}`) * (n[3] ? 1_000 : 1)
+        : multiplier && HALVES.get(t);
       // The first number is the amount; any later number stays in the label and flags the item.
-      if (n && inr === undefined) inr = Number(`${n[1]}.${n[2] ?? 0}`) * (n[3] ? 1_000 : 1);
-      else if (n) {
+      if (value !== undefined && inr === undefined) {
+        inr = UNREAD_MULTIPLIERS.has(next) ? NaN : value * (multiplier ?? 1);
+        if (multiplier) i++;
+      } else if (value !== undefined) {
         ambiguous = true;
         words.push(t);
       } else if (DAY_WORDS.has(t)) dayOffset = DAY_WORDS.get(t)!;

@@ -60,6 +60,13 @@ describe('parseMessage (PRD §6.9)', () => {
     expect(r.missing.every((m) => !('amountPaise' in m))).toBe(true);
   });
 
+  it('an amount in lakh is left for the user, with its words and no amount', () => {
+    const r = parseMessage('5 sau doodh, 2 lakh car', { today, salaryDay: 1 });
+    expect(r.items).toMatchObject([{ label: 'doodh', amountPaise: 50_000 }]);
+    expect(r.unparsed).toEqual(['2 lakh car']);
+    expect(r.missing).toMatchObject([{ part: '2 lakh car', label: 'lakh car' }]);
+  });
+
   it('the limit counts parts with no amount too', () => {
     const text = [...Array.from({ length: 9 }, () => 'chai 10'), 'lunch', 'dinner'].join(', ');
     const r = parseMessage(text, { today, salaryDay: 1 });
