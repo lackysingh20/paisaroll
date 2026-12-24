@@ -274,8 +274,8 @@ Plan §8 sets "OWASP MASVS L1". MASVS v2 no longer contains levels; the OWASP MA
 |---|---|---|
 | Lockfiles committed; frozen installs in CI | `pnpm-lock.yaml`, `uv.lock` | In place |
 | New dependency needs a one-line ADR | CLAUDE.md §7 | In place |
-| Known vulnerabilities in lockfiles | OSV-Scanner v2.7.1, weekly and on PRs that change a lockfile; fails on any finding; accepted findings listed with a reason in `osv-scanner.toml` | `security.yml` on `ws4/infra` (ADR 0401) |
-| Secrets in commits | gitleaks | `ci.yml` (ADR 0403, as on `ws4/infra`; lands on `main` with WS4's PR) |
+| Known vulnerabilities in lockfiles | OSV-Scanner v2.7.1, weekly and on PRs that change a lockfile; fails on any finding; accepted findings listed with a reason in `osv-scanner.toml` | `security.yml` (ADR 0401) |
+| Secrets in commits | gitleaks | `ci.yml` (ADR 0403) |
 | Container images | Trivy in `ci.yml` (an accepted finding goes in the image's `.trivyignore.yaml` with an expiry date and the owner's approval); Artifact Registry vulnerability scanning on push | `ci.yml` (ADR 0403); WS4 `artifact-registry` |
 | Terraform misconfiguration | Checkov and TFLint | `infra.yml` (ADR 0400) |
 | Workflow lint | actionlint with shellcheck | `check.sh actionlint` (ADR 0401) |
