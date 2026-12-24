@@ -5,6 +5,7 @@
  */
 import {
   AndroidImportance,
+  getPermissionsAsync,
   requestPermissionsAsync,
   setNotificationChannelAsync,
 } from 'expo-notifications';
@@ -33,8 +34,11 @@ export async function turnOnReminders(
       name: channelName,
       importance: AndroidImportance.DEFAULT,
     });
-  track('notification_permission_prompted', { context });
+  // Asked already, the phone shows nothing: no prompt to count.
+  const now = await getPermissionsAsync();
+  const shows = !now.granted && now.canAskAgain;
+  if (shows) track('notification_permission_prompted', { context });
   const { granted } = await requestPermissionsAsync();
-  track('notification_permission_result', { granted });
+  if (shows) track('notification_permission_result', { granted });
   return { granted };
 }
