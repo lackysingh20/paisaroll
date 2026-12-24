@@ -5,10 +5,12 @@
  * enum or const value with those words; a numeric property named like a level, tier, percentile or
  * rating; and any open map (`additionalProperties`) not reviewed below. The contracts package scans
  * property names across the whole document; this test reads responses only, and also reads values.
+ * Real responses are read by test/support/no-score.ts in every integration test.
  */
 import { readFileSync } from 'node:fs';
 import { CONFIG_KEY_SPECS } from '@paisaroll/contracts/admin';
 import { describe, expect, it } from 'vitest';
+import { SCORE_NAME, scoreLike } from '../support/no-score';
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type Obj = { [key: string]: Json };
@@ -28,6 +30,12 @@ const REVIEWED_OPEN_MAPS: Record<string, string> = {
   'Insight.values': "the user's own figures for the tile's copy (changeBps, category, n …)",
   'AdminConfigVersion.flags': 'admin console only',
   'AdminConfigVersion.values': 'admin console only',
+};
+
+/** Response fields that may hold a fraction, each with why no score can. */
+const REVIEWED_FRACTIONS: Record<string, string> = {
+  'AdminConfigKeySpec.min': 'admin console only: the smallest value a config key takes',
+  'AdminConfigKeySpec.max': 'admin console only: the largest',
 };
 
 const load = (file: string) =>
@@ -64,12 +72,21 @@ function scan(doc: Obj, root: Json, where: string): Finding[] {
     const props = node.properties;
     if (props && typeof props === 'object' && !Array.isArray(props)) {
       for (const [name, schema] of Object.entries(props)) {
-        if (FORBIDDEN_NAME.test(name) || /^level$/i.test(name))
-          out.push({ where, what: `${owner}.${name}` });
+        const named = FORBIDDEN_NAME.test(name) || SCORE_NAME.test(name) || /^level$/i.test(name);
+        if (named) out.push({ where, what: `${owner}.${name}` });
         const s = schema as Obj;
         const types = [s.type].flat();
         if (NUMERIC_LEVEL_NAME.test(name) && types.some((t) => t === 'integer' || t === 'number'))
           out.push({ where, what: `${owner}.${name}: numeric` });
+        // Every figure is a whole number (paise, basis points, tenths); a fraction is an engine value.
+        // A list of fixed whole numbers (goal milestones) is written with `enum` and stays.
+        if (
+          !named &&
+          types.includes('number') &&
+          !(s.enum as Json[] | undefined)?.every(Number.isInteger) &&
+          !(`${owner}.${name}` in REVIEWED_FRACTIONS)
+        )
+          out.push({ where, what: `${owner}.${name}: may be a fraction` });
         const ap = s.additionalProperties;
         if (ap !== undefined && ap !== false && !(`${owner}.${name}` in REVIEWED_OPEN_MAPS))
           out.push({ where, what: `${owner}.${name}: open map not reviewed` });
@@ -158,5 +175,39 @@ describe('the scanner itself', () => {
       '(inline).tierIndex: numeric',
       '(inline).extra: open map not reviewed',
     ]);
+  });
+});
+
+describe('the reader of real responses', () => {
+  it.each([
+    [{ a: [{ identityScore: 1 }] }, ['$.a[0].identityScore']],
+    [{ pointsToNext: 3 }, ['$.pointsToNext']],
+    [{ paiseToNext: 3 }, ['$.paiseToNext']],
+    [{ untilNext: 3 }, ['$.untilNext']],
+    [{ level: 'the_grinder' }, ['$.level']],
+    [{ moneyLevel: 3 }, ['$.moneyLevel: 3 is a level number']],
+    [{ tiers: [4] }, ['$.tiers[0]: 4 is a level number']],
+    [{ values: { pct: 11.6 } }, ['$.values.pct: 11.6 is not a whole number']],
+    [{ body: 'You have 12/20' }, ['$.body: "You have 12/20"']],
+    [{ body: '12 of 20' }, ['$.body: "12 of 20"']],
+    [{ body: 'Only 3 points to go' }, ['$.body: "Only 3 points to go"']],
+    [{ body: 'Level 3' }, ['$.body: "Level 3"']],
+  ])('refuses %j', (body, found) => {
+    expect(scoreLike(body)).toEqual(found);
+  });
+
+  it('lets names, dates, amounts and counts through', () => {
+    const fine = {
+      identity: 'high_roller',
+      levelChange: 'up',
+      levelRiseAssessmentId: 'a',
+      nextDueDate: '2027-01-20',
+      nextIdentity: 'the_grinder',
+      grade: 'A',
+      cyclesLeft: 2,
+      spentPaise: 2_000,
+      note: '3 of 21 days',
+    };
+    expect(scoreLike(fine)).toEqual([]);
   });
 });
