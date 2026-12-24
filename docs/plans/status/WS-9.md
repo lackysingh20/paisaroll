@@ -1138,3 +1138,30 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and the mobile and admin `api:ge
 Gate: Lacky Singh; no `1c76b2a`; api unit 283, tsc and eslint clean; no-score 0 findings; format:check clean. The builder reports api 1444 on Postgres.
 
 **09:48 IST.** Orchestrator confirmed b611c9d: api integration 1164/1164 on Postgres 17 with migrations through 0008, including consents-append-only and privacy-analytics-withdrawal; 641 commits, all Lacky Singh; gitleaks clean.
+
+**10:20 IST wake-up (day three).** Merged 17 branches from the day-three hand-offs of lanes A (`docs/a11y-day3`), S (`docs/masvs-day-three`), P (`ws9/load-report-3`) and E (`ws9/lane-e-day-three`), plus lane B's status:
+- Lane A:
+  - `ws3/a11y-hero-focus-ring` 30b6783 (M13)
+  - `ws8/a11y-try-again` c0188d4 (M20)
+  - `ws3/a11y-colour-pairs` c5f1e18 (M14)
+  - `ws3/a11y-toasts-and-rules` a3a6f26 (M15–M18)
+  - `ws3/a11y-dates-in-full` 01271ae (M10). Its 94 changed test lines are the M10-approved change, cited in the commit.
+  - `ws8/a11y-daymap-list` 879e923 (M11, an approved test change)
+  - `ws3/a11y-focus-return-flows` 4f4d5e6
+  - `ws3/a11y-day3-screens` 4b26d56
+  - `docs/a11y-day3` b1f312b
+- Lane S: `docs/masvs-day-three` e8851c3, docs.
+- Lane P:
+  - `ws6/push-once` 4e36814
+  - `ws6/sentry-bundle` 8a999a8 (M26). No new dependency; the build gains a bundle-modules check.
+  - `ws2/settings-test-time` d4995b2: the start tests' timeout becomes a named constant.
+  - `ws2/otp-limit-docs` 2a5c08f (M25). Its two doc lines conflicted with lane S's wording of the same fact; I kept lane S's.
+  - `ws9/load-report-3` 8dae49e
+- Lane B `ws9/lane-b-status` 80e9834; lane E `ws9/lane-e-day-three` 00e9ed0.
+
+Gate: Lacky Singh; no `1c76b2a`; frozen install Done; turbo lint+typecheck 16/16; mobile 2219/2219, events match (87), node --test 20/20; ui 595; api unit 283; flow-ids 118 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; sweep self-tests 86/86; format:check clean.
+
+**Held:**
+- Lane A `ws3/a11y-rings-contrast` 915548b (M12) and `ws3/a11y-consent-hint` 0c80388 (M19). Each changes an existing assertion to what the decision prescribes (rings at 1, not 0.7; the hint naming the three ticks). M12 and M19 aren't on the approved test-change list, so they're with the orchestrator.
+- Lane E `ws9/e2e-day3-main` c14deb5 (6 new flows; edits j02, j07, j12 and the configs), `ws9/e2e-day3-aged` c7cdc16 (5 new flows, an `a-grade` stage, both nightlies) and `ws9/e2e-aged-evidence` 270a377 (workflows). They need check-syntax, and the edits to existing flows need clearance.
+- Builder W-6 `ws4/worker-env-trim`, now e3ad4b6, waits for lane S's terraform validate.
