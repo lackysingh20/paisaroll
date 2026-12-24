@@ -15,6 +15,11 @@ on:
   schedule:
     - cron: '40 21 * * *' # 03:10 IST, after the day's merges
   workflow_dispatch:
+    inputs:
+      record:
+        description: Keep a screen recording around each failed flow of the main run (about 18% slower)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -146,6 +151,7 @@ jobs:
 
       - name: Flows (order in e2e/flows/config.yaml)
         env:
+          RECORD: ${{ inputs.record }}
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
         run: |
@@ -167,10 +173,12 @@ jobs:
                 "$("$ADB" shell dumpsys window | grep -m1 mCurrentFocus | tr -d "\r")"
               sleep 5
             done' > "$RUNNER_TEMP/focus.log" 2>&1 &
-          # A screen recording, kept only around failed flows (next steps): 170 s segments (the
-          # emulator's screenrecord stops at 180 s), each pulled to the runner and named by its start
-          # time. Low bit rate to spare the emulator's CPU. Never fails the step.
+          # Only on a run started with "record": the shared flows ran 18.3% slower with it (51616717333
+          # against 51557595169). A screen recording, kept only around failed flows (next steps): 170 s
+          # segments (the emulator's screenrecord stops at 180 s), each pulled to the runner and named by
+          # its start time. Low bit rate to spare the emulator's CPU. Never fails the step.
           mkdir -p "$RUNNER_TEMP/rec"
+          if [ "$RECORD" = "true" ]; then
           # shellcheck disable=SC2016
           nohup bash -c 'while true; do
               start=$(date -u +%s); echo "$start" > "$RUNNER_TEMP/rec/current"
@@ -179,6 +187,7 @@ jobs:
               "$ADB" shell rm -f /sdcard/rec.mp4 || true
             done' > "$RUNNER_TEMP/rec.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/rec.pid"
+          fi
           # Each line of Maestro's output with the epoch second it came, so a failed flow can be
           # matched to the recording (pipefail keeps Maestro's exit code).
           maestro test e2e/flows --include-tags nightly --format junit \
@@ -460,7 +469,7 @@ jobs:
       # (the "[Failed] Name (1m 5s)" line's time and length), with 15 s before. Segments that
       # cover no failure are dropped, so the artifact holds only what a failure shows.
       - name: Recordings of failed flows (main run)
-        if: failure()
+        if: failure() && inputs.record
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
           rec="$RUNNER_TEMP/rec"
