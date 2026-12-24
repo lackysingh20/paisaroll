@@ -1,0 +1,58 @@
+# J12 step 6 for an app opened with no internet (offline-sync.md §11, "when connectivity returns"): the
+# spend syncs by itself once the network is back, with the app left open on Spends. J12 offline add and
+# sync covers an app that lost the network while open. J1's user, after J12 delete a waiting spend.
+# Android only (airplane mode).
+appId: com.paisaroll.app
+name: J12 opened offline
+tags:
+  - nightly
+  - android-only
+# Runs even when a step fails, so later flows never start in airplane mode.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Loaded once online first, so Spends has its saved copy to show.
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- setAirplaneMode: enabled
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: offline-banner-home
+    timeout: 20000
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '65'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*sixty-five rupees spent\. Saved on this phone, waiting to sync'
+    timeout: 10000
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 30000

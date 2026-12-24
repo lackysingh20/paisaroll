@@ -113,7 +113,9 @@ jobs:
         run: |
           pnpm --filter @paisaroll/api build
           node dist/migrate.js
-          nohup node dist/server.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          # Through a switch the flows tagged `nightly-ios` use to stop and start it (e2e/flows/common/server.js):
+          # Maestro can't take a simulator offline.
+          nohup node ../../e2e/fixtures/api-switch.mjs node dist/server.js > "$RUNNER_TEMP/api.log" 2>&1 &
           for _ in $(seq 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
           curl -sSf http://127.0.0.1:8080/health
 
@@ -176,7 +178,7 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
           maestro --udid "$SIM_UDID" test e2e/flows --config e2e/flows/config-ios.yaml \
-            --include-tags nightly --exclude-tags android-only --format junit \
+            --include-tags nightly,nightly-ios --exclude-tags android-only --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
