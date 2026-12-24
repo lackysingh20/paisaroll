@@ -770,7 +770,7 @@ Amount (₹1 upwards; deposits above the target are allowed and progress stops a
 2. **Given** 5 custom goals, **then** New goal is disabled with the limit message.
 3. **Given** a goal of ₹1,500, **when** it crosses 50%, **then** the milestone sheet shows and no coins are credited.
 4. **Given** a ₹20,000 goal that is 31 days old with 4 deposits and a balance updated 3 days ago, **when** it reaches 100%, **then** 250 coins are credited once and the Goal Achiever badge is awarded the first time.
-5. **Given** that reward, **when** the target is lowered 10 days later, **then** 250 coins are reversed and coin history shows "Reversed: goal target lowered".
+5. **Given** that reward, **when** the user tries to add money, take money out or edit the goal, **then** it is refused: an achieved goal is closed, and only deleting it within 30 days takes coins back (AC 6; owner, 2026-12-24).
 6. **Given** a 250-coin goal reward of which 200 coins were spent on streak freezes, **when** the goal is deleted 10 days later, **then** the 50 unspent coins are reversed and the balance is 0, never negative (conflict-log 34).
 7. **Given** the plan §11 parity profile (The Grinder, milestone ₹50,000 → The Strategist), **when** an emergency-fund deposit takes the fund to ₹50,000, **then** the assessment re-runs and P-LevelUp shows The Strategist.
 8. **Given** a deposit of ₹2,000, **then** the spending balance falls by ₹2,000 and left until salary updates.
@@ -1227,7 +1227,7 @@ Export and deletion requests with timers against their limits (export 72 hours, 
 
 ### 13.6 A-06 Coin adjustment
 
-Amount (+/−), reason code (goodwill, bug fix, fraud reversal, other), note, preview of the new ledger balance, confirm. Writes an `earn` or `reverse` ledger row tagged `admin` (SH §13.7; plan §3 I).
+Amount (+/−), reason code (goodwill, bug fix, fraud reversal, other), note, preview of the new ledger balance, confirm. Writes an `earn` or `spend` ledger row with the reason `support_adjustment` (owner, 2026-12-15) (SH §13.7; plan §3 I).
 
 ### 13.7 A-07 Referral review
 

@@ -138,7 +138,7 @@ API: `POST /privacy/delete` with `OtpProof`; returns `DeletionRequest {status: s
 2. Set `users.status = deletion_scheduled`.
 3. Revoke every session and clear the push token. The app wipes its local database and returns to P-Welcome with a banner giving the deletion date (journeys J13; copy in §7.5).
 4. Send N05 by SMS: "Your data will be erased by {date}" (`notifications.md` N05).
-5. Stop all jobs for this user: reminders, coins, salary credit, nudges.
+5. Stop all jobs for this user: reminders, coins, salary credit, nudges. A friend who qualifies in this time earns them no referral coins (owner, 2026-12-24). If they keep the account, that friend still isn't paid for (**Proposed**).
 
 ### 7.3 The erasure run
 
