@@ -6,7 +6,7 @@ _Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read 
 
 ## 1. What each service reads, and where Terraform sets it
 
-`common` is `local.common_env` (`APP_ENV`, `GCP_PROJECT_ID`, `GCP_REGION`, `LOG_LEVEL`). `db` is `local.db_env` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SSL`, `DB_CA_CERT`, `DB_SSL_SERVERNAME`), plus `DB_POOL_MAX` per service and the `db-password` secret. `K_REVISION` and `PORT` are set by Cloud Run.
+`common` is `local.common_env` (`APP_ENV`, `GCP_PROJECT_ID`, `LOG_LEVEL`). `db` is `local.db_env` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SSL`, `DB_CA_CERT`, `DB_SSL_SERVERNAME`), plus `DB_POOL_MAX` per service and the `db-password` secret. `K_REVISION` and `PORT` are set by Cloud Run.
 
 | Service (entry) | Reads | Set by Terraform |
 |---|---|---|
@@ -31,9 +31,9 @@ _Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read 
 
 | Setting | Given to | Recommendation |
 |---|---|---|
-| `GCP_REGION` | every service and job (`common_env`) | **Question W-5.** Nothing reads it (`TASKS_LOCATION` carries the region where it's needed). Recommend leaving it: it is harmless, and logging or Sentry may want it |
-| `EXPO_ACCESS_TOKEN` | worker | Nothing in the worker sends push yet (`app.ts`: "push fan-out" is planned). **Question W-6:** recommend removing it from the worker until it does, for least privilege |
-| `db` settings, `db-password`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` | worker | The worker connects to no database and reads no phone key today. **Question W-6:** as above |
+| `GCP_REGION` | none | **W-5, done:** removed; nothing read it (`TASKS_LOCATION` carries the region where it's needed). `worker-terraform.test.ts` checks that every setting Terraform gives the api image is read by `core/env.ts` |
+| `EXPO_ACCESS_TOKEN` | worker | Nothing in the worker sends push yet (`app.ts`: "push fan-out" is planned). **W-6, done:** removed from the worker until it does, for least privilege |
+| `db` settings, `db-password`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` | worker | The worker connects to no database and reads no phone key today. **W-6, done:** removed, with the worker's access to those secrets (`worker-terraform.test.ts`) |
 | `EXPO_ACCESS_TOKEN` | jobs | **Fixed** (read since this branch) |
 
 The statement parser (Python, WS5) is outside this check. It receives `SENTRY_DSN` and has no Sentry code yet (security.md §3).

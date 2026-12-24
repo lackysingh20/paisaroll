@@ -59,11 +59,11 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | Variable | Services | Value |
 |---|---|---|
 | `APP_ENV` | All | `local`, `test`, `staging`, `prod` |
-| `GCP_PROJECT_ID`, `GCP_REGION` | All Node services and jobs | Project, `asia-south1` |
+| `GCP_PROJECT_ID` | All Node services and jobs | Project (no `GCP_REGION`: nothing read it, W-5) |
 | `LOG_LEVEL` | All Node services and jobs | `info` in the cloud |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | api, admin-api, worker, jobs, migrate | Private IP, `5432`, `paisaroll`, app user |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | api, admin-api, jobs, migrate (not the worker until it needs the database, W-6) | Private IP, `5432`, `paisaroll`, app user |
 | `DB_SSL`, `DB_CA_CERT`, `DB_SSL_SERVERNAME` | Same | `verify-full`; the instance's server CAs in PEM (public); the instance's DNS name, which its Google-managed CAS server certificate carries. Local Compose uses `disable` (ADR 0201) |
-| `DB_POOL_MAX` | Same | Per service from the connection budget (api 2, admin-api 2, worker 1, jobs 2, migrate 2) |
+| `DB_POOL_MAX` | Same | Per service from the connection budget (api 2, admin-api 2, jobs 2, migrate 2) |
 | `TASKS_LOCATION`, `TASKS_WORKER_URL`, `TASKS_INVOKER_SA` | api, worker | Queue region, worker URL, `tasks-invoker` email |
 | `STATEMENT_PARSER_URL` | api | The parser's `https://` Cloud Run URL, also the ID-token audience; `run-api` holds `run.invoker` on the parser |
 | `EXPORTS_BUCKET` | api, jobs, admin-api | `<project>-exports`: India only, private, objects deleted after 8 days; `run-jobs` and `run-admin-api` (A-05 retry, CL 107 H3) create and delete objects through the custom role `exportsObjectWriter` (`storage.objects.create` and `storage.objects.delete` only, on this bucket), `run-api` reads them and signs V4 URLs as itself (WS2 request W3) |
@@ -87,7 +87,7 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | `phone-hmac-key`, `phone-encryption-key` | Fixed dev values | Generated; services read **version 1**, pinned (ADR 0201) | Generated; version 1, pinned |
 | `msg91-auth-key` → `MSG91_AUTH_KEY` (api, jobs) | Not used (test adapter) | Owner adds | Owner adds |
 | `whatsapp-token` → `WHATSAPP_TOKEN` | Not used | Owner adds | Owner adds |
-| `expo-access-token` → `EXPO_ACCESS_TOKEN` (jobs send it to Expo; the worker gets it but sends no push yet) | Not used | Owner adds | Owner adds |
+| `expo-access-token` → `EXPO_ACCESS_TOKEN` (jobs send it to Expo; the worker gets it once it sends push, W-6) | Not used | Owner adds | Owner adds |
 | `sentry-dsn` → `SENTRY_DSN` | Empty (Sentry off) | Owner adds | Owner adds |
 | `revenuecat-webhook-secret` | Not used | Owner adds | Owner adds |
 | `posthog-personal-api-key` → `POSTHOG_PERSONAL_API_KEY` (jobs) | Not used | Owner adds (`person:write`) | Owner adds |
