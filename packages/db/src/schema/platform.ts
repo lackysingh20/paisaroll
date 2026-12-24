@@ -106,7 +106,9 @@ export const consents = pgTable(
     ip: inet(),
     createdAt: createdAt(),
   },
-  (t) => [index('consents_user_type_created_idx').on(t.userId, t.type, t.createdAt.desc())],
+  (t) => [
+    index('consents_user_type_created_idx').on(t.userId, t.type, t.createdAt.desc().nullsFirst()),
+  ],
 );
 
 export const platform = pgEnum('platform', ['android', 'ios']);
@@ -197,7 +199,7 @@ export const otpRequests = pgTable(
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     consumedAt: timestamp({ withTimezone: true }),
   },
-  (t) => [index('otp_requests_phone_created_idx').on(t.phoneHmac, t.createdAt.desc())],
+  (t) => [index('otp_requests_phone_created_idx').on(t.phoneHmac, t.createdAt.desc().nullsFirst())],
 );
 
 /** A number locked after 3 wrong codes, for 15 minutes (SH-BRD §4.2). Staff can clear it. */

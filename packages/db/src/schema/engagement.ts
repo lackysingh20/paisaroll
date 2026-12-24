@@ -111,7 +111,7 @@ export const coinLedger = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    index('coin_ledger_user_created_idx').on(t.userId, t.createdAt.desc()),
+    index('coin_ledger_user_created_idx').on(t.userId, t.createdAt.desc().nullsFirst()),
     uniqueIndex('coin_ledger_user_award_key')
       .on(t.userId, t.awardKey)
       .where(sql`${t.awardKey} is not null`),

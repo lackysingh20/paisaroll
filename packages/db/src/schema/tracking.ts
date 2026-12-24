@@ -81,7 +81,7 @@ export const balanceUpdates = pgTable(
     source: balanceSource().notNull(),
     at: createdAt(),
   },
-  (t) => [index('balance_updates_user_at_idx').on(t.userId, t.at.desc())],
+  (t) => [index('balance_updates_user_at_idx').on(t.userId, t.at.desc().nullsFirst())],
 );
 
 export const entryType = pgEnum('entry_type', [

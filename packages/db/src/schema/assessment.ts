@@ -98,7 +98,7 @@ export const assessments = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    index('assessments_user_created_idx').on(t.userId, t.createdAt.desc()),
+    index('assessments_user_created_idx').on(t.userId, t.createdAt.desc().nullsFirst()),
     // Deleting a profile version looks for its assessments.
     index('assessments_profile_idx').on(t.profileId),
   ],

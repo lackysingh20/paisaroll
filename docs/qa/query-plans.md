@@ -60,6 +60,63 @@ The erasure's slow deletes:
 
 `entries.bill_id` had the same gap, but the member measured had no bills. The 13 indexes take 0.4 GB at this size, against 24 GB of entries, and built in 40 seconds. Most are partial (`where … is not null`), because most entries belong to no goal, bill or statement.
 
+## Five indexes in their queries' order
+
+Measured on 2026-12-25 on the same kind of database, for migration `0011` on `proposal/index-order`. Five indexes end in "newest first" with empty dates **last**; the queries ask for "newest first" with empty dates **first** (Postgres's default). The dates are never empty, but Postgres doesn't use that, so it read all of the member's rows and sorted them.
+
+**The gain today is small:** under 0.2 ms a query, because no member has many of these rows yet. What changes is the growth: a page of coins now reads 52 rows however long the history is.
+
+| Query (warm) | Rows read before | After | Time before, ms | After |
+|---|--:|--:|--:|--:|
+| Coins, first page of 50 | 128, all | 52 | 0.09 | 0.07 |
+| Coins, a later page | 77 | 52 | 0.24 | 0.14 |
+| Latest assessment (Home, plan) | 13, all | 2 | 0.05 | 0.10 |
+| The assessment behind a monthly read | 12 | 2 | 0.05 | 0.05 |
+| The last sign-in code of a number | 3, all | 1 | 0.08 | 0.06 |
+| Today's sign-in codes of a number | 3 | 3, the same plan | 0.08 | 0.08 |
+| A member's consents | 2 | 2, no sort | 0.08 | 0.06 |
+| Balance updates, for the export | 13 | 13, the same plan | 0.10 | 0.06 |
+
+- **Times this short vary by about 0.05 ms from run to run,** so read the rows, not the milliseconds.
+- **`balance_updates_user_at_idx` gains nothing.** Balance updates are only ever read oldest first; that index is changed so that all of them follow one rule.
+- **The two audit indexes stay as they are.** The audit log asks for their order itself (`NEWEST_FIRST` in `admin/audit.ts`), so changing them would undo what `ws9/k6-admin` fixed. `audit_log_target_at_idx` was the sixth on day five's list, from before that merge.
+- **Building them takes 11 seconds at this size** (coin ledger 7.8 s), and writes to a table wait while its index builds. Before launch that is nothing.
+
+The coin list's first page, before:
+
+```text
+Limit (actual rows=51 loops=1)
+  Buffers: shared hit=7
+  ->  Sort (actual rows=51 loops=1)
+        Sort Key: created_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 39kB
+        Buffers: shared hit=7
+        ->  Bitmap Heap Scan on coin_ledger (actual rows=128 loops=1)
+              Recheck Cond: (user_id = '019ad7f5-c6c0-7b4b-870d-00067d000001'::uuid)
+              Heap Blocks: exact=3
+              Buffers: shared hit=7
+              ->  Bitmap Index Scan on coin_ledger_user_created_idx (actual rows=128 loops=1)
+                    Index Cond: (user_id = '019ad7f5-c6c0-7b4b-870d-00067d000001'::uuid)
+                    Buffers: shared hit=4
+Execution Time: 0.092 ms
+```
+
+After:
+
+```text
+Limit (actual rows=51 loops=1)
+  Buffers: shared hit=6
+  ->  Incremental Sort (actual rows=51 loops=1)
+        Sort Key: created_at DESC, id DESC
+        Presorted Key: created_at
+        Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+        Buffers: shared hit=6
+        ->  Index Scan using coin_ledger_user_created_idx on coin_ledger (actual rows=52 loops=1)
+              Index Cond: (user_id = '019ad7f5-c6c0-7b4b-870d-00067d000001'::uuid)
+              Buffers: shared hit=6
+Execution Time: 0.071 ms
+```
+
 ## To watch
 
 - **Q9, `GET /tracker/summary`, reads all of a member's entries and keeps the current cycle's.** For the heaviest member that is 3,400 pages after a year: 58 ms cold, about 2 ms warm. It grows with every year of history. No index fixes it as written, because it asks for "dated in this cycle, or received since". Look again when members have two years of history.
