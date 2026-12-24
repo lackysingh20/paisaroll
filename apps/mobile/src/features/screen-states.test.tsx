@@ -354,7 +354,24 @@ const STATES: Record<string, Record<string, Case>> = {
     },
   },
   'P-Consent': {
-    Er: checkedIn('core/auth/error-shown.test.tsx', 'P-Consent: the account could not be made'),
+    Er: async () => {
+      await changes<{ values: object }>('GET /config', (c) => ({
+        ...c,
+        values: {
+          ...c.values,
+          'consent.terms_privacy.version': '1.0',
+          'consent.account_updates.version': '1.0',
+        },
+      }));
+      await otpRefused('consents_required', 'Before we save your plan')();
+      const boxes = screen.getAllByRole('checkbox').slice(0, 3);
+      for (const box of boxes) await user().press(box);
+      refuses('POST /auth/otp/verify', 503, 'service_unavailable', 'We can’t do that just now.');
+      await press('consents-submit');
+      await says('We can’t do that just now.');
+      for (const box of boxes) expect(box).toBeChecked();
+      expect(screen.getByTestId('consents-submit')).toBeEnabled();
+    },
     O: isBlocked('P-Consent', undefined, ['consents-submit'], () =>
       press('consents-age', 'consents-terms', 'consents-updates'),
     ),
