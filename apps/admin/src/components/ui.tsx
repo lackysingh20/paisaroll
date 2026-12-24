@@ -155,10 +155,21 @@ export function ReasonField({
   );
 }
 
-export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  headingRef,
+  children,
+}: {
+  title: string;
+  /** For a screen that moves focus to its heading. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="page-header">
-      <h1>{title}</h1>
+      <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+        {title}
+      </h1>
       {children}
     </div>
   );
