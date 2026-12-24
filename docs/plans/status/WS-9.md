@@ -1053,3 +1053,5 @@ Left by lane R (in its status file), with no owner yet:
 - `ws6/conf-tiles-locked` 6c0004e (I1), which needs batch-9 merged in plus `tilesLocked` on lane B's `past-cycle.test.tsx` fixture;
 - "didi" under J7;
 - three branches committed locally but not pushed: `ws6/conf-n12-variant` (G4, migration 0006), `ws1/conf-plurals` (G12) and `ws6/conf-goal-takeout`.
+
+**09:00 IST.** Merged lane B's `ws7/home-pills-offline-start` 37d7a0f, the fix lane E flagged: on a cold start offline, Home shows the kept coins and streak from the outbox's `coins` and `streak` snapshots (offline-sync.md §1). No new wording. Adds two new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2152/2152, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean.
