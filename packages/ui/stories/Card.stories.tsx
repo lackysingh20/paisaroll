@@ -18,6 +18,13 @@ export const Variants: Story = {
     </>
   ),
 };
+export const Pressable: Story = {
+  render: () => (
+    <Card onPress={noop} accessibilityLabel="Rent">
+      <Text variant="headline">Rent</Text>
+    </Card>
+  ),
+};
 export const Disabled: Story = {
   render: () => (
     <Card onPress={noop} disabled accessibilityLabel="Rent">

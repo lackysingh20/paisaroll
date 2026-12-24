@@ -8,7 +8,8 @@
 import { Loaded, Button, Card, Screen, SkeletonBlock, Text } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Share, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { shareCard } from '@/core/telemetry/share-card';
 
 import { useMoneyType } from './data/insights';
 import { INSIGHTS } from './strings';
@@ -72,7 +73,7 @@ export function ShareScreen({ kind }: { kind: string }) {
             <Button
               label={t('share.send')}
               onPress={() =>
-                void Share.share({
+                void shareCard('money_type', {
                   message: t('share.message', {
                     type: l.type(ready.type),
                     line: l.describe(ready.type),

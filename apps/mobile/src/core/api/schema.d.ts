@@ -6143,7 +6143,11 @@ export interface operations {
   };
   listGoalDeposits: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
+        cursor?: string;
+        limit?: number;
+      };
       header?: never;
       path: {
         id: string;
@@ -6152,7 +6156,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Deposits. */
+      /** @description A page of deposits. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -6160,6 +6164,8 @@ export interface operations {
         content: {
           'application/json': {
             deposits: components['schemas']['GoalDeposit'][];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string | null;
           };
         };
       };

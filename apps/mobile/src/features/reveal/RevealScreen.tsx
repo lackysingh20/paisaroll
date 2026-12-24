@@ -35,6 +35,7 @@ import {
 
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt, identityArt } from '@/features/art/sources';
@@ -65,6 +66,7 @@ export function RevealScreen() {
   const [appear] = useState(() => new Animated.Value(fresh === '1' ? 0 : 1));
   const heading = useRef<HeadingRef>(null);
   const shown = useRef(false);
+  const skipped = useRef(false);
 
   const count = (step: FunnelStep) => {
     if (status !== 'signedIn') countFunnelStep(api, step);
@@ -111,6 +113,16 @@ export function RevealScreen() {
     const node = heading.current && findNodeHandle(heading.current);
     if (node) AccessibilityInfo.setAccessibilityFocus(node);
     count('reveal_viewed');
+    if (loaded.outcome.kind === 'ok') {
+      const { identity, provisional, bridge, plan } = loaded.outcome.result;
+      track('reveal_viewed', {
+        identity,
+        provisional,
+        obstacle_code: bridge.obstacle,
+        deficit: plan.deficit > 0,
+        staging_skipped: skipped.current,
+      });
+    }
     // Fires once when the identity first shows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showing]);
@@ -140,7 +152,13 @@ export function RevealScreen() {
   if (checking) {
     return (
       <Screen edges={['top', 'bottom', 'left', 'right']} scroll={false} contentStyle={styles.noPad}>
-        <RevealChecklist reduceMotion={reduceMotion} onDone={() => setChecking(false)} />
+        <RevealChecklist
+          reduceMotion={reduceMotion}
+          onDone={(tapped) => {
+            skipped.current = tapped;
+            setChecking(false);
+          }}
+        />
       </Screen>
     );
   }
@@ -156,6 +174,7 @@ export function RevealScreen() {
 
   const save = () => {
     if (signedIn) {
+      track('reveal_cta_tapped', { cta: 'done' });
       router.replace('/');
       return;
     }
@@ -176,6 +195,7 @@ export function RevealScreen() {
   };
 
   const startAgain = async () => {
+    track('reveal_cta_tapped', { cta: 'start_again' });
     setSheet(null);
     await clearDraft();
     router.replace('/quiz');
@@ -262,19 +282,28 @@ export function RevealScreen() {
         <Button
           label={t('actions.share')}
           variant="secondary"
-          onPress={() => router.push('/share/identity')}
+          onPress={() => {
+            track('reveal_cta_tapped', { cta: 'share' });
+            router.push('/share/identity');
+          }}
           testID="reveal-share"
         />
         <Button
           label={t('actions.change')}
           variant="secondary"
-          onPress={() => router.replace({ pathname: '/quiz', params: { step: '1' } })}
+          onPress={() => {
+            track('reveal_cta_tapped', { cta: 'change_numbers' });
+            router.replace({ pathname: '/quiz', params: { step: '1' } });
+          }}
           testID="reveal-change"
         />
         <Button
           label={t('actions.howCalc')}
           variant="text"
-          onPress={() => setSheet('howCalc')}
+          onPress={() => {
+            track('how_calculated_opened', { from: 'reveal' });
+            setSheet('howCalc');
+          }}
           testID="reveal-how"
         />
         <Button

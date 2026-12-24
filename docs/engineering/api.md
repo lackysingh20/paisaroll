@@ -96,6 +96,7 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. `dec
 | 403 | `forbidden` | Admin routes: not on the staff list, switched off, a role too low, or a cross-site write |
 | 404 | `not_found` | An unknown path, on any service. Under `/admin` the sign-in check comes first, so a request that isn't signed in gets 401 |
 | 500 | `internal_error` | A failure on our side. Not in the OpenAPI documents |
+| 503 | `internal_error` | The database connection was lost, for example in a restart or a failover. Safe to retry. No `Retry-After`, so phones spread their retries. Not in the OpenAPI documents |
 
 ### App API routes
 

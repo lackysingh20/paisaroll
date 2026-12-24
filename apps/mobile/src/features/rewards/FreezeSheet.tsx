@@ -39,7 +39,7 @@ export function FreezeSheet({ from = 'rewards' }: { from?: 'checkin' | 'rewards'
   const exit = useSheetExit();
   const close = () => exit.leave(() => router.back());
   const { api } = useSession();
-  const { state, set } = useRewards();
+  const { state, set, refresh } = useRewards();
   const key = useRef(newIdempotencyKey());
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -59,7 +59,9 @@ export function FreezeSheet({ from = 'rewards' }: { from?: 'checkin' | 'rewards'
         ? need(data.coins.balance)
         : offline
           ? t('needsInternet')
-          : null;
+          : state.kind === 'error'
+            ? t('error')
+            : null;
   const message = problem ?? known;
 
   async function buy() {
@@ -104,6 +106,14 @@ export function FreezeSheet({ from = 'rewards' }: { from?: 'checkin' | 'rewards'
       </Text>
       <Text variant="body">{t('freeze.body')}</Text>
       {message ? <StatusText tone="error" text={message} /> : null}
+      {state.kind === 'error' ? (
+        <Button
+          variant="secondary"
+          label={t('retry')}
+          onPress={refresh}
+          testID="rewards-freeze-retry"
+        />
+      ) : null}
       <Button
         label={t('freeze.confirm', { count: FREEZE.costCoins })}
         disabled={busy || known !== null || data === null}

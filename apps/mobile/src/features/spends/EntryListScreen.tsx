@@ -25,7 +25,7 @@ import {
   StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -39,7 +39,7 @@ import { track } from '@/core/telemetry/analytics';
 import { isEditable } from './EntryScreen';
 import { deleteWithUndo } from './data/deletes';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
-import { useOutbox, type LocalEntry } from '@/core/outbox';
+import { useOutbox, type LocalEntry, type Outbox } from '@/core/outbox';
 import {
   errorShownOf,
   NETWORK_ERROR,
@@ -80,17 +80,30 @@ function fromServer(e: ServerEntry): LocalEntry {
 type PastState =
   | { kind: 'loading' }
   /** `buckets`: which categories were in each bucket that cycle (owner B3), from the server. */
-  | { kind: 'ready'; entries: LocalEntry[]; buckets: BucketCategories }
+  | { kind: 'ready'; entries: LocalEntry[]; buckets: BucketCategories; offline: boolean }
   | { kind: 'offline' }
   | { kind: 'error'; failure: ErrorShown };
 
-function usePastCycle(start: string | undefined): { state: PastState; retry: () => void } {
+type PastCycle = { entries: LocalEntry[]; buckets: BucketCategories };
+/** The past cycles opened in this app session, per user's outbox, for offline reads (offline-sync §1). */
+const keptCycles = new WeakMap<Outbox, Map<string, PastCycle>>();
+const keptCyclesOf = (outbox: Outbox): Map<string, PastCycle> => {
+  const kept = keptCycles.get(outbox) ?? new Map<string, PastCycle>();
+  keptCycles.set(outbox, kept);
+  return kept;
+};
+
+function usePastCycle(
+  start: string | undefined,
+  outbox: Outbox | null,
+): { state: PastState; retry: () => void } {
   const { api } = useSession();
   const [state, setState] = useState<PastState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!start) return;
     let active = true;
+    const kept = outbox ? keptCyclesOf(outbox) : null;
     (async () => {
       const out: LocalEntry[] = [];
       let buckets: BucketCategories = {};
@@ -105,19 +118,24 @@ function usePastCycle(start: string | undefined): { state: PastState; retry: () 
       } while (cursor);
       return { entries: out, buckets };
     })().then(
-      ({ entries, buckets }) => active && setState({ kind: 'ready', entries, buckets }),
-      (e: unknown) =>
-        active &&
-        setState(
-          e instanceof ApiError && e.code !== 'network'
-            ? { kind: 'error', failure: errorShownOf(e) }
-            : { kind: 'offline' },
-        ),
+      (cycle) => {
+        if (!active) return;
+        kept?.set(start, cycle);
+        setState({ kind: 'ready', ...cycle, offline: false });
+      },
+      (e: unknown) => {
+        if (!active) return;
+        const copy = kept?.get(start);
+        if (copy) setState({ kind: 'ready', ...copy, offline: true });
+        else if (e instanceof ApiError && e.code !== 'network')
+          setState({ kind: 'error', failure: errorShownOf(e) });
+        else setState({ kind: 'offline' });
+      },
     );
     return () => {
       active = false;
     };
-  }, [api, start, attempt]);
+  }, [api, start, attempt, outbox]);
   return {
     state,
     retry: () => {
@@ -153,7 +171,7 @@ export function EntryListScreen({
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
   const { state: summary } = useTrackerSummary(stableOutbox);
-  const past = usePastCycle(cycleStart);
+  const past = usePastCycle(cycleStart, stableOutbox);
   const inBucket = useInBucket(bucket, past.state.kind === 'ready' ? past.state.buckets : null);
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<'activity' | 'insights'>('activity');
@@ -228,6 +246,9 @@ export function EntryListScreen({
           {t('list.readOnly')}
         </Text>
       ) : null}
+      {readOnly && past.state.kind === 'ready' && past.state.offline ? (
+        <StatusText color="text.2" text={t('card.offline')} />
+      ) : null}
       {pastSpends ? (
         <SegmentedControl<'activity' | 'insights'>
           role="tab"
@@ -300,18 +321,11 @@ export function EntryListScreen({
                 <DayHeading day={item.day} today={today} />
               </View>
             ) : (
-              <LocalEntryRow
+              <EntryItem
                 entry={item.entry}
-                onPress={
-                  !readOnly && isEditable(item.entry)
-                    ? () => router.push(`/entry/${item.entry.id}`)
-                    : undefined
-                }
-                onDelete={
-                  !readOnly && isEditable(item.entry)
-                    ? () => deleteWithUndo(stableOutbox!, item.entry, today)
-                    : undefined
-                }
+                readOnly={readOnly}
+                outbox={stableOutbox}
+                today={today}
               />
             )
           }
@@ -320,6 +334,35 @@ export function EntryListScreen({
     </GestureHandlerRootView>
   );
 }
+
+interface EntryItemProps {
+  entry: LocalEntry;
+  readOnly: boolean;
+  outbox: Outbox | null;
+  today: LocalDate;
+}
+
+/**
+ * One entry, drawn again only when a value of it changed: every save and sync hands the list new
+ * copies of all its entries.
+ */
+const EntryItem = memo(
+  function EntryItem({ entry, readOnly, outbox, today }: EntryItemProps) {
+    const editable = !readOnly && isEditable(entry);
+    return (
+      <LocalEntryRow
+        entry={entry}
+        onPress={editable ? () => router.push(`/entry/${entry.id}`) : undefined}
+        onDelete={editable ? () => deleteWithUndo(outbox!, entry, today) : undefined}
+      />
+    );
+  },
+  (a, b) =>
+    a.readOnly === b.readOnly &&
+    a.outbox === b.outbox &&
+    a.today === b.today &&
+    (Object.keys(b.entry) as (keyof LocalEntry)[]).every((k) => a.entry[k] === b.entry[k]),
+);
 
 /**
  * A closed cycle's head (conflict-log 107 L3): its range as the title and what it spent, from

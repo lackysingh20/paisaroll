@@ -32,6 +32,8 @@ import {
 } from 'react-native';
 
 import { useSession } from '@/core/session/SessionProvider';
+import type { ClientEventValues } from '@/core/telemetry/events';
+import { currentScreenId, useShownEvent } from '@/core/telemetry/screens';
 import { ArtObject } from '@/features/art/ArtObject';
 import { identityArt } from '@/features/art/sources';
 import { levelUpShown, markLevelUpSeen } from '@/features/home/model/prompts';
@@ -45,6 +47,13 @@ const FADE = { duration: 'medium', easing: 'standard' } as const;
 const AWAY = ['background', 'inactive'];
 
 type Identity = (typeof IDENTITY_KEYS)[number];
+
+/** events.md §4.2 `level_up_viewed`. */
+const SOURCES: Record<string, ClientEventValues['level_up_viewed']['source']> = {
+  'P-Deposit': 'deposit',
+  'P-PlanInputs': 'inputs',
+  'P-MonthlyRead': 'monthly_read',
+};
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -123,6 +132,10 @@ function LevelUp({
     const node = words.current && findNodeHandle(words.current);
     if (node) AccessibilityInfo.setAccessibilityFocus(node);
   }, []);
+
+  // The screen it opened from: this one's own ID isn't recorded yet (useScreenViews).
+  const [source] = useState(() => SOURCES[currentScreenId() ?? '']);
+  useShownEvent('level_up_viewed', already ? null : { from, to, ...(source ? { source } : {}) });
 
   // Remember it was shown.
   useEffect(() => {

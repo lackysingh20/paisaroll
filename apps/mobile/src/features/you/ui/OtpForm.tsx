@@ -4,15 +4,17 @@
  * number must be the account's own; the app only knows it masked, so the user types it (PROPOSED).
  * The code is handed to the screen, which sends it with its own request and reports any error.
  */
-import { Button, haptic, TextField, StatusText } from '@paisaroll/ui';
-import { useEffect, useState } from 'react';
+import { Button, haptic, TextField, StatusText, type FieldRef } from '@paisaroll/ui';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError, getDeviceId, unwrap, type components } from '@/core/api';
 import { useHideCode } from '@/core/auth/hide-code';
 import { cleanCodeInput, cleanPhoneInput, toIndianMobile } from '@/core/auth/phone';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 
 import { YOU } from '../strings';
 import { Problem, useWriteError } from './SubScreen';
@@ -48,6 +50,11 @@ export function OtpForm(props: OtpFormProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const online = useOnline();
+  const requests = useRef(0);
+  const phoneField = useRef<FieldRef>(null);
+  // Enter in a box isn't stopped by a disabled button.
+  const off = busy || props.disabled || !online;
 
   const waitMs = sent ? sent.resendAt - now : 0;
   useEffect(() => {
@@ -65,6 +72,11 @@ export function OtpForm(props: OtpFormProps) {
           body: { phone, purpose: props.purpose, deviceId: getDeviceId() },
         }),
       );
+      track('otp_requested', {
+        attempt_n: ++requests.current,
+        channel: 'sms',
+        context: props.purpose,
+      });
       setNow(Date.now());
       setSent({
         phone,
@@ -87,9 +99,11 @@ export function OtpForm(props: OtpFormProps) {
   }
 
   function sendFirst() {
+    if (off || digits.length !== 10) return;
     const phone = toIndianMobile(digits);
     if (!phone) {
       setPhoneError(t('phone.invalid'));
+      phoneField.current?.focus();
       haptic('error');
       return;
     }
@@ -98,7 +112,7 @@ export function OtpForm(props: OtpFormProps) {
   }
 
   async function submit() {
-    if (!sent || code.length !== 6) return;
+    if (off || !sent || code.length !== 6) return;
     setBusy(true);
     setProblem(null);
     try {
@@ -117,6 +131,7 @@ export function OtpForm(props: OtpFormProps) {
   return (
     <View style={styles.form}>
       <TextField
+        ref={phoneField}
         label={props.phoneLabel}
         helper={props.phoneHelper}
         prefix="+91"
@@ -130,6 +145,7 @@ export function OtpForm(props: OtpFormProps) {
         autoComplete="tel"
         maxLength={10}
         error={phoneError}
+        onSubmitEditing={sent ? undefined : sendFirst}
         editable={!props.disabled}
         testID={`${props.testID}-phone`}
       />
@@ -145,13 +161,14 @@ export function OtpForm(props: OtpFormProps) {
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
             maxLength={6}
+            onSubmitEditing={() => void submit()}
             testID={`${props.testID}-code`}
           />
           <Problem text={problem ?? props.submitError ?? null} testID={`${props.testID}-error`} />
           <Button
             label={props.submitLabel}
             onPress={submit}
-            disabled={busy || props.disabled || code.length !== 6}
+            disabled={off || code.length !== 6}
             testID={`${props.testID}-submit`}
           />
           <Button
@@ -159,7 +176,7 @@ export function OtpForm(props: OtpFormProps) {
             label={waitMs > 0 ? t('otp.resendIn', { time: countdown }) : t('otp.resend')}
             accessibilityLabel={waitMs > 0 ? t('otp.resendInA11y', { count: seconds }) : undefined}
             onPress={() => void send(sent.phone)}
-            disabled={busy || waitMs > 0}
+            disabled={busy || !online || waitMs > 0}
             testID={`${props.testID}-resend`}
           />
         </>
@@ -169,11 +186,12 @@ export function OtpForm(props: OtpFormProps) {
           <Button
             label={t('phone.sendCode')}
             onPress={sendFirst}
-            disabled={busy || props.disabled || digits.length !== 10}
+            disabled={off || digits.length !== 10}
             testID={`${props.testID}-send-code`}
           />
         </>
       )}
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
     </View>
   );
 }

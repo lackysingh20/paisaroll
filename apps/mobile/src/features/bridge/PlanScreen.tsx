@@ -30,15 +30,17 @@ import {
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { HOME } from '@/features/home/strings';
 import { planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { AmountRow, PlanBreakdown } from '@/features/reveal/ui/PlanBreakdown';
-import { useErrorShown } from '@/core/telemetry/screens';
-import { useRemote, type RemoteState } from '@/features/spends/data/remote';
+import { useOutbox } from '@/core/outbox';
+import { track } from '@/core/telemetry';
+import { useErrorShown, useShownEvent } from '@/core/telemetry/screens';
+import { useRemote, type RemoteCache, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
@@ -48,8 +50,31 @@ import { remoteErrorShown } from './error-shown';
 import { loadPlan, type MonthlyPlan, type PlanData } from './plan-data';
 
 export function PlanScreen({ now = Date.now }: { now?: () => number }) {
-  const { state, refresh } = useRemote('plan:current', loadPlan);
+  const outbox = useOutbox();
+  // The last plan, for offline reads (offline-sync §1). In an object: before the quiz it is null,
+  // which a snapshot can't hold.
+  const cache = useMemo<RemoteCache<PlanData | null> | undefined>(
+    () =>
+      outbox
+        ? {
+            read: () => outbox.snapshot<{ data: PlanData | null }>('plan')?.value.data,
+            save: (plan) => outbox.saveSnapshot('plan', { data: plan }),
+          }
+        : undefined,
+    [outbox],
+  );
+  const { state, refresh } = useRemote('plan:current', loadPlan, cache);
   useErrorShown(remoteErrorShown(state));
+  const shown = state.kind === 'ready' ? state.data : null;
+  useShownEvent(
+    'plan_viewed',
+    shown
+      ? {
+          provisional: (shown.plan ?? shown.assessment).provisional,
+          deficit: (shown.plan?.planned ?? shown.assessment.plan).deficitPaise > 0,
+        }
+      : null,
+  );
 
   return (
     <Loaded
@@ -116,6 +141,7 @@ function Plan({
     <Screen testID="plan">
       <View style={styles.section}>
         {title}
+        {state.offline ? <StatusText color="text.2" text={t('plan.offline')} /> : null}
         {plan ? (
           <Text
             variant="body"
@@ -171,7 +197,10 @@ function Plan({
       <Button
         variant="text"
         label={tr('actions.howCalc')}
-        onPress={() => setHowCalc(true)}
+        onPress={() => {
+          track('how_calculated_opened', { from: 'plan' });
+          setHowCalc(true);
+        }}
         testID="plan-how"
       />
       {provisional ? <Disclaimer text={tr('disclaimers.provisional')} /> : null}

@@ -38,6 +38,14 @@ export interface CommonProperties {
 }
 
 let client: PostHog | null = null;
+/** The running client's: once withdrawn, it writes nothing more to the phone. */
+let clientConsent = { withdrawn: false };
+/**
+ * What happened while the app was still finding out who is signed in and what they answered, in
+ * memory only. Without it the first screen after launch would never be counted: it shows before
+ * analytics can start. Null once that is known.
+ */
+let held: { event: string; properties: Record<string, PropertyValue> }[] | null = null;
 let storage: MMKV | undefined;
 let common: CommonProperties = {};
 
@@ -101,13 +109,16 @@ export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_
   if (!apiKey) return false;
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when it is used
   const lib = require('posthog-react-native') as typeof import('posthog-react-native');
+  const consent = (clientConsent = { withdrawn: false });
   client = new lib.default(apiKey, {
     host: POSTHOG_HOST,
     bootstrap: { distinctId: userId, isIdentifiedId: true },
     personProfiles: 'identified_only',
     customStorage: {
       getItem: (key) => store().getString(key) ?? null,
-      setItem: (key, value) => store().set(key, value),
+      setItem: (key, value) => {
+        if (!consent.withdrawn) store().set(key, value);
+      },
     },
     // Only the events we send: no autocapture, lifecycle events, replay, surveys or error capture.
     captureAppLifecycleEvents: false,
@@ -121,7 +132,19 @@ export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_
     disableGeoip: true,
     setDefaultPersonProperties: false,
   });
+  for (const { event, properties } of held ?? []) client.capture(event, properties);
+  held = null;
   return true;
+}
+
+/** The app is starting: events wait for `startAnalytics` to send them or `dropHeldEvents`. */
+export function holdEvents() {
+  held = [];
+}
+
+/** Nobody is signed in, or they didn't allow analytics: what waited is forgotten, never sent. */
+export function dropHeldEvents() {
+  held = null;
 }
 
 /**
@@ -133,8 +156,13 @@ export async function stopAnalytics({ withdrawn }: { withdrawn: boolean }) {
   client = null;
   common = {};
   if (!current) return;
-  if (withdrawn) current.optOut();
-  else await current.flush().catch(() => undefined);
+  if (withdrawn) {
+    clientConsent.withdrawn = true;
+    // `optOut` only refuses new events. The library still sends the ones waiting, retries a failed
+    // batch, and `reset` keeps them, so its way out is closed too.
+    current.fetch = () => Promise.reject(new Error('analytics withdrawn'));
+    current.optOut();
+  } else await current.flush().catch(() => undefined);
   current.reset();
   store().clearAll();
 }
@@ -149,7 +177,7 @@ export function setCommonProperties(properties: CommonProperties) {
  * exact amount throws in development and drops the event in release (events.md §3 rule 1).
  */
 export function track<E extends ClientEvent>(event: E, properties: EventProperties<E> = {}) {
-  if (!client) return;
+  if (!client && !held) return;
   let safe: Record<string, PropertyValue>;
   try {
     safe = checked(event, properties as Record<string, PropertyValue>);
@@ -157,11 +185,13 @@ export function track<E extends ClientEvent>(event: E, properties: EventProperti
     if (__DEV__) throw error;
     return;
   }
-  client.capture(event, {
+  const all = {
     ...baseProperties(),
     ...common,
     ...safe,
     event_version: 1,
     client_ts: istTimestamp(),
-  });
+  };
+  if (client) client.capture(event, all);
+  else held?.push({ event, properties: all });
 }

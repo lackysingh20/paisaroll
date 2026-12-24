@@ -29,8 +29,10 @@ import {
   NETWORK_ERROR,
   errorShownOf,
   useErrorShown,
+  useShownEvent,
   type ErrorShown,
 } from '@/core/telemetry/screens';
+import { suggestOnboardingGoal } from '@/features/goals/model/onboarding-goal';
 import { useRemote } from '@/features/spends/data/remote';
 
 import { markPromptDue } from './model/prompts';
@@ -55,6 +57,10 @@ function useSavedAnswers() {
 
 export function SetupScreen() {
   const { state, refresh } = useSavedAnswers();
+  useShownEvent(
+    'tracker_setup_started',
+    state.kind === 'ready' ? { salary_needed: !state.data.salaryKnown } : null,
+  );
   return (
     <Loaded
       fill
@@ -100,6 +106,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
   const errors = setupErrors({ askSalary, salary, balance });
 
   async function save() {
+    if (saving || !online) return; // Enter in the box isn't stopped by a disabled button
     setSubmitted(true);
     if (errors.salary || errors.balance) {
       (errors.salary ? salaryField : balanceField).current?.focus();
@@ -123,6 +130,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
         markPromptDue(userId, 'analyticsCard');
         markPromptDue(userId, 'firstSpend');
       }
+      suggestOnboardingGoal();
       router.replace('/goals/new?suggested=emergency');
     } catch (e) {
       setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));
@@ -190,6 +198,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
         onChange={setBalance}
         a11yLabel={(label, words) => `${label}, ${words}`}
         error={submitted && errors.balance ? t(`setup.${errors.balance}`) : null}
+        onSubmitEditing={save}
         testID="setup-balance"
       />
 

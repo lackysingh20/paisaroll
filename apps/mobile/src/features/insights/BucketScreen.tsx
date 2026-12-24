@@ -49,9 +49,14 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
   const { t } = useTranslation(INSIGHTS);
   const l = useInsightLabels();
   const outbox = useLiveOutbox(useOutbox());
-  const summary = useInsightsSummary().state;
-  const map = useCategoryMap().state;
-  const months = useLastCycles().state;
+  const { state: summary, refresh: refreshSummary } = useInsightsSummary();
+  const { state: map, refresh: refreshMap } = useCategoryMap();
+  const { state: months, refresh: refreshMonths } = useLastCycles();
+  const retry = () => {
+    refreshSummary();
+    refreshMap();
+    refreshMonths();
+  };
   const [period, setPeriod] = useState<Period>('month');
   const today = istToday(now());
 
@@ -122,7 +127,7 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
       ) : (
         <Loaded skeleton={summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
           {summary.kind === 'offline' || summary.kind === 'error' ? (
-            <StatusText text={t(summary.kind === 'offline' ? 'offline' : 'error')} />
+            <Failed offline={summary.kind === 'offline'} onRetry={retry} />
           ) : null}
           {data ? (
             <Card testID="bucket-card" style={styles.section}>
@@ -210,10 +215,10 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
 
 /** Year (PRD §8.3): the total over the cycles listed and one bar per cycle, the open one so far. */
 function YearView({ bucket }: { bucket: Bucket }) {
-  const year = useBucketYear().state;
+  const { state: year, refresh } = useBucketYear();
   return (
     <Loaded skeleton={year.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
-      <Year bucket={bucket} year={year} />
+      <Year bucket={bucket} year={year} onRetry={refresh} />
     </Loaded>
   );
 }
@@ -221,13 +226,15 @@ function YearView({ bucket }: { bucket: Bucket }) {
 function Year({
   bucket,
   year,
+  onRetry,
 }: {
   bucket: Bucket;
   year: ReturnType<typeof useBucketYear>['state'];
+  onRetry: () => void;
 }) {
   const { t } = useTranslation(INSIGHTS);
   if (year.kind === 'offline' || year.kind === 'error')
-    return <StatusText text={t(year.kind === 'offline' ? 'offline' : 'error')} />;
+    return <Failed offline={year.kind === 'offline'} onRetry={onRetry} />;
   if (year.kind !== 'ready') return null;
   const bars = year.data.cycles.map(({ cycle, soFar, buckets }) => ({
     start: cycle.start,
@@ -245,6 +252,17 @@ function Year({
       </Card>
       <CycleBars bucket={bucket} title={t('bucket.yearTitle')} cycles={bars} testID="bucket-year" />
     </>
+  );
+}
+
+/** It didn't load: why, and Try again. */
+function Failed({ offline, onRetry }: { offline: boolean; onRetry: () => void }) {
+  const { t } = useTranslation(INSIGHTS);
+  return (
+    <View style={styles.section}>
+      <StatusText text={t(offline ? 'offline' : 'error')} />
+      <Button variant="secondary" label={t('retry')} onPress={onRetry} testID="bucket-retry" />
+    </View>
   );
 }
 

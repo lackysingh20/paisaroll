@@ -4,6 +4,7 @@
  */
 export const authEn = {
   close: 'Close',
+  needsInternet: 'Needs internet', // PRD §3.2
   // copy-style.md §9.2.
   errors: {
     generic: 'Something went wrong on our side. Try again in a moment.',

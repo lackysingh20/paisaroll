@@ -8,6 +8,7 @@ import type { AppDeps } from '../../src/core/deps';
 import { AppError } from '../../src/core/errors';
 import { statementErrors } from '../../src/modules/statements/errors';
 import { parseStatement } from '../../src/modules/statements/parser';
+import { STATEMENT_POLICY } from '../../src/modules/statements/policy';
 
 /**
  * The statements module against WS5's parser contract (statement-parser.md), without a database:
@@ -105,4 +106,117 @@ describe('statement parser contract (statement-parser.md)', () => {
       ]);
     },
   );
+});
+
+/** What the parser reads (app/main.py, app/upload.py), kept current by tests/test_contract_request.py. */
+const REQUEST = fixture('parse-request.json') as {
+  method: string;
+  path: string;
+  contentType: string;
+  fields: Record<string, { required: boolean; format: string }>;
+  requestId: { header: string; pattern: string };
+  maxFileBytes: number;
+  maxRequestBytes: number;
+};
+
+describe('the request the api sends is the one the parser reads', () => {
+  async function sent(input: { password?: string; requestId?: string }) {
+    let seen: { req: Request; form: FormData } | undefined;
+    const real = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      const req = new Request(url as URL, init);
+      seen = { req, form: await req.clone().formData() };
+      return Response.json(FIXTURE);
+    };
+    try {
+      await parseStatement(deps, {
+        file: new Blob(['%PDF-1.7 synthetic']),
+        today: '2026-12-06' as never,
+        requestId: 'req-12345678',
+        ...input,
+      });
+    } finally {
+      globalThis.fetch = real;
+    }
+    return seen!;
+  }
+
+  it('goes to the parser’s path, as the form it reads', async () => {
+    const { req } = await sent({});
+    expect(req.method).toBe(REQUEST.method);
+    expect(new URL(req.url).pathname).toBe(REQUEST.path);
+    expect(req.headers.get('content-type')).toMatch(new RegExp(`^${REQUEST.contentType};`));
+  });
+
+  it('names every field as the parser does, and leaves out none it needs', async () => {
+    const { form } = await sent({ password: 'CUST1234' });
+    expect([...form.keys()].sort()).toEqual(Object.keys(REQUEST.fields).sort());
+    const bare = [...(await sent({})).form.keys()];
+    for (const [name, field] of Object.entries(REQUEST.fields)) {
+      if (field.required) expect(bare).toContain(name);
+    }
+    for (const [name, value] of form.entries()) {
+      const { format } = REQUEST.fields[name]!;
+      expect(value instanceof Blob, name).toBe(format === 'binary');
+      if (format === 'date') expect(value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it.each(['req-12345678', 'short', 'has spaces and ₹'])(
+    'sends a request id the parser accepts for %j',
+    async (requestId) => {
+      const { req } = await sent({ requestId });
+      expect(req.headers.get(REQUEST.requestId.header)).toMatch(
+        new RegExp(REQUEST.requestId.pattern),
+      );
+    },
+  );
+
+  it('allows files and requests of the same size', () => {
+    expect([STATEMENT_POLICY.maxBytes, STATEMENT_POLICY.maxRequestBytes]).toEqual([
+      REQUEST.maxFileBytes,
+      REQUEST.maxRequestBytes,
+    ]);
+  });
+});
+
+describe('money from the parser is integer paise, or the answer is refused', () => {
+  type Path = (string | number)[];
+  /** Where each money field is, one path for every field name and place (first item of a list). */
+  function moneyPaths(node: unknown, path: Path = []): Path[] {
+    if (Array.isArray(node)) return node.length ? moneyPaths(node[0], [...path, 0]) : [];
+    if (node === null || typeof node !== 'object') return [];
+    return Object.entries(node).flatMap(([key, value]) =>
+      key.endsWith('_paise') ? [[...path, key]] : moneyPaths(value, [...path, key]),
+    );
+  }
+  const paths = moneyPaths(FIXTURE);
+
+  it('finds every money field of the answer', () => {
+    expect(paths.map((p) => p.join('.'))).toEqual([
+      'transactions.0.amount_paise',
+      'transactions.0.balance_paise',
+      'salary.amount_paise',
+      'bills.0.amount_paise',
+      'pattern.average_monthly_debit_paise',
+      'pattern.monthly_totals.0.debit_paise',
+      'pattern.average_by_category.0.amount_paise',
+      'pattern.top_categories.0.amount_paise',
+      'closing_balance_paise',
+    ]);
+  });
+
+  it.each(paths.map((p) => [p.join('.'), p] as const))('%s', async (_, path) => {
+    for (const wrong of [1234.5, '123450', '1,234.50']) {
+      const body = structuredClone(FIXTURE) as Record<string | number, unknown>;
+      let at = body;
+      for (const key of path.slice(0, -1)) at = at[key] as Record<string | number, unknown>;
+      at[path.at(-1)!] = wrong;
+      reply = { status: 200, body };
+      await expect(parse(), String(wrong)).rejects.toMatchObject({
+        status: 503,
+        code: 'statement_parser_unavailable',
+      });
+    }
+  });
 });

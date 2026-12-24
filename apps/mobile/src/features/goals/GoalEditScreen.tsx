@@ -28,18 +28,22 @@ import {
   AmountInput,
   showToast,
   StatusText,
+  type ChipGroupRef,
   type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap, type components } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
+import { useShownEvent } from '@/core/telemetry/screens';
+import { track } from '@/core/telemetry';
 import { errorCode, useRemote, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 
@@ -55,6 +59,7 @@ import {
   type Goal,
   type GoalTile,
 } from './model/goals';
+import { clearOnboardingGoal, isOnboardingGoal } from './model/onboarding-goal';
 import { GOALS } from './strings';
 import { useGoalLabels } from './ui/labels';
 import { SuggestionChip } from './ui/SuggestionChip';
@@ -84,9 +89,10 @@ export interface GoalEditScreenProps {
 
 export function GoalEditScreen({ id, suggested, tile, now = Date.now }: GoalEditScreenProps) {
   const { t } = useTranslation(GOALS);
-  const { state } = useGoals();
+  const { state, refresh } = useGoals();
   const goals = state.kind === 'ready' ? state.data : [];
   const existing = id ? goals.find((g) => g.id === id) : undefined;
+  useErrorShown(id ? remoteErrorShown(state) : null);
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
@@ -101,7 +107,12 @@ export function GoalEditScreen({ id, suggested, tile, now = Date.now }: GoalEdit
           id && !existing && state.kind === 'loading' ? <SkeletonBlock height={200} /> : null
         }
       >
-        {id && !existing ? (
+        {id && !existing && (state.kind === 'offline' || state.kind === 'error') ? (
+          <View style={styles.section}>
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : id && !existing ? (
           <Text variant="body">{t('detail.notFound')}</Text>
         ) : (
           <Form
@@ -145,10 +156,15 @@ function Form({
   // The first field in error gets focus (accessibility.md §3.4).
   const nameField = useRef<FieldRef>(null);
   const targetField = useRef<FieldRef>(null);
+  const tileField = useRef<ChipGroupRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
+  const [onboarding] = useState(isOnboardingGoal);
+  useEffect(clearOnboardingGoal, []);
+
+  const online = useOnline();
 
   const emergency = tile === 'emergency_fund';
   const by: LocalDate =
@@ -197,7 +213,7 @@ function Form({
   async function save() {
     setSubmitted(true);
     if (errors.tile || errors.name || errors.target || target === null || tile === null) {
-      if (!errors.tile) (errors.name ? nameField : targetField).current?.focus();
+      (errors.tile ? tileField : errors.name ? nameField : targetField).current?.focus();
       haptic('error');
       return;
     }
@@ -213,6 +229,10 @@ function Form({
         await unwrap(
           api.PATCH('/goals/{id}', { params: { path: { id: existing.id } }, body: patch }),
         );
+        track('goal_edited', {
+          target_lowered: target < existing.targetPaise,
+          date_changed: by !== existing.targetDate,
+        });
         haptic('spendSaved');
         showToast(t('edit.updated'));
         router.back();
@@ -241,7 +261,8 @@ function Form({
   function created(goal: Goal) {
     haptic('spendSaved');
     showToast(t('edit.created'));
-    router.replace(`/goals/${goal.id}`);
+    if (onboarding) router.dismissTo('/');
+    else router.replace(`/goals/${goal.id}`);
   }
 
   async function startEmergency() {
@@ -262,6 +283,7 @@ function Form({
         <View style={styles.question}>
           <Text variant="subhead">{t('edit.tiles')}</Text>
           <ChipGroup<GoalTile>
+            ref={tileField}
             label={t('edit.tiles')}
             options={tiles.map((k) => ({ value: k, label: t(`tiles.${k}`) }))}
             value={tile}
@@ -328,8 +350,11 @@ function Form({
             testID="goal-save"
             label={t(existing ? 'edit.save' : 'edit.start')}
             onPress={save}
-            disabled={saving}
+            disabled={saving || !online}
           />
+          {online ? null : (
+            <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
+          )}
         </>
       )}
       {emergency && problem ? <StatusText tone="error" text={problem} /> : null}
@@ -388,6 +413,10 @@ export function reachLine(
 function Suggested({ onStart, saving }: { onStart: () => void; saving: boolean }) {
   const { state, refresh } = useSuggestedAssessment();
   useErrorShown(remoteErrorShown(state));
+  useShownEvent(
+    'goal_suggestion_shown',
+    state.kind === 'ready' ? { goal_type: 'emergency_fund' } : null,
+  );
   return (
     <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
       <Suggestion state={state} refresh={refresh} onStart={onStart} saving={saving} />
@@ -458,14 +487,16 @@ function Suggestion({
 
 function SuggestedButtons({ onStart, saving }: { onStart: () => void; saving: boolean }) {
   const { t } = useTranslation(GOALS);
+  const online = useOnline();
   return (
     <>
       <Button
         testID="goal-suggested-start"
         label={t('edit.start')}
         onPress={onStart}
-        disabled={saving}
+        disabled={saving || !online}
       />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
       <Button
         testID="goal-suggested-later"
         variant="text"

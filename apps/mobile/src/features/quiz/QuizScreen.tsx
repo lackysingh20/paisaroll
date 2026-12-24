@@ -13,7 +13,7 @@ import {
   StepProgress,
   useStepMotion,
 } from '@paisaroll/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,6 +28,10 @@ import {
 import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
+import { durationBand } from '@/core/telemetry/bands';
+import type { ClientEventValues } from '@/core/telemetry/events';
+import { currentScreenId } from '@/core/telemetry/screens';
 
 import {
   fromEngineAnswers,
@@ -38,6 +42,7 @@ import {
 } from './model/answers';
 import { STEP_COUNT } from './model/config';
 import { countFunnelStep, type FunnelStep } from './model/funnel';
+import { stepCompleted, unknownCount } from './model/quiz-events';
 import {
   PrefilledContext,
   Step1,
@@ -97,6 +102,12 @@ async function knownAnswers(
     : { from: 'setup', answers: { salary: { kind: 'amount', paise: t.salaryPaise } } };
 }
 
+/** events.md §4.2 `quiz_started`: the ways a signed-in member gets here. */
+const ENTRIES: Record<string, ClientEventValues['quiz_started']['entry']> = {
+  'P-Home': 'home_card',
+  'P-Level': 'level',
+};
+
 function leave() {
   if (router.canGoBack()) router.back();
   else router.replace('/');
@@ -112,11 +123,21 @@ export function QuizScreen() {
   const started = useRef(false);
   const step = state.step;
   const motion = useStepMotion(ready ? step : null);
+  const startSent = useRef(false);
   const [prefilled, setPrefilled] = useState<Prefilled>({});
   const answers = useRef(state.answers);
   useEffect(() => {
     answers.current = state.answers;
   });
+
+  // The screen it opened from: this one's own ID isn't recorded yet (useScreenViews).
+  const [entry] = useState(() => ENTRIES[currentScreenId() ?? '']);
+  /** When this run began, for its duration; null when it carried on from a saved draft. */
+  const runStart = useRef<number | null>(null);
+  const stepStart = useRef(0);
+  useEffect(() => {
+    stepStart.current = Date.now();
+  }, [step, ready]);
 
   const count = (s: FunnelStep) => {
     // Counters are for the anonymous pre-sign-up funnel only (events.md §3 rule 5).
@@ -132,7 +153,10 @@ export function QuizScreen() {
     if (requested >= 1 && requested <= STEP_COUNT) {
       update({ step: requested as QuizStep, finished: false });
     }
-    if (!resumed) count('quiz_started');
+    if (!resumed) {
+      count('quiz_started');
+      runStart.current = Date.now();
+    }
     // Runs once, after the draft is read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
@@ -141,9 +165,20 @@ export function QuizScreen() {
   useEffect(() => {
     if (!ready || status !== 'signedIn') return;
     let active = true;
+    const began = (known?: { from: 'setup' | 'quiz' } | null) => {
+      if (resumed || startSent.current) return;
+      startSent.current = true;
+      track('quiz_started', {
+        ...(entry && { entry }),
+        // Offline there is no telling whether they took it before.
+        ...(known !== undefined && { is_retake: known?.from === 'quiz' }),
+      });
+    };
     knownAnswers(api).then(
       (known) => {
-        if (!active || !known) return;
+        if (!active) return;
+        began(known);
+        if (!known) return;
         const fill = Object.fromEntries(
           Object.entries(known.answers).filter(
             ([k, v]) =>
@@ -155,12 +190,14 @@ export function QuizScreen() {
         update({ answers: { ...answers.current, ...fill } });
         setPrefilled(Object.fromEntries(keys.map((k) => [k, known.from])));
       },
-      () => undefined,
+      () => {
+        if (active) began();
+      },
     );
     return () => {
       active = false;
     };
-  }, [ready, status, api, update]);
+  }, [ready, status, api, update, resumed, entry]);
 
   // An edited answer is the user's own: its caption goes.
   const edit = useCallback<StepProps['setAnswer']>(
@@ -183,22 +220,29 @@ export function QuizScreen() {
   }, [step, ready, blocked]);
 
   const goBack = () => {
-    if (step > 1) update({ step: (step - 1) as QuizStep });
-    else leave();
+    if (step > 1) {
+      track('quiz_back_tapped', { from_step: step });
+      update({ step: (step - 1) as QuizStep });
+    } else leave();
   };
 
-  // Android back goes to the previous step, keeping answers (plan §5.1 rule 1).
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (blocked || step === 1) return false;
-      update({ step: (step - 1) as QuizStep });
-      return true;
-    });
-    return () => sub.remove();
-  }, [step, blocked, update]);
+  // Android back goes to the previous step, keeping answers (plan §5.1 rule 1). Only while this
+  // screen is in front, so P-Phone opened from "Do it later" keeps its own back.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (blocked || step === 1) return false;
+        track('quiz_back_tapped', { from_step: step });
+        update({ step: (step - 1) as QuizStep });
+        return true;
+      });
+      return () => sub.remove();
+    }, [step, blocked, update]),
+  );
 
   const doItLater = () => {
     count('quiz_skipped');
+    track('quiz_skipped', { at_step: step });
     // Answers so far stay in the draft and pre-fill later (plan §4 skip path).
     if (status === 'signedIn') leave();
     else router.push(phoneHref('skip'));
@@ -209,16 +253,27 @@ export function QuizScreen() {
       // PRD §4.10 rule 12; J20: the draft is cleared and no account can be created from it.
       await clear();
       count('quiz_blocked_under_18');
+      track('quiz_blocked_under_18');
       setBlocked(true);
       return;
     }
     count(`quiz_step_completed_${step}`);
+    track(
+      'quiz_step_completed',
+      stepCompleted(step, state.answers, Date.now() - stepStart.current),
+    );
     if (step < STEP_COUNT) {
       update({ step: (step + 1) as QuizStep });
       return;
     }
     update({ finished: true });
     count('quiz_completed');
+    track('quiz_completed', {
+      unknown_count: unknownCount(state.answers, [1, 2, 3, 4, 5]),
+      ...(runStart.current !== null && {
+        duration_band: durationBand(Date.now() - runStart.current),
+      }),
+    });
     router.replace({ pathname: '/reveal', params: { fresh: '1' } });
   };
 

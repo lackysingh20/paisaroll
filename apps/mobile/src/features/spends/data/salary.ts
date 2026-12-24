@@ -4,17 +4,17 @@
  */
 import { unwrap } from '@/core/api';
 
-import { memoryCache, useRemote, type RemoteState } from './remote';
+import { memoryCache, useRemote } from './remote';
 
 const cache = memoryCache<number | null>('salary');
 
-export function useSavedSalary(): RemoteState<number | null> {
-  return useRemote(
+export function useSavedSalary() {
+  return useRemote<number | null>(
     'salary',
     (api) =>
       unwrap(api.GET('/profile/financial')).then((p) =>
         p.answers.salary.status === 'known' ? p.answers.salary.value : null,
       ),
     cache,
-  ).state;
+  );
 }

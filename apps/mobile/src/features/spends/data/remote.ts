@@ -5,16 +5,17 @@
  */
 import { randomUUID } from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError, type ApiClient } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, type ErrorShown } from '@/core/telemetry/screens';
 
 export type RemoteState<T> =
   | { kind: 'loading' }
   | { kind: 'signedOut' }
-  /** `offline`: the server couldn't be reached and this is the last copy saved on the phone. */
+  /** `offline`: this is the last copy saved, because the phone is offline or the server couldn't be reached. */
   | { kind: 'ready'; data: T; offline: boolean }
   | { kind: 'offline' }
   /**
@@ -83,13 +84,27 @@ export function useRemote<T>(
   load: (api: ApiClient) => Promise<T>,
   cache?: RemoteCache<T>,
 ): { state: RemoteState<T>; refresh: () => void; set: (data: T) => void } {
-  const { status, api } = useSession();
-  const [state, setState] = useState<RemoteState<T>>(() => {
+  const { status, userId, api } = useSession();
+  const online = useOnline();
+  // With whose it is: a screen can stay mounted while someone else signs in.
+  const [held, setHeld] = useState<{ userId: string | null; state: RemoteState<T> }>(() => {
     const cached = cache?.read();
-    return cached === undefined
-      ? { kind: 'loading' }
-      : { kind: 'ready', data: cached, offline: false };
+    return {
+      userId,
+      state:
+        cached === undefined
+          ? { kind: 'loading' }
+          : { kind: 'ready', data: cached, offline: false },
+    };
   });
+  const own: RemoteState<T> = held.userId === userId ? held.state : { kind: 'loading' };
+  // The database can open after the request was sent, or even failed: its copy still shows.
+  const missing = own.kind !== 'ready';
+  const copy = useMemo(() => (missing ? cache?.read() : undefined), [missing, cache]);
+  const state: RemoteState<T> =
+    copy === undefined ? own : { kind: 'ready', data: copy, offline: own.kind !== 'loading' };
+  /** An answer that came before the database opened. */
+  const unsaved = useRef<{ userId: string | null; data: T } | null>(null);
   const latest = useRef(0);
   const loadRef = useRef(load);
   const cacheRef = useRef(cache);
@@ -97,16 +112,21 @@ export function useRemote<T>(
   useEffect(() => {
     loadRef.current = load;
     cacheRef.current = cache;
+    if (!cache || !unsaved.current) return;
+    if (unsaved.current.userId === userId) cache.save(unsaved.current.data);
+    unsaved.current = null;
   });
 
   const refresh = useCallback(() => {
     if (status !== 'signedIn') return;
     const call = ++latest.current;
     const sameSession = sessionCheck();
+    const setState = (next: RemoteState<T>) => setHeld({ userId, state: next });
     loadRef.current(api).then(
       (data) => {
         if (call !== latest.current || !sameSession()) return;
-        cacheRef.current?.save(data);
+        if (cacheRef.current) cacheRef.current.save(data);
+        else unsaved.current = { userId, data };
         setState({ kind: 'ready', data, offline: false });
       },
       (e: unknown) => {
@@ -117,17 +137,25 @@ export function useRemote<T>(
       },
     );
     // `key` is a dependency so a new key fetches again.
-  }, [status, api, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [status, userId, api, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = useCallback((data: T) => {
-    latest.current++;
-    cacheRef.current?.save(data);
-    setState({ kind: 'ready', data, offline: false });
-  }, []);
+  const set = useCallback(
+    (data: T) => {
+      latest.current++;
+      cacheRef.current?.save(data);
+      setHeld({ userId, state: { kind: 'ready', data, offline: false } });
+    },
+    [userId],
+  );
 
   useFocusEffect(refresh);
+  // The phone going offline with the screen open counts too: actions wait at once (screens.md, O).
+  const shown = useMemo<RemoteState<T>>(
+    () => (state.kind === 'ready' && !online ? { ...state, offline: true } : state),
+    [state, online],
+  );
   if (status === 'signedOut') return { state: { kind: 'signedOut' }, refresh, set };
-  return { state, refresh, set };
+  return { state: shown, refresh, set };
 }
 
 /**

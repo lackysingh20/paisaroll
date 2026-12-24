@@ -10,6 +10,7 @@ import { createCaughtUpTracker } from './caught-up';
 import { startScheduler } from './scheduler';
 import { createOutboxStore } from './store';
 import { createSyncEngine, type SyncEngineDeps } from './sync';
+import { createSyncEvents } from './sync-events';
 import type { Outbox } from './types';
 
 /** The signed-in user's outbox, or null (signed out, or still opening). Tests may provide a fake. */
@@ -31,12 +32,16 @@ export interface OutboxOptions {
 /** Wires the store, the sync engine and the scheduler to one open database. */
 export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: OutboxOptions = {}) {
   const store = createOutboxStore(opened.db, { now: Date.now });
+  const syncEvents = createSyncEvents({ status: store.status, now: Date.now });
   const engine = createSyncEngine({
     db: opened.db,
     api,
     store,
     deviceId: getDeviceId,
-    onStuck: options.onStuck,
+    onStuck: (code) => {
+      syncEvents.stuck();
+      options.onStuck?.(code);
+    },
     onMilestone: options.onMilestone,
   });
   engine.recover();
@@ -47,12 +52,15 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
   });
   const scheduler = startScheduler({
     sync: async (options) => {
+      syncEvents.before();
       const outcome = await engine.sync(options);
+      syncEvents.after(outcome);
       caughtUp.after(outcome);
       return outcome;
     },
     now: Date.now,
     subscribeAppState: (callback) => {
+      if (AppState.currentState === 'background') callback(false);
       const subscription = AppState.addEventListener('change', (state) =>
         callback(state === 'active'),
       );
