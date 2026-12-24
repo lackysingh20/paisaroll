@@ -25,8 +25,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
-import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
+import {
+  NETWORK_ERROR,
+  errorShownOf,
+  useErrorShown,
+  type ErrorShown,
+} from '@/core/telemetry/screens';
 import { SwitchRow } from '@/features/bills/ui/SwitchRow';
 import { HOME } from '@/features/home/strings';
 import { useTrackerSummary } from '@/features/spends/data/hooks';
@@ -51,12 +57,22 @@ export function StmtReviewScreen({ now = Date.now }: { now?: () => number }) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const preview = previewOf(id);
   const outbox = useOutbox();
-  const tracker = useTrackerSummary(outbox).state;
-  const salary = useSavedSalary();
+  const { state: tracker, refresh: refreshTracker } = useTrackerSummary(outbox);
+  const { state: salary, refresh: refreshSalary } = useSavedSalary();
 
   const ready =
     (tracker.kind === 'ready' || tracker.kind === 'notSetUp') &&
     (salary.kind === 'ready' || salary.kind === 'error' || salary.kind === 'signedOut');
+  /** What it checks against didn't load: nothing can be applied yet. */
+  const failed =
+    tracker.kind === 'offline' || salary.kind === 'offline'
+      ? 'offline'
+      : tracker.kind === 'error'
+        ? 'error'
+        : null;
+  useErrorShown(
+    preview && failed ? (tracker.kind === 'error' ? tracker.failure : NETWORK_ERROR) : null,
+  );
   const ctx: ReviewContext = {
     savedSalaryPaise: salary.kind === 'ready' ? salary.data : null,
     trackerSetUp: tracker.kind === 'ready',
@@ -71,11 +87,23 @@ export function StmtReviewScreen({ now = Date.now }: { now?: () => number }) {
         </Text>
         <Button variant="text" label={t('back')} onPress={() => router.back()} />
       </View>
-      <Loaded skeleton={preview && !ready ? <SkeletonBlock height={160} /> : null}>
+      <Loaded skeleton={preview && !ready && !failed ? <SkeletonBlock height={160} /> : null}>
         {!preview ? (
           <View style={styles.body}>
             <Text variant="body">{t('gone')}</Text>
             <Button label={t('upload.title')} onPress={() => router.replace('/statement/upload')} />
+          </View>
+        ) : failed ? (
+          <View style={styles.body}>
+            <StatusText text={t(failed)} />
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onPress={() => {
+                refreshTracker();
+                refreshSalary();
+              }}
+            />
           </View>
         ) : (
           <Review preview={preview} ctx={ctx} />
@@ -97,6 +125,7 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
   const { found } = preview;
   const inr = (p: number) => formatInr(paise(p));
   const words = (p: number) => amountToWords(paise(p));
@@ -240,7 +269,15 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
           ))
         : null}
       {problem ? <StatusText tone="error" text={problem} /> : null}
-      <Button label={t('review.apply')} onPress={apply} disabled={busy} testID="review-apply" />
+      <Button
+        label={t('review.apply')}
+        onPress={apply}
+        disabled={busy || !online}
+        testID="review-apply"
+      />
+      {online ? null : (
+        <StatusText variant="footnote" color="text.3" text={t('upload.needsInternet')} />
+      )}
       <ConfirmSheet
         visible={confirmSalary}
         title={th('salaryEdit.confirmTitle')}

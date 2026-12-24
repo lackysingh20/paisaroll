@@ -43,13 +43,14 @@ import {
   useErrorShown,
   type ErrorShown,
 } from '@/core/telemetry/screens';
-import { fromApi, loadAssessment } from '@/features/bridge/assessment';
+import { fromApi, loadAssessment, type ApiAssessment } from '@/features/bridge/assessment';
 import { useGoals } from '@/features/goals/data/goals';
 import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
-import { useRemote, type RemoteCache } from '@/features/spends/data/remote';
+import { memoryCache, useRemote, type RemoteCache } from '@/features/spends/data/remote';
+import { useMe } from '@/features/you/data/account';
 import { usePendingCoins, usePendingStreak } from '@/features/rewards/data/pending';
 import type { CoinBalance, Streak } from '@/features/rewards/model/rewards';
 import { istToday } from '@/features/spends/model/dates';
@@ -91,6 +92,8 @@ import { RemindersSheet } from './ui/RemindersSheet';
 import { StreakChip } from './ui/StreakChip';
 
 const IST_OFFSET_MS = 5.5 * 3_600_000;
+/** The last level, so its card stays when the phone is offline (PRD §3.2 "Cached content"). */
+const assessmentCache = memoryCache<ApiAssessment | null>('home:assessment');
 
 type PlanSave =
   | { kind: 'idle' }
@@ -161,7 +164,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   // P-Spends' copy of the card is the only one there.
   const focused = useIsFocused();
 
-  const me = useRemote('home:me', (c) => unwrap(c.GET('/me'))).state;
+  const me = useMe().state;
   // The pills keep the last values when a refresh fails (PRD §3.2 "Cached content").
   const coins = useRemote(
     'home:coins',
@@ -183,7 +186,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const shownStreak = usePendingStreak(streak.kind === 'ready' ? streak.data : null, now);
   const insight = useRemote('home:insight', (c) => unwrap(c.GET('/insights/today'))).state;
   // The bridge card (PRD §6.2 row 7): the latest assessment, or the no-quiz bridge on the skip path.
-  const assessment = useRemote('home:assessment', loadAssessment);
+  const assessment = useRemote('home:assessment', loadAssessment, assessmentCache);
   const quiz = useRemote('home:quiz', async (c) => {
     try {
       await unwrap(c.GET('/profile/financial'));

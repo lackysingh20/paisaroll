@@ -37,6 +37,7 @@ import { StyleSheet, View } from 'react-native';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap, type components } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { errorCode, useRemote, type RemoteState } from '@/features/spends/data/remote';
@@ -83,9 +84,10 @@ export interface GoalEditScreenProps {
 
 export function GoalEditScreen({ id, suggested, tile, now = Date.now }: GoalEditScreenProps) {
   const { t } = useTranslation(GOALS);
-  const { state } = useGoals();
+  const { state, refresh } = useGoals();
   const goals = state.kind === 'ready' ? state.data : [];
   const existing = id ? goals.find((g) => g.id === id) : undefined;
+  useErrorShown(id ? remoteErrorShown(state) : null);
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
@@ -100,7 +102,12 @@ export function GoalEditScreen({ id, suggested, tile, now = Date.now }: GoalEdit
           id && !existing && state.kind === 'loading' ? <SkeletonBlock height={200} /> : null
         }
       >
-        {id && !existing ? (
+        {id && !existing && (state.kind === 'offline' || state.kind === 'error') ? (
+          <View style={styles.section}>
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : id && !existing ? (
           <Text variant="body">{t('detail.notFound')}</Text>
         ) : (
           <Form
@@ -145,6 +152,8 @@ function Form({
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
+
+  const online = useOnline();
 
   const emergency = tile === 'emergency_fund';
   const by: LocalDate =
@@ -321,8 +330,11 @@ function Form({
             testID="goal-save"
             label={t(existing ? 'edit.save' : 'edit.start')}
             onPress={save}
-            disabled={saving}
+            disabled={saving || !online}
           />
+          {online ? null : (
+            <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
+          )}
         </>
       )}
       {emergency && problem ? <StatusText tone="error" text={problem} /> : null}
@@ -451,14 +463,16 @@ function Suggestion({
 
 function SuggestedButtons({ onStart, saving }: { onStart: () => void; saving: boolean }) {
   const { t } = useTranslation(GOALS);
+  const online = useOnline();
   return (
     <>
       <Button
         testID="goal-suggested-start"
         label={t('edit.start')}
         onPress={onStart}
-        disabled={saving}
+        disabled={saving || !online}
       />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
       <Button
         testID="goal-suggested-later"
         variant="text"
