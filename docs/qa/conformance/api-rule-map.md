@@ -217,6 +217,13 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | M9 | Statements are trimmed to the latest 6 months; under 3 is refused | parser | `apps/statement-parser`; the api passes the error on: "passes the parser's errors on" |
 | M10 | Apply is all or nothing, and once | api | statement-lifecycle.test.ts "an apply refused", "a second tap at the same moment" |
 
+## A whole year (PRD §6.18, §7.6, §8.9, §9.4–9.9)
+
+| # | Rule | Proof | Test |
+|---|---|---|---|
+| Y1 | 13 months of one member through the api and the nightly jobs: every monthly read, plan, coin row, level and streak equals figures worked out from the PRD, with no shared code | api | domain/year-in-the-life.test.ts |
+| Y2 | Money saved to the emergency fund during a cycle changes the plan from the next one (engine-spec §5.2) | api | domain/plan-fund.test.ts |
+
 ## Privacy (PRD §10.3, §10.5–10.7)
 
 | # | Rule | Proof | Test |
