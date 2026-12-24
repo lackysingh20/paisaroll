@@ -45,7 +45,6 @@ const REASONS = [
       'Added from your statement',
       'All entries',
       'App',
-      'Bills & EMIs',
       'Check what we found',
       'Did you add these card spends one by one\\?',
       'Enter a valid 10-digit mobile number',
@@ -133,7 +132,7 @@ const REASONS = [
   },
   {
     why: 'A control with no testID in the app yet: switch to the ID when it has one',
-    texts: ['Back', 'Close', 'Delete', 'Investments', 'No', 'Resend code', 'Yes', 'Yesterday'],
+    texts: ['Back', 'Delete', 'Investments', 'No', 'Resend code', 'Yes', 'Yesterday'],
   },
 ];
 
