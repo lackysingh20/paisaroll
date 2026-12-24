@@ -4,35 +4,37 @@ Lane H, 2026-12-24. Base `ws9/batch-9` at `2d33a26e`. Every rule `docs/product/p
 
 Tests are in `apps/api/test/integration/domain/` unless a path is given: `unit/` and `integration/` are under `apps/api/test/`, `engine/` is `packages/engine/test/`. The words after a file name are part of the test's title.
 
+Updated on day five. The rows name tests on branches that merge with or before this one: `ws6/coins-rules`, `ws6/goal-states`, `ws6/cycle-close-correct`, `ws6/insight-rules`, `ws2/no-score-responses`, `ws6/bill-dates`, `ws2/statement-lifecycle`, `ws2/webhook-rules` and `ws2/admin-business-rules`.
+
 Proof: **api** = proved through the api or its job; **engine** = the pure rule is proved in `packages/engine`, but no test shows the api applies it; **no test** = nothing proves it; **differs** = the code does something else, or the rule can't happen as written. Rules only a screen can keep (wording, sheets, art) are left out.
 
 ## Coins (PRD §9.2, §9.3, §9.9, §13.6)
 
 | # | Rule | Proof | Test |
 |---|---|---|---|
-| C1 | The balance is always computed from the ledger (`earn`, `spend`, `expire`, `reverse`) | engine; api in part | engine/coins.test.ts "balance is the ledger sum"; rewards.test.ts "shows the balance from the ledger". **No test** compares the api's balance with the ledger's sum after every kind of row |
+| C1 | The balance is always computed from the ledger (`earn`, `spend`, `expire`, `reverse`) | api | coins-rules.test.ts "after every kind of row"; engine/coins.test.ts "balance is the ledger sum" |
 | C2 | Coins expire 12 months after earning, oldest first | engine; api for the job | engine/coins.test.ts "spending takes the oldest coins first", "expiry removes what is left"; pushes.test.ts "N17 30 days before coins expire" |
 | C3 | Nightly expiry job, once per lot | api | pushes.test.ts "expires what is left of a lot on its date, once"; job-failures.test.ts "coin-expiry still expires the others’ coins" |
 | C4 | Next expiry is shown with its date | api | rewards.test.ts "the next expiry and up to 4 live tasks" |
-| C5 | No cash value; never shown as rupees; never bought, paid out or linked to loans | api (contract) | unit/coins-no-cash.conformance.test.ts. It reads the documents; **no test** walks real response bodies |
+| C5 | No cash value; never shown as rupees; never bought, paid out or linked to loans | api | unit/coins-no-cash.conformance.test.ts for the documents; coins-rules.test.ts "no response about coins carries an amount"; integration/webhook-rules.test.ts "no event of any type for any product changes anything a member has" |
 | C6 | Tracker setup 50, once | api | tracker.test.ts "+50 coins once" |
 | C7 | First goal 25, once | api | goals.test.ts "the first goal earns +25 once" |
 | C8 | Milestones 25 each at 25/50/75%, target ₹2,000 or more | api | goals.test.ts "coins only for a ₹2,000+ target" |
-| C9 | Goal achieved 250, at most one a month | engine for the limit | goals.test.ts "pays the goal reward only when every check holds"; engine/coins.test.ts "per-month limits count calendar months". **No api test** for the month's second goal |
+| C9 | Goal achieved 250, at most one a month | api | goals.test.ts "pays the goal reward only when every check holds"; coins-rules.test.ts "one goal reward a calendar month" |
 | C10 | 7-day streak 20, every completed 7 days | api | streaks.test.ts "pays the weekly coins once on every 7th streak day" |
-| C11 | "No spend today" 5, once a day, 8 a month | engine for the 8 | streaks.test.ts "pays 5 coins once"; engine/coins.test.ts "per-month limits count calendar months" |
-| C12 | Lifestyle within plan 50, at cycle close | api | cycle-close.test.ts "closes once", "no lifestyle_within_plan when Lifestyle went over plan" |
+| C11 | "No spend today" 5, once a day, 8 a month | api | streaks.test.ts "pays 5 coins once"; coins-rules.test.ts "pays 8 times a calendar month" |
+| C12 | Lifestyle within plan 50, at cycle close | api | cycle-close.test.ts "closes once", "no lifestyle_within_plan when Lifestyle went over plan"; cycle-close-numbers.test.ts "10 spends within the lifestyle plan earn the 50" |
 | C13 | Balance never outdated 20, at cycle close | api | cycle-close.test.ts "no balance_fresh when the balance went stale" |
 | C14 | Weekly check-in 10, once a week | api | checkins.test.ts "Done pays 10 coins once" |
 | C15 | Referral 100, 5 a month | api | referrals.test.ts "RF-1", "RF-3" |
-| C16 | At most 200 habit coins a day; the last grant is partial (AC 5) | engine | engine/coins.test.ts "habit coins stop at 200 a day". **No api test** |
-| C17 | One-time, goal and referral coins are outside the daily cap | engine | engine/coins.test.ts "one-off rewards are not capped". **No api test** |
+| C16 | At most 200 habit coins a day; the last grant is partial (AC 5) | api | coins-rules.test.ts "the 20-coin streak reward pays 10"; engine/coins.test.ts "habit coins stop at 200 a day" |
+| C17 | One-time, goal and referral coins are outside the daily cap | api | coins-rules.test.ts "goal coins still pay in full"; engine/coins.test.ts "one-off rewards are not capped" |
 | C18 | A retry never awards twice (unique award keys) | api | bills, goals, streaks and referral tests above; integration/concurrency.test.ts |
 | C19 | A freeze costs 50, themes 50 and 100; not enough coins is refused | api | rewards.test.ts "costs 50 coins, holds at most 2", "buys once with coins" |
 | C20 | History: newest first, only the caller's | api | rewards.test.ts "lists the history newest first" |
 | C21 | Referral coins held for review are listed as pending, never in the balance | api | pending-coins.test.ts "lists each held referral with 100 coins"; insights-data.test.ts "never in the balance" |
-| C22 | A reversal takes only unspent coins; the balance never goes below zero (§7.6 r6, AC 6) | api for milestone coins | goals.test.ts "deleting takes back only the unspent goal coins"; streaks.test.ts "the balance never goes below zero". **No api test** for the 250, or AC 6's "200 of 250 spent" |
-| C23 | A staff adjustment needs a reason and an amount; a removal never goes below zero | api | integration/admin-coins.test.ts |
+| C22 | A reversal takes only unspent coins; the balance never goes below zero (§7.6 r6, AC 6) | api | goals.test.ts "deleting takes back only the unspent goal coins"; coins-rules.test.ts "AC 6" |
+| C23 | A staff adjustment needs a reason and an amount; a removal never goes below zero | api | integration/admin-coins.test.ts; integration/admin-coins-bounds.test.ts |
 | C24 | §13.6 writes a staff removal as a `reverse` row | differs | The code writes `spend` with the reason `support_adjustment` (owner, 2026-12-15, WS-10 R-5). The PRD text is older |
 
 ## Streaks and freezes (PRD §6.18 r10, §9.5, journeys J18)
@@ -62,7 +64,7 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | # | Rule | Proof | Test |
 |---|---|---|---|
 | G1 | The emergency fund is created only when accepted; opens at the quiz answer, which isn't a deposit | api | goals.test.ts "starts from the quiz answer" |
-| G2 | Its target steps 1×, 3×, 6× salary | api | goals.test.ts "steps the target up when reached" |
+| G2 | Its target steps 1×, 3×, 6× salary | api | goals.test.ts "steps the target up when reached"; goal-states.test.ts "steps 1×, 3×, 6× and is achieved only at the last" |
 | G3 | Emergency fund + 5 custom goals (AC 2) | api | goals.test.ts "allows 5 custom goals at a time" |
 | G4 | Target ₹500–₹50,00,000; name 2–30 characters | api | limits-badge-theme.test.ts "goal limits" |
 | G5 | Monthly = (target − saved) ÷ months left; daily = ÷ 30 (AC 1) | api | goals.test.ts "works out the monthly and daily amounts" |
@@ -71,12 +73,13 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | G8 | Take out at most what is saved | api | goals.test.ts "takes out only what is saved" |
 | G9 | Milestones 25/50/75/100%, first crossing only | api | goals.test.ts "crosses milestones once" |
 | G10 | Goal reward: 30 days old, ₹2,000+, 4 deposits, balance updated in 7 days (AC 4) | api; engine for each check | goals.test.ts "pays the goal reward only when every check holds"; engine/goals.test.ts "each check fails on its own" |
-| G11 | A goal deleted within 30 days of a reward loses the unspent coins (AC 6) | api for 25 coins | goals.test.ts "deleting takes back only the unspent goal coins". **No test** for the 250, or for day 31 |
+| G11 | A goal deleted within 30 days of a reward loses the unspent coins (AC 6) | api | goals.test.ts "deleting takes back only the unspent goal coins"; coins-rules.test.ts "AC 6" and the days around 30 |
 | G12 | A target lowered within 30 days of a reward loses the unspent coins | api for milestones | goals.test.ts "lowering the target takes back recent unspent goal coins" |
 | G13 | AC 5: a target lowered after the 250 takes the 250 back | differs | An achieved goal can't be edited (409 `goal_not_active`), so this can't happen |
 | G14 | A deposit leaves the spending balance; a take-out returns to it (AC 8) | no test | `tracker.test.ts` doesn't cover it; Lane R found the balance ignores deposits (goals.md question 1) |
 | G15 | An emergency-fund deposit or take-out re-runs the assessment (AC 7) | api | goals.test.ts "re-runs the assessment on a deposit", "can lower the level" |
 | G16 | A milestone reached in the background sends N15; a deposit synced within 5 minutes doesn't | api | background-deposits.test.ts; background-pushes.test.ts |
+| G17 | What each action does to an active, achieved or deleted goal | api | goal-states.test.ts "a goal that is …", every state against every action. There is no paused state |
 
 ## Bills (PRD §6.16–6.19)
 
@@ -87,12 +90,13 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | B3 | A card bill already added spend by spend makes no spend (AC 10) | api | bills.test.ts "keeps the balance (AC 10)" |
 | B4 | Skip this month; a missed date stays until the next (PQ-29) | api | bills.test.ts "skips this month" |
 | B5 | Can be paid early | api | bills.test.ts "marks paid as a spend"; unit/bill-occurrences.test.ts |
-| B6 | Due day 31 is the last day of a short month | api | unit/bill-occurrences.test.ts |
+| B6 | Due day 31 is the last day of a short month | api | unit/bill-occurrences.test.ts; unit/bill-dates.test.ts (24 months, one a leap February) |
 | B7 | Name 2–30 characters, ₹1–₹10,00,000, due day 1–31 | api | limits-badge-theme.test.ts "bill limits" |
 | B8 | Defaults: repeats, reminds, category Bills | api | bills.test.ts "adds a bill with the defaults" |
 | B9 | Unpaid bills before salary come off "left until salary" (§6.18 r6) | api | bills.test.ts "takes unpaid bills due before the salary day" |
 | B10 | N07 two days before and N08 on the day, 10:00, unless paid (AC 8) | api | bill-reminders.test.ts "N07 two days before", "N08 on the day" |
 | B11 | Two bills on one day: one push each | api | bill-reminders.test.ts "two bills due the same day" |
+| B12 | A bill's dates are IST dates: added, paid or skipped around midnight | api | bill-dates.test.ts |
 
 ## Referrals (PRD §9.8, §13.7)
 
@@ -136,13 +140,15 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | I2 | The Roll covers Lifestyle above plan; what's left is shown (AC 2) | api | plan.test.ts "draws the Roll only for lifestyle spend above plan" |
 | I3 | A closed cycle keeps its money type (AC 3) | api | insights.test.ts "returns the stored type" |
 | I4 | The first grade comes on the 4th salary day (AC 4) | api | insights.test.ts "GR-1", "GR-1a" |
-| I5 | Moving a category changes this cycle, not a closed one (AC 6) | api | categories.test.ts "applies them from the current cycle"; cycle-map.test.ts |
+| I5 | Moving a category changes this cycle, not a closed one (AC 6) | api | categories.test.ts "applies them from the current cycle"; cycle-map.test.ts; cycle-close-numbers.test.ts "moving a category afterwards changes none of it" |
 | I6 | Vs usual only after 3 full cycles | api | insights-data.test.ts "null until 3 full cycles" |
 | I7 | Day map: ₹300 and ₹800 bands without a plan; a day not logged isn't a no-spend day | api | insights.test.ts "DM-1 with no plan" |
 | I8 | Money type unlocks at 10 spends and 15 days; the last 6 kept | api | insights.test.ts "unlocks at 10 spends and 15 days", "lists the last 6 closed types" |
 | I9 | Grade bands and overall | engine | engine/grade.test.ts |
-| I10 | Home: one a day, never yesterday's, 7-day rest | api | insights-summary.test.ts "early pool: one a day" |
-| I11 | Tiles: the top 2, never the same two cycles running | api | insights-summary.test.ts "tiles from 10 spends" |
+| I10 | Home: one a day, never yesterday's, 7-day rest | api | insights-summary.test.ts "early pool: one a day"; unit/insight-rules.test.ts "never yesterday’s, rested for 7 days" |
+| I11 | Tiles: the top 2, never the same two cycles running | api | insights-summary.test.ts "tiles from 10 spends"; unit/insight-rules.test.ts "two at most" |
+| I12 | Each insight appears only when its condition holds (§8.11 r1–2) | api | unit/insight-rules.test.ts "each insight appears only under its condition"; insight-early-pool.test.ts. Merchant group and subscriptions never appear: entries hold no merchant names |
+| I13 | Saving news first; no comparison with other people (§8.11 r4) | api | unit/insight-rules.test.ts "saving news comes first", "carries only the member’s own numbers". The words are the app's: `e2e/sweeps/copy-words.mjs` |
 
 ## Cycle close and the monthly read (PRD §4.10 r7, §6.18 r1–4, §8.9)
 
@@ -150,10 +156,10 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 |---|---|---|---|
 | Y1 | A salary day of 29–31 falls on a short month's last day | api | cycle-close.test.ts "29–31 fall on the last day of a short month" |
 | Y2 | Salary is added only with a spend or a mark in the last 5 days (§6.19 AC 4) | api | cycle-close.test.ts "credits once on salary day", "skips the credit"; tracker.test.ts "counts a "No spend today" tap" |
-| Y3 | The read is made once, at close, with what the cycle closed with | api | cycle-close.test.ts "closes once" |
+| Y3 | The read is made once, at close, with what the cycle closed with | api | cycle-close.test.ts "closes once"; cycle-close-numbers.test.ts "closes at 00:00 IST, not a millisecond before, and never twice" |
 | Y4 | Entries dated in the closed cycle are taken for 7 days, then refused | api | sync.test.ts "takes the cycle that just closed for 7 days" |
 | Y5 | A late entry changes the numbers and adds the note; the type and grade stay | api | late-entries.test.ts |
-| Y6 | The identity is worked out again at close | api | cycle-close.test.ts "closes once" |
+| Y6 | The identity is worked out again at close | api | cycle-close.test.ts "closes once"; cycle-close-numbers.test.ts "stores the numbers the month closed with" |
 | Y7 | A card shows only with enough data | api | cycle-close.test.ts "your month so far" |
 
 ## Plan (PRD §4.6, §4.10)
@@ -165,7 +171,7 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | P3 | A salary change moves the identity now and the plan from the next salary day | api | assessment.test.ts "a salary change updates the identity now" |
 | P4 | "Not sure" makes the plan provisional, never zero | api | assessment.test.ts "keeps "Not sure" as unknown" |
 | P5 | Every month's plan is kept | api | plan.test.ts "pages through earlier cycles" |
-| P6 | The score never leaves the server | api | no-score.test.ts; unit/no-score-responses.test.ts |
+| P6 | The score never leaves the server | api | no-score.test.ts; unit/no-score-responses.test.ts; test/support/no-score.ts, on every response of the integration run |
 | P7 | The most restrictive cap wins, on the unrounded score | engine | engine/assessment.test.ts |
 | P8 | Under 18: refused, nothing stored, deletion asked for | api | assessment.test.ts "refuses under 18" |
 
@@ -203,12 +209,13 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | M1 | The tick is needed on every upload (AC 7) | api | statements.test.ts "needs the statement tick" |
 | M2 | PDF only, 10 MB at most; refused files don't count | api | statements.test.ts "refuses a file over 10 MB", "refuses a file that isn't a PDF" |
 | M3 | 5 parse attempts an IST day, failures included | api | statements.test.ts "allows 5 parse attempts a day" |
-| M4 | The file is never kept; only the summary and applied items | api | statements.test.ts "keeps only the summary and the grant", "records when the file left memory" |
+| M4 | The file is never kept; only the summary and applied items | api | statements.test.ts "keeps only the summary and the grant", "records when the file left memory"; statement-lifecycle.test.ts "no table and no log holds the file" |
 | M5 | A different salary is off by default, and a salary change when ticked (AC 6) | api | statements.test.ts "a different salary is a salary change", "keeps the saved salary" |
 | M6 | With no tracker, Apply sets one up | api | statements.test.ts "sets up the tracker from the statement" |
 | M7 | Likely duplicates are marked | api | statements.test.ts "marking the ones already added" |
-| M8 | Delete data from this statement removes its bills and spends | api | statements.test.ts "removes its bills and spends" |
+| M8 | Delete data from this statement removes its bills and spends | api | statements.test.ts "removes its bills and spends"; statement-lifecycle.test.ts "every state against apply and delete" |
 | M9 | Statements are trimmed to the latest 6 months; under 3 is refused | parser | `apps/statement-parser`; the api passes the error on: "passes the parser's errors on" |
+| M10 | Apply is all or nothing, and once | api | statement-lifecycle.test.ts "an apply refused", "a second tap at the same moment" |
 
 ## Privacy (PRD §10.3, §10.5–10.7)
 
@@ -228,11 +235,10 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 
 ## What has no test
 
-| For task | Rules |
+| Area | Rules |
 |---|---|
-| 4 Coins | C1, C5 (real bodies), C9, C16, C17, C22, G11: tests are on `ws6/coins-rules` |
-| 6 Notifications | None from the PRD |
-| Not in a task | G14 (the balance ignores goal deposits): a question for the owner |
+| Goals | G14 (the balance ignores goal deposits): a question for the owner |
+| Notifications | N11 for moments other than goal deposits: Lane R's open question |
 
 ## Where the code and the PRD differ
 
