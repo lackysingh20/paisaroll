@@ -1,0 +1,57 @@
+# PRD gaps D1 and D4 (PRD §7.2, §7.7): with a saved result that only the emergency fund holds back, P-Goals'
+# "Start your emergency fund" card says how much reaches the next level, and, as one answer is "Not
+# sure", shows the Provisional chip, which opens that answer. `04` has the card with no quiz. Tag `aged`:
+# J2's account after age-account.mjs `no-fund` and the jobs that close its month. Starting the fund at
+# the end leaves the account with one, as the flows after this expect. The card's lines have no testID:
+# selected by text, as screen readers say it.
+appId: com.paisaroll.app
+name: PRD gap start card reach
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      text: 'Reach sixty thousand rupees to become The Strategist'
+    timeout: 15000
+- assertVisible:
+    id: goals-ef-provisional
+- tapOn:
+    id: goals-ef-provisional
+# The one "Not sure" answer is the investments, step 5.
+- extendedWaitUntil:
+    visible:
+      id: plan-step-5
+    timeout: 10000
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      text: 'Start your emergency fund'
+    timeout: 15000
+- tapOn: 'Start your emergency fund'
+- extendedWaitUntil:
+    visible:
+      id: goal-suggested-provisional
+    timeout: 10000
+- assertVisible: 'Reach sixty thousand rupees to become The Strategist'
+- scrollUntilVisible:
+    element:
+      id: goal-suggested-start
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: goal-suggested-start
+- tapOn:
+    id: goal-suggested-start
+- extendedWaitUntil:
+    visible:
+      id: goal-add-money
+    timeout: 10000

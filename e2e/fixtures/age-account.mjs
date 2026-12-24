@@ -26,6 +26,11 @@
  *                   for which the engine's Grinder starts at an emergency fund of ₹86,400.01, and puts
  *                   ₹86,000 in the emergency-fund goal (made if missing; target 3 months, ₹1,80,000,
  *                   so ₹1,000 more crosses no milestone). An error unless the account is The Rookie.
+ *   no-fund         lane B's D1 and D4: no emergency-fund goal, own health cover Yes, nothing saved and
+ *                   investments "Not sure". Only the fund then holds the level, so the start card says
+ *                   "Reach ₹60,000 → The Strategist", with the Provisional chip. After `a-grade` and
+ *                   before its jobs: the close works the result out from these answers. Tested in
+ *                   age-account-start-card.test.ts.
  *   emis-answered   lane B's C6: the saved quiz answers EMIs ₹5,000 a month, with no bill in EMIs,
  *                   so P-Bills asks for them. A new answers version; the assessment isn't re-run.
  *   no-tracker      lane B's C2: the account is signed in with no tracker, so P-Spends' card offers
@@ -145,6 +150,18 @@ const STAGES = {
       WHERE id = g;
     END IF;
   END;`,
+
+  'no-fund': `
+  IF NOT EXISTS (SELECT 1 FROM financial_profiles WHERE user_id = u) THEN
+    RAISE EXCEPTION 'The account has no quiz answers';
+  END IF;
+  UPDATE goals SET status = 'deleted', deleted_at = now(), updated_at = now()
+  WHERE user_id = u AND kind = 'emergency' AND status <> 'deleted';
+  INSERT INTO financial_profiles (user_id, version, answers, source)
+  SELECT u, max(version) + 1,
+    jsonb_set(jsonb_set('${J2_ANSWERS}'::jsonb, '{insurance,selfHealth,value}', 'true'),
+              '{monthlyInvestments}', '{"status": "unknown"}'), 'plan_inputs'
+  FROM financial_profiles WHERE user_id = u;`,
 
   'emis-answered': `
   IF EXISTS (SELECT 1 FROM bills WHERE user_id = u AND category = 'emis' AND deleted_at IS NULL) THEN
