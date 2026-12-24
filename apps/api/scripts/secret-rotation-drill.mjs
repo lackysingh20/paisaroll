@@ -42,7 +42,6 @@ const secrets = {
   DB_PASSWORD: dbPassword.v1,
 };
 const env = (changes = {}) => ({
-  PATH: process.env.PATH,
   APP_ENV: 'test',
   LOG_LEVEL: 'warn',
   OTP_TEST_NUMBERS: phones.join(','),
@@ -259,6 +258,10 @@ async function drill() {
   });
   await withApi({}, async (call, logs) => {
     check('a new connection with the old password fails', await me(call, member.accessToken), 500);
+    // The answer can arrive before the log line does.
+    for (let i = 0; i < 30 && !logs().includes('28P01'); i += 1) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
     check('and the log says why (28P01)', logs().includes('28P01'), true);
   });
   secrets.DB_PASSWORD = dbPassword.v2;
