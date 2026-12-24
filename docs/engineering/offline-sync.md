@@ -150,7 +150,7 @@ Request:
 }
 ```
 
-**Proposed** limits: at most 100 events and 256 KB per request; 60 batches a minute per user.
+**Proposed** limits: at most 100 events and 256 KB per request; 60 batches a minute per user. 100 new entries take 27 KB without notes and at most 51 KB with the longest ones (40 characters, typed or from voice text).
 
 Server processing:
 
