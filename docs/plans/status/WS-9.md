@@ -1026,3 +1026,15 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the
   - **`J3 missing answer added later`, iOS only:** stuck on P-Reveal with `reveal-save` at y 793–841, on the home bar. This SHA predates lane E's home-bar fix (912e548, merged 03:50), which covers exactly `j03-missing-answer` `reveal-save`.
   - **`prd-gap/06-provisional-chips`, iOS only:** a knock-on from J3. It expects J3 to have answered the emergency fund, so P-Plan still showed Provisional.
   - **T9 `rewards/02-badges`, iOS only:** known; waits for the owner's answer on `ws9/rewards-badges-ios`.
+
+**08:35 IST.** Merged from lane E's updated hand-off (`lane-E-2026-12-24.md` on `ws9/lane-e-day-two-2`):
+- `ws6/home-pills-keep` 1a2eca2, an **app fix**: Home keeps the coin and streak pills when a refresh fails (PRD §3.2), instead of hiding them. Lane E found it in iOS run 51412895791. Adds a new test in `pills.test.tsx`; the only removed test line is an import widening.
+- `ws9/lane-e-day-two-2` 386a881: lane E's triage and journey-coverage draft 8.
+
+Also merged lane P's `ws9/load-report-2` follow-up 9c5d8e6 (status only).
+
+Lane E's triage of the 389e5f4 pair agrees with mine. **J4 held referral coins on Android is explained:** Maestro's Android driver died before the flow's first step ("Device server died during 'deviceInfo' … DEADLINE_EXCEEDED"), and the next flow passed. That's not an app or flow bug unless it repeats.
+
+Not fixed, per lane E: opened offline from a cold start, Home still has no pills (offline-sync.md §1). That's for the builder.
+
+Gate: Lacky Singh; no `1c76b2a`; mobile 2150/2150, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; format:check clean; lane status files have even fence counts.
