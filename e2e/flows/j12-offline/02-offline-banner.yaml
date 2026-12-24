@@ -1,0 +1,50 @@
+# J12 step 3 (conflict-log 107 C1): with no internet, each of the four tabs says "You're offline.
+# Showing what was saved." in one line at its top, and the line goes when the network is back. Saves
+# nothing. J1's user, after J12. Android only: Maestro can't switch the network on iOS.
+appId: com.paisaroll.app
+name: J12 offline banner
+tags:
+  - nightly
+  - android-only
+# Runs even when a step fails, so later flows never start in airplane mode.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- assertNotVisible:
+    id: offline-banner-home
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: offline-banner-home
+      text: 'You.re offline\. Showing what was saved\.'
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: offline-banner-spends
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      id: offline-banner-goals
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you
+- extendedWaitUntil:
+    visible:
+      id: offline-banner-you
+    timeout: 10000
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: offline-banner-you
+    timeout: 30000

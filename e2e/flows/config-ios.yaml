@@ -2,7 +2,7 @@
 # J12 is android-only, and a flow named in flowsOrder but left out of the run ends the ordering
 # there, so the flows after it ran in any order (iOS run 50311721640: J19 ran after J3 and found its
 # reveal). Keep the two lists the same apart from the android-only flows
-# (J10 statement data delete, both J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
+# (J10 statement data delete, the three J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
 # phone number offline, J4 pending coins offline, PRD gap statement read by hand and salary confirm).
 flows:
   - 'j*/*'
@@ -38,6 +38,7 @@ executionOrder:
     - J16 goals
     - J16 goal date and amount chips
     - J17 bills
+    - J17 credit card bill
     - Spends goal card and bills
     - J16 add money from a goal card
     - J19 voice or text entry
@@ -50,12 +51,15 @@ executionOrder:
     - You help and FAQ
     - You legal
     - You invite
+    - PRD gap quiz retake pre-filled
     - J11 returning user, new install
     - J20 consent without the 18+ tick
     - J3 provisional result
     - J3 other city
     - J1 quiz branches
     - PRD gap reveal share and phone titles
+    - PRD gap premium field
+    - PRD gap phone number not valid
     - J20 under 18
     - J2 skip path
     - J1 returning number
@@ -67,6 +71,7 @@ executionOrder:
     - J14 data export
     - J4 preselected category
     - J4 investment from Spends
+    - J4 investments chip
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo

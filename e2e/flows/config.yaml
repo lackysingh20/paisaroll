@@ -20,7 +20,7 @@ flows:
 # category, investment, refund, delete), the missing answer (J3) and the reached goal (J16) use it with
 # no new code, and J13 deletes it, last. No number gets more than 3 code sends in 10 minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
 # config-ios.yaml is the same list without the android-only flows (J10 statement data delete, J12,
-# J12 log out, J13 unsynced warning, J15 plan inputs saved offline, J1 phone number offline, J4 pending
+# J12 offline banner, J12 log out, J13 unsynced warning, J15 plan inputs saved offline, J1 phone number offline, J4 pending
 # coins offline, PRD gap statement read by hand and salary confirm): keep the two in step.
 # A failure doesn't stop the run, so one nightly report shows every broken flow.
 executionOrder:
@@ -45,6 +45,7 @@ executionOrder:
     - PRD gap statement read by hand
     - PRD gap statement salary confirm
     - J12 offline add and sync
+    - J12 offline banner
     - J12 log out with unsynced changes
     - J13 unsynced warning
     - J15 plan inputs saved offline
@@ -52,6 +53,7 @@ executionOrder:
     - J16 goals
     - J16 goal date and amount chips
     - J17 bills
+    - J17 credit card bill
     - Spends goal card and bills
     - J16 add money from a goal card
     - J19 voice or text entry
@@ -64,12 +66,15 @@ executionOrder:
     - You help and FAQ
     - You legal
     - You invite
+    - PRD gap quiz retake pre-filled
     - J11 returning user, new install
     - J20 consent without the 18+ tick
     - J3 provisional result
     - J3 other city
     - J1 quiz branches
     - PRD gap reveal share and phone titles
+    - PRD gap premium field
+    - PRD gap phone number not valid
     - J20 under 18
     - J1 phone number offline
     - PRD gap phone offline before sending
@@ -84,6 +89,7 @@ executionOrder:
     - J4 pending coins offline
     - J4 preselected category
     - J4 investment from Spends
+    - J4 investments chip
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo
