@@ -244,7 +244,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 | `terms_privacy` | Routes to account deletion: sessions revoked, account locked | Hard deletion on schedule (`retention.md` §7) | Ledger, minimal audit, logs until their expiry |
 | `account_updates` | Proposed: no non-OTP SMS/WhatsApp | — | Ledger |
 | `reminders` | Reminder jobs skip this user | Push token kept while logged in, for service messages | Ledger |
-| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days) | Ledger |
+| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days). Built: the hourly `privacy-requests` job, with account erasure's PostHog eraser (E38); each withdrawal is erased once and recorded as an `analytics.erased` audit row, retried on failure | Ledger |
 | `parser_improvement` | No more corrections saved | — | Anonymised examples (not personal data) |
 | `statement_processing` (one upload) | — | Proposed: delete that statement's derived entries and bills | Audit row (bank, months, count) until account deletion |
 | `marketing` | Promotional sends skip this user; the DLT preference is updated (**Proposed**) | — | Ledger |
