@@ -1,14 +1,20 @@
 /** MASVS-PLATFORM-2 (docs/qa/masvs-l1-checklist.md): the app shows no web page inside itself. */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 
-const mobile = resolve(__dirname, '../..');
-const sources = readdirSync(join(mobile, 'src'), { recursive: true, encoding: 'utf8' }).filter(
+// The app has no Node types; these are the two functions the test reads files with.
+declare function require(id: 'node:fs'): {
+  readdirSync(path: string, options: { recursive: true }): string[];
+  readFileSync(path: string, encoding: 'utf8'): string;
+};
+declare const __dirname: string;
+
+const { readdirSync, readFileSync } = require('node:fs');
+const mobile = `${__dirname}/../..`;
+const sources = readdirSync(`${mobile}/src`, { recursive: true }).filter(
   (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file),
 );
 
 it('asks for no WebView library', () => {
-  const { dependencies } = JSON.parse(readFileSync(join(mobile, 'package.json'), 'utf8')) as {
+  const { dependencies } = JSON.parse(readFileSync(`${mobile}/package.json`, 'utf8')) as {
     dependencies: Record<string, string>;
   };
   expect(Object.keys(dependencies).filter((name) => /web-?view/i.test(name))).toEqual([]);
@@ -18,7 +24,7 @@ it('asks for no WebView library', () => {
 it('no source file shows a WebView or is an Expo DOM component', () => {
   expect(sources.length).toBeGreaterThan(100);
   const found = sources.filter((file) =>
-    /web-?view|['"]use dom['"]/i.test(readFileSync(join(mobile, 'src', file), 'utf8')),
+    /web-?view|['"]use dom['"]/i.test(readFileSync(`${mobile}/src/${file}`, 'utf8')),
   );
   expect(found).toEqual([]);
 });
