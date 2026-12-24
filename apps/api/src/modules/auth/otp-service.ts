@@ -131,15 +131,22 @@ export async function issueOtp(
     if (locked !== null) throw errors.otpLocked(locked);
 
     const dayStart = istDayStart(now);
-    const today = await tx
+    const windowStart = addMs(now, -OTP_POLICY.sendWindowMs);
+    // Just after midnight the window reaches into yesterday, so read from whichever is earlier.
+    const recent = await tx
       .select({ createdAt: otpRequests.createdAt })
       .from(otpRequests)
-      .where(and(eq(otpRequests.phoneHmac, phoneHmac), gte(otpRequests.createdAt, dayStart)))
+      .where(
+        and(
+          eq(otpRequests.phoneHmac, phoneHmac),
+          gte(otpRequests.createdAt, windowStart < dayStart ? windowStart : dayStart),
+        ),
+      )
       .orderBy(desc(otpRequests.createdAt));
-    const windowFrom = now.getTime() - OTP_POLICY.sendWindowMs;
-    const inWindow = today.filter((r) => r.createdAt.getTime() > windowFrom);
+    const today = recent.filter((r) => r.createdAt >= dayStart);
+    const inWindow = recent.filter((r) => r.createdAt > windowStart);
 
-    const last = today[0];
+    const last = recent[0];
     if (last && now.getTime() - last.createdAt.getTime() < OTP_POLICY.resendAfterMs) {
       throw errors.otpResendTooSoon(
         seconds(last.createdAt.getTime() + OTP_POLICY.resendAfterMs - now.getTime()),
