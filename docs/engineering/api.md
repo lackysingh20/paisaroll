@@ -29,6 +29,7 @@ All five Node entry files come from one image. `apps/api/scripts/build.mjs` bund
 7. **Times** are ISO 8601 with offset. Calendar dates are `YYYY-MM-DD` in Asia/Kolkata.
 8. **Coin and money actions carry an `Idempotency-Key` header** (one UUID per user action, reused on retries): `POST /streak/freezes`, `POST /themes/{theme}/purchase`, `POST /goals/{id}/deposits` and `POST /bills/{id}/paid`. A retry with the same key returns the first result; the same key with a different body is `409 idempotency_key_reused`. Offline entry events use their `eventId` as the key instead (`offline-sync.md`). A deposit may also carry `recordedAt` and `clientTime` (the device clock at save and at send; not part of the same-body check): one that arrives more than 5 minutes after it was recorded is a background deposit and plans N15 or N20 (conflict-log 95). A contract test requires the header on these four routes. In admin-api, `POST /admin/coins/adjust` works the same way.
 9. **Lists page by cursor:** `?cursor=&limit=` (1–100, default 50) unless a route says otherwise. Cycle-scoped reads take `?cycle=YYYY-MM-DD` (the cycle's start); without it they mean the current cycle.
+10. **Limits:** every string, number and array in a request has a maximum in the contract, and a value over it is `400 invalid_request`. `packages/contracts/test/limits.test.ts` fails when a new field has none.
 
 ## App API (v0, platform)
 

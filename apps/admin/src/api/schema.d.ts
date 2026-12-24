@@ -1531,6 +1531,7 @@ export interface operations {
   adminListUserCoins: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -1655,6 +1656,7 @@ export interface operations {
   adminListUserNotifications: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -1986,6 +1988,7 @@ export interface operations {
   adminListPrivacyRequests: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         kind?: 'export' | 'delete';
@@ -2316,6 +2319,7 @@ export interface operations {
   adminListReferralReviews: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -2543,6 +2547,7 @@ export interface operations {
   adminListConfigVersions: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -2636,6 +2641,7 @@ export interface operations {
   adminListConfigKeyHistory: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -2700,6 +2706,7 @@ export interface operations {
   adminListContent: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         /** @description `template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9). */
@@ -2986,6 +2993,7 @@ export interface operations {
   adminListContentVersions: {
     parameters: {
       query: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         locale: 'en' | 'hi';
@@ -3051,6 +3059,7 @@ export interface operations {
   adminListAudit: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         targetUserId?: string;

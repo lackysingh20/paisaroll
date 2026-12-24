@@ -951,6 +951,8 @@
           },
           "coins": {
             "type": "integer",
+            "minimum": -2147483647,
+            "maximum": 2147483647,
             "description": "Positive grants, negative removes. Coins have no cash value."
           },
           "reasonCode": {
@@ -1108,6 +1110,7 @@
         "properties": {
           "baseVersion": {
             "type": "integer",
+            "maximum": 2147483647,
             "description": "Rejected with 409 if the live version moved on."
           },
           "flags": {
@@ -1121,10 +1124,12 @@
             "additionalProperties": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 1000
                 },
                 {
-                  "type": "number"
+                  "type": "number",
+                  "maximum": 9007199254740991
                 },
                 {
                   "type": "boolean"
@@ -1136,10 +1141,12 @@
             "type": "object",
             "properties": {
               "android": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 50
               },
               "ios": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 50
               }
             },
             "required": [
@@ -1336,6 +1343,7 @@
         "properties": {
           "key": {
             "type": "string",
+            "maxLength": 100,
             "pattern": "^[a-z0-9_.-]+$"
           },
           "locale": {
@@ -1923,9 +1931,13 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -2127,9 +2139,13 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -2613,9 +2629,13 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -3136,9 +3156,13 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -3470,9 +3494,13 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -3634,9 +3662,13 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -3739,9 +3771,13 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -3854,6 +3890,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 100,
               "pattern": "^[a-z0-9_.-]+$"
             },
             "required": true,
@@ -3896,7 +3933,8 @@
                     "type": [
                       "integer",
                       "null"
-                    ]
+                    ],
+                    "maximum": 2147483647
                   }
                 },
                 "required": [
@@ -3981,6 +4019,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 100,
               "pattern": "^[a-z0-9_.-]+$"
             },
             "required": true,
@@ -4004,7 +4043,8 @@
                   },
                   "version": {
                     "type": "integer",
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "maximum": 2147483647
                   },
                   "legalSignoffOn": {
                     "type": "string",
@@ -4109,6 +4149,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 100,
               "pattern": "^[a-z0-9_.-]+$"
             },
             "required": true,
@@ -4132,7 +4173,8 @@
                   },
                   "toVersion": {
                     "type": "integer",
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "maximum": 2147483647
                   },
                   "reason": {
                     "type": "string",
@@ -4231,6 +4273,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 100,
               "pattern": "^[a-z0-9_.-]+$"
             },
             "required": true,
@@ -4239,9 +4282,13 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -4356,9 +4403,13 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
             },
             "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
             "name": "cursor",
             "in": "query"
           },
@@ -4385,7 +4436,8 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 254
             },
             "required": false,
             "name": "actor",
@@ -4394,6 +4446,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 100,
               "description": "Exact action, such as `user.reveal`."
             },
             "required": false,
@@ -4514,7 +4567,8 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 254
             },
             "required": false,
             "name": "actor",
@@ -4523,6 +4577,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 100,
               "description": "Exact action, such as `user.reveal`."
             },
             "required": false,
@@ -4676,6 +4731,7 @@
                 "properties": {
                   "email": {
                     "type": "string",
+                    "maxLength": 254,
                     "format": "email"
                   },
                   "role": {
