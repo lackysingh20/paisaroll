@@ -274,6 +274,25 @@ Measured in jest for a user with 1,000 entries over 6 months, 250 in the open cy
 - **Coin history** isn't virtualized and doesn't need to be: it loads 50 rows at a time, "Show more" draws only the new 50, and a typical seeded ledger has 38 to 63 rows.
 - **MoneyRings and BarChart** aren't drawn again by a save; the React Compiler memoises them. `render-counts.test.tsx` guards this, and fails for the rings and coin history with the compiler off.
 
+### Long lists
+
+Measured in jest on day five, on a busy box. The longest commit stands in for dropped frames: jest draws none, and its milliseconds aren't a phone's, so compare rows with each other.
+
+| List | Nodes | Longest commit | Memory added |
+|---|---|---|---|
+| All entries: 1,000 in the cycle | 452 | 72 ms | 13 MB |
+| All entries: 3,000 in the cycle | 452 | 71 ms | 12 MB |
+| Goals: opening 50 achieved goals | 1,132, now 537 | 356 ms, now 171 ms | 13 MB, now 5 MB |
+| Coin history: 50 rows | 827 | 134 ms | 18 MB |
+| Coin history: 750 rows, a very active year | 9,927 | 2,331 ms | 185 MB |
+| A goal with 50 deposits | 465 | 67 ms | 9 MB |
+| A goal with 500 deposits | 2,715 | 438 ms | 35 MB |
+| 24 past cycles | 243 | 28 ms | 6 MB |
+
+- **Goals** now mounts only the achieved goals near the screen. `long-lists.test.tsx` guards it.
+- **Coin history** reaches 750 rows only after 14 taps on "Show more". The fix is on `proposal/coin-history-list`, because it changes what a test in `render-counts.test.tsx` pins.
+- **A goal's deposits** are lane A's: `proposal/goal-deposits-paging-mobile` pages them.
+
 ### What's in the bundle
 
 Android, Hermes bytecode: 7.5 MB (7,538,984 bytes) with 1.5 MB of assets; iOS 7.4 MB. The budget is 10 MB. The source map attributes 4.3 MB of it to modules, which is what the table counts.
