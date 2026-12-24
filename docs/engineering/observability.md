@@ -237,8 +237,7 @@ Defined in Terraform by WS4 so they are versioned and reviewed:
 |---|---|
 | Admin-activity audit logs in India need an organisation (§2.6, Q12) | Owner, counsel |
 | A phone-capable alert channel and named on-call people (§7) | Owner |
-| The job registry has `notifications-dispatch` every 5 minutes and `nudges` every 15 minutes (`apps/api/src/jobs/registry.ts`); WS4's Terraform schedules for both are still to come | WS4 |
-| Job-success, OTP delivery-time and OTP conversion alerts are not yet in Terraform (§3.1) | WS4 |
+| Job-success, OTP delivery-time and OTP conversion alerts are not yet in Terraform (§3.1). Of the nine jobs, only `privacy-requests` has a failure alert, so a missed `cycle-close` tells nobody | WS4 |
 | OpenTelemetry exporter choice and its ADR (§1) | WS2 |
 
 ## 10. Sources
