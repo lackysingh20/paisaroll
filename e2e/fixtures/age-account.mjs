@@ -16,6 +16,11 @@
  *   freeze-used     nothing was logged the day before yesterday, and the freeze J5 bought was held by
  *                   then, so the api uses it when it closes the streak again (J18 step 2). That day's
  *                   ₹100 moves to the day before, so no total changes.
+ *   late-entry      J18 step 4: a ₹100 Food spend saved on the phone at 11:50 pm that same day reaches the
+ *                   server only now, always within 48 hours, so the api closes the day again as logged
+ *                   and gives the freeze back. After `freeze-used`. It can't come from the phone: its date
+ *                   is today, and a spend dated back never repairs a streak (step 5; offline-sync §9).
+ *                   Tested in age-account-late-entry.test.ts.
  *   money-type      the open cycle began 20 days ago, with 4 more ₹100 Food spends in its first days:
  *                   11 spends over 21 days unlock the money type, Foodie (J6). After the closed
  *                   month's flows, since it replaces that cycle's plan.
@@ -122,6 +127,12 @@ const STAGES = {
   IF NOT FOUND THEN RAISE EXCEPTION 'The account holds no freeze'; END IF;
   DELETE FROM streak_days WHERE user_id = u;
   UPDATE streaks SET current = 0, last_closed_day = today - 8 WHERE user_id = u;`,
+
+  'late-entry': `
+  INSERT INTO entries (id, user_id, type, amount_paise, category, entry_date, source,
+                       occurred_at, occurred_at_corrected, received_at, updated_at)
+  SELECT gen_random_uuid(), u, 'expense', 10000, 'food', today - 2, 'manual', at, at, now(), now()
+  FROM (SELECT (today - 2 + time '23:50') AT TIME ZONE 'Asia/Kolkata' AS at) AS t;`,
 
   'money-type': `
   UPDATE tracker_profiles SET tracking_since = today - 20, salary_day = extract(day FROM today - 20),

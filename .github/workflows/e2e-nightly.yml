@@ -268,6 +268,12 @@ jobs:
           flows held-coins j04-held-coins
           age freeze-used
           flows freeze-used j18-freeze-used
+          # The same missed day: a spend dated back to it, then one saved on it that arrives late.
+          missed=$($compose exec -T postgres psql -U paisaroll -d paisaroll -Atc \
+            "SELECT to_char((now() AT TIME ZONE 'Asia/Kolkata')::date - 2, 'FMDD FMMonth')")
+          flows backdated j18-late-entry/01-backdated.yaml -e MISSED_DAY="$missed"
+          age late-entry
+          flows late-entry j18-late-entry/02-late-entry.yaml -e MISSED_DAY="$missed"
           age money-type
           flows money-type j06-money-type
           flows reveal-once insights/07-reveal-once.yaml
