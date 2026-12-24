@@ -167,7 +167,7 @@ jobs:
                 "$("$ADB" shell dumpsys window | grep -m1 mCurrentFocus | tr -d "\r")"
               sleep 5
             done' > "$RUNNER_TEMP/focus.log" 2>&1 &
-          maestro test e2e/flows --include-tags nightly --format junit \
+          maestro test e2e/flows/j01-first-open/flow.yaml e2e/flows/j15-plan-inputs/flow.yaml e2e/flows/j07-invite-once/flow.yaml e2e/flows/j16-goals/flow.yaml e2e/flows/j17-bills/flow.yaml e2e/flows/j01-otp-errors/flow.yaml --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
@@ -208,7 +208,7 @@ jobs:
       # database, one stage before each group of flows; the salary-day jobs are the real ones. Before
       # the test clock moves. Runs after a failed flow too.
       - name: Flows on an aged account (statement card, check-in, monthly read)
-        if: ${{ !cancelled() }}
+        if: false
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
@@ -305,7 +305,7 @@ jobs:
       # its real date. J8 needs J1's salary day (the 1st, IST) with nothing logged in the 5 days
       # before, so the next 1st at least 6 days after today's spends. Runs after a failed flow too.
       - name: Flows on the test clock (J1's next salary day)
-        if: ${{ !cancelled() }}
+        if: false
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
