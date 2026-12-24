@@ -107,7 +107,7 @@ Signs: sends far above normal, many numbers from few IPs or devices, low verify 
 
 ## 8. Not built
 
-These were proposed in earlier versions of this runbook. None exists in the code, the contracts or admin config. Lane H is writing the design (`docs/otp-outage`); link it here when it is merged.
+These were proposed in earlier versions of this runbook. None exists in the code, the contracts or admin config. [otp-outage.md](../otp-outage.md) (PROPOSED) recommends building two switches in their place: `otp.first_channel`, to send codes by WhatsApp first, and `otp.hold`, to stop new codes for a while.
 
 | Name | What it was meant to do |
 |---|---|
