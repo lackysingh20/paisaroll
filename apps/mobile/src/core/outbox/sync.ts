@@ -193,7 +193,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     store.notify();
   }
 
-  function applyResults(batch: OutboxRow[], response: PushResponse) {
+  /** False when the answer left an event out: its outcome is unknown, so it is queued again. */
+  function applyResults(batch: OutboxRow[], response: PushResponse): boolean {
     const results = new Map(response.results.map((r) => [r.eventId, r]));
     const at = now();
     db.transaction((tx) => {
@@ -246,9 +247,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     store.saveSnapshot('streak', response.authoritative.streak);
     store.saveSnapshot('coins', response.authoritative.coins);
     store.notify();
+    return batch.every((event) => results.has(event.eventId));
   }
 
   async function push(): Promise<SyncOutcome> {
+    let resynced = false;
     for (;;) {
       const batch = nextBatch();
       if (batch.length === 0) {
@@ -273,10 +276,14 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       }
       const { data, response } = reply;
       if (data) {
-        applyResults(batch, data);
-        succeeded();
-        serverErrors = 0;
-        continue;
+        if (applyResults(batch, data)) {
+          succeeded();
+          serverErrors = 0;
+          continue;
+        }
+        serverErrors += 1;
+        if (serverErrors >= POISON_AFTER) isolate(nextBatch(), 'no_result');
+        return backoff();
       }
       setStatus(batch, 'queued');
       switch (response.status) {
@@ -285,8 +292,10 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         case 403:
           return { state: 'stopped', reason: 'device_mismatch' };
         case 410: {
-          const resynced = await resync();
-          if (resynced.state !== 'done') return resynced;
+          if (resynced) return backoff();
+          const outcome = await resync();
+          if (outcome.state !== 'done') return outcome;
+          resynced = true;
           continue;
         }
         case 413:
@@ -531,6 +540,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
 
   async function run(): Promise<SyncOutcome> {
     if (now() < retryAt) return { state: 'waiting', retryAt };
+    // One loop at a time, so these are from a run that failed on the phone, e.g. a full disk.
+    db.update(outbox).set({ status: 'queued' }).where(eq(outbox.status, 'inflight')).run();
     const pushed = await push();
     if (pushed.state !== 'done') return pushed;
     const deposited = await pushDeposits();
