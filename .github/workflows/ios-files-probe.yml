@@ -102,11 +102,12 @@ jobs:
           xcrun simctl openurl "$SIM_UDID" http://127.0.0.1:8099/
           sleep 15
           show page
-          step open com.apple.mobilesafari $'- tapOn:\n    text: "Choose a PDF.*|Choose File.*"\n- waitForAnimationToEnd:\n    timeout: 8000'
-          step file com.apple.mobilesafari $'- tapOn:\n    text: "Choose Files?"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 8000'
-          step browse com.apple.mobilesafari $'- tapOn:\n    text: "Browse"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000\n- tapOn:\n    text: "On My iPhone"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000'
+          step tip com.apple.mobilesafari $'- tapOn:\n    id: "xmark.circle.fill"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000'
+          step open com.apple.mobilesafari $'- tapOn:\n    text: "Choose a PDF.*|Choose File.*|.*no file selected.*"\n- waitForAnimationToEnd:\n    timeout: 8000\n- tapOn:\n    text: "Choose Files?"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 8000'
+          step browse com.apple.mobilesafari $'- tapOn:\n    text: "Browse"\n- waitForAnimationToEnd:\n    timeout: 5000'
+          step local com.apple.mobilesafari $'- tapOn:\n    text: "On My iPhone"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000'
           step pick com.apple.mobilesafari $'- tapOn:\n    text: "paisaroll-statement.*"\n- waitForAnimationToEnd:\n    timeout: 5000\n- tapOn:\n    text: "Open|Done"\n    optional: true\n- assertVisible: "picked paisaroll-statement.*"'
-          step files com.apple.DocumentsApp $'- launchApp\n- waitForAnimationToEnd:\n    timeout: 8000'
+          step files com.apple.DocumentsApp $'- launchApp\n- tapOn: "Browse"\n- waitForAnimationToEnd:\n    timeout: 5000\n- tapOn:\n    text: "On My iPhone"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
