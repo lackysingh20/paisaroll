@@ -48,6 +48,8 @@ class Layout:
     opening_balance: int | None = None  # paise; drawn as an "Opening Balance" row before the first entry
     summary: bool = False  # draw an opening/debits/credits/closing summary under the table
     split_rows: bool = False  # let a wrapped narration continue at the top of the next page
+    decimals: bool = True  # False drops ".00" from whole-rupee amounts: 1,00,000
+    zero_cells: bool = False  # print 0.00 in the debit or credit column a row doesn't use
 
 
 def inr(paise: int, grouping: str = "indian") -> str:
@@ -66,16 +68,20 @@ def inr(paise: int, grouping: str = "indian") -> str:
     return f"{'-' if paise < 0 else ''}{digits}.{p:02d}"
 
 
+def amount_text(layout: Layout, paise: int) -> str:
+    text = inr(paise, layout.grouping)
+    return text if layout.decimals else text.removesuffix(".00")
+
+
 def balance_text(layout: Layout, paise: int) -> str:
     """A balance as the layout prints it. With a Cr suffix, an overdrawn balance reads "… Dr"."""
     if layout.balance_suffix and paise < 0:
-        return inr(-paise, layout.grouping) + layout.balance_suffix.replace("Cr", "Dr")
-    return inr(paise, layout.grouping) + layout.balance_suffix
+        return amount_text(layout, -paise) + layout.balance_suffix.replace("Cr", "Dr")
+    return amount_text(layout, paise) + layout.balance_suffix
 
 
 def _cells(layout: Layout, e: Entry) -> dict[str, str]:
     amount = e.debit or e.credit
-    g = layout.grouping
     cells = {
         "date": e.date.strftime(layout.date_format),
         "value_date": e.date.strftime(layout.date_format),
@@ -83,15 +89,15 @@ def _cells(layout: Layout, e: Entry) -> dict[str, str]:
         "balance": balance_text(layout, e.balance),
     }
     if layout.amount_style == "split":
-        cells["debit"] = inr(e.debit, g) if e.debit else ""
-        cells["credit"] = inr(e.credit, g) if e.credit else ""
+        cells["debit"] = amount_text(layout, e.debit) if e.debit or layout.zero_cells else ""
+        cells["credit"] = amount_text(layout, e.credit) if e.credit or layout.zero_cells else ""
     elif layout.amount_style == "signed":
-        cells["amount"] = inr(-amount if e.debit else amount, g)
+        cells["amount"] = amount_text(layout, -amount if e.debit else amount)
     elif layout.amount_style == "drcr_column":
-        cells["amount"] = inr(amount, g)
+        cells["amount"] = amount_text(layout, amount)
         cells["drcr"] = "DR" if e.debit else "CR"
     elif layout.amount_style == "suffix":
-        cells["amount"] = f"{inr(amount, g)} {'Dr' if e.debit else 'Cr'}"
+        cells["amount"] = f"{amount_text(layout, amount)} {'Dr' if e.debit else 'Cr'}"
     return cells
 
 
