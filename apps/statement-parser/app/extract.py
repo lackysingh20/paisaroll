@@ -72,7 +72,7 @@ class Column:
 class _Pending:
     date: date
     description: str
-    amount: int
+    amount: int  # 0: no amount that could be read, kept only to check its balance
     sign: int | None  # -1 debit, +1 credit, None unknown
     balance: int | None
 
@@ -228,12 +228,12 @@ def _pending_row(day: date, cells: dict[str, str]) -> _Pending | None:
         return _Pending(day, description, debit[0], -1, balance)
     if credit and credit[0]:
         return _Pending(day, description, credit[0], 1, balance)
-    if amount := parse_amount(cells.get("amount", "")):
-        if not amount[0]:
-            return None
+    amount = parse_amount(cells.get("amount", ""))
+    if amount and amount[0]:
         sign = _mark(cells.get("drcr", "")) or amount[1]
         return _Pending(day, description, amount[0], sign, balance)
-    return None  # opening-balance or empty row
+    # An opening-balance or zero-amount row, or an amount that can't be read
+    return None if balance is None else _Pending(day, description, 0, None, balance)
 
 
 def _stacked(top: list[Word], bottom: list[Word]) -> list[Word]:
@@ -320,30 +320,37 @@ def read_rows(pages) -> Extraction:
 def _resolve(pending: list[_Pending]) -> tuple[list[Row], list[str]]:
     """Put rows in date order, fill unknown directions from the balance, check the running balance."""
     warnings: list[str] = []
-    if len(pending) > 1 and pending[0].date > pending[-1].date:
+    moved = [p for p in pending if p.amount]
+    if moved and moved[0].date > moved[-1].date:
         pending.reverse()  # newest-first statements
 
     # Layouts that mark only debits (a minus, brackets or "Dr") leave credits unmarked.
     unmarked_are_credits = any(p.sign == -1 for p in pending) and not any(p.sign == 1 for p in pending)
     rows: list[Row] = []
-    previous_balance: int | None = None
+    running: int | None = None  # the last printed balance, plus or minus the rows since
     dropped = mismatched = 0
     for p in pending:
+        if not p.amount:
+            if running is not None and running != p.balance:
+                mismatched += 1
+            running = p.balance
+            continue
         sign = p.sign
-        if sign is None and previous_balance is not None and p.balance is not None:
-            sign = 1 if p.balance > previous_balance else -1
+        if sign is None and running is not None and p.balance is not None:
+            sign = 1 if p.balance > running else -1
         if sign is None and unmarked_are_credits:
             sign = 1
         if sign is None:
             dropped += 1
             continue
         debit, credit = (p.amount, 0) if sign < 0 else (0, p.amount)
-        if previous_balance is not None and p.balance is not None:
-            if previous_balance - debit + credit != p.balance:
-                mismatched += 1
-        rows.append(Row(p.date, p.description, debit, credit, p.balance))
+        if running is not None:
+            running += credit - debit
         if p.balance is not None:
-            previous_balance = p.balance
+            if running is not None and running != p.balance:
+                mismatched += 1
+            running = p.balance
+        rows.append(Row(p.date, p.description, debit, credit, p.balance))
     if dropped:
         warnings.append("rows_skipped")
     if mismatched:
