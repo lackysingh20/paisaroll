@@ -268,9 +268,7 @@ export function EntryListScreen({
               </View>
             ) : null}
             {source && shown.length === 0 ? (
-              <Text variant="body" color="text.2">
-                {t('list.empty')}
-              </Text>
+              <StatusText color="text.2" text={t('list.empty')} />
             ) : null}
           </Loaded>
         </>
