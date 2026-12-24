@@ -21,7 +21,7 @@ import {
   useReflow,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -45,10 +45,14 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
   const { state, set, refresh } = useGoals();
   useErrorShown(remoteErrorShown(state));
   const goal = state.kind === 'ready' ? state.data.find((g) => g.id === id) : undefined;
+  const history = useRef<HistoryHandle>(null);
 
   return (
     <View style={styles.fill}>
-      <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <Screen
+        edges={['top', 'left', 'right', 'bottom']}
+        onNearEnd={() => history.current?.nearEnd()}
+      >
         <View style={styles.header}>
           <Text variant="title2" accessibilityRole="header" style={styles.flex}>
             {goal?.name ?? t('title')}
@@ -75,6 +79,7 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
               goal={goal}
               offline={state.offline}
               now={now}
+              history={history}
               onChanged={(next) => set(state.data.map((g) => (g.id === next.id ? next : g)))}
             />
           ) : null}
@@ -88,11 +93,13 @@ function Detail({
   goal,
   offline,
   now,
+  history,
   onChanged,
 }: {
   goal: Goal;
   offline: boolean;
   now: () => number;
+  history: Ref<HistoryHandle>;
   onChanged: (goal: Goal) => void;
 }) {
   const { t } = useTranslation(GOALS);
@@ -199,7 +206,12 @@ function Detail({
       </View>
       {offline ? <StatusText variant="footnote" color="text.3" text={t('needsInternet')} /> : null}
       {problem ? <StatusText tone="error" text={problem} /> : null}
-      <History goalId={goal.id} queued={queued.filter((d) => d.goalId === goal.id)} today={today} />
+      <History
+        ref={history}
+        goalId={goal.id}
+        queued={queued.filter((d) => d.goalId === goal.id)}
+        today={today}
+      />
       <ConfirmSheet
         destructive
         visible={confirmDelete && !offline}
@@ -219,18 +231,32 @@ function Detail({
   );
 }
 
+interface HistoryHandle {
+  /** The member has scrolled near the end: read the next page. */
+  nearEnd: () => void;
+}
+
 function History({
+  ref,
   goalId,
   queued,
   today,
 }: {
+  ref: Ref<HistoryHandle>;
   goalId: string;
   queued: QueuedDeposit[];
   today: ReturnType<typeof istToday>;
 }) {
   const { t } = useTranslation(GOALS);
-  const { state, refresh } = useGoalDeposits(goalId);
+  const { state, refresh, more, loadMore } = useGoalDeposits(goalId);
   useErrorShown(remoteErrorShown(state));
+  useErrorShown(more.kind === 'loading' || more.kind === 'idle' ? null : remoteErrorShown(more));
+  // After a failure only Try again asks again, so scrolling doesn't repeat it.
+  useImperativeHandle(ref, () => ({
+    nearEnd: () => {
+      if (more.kind === 'idle') void loadMore();
+    },
+  }));
   return (
     <View style={styles.section}>
       <Text variant="title3" accessibilityRole="header">
@@ -258,6 +284,28 @@ function History({
           ? state.data.map((d) => <DepositRow key={d.id} deposit={d} today={today} />)
           : null}
       </Loaded>
+      {more.kind === 'idle' ? null : (
+        <Loaded
+          gap={12}
+          skeleton={
+            more.kind === 'loading' ? (
+              <View testID="deposits-more-loading">
+                <SkeletonBlock height={56} />
+              </View>
+            ) : null
+          }
+        >
+          {more.kind === 'loading' ? null : (
+            <>
+              <StatusText
+                color="text.2"
+                text={t(more.kind === 'offline' ? 'detail.historyOffline' : 'error')}
+              />
+              <Button variant="secondary" label={t('retry')} onPress={loadMore} />
+            </>
+          )}
+        </Loaded>
+      )}
     </View>
   );
 }

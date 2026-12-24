@@ -12,6 +12,8 @@ export interface ScreenProps {
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Called while the screen is scrolled within one screenful of its end, for lists that page. */
+  onNearEnd?: () => void;
 }
 
 export function Screen({
@@ -20,6 +22,7 @@ export function Screen({
   edges = ['top', 'left', 'right'],
   contentStyle,
   testID,
+  onNearEnd,
 }: ScreenProps) {
   const { colors } = useTheme();
   return (
@@ -37,6 +40,14 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           // The iOS number pad has no Done key: a drag closes the keyboard so it never hides Next.
           keyboardDismissMode="on-drag"
+          onScroll={
+            onNearEnd &&
+            (({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+              const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
+              if (left < layoutMeasurement.height) onNearEnd();
+            })
+          }
+          scrollEventThrottle={onNearEnd && 100}
         >
           {children}
         </ScrollView>
