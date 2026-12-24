@@ -1,6 +1,6 @@
 # Runbook: first staging deploy
 
-From an empty GCP account to a staging environment serving `/health` and the app's sign-in. Nothing here is applied by Claude sessions: the owner runs the one-time steps, and CI applies the rest.
+From an empty GCP account to a staging environment serving `/health` and the app's sign-in. Nothing here is applied from a development session: the owner runs the one-time steps, and CI applies the rest.
 
 **You need:** the billing account ID; the organisation ID if there is one (`infra/README.md`, "Admin sign-in"); owner access to the GitHub repository settings; access to paisaroll.com's DNS.
 
@@ -69,20 +69,21 @@ gcloud sql instances describe paisaroll-pg --project=$P --format='value(state)' 
 
 ## 4. Third-party secrets and settings (owner)
 
-These start as `UNSET` (secrets) or empty (`env.tf`). Staging starts without them, but SMS OTP, push and error reports don't work until they're set; prod refuses to start without most of them (`docs/infra/environments.md` §4, "Production settings guard").
+These start as `UNSET` (secrets) or empty (`env.tf`). Staging starts without them, but SMS OTP, push, error reports and deleting a member's analytics don't work until they're set; prod refuses to start without the MSG91 and Sentry ones (`docs/infra/environments.md` §4, "Production settings guard").
 
 ```bash
 printf %s "$VALUE" | gcloud secrets versions add msg91-auth-key --data-file=- --project=$P
-# the same for: whatsapp-token, expo-access-token, sentry-dsn, revenuecat-webhook-secret
+# the same for: whatsapp-token, expo-access-token, sentry-dsn, revenuecat-webhook-secret,
+# posthog-personal-api-key (needs person:write)
 ```
 
-The non-secret ids go in `infra/terraform/envs/staging/env.tf` by a reviewed commit: `sms` (`msg91_template_id`, `msg91_template_n05`, `sms_app_hash`) and `provider_ids` (`whatsapp_phone_number_id`, `whatsapp_template_name`, `apple_team_id`). The push to `main` applies them.
+The non-secret ids go in `infra/terraform/envs/staging/env.tf` by a reviewed commit: `sms` (`msg91_template_id`, `msg91_template_n05`, `sms_app_hash`) and `provider_ids` (`whatsapp_phone_number_id`, `whatsapp_template_name`, `apple_team_id`, `posthog_project_id`). The push to `main` applies them.
 
 A new secret version reaches a service only in a new revision: the deploy in step 6 makes one. After a later change, see [secret-rotation.md](secret-rotation.md) §4.
 
 ## 5. DNS (owner)
 
-Get the address with `terraform output load_balancer_ip` in a staging plan run (or `gcloud compute addresses list --global --project=$P`). Create `api.staging.paisaroll.com` and `admin.staging.paisaroll.com` as A records to it (`infra/README.md`, "DNS records needed"). The managed certificate turns ACTIVE 15–60 minutes after DNS resolves:
+Get the address with `gcloud compute addresses list --global --project=$P`. (It is also the Terraform output `load_balancer_ip`, but the workflow never prints outputs: the repo is public.) Create `api.staging.paisaroll.com` and `admin.staging.paisaroll.com` as A records to it (`infra/README.md`, "DNS records needed"). The managed certificate turns ACTIVE 15–60 minutes after DNS resolves:
 
 ```bash
 gcloud compute ssl-certificates list --global --project=$P --format='table(name,managed.status)'
@@ -90,7 +91,7 @@ gcloud compute ssl-certificates list --global --project=$P --format='table(name,
 
 ## 6. First service deploy (CI)
 
-GitHub → Actions → `deploy-services` → **Run workflow** on `main`: environment `staging`, action `deploy`, SHA empty (this commit). A push to `main` that touches `apps/api/**`, `apps/admin/**`, `apps/statement-parser/**` or `packages/**` does the same on its own.
+GitHub → Actions → `deploy-services` → **Run workflow** on `main`: environment `staging`, action `deploy`, SHA empty (this commit). A push to `main` that touches `apps/api/**`, `apps/admin/**`, `apps/statement-parser/**`, `packages/**`, `data/**` or the root build files does the same on its own.
 
 The workflow builds the three images once, runs the `migrate` job (stops on failure; migration `0007_consents_append_only` creates the NOLOGIN role `paisaroll_consent_purge`, which needs CREATEROLE: the Terraform-made Cloud SQL user has it through `cloudsqlsuperuser`, so no Terraform change is needed), deploys no-traffic revisions tagged `sha-<12>`, runs the in-VPC `smoke` job against them, then moves staging to 100% and points every job at the new image (`docs/engineering/runbooks/deploy-and-rollback.md` §2).
 
@@ -110,4 +111,4 @@ gcloud run jobs execute migrate --region=asia-south1 --project=$P --wait \
 
 It adds one active admin, bound to their Google account at their first IAP sign-in, and writes a `staff.bootstrap` audit row without the email. It's safe to run again: once an active admin exists it changes nothing (exit 0); an email that is already a staff member's is refused (exit 1).
 
-Finally, sign in from a staging build of the app (`mobile.yml`, EAS profile `staging`).
+Finally, sign in from a staging build of the app (`mobile.yml`, EAS profile `preview`, which uses the staging api). This needs `apps/mobile/eas.json`, which isn't in the repo yet, and the `EXPO_TOKEN` secret; `mobile.yml` is skipped without them.
