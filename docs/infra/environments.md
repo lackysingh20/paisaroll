@@ -97,6 +97,7 @@ Each is at least 32 characters.
 | `OTP_HMAC_KEY` | api | Hashes one-time codes | Required |
 | `PHONE_HMAC_KEY` | api, admin-api, jobs | Hashes phone numbers so they can be looked up | Required |
 | `PHONE_ENCRYPTION_KEY` | api, admin-api, jobs | Encrypts stored phone numbers | Required |
+| `PHONE_ENCRYPTION_KEY_PREVIOUS` | api, jobs | The previous phone encryption key until `rekey-phones` has run (ADR 0201, [secret-rotation](runbooks/secret-rotation.md)). Decrypts only | Only the current key is used |
 
 ### 4.4 Services and storage
 
