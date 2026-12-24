@@ -47,6 +47,18 @@ describe('§13.6 the report card reads the cycle so far, and nothing else', () =
     ]);
   });
 
+  it('the one to fix is the worst grade, even when a better grade cost more', () => {
+    const past = previous.map((p) => ({
+      ...p,
+      expenses: [spend(p.start, 1_000, 'food'), spend(p.start, 10_000, 'shopping')],
+    }));
+    const spends = [spend(on(2), 1_600, 'food'), spend(on(2), 11_500, 'shopping')];
+    const r = card(NOV.end, spends, past);
+    const grade = (c: string) => r.categories.find((x) => x.category === c)!.grade;
+    expect(grade('food') > grade('shopping') && grade('shopping') > 'A').toBe(true);
+    expect(r.fixOne).toBe('food');
+  });
+
   it('at the end of a 30-day cycle, the 31st of a longer past cycle still counts', () => {
     const october31 = [
       ...previous.slice(0, 2),
