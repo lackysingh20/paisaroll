@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
-import { can, useMe } from '../auth';
+import { can, IfRole, useMe } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
 import {
   Dialog,
@@ -19,7 +19,10 @@ import { REFERRAL_FLAG_LABEL, REFERRAL_STATUS_LABEL } from './labels';
 
 type Item = Schemas['AdminReferralReviewItem'];
 
-/** A-07 (PRD §13.7): referrals held for fraud review, with their signals. Support can decide. */
+/**
+ * A-07 (PRD §13.7): referrals held for fraud review, with their signals. Support can reject; only
+ * an admin can approve (owner decision J5, engine-spec §12.5).
+ */
 export function ReferralReview() {
   const me = useMe();
   const [reviewing, setReviewing] = useState<Item | null>(null);
@@ -163,15 +166,17 @@ function DecisionForm({
     >
       <fieldset className="inline">
         <legend>Decision</legend>
-        <label>
-          <input
-            type="radio"
-            name={`${id}-d`}
-            checked={decision === 'approve'}
-            onChange={() => setDecision('approve')}
-          />
-          Approve
-        </label>
+        <IfRole role="admin">
+          <label>
+            <input
+              type="radio"
+              name={`${id}-d`}
+              checked={decision === 'approve'}
+              onChange={() => setDecision('approve')}
+            />
+            Approve
+          </label>
+        </IfRole>
         <label>
           <input
             type="radio"

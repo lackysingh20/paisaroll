@@ -1199,7 +1199,7 @@ App id `com.paisaroll.app` on both stores (D20). Android store launch first; iOS
 | Revoke sessions, unlock OTP | — | ✓ | ✓ |
 | Privacy request queue: view / act | view | act | act |
 | Coin adjustments | — | — (admin only in V1: owner, conflict-log 87) | ✓ |
-| Referral review | view | ✓ | ✓ |
+| Referral review | view | reject (only an admin approves: owner, conflict-log 107 J5) | ✓ |
 | Config and flags | view | — | ✓ |
 | Content (FAQ, copy, disclaimers) | view | edit drafts | publish |
 | Audit log | ✓ | ✓ | ✓ |
