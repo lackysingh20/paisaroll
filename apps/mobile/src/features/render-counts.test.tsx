@@ -113,7 +113,7 @@ it('Day by day: the weekday chart is not drawn again by a save', async () => {
     }),
   });
   await renderRouter('./src/app', { initialUrl: '/insights/daymap' });
-  await screen.findByTestId('daymap-day-2026-12-05');
+  await screen.findByTestId('daymap-row-2026-12-05');
   await settle();
   reset();
   await act(async () => void save('Chai'));

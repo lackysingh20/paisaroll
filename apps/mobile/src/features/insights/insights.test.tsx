@@ -728,6 +728,7 @@ describe('P-DayMap (PRD §8.5)', () => {
 
   it('cells read their day, band and amount in words; no-spend and nothing-logged differ', async () => {
     await renderRouter(APP, { initialUrl: '/insights/daymap' });
+    await user().press(await screen.findByTestId('daymap-list-toggle'));
     expect(await screen.findByTestId('daymap-day-2026-12-05')).toHaveAccessibleName(
       'Saturday 5 December: high spending day, one thousand four hundred twenty rupees. Opens that day’s spends',
     );
@@ -756,8 +757,7 @@ describe('P-DayMap (PRD §8.5)', () => {
 
   it('a day opens that day’s entries; list view shows the same days', async () => {
     await renderRouter(APP, { initialUrl: '/insights/daymap' });
-    await user().press(await screen.findByTestId('daymap-list-toggle'));
-    expect(screen.getByTestId('daymap-row-2026-12-05')).toBeOnTheScreen();
+    expect(await screen.findByTestId('daymap-row-2026-12-05')).toBeOnTheScreen();
     await user().press(screen.getByTestId('daymap-row-2026-12-05'));
     expect(screen).toHavePathname('/entries');
     expect(screen).toHaveSearchParams({ day: '2026-12-05' });
