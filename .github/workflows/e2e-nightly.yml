@@ -344,6 +344,18 @@ jobs:
             --test-output-dir "$RUNNER_TEMP/maestro-out/clock-session" || rc=1
           exit "$rc"
 
+      # Known vulnerabilities in the libraries Gradle chose (MASVS-CODE-3, checklist gap 10). Report
+      # only: a finding, or osv.dev being down, never fails the nightly.
+      - name: Native libraries (report only)
+        if: ${{ !cancelled() }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          { (cd apps/mobile/android && ./gradlew -q :app:dependencies --no-daemon \
+              --configuration releaseRuntimeClasspath) > "$RUNNER_TEMP/gradle-deps.txt" &&
+            node e2e/sweeps/native-libs.mjs --gradle "$RUNNER_TEMP/gradle-deps.txt" \
+              >> "$GITHUB_STEP_SUMMARY"
+          } || echo "::warning title=Native libraries::Couldn't scan them; the step's log says why."
+
       # Cold start and size, for device-matrix.md (testing.md §2.3). Report only: an x86_64 emulator
       # on a shared runner isn't the mid-range phone the 2 s budget is for, and this APK is one ABI
       # and unsigned for the store, so neither number is the store figure. TotalTime is the

@@ -308,6 +308,15 @@ jobs:
           flows under-18 j20-account-under-18
           exit "$rc"
 
+      # Known vulnerabilities in the pods the build used (MASVS-CODE-3, checklist gap 10). Report
+      # only: a finding, or osv.dev being down, never fails the nightly.
+      - name: Native libraries (report only)
+        if: ${{ !cancelled() }}
+        run: |
+          node e2e/sweeps/native-libs.mjs --pods apps/mobile/ios/Podfile.lock \
+            >> "$GITHUB_STEP_SUMMARY" ||
+            echo "::warning title=Native libraries::Couldn't scan them; the step's log says why."
+
       # MASVS L1 evidence from the release build (docs/qa/masvs-l1-checklist.md): the built app's
       # Info.plist against store-policies §8 (usage strings) and ATS. iOS has no manifest merging,
       # but the build can still add keys, so the built file is checked, not the prebuild.
