@@ -35,7 +35,7 @@ jobs:
     name: Maestro flows (iOS simulator)
     # Xcode 26.3, the newest on macos-15, can't compile expo-modules-jsi (Swift data-race error).
     runs-on: macos-26
-    # The flows, the screenshot pass twice (light, dark) and the aged-account phase.
+    # The flows, the screenshot pass and the aged-account phase.
     timeout-minutes: 240 # owner, conflict-log 107 M24
     permissions:
       contents: read
@@ -92,8 +92,10 @@ jobs:
           "$pg/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust > /dev/null
           "$pg/pg_ctl" -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
             -o "-p $PGPORT -k $RUNNER_TEMP" start
+          # A superuser, as Compose's POSTGRES_USER is on Android: migration 0007 creates the purge
+          # role (needs CREATEROLE) and 0009 expects a superuser where Terraform's logins don't exist.
           "$pg/psql" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE paisaroll LOGIN PASSWORD 'local-only'" \
+            -c "CREATE ROLE paisaroll LOGIN SUPERUSER PASSWORD 'local-only'" \
             -c "CREATE DATABASE paisaroll OWNER paisaroll"
 
       - name: Statement parser
@@ -180,11 +182,11 @@ jobs:
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
-      # screens.md that J1's signed-in user can reach, first in light, then in dark, switched with the
-      # simulator's appearance. It signs J1's user in on a clean install and logs out at the end; it
+      # screens.md that J1's signed-in user can reach, each in light and then dark (common/shot.yaml
+      # switches the simulator, and the app follows). It signs J1's user in on a clean install and logs out at the end; it
       # saves nothing else. Runs after a failed flow too. takeScreenshot writes to the flow's output
       # folder or, without one, the working folder, so both are gathered.
-      - name: Screenshots of every screen (light, then dark)
+      - name: Screenshots of every screen (light and dark)
         if: ${{ !cancelled() }}
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -192,20 +194,16 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
           rc=0
-          for theme in light dark; do
-            xcrun simctl ui "$SIM_UDID" appearance "$theme"
-            mkdir -p "$RUNNER_TEMP/screens-run/$theme"
-            (cd "$RUNNER_TEMP/screens-run/$theme" &&
-              maestro --udid "$SIM_UDID" test "$GITHUB_WORKSPACE/e2e/flows" \
-                --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
-                -e THEME="$theme" --format junit \
-                --output "$RUNNER_TEMP/maestro/report-screens-$theme.xml" \
-                --test-output-dir "$RUNNER_TEMP/maestro-out/screens-$theme") || rc=1
-          done
+          mkdir -p "$RUNNER_TEMP/screens-run"
+          (cd "$RUNNER_TEMP/screens-run" &&
+            maestro --udid "$SIM_UDID" test "$GITHUB_WORKSPACE/e2e/flows" \
+              --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
+              --format junit --output "$RUNNER_TEMP/maestro/report-screens.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/screens") || rc=1
           xcrun simctl ui "$SIM_UDID" appearance light
           for theme in light dark; do
             mkdir -p "$RUNNER_TEMP/screens/$theme"
-            find "$RUNNER_TEMP/screens-run/$theme" "$RUNNER_TEMP/maestro-out/screens-$theme" \
+            find "$RUNNER_TEMP/screens-run" "$RUNNER_TEMP/maestro-out/screens" \
               -name "shot-$theme-*.png" -exec cp {} "$RUNNER_TEMP/screens/$theme/" \;
           done
           {
@@ -387,7 +385,7 @@ jobs:
           name: e2e-ios
           path: |
             ${{ runner.temp }}/maestro/report.xml
-            ${{ runner.temp }}/maestro/report-screens-*.xml
+            ${{ runner.temp }}/maestro/report-screens.xml
             ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/api.log

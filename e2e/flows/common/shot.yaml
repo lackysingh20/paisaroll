@@ -1,8 +1,14 @@
-# Screenshot pass (screens/, e2e-nightly*.yml): waits for the screen to settle, then saves
-# shot-${THEME}-${NAME}.png. The nightly passes THEME (light or dark) with -e and sets the phone's
-# appearance to match; run by hand with `-e THEME=light`.
+# Screenshot pass (screens/, e2e-nightly*.yml): the screen that is up, in light and then in dark.
+# Waits for it to settle in each, then saves shot-light-${NAME}.png and shot-dark-${NAME}.png. The app
+# follows the phone's theme while it is open, so one visit gives both. The phone stays dark until the
+# next one; the nightly sets it back to light after the pass.
 appId: com.paisaroll.app
 ---
+- setDarkMode: disabled
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: shot-${THEME}-${NAME}
+- takeScreenshot: shot-light-${NAME}
+- setDarkMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: shot-dark-${NAME}
