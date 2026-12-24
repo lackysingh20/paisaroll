@@ -2,7 +2,7 @@
 # J12 is android-only, and a flow named in flowsOrder but left out of the run ends the ordering
 # there, so the flows after it ran in any order (iOS run 50311721640: J19 ran after J3 and found its
 # reveal). Keep the two lists the same apart from the android-only flows
-# (J10 statement data delete, the three J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
+# (J10 statement data delete, the seven J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
 # phone number offline, J4 pending coins offline, PRD gap statement read by hand and salary confirm). The three
 # "server unreachable" flows are here only: tagged `nightly-ios`, they stop the api, as nothing can switch
 # a simulator's network.
@@ -66,6 +66,7 @@ executionOrder:
     - PRD gap premium field
     - PRD gap phone number not valid
     - J20 under 18
+    - J1 wrong and expired codes
     - J2 skip path
     - J1 returning number
     - J4 no-spend chip

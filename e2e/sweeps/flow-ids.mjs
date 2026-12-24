@@ -54,6 +54,12 @@ function walk(dir, match) {
 /** A template part that turns characters into hyphens, such as `${type.replace(/_/g, '-')}`. */
 const HYPHENATING = /\.replace\([^)]*,\s*['"]-['"]\s*\)/;
 
+/**
+ * The callback of a replace that puts a hyphen before each match: `.replace(/[A-Z]/g, (c) =>
+ * `-${c.toLowerCase()}`)`. Its own template would cut the ID's in two, so it is read as `'-'`.
+ */
+const CAMEL_TO_HYPHENS = /,\s*\((\w+)\) => `-\$\{\1\.toLowerCase\(\)\}`\)/g;
+
 /** A template that is the component's own testID prop plus a suffix: `${props.testID}-code`. */
 const OWN_ID = /^\$\{(?:props\.)?testID\}([^$]*)$/;
 /** The same, with any suffix (gaps included), for a component's own uses. */
@@ -106,7 +112,8 @@ function testIdAttributes(src) {
 }
 
 /** The template literals in an expression: `a ? `${testID}-${v}` : undefined` → ['${testID}-${v}']. */
-const templatesIn = (expr) => [...expr.matchAll(/`([^`]*)`/g)].map((t) => t[1]);
+const templatesIn = (expr) =>
+  [...expr.replace(CAMEL_TO_HYPHENS, ", '-')").matchAll(/`([^`]*)`/g)].map((t) => t[1]);
 
 /** The IDs a condition picks from: `earned ? 'badge-icon' : 'badge-lock'`. Compared words aren't. */
 const choicesIn = (expr) => [...expr.matchAll(/[?:]\s*\(?\s*'([^']+)'/g)].map((c) => c[1]);

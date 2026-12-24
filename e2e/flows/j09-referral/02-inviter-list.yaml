@@ -1,0 +1,35 @@
+# J9 step 3, the inviter's side: P-Referral's list with a friend who qualified (PRD §9.8). Counts only,
+# never who. Aged-account phase, after "J4 held referral coins" and age-account.mjs `paid-referral`, which
+# pays the coins that were held. `you/07-invite.yaml` has the empty list. The friend's device check needs
+# real phones, so it isn't covered.
+appId: com.paisaroll.app
+name: J9 inviter's list
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://invite
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: invite-status-not-eligible
+- assertVisible:
+    id: invite-status-joined
+    text: 'Joined, 1'
+- assertVisible:
+    id: invite-status-finishing-setup
+    text: 'Finishing setup, 0'
+- assertVisible:
+    id: invite-status-rewarded
+    text: 'Rewarded, 1'
+- assertVisible:
+    id: invite-status-not-eligible
+    text: 'Not eligible, 0'
+- assertNotVisible:
+    id: invite-empty
