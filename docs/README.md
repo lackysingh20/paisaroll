@@ -32,6 +32,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | [`business/conflict-log.md`](business/conflict-log.md) | Where the sources disagree and how each case is resolved | Two docs say different things | Ready | Orch |
 | [`business/open-questions.md`](business/open-questions.md) | Questions only the business can answer, with labelled proposals | You hit an undefined rule or threshold | Ready | Orch |
 | [`business/glossary.md`](business/glossary.md) | Shared terms (Roll, bridge, plank, paise…) | Naming things in code or copy | Ready | Orch |
+| [`glossary.md`](glossary.md) | Every screen, journey, decision, notification and job ID, in one line each | You meet an ID you don't know | Ready | Lane Q |
 
 ## Product
 
@@ -69,6 +70,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | `engineering/offline-sync.md` | Outbox, idempotency, cursors, conflict rules | Mobile data or sync | Being written | Orch |
 | `engineering/auth-sessions.md` | OTP, JWT and refresh rotation, devices, attestation | Auth work | Being written | Orch |
 | `engineering/security.md` | Threat model and controls (MASVS L1, OWASP) | Security-relevant work | Being written | Orch |
+| `engineering/licences.md` | Which open-source licences a production dependency may have | Adding a dependency | **Proposed** | Orch |
 | `engineering/testing.md` | Test strategy and pyramid, tools, golden and property tests | Writing tests | Being written | Orch |
 | `engineering/observability.md` | Logs, traces, metrics, SLOs, PII redaction | Adding telemetry | Being written | Orch |
 | `engineering/statement-parser.md` | Parser contract and rules | Parser or statement upload | Planned | WS5 |

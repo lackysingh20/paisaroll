@@ -9,8 +9,9 @@ import { AppError, errors } from '../../core/errors';
 import type { AuthContext } from '../../core/http';
 import { ACCESS_TOKEN_TTL_SECONDS } from '../../core/jwt';
 import { SESSION_POLICY } from '../../core/policy';
+import { lockSessions } from '../devices/device-service';
 
-const { sessions, devices, auditLog } = schema;
+const { sessions, devices, auditLog, users } = schema;
 
 const REFRESH_TTL_SECONDS = SESSION_POLICY.refreshTtlMs / 1000;
 
@@ -55,6 +56,13 @@ export async function refreshSession(
   const tokenHash = hashRefreshToken(input.refreshToken);
   const outcome = await deps.db.transaction(
     async (tx): Promise<Outcome<Awaited<ReturnType<typeof createSession>>>> => {
+      // `lockSessions`, by token: the member isn't known yet.
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .innerJoin(sessions, eq(sessions.userId, users.id))
+        .where(eq(sessions.tokenHash, tokenHash))
+        .for('no key update', { of: users });
       const [row] = await tx
         .select({
           id: sessions.id,
@@ -176,6 +184,7 @@ async function isLostResponseRetry(
 export async function logout(deps: AppDeps, auth: AuthContext) {
   const now = deps.clock.now();
   await deps.db.transaction(async (tx) => {
+    await lockSessions(tx, auth.userId);
     await tx
       .update(sessions)
       .set({ revokedAt: now, revokedReason: 'logout' })

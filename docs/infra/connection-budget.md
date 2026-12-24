@@ -1,6 +1,6 @@
 # Database connection budget
 
-How many Postgres connections each service can open, and what Cloud SQL allows. Written on 2026-12-24 (lane P) from `infra/terraform/envs/*/env.tf`, with the changes on `ws4/run-sizing` (the staging api) and `ws6/jobs-at-scale` (more connections for five jobs) included. Change this page in the same pull request as a pool, a maximum or a database tier.
+How many Postgres connections each service can open, and what Cloud SQL allows. Written on 2026-12-24 (lane P) from `infra/terraform/envs/*/env.tf`, with `ws6/jobs-at-scale` (more connections for three more jobs) included. Change this page in the same pull request as a pool, a maximum or a database tier.
 
 **In short:**
 
@@ -37,7 +37,7 @@ A pool is per instance (`DB_POOL_MAX`), and opens connections only when requests
 | `admin-web`, `statement-parser` | 0 | 0 | 0 |
 | **Services** | **44** | **66** | **66** |
 
-- **Prod's api sizing waits for the owner:** at most 6 instances, 20 requests at once and a pool of 10. The measurements are in [environments.md](environments.md), "Staging api sizing", once `ws4/run-sizing` is merged.
+- **Prod's api sizing waits for the owner:** at most 6 instances, 20 requests at once and a pool of 10. The measurements are in [environments.md](environments.md), "Staging api sizing".
 - **`worker`** has no database settings yet. At its maximum of 10 instances in prod, each connection in its pool will add 10. Count it here before giving it one.
 
 ## Jobs

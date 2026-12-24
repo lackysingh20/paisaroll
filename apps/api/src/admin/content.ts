@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import { isUniqueViolation, type Tx } from '../core/db';
 import { errors } from '../core/errors';
 import { writeAudit } from './audit';
@@ -124,7 +124,8 @@ function refuseConsentNotice(key: string) {
 
 /**
  * The newest version of one key and language, locked, so publishes and roll backs of the same item
- * take turns. 404 when the item has no version in that language.
+ * take turns. 404 when the item has no version in that language. 409 when a newer version was made
+ * while this one waited for its turn: the lock gives back the row it waited for, not the newest.
  */
 async function lockLatest(tx: Tx, key: string, locale: Locale) {
   const [latest] = await tx
@@ -135,6 +136,14 @@ async function lockLatest(tx: Tx, key: string, locale: Locale) {
     .limit(1)
     .for('update');
   if (!latest) throw errors.notFound();
+  const [newer] = await tx
+    .select({ version: content.version })
+    .from(content)
+    .where(
+      and(eq(content.key, key), eq(content.locale, locale), gt(content.version, latest.version)),
+    )
+    .limit(1);
+  if (newer) throw adminErrors.versionConflict();
   return latest;
 }
 

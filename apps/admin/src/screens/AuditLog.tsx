@@ -1,12 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useId, useRef, useState } from 'react';
-import { api, unwrap } from '../api/client';
+import { api, ApiError, unwrap } from '../api/client';
 import { IfRole } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
 import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatDateTime } from '../format';
-import { AUDIT_ACTION_LABEL } from './labels';
+import { AUDIT_ACTION_LABEL, UNNAMED_ACTIONS } from './labels';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A calendar day in IST, as `<input type="date">` gives it. */
@@ -41,7 +41,7 @@ function queryOf(search: AuditSearch) {
 
 /** Downloads the filtered log as CSV (admin only; admin-api refuses anyone else). */
 function ExportButton({ search }: { search: AuditSearch }) {
-  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'busy' | 'failed' | 'signed-out'>('idle');
   return (
     <>
       <button
@@ -57,7 +57,7 @@ function ExportButton({ search }: { search: AuditSearch }) {
             .catch(() => null); // the server can't be reached
           const data = result?.data;
           if (!result?.response.ok || !data) {
-            setState('failed');
+            setState(result?.response.status === 401 ? 'signed-out' : 'failed');
             return;
           }
           const name =
@@ -79,6 +79,8 @@ function ExportButton({ search }: { search: AuditSearch }) {
         <p role="alert" className="field-error">
           The export didn&apos;t work. Please try again.
         </p>
+      ) : state === 'signed-out' ? (
+        <ErrorView error={new ApiError(401, 'unauthorized', '')} />
       ) : null}
     </>
   );
@@ -156,6 +158,9 @@ export function AuditLog({ search }: { search: AuditSearch }) {
               {label}
             </option>
           ))}
+          {UNNAMED_ACTIONS.map((value) => (
+            <option key={value}>{value}</option>
+          ))}
         </select>
         <label htmlFor={`${id}-from`}>From (IST)</label>
         <input
@@ -191,7 +196,7 @@ export function AuditLog({ search }: { search: AuditSearch }) {
       </form>
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.isError && !list.isFetchNextPageError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
       ) : items.length === 0 ? (
         <Empty>No entries.</Empty>

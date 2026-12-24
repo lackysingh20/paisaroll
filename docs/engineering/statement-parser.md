@@ -180,3 +180,18 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 The three PROPOSED limits wait on the owner (open questions Q10). Each limit has a test in `tests/test_hardening.py`. The upload and page limits are inclusive. A Flate bomb that would inflate past the memory cap stops in under 5 s. A parse over the time limit is killed and leaves no process. Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api stops waiting after 30 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), so a `PARSER_TIMEOUT_SECONDS` above about 25 needs that raised too.
 
 **Sizing suggestion for WS4 (PROPOSED).** Each in-flight parse is one extra process of up to `PARSER_MAX_MEMORY_BYTES`. Set Cloud Run concurrency to 2 with 2 GiB memory, or lower the cap. A 6-month statement takes about 0.6 s, including process start-up.
+
+**Measured at the page limit (2026-12-24).** Synthetic six-month statements through the real parse process, one run a size on a 2.3 GHz core of a busy box (`uv run python -m tests.perf.timing`):
+
+| Pages | Transactions | Alone | Two at once on one CPU | Peak memory, one parse |
+|---|---|---|---|---|
+| 5 | 182 | 0.5 s | | 82 MB |
+| 10 | 364 | 0.9 s | | 113 MB |
+| 24 | 912 | 2.4 s | 5.0 s each | 207 MB |
+| 49 | 1,824 | 6.1 s | 12.5 s each | 364 MB |
+| 50 | 2,880 | 11.8 s | **both killed at 20 s** (`unreadable`) | 540 MB |
+
+- **Memory fits:** two of the largest need about 1.1 GB of the instance's 2 GB, and each is about half of its own 1 GiB cap.
+- **Time doesn't, at the very limit.** The service has one CPU and takes two parses at once, so two of the largest statements together overrun the limit. The user is told the file can't be read, though it can. It takes 16 transactions a day for six months, twice at the same moment.
+- **Where the time goes:** in the largest, over half is `find_bills` (`detect.py`), which works out the same month offsets millions of times, so time grows faster than the statement. These fixtures repeat one payee list, which makes that part look worse than a real statement would.
+- **Proposed:** remember those offsets in `detect.py`, which changes no result, and keep concurrency at 2. Not done here.

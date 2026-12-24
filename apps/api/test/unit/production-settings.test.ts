@@ -1,6 +1,9 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   checkProductionSettings,
   EnvError,
@@ -118,12 +121,20 @@ describe('settings production cannot start without', () => {
 
 const apiRoot = fileURLToPath(new URL('../..', import.meta.url));
 
-// These start the real entry point from source, so tsx finds and compiles about 500 modules each
-// time: 1.4 s of CPU alone, over vitest's 5 s when other suites share the cores. The built bundle
-// starts in under 0.2 s. A process that really hangs is still killed here, and fails the test.
+// These start the real entry points as production does: bundled, once for all four. From source, tsx
+// compiled about 500 modules for each one, 1.2 s alone and past the limit when other suites share
+// the cores; a bundle starts in 0.1 s. A process that really hangs is killed here, and fails the test.
 const START_LIMIT_MS = 30_000;
 
 describe('each entry point refuses to start in production without them', () => {
+  // Its own folder, because turbo may be rebuilding dist/ at the same moment.
+  let bundle: string;
+  beforeAll(() => {
+    bundle = mkdtempSync(join(tmpdir(), 'paisaroll-start-'));
+    execFileSync(process.execPath, ['scripts/build.mjs', bundle], { cwd: apiRoot, stdio: 'pipe' });
+  }, 60_000);
+  afterAll(() => rmSync(bundle, { recursive: true, force: true }));
+
   const base = {
     PATH: process.env.PATH ?? '',
     APP_ENV: 'prod',
@@ -138,20 +149,20 @@ describe('each entry point refuses to start in production without them', () => {
   const cases: [string, string[], Record<string, string>, string][] = [
     [
       'api',
-      ['src/entrypoints/server.ts'],
+      ['server.js'],
       { JWT_SIGNING_KEY: TEST_ENV.JWT_SIGNING_KEY, OTP_HMAC_KEY: TEST_ENV.OTP_HMAC_KEY },
       'MSG91_TEMPLATE_ID',
     ],
-    ['admin-api', ['src/entrypoints/admin.ts'], { IAP_AUDIENCE: IAP }, 'SENTRY_DSN'],
-    ['worker', ['src/entrypoints/worker.ts'], WORKER, 'SENTRY_DSN'],
-    ['jobs', ['src/entrypoints/jobs.ts', 'coins'], {}, 'MSG91_TEMPLATE_N05'],
+    ['admin-api', ['admin.js'], { IAP_AUDIENCE: IAP }, 'SENTRY_DSN'],
+    ['worker', ['worker.js'], WORKER, 'SENTRY_DSN'],
+    ['jobs', ['jobs.js', 'coins'], {}, 'MSG91_TEMPLATE_N05'],
   ];
 
   it.each(cases)(
     '%s exits 1 with a CRITICAL line naming the missing settings',
     (_, args, env, name) => {
-      const res = spawnSync(`${apiRoot}node_modules/.bin/tsx`, args, {
-        cwd: apiRoot,
+      const res = spawnSync(process.execPath, args, {
+        cwd: bundle,
         env: { ...base, ...env },
         encoding: 'utf8',
         timeout: START_LIMIT_MS,

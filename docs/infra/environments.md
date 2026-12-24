@@ -42,7 +42,7 @@ Everything is the same Terraform (`envs/*/main.tf` is identical); only `env.tf` 
 | Setting | staging | prod |
 |---|---|---|
 | Cloud SQL | `db-custom-1-3840` (1 vCPU / 3.75 GB), no HA, 20 GB | `db-custom-2-8192` (2 vCPU / 8 GB), **HA**, 50 GB |
-| `api` | min 0, max 5, concurrency 80, 1 GiB | min 2, max 30, concurrency 80, 1 GiB |
+| `api` | min 0, max 4, concurrency 20, 1 GiB, pool 10 ([why](#staging-api-sizing)) | min 2, max 30, concurrency 80, 1 GiB, pool 2 |
 | `admin-api` | max 2 | max 3 |
 | `worker` | max 3, concurrency 10 | max 10, concurrency 10 |
 | `admin-web` | max 2 | max 3 |
@@ -51,6 +51,25 @@ Everything is the same Terraform (`envs/*/main.tf` is identical); only `env.tf` 
 | Monthly budget alert | ₹10,000 (**Proposed**) | ₹40,000 (**Proposed**) |
 
 Both environments have PITR, 30 daily backups in `asia-south2`, deletion protection, 400-day India log buckets, the same scheduled jobs and the same Cloud Tasks queues (WS4).
+
+### Staging api sizing
+
+Measured on 2026-12-24 with one api container, Postgres 17, 10,000 members with history and the k6 mix (`load/scenarios/steady.js`): two runs of 40 s each, averaged. About 1 ms was added to each database answer, because Cloud SQL is across a network and the local database isn't.
+
+| Requests a second | Pool of 2 (before) | Pool of 5 | Pool of 10 (now) |
+|---|---|---|---|
+| 50 | p95 58 ms, 25% of a core | 53 ms, 24% | 54 ms, 25% |
+| 100 | **p95 15.2 s, 39%** | 55 ms, 37% | 55 ms, 37% |
+| 150 | p95 28.4 s, 42% | 67 ms, 52% | 56 ms, 51% |
+| 230 | p95 34.4 s, 44% | **p95 13.6 s, 74%** | 58 ms, 67% |
+
+- **The pool was the limit, not the CPU.** With 2 connections, requests queued for seconds while more than half the core sat idle. With 10, one instance reached 230 a second at 67% of a core.
+- **CPU: 1, unchanged.** The api runs its JavaScript on one thread, so a second CPU would sit mostly idle.
+- **Concurrency 20:** Cloud Run adds an instance at 60% of the CPU or of the concurrency, whichever comes first ([autoscaling](https://docs.cloud.google.com/run/docs/about-instance-autoscaling)). At 80 that is 48 requests at once, a long queue for a few connections; at 20 it is 12.
+- **At most 4 instances:** 40 connections of the 100 this database allows. A deployment can double that for a moment, while old and new instances overlap. The expected peak of 50 requests a second (architecture.md §7) needs one instance, at about 25% of a core here, so staging reaches 70% only in a load test.
+- **The worker stays at max 3, concurrency 10.** It only answers `/health` today, so there is nothing to measure. Size it when it gets its first task.
+
+**Still to check on staging:** a Cloud Run CPU may be slower than this box, and the one-CPU database may give out first: Postgres used about 60% of a core at 225 a second. **Prod still has a pool of 2** and queues the same way between 50 and 100 requests a second on one instance. Proposed for prod before launch: max 6, concurrency 20, pool 10, the same 60 connections as today.
 
 ## 4. Configuration
 
@@ -83,7 +102,7 @@ The worker gets none of these until it needs the database (W-6).
 | `DB_SSL` | See above | `verify-full`, or `disable` for local Compose (ADR 0201) | `verify-full` |
 | `DB_CA_CERT` | See above | The instance's server CAs in PEM (public) | Required with `verify-full` |
 | `DB_SSL_SERVERNAME` | See above | The name the server certificate must carry: the instance's DNS name, as services connect to its IP | The host in `DB_HOST` |
-| `DB_POOL_MAX` | See above | Most connections one instance opens (1 to 50), from the [connection budget](connection-budget.md). Terraform sets 2 for each service | `5` |
+| `DB_POOL_MAX` | See above | Most connections one instance opens (1 to 50), from the [connection budget](connection-budget.md). Terraform sets 2 for each service, and 10 for the staging api ([why](#staging-api-sizing)) | `5` |
 | `FIRST_ADMIN_EMAIL` | `dist/bootstrap-admin.js` only | Google account email of the first admin | Required |
 
 ### 4.3 Keys (secrets)
