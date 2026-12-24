@@ -11,6 +11,7 @@ import {
   PageHeader,
   ReasonField,
   reasonText,
+  useKeepFocus,
   type ReasonValue,
 } from '../components/ui';
 import { formatDate } from '../format';
@@ -146,6 +147,7 @@ function AddStaffForm({ onAdded }: { onAdded: (staff: StaffUser) => void }) {
       onAdded(staff);
     },
   });
+  const submit = useKeepFocus(add.isPending);
   return (
     <form
       className="panel"
@@ -174,7 +176,12 @@ function AddStaffForm({ onAdded }: { onAdded: (staff: StaffUser) => void }) {
       </select>
       <ReasonField value={reason} onChange={setReason} kinds={STAFF_REASONS} />
       {add.isError ? <ErrorView error={add.error} /> : null}
-      <button type="submit" className="primary" disabled={!valid || !text || add.isPending}>
+      <button
+        ref={submit}
+        type="submit"
+        className="primary"
+        disabled={!valid || !text || add.isPending}
+      >
         {add.isPending ? 'Adding…' : 'Add staff member'}
       </button>
     </form>
@@ -215,6 +222,7 @@ function EditStaffForm({
       onClose();
     },
   });
+  const submit = useKeepFocus(save.isPending);
   return (
     <form
       onSubmit={(e) => {
@@ -243,7 +251,12 @@ function EditStaffForm({
         <button type="button" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="primary" disabled={!changed || !text || save.isPending}>
+        <button
+          ref={submit}
+          type="submit"
+          className="primary"
+          disabled={!changed || !text || save.isPending}
+        >
           {save.isPending ? 'Saving…' : 'Save'}
         </button>
       </div>

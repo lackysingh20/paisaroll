@@ -11,6 +11,7 @@ Step-by-step procedures for staging and prod. They only use what this repo defin
 | [Deploy and roll back](../../engineering/runbooks/deploy-and-rollback.md) §5 | A bad release: roll a Cloud Run revision back, through CI or break-glass |
 | [Service alerts](../../engineering/runbooks/service-alerts.md) | Cloud Monitoring emailed: uptime, SLO burn, Cloud SQL, budget |
 | [rerun-scheduled-job.md](rerun-scheduled-job.md) | A scheduled job failed or didn't run |
+| [scheduled-jobs.md](scheduled-jobs.md) | What each job does, how to tell it failed, what a missed run loses and what a member sees |
 
 Who may run them: the owner, with their own `gcloud` login (no keys), unless a step says CI. Record every break-glass step in the incident log ([incident response](../../engineering/runbooks/incident-response.md)).
 

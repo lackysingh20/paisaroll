@@ -1,6 +1,6 @@
 # From a fresh computer to a green gate
 
-_For a new developer. Follow it top to bottom; every command runs from the repo root unless it says otherwise. At the end, every check CI runs on the code has passed on your computer. Written from a real first set-up on Linux, 2026-12-24, and its install steps run again in an empty Ubuntu 24.04 on 2026-12-26; not yet tried on a Mac or on Windows._
+_For a new developer. Follow it top to bottom; every command runs from the repo root unless it says otherwise. At the end, every check CI runs on the code has passed on your computer. Written from a real first set-up on Linux, 2026-12-24, and its install steps run again in an empty Ubuntu 24.04 on 2026-12-26; not yet tried on a Mac or on Windows. What should differ on a Mac is in [§6](#6-on-a-mac)._
 
 ## 1. Install the tools
 
@@ -51,7 +51,7 @@ node --test 'e2e/sweeps/*.test.mjs'
 ```
 
 ```bash
-for s in no-score copy-words flow-ids flow-order a11y doc-links env-docs; do node "e2e/sweeps/$s.mjs" || echo "FAILED: $s"; done
+for s in no-score copy-words flow-ids flow-order flow-text-selectors a11y doc-links env-docs test-data; do node "e2e/sweeps/$s.mjs" || echo "FAILED: $s"; done
 ```
 
 **Formatting, and the database schema matching its migrations:**
@@ -84,3 +84,30 @@ A failure that isn't here, on an untouched checkout, is worth reporting before y
 - **See it run:** the [README](../../README.md) starts the local stack and the app, with test phone numbers and their code.
 - **One package at a time:** `pnpm --filter @paisaroll/engine test`. Most work needs only the packages you touched, then the whole gate once before you push.
 - **Before your first change:** the plan and your brief in [plans](../plans/master-plan.md), branch and commit rules in CLAUDE.md §8 and §9.
+
+## 6. On a Mac
+
+_Nobody has followed this page on a Mac yet. This list comes from the lockfiles, the scripts, the pinned images, the iOS nightly (which runs on macOS 26) and the tools' own pages, read on 2026-12-24. If a step fails, correct it here._
+
+**These steps differ from Ubuntu:**
+
+| Step | On a Mac | Why |
+|---|---|---|
+| Which Mac | Apple chip, macOS 15 or later | The parser needs `pikepdf` and `cryptography`. Their ready-made Mac builds in `uv.lock` are for Apple chips only, and `pikepdf`'s need macOS 15. Anywhere else, `uv` builds them from source, which needs a C++ compiler, qpdf, Rust and OpenSSL. Not tried |
+| Git | Run `xcode-select --install` first | macOS has no Git until Apple's command line tools are installed |
+| Node | nvm works as on Ubuntu. If `nvm` isn't found in a new terminal, run `touch ~/.zshrc` and install it again | A Mac's terminal uses zsh, not bash. nvm's installer adds its lines to a profile file only if one exists |
+| pnpm | With Node from nvm, `corepack enable` as on Ubuntu. With Node from Homebrew, `brew install corepack` first, and don't install Homebrew's `pnpm` as well | Homebrew packages Corepack separately, and its `corepack` and `pnpm` both install a `pnpm` command |
+| Docker | Use [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), and open it once before the gate. In Settings → Resources, give it at least 4 GB of memory (PROPOSED: not measured on a Mac) | There is no Docker Engine for macOS. Docker runs in a virtual machine with its own memory limit, and the api's tests run several Postgres databases at once |
+| Colima or Rancher Desktop instead | Set `DOCKER_HOST` and `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE`, as [Testcontainers describes](https://node.testcontainers.org/supported-container-runtimes/) | The api's tests look for Docker Desktop's socket |
+| uv | `brew install uv`, or the installer as on Ubuntu | The iOS nightly installs it with Homebrew |
+| Android SDK, for the app only | It is in `~/Library/Android/sdk`, so set `ANDROID_HOME` to that in `~/.zshrc`. On an Apple chip, choose an **ARM 64** emulator image | Ubuntu's folder is `~/Android/Sdk` and its images are x86. The emulator needs no KVM set-up on a Mac |
+| iOS, for the app only | **Mac only:** Xcode 26 or later with an iOS simulator, then the ad-hoc build in [apps/mobile/README.md](../../apps/mobile/README.md) | Apple's tools run only on macOS. `expo-modules-jsi` needs Swift 6.2, which comes with Xcode 26 |
+
+**These steps are the same:**
+
+- Everything in §2 and every command in §3. No command there uses an option that only Linux has.
+- **Local stack:** every pinned image it uses also comes for Apple chips, so nothing is emulated.
+- **File names:** no two files in the repo differ only in capital letters, which a Mac's disk would treat as one file.
+- **`openssl`:** macOS ships LibreSSL instead. One api test calls it (`app-attest.test.ts`), and passed with LibreSSL 3.3.6 on Linux.
+
+**One more thing that can go wrong:** on a Mac moved from Intel to an Apple chip, old Intel copies of Node or pnpm can stay in `/usr/local/bin`. macOS then says "Bad CPU type in executable", or runs them in translation and `pnpm install` fetches Intel packages. `node -p process.arch` should print `arm64`. Homebrew on an Apple chip uses `/opt/homebrew/bin`.

@@ -4,7 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { api, ApiError, unwrap } from '../api/client';
 import { IfRole } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
-import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
+import { Empty, ErrorView, Loading, PageHeader, useKeepFocus } from '../components/ui';
 import { formatDateTime } from '../format';
 import { AUDIT_ACTION_LABEL, UNNAMED_ACTIONS } from './labels';
 
@@ -42,9 +42,11 @@ function queryOf(search: AuditSearch) {
 /** Downloads the filtered log as CSV (admin only; admin-api refuses anyone else). */
 function ExportButton({ search }: { search: AuditSearch }) {
   const [state, setState] = useState<'idle' | 'busy' | 'failed' | 'signed-out'>('idle');
+  const button = useKeepFocus(state === 'busy');
   return (
     <>
       <button
+        ref={button}
         type="button"
         disabled={state === 'busy'}
         onClick={async () => {

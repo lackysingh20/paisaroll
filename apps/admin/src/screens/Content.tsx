@@ -14,6 +14,7 @@ import {
   reasonText,
   type ReasonValue,
   useFocusOnShow,
+  useKeepFocus,
 } from '../components/ui';
 import { formatDate, formatDateTime } from '../format';
 
@@ -189,6 +190,7 @@ function ContentEditor({
   });
   const changed = body.trim() !== item.body.trim() && body.trim().length > 0;
 
+  const submit = useKeepFocus(save.isPending);
   return (
     <>
       <form
@@ -229,7 +231,12 @@ function ContentEditor({
             {canEdit ? 'Cancel' : 'Close'}
           </button>
           {canEdit ? (
-            <button type="submit" className="primary" disabled={!changed || save.isPending}>
+            <button
+              ref={submit}
+              type="submit"
+              className="primary"
+              disabled={!changed || save.isPending}
+            >
               {save.isPending ? 'Saving…' : `Save as version ${item.version + 1}`}
             </button>
           ) : null}
@@ -266,6 +273,7 @@ function PublishForm({ item, onDone }: { item: Item; onDone: (notice: string) =>
       ),
     onSuccess: (live) => onDone(`Published ${live.key} version ${live.version}.`),
   });
+  const submit = useKeepFocus(publish.isPending);
   return (
     <form
       aria-labelledby={`${id}-title`}
@@ -290,7 +298,12 @@ function PublishForm({ item, onDone }: { item: Item; onDone: (notice: string) =>
       <ReasonField value={reason} onChange={setReason} kinds={CONTENT_REASONS} />
       {publish.isError ? <ErrorView error={publish.error} /> : null}
       <div className="dialog-actions">
-        <button type="submit" className="primary" disabled={!ready || publish.isPending}>
+        <button
+          ref={submit}
+          type="submit"
+          className="primary"
+          disabled={!ready || publish.isPending}
+        >
           {publish.isPending ? 'Publishing…' : `Publish version ${item.version}`}
         </button>
       </div>
@@ -338,6 +351,7 @@ function History({
     onSuccess: (live) =>
       onDone(`Rolled back ${live.key}: version ${live.version} is live with older text.`),
   });
+  const submit = useKeepFocus(rollBack.isPending);
   return (
     <section aria-label="Version history">
       <h3>History</h3>
@@ -413,7 +427,12 @@ function History({
             >
               Cancel
             </button>
-            <button type="submit" className="primary" disabled={!text || rollBack.isPending}>
+            <button
+              ref={submit}
+              type="submit"
+              className="primary"
+              disabled={!text || rollBack.isPending}
+            >
               {rollBack.isPending ? 'Rolling back…' : `Roll back to version ${target.version}`}
             </button>
           </div>
