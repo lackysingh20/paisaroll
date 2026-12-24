@@ -106,6 +106,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
   const errors = setupErrors({ askSalary, salary, balance });
 
   async function save() {
+    if (saving || !online) return; // Enter in the box isn't stopped by a disabled button
     setSubmitted(true);
     if (errors.salary || errors.balance) {
       (errors.salary ? salaryField : balanceField).current?.focus();
@@ -197,6 +198,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
         onChange={setBalance}
         a11yLabel={(label, words) => `${label}, ${words}`}
         error={submitted && errors.balance ? t(`setup.${errors.balance}`) : null}
+        onSubmitEditing={save}
         testID="setup-balance"
       />
 

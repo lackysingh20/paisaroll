@@ -151,7 +151,7 @@ Prefer a visible element with a live region on Android over one-off announcement
 | Sheet opens | The sheet title, or the amount field on P-Entry (keypad open) |
 | Sheet closes | The control that opened it |
 | ConfirmSheet opens | The title; never the destructive button |
-| Submit fails | The first field in error |
+| Submit fails | The first field in error; a question answered with chips has no box, so its first chip |
 | Reveal finishes or is skipped | The identity heading |
 | Story card changes | The new card's heading |
 | Toast appears | Focus doesn't move |
@@ -250,6 +250,10 @@ Tab goes through a screen in the order above. Enter in the last box does what th
 | P-OTP | Tries six digits again (the sixth digit already sends them) |
 | P-Quiz | In a step's last box, Next, once every question has an answer |
 | P-Entry | In "What was it?", Save, or what is missing |
+| P-Name, P-ProfileEdit | In the email, Continue or Save, or what is wrong |
+| P-Consent | In the invite code, Continue, once the three required ticks are there |
+| P-PhoneChange, P-Export, P-Delete | In the number, Send code; in the code, the button under it, once all six digits are there |
+| P-Setup, P-Balance, P-Bills "Mark paid" | In the amount, the button under it, or what is missing |
 
 In a box with more under it, Enter only leaves the box: Android's keyboard on the screen sends the same key for ✓, and that must not save half an answer. `apps/mobile/src/features/keyboard.test.tsx` checks the order and Enter; that focus really moves so is on the [device checklist](../qa/accessibility-device-checklist.md).
 
