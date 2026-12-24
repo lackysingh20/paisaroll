@@ -1,7 +1,7 @@
 /**
  * Toast (components.md §33): one at a time, announced politely, never the only place information
  * lives. Shown for at least 4 s (PROPOSED there), or 5 s with an action such as Undo (CL 98, Q33).
- * With a screen reader on, one with an action stays until it is used or closed (CL 102).
+ * It waits while touched (CL 107, M16). With a screen reader on, one with an action stays until it is used or closed (CL 102).
  * Promoted from WS8's Spends folder; mount one `ToastHost` for the whole app.
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
@@ -135,6 +135,9 @@ export function ToastHost({ bottomOffset = 16, closeLabel }: ToastHostProps) {
   const [{ toast, leaving }, setShown] = useState({ toast: current, leaving: false });
   const screenReader = useScreenReader();
   const stays = screenReader && toast?.action !== undefined;
+  /** The toast under a finger: it waits, then has its full time again (WCAG 2.2.1). */
+  const [touched, setTouched] = useState<number | null>(null);
+  const held = toast !== null && touched === toast.id;
 
   useEffect(() => {
     const listener = () =>
@@ -144,14 +147,14 @@ export function ToastHost({ bottomOffset = 16, closeLabel }: ToastHostProps) {
   }, []);
 
   useEffect(() => {
-    if (!toast || stays) return;
+    if (!toast || stays || held) return;
     // PROPOSED: turning the screen reader off while it's open starts the 5 s afresh.
     const timer = setTimeout(
       () => close(toast, 'onClose'),
       toast.action ? ACTION_TOAST_MS : TOAST_MS,
     );
     return () => clearTimeout(timer);
-  }, [toast, stays]);
+  }, [toast, stays, held]);
 
   if (!toast) return null;
   return (
@@ -164,6 +167,7 @@ export function ToastHost({ bottomOffset = 16, closeLabel }: ToastHostProps) {
       }
       bottomOffset={bottomOffset}
       closeLabel={stays ? closeLabel : undefined}
+      onTouch={(on) => setTouched(on ? toast.id : null)}
     />
   );
 }
@@ -175,6 +179,7 @@ function ToastCard({
   onGone,
   bottomOffset,
   closeLabel,
+  onTouch,
 }: {
   toast: ToastItem;
   leaving: boolean;
@@ -182,6 +187,7 @@ function ToastCard({
   bottomOffset: number;
   /** Shows the Close button. */
   closeLabel?: string;
+  onTouch: (on: boolean) => void;
 }) {
   const { colors } = useTheme();
   const fade = { duration: 'short', easing: 'emphasizedDecelerate' } as const;
@@ -197,7 +203,7 @@ function ToastCard({
   const translateY = rise.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
   return (
     <Animated.View
-      pointerEvents={toast.action && !leaving ? 'box-none' : 'none'}
+      pointerEvents={leaving ? 'none' : 'box-none'}
       style={[styles.wrap, { bottom: bottomOffset, opacity, transform: [{ translateY }] }]}
       testID="toast-host"
     >
@@ -205,6 +211,9 @@ function ToastCard({
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
         accessibilityLabel={toast.spoken}
+        onTouchStart={() => onTouch(true)}
+        onTouchEnd={() => onTouch(false)}
+        onTouchCancel={() => onTouch(false)}
         style={[styles.toast, { backgroundColor: colors['surface.inverse'] }]}
         testID="toast"
       >
