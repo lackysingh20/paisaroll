@@ -137,6 +137,15 @@ Rules:
 
 **At rest.** Cloud SQL, backups, Secret Manager and logs use Google's default encryption at rest (plan §8). Artifact Registry uses Google-managed keys because images hold no user data (ADR 0400, CKV_GCP_84).
 
+| What | Setting | Held by |
+|---|---|---|
+| Cloud SQL | Daily backups (30 kept, `asia-south2`), 7 days of point-in-time recovery, no public address, TLS only, deletion protection | `modules/cloudsql-postgres/tests/data_at_rest.tftest.hcl` |
+| Data export bucket | Private, uniform access, deleted after 8 days, no versions or soft-deleted copies. Google lets every project viewer read a new bucket's files, which would include the `tf-plan` account; Terraform replaces that grant, so only `run-api` can read | `modules/storage-bucket/tests/private.tftest.hcl` |
+| Terraform state bucket | Private, uniform access, versioned | the same file |
+| Statement PDFs | No storage: never written to a disk or a bucket ([retention §5](../compliance/retention.md)) | the parser's own tests |
+
+`envs/*/tests/data_at_rest.tftest.hcl` checks that neither environment loosens these.
+
 **Application-level protection for phone numbers** (plan §8; `data-model.md`: `phone_enc` is AES-GCM ciphertext, `phone_hmac` is HMAC-SHA256 under a separate key; a test enforces that phones, OTP codes and refresh tokens are never stored in plain text):
 
 | Purpose | Method (input format, key size and nonce handling **Proposed**) |
