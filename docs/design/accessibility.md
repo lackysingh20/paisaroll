@@ -17,7 +17,7 @@
 | Beyond AA | Reduce Motion honoured (WCAG 2.3.3 is AAA; Apple asks for it); 48dp targets everywhere (stricter than 2.5.8); text to 200% | Plan §5.1 rule 11; research.md §A.12 |
 | Product rules that are also accessibility rules | Every amount read as words; colour never the only signal; no numeric score in any label; no motion-only meaning | Plan §5.6, §3 rule 1; PRD §3.1 R1, §3.3 |
 | Superseded | BRD §18.3's 44px targets and 1.3× font scale, and the "one page, no scroll" layout rule | PRD §3.3 rule 3, §15 P1 |
-| Scope | All 71 app screens in Screens §1–10. The admin console (A-01 … A-11) and web pages (W-01 … W-03) are out of scope here | Screens |
+| Scope | All 72 app screens in Screens §1–10. The admin console (A-01 … A-11) and web pages (W-01 … W-03) are out of scope here | Screens |
 
 ## 2. WCAG 2.2 AA checklist
 

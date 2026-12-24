@@ -83,7 +83,7 @@
 
 | # | Screen | User | System | Event |
 |---|---|---|---|---|
-| 1 | P-Intro or any P-Quiz step | Taps **Do it later** | Any answers already given stay in the draft and pre-fill later (plan §4 skip path) | ⓐ `quiz_skipped` (`at_step`) |
+| 1 | P-Intro or any quiz step (P-Quiz1 to P-Quiz5) | Taps **Do it later** | Any answers already given stay in the draft and pre-fill later (plan §4 skip path) | ⓐ `quiz_skipped` (`at_step`) |
 | 2 | P-Phone → P-OTP → P-Consent → P-Name | As J1 steps 12–15 | The 18+ tick on P-Consent is the only age check on this path (consents.md §9) | `account_created` (`has_quiz=false`) |
 | 3 | P-Setup | Enters **monthly in-hand salary** (₹1,000–₹10,00,000, SH §10.1), salary date and today's balance | Salary is asked here only because the quiz was skipped (plan §2.3). It is written to `financial_profiles`, so the quiz never asks it again (plan §4) | `tracker_setup_completed` (`salary_asked=true`) |
 | 4 | P-GoalEdit (suggested) | Sees "Emergency fund" pre-selected with a target of one month's salary (**Proposed**: the first emergency-fund level in PR-ID §3) | No identity yet, so the milestone line is not shown | `goal_suggestion_shown` |
