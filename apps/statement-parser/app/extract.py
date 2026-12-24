@@ -264,6 +264,7 @@ def read_rows(pages) -> Extraction:
             # A page with no text would leave a gap in the statement: scanned (an image) or damaged.
             raise ParseError("unsupported_layout" if page.images else "unreadable")
         lines = _lines([Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in raw])
+        page.close()  # the words are read: drop pdfplumber's objects, or every page's stay in memory
 
         # The last row of the previous page may carry on at the top of this one: in the first line
         # after this page's header, or in its first line if the page repeats no header. Lines above

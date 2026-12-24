@@ -195,3 +195,5 @@ The three PROPOSED limits wait on the owner (open questions Q10). Each limit has
 - **Time doesn't, at the very limit.** The service has one CPU and takes two parses at once, so two of the largest statements together overrun the limit. The user is told the file can't be read, though it can. It takes 16 transactions a day for six months, twice at the same moment.
 - **Where the time goes:** in the largest, over half is `find_bills` (`detect.py`), which works out the same month offsets millions of times, so time grows faster than the statement. These fixtures repeat one payee list, which makes that part look worse than a real statement would.
 - **Proposed:** remember those offsets in `detect.py`, which changes no result, and keep concurrency at 2. Not done here.
+
+**One page in memory at a time (2026-12-25).** Each page is released once its words are read, so memory no longer grows with the pages: the largest statement above peaks at 66 MB instead of 541 MB, with the same output. `tests/test_memory.py` holds it.
