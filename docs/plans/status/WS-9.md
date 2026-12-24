@@ -1324,3 +1324,5 @@ Gate: Lacky Singh; no `1c76b2a`; the only removed flow line is that config comme
 **17:20 IST (later).** The orchestrator confirmed 059ef015: gitleaks over origin/main..059ef015 with the CI config found no leaks. Batch-9 is green.
 
 **18:08 IST (12:38 UTC).** Wake-up. New day-six branches from lanes Q, S, A, P and H are on origin (docs/lane-q-day-six, docs/lane-s-day-six, ws3/story-states, ws2/n-plus-one, …), and ws6/bill-dates has a new head, 3a828240. They're held until the orchestrator sends a cleared list. Nothing merged. rc iOS 51562843468 attempt 4: app built and simulator up; the flows are running. Next dispatch window 15:39 UTC.
+
+**19:08 IST (13:38 UTC).** Wake-up. rc iOS 51562843468 attempt 4: the main flows step **failed** (11:45–13:16 UTC); the screenshot pass is running. Which flows failed waits for the job log, which comes at the end. New heads, all held for clearance: docs/lane-e-day-five 277aadf6, ws9/e2e-testid-switch-2 9c839b17 (N97), docs/lane-{a,h,s}-day-six; proposal/lane-a-day-six-paging is never merged. Nothing merged.
