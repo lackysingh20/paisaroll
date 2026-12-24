@@ -35,9 +35,8 @@ describe('the restore runbook raises sync_epoch', () => {
 
     const rows = await h.db.select().from(schema.appConfig).orderBy(desc(schema.appConfig.version));
     expect(rows.map((r) => r.version)).toEqual([old!.version + 2, old!.version + 1, old!.version]);
-    const { sync_epoch: _e, ...rest } = rows[0]!.values;
-    const { sync_epoch: _o, ...oldRest } = old!.values;
-    expect(rest).toEqual(oldRest);
+    // Only sync_epoch differs from the version it copied.
+    expect(rows[0]!.values).toEqual({ ...old!.values, sync_epoch: before + 2 });
     expect(rows[0]).toMatchObject({
       flags: old!.flags,
       minAndroidVersion: old!.minAndroidVersion,
