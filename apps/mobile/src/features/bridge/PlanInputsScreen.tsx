@@ -224,9 +224,12 @@ function PlanInputs({
         testID="plan-inputs-save"
       />
       {online ? null : (
-        <Text variant="footnote" color="text.3" testID="plan-inputs-needs-internet">
-          {t('inputs.needsInternet')}
-        </Text>
+        <StatusText
+          variant="footnote"
+          color="text.3"
+          text={t('inputs.needsInternet')}
+          testID="plan-inputs-needs-internet"
+        />
       )}
       {after ? <ChangedSheet before={edit.before} after={after} onDone={finish} /> : null}
     </Screen>

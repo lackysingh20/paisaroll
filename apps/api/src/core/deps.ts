@@ -26,6 +26,13 @@ import { createSmsSender, type SmsSender } from './sms';
 import { createGcsExportStore, type ExportStore } from './storage';
 import { createPostHogEraser, type AnalyticsEraser } from './analytics-eraser';
 
+/** The phone cipher: writes with the current key, and during a rotation still reads the old one. */
+const phoneCipherFor = (keys: AdminConfig['keys']): PhoneCipher =>
+  createPhoneCipher(
+    keys.phoneEncryption,
+    keys.phoneEncryptionPrevious ? [keys.phoneEncryptionPrevious] : [],
+  );
+
 /** The live export store when a bucket is configured; none otherwise (WS4 W3). */
 function exportStoreFor(bucket: string | undefined): ExportStore | null {
   return bucket ? createGcsExportStore({ bucket }) : null;
@@ -82,7 +89,7 @@ export function buildDeps(options: {
     clock,
     logger: options.logger,
     jwt: createJwt({ current: config.keys.jwt, previous: config.keys.jwtPrevious, clock }),
-    phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
+    phoneCipher: phoneCipherFor(config.keys),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
     otpHasher: createOtpHasher(config.keys.otpHmac),
     keyHash: createKeyHasher(config.keys.phoneHmac),
@@ -135,7 +142,7 @@ export function buildJobDeps(options: {
     db,
     clock,
     logger: options.logger,
-    phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
+    phoneCipher: phoneCipherFor(config.keys),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
     markerHash: createMarkerHasher(config.keys.phoneHmac),
     exportStore:
@@ -181,7 +188,7 @@ export function buildAdminDeps(options: {
     db,
     clock,
     logger: options.logger,
-    phoneCipher: createPhoneCipher(keys.phoneEncryption),
+    phoneCipher: phoneCipherFor(keys),
     phoneHash: createPhoneHasher(keys.phoneHmac),
     exportStore: exportStoreFor(exportsBucket),
     exportReadyNotice: (userId, exportId) =>

@@ -98,7 +98,12 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {l.bucket(bucket)}
         </Text>
-        <Button variant="text" label={t('back')} onPress={() => router.back()} />
+        <Button
+          variant="text"
+          label={t('back')}
+          onPress={() => router.back()}
+          testID="bucket-back"
+        />
       </View>
       <SegmentedControl<Period>
         role="tab"

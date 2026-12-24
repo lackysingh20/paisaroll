@@ -31,6 +31,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 
+import { deletePickedCopies } from './data/picked-copies';
 import { keepPreview } from './data/preview';
 import { uploadStatement, type PickedPdf } from './data/upload';
 import { STATEMENTS } from './strings';
@@ -64,6 +65,8 @@ export function StmtUploadScreen() {
   useEffect(() => {
     track('statement_upload_started', source ? { from: source } : {});
   }, [source]);
+  // A statement picked but not sent goes when the screen closes.
+  useEffect(() => deletePickedCopies, []);
   const { t } = useTranslation(STATEMENTS);
   const { ensureFresh } = useSession();
   const { config } = useAppConfig();

@@ -1198,7 +1198,7 @@ App id `com.paisaroll.app` on both stores (D20). Android store launch first; iOS
 | Reveal a masked field (reason required) | — | ✓ | ✓ |
 | Revoke sessions, unlock OTP | — | ✓ | ✓ |
 | Privacy request queue: view / act | view | act | act |
-| Coin adjustments | — | ✓ (within a limit, **Proposed** ±500 per action) | ✓ |
+| Coin adjustments | — | — (admin only in V1: owner, conflict-log 87) | ✓ |
 | Referral review | view | ✓ | ✓ |
 | Config and flags | view | — | ✓ |
 | Content (FAQ, copy, disclaimers) | view | edit drafts | publish |
@@ -1319,7 +1319,8 @@ Allow-list entries (Google account email) with a role; changes audited (D18).
 | `export.ready_hours`, `export.download_days` | 72; 7 | SH §14.2; **Proposed** |
 | `deletion.erase_days` | 30 | SH §14.2 |
 | `support.hours` | 09:00–21:00 IST | D12 |
-| `admin.reveal_minutes`, `admin.support_coin_adjust_limit` | 5; 500 | **Proposed** |
+| `admin.reveal_minutes` | 5 | **Proposed** |
+| `admin.support_coin_adjust_limit` | Not used in V1: only admins adjust coins (owner, conflict-log 87) | Decided |
 
 ---
 
@@ -1432,7 +1433,7 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-52 | G | Nominee right | Through support in V1 | §10.5 |
 | PQ-53 | G | WhatsApp pre-filled message and support ID | Support ID only; short random ID | §10.8 |
 | PQ-54 | H | EMI calculator: lender sentence and reminder button | Drop the sentence; add "Add as an EMI reminder" | §11 |
-| PQ-55 | I | Admin role matrix, reveal duration, support coin limit, CSV audit export | §13.1 matrix; 5 minutes; ±500; yes | §13 |
+| PQ-55 | I | Admin role matrix, reveal duration, support coin limit, CSV audit export | §13.1 matrix; 5 minutes; support coin limit settled: admin only in V1, no support limit (conflict-log 87); yes | §13 |
 | PQ-56 | J | One-time "seen" flags stored on the server | Yes | §14.1 r5 |
 | PQ-57 | J | Deep links when logged out | Log in, then continue to the target | §14.1 r8 |
 | PQ-58 | J | Loading skeleton threshold; compact amounts; no decimals | 300 ms; compact only on chart axes and share cards; whole rupees | §3.2, §3.5 |

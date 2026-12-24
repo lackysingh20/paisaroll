@@ -6,6 +6,18 @@ export const Paise = z.number().int().openapi({
   example: 2350000,
 });
 
+/**
+ * The most money one request field can carry: ₹10 crore, the highest amount the app's own forms take
+ * (the emergency fund, EMERGENCY_MAX_INR). Fields with a product range keep their own, lower maximum.
+ */
+export const MAX_AMOUNT_PAISE = 10_000_000_000;
+
+/** The largest value of a Postgres `integer` column. Above it a query fails, so it is refused first. */
+export const MAX_DB_INT = 2_147_483_647;
+
+/** The longest email address (RFC 5321 §4.5.3.1.3, with the erratum). */
+export const EMAIL_MAX = 254;
+
 export const PositivePaise = z
   .number()
   .int()

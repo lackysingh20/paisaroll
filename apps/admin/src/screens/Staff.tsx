@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { api, unwrap, type Schemas, type StaffRole } from '../api/client';
-import { useMe } from '../auth';
+import { IfRole, useMe } from '../auth';
 import {
   Dialog,
   Empty,
@@ -96,7 +96,9 @@ export function StaffScreen() {
           </tbody>
         </table>
       )}
-      <AddStaffForm onAdded={(s) => setNotice(`Added ${s.email} as ${ROLE_LABEL[s.role]}.`)} />
+      <IfRole role="admin">
+        <AddStaffForm onAdded={(s) => setNotice(`Added ${s.email} as ${ROLE_LABEL[s.role]}.`)} />
+      </IfRole>
       <Dialog
         open={editing !== null}
         title={editing ? `Change ${editing.email}` : ''}

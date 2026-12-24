@@ -22,6 +22,11 @@ export function forgetPreview(id: string): void {
   previews.delete(id);
 }
 
+/** A session ended: what its statements showed goes too (`useForgetUser`). */
+export function forgetPreviews(): void {
+  previews.clear();
+}
+
 /** For tests. */
 export function resetPreviewsForTests(): void {
   previews.clear();

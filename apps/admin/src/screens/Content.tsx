@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, useMe } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
@@ -13,6 +13,7 @@ import {
   ReasonField,
   reasonText,
   type ReasonValue,
+  useFocusOnShow,
 } from '../components/ui';
 import { formatDate, formatDateTime } from '../format';
 
@@ -308,6 +309,8 @@ function History({
   onDone: (notice: string) => void;
 }) {
   const [target, setTarget] = useState<Item | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const form = useFocusOnShow<HTMLFormElement>(target);
   const [reason, setReason] = useState<ReasonValue>({ kind: 'Fix', note: '' });
   const text = reasonText(reason);
   const history = useQuery({
@@ -359,7 +362,13 @@ function History({
                 {canRollBack ? (
                   <td>
                     {v.status === 'retired' ? (
-                      <button type="button" onClick={() => setTarget(v)}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          opener.current = e.currentTarget;
+                          setTarget(v);
+                        }}
+                      >
                         Roll back to version {v.version}
                       </button>
                     ) : null}
@@ -372,6 +381,9 @@ function History({
       )}
       {target ? (
         <form
+          ref={form}
+          tabIndex={-1}
+          aria-label={`Roll back to version ${target.version}`}
           onSubmit={(e) => {
             e.preventDefault();
             if (text) rollBack.mutate(target);
@@ -382,7 +394,13 @@ function History({
           <ReasonField value={reason} onChange={setReason} kinds={CONTENT_REASONS} />
           {rollBack.isError ? <ErrorView error={rollBack.error} /> : null}
           <div className="dialog-actions">
-            <button type="button" onClick={() => setTarget(null)}>
+            <button
+              type="button"
+              onClick={() => {
+                setTarget(null);
+                opener.current?.focus();
+              }}
+            >
               Cancel
             </button>
             <button type="submit" className="primary" disabled={!text || rollBack.isPending}>

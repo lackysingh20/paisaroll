@@ -231,6 +231,9 @@ importers:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
     devDependencies:
+      '@paisaroll/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
@@ -455,6 +458,9 @@ importers:
         specifier: 0.13.0
         version: 0.13.0(@babel/core@7.29.17)(@react-native/metro-config@0.88.1(@babel/core@7.29.17))(react-native@0.88.1(@babel/core@7.29.17)(@react-native/metro-config@0.88.1(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
     devDependencies:
+      '@paisaroll/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@storybook/react-native':
         specifier: 11.0.1
         version: 11.0.1(bb47d9ac63da213cbce1d917a67a200a)

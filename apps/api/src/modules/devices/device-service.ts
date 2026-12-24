@@ -111,7 +111,7 @@ export async function recordAttestation(
 export async function listDevices(db: DbOrTx, userId: string) {
   const rows = await db.select().from(devices).where(eq(devices.userId, userId));
   return rows
-    .sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime())
+    .sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime() || a.id.localeCompare(b.id))
     .map((d) => ({
       deviceId: d.installId,
       platform: d.platform,

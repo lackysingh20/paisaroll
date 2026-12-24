@@ -242,11 +242,7 @@ function Content({ data, offline, today }: { data: Rewards; offline: boolean; to
         onPress={() => router.push('/rewards/themes')}
         testID="rewards-open-themes"
       />
-      {offline ? (
-        <Text variant="footnote" color="text.3">
-          {t('needsInternet')}
-        </Text>
-      ) : null}
+      {offline ? <StatusText variant="footnote" color="text.3" text={t('needsInternet')} /> : null}
 
       <Text variant="title3" accessibilityRole="header">
         {t('badges.title')}

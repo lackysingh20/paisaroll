@@ -5,6 +5,8 @@ import {
   errors,
   IsoDate,
   json,
+  MAX_AMOUNT_PAISE,
+  MAX_DB_INT,
   PageQuery,
   Paise,
   Timestamp,
@@ -31,7 +33,7 @@ const answer = <T extends z.ZodType>(name: string, value: T, description: string
 
 const AnswerPaise = answer(
   'AnswerPaise',
-  Paise.min(0),
+  Paise.min(0).max(MAX_AMOUNT_PAISE),
   'An amount in paise. "not_applicable" is a confirmed ₹0 (no loan, no dependants).',
 );
 const AnswerBoolean = answer(
@@ -269,7 +271,7 @@ export const SaveFinancialProfileRequest = z
   .object({
     answers: FinancialAnswers,
     source: z.enum(['quiz', 'plan_inputs']),
-    baseVersion: z.number().int().positive().nullable().openapi({
+    baseVersion: z.number().int().positive().max(MAX_DB_INT).nullable().openapi({
       description:
         'The profile version these answers were edited from; null for the first save. A stale version gets 409.',
     }),
