@@ -72,6 +72,18 @@ test('only a replace that writes hyphens marks a gap', () => {
   assert.equal(fitsTemplate(['a-', ''], 'a-x-', [true]), false);
 });
 
+test('a replace that writes a hyphen from a callback marks a gap too', () => {
+  // ReferralScreen: `finishingSetup` → `invite-status-finishing-setup`.
+  const camel = appIds([
+    '<InfoRow testID={`invite-status-${s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`} />',
+  ]);
+  assert.deepEqual(camel.templates, [{ parts: ['invite-status-', ''], hyphens: [true] }]);
+  assert.equal(known('invite-status-finishing-setup', camel), true);
+  assert.equal(known('invite-status-joined', camel), true);
+  assert.equal(known('invite-status-', camel), false);
+  assert.equal(known('invite-state-joined', camel), false);
+});
+
 test('a pattern ID passes when it fits a template with a record id and matches no exact ID', () => {
   // Rows keyed by a server or outbox id (uuid) or a cycle start (date) can only be picked by pattern.
   assert.equal(known('goal-[0-9a-f]{8}-[0-9a-f-]+', ids), true);
