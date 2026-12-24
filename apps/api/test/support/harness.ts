@@ -31,6 +31,7 @@ export function useHarness(
     env?: Record<string, string>;
     exportStore?: ExportStore | null;
     deletionNotice?: DeletionNotice;
+    webCodeAnswerMs?: number;
   } = {},
 ) {
   const { db, pool } = createDb({ connectionString: inject('databaseUrl'), max: 4 });
@@ -52,6 +53,8 @@ export function useHarness(
     otpSender: sender,
     attestation: options.attestation ?? new TestAttestationVerifier('test'),
     exportStore: options.exportStore ?? null,
+    // The real wait only slows tests down; web-delete-hardening.test.ts sets one.
+    webCodeAnswerMs: options.webCodeAnswerMs ?? 0,
     ...(options.deletionNotice ? { deletionNotice: options.deletionNotice } : {}),
   });
   const app = createApp(deps);
