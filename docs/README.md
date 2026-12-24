@@ -64,6 +64,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | [`engineering/onboarding.md`](engineering/onboarding.md) | From a fresh computer to a green gate | Your first day | Current | Lane Q |
 | `engineering/architecture.md` | System architecture and service boundaries | Cross-service work | Being written | Orch |
 | `engineering/engine-spec.md` | Every engine rule, formula and test vector, traced to sources | Touching money logic | Being written | Orch → WS1 |
+| `engineering/engine-rounding.md` | Every place the engine rounds, with the spec line that allows it | Changing a formula, or adding a rounding | Current | WS1 |
 | `engineering/data-model.md` | Tables and relationships, from `packages/db` | Touching data | Current (v0, platform tables) | Orch |
 | `engineering/api.md` | API surface and conventions, from `packages/contracts` | Touching APIs | Current (v0, platform and admin) | Orch |
 | `engineering/offline-sync.md` | Outbox, idempotency, cursors, conflict rules | Mobile data or sync | Being written | Orch |
