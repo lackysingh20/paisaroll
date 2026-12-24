@@ -1,0 +1,25 @@
+{
+ "method": "POST",
+ "path": "/v1/parse",
+ "contentType": "multipart/form-data",
+ "fields": {
+  "file": {
+   "required": true,
+   "format": "binary"
+  },
+  "password": {
+   "required": false,
+   "format": "text"
+  },
+  "today": {
+   "required": false,
+   "format": "date"
+  }
+ },
+ "requestId": {
+  "header": "x-request-id",
+  "pattern": "^[A-Za-z0-9._-]{8,64}$"
+ },
+ "maxFileBytes": 10485760,
+ "maxRequestBytes": 10551296
+}

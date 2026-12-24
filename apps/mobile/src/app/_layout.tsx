@@ -11,6 +11,7 @@ import { ConfigProvider } from '@/core/config';
 import { OutboxProvider, type OutboxOptions } from '@/core/outbox';
 import { applyStoredPrefs } from '@/core/prefs';
 import { useNotificationTaps } from '@/core/push/notification-taps';
+import { usePushToken } from '@/core/push/push-token';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { AppToastHost } from '@/core/shell/AppToastHost';
@@ -45,6 +46,7 @@ function AppNavigator() {
   useLeaveWhenSignedOut();
   useScreenViews();
   useNotificationTaps();
+  usePushToken();
   return (
     <NavigationThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style="auto" />
