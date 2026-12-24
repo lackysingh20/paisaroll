@@ -195,11 +195,7 @@ function Detail({
           onPress={() => setConfirmDelete(true)}
         />
       </View>
-      {offline ? (
-        <Text variant="footnote" color="text.3">
-          {t('needsInternet')}
-        </Text>
-      ) : null}
+      {offline ? <StatusText variant="footnote" color="text.3" text={t('needsInternet')} /> : null}
       {problem ? <StatusText tone="error" text={problem} /> : null}
       <History goalId={goal.id} queued={queued.filter((d) => d.goalId === goal.id)} today={today} />
       <ConfirmSheet

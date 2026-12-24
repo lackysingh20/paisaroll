@@ -162,9 +162,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
                 onPress={() => router.push('/bills/new')}
               />
               {offline ? (
-                <Text variant="footnote" color="text.3">
-                  {t('needsInternet')}
-                </Text>
+                <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
               ) : null}
               {settled.length > 0 ? (
                 <>

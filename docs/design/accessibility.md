@@ -132,13 +132,14 @@
 | Offline save | "Saved. Waiting to sync" | Toast |
 | Coins earned | "Plus 20 coins for a 7-day streak" | Toast |
 | Submit error | The error text | Live region on the error line; focus moves to the first field in error |
+| Needs internet, or a screen that didn't load | The line | `StatusText`: a live region on Android, an announcement on iOS |
 | Loading | "Loading", once | WS3's `Skeleton` (busy, single label) |
 | Voice | "Listening", then "Stopped" | Live region on the bar |
 | Reveal checks | One announcement for all three checks | Then focus moves to the identity heading (motion-haptics.md §6.1) |
 | Level-up | "You're now The Strategist." then the tagline | Focus on the heading |
 | OTP resend | "You can resend the code now", once | Not every second of the countdown |
 
-Prefer a visible element with a live region on Android over one-off announcements, and test both on every Android version in the device list (§14.1).
+Prefer a visible element with a live region on Android over one-off announcements, and test both on every Android version in the device list (§14.1). `apps/mobile/src/features/errors-announced.test.tsx` has one test per error message.
 
 ### 3.4 Focus management
 
