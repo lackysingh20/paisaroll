@@ -116,6 +116,8 @@ export function requestContext(logger: Logger): MiddlewareHandler<HonoEnv> {
     await logContext.run(log, async () => {
       await next();
       c.header('X-Request-Id', requestId);
+      // Answers carry personal data, so no HTTP cache may keep one, unless the route says it may.
+      if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
       const status = c.res.status;
       const line = {
         method: c.req.method,

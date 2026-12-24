@@ -171,8 +171,9 @@ Rules:
 | Idempotency | Sync events and coin-moving calls are idempotent | [offline-sync §4](offline-sync.md#4-identifiers-and-idempotency) |
 | Errors | Generic messages with a code; no stack traces or SQL in responses | **Proposed** |
 | CORS | `api` serves no browser clients, so no CORS headers; admin-web calls admin-api on the same origin | **Proposed** |
+| Caching | Every answer from api, admin-api and worker says `Cache-Control: no-store`, so no phone or browser keeps an unencrypted copy of personal data. A route may set its own; only the public `GET /config` does (`apps/api/src/core/http.ts`) | **Proposed** |
 | Admin cross-site writes | admin-api answers `403 forbidden` to a `POST`, `PUT` or `PATCH` whose `Sec-Fetch-Site` isn't `same-origin`, or, without it, whose `Origin` names another host; requests with neither header are left to IAP (`apps/api/src/admin/guards.ts`) | **Proposed**; api.md admin request checks |
-| Admin web headers | Strict Content Security Policy, `frame-ancestors 'none'`, HSTS, `Referrer-Policy: no-referrer` | **Proposed** |
+| Admin web headers | Strict Content Security Policy, `frame-ancestors 'none'`, HSTS, `Referrer-Policy: no-referrer` (`infra/docker/admin-web/nginx.conf`; checked by `apps/admin/test/session-security.test.tsx`) | **Proposed** |
 | Webhooks | RevenueCat webhook checks its authorisation header against `revenuecat-webhook-secret`, is idempotent, and re-fetches the subscriber after each event (plan §6) | plan §6 |
 | Statement parsing | Parser is internal, invokable only by `run-api`, isolated in a child process with time and memory limits, no network calls, no files | `statement-parser.md`; WS4 |
 | Server-authoritative values | Coins, streaks, referrals never accepted from the client | plan §6 |
