@@ -114,16 +114,7 @@ const REASONS = [
   },
   {
     why: 'A control with no testID in the app yet: switch to the ID when it has one',
-    texts: [
-      'Back',
-      'Close',
-      'Delete',
-      'Investments',
-      'No',
-      'Resend code',
-      'Yes',
-      'Yesterday',
-    ],
+    texts: ['Back', 'Close', 'Delete', 'Investments', 'No', 'Resend code', 'Yes', 'Yesterday'],
   },
 ];
 
