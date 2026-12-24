@@ -1136,3 +1136,5 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and the mobile and admin `api:ge
 - No contract or DB change. Adds a new integration test and removes no test lines.
 
 Gate: Lacky Singh; no `1c76b2a`; api unit 283, tsc and eslint clean; no-score 0 findings; format:check clean. The builder reports api 1444 on Postgres.
+
+**09:48 IST.** Orchestrator confirmed b611c9d: api integration 1164/1164 on Postgres 17 with migrations through 0008, including consents-append-only and privacy-analytics-withdrawal; 641 commits, all Lacky Singh; gitleaks clean.
