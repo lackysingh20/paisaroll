@@ -41,6 +41,7 @@ gcloud scheduler jobs run $J --location=$R --project=$P
 
 The other four run every few minutes, hourly or weekly. `privacy-requests` takes everything overdue.
 
+[Each scheduled job](scheduled-jobs.md) says what each job does, what a missed run loses and what a member sees.
 
 ## 4. If it fails again
 
