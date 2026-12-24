@@ -628,16 +628,12 @@ const CASES: Record<string, { code: string; call: () => Promise<Res> }> = {
 };
 
 /** Declared by the contract, never answered by the api today. Listed so that a change shows. */
+// Orchestrator item 2 (contract change): the contract no longer declares the statuses the api never
+// sent (buyStreakFreeze, buyTheme and saveTrackerProfile 422; pushEntries 410; requestDeletion 429;
+// requestExport 409 and 429; sendWebDeletionOtp 503, hidden on purpose so it can't say whether a
+// number has an account). One stays, sent by the platform rather than the api.
 const NEVER_ANSWERED: Record<string, string> = {
-  'buyStreakFreeze 422': 'too few coins is 409 insufficient_coins',
-  'buyTheme 422': 'too few coins is 409 insufficient_coins',
-  'pushEntries 410': 'only GET /entries takes a cursor',
   'pushEntries 503': 'the platform when overloaded, not the api (offline-sync §11)',
-  'requestDeletion 429': 'the code it needs is limited when it is sent',
-  'requestExport 409': 'a repeat request gets the open one with 202 (owner, 2026-12-14)',
-  'requestExport 429': 'the code it needs is limited when it is sent',
-  'saveTrackerProfile 422': 'every refusal is a 400',
-  'sendWebDeletionOtp 503': 'a failed send is hidden: it would say the number has an account',
 };
 
 const id = (r: RouteConfig) => r.operationId!;
