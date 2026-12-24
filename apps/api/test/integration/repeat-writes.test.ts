@@ -427,6 +427,7 @@ const MEMBER: Record<string, Case> = {
     ready: async () => (await upload(await member())).send,
     first: 200,
     again: 200,
+    overlap: 429, // one upload at a time for each member (STATEMENT_POLICY.busyRetrySeconds)
     adds: {
       consents: 'each upload carries its own consent (consents.md §4.5)',
       statements: 'each upload is a new read of the PDF, which is never kept',
