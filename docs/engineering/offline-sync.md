@@ -217,10 +217,12 @@ Response (`200` whenever the batch was processed, even if some events were rejec
 |---|---|---|
 | Create replayed (same event ID) | Idempotent | `duplicate` |
 | Create with an entity ID that already exists under a different event | Reject `id_conflict` | Shown as rejected with Fix and Delete. **Proposed, not built:** generate a new ID and queue a fresh create |
+| Create rejected while an edit or delete of the same entry waits behind it | The server has no entry for them to change (`invalid_entry`) | The phone queues what the user left as a fresh create (new event ID, first save time), or removes the entry if they deleted it. If that is refused too, it shows the create's own reason |
 | Update, `baseVersion` equals server version | Apply | Synced |
 | Update, `baseVersion` older than server version | Field-level last-writer-wins in arrival order: fields in the patch overwrite, other fields keep the server value | Synced; replace the local row with the returned entity |
 | Update or delete after a server tombstone | Delete wins | `gone` |
 | Delete | Tombstone; idempotent | Synced |
+| Pull of an entry whose edit was rejected | — | The rejected edit stays on show until the user fixes or deletes it |
 | Edit of a server-made entry | **Proposed:** `statement` entries may change category, note and amount (user corrections); `salary` entries are changed only through tracker settings, so edits get `read_only_entry` | Rejected with a fix hint |
 
 Why last-writer-wins is enough: there is one human author and one active device, and server jobs only **create** rows; they never edit entries the user wrote (**Proposed** invariant for WS6, covered by a test).
