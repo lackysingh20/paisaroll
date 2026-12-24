@@ -34,6 +34,7 @@ jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 5 },
   setNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
 }));
 jest.mock('@/core/outbox/OutboxProvider', () =>
