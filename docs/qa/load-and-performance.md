@@ -126,12 +126,12 @@ The backlog drains only with the capacity left over, and a request costs up to 2
 **Ruled out on this box:**
 
 - **A blocked event loop:** at most 19 ms at 285 a second, and 35 ms in any run.
-- **One slow route or a heavy account:** in a spell every route slows together, in step with the number of its queries.
+- **One slow route or a heavy account:** in a spell every route slows together, the ones with many queries most.
 - **Garbage collection:** the longest pause was 21 ms. It took about 1% of the time when calm, and 2% in a spell.
-- **Waiting for a CPU, or for the pool:** the process waited for a CPU 1% of the time or less. The pool's queue was empty when calm and filled only once the thread was busy, so a larger pool wouldn't help.
+- **Waiting for a CPU, or for the pool:** the process waited for a CPU 2% of the time or less in nearly every second. The pool's queue was empty when calm and filled only once the thread was busy, so a larger pool wouldn't help.
 - **Postgres:** no query was seen running for over 0.2 s at 260 a second. One of the six spells did begin with a slow disk write (5% of the box's time in I/O wait, against 0.5%).
 
-**Not proven:** what started each stall on day two's box, which is gone. The host taking CPU time away is one candidate: seconds with a hiccup here had 1.8% of it against 1.2%, which is a hint and no more.
+**Not proven:** what started each stall on day two's box, which is gone. The host taking CPU time away is one candidate: in two of the three runs, seconds with a hiccup had 1.8% of it against 1.2%; in the third there was no difference.
 
 **Nothing was changed in the api.** The way to avoid the spells is room to spare: at about 70% of a core there were none in 10 minutes. Staging should set the instance limits so that a normal peak stays there. The largest single cost in our process is Drizzle building queries, so fewer queries a request is still what makes it cheaper.
 
