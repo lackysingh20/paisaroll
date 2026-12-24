@@ -127,7 +127,7 @@ describe('back online', () => {
     await pass(9 * MINUTE);
     expect(server.requests).toHaveLength(sent);
 
-    await pass(MINUTE);
+    await pass(MINUTE + 4_000); // and the back-off's own few seconds
     expect(server.live()).toHaveLength(1);
   });
 

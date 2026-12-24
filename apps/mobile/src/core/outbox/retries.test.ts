@@ -131,9 +131,9 @@ describe('Retry-After always wins', () => {
     queueDeposit();
     let next: () => Fault = () => answer(429, { 'Retry-After': '90' });
     server.always((r) => (which(r) ? next() : undefined));
-    expect(await waits(1)).toEqual([90_000]);
+    expect(await waits(1)).toEqual([92_000]); // what was asked, and the back-off
     next = () => answer(503, { 'Retry-After': inOneHour() });
-    expect(await waits(1)).toEqual([60 * MINUTE]); // longer than the back-off's own cap
+    expect(await waits(1)).toEqual([60 * MINUTE + 4_000]); // longer than the back-off's own cap
     server.always();
     expect(await phone.engine.sync()).toEqual({ state: 'done' });
     expect(server.live()).toHaveLength(1);

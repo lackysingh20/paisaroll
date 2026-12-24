@@ -196,12 +196,12 @@ describe('goal deposits in the outbox', () => {
     faults = [() => 'network', () => json(503, {}, { 'Retry-After': '60' })];
     expect((await engine.sync()).state).toBe('waiting');
     clock += BACKOFF_CAP_MS;
-    expect(await engine.sync()).toEqual({ state: 'waiting', retryAt: clock + MINUTE });
+    expect(await engine.sync()).toEqual({ state: 'waiting', retryAt: clock + MINUTE + 4_000 });
     expect(states()).toEqual([
       [KEYS[0], 'pending'],
       [KEYS[1], 'pending'],
     ]);
-    clock += MINUTE;
+    clock += MINUTE + 4_000;
     expect(await engine.sync()).toEqual({ state: 'done' });
     expect(sent.map((s) => s.key)).toEqual([KEYS[0], KEYS[0], KEYS[0], KEYS[1]]);
   });

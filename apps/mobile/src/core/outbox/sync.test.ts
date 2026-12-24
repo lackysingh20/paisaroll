@@ -365,8 +365,8 @@ describe('sync engine: push', () => {
   it('429 with Retry-After: waits as told (scenario 20)', async () => {
     store.createEntry(spend(1000));
     server.next(() => new Response('{}', { status: 429, headers: { 'Retry-After': '30' } }));
-    expect(await engine.sync()).toEqual({ state: 'waiting', retryAt: START + 30_000 });
-    clock += 29_000;
+    expect(await engine.sync()).toEqual({ state: 'waiting', retryAt: START + 32_000 }); // 30 s, and half of 4
+    clock += 31_000;
     expect((await engine.sync()).state).toBe('waiting');
     expect(server.fetch).toHaveBeenCalledTimes(1);
     clock += 1_000;

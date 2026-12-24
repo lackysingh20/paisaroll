@@ -190,7 +190,7 @@ describe('in the background', () => {
     await comeBack();
     await pass(8 * MINUTE);
     expect(server.requests).toHaveLength(sent);
-    await pass(MINUTE);
+    await pass(MINUTE + 4_000); // and the back-off's own few seconds
     expect(saved()).toEqual([10_000]);
   });
 });
