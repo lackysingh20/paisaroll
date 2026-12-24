@@ -68,6 +68,12 @@ Every user action writes the entry row and its outbox event **in one SQLite tran
 
 Retention (**Proposed**, not built yet): acknowledged outbox rows are deleted after 7 days (today's "No spend today" state reads its acknowledged row, so keep at least the current day); entries older than the previous cycle are pruned from the device and fetched online when needed.
 
+**Copies of what the server sent** (built). A screen shows its last answer until a new one arrives.
+
+- A copy belongs to one user: after a sign-out, a screen that is still open shows nothing of the last user's.
+- A saved copy shows offline from a cold start, even if the database opens after the request has failed. An answer that arrives before the database is open is saved once it is.
+- Copies in `snapshots` last through a restart. Every other cached read (Insights, Rewards, You, the monthly read, the check-in) is held in memory only and is gone when the app closes.
+
 ## 4. Identifiers and idempotency
 
 - **Entity ID:** UUIDv7 generated on the device (plan §6). Time-ordered IDs keep the server index compact.
@@ -264,11 +270,11 @@ Server side (**Proposed**):
 
 ## 11. Retries, backoff and ordering
 
-**When sync runs:** 2 seconds after a new event (debounced), on app foreground, when connectivity returns, every 15 minutes in the foreground, and before logout. There is no background sync: the operating system may not run it, so sync runs only while the app is open.
+**When sync runs:** 2 seconds after a new event (debounced), on app foreground, when connectivity returns, every 15 minutes in the foreground, and before logout. The 15 minutes count from app launch. There is no background sync: the operating system may not run it, so sync runs only while the app is open. In the background nothing new starts: no retry, no 15-minute sync, and none when the connection returns; coming back syncs at once.
 
 **One loop at a time.** A mutex allows one sync loop per app; it pushes, then pulls until `hasMore` is false.
 
-**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins. Reset after a success. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values).
+**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins. Reset after a success. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values), counted until the whole answer has been read, so one that starts and then stalls times out too. The statement upload has 60 s, counted the same way.
 
 When the last request got no answer (network error or timeout), the wait ends early if the connection returns, the app comes to the foreground or the user logs out, so sync runs within 2 s of being back online ([journeys J12](../product/journeys.md)). A wait the server caused (`Retry-After`, `429`, `5xx`) is never cut short.
 
@@ -290,7 +296,7 @@ Once an event has been sent, it is never changed, because the server may already
 
 **Goal deposits** (conflict-log 103). P-Deposit tries the server first; only when it can't be reached does the deposit go to the outbox, with the same idempotency key and its `recordedAt`. Sync sends queued deposits after the entry batch and before the pull, oldest first, one `POST /goals/{id}/deposits` each, with the event ID as the idempotency key and `clientTime` set at send (conflict-log 95). A refused deposit stays on the goal with its reason and Remove. A deposit that gets five `5xx` answers in a row is marked `stuck` like any poison event; later deposits to the same goal wait, and deposits to other goals go on (**Proposed**). When a sent deposit crosses a goal milestone and reached the server within 5 minutes of being saved (by the phone's clock, **Proposed**), the app shows the milestone sheet; a later one is a background deposit and gets N15 instead (CL 95; owner, 2026-12-23). A deposit dated in the cycle that just closed is accepted for 7 days after the close, as entries are (CL 63; owner, 2026-12-23), so one saved before salary day isn't refused when it syncs after it.
 
-**Session problems.** `401` triggers one single-flight token refresh and one retry. A revoked session stops sync (§12).
+**Session problems.** `401` triggers one single-flight token refresh and one retry; requests that get `401` together share that refresh. Only the api's own refusal of the refresh ends the session: a `403` page from a Wi-Fi sign-in or a firewall, a `5xx` or no answer keeps it. A refresh answer that arrives after the user signed out, or after someone else signed in, is dropped. A revoked session stops sync (§12).
 
 ## 12. Sessions, logout and shared devices
 
@@ -299,6 +305,8 @@ Once an event has been sent, it is never changed, because the server may already
 - **Forced logout** (the user signed in on another phone, SH §4.4): keep the local database encrypted on this phone. If the same user signs in here again, resume sync; if a different user signs in, delete the previous user's database first (**Proposed**).
 - **Any sign-out**, voluntary or forced, also clears the quiz draft (the quiz, P-Quiz1 to P-Quiz5, opens without signing in) and the copies of server data held in memory, so the next person on this phone sees neither.
 - **Lost key** (for example the Keychain was not restored to a new phone): the database cannot be opened, so the app deletes it and does a full resync. Unsynced events are lost; this is rare and the copy should say so.
+- **The key** is made once, on the first open, and kept in secure storage; it outlives app updates. Two opens at once share the same key.
+- **Only an unreadable file is deleted:** one the key doesn't fit, or a damaged one. Any other error on opening (a full disk, a lock, low memory) may pass, so the file and its unsent changes stay, and the next launch tries again.
 
 ## 13. Sync epochs and server restores
 
@@ -343,6 +351,8 @@ So devices act as a recovery source for entries made after the restore point.
 | Mobile | Jest + jest-expo + RNTL with a fake transport | Pending, rejected and stuck states; logout warnings |
 | End-to-end | Maestro | Airplane mode → add → kill app → relaunch → reconnect → synced (plan §11 flow) |
 | Load | k6 | Push batches of 1–20 events inside the 500 requests/s mix ([testing §2.5](testing.md#25-load-k6)) |
+
+**Soak** (built, `apps/mobile/src/core/outbox/soak.test.ts`): random changes while requests fail, answers are lost and the app is killed; then the server, the phone and a plain list of what the user did must agree. 1,000 changes run with the mobile tests. The full run takes about a minute: `SOAK_CHANGES=10000 SOAK_SEED=1 npx jest src/core/outbox/soak.test.ts` in `apps/mobile`.
 
 **Faults the model injects:** request dropped; response dropped after commit; duplicate delivery; batches delayed and reordered; `5xx`, `429` and timeouts; app killed between any two steps; device clock jumps (±1 day) and time-zone changes; access token expiring mid-sync; session revoked with a non-empty outbox; epoch bump.
 
