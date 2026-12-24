@@ -34,6 +34,7 @@ describe('session_revoked reason', () => {
     const rotated = await h.call('POST', '/auth/refresh', {
       body: { refreshToken: me.tokens.refreshToken, deviceId: me.deviceId },
     });
+    await h.call('GET', '/me', { token: rotated.body.accessToken });
     h.clock.advance(61_000);
     const reuse = await h.call('POST', '/auth/refresh', {
       body: { refreshToken: me.tokens.refreshToken, deviceId: me.deviceId },

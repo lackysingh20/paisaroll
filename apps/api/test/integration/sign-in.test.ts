@@ -207,7 +207,9 @@ describe('POST /auth/refresh', () => {
     const rotated = await h.call('POST', '/auth/refresh', {
       body: { refreshToken: me.tokens.refreshToken, deviceId: me.deviceId },
     });
-    // Past the lost-response grace window (60 s, same install), a second use is reuse.
+    // The phone received the new pair. Past the lost-response grace window (60 s, same install), a
+    // second use is reuse.
+    await h.call('GET', '/me', { token: rotated.body.accessToken });
     h.clock.advance(61_000);
     const reuse = await h.call('POST', '/auth/refresh', {
       body: { refreshToken: me.tokens.refreshToken, deviceId: me.deviceId },
@@ -470,14 +472,15 @@ describe('refresh lost-response grace window (auth-sessions §6, PROPOSED 60 s)'
     expect(await h.db.select().from(schema.auditLog)).toHaveLength(0);
   });
 
-  it('allows the retry at exactly 60 s and treats 1 ms later as reuse', async () => {
+  it('allows the retry at exactly 60 s and, once the new pair was used, treats 1 ms later as reuse', async () => {
     const a = await h.signIn(PHONE);
     await refresh(a.tokens.refreshToken, a.deviceId);
     h.clock.advance(60_000);
     expect((await refresh(a.tokens.refreshToken, a.deviceId)).status).toBe(200);
 
     const b = await h.signIn('+919811111111');
-    await refresh(b.tokens.refreshToken, b.deviceId);
+    const received = await refresh(b.tokens.refreshToken, b.deviceId);
+    await h.call('GET', '/me', { token: received.body.accessToken });
     h.clock.advance(60_001);
     expect((await refresh(b.tokens.refreshToken, b.deviceId)).body.error.code).toBe(
       'refresh_reused',
