@@ -243,7 +243,8 @@ App                                   api (/auth/refresh)                       
  |<-- {accessToken, refreshToken: R2} |                                             |
  |                                    |                                             |
  | (later) R1 presented again ------->| R1 already rotated:                         |
- |                                    |   within 60 s of rotation AND same device:  |
+ |                                    |   same device AND (within 60 s of rotation, |
+ |                                    |     or R2 never used: PROPOSED):            |
  |                                    |     lost-response retry: revoke R2, issue R3|
  |                                    |   otherwise: REUSE                          |
  |                                    |     revoke the whole family and session --->|
@@ -255,6 +256,9 @@ App                                   api (/auth/refresh)                       
 - **Member lock.** Refresh, sign-in, logout and every revoke first lock the member's `users` row (`lockSessions`, `FOR NO KEY UPDATE`). Without it, a revoke that arrives while a refresh is half-way can't see the session being added, and that session outlives the revoke (`token-attacks.test.ts`; `session-devices.test.ts` for a sign-in on the same phone, and for a device that has been purged).
 - **Client single flight.** The app runs at most one refresh at a time; other requests wait for it ([offline-sync §11](offline-sync.md#11-retries-backoff-and-ordering)).
 - **Lost responses.** If the network drops the response, the app still holds R1. The 60-second, same-device grace window (**Proposed**) lets that retry succeed without treating it as theft. Plain hashes mean the server can't resend R2, so it revokes R2 and issues R3.
+- **Lost, then offline for longer** (**PROPOSED**, owner's yes needed). After 60 seconds the retry still works, but only from the same device, before R1's own 30 days end, and while nothing shows that the phone received R2. The first request with R2's access token sets `sessions.confirmed_at`, and refreshing with R2 sets `rotated_at`; after either, R1 is reuse again. The app uses a new access token at once, so a pair that arrived is confirmed within the same second or so.
+  - **Security cost:** someone who copied R1 *and* the device ID can use R1 for up to 30 days instead of 60 seconds, but only if the answer to R1's refresh was really lost. The member's next refresh then presents R1 too, after the thief's token was used, so the family is revoked and the audit log is written. Without a lost answer nothing changes.
+  - **Running cost:** one extra write per refresh.
 - **Reuse** means someone else may hold a copy. The family is revoked (RFC 9700 via research §4), the user must sign in again with an OTP, and the event raises a security metric ([observability §3](observability.md#3-metrics-and-slos)). Any later call or refresh with a token from that family gets `401 session_revoked` with `reason: refresh_reused`.
 
 ## 7. Logout, revocation and fresh-OTP actions
@@ -380,7 +384,7 @@ All in the API's Testcontainers suite unless noted ([testing §2.2](testing.md#2
 2. 3 wrong codes lock the number for 15 minutes; a fresh code doesn't reset the lock; the lock lifts at 15 minutes.
 3. Codes expire at 5 minutes, work once, and an older code stops working after a new send.
 4. Send responses are identical for new and existing numbers.
-5. Refresh rotation; reuse outside the grace window revokes the family; the lost-response retry inside it works only from the same device.
+5. Refresh rotation; reuse outside the grace window revokes the family; the lost-response retry inside it works only from the same device. A longer time offline signs nobody out while the new pair is unused (`refresh-lost-answer.test.ts`, PROPOSED).
 6. Signing in on a second device revokes the first within 60 seconds.
 7. `OtpProof`: single use, 5 minutes, must match the route's purpose and the signed-in user's number; wrong codes count towards the lock.
 8. Attestation: failing or missing verdicts tighten limits and block referral rewards; the test adapter cannot start in `staging` or `prod`.

@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { and, eq, gte, isNull, ne } from 'drizzle-orm';
+import { and, eq, gte, isNull, ne, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { addMs } from '../../core/clock';
 import { generateRefreshToken, hashRefreshToken } from '../../core/crypto';
@@ -30,6 +30,8 @@ export async function createSession(
       deviceId: input.deviceRowId,
       tokenHash: hashRefreshToken(refreshToken),
       createdAt: input.at,
+      // Only a refresh has a token before it to retry; a sign-in needs no proof of receipt.
+      confirmedAt: input.familyId ? null : input.at,
       expiresAt: addMs(input.at, SESSION_POLICY.refreshTtlMs),
     })
     .returning({ id: sessions.id });
@@ -149,13 +151,16 @@ export async function refreshSession(
 
 /**
  * A rotated token presented again is a retry, not reuse, when it comes from the same install on
- * its active device within the grace window, and no token issued after it has been used yet.
+ * its active device and no token issued after it has been used to refresh. Past the grace window it
+ * must also be unexpired, and no access token issued after it may have been used (PROPOSED): then
+ * the answer was lost, however long the phone was offline.
  */
 async function isLostResponseRetry(
   tx: Tx,
   row: {
     id: string;
     familyId: string;
+    expiresAt: Date;
     rotatedAt: Date | null;
     installId: string;
     deviceActive: boolean;
@@ -164,7 +169,8 @@ async function isLostResponseRetry(
   now: Date,
 ): Promise<boolean> {
   if (!row.rotatedAt || row.installId !== deviceId || !row.deviceActive) return false;
-  if (now.getTime() - row.rotatedAt.getTime() > SESSION_POLICY.refreshRetryWindowMs) return false;
+  const late = now.getTime() - row.rotatedAt.getTime() > SESSION_POLICY.refreshRetryWindowMs;
+  if (late && row.expiresAt.getTime() <= now.getTime()) return false;
   const [used] = await tx
     .select({ id: sessions.id })
     .from(sessions)
@@ -173,7 +179,9 @@ async function isLostResponseRetry(
       and(
         eq(sessions.familyId, row.familyId),
         ne(sessions.id, row.id),
-        gte(sessions.rotatedAt, row.rotatedAt),
+        late
+          ? or(gte(sessions.rotatedAt, row.rotatedAt), gte(sessions.confirmedAt, row.rotatedAt))
+          : gte(sessions.rotatedAt, row.rotatedAt),
       ),
     )
     .limit(1);

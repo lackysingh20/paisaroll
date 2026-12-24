@@ -164,6 +164,8 @@ export const sessions = pgTable(
     tokenHash: bytea().notNull(),
     createdAt: createdAt(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
+    /** When its access token was first used: proof that the phone received this pair. */
+    confirmedAt: timestamp({ withTimezone: true }),
     rotatedAt: timestamp({ withTimezone: true }),
     revokedAt: timestamp({ withTimezone: true }),
     revokedReason: text(),

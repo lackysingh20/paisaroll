@@ -1,7 +1,7 @@
 import type { RouteConfig } from '@hono/zod-openapi';
 import { cancelDeletion, getMe, logout } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { AppDeps } from './deps';
 import { errors } from './errors';
@@ -39,6 +39,7 @@ async function authenticate(
     .select({
       userId: sessions.userId,
       familyId: sessions.familyId,
+      confirmedAt: sessions.confirmedAt,
       revokedAt: sessions.revokedAt,
       revokedReason: sessions.revokedReason,
       deviceRowId: sessions.deviceId,
@@ -54,6 +55,14 @@ async function authenticate(
     throw errors.unauthorized();
   }
   if (row.revokedAt) throw errors.sessionRevoked(row.revokedReason);
+  // The phone has this token pair, so the refresh token before it is no longer a retry
+  // (auth-sessions §6, PROPOSED). Once per session row.
+  if (!row.confirmedAt) {
+    await deps.db
+      .update(sessions)
+      .set({ confirmedAt: deps.clock.now() })
+      .where(and(eq(sessions.id, claims.sid), isNull(sessions.confirmedAt)));
+  }
   if (row.userStatus === 'deletion_scheduled' && !duringDeletionWait) {
     throw errors.deletionScheduled();
   }

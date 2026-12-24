@@ -78,6 +78,13 @@
       "when": 1798098251619,
       "tag": "0010_foreign_key_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798140098486,
+      "tag": "0011_session_confirmed_at",
+      "breakpoints": true
     }
   ]
 }
