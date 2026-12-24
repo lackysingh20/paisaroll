@@ -352,7 +352,7 @@ So devices act as a recovery source for entries made after the restore point.
 | End-to-end | Maestro | Airplane mode → add → kill app → relaunch → reconnect → synced (plan §11 flow) |
 | Load | k6 | Push batches of 1–20 events inside the 500 requests/s mix ([testing §2.5](testing.md#25-load-k6)) |
 
-**Soak** (built, `apps/mobile/src/core/outbox/soak.test.ts`): random changes while requests fail, answers are lost and the app is killed; then the server, the phone and a plain list of what the user did must agree. 1,000 changes run with the mobile tests. The full run takes about a minute: `SOAK_CHANGES=10000 SOAK_SEED=1 npx jest src/core/outbox/soak.test.ts` in `apps/mobile`.
+**Soak** (built, `apps/mobile/src/core/outbox/soak.test.ts`): random changes while requests fail, answers are lost and the app is killed; then the server, the phone and a plain list of what the user did must agree. 1,000 changes run with the mobile tests. The full run takes about a minute: `SOAK_CHANGES=10000 SOAK_SEED=1 npx jest src/core/outbox/soak.test.ts` in `apps/mobile`. A second one, `soak-same-entry.test.ts`, keeps editing and deleting the newest five entries while they are on their way: 100,000 changes take 6 to 7 minutes and hold up to 120 MB more of JavaScript memory (Node, not a phone).
 
 **Faults the model injects:** request dropped; response dropped after commit; duplicate delivery; batches delayed and reordered; `5xx`, `429` and timeouts; app killed between any two steps; device clock jumps (±1 day) and time-zone changes; access token expiring mid-sync; session revoked with a non-empty outbox; epoch bump.
 
