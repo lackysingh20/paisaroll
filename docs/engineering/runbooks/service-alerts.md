@@ -9,6 +9,7 @@ Each section starts with the alert's name as it arrives in the email. Every aler
 | Uptime failing, SLO burn, Cloud SQL, budget | This page |
 | One-time codes failing to send | [OTP provider outage §2](otp-provider-outage.md#2-detect) |
 | Job failing | [Re-run a scheduled job §4](../../infra/runbooks/rerun-scheduled-job.md#4-if-it-fails-again) |
+| Job missed its run | [Re-run a scheduled job §5](../../infra/runbooks/rerun-scheduled-job.md#5-if-it-didnt-run) |
 
 The commands use:
 

@@ -593,9 +593,21 @@ module "monitoring" {
     "api" = { availability_goal = 0.995, latency_threshold_ms = 300, latency_goal = 0.95 }
   }
 
-  # Erasure is due by day 30, so three failed hourly runs in a row alert (retention.md section 7.3).
+  # One failed execution alerts: it has already failed twice, the run and its retry. Erasure is due
+  # by day 30, so privacy-requests alerts after three hourly runs in a row (retention.md section 7.3).
   job_failure_alerts = {
-    (module.jobs["privacy-requests"].name) = { failures = 3, window = "10800s", runbook = "docs/infra/runbooks/rerun-scheduled-job.md#4-if-it-fails-again" }
+    for k, j in module.jobs : j.name => {
+      failures = k == local.privacy_job ? 3 : 1
+      window   = k == local.privacy_job ? "10800s" : "3600s"
+      runbook  = "docs/infra/runbooks/rerun-scheduled-job.md#4-if-it-fails-again"
+    }
+  }
+
+  job_missed_run_alerts = {
+    for k, j in module.jobs : j.name => {
+      schedule = local.scheduled_jobs[k].schedule
+      runbook  = "docs/infra/runbooks/rerun-scheduled-job.md#5-if-it-didnt-run"
+    }
   }
 
   # PROPOSED threshold (otp-provider-outage.md section 2).

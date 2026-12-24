@@ -37,6 +37,20 @@ variable "job_failure_alerts" {
   default = {}
 }
 
+variable "job_missed_run_alerts" {
+  description = "Scheduled Cloud Run jobs to alert on when none succeeded in their window, keyed by job name. schedule is the job's own cron line, in Asia/Kolkata: every n minutes, hourly, daily or weekly."
+  type = map(object({
+    schedule = string
+    runbook  = string # a section: docs/….md#anchor (e2e/sweeps/alert-runbooks.mjs)
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for j in var.job_missed_run_alerts : can(regex("^(\\*/\\d+ \\*|\\d+ \\*|\\d+ \\d+) \\* \\* (\\*|[0-6])$", j.schedule))])
+    error_message = "Only schedules like */5 * * * *, 0 * * * *, 10 0 * * * and 0 19 * * 0 can be read."
+  }
+}
+
 variable "otp_send_failures" {
   description = "Alert when more than this share of one-time-code sends fail over 5 minutes, from the named service's logs; null = none."
   type = object({

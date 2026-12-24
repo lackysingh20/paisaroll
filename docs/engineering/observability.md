@@ -125,7 +125,7 @@ The latency SLO matches the load-test target of p95 under 300 ms at 500 requests
 
 | Objective | Target | Signal |
 |---|---|---|
-| Scheduled jobs | Every daily job succeeds once per IST day | Cloud Run job execution results; a missing success by 06:00 IST alerts |
+| Scheduled jobs | Every daily job succeeds once per IST day | Cloud Run job execution results; a job with no success 90 minutes after its time alerts (§3.2) |
 | OTP delivery | 95% of OTP messages delivered within 30 seconds, per hour | MSG91 delivery reports and WhatsApp status callbacks |
 | OTP conversion | Verified sign-ins per send no more than 50% below the same hour last week | `otp_send_total`, `otp_verify_total` |
 | Sync freshness | p95 oldest-outbox age under 10 minutes for clients that push | `sync_outbox_age_seconds` ([offline-sync §15](offline-sync.md#15-what-we-measure)) |
@@ -141,7 +141,8 @@ The latency SLO matches the load-test target of p95 under 300 ms at 500 requests
 | Cloud SQL disk | Above 85% for 10 minutes | WS4 |
 | One-time codes failing | More than 20% of sends refused by the provider over 5 minutes (**Proposed**) | WS4 `monitoring` (`otp_send_failures`) |
 | One-time codes surging | More sends in an hour than a set number. **Proposed, off:** the owner sets the number from beta traffic | WS4 `monitoring` (`otp_sends_per_hour`) |
-| Erasure job failing | 3 failed runs of `privacy-requests` within 3 hours, so 3 in a row (retention §7.3) | WS4 `monitoring` (`job_failure_alerts`) |
+| Scheduled job failing | One failed execution of any of the nine jobs; for `privacy-requests`, 3 within 3 hours, so 3 in a row (retention §7.3) | WS4 `monitoring` (`job_failure_alerts`) |
+| Scheduled job missed | No successful run 90 minutes after a daily or weekly job's time, or for 3 runs in a row of a more frequent one (**Proposed** times) | WS4 `monitoring` (`job_missed_run_alerts`) |
 | Budget | Monthly budget per project (₹40,000 prod, ₹10,000 staging, **Proposed** values) | WS4 |
 
 Every alert links to the runbook section that says what to do: [service alerts](runbooks/service-alerts.md), or the runbook named there. `e2e/sweeps/alert-runbooks.mjs` checks both directions.
@@ -237,7 +238,7 @@ Defined in Terraform by WS4 so they are versioned and reviewed:
 |---|---|
 | Admin-activity audit logs in India need an organisation (§2.6, Q12) | Owner, counsel |
 | A phone-capable alert channel and named on-call people (§7) | Owner |
-| Job-success, OTP delivery-time and OTP conversion alerts are not yet in Terraform (§3.1). Of the nine jobs, only `privacy-requests` has a failure alert, so a missed `cycle-close` tells nobody | WS4 |
+| OTP delivery-time and OTP conversion alerts are not yet in Terraform (§3.1) | WS4 |
 | OpenTelemetry exporter choice and its ADR (§1) | WS2 |
 
 ## 10. Sources

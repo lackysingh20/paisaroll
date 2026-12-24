@@ -45,9 +45,33 @@ The other four run every few minutes, hourly or weekly. `privacy-requests` takes
 
 ## 4. If it fails again
 
-**Alert:** `Job failing: privacy-requests`
+**Alert:** `Job failing: salary-credit`, `Job failing: cycle-close`, `Job failing: coins`, `Job failing: coin-expiry`, `Job failing: bill-reminders`, `Job failing: nudges`, `Job failing: notifications-dispatch`, `Job failing: weekly-checkin`, `Job failing: privacy-requests`
 
-**Alert wanted:** a daily job that failed or never ran ([observability §3.1](../../engineering/observability.md#31-service-level-objectives)). Only `privacy-requests` is watched today, so look at the others by hand (§1).
+One failed execution sends it, except for `privacy-requests`. An execution has already tried twice by then. The alert closes an hour after the last failure, whether or not a later run succeeded, so check with §1.
 
 - `privacy-requests`: the hourly run retries by itself, and erasure is due by 00:00 IST on day 30 (retention.md §7). After 3 failed runs in 3 hours, the alert "Job failing: privacy-requests" emails `ALERT_EMAILS` (retention §7.3). Find the cause with §1: `privacy_deletion_failed` names the request whose erasure failed, `privacy_export_*` a failed export. The alert closes once fewer than 3 failures are in the last 3 hours.
 - Anything else: open an incident (`docs/engineering/runbooks/incident-response.md`). A fix ships through the normal deploy, which points every job at the new image.
+
+## 5. If it didn't run
+
+**Alert:** `Job missed its run: salary-credit`, `Job missed its run: cycle-close`, `Job missed its run: coins`, `Job missed its run: coin-expiry`, `Job missed its run: bill-reminders`, `Job missed its run: nudges`, `Job missed its run: notifications-dispatch`, `Job missed its run: weekly-checkin`, `Job missed its run: privacy-requests`
+
+No run succeeded in time. It may never have started, still be running, or have failed (then "Job failing" came too). The times are **Proposed**:
+
+| Job | The alert comes | It closes |
+|---|---|---|
+| The six daily jobs and `weekly-checkin` | 90 minutes after the scheduled time | On a success, or 12 hours later. **Closed doesn't mean it ran** |
+| `privacy-requests` | After 3 hours without a success | On a success |
+| `nudges` | After 45 minutes without a success | On a success |
+| `notifications-dispatch` | After 15 minutes without a success | On a success |
+
+1. **`cycle-close` or `salary-credit`:** run it now, before midnight IST (§2, §3). A later run doesn't catch up.
+2. Did it start? `gcloud run jobs executions list` (§1). If one is still running, let it finish.
+3. **Nothing started:** look at the schedule. `PAUSED`, or a last attempt with an error, is the cause.
+   ```bash
+   gcloud scheduler jobs describe $J --location=$R --project=$P --format='value(state,lastAttemptTime,status)'
+   ```
+   A `PERMISSION_DENIED` there means the `scheduler-invoker` account lost `roles/run.invoker` on the job, which Terraform grants.
+4. Run it (§2), then read §3 for what the missed run costs.
+
+In a new environment these alerts fire until each job's first success.
