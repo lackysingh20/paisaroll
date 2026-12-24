@@ -45,8 +45,14 @@ for (const name of [
   test(`fails when ${name} is in one platform's bundle, and names it`, () => {
     const { ok, lines } = check(exportDir({ android: [OURS], ios: [OURS, pnpm(name)] }));
     assert.equal(ok, false);
-    assert.match(lines.find((l) => l.startsWith('ios')), new RegExp(`${name}(,|$| )`));
-    assert.doesNotMatch(lines.find((l) => l.startsWith('android')), /@sentry/);
+    assert.match(
+      lines.find((l) => l.startsWith('ios')),
+      new RegExp(`${name}(,|$| )`),
+    );
+    assert.doesNotMatch(
+      lines.find((l) => l.startsWith('android')),
+      /@sentry/,
+    );
   });
 }
 
