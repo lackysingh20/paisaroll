@@ -304,7 +304,7 @@ describe('every control named and big enough, amounts and dates in words, nothin
 
   it('the day map as a list, and a year of bars', async () => {
     await open('/insights/daymap');
-    await user().press(await screen.findByTestId('daymap-list-toggle'));
+    await screen.findByTestId('daymap-row-2026-12-05');
     expect(findings()).toEqual([]);
     await act(async () => screen.unmount());
     await open('/insights/bucket/lifestyle');
@@ -439,6 +439,40 @@ it.each([
   },
 );
 
+// Conflict-log 107, M11: seven columns don't fit large text; the list has the same days.
+describe('the day map opens as a list at large text (§7)', () => {
+  const before = Dimensions.get('window');
+  const at = (fontScale: number) =>
+    act(async () => Dimensions.set({ window: { ...before, fontScale }, screen: before }));
+  afterEach(() => at(before.fontScale));
+
+  it.each([
+    [2, 'row'],
+    [1.3, 'row'],
+    [1.2, 'day'],
+    [1, 'day'],
+  ])('text at %s times: %s', async (fontScale, kind) => {
+    await at(fontScale);
+    await open('/insights/daymap');
+    expect(await screen.findByTestId(`daymap-${kind}-2026-12-05`)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`daymap-${kind === 'row' ? 'day' : 'row'}-2026-12-05`)).toBeNull();
+  });
+
+  it('follows the text size, until the user picks a view', async () => {
+    await at(1);
+    await open('/insights/daymap');
+    await screen.findByTestId('daymap-day-2026-12-05');
+    await at(2);
+    expect(screen.getByTestId('daymap-row-2026-12-05')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Calendar view' }));
+    expect(screen.getByTestId('daymap-day-2026-12-05')).toBeOnTheScreen();
+    expect(findings()).toEqual([]);
+    await at(1);
+    await at(2);
+    expect(screen.getByTestId('daymap-day-2026-12-05')).toBeOnTheScreen();
+  });
+});
+
 it('the story cards’ tiles go one across at 200% text (§7), so an amount stays whole', async () => {
   await open('/monthly-read');
   for (let i = 0; i < 9 && !screen.queryByTestId('monthly-read-biggest-day'); i++)
@@ -449,6 +483,7 @@ it('the story cards’ tiles go one across at 200% text (§7), so an amount stay
 describe('reading order (§6)', () => {
   it('P-DayMap', async () => {
     await open('/insights/daymap');
+    await user().press(await screen.findByTestId('daymap-list-toggle'));
     await screen.findByTestId('daymap-day-2026-12-05');
     const order = [
       'daymap-list-toggle',
@@ -532,7 +567,7 @@ describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) =
   it('the day map, as a list', async () => {
     await open('/insights/daymap');
     const toggle = await screen.findByTestId('daymap-list-toggle');
-    if (!screen.queryByTestId(/^daymap-row-/)) await user().press(toggle);
+    if (!screen.queryAllByTestId(/^daymap-row-/).length) await user().press(toggle);
     expect(whatDoesntFit()).toEqual([]);
   });
 });
