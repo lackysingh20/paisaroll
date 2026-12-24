@@ -1265,3 +1265,5 @@ Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done.
 - All seven sweeps 0, with env-docs at 56 variables, 0 problems; self-tests 121/121; format:check clean.
 
 Migration 0009 refuses to run as a non-superuser until the `paisaroll_privacy` login exists, so Terraform must be applied first, as the first-staging-deploy runbook says. The orchestrator should re-run Postgres on this head, which includes the admin routes resolution.
+
+**13:08 IST.** Correction: the entry above stamped 13:20 was written at 13:07 IST (07:37 UTC).
