@@ -32,7 +32,7 @@ Then read [CLAUDE.md](../../CLAUDE.md) (the working rules) and [the docs index](
 
 ## 3. Run the gate
 
-**Code.** Lint, types, builds and every test in the JavaScript and TypeScript packages, including the api's tests against a real Postgres:
+**Code.** Lint, types, builds and every test in the JavaScript and TypeScript packages, including the api's tests against a real Postgres. It took about 9 minutes on a 4-core computer with 15 GB of memory:
 
 ```bash
 pnpm turbo run lint typecheck test build
