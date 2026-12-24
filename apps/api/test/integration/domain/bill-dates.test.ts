@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { expectContract, useHarness } from '../../support/harness';
-import { newUser, rs, setUpTracker, takeQuiz, type User } from './helpers';
+import { newUser, rs, setUpTracker, takeQuiz, type Member, type User } from './helpers';
 
 /**
  * Bill dates around midnight IST (18:30 UTC). The salary day is the 1st, so the last night of a
@@ -12,12 +12,9 @@ import { newUser, rs, setUpTracker, takeQuiz, type User } from './helpers';
  */
 const h = useHarness();
 
-async function at(iso: string, u?: User) {
+async function at(iso: string, u?: Member) {
   h.clock.set(new Date(iso).toISOString());
-  if (u) {
-    await u.renew();
-    h.clock.set(new Date(iso).toISOString());
-  }
+  await u?.refresh(); // not a new sign-in: these steps are too close for the code limits
 }
 
 async function member(iso: string) {
