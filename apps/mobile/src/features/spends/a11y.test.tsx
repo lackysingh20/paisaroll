@@ -176,18 +176,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/**
- * Labels that an existing test expects with a short month or ₹ digits, so they stay until the owner
- * agrees to change those tests (docs/qa/accessibility-audit.md, owner questions).
- */
-const PINNED = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/,
-  /^month: \d+–\d+ [A-Z][a-z]{2}, (This cycle|Closed)$/,
-  /^month: \d+ [A-Z][a-z]{2} – \d+ [A-Z][a-z]{2}, (This cycle|Closed)$/,
-  /^money: (Rent, ₹15,000, day 5|Salary ₹50,000, paid on day 1|Today’s balance ₹21,000)$/,
-];
-
-const findings = () => auditA11y().filter((f) => !PINNED.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([

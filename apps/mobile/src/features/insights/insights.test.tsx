@@ -392,11 +392,11 @@ describe('P-Bucket (PRD §8.3)', () => {
     expect(row).toHaveAccessibleName('Eating out, six hundred rupees, 2 spends. See entries');
     expect(screen.queryByTestId('bucket-category-food')).toBeNull();
     const chart = await screen.findByTestId('bucket-months');
-    expect(within(chart).getByLabelText('Oct, three thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('October, three thousand rupees')).toBeOnTheScreen();
     expect(
-      within(chart).getByLabelText('Nov, four thousand five hundred rupees'),
+      within(chart).getByLabelText('November, four thousand five hundred rupees'),
     ).toBeOnTheScreen();
-    expect(within(chart).getByLabelText('Dec, six thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('December, six thousand rupees')).toBeOnTheScreen();
   });
 
   it('week: only the last 7 days', async () => {
@@ -554,10 +554,10 @@ describe('P-Bucket (PRD §8.3)', () => {
     await user().press(await screen.findByRole('tab', { name: 'Year' }));
     const chart = await screen.findByTestId('bucket-year');
     expect(within(chart).getByText('Month by month')).toBeOnTheScreen();
-    expect(within(chart).getByLabelText('Oct, three thousand rupees')).toBeOnTheScreen();
-    expect(within(chart).getByLabelText('Nov, six thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('October, three thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('November, six thousand rupees')).toBeOnTheScreen();
     expect(
-      within(chart).getByLabelText('Dec, four thousand five hundred rupees'),
+      within(chart).getByLabelText('December, four thousand five hundred rupees'),
     ).toBeOnTheScreen();
     expect(within(chart).getByText('So far')).toBeOnTheScreen();
     const card = screen.getByTestId('bucket-card');
@@ -592,15 +592,15 @@ describe('P-Bucket (PRD §8.3)', () => {
       await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
       const chart = await screen.findByTestId('bucket-months');
       const bar = (name: string) => within(chart).getByRole('button', { name });
-      expect(bar('Dec, six thousand rupees')).toBeSelected();
+      expect(bar('December, six thousand rupees')).toBeSelected();
       expect(within(chart).getByText('Dec: ₹6,000 so far')).toBeOnTheScreen();
-      await user().press(bar('Nov, four thousand five hundred rupees'));
-      expect(bar('Nov, four thousand five hundred rupees')).toBeSelected();
-      expect(bar('Dec, six thousand rupees')).not.toBeSelected();
+      await user().press(bar('November, four thousand five hundred rupees'));
+      expect(bar('November, four thousand five hundred rupees')).toBeSelected();
+      expect(bar('December, six thousand rupees')).not.toBeSelected();
       expect(within(chart).getByText('Nov: ₹4,500')).toBeOnTheScreen();
       await user().press(
         within(chart).getByRole('button', {
-          name: 'Nov: four thousand five hundred rupees. See entries',
+          name: 'November: four thousand five hundred rupees. See entries',
         }),
       );
       expect(screen).toHavePathname('/entries');
@@ -612,7 +612,9 @@ describe('P-Bucket (PRD §8.3)', () => {
       await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
       const chart = await screen.findByTestId('bucket-months');
       await user().press(
-        within(chart).getByRole('button', { name: 'Dec: six thousand rupees so far. See entries' }),
+        within(chart).getByRole('button', {
+          name: 'December: six thousand rupees so far. See entries',
+        }),
       );
       expect(screen).toHavePathname('/entries');
       expect(screen).toHaveSearchParams({ bucket: 'lifestyle' });
@@ -629,7 +631,7 @@ describe('P-Bucket (PRD §8.3)', () => {
       await user().press(await screen.findByRole('tab', { name: 'Year' }));
       const chart = await screen.findByTestId('bucket-year');
       expect(within(chart).getByText('₹1.2L')).toBeOnTheScreen();
-      await user().press(within(chart).getByRole('button', { name: /^Nov, / }));
+      await user().press(within(chart).getByRole('button', { name: /^November, / }));
       expect(within(chart).getByText('Nov: ₹1,23,456')).toBeOnTheScreen();
     });
   });
@@ -793,7 +795,7 @@ describe('P-MoneyType (PRD §8.6)', () => {
     expect(within(sheet).getByText('So far this month')).toBeOnTheScreen();
     expect(within(sheet).getByText('Also: Foodie')).toBeOnTheScreen();
     expect(within(sheet).getByTestId('money-type-history-2026-11-01')).toHaveAccessibleName(
-      'Nov, Comeback Kid',
+      'November, Comeback Kid',
     );
     for (const w of allWords('money-type')) expect(w).not.toMatch(FORBIDDEN);
   });

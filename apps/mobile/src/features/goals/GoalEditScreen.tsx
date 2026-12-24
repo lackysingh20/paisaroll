@@ -170,6 +170,7 @@ function Form({
           {
             value: 'keep',
             label: t('edit.keepDate', { date: labels.month(existing.targetDate, today) }),
+            a11yLabel: t('edit.keepDate', { date: labels.fullMonth(existing.targetDate, today) }),
           },
         ]
       : []),

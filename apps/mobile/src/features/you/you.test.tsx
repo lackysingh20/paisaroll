@@ -510,7 +510,7 @@ describe('P-Privacy (PRD §10.5)', () => {
     const router = await renderRouter(APP, { initialUrl: '/you/privacy' });
     const terms = await screen.findByTestId('privacy-consent-terms-privacy');
     expect(terms).toHaveAccessibleName(
-      'Terms and privacy, Needed for your account · Version 1.0 · 5 Dec 2026',
+      'Terms and privacy, Needed for your account · Version 1.0 · 5 December 2026',
     );
     expect(screen.getByTestId('privacy-consent-analytics-switch')).toBeChecked();
     expect(screen.getByTestId('privacy-consent-marketing-switch')).not.toBeChecked();

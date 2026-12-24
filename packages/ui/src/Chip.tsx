@@ -11,6 +11,8 @@ import { useMotionValue } from './useMotionValue';
 export interface ChipOption<T extends string> {
   value: T;
   label: string;
+  /** What screen readers hear when it differs, e.g. a date in full. */
+  a11yLabel?: string;
   /** Before the label; the check takes its place on the selected chip. */
   icon?: IconName;
 }
@@ -42,6 +44,7 @@ export function ChipGroup<T extends string>({
         <Chip
           key={option.value}
           label={option.label}
+          a11yLabel={option.a11yLabel}
           icon={option.icon}
           selected={option.value === value}
           disabled={disabled}
@@ -62,6 +65,7 @@ const HIT_SLOP = (touchTarget - CHIP_HEIGHT) / 2;
 
 interface ChipProps {
   label: string;
+  a11yLabel?: string | undefined;
   icon?: IconName | undefined;
   selected: boolean;
   onPress: () => void;
@@ -69,7 +73,7 @@ interface ChipProps {
   testID?: string | undefined;
 }
 
-function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
+function Chip({ label, a11yLabel = label, icon, selected, onPress, disabled, testID }: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDisabled = disabled === true;
   const { focus, ring } = useFocusRing();
@@ -80,7 +84,7 @@ function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
     <Pressable
       {...focus}
       accessibilityRole="radio"
-      accessibilityLabel={label}
+      accessibilityLabel={a11yLabel}
       testID={testID}
       accessibilityState={{ checked: selected, disabled: isDisabled }}
       disabled={isDisabled}

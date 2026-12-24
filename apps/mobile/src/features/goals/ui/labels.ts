@@ -31,18 +31,24 @@ export function useGoalLabels() {
   };
   /** "Mar", or "Mar 2028" when it isn't this year (copy-style §8). */
   const month = monthIn('months');
+  /** The month in full, for screen readers (accessibility.md §4). */
+  const fullMonth = monthIn('monthsFull');
 
   return {
     month,
-    /** The month in full, for screen readers (accessibility.md §4). */
-    fullMonth: monthIn('monthsFull'),
+    fullMonth,
     /** "₹6,000 of ₹15,000 · by Mar". */
     savedOf(goal: Goal, today: LocalDate): Spoken {
-      const by = goal.targetDate ? t('progress.by', { date: month(goal.targetDate, today) }) : null;
+      const { targetDate } = goal;
       const line = both((f) =>
         t('progress.savedOf', { saved: f(goal.savedPaise), target: f(goal.targetPaise) }),
       );
-      return by ? { text: `${line.text} · ${by}`, a11y: `${line.a11y}, ${by}` } : line;
+      if (!targetDate) return line;
+      const by = (date: string) => t('progress.by', { date });
+      return {
+        text: `${line.text} · ${by(month(targetDate, today))}`,
+        a11y: `${line.a11y}, ${by(fullMonth(targetDate, today))}`,
+      };
     },
     /** Custom: "₹1,500 a month". Emergency fund: "₹7,500 a month · about 7 months". */
     pace(goal: Goal): Spoken {

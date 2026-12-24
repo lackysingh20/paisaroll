@@ -126,7 +126,7 @@ export function SpendsScreen({
               variant="secondary"
               label={labels.cycle(localDate(cycle.start), localDate(cycle.end), today)}
               accessibilityLabel={t('cycleChip.a11y', {
-                range: labels.cycle(localDate(cycle.start), localDate(cycle.end), today),
+                range: labels.spoken.cycle(localDate(cycle.start), localDate(cycle.end), today),
               })}
               onPress={() => router.push('/cycles')}
               testID="cycle-chip"

@@ -40,7 +40,11 @@ export function DateField({ value, options, today, onChange }: DateFieldProps) {
         </Text>
         <ChipGroup<LocalDate>
           label={t('form.date')}
-          options={options.map((d) => ({ value: d, label: labels.day(d, today) }))}
+          options={options.map((d) => ({
+            value: d,
+            label: labels.day(d, today),
+            a11yLabel: labels.spoken.day(d, today),
+          }))}
           value={value}
           onChange={(d) => {
             onChange(d);

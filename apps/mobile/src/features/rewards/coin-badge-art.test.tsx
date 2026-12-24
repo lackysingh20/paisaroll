@@ -2,7 +2,7 @@
  * Where the coin and the badge tiles go (direction-ac.md §3.6–§3.7): beside every coin amount on
  * Rewards and in the coin history, and one icon for each badge the API can send.
  */
-import { BADGE_ICONS } from '@paisaroll/ui';
+import { BADGE_ICONS, spokenMoney } from '@paisaroll/ui';
 import { screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
@@ -134,8 +134,8 @@ it('badges sit two to a row, named under the tile, and say earned or locked in w
     expect(within(cell).getByText(i < 3 ? 'Earned 12 Nov' : 'Locked')).toBeOnTheScreen();
     expect(cell).toHaveAccessibleName(
       i < 3
-        ? `${name} badge, earned 12 Nov`
-        : `${name} badge, locked. ${rewardsEn.badges.how[badge]}`,
+        ? `${name} badge, earned 12 November`
+        : spokenMoney(`${name} badge, locked. ${rewardsEn.badges.how[badge]}`),
     );
   });
 });

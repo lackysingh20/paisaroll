@@ -106,12 +106,13 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
             {state.cycles.map((c) => {
               const open = c.status === 'open';
               const range = labels.cycle(localDate(c.start), localDate(c.end), today);
+              const spoken = labels.spoken.cycle(localDate(c.start), localDate(c.end), today);
               const status = t(open ? 'cycles.current' : 'cycles.closed');
               return (
                 <Pressable
                   key={c.start}
                   accessibilityRole="button"
-                  accessibilityLabel={`${range}, ${status}`}
+                  accessibilityLabel={`${spoken}, ${status}`}
                   onPress={() =>
                     open
                       ? router.back()

@@ -346,6 +346,15 @@ function PastCycleHead({
           variant="title2"
           accessibilityRole="header"
           style={styles.flex}
+          accessibilityLabel={
+            summary
+              ? labels.spoken.cycle(
+                  localDate(summary.cycle.start),
+                  localDate(summary.cycle.end),
+                  today,
+                )
+              : undefined
+          }
           testID="entry-list-title"
         >
           {summary

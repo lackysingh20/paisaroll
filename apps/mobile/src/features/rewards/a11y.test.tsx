@@ -180,13 +180,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/** Dates and an amount that an existing test expects as shown (docs/qa/accessibility-audit.md, owner questions). */
-const KNOWN = [
-  /^money: ₹10K Saver badge, locked\. Save ₹10,000 in total/,
-  /^month: .+ badge, earned \d+ [A-Z][a-z]{2}$/,
-  /^month: (Used|Earned|Taken back|Pending), .+ coins, (expected )?\d+ [A-Z][a-z]{2}( \d{4})?$/,
-];
-const findings = () => auditA11y().filter((f) => !KNOWN.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([

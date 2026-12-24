@@ -354,7 +354,11 @@ function DepositRow({
   return (
     <View
       accessible
-      accessibilityLabel={t('detail.rowA11y', { label, amount: amount.a11y, date })}
+      accessibilityLabel={t('detail.rowA11y', {
+        label,
+        amount: amount.a11y,
+        date: dates.spoken.day(localDate(deposit.depositDate), today),
+      })}
       style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
       testID={`deposit-${deposit.id}`}
     >
