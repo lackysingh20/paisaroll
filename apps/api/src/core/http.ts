@@ -32,15 +32,18 @@ export interface HonoEnv {
   };
 }
 
+/** The 400 a request-validation failure gets, in the contracts' ErrorResponse shape. */
+export function invalidRequestResponse(c: Context<HonoEnv>) {
+  const err = errors.invalidRequest();
+  c.set('errorCode', err.code);
+  return c.json(errorBody(err, c.get('requestId')), 400);
+}
+
 /** An OpenAPIHono app whose request-validation failures use the contracts' ErrorResponse shape. */
 export function createRouter() {
   return new OpenAPIHono<HonoEnv>({
     defaultHook: (result, c) => {
-      if (!result.success) {
-        const err = errors.invalidRequest();
-        c.set('errorCode', err.code);
-        return c.json(errorBody(err, c.get('requestId')), 400);
-      }
+      if (!result.success) return invalidRequestResponse(c);
     },
   });
 }
