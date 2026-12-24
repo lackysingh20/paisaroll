@@ -289,6 +289,7 @@ describe('api log lines carry no personal data', () => {
     const body = { refreshToken: m.tokens.refreshToken, deviceId: m.deviceId };
     const first = await m.call('POST', '/auth/refresh', body);
     secrets.add(first.body.accessToken).add(first.body.refreshToken);
+    await h.call('GET', '/me', { token: first.body.accessToken });
     h.clock.advance(120_000);
     expect((await m.call('POST', '/auth/refresh', body)).status).toBe(401);
     await m.renew();
