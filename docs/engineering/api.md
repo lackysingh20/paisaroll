@@ -86,7 +86,7 @@ Added in contracts pass 3 (WS-10 CC-1, 2026-12-14):
 
 ## Every route: sign-in, statuses and codes
 
-Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. The last column names the codes behind them. A route can also send the codes every route shares, which the tables don't repeat:
+Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. `declared-errors.test.ts` fails when a status here differs from the contract, and the integration run fails when a route sends an error status, code or body that isn't documented (`apps/api/test/support/declared-errors.ts`). The last column names the codes behind them. A route can also send the codes every route shares, which the tables don't repeat:
 
 | Status | Code | When |
 |---|---|---|
@@ -94,7 +94,7 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. The 
 | 401 | `unauthorized`, `token_expired`, `session_revoked` | No valid token, an expired one, or an ended session. Admin routes send `unauthorized` only |
 | 403 | `deletion_scheduled` | App routes, while the account waits to be deleted. `GET /me`, `POST /privacy/delete/cancel` and `POST /auth/logout` still work |
 | 403 | `forbidden` | Admin routes: not on the staff list, switched off, a role too low, or a cross-site write |
-| 404 | `not_found` | An unknown path, on any service |
+| 404 | `not_found` | An unknown path, on any service. Under `/admin` the sign-in check comes first, so a request that isn't signed in gets 401 |
 | 500 | `internal_error` | A failure on our side. Not in the OpenAPI documents |
 
 ### App API routes
@@ -119,11 +119,11 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. The 
 | `PUT /devices/push-token` | Bearer | 204 | 400, 401, 403 | — |
 | `GET /notification-prefs` | Bearer | 200 | 401, 403 | — |
 | `PUT /notification-prefs` | Bearer | 200 | 400, 401, 403 | — |
-| `POST /privacy/export` | Bearer | 202 | 400, 401, 403, 409, 410, 423, 429 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked` |
-| `GET /privacy/export/{id}` | Bearer | 200 | 401, 403, 404 | 404 `not_found` |
-| `POST /privacy/delete` | Bearer | 202 | 400, 401, 403, 410, 423, 429 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked` |
+| `POST /privacy/export` | Bearer | 202 | 400, 401, 403, 410, 423 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked` |
+| `GET /privacy/export/{id}` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
+| `POST /privacy/delete` | Bearer | 202 | 400, 401, 403, 410, 423 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked` |
 | `POST /privacy/delete/cancel` | Bearer, also during a deletion wait | 200 | 401, 404 | 404 `not_found` when no deletion is waiting |
-| `POST /web/privacy/delete/otp` | Public | 202 | 400, 423, 429, 503 | 423 `otp_locked`; 429 `otp_rate_limited`, `otp_resend_too_soon`, `rate_limited` |
+| `POST /web/privacy/delete/otp` | Public | 202 | 400, 423, 429 | 423 `otp_locked`; 429 `otp_rate_limited`, `otp_resend_too_soon`, `rate_limited` |
 | `POST /web/privacy/delete` | Public | 202 | 400, 410, 423, 429 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked`; 429 `rate_limited` |
 | `GET /entitlements` | Bearer | 200 | 401, 403 | — |
 | `POST /webhooks/revenuecat` | Shared secret | 200 | 400, 401 | 401 `unauthorized` for a wrong or missing secret |
@@ -133,32 +133,32 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. The 
 | `GET /plan/current` | Bearer | 200 | 401, 403, 404 | 404 `quiz_not_taken`, `tracker_not_set_up` |
 | `GET /plan/history` | Bearer | 200 | 400, 401, 403 | — |
 | `GET /tracker/profile` | Bearer | 200 | 401, 403, 404 | 404 `tracker_not_set_up` |
-| `PUT /tracker/profile` | Bearer | 200 | 400, 401, 403, 422 | — |
+| `PUT /tracker/profile` | Bearer | 200 | 400, 401, 403 | — |
 | `GET /tracker/summary` | Bearer | 200 | 401, 403, 404 | 404 `tracker_not_set_up` |
 | `PUT /tracker/balance` | Bearer | 200 | 400, 401, 403, 404 | 404 `tracker_not_set_up` |
 | `GET /cycles` | Bearer | 200 | 401, 403, 404 | 404 `tracker_not_set_up` |
 | `GET /categories/map` | Bearer | 200 | 401, 403 | — |
 | `PUT /categories/map` | Bearer | 200 | 400, 401, 403 | — |
-| `POST /entries` | Bearer | 200 | 400, 401, 403, 410, 413, 429, 503 | 403 `device_mismatch`; 413 `batch_too_large`; 429 `rate_limited` |
+| `POST /entries` | Bearer | 200 | 400, 401, 403, 413, 429, 503 | 403 `device_mismatch`; 413 `batch_too_large`; 429 `rate_limited` |
 | `GET /entries` | Bearer | 200 | 400, 401, 403, 410 | 410 `cursor_expired` |
-| `GET /cycles/{start}/entries` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
+| `GET /cycles/{start}/entries` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found`, `tracker_not_set_up` |
 | `POST /parser/corrections` | Bearer | 202 | 400, 401, 403 | 403 `consent_required` |
 | `GET /goals` | Bearer | 200 | 401, 403 | — |
 | `POST /goals` | Bearer | 201 | 400, 401, 403, 404, 409 | 404 `quiz_not_taken`; 409 `goal_limit_reached`, `emergency_goal_exists` |
 | `PATCH /goals/{id}` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `goal_not_active` |
-| `DELETE /goals/{id}` | Bearer | 204 | 401, 403, 404 | 404 `not_found` |
-| `GET /goals/{id}/deposits` | Bearer | 200 | 401, 403, 404 | 404 `not_found` |
+| `DELETE /goals/{id}` | Bearer | 204 | 400, 401, 403, 404 | 404 `not_found` |
+| `GET /goals/{id}/deposits` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /goals/{id}/deposits` | Bearer | 201 | 400, 401, 403, 404, 409, 422 | 404 `not_found`; 409 `idempotency_key_reused`, `goal_not_active`, `cycle_closed`; 422 `withdrawal_exceeds_saved` |
 | `GET /bills` | Bearer | 200 | 401, 403 | — |
 | `POST /bills` | Bearer | 201 | 400, 401, 403 | — |
 | `PATCH /bills/{id}` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
-| `DELETE /bills/{id}` | Bearer | 204 | 401, 403, 404 | 404 `not_found` |
+| `DELETE /bills/{id}` | Bearer | 204 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /bills/{id}/paid` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`, `tracker_not_set_up`; 409 `idempotency_key_reused`, `bill_already_settled`, `cycle_closed` |
-| `POST /bills/{id}/skip` | Bearer | 200 | 401, 403, 404, 409 | 404 `not_found`; 409 `bill_already_settled` |
-| `POST /statements` | Bearer | 200 | 400, 401, 403, 413, 422, 429, 503 | 400 `consent_required`; 413 `statement_too_large`; 422 `statement_not_pdf`, `statement_unreadable`, `statement_password_required`, `statement_password_incorrect`, `statement_too_short`, `statement_no_transactions`, `statement_unsupported_layout`; 429 `rate_limited`; 503 `statement_parser_unavailable` |
+| `POST /bills/{id}/skip` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `bill_already_settled` |
+| `POST /statements` | Bearer | 200 | 400, 401, 403, 413, 422, 429, 503 | 400 `consent_required`, `consent_version_outdated`; 413 `statement_too_large`; 422 `statement_not_pdf`, `statement_unreadable`, `statement_password_required`, `statement_password_incorrect`, `statement_too_short`, `statement_no_transactions`, `statement_unsupported_layout`; 429 `rate_limited`; 503 `statement_parser_unavailable` |
 | `GET /statements` | Bearer | 200 | 401, 403 | — |
 | `POST /statements/{id}/apply` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `statement_already_applied` |
-| `DELETE /statements/{id}/data` | Bearer | 204 | 401, 403, 404 | 404 `not_found` |
+| `DELETE /statements/{id}/data` | Bearer | 204 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /insights/summary` | Bearer | 200 | 400, 401, 403, 404 | 404 `tracker_not_set_up`, or `not_found` for an unknown cycle |
 | `GET /insights/today` | Bearer | 200 | 401, 403 | — |
 | `GET /insights/daymap` | Bearer | 200 | 400, 401, 403, 404 | 404 `tracker_not_set_up`, or `not_found` for an unknown cycle |
@@ -168,17 +168,17 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. The 
 | `GET /insights/monthly-read` | Bearer | 200 | 400, 401, 403, 404 | 404 `tracker_not_set_up`, or `not_found` for an unknown cycle |
 | `GET /insights/monthly-reads` | Bearer | 200 | 401, 403 | — |
 | `GET /streak` | Bearer | 200 | 401, 403 | — |
-| `POST /streak/freezes` | Bearer | 200 | 400, 401, 403, 409, 422 | 409 `insufficient_coins`, `max_freezes_held`, `idempotency_key_reused` |
+| `POST /streak/freezes` | Bearer | 200 | 400, 401, 403, 409 | 409 `insufficient_coins`, `max_freezes_held`, `idempotency_key_reused` |
 | `GET /coins` | Bearer | 200 | 401, 403 | — |
 | `GET /coins/history` | Bearer | 200 | 400, 401, 403 | — |
 | `GET /coins/pending` | Bearer | 200 | 401, 403 | — |
 | `GET /badges` | Bearer | 200 | 401, 403 | — |
 | `GET /themes` | Bearer | 200 | 401, 403 | — |
-| `POST /themes/{theme}/purchase` | Bearer | 200 | 400, 401, 403, 409, 422 | 409 `theme_owned`, `insufficient_coins`, `idempotency_key_reused` |
+| `POST /themes/{theme}/purchase` | Bearer | 200 | 400, 401, 403, 409 | 409 `theme_owned`, `insufficient_coins`, `idempotency_key_reused` |
 | `PUT /themes/selected` | Bearer | 200 | 400, 401, 403, 409 | 409 `theme_not_owned` |
 | `GET /referrals` | Bearer | 200 | 401, 403 | — |
 | `GET /checkins/current` | Bearer | 200 | 401, 403 | — |
-| `POST /checkins/{id}/complete` | Bearer | 200 | 401, 403, 404, 409 | 404 `not_found`; 409 `checkin_already_completed` |
+| `POST /checkins/{id}/complete` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `checkin_already_completed` |
 
 ### admin-api routes
 
@@ -190,24 +190,24 @@ Every `/admin/*` route needs IAP. "Sign-in" is the lowest staff role the route t
 | `GET /admin/me` | Viewer | 200 | 401, 403 | — |
 | `GET /admin/users/search` | Viewer | 200 | 400, 401, 403 | — |
 | `POST /admin/users/search` | Viewer | 200 | 400, 401, 403 | — |
-| `GET /admin/users/{id}` | Viewer | 200 | 401, 403, 404 | 404 `not_found` |
-| `GET /admin/users/{id}/tracker` | Viewer | 200 | 401, 403, 404 | 404 `not_found` |
+| `GET /admin/users/{id}` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
+| `GET /admin/users/{id}/tracker` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /admin/users/{id}/coins` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
-| `GET /admin/users/{id}/referrals` | Viewer | 200 | 401, 403, 404 | 404 `not_found` |
+| `GET /admin/users/{id}/referrals` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /admin/users/{id}/notifications` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/users/{id}/reveal` | Support | 200 | 400, 401, 403, 404, 429 | 404 `not_found`; 429 `rate_limited` |
 | `POST /admin/users/{id}/sessions/revoke` | Support | 204 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/users/{id}/otp/unlock` | Support | 204 | 400, 401, 403, 404 | 404 `not_found` |
-| `POST /admin/users/{id}/consents/{type}/withdraw` | Support | 204 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `consent_not_changeable` |
+| `POST /admin/users/{id}/consents/{type}/withdraw` | Support | 204 | 400, 401, 403, 404, 409, 503 | 404 `not_found`; 409 `consent_not_changeable`; 503 `config_unavailable` |
 | `GET /admin/privacy/requests` | Viewer | 200 | 400, 401, 403 | — |
 | `POST /admin/privacy/requests/{id}/retry` | Support | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `privacy_request_not_retryable` |
-| `GET /admin/privacy/requests/{id}/notes` | Support | 200 | 401, 403, 404 | 404 `not_found` |
+| `GET /admin/privacy/requests/{id}/notes` | Support | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/privacy/requests/{id}/notes` | Support | 201 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/coins/adjust` | Admin | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `insufficient_coins`, `idempotency_key_reused` |
 | `GET /admin/referrals/review` | Viewer | 200 | 400, 401, 403 | — |
 | `POST /admin/referrals/{id}/decision` | Support | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `referral_not_pending` |
-| `GET /admin/config` | Viewer | 200 | 401, 403 | — |
-| `PUT /admin/config` | Admin | 200 | 400, 401, 403, 409 | 403 also for a locked key; 409 `version_conflict` |
+| `GET /admin/config` | Viewer | 200 | 401, 403, 503 | 503 `config_unavailable` |
+| `PUT /admin/config` | Admin | 200 | 400, 401, 403, 409, 503 | 403 also for a locked key; 409 `version_conflict`; 503 `config_unavailable` |
 | `GET /admin/config/versions` | Viewer | 200 | 400, 401, 403 | — |
 | `GET /admin/config/schema` | Viewer | 200 | 401, 403 | — |
 | `GET /admin/config/keys/{key}/history` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
