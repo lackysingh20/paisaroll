@@ -246,7 +246,7 @@ export async function lastVariant(tx: Tx, userId: string, kind: Kind) {
   return row?.variant ?? null;
 }
 
-/** `variant`: the push copy sent (G4); null for an SMS, which has none. */
+/** A push is marked before it goes (`dispatcher.ts`). `variant`: its copy (G4); null for an SMS. */
 export async function markSent(tx: Tx, id: string, at: Date, variant: string | null = null) {
   await tx
     .update(notifications)
@@ -254,6 +254,7 @@ export async function markSent(tx: Tx, id: string, at: Date, variant: string | n
     .where(eq(notifications.id, id));
 }
 
+/** Also undoes the claim of a push that didn't go: no send time or variant is kept for it. */
 export async function markNotSent(
   tx: Tx,
   id: string,
@@ -262,7 +263,7 @@ export async function markNotSent(
 ) {
   await tx
     .update(notifications)
-    .set({ status, skipReason: reason })
+    .set({ status, skipReason: reason, sentAt: null, variant: null })
     .where(eq(notifications.id, id));
 }
 
