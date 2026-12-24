@@ -167,8 +167,24 @@ jobs:
                 "$("$ADB" shell dumpsys window | grep -m1 mCurrentFocus | tr -d "\r")"
               sleep 5
             done' > "$RUNNER_TEMP/focus.log" 2>&1 &
+          # A screen recording, kept only around failed flows (next steps): 170 s segments (the
+          # emulator's screenrecord stops at 180 s), each pulled to the runner and named by its start
+          # time. Low bit rate to spare the emulator's CPU. Never fails the step.
+          mkdir -p "$RUNNER_TEMP/rec"
+          # shellcheck disable=SC2016
+          nohup bash -c 'while true; do
+              start=$(date -u +%s); echo "$start" > "$RUNNER_TEMP/rec/current"
+              "$ADB" shell screenrecord --time-limit 170 --bit-rate 1000000 /sdcard/rec.mp4 || true
+              "$ADB" pull /sdcard/rec.mp4 "$RUNNER_TEMP/rec/$start.mp4" || true
+              "$ADB" shell rm -f /sdcard/rec.mp4 || true
+            done' > "$RUNNER_TEMP/rec.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/rec.pid"
+          # Each line of Maestro's output with the epoch second it came, so a failed flow can be
+          # matched to the recording (pipefail keeps Maestro's exit code).
           maestro test e2e/flows --include-tags nightly --format junit \
-            --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
+            --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out" 2>&1 |
+            while IFS= read -r line; do printf '%s %s\n' "$(date -u +%s)" "$line"; done |
+            tee "$RUNNER_TEMP/flows-timed.log"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
       # screens.md that J1's signed-in user can reach, first in light, then in dark, switched with the
@@ -446,6 +462,38 @@ jobs:
               echo "::endgroup::"
             done
 
+      # The recording around each flow that failed in the main run, from its start to its end
+      # (the "[Failed] Name (1m 5s)" line's time and length), with 15 s before. Segments that
+      # cover no failure are dropped, so the artifact holds only what a failure shows.
+      - name: Recordings of failed flows (main run)
+        if: failure()
+        run: |
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          rec="$RUNNER_TEMP/rec"
+          kill "$(cat "$RUNNER_TEMP/rec.pid" 2>/dev/null)" 2>/dev/null || true
+          # The segment still recording: SIGINT makes screenrecord finish the file.
+          "$ADB" shell pkill -INT screenrecord 2>/dev/null || true
+          sleep 3
+          [ -f "$rec/current" ] && "$ADB" pull /sdcard/rec.mp4 "$rec/$(cat "$rec/current").mp4" 2>/dev/null || true
+          keep="$RUNNER_TEMP/recordings"
+          mkdir -p "$keep"
+          grep -E '^[0-9]+ .*\[Failed\]' "$RUNNER_TEMP/flows-timed.log" 2>/dev/null |
+            while read -r end rest; do
+              len=$(grep -oE '\(([0-9]+m )?[0-9]+s\)' <<<"$rest" | head -1)
+              m=$(grep -oE '[0-9]+m' <<<"$len" | tr -d m)
+              sec=$(grep -oE '[0-9]+s' <<<"$len" | tr -d s)
+              from=$((end - ${m:-0} * 60 - ${sec:-0} - 15))
+              for f in "$rec"/*.mp4; do
+                [ -e "$f" ] || continue
+                start=$(basename "$f" .mp4)
+                if [ $((start + 180)) -ge "$from" ] && [ "$start" -le "$end" ]; then
+                  [ -e "$keep/${f##*/}" ] || cp "$f" "$keep/"
+                fi
+              done
+              echo "kept for: ${rest%% (*}"
+            done || true
+          ls -la "$keep" || true
+
       - name: Keep the screenshot pass (screens.md, light and dark)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -466,6 +514,7 @@ jobs:
             ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro/report-screens-*.xml
             ${{ runner.temp }}/maestro-out
+            ${{ runner.temp }}/recordings
             ${{ runner.temp }}/app-js.log
             ${{ runner.temp }}/emulator.log
           retention-days: 14
