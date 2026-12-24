@@ -5,7 +5,7 @@ Every query behind Home, the entry list, insights, cycle close, the purges and t
 **In short:**
 
 - **Every query on the phone's screens uses an index.** The slowest single one takes 58 ms for the heaviest member with nothing in memory, and about 2 ms once it is.
-- **Erasing one account took more than 3 minutes** of database time, because 13 foreign keys had no index and each delete read whole tables. With the indexes it takes 0.16 s. They are on `proposal/perf-indexes` as migration `0009`, for the orchestrator to clear.
+- **Erasing one account took more than 3 minutes** of database time, because 13 foreign keys had no index and each delete read whole tables. With the indexes it takes 0.16 s. They are on `proposal/perf-indexes` as migration `0010`, for the orchestrator to clear.
 - **Without them the hourly erasure job falls behind** at this size: its limit is 30 minutes, so it could erase fewer than 10 accounts a run.
 - Nothing else needs an index now. Two things to watch are [below](#to-watch).
 
