@@ -167,7 +167,10 @@ describe('TelemetryProvider', () => {
       server('granted');
       await launch(session());
       await waitFor(() => expect(screen.getByText('signedIn analytics:on')).toBeOnTheScreen());
-      expect(instances[0]!.capture.mock.calls.map(([name]) => name)).toEqual(['daymap_opened']);
+      expect(instances[0]!.capture.mock.calls.map(([name]) => name)).toEqual([
+        'daymap_opened',
+        'app_opened',
+      ]);
     });
 
     it('is forgotten without that answer, and stays so when they allow it later', async () => {

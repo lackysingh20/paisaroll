@@ -8,10 +8,11 @@ import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { getPermissionsAsync, requestPermissionsAsync } from 'expo-notifications';
 import { openBrowserAsync } from 'expo-web-browser';
-import { Share } from 'react-native';
+import { AppState, Share } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
 import { platformFetch } from '@/core/api/platform-fetch';
+import { CLIENT_EVENTS, type ClientEvent } from '@/core/telemetry';
 import { SCREEN_IDS } from '@/core/telemetry/screens';
 
 import { markPromptDue } from './home/model/prompts';
@@ -62,14 +63,19 @@ afterEach(async () => {
 const COMMON = [
   ...['platform', 'app_version', 'build_channel', 'os_version', 'locale', 'screen_id'],
   ...['event_version', 'client_ts'],
+  ...['theme', 'online', 'plan_tier', 'has_quiz', 'identity', 'provisional', 'cycle_day'],
 ];
 /** Each time `event` was sent, its own properties. */
-const sent = (event: string) =>
-  mockCapture.mock.calls
+const sent = (event: ClientEvent) => {
+  const own: readonly string[] = CLIENT_EVENTS[event];
+  return mockCapture.mock.calls
     .filter(([name]) => name === event)
     .map(([, all]: [string, object]) =>
-      Object.fromEntries(Object.entries(all).filter(([name]) => !COMMON.includes(name))),
+      Object.fromEntries(
+        Object.entries(all).filter(([name]) => !COMMON.includes(name) || own.includes(name)),
+      ),
     );
+};
 
 const settle = () => act(async () => void jest.advanceTimersByTime(1_500));
 const open = (id: string, part?: string) =>
@@ -108,7 +114,7 @@ function refuses(route: RegExp, status: number, code: string) {
   );
 }
 
-const WHEN_SHOWN: [string, string, string | undefined, object][] = [
+const WHEN_SHOWN: [ClientEvent, string, string | undefined, object][] = [
   [
     'insights_viewed',
     'P-Insights',
@@ -132,7 +138,7 @@ it.each(WHEN_SHOWN)('%s: once, when %s shows (%s)', async (event, id, part, prop
 });
 
 type Steps = () => Promise<unknown>;
-const WHEN_DONE: [string, string, string | undefined, Steps, object][] = [
+const WHEN_DONE: [ClientEvent, string, string | undefined, Steps, object][] = [
   ['daymap_day_opened', 'P-DayMap', undefined, () => press('daymap-row-2026-12-05'), {}],
   [
     'goal_deleted',
@@ -289,7 +295,7 @@ it('export_downloaded: once, when Download is tapped', async () => {
 });
 
 /** The quiz and reveal of a signed-in member (events.md §4.2): the anonymous counters are apart. */
-const QUIZ: [string, string, () => Promise<unknown>, object][] = [
+const QUIZ: [ClientEvent, string, () => Promise<unknown>, object][] = [
   [
     'quiz_step_completed',
     'P-Quiz1',
@@ -487,5 +493,59 @@ describe('the notification prompt', () => {
     expect(requestPermissionsAsync).toHaveBeenCalled();
     expect(sent('notification_permission_prompted')).toEqual([]);
     expect(sent('notification_permission_result')).toEqual([]);
+  });
+});
+
+describe('what every event says about the member (events.md §2)', () => {
+  const latest = () => mockCapture.mock.lastCall![1] as object;
+  const about = {
+    theme: 'light',
+    online: true,
+    plan_tier: 'free',
+    has_quiz: true,
+    identity: 'grinder',
+    provisional: false,
+    cycle_day: 10,
+  };
+
+  it('the theme, the plan, the connection, their level and the day of their cycle', async () => {
+    await open('P-Home');
+    await settle();
+    await act(async () => router.push('/bills'));
+    await settle();
+    expect(latest()).toMatchObject(about);
+  });
+
+  it('no quiz: no level', async () => {
+    refuses(/^GET \/assessment$/, 404, 'quiz_not_taken');
+    await open('P-Home');
+    await settle();
+    await act(async () => router.push('/bills'));
+    await settle();
+    expect(latest()).toMatchObject({ has_quiz: false, identity: 'none', provisional: false });
+  });
+});
+
+describe('app_opened', () => {
+  const app = (state: 'active' | 'background' | 'inactive') =>
+    act(async () =>
+      jest
+        .mocked(AppState.addEventListener)
+        .mock.calls.forEach(([event, told]) => event === 'change' && told(state)),
+    );
+
+  it('once at launch, and again each time it comes back from the background', async () => {
+    jest.mocked(AppState.addEventListener).mockClear();
+    jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() });
+    await open('P-Bills');
+    await settle();
+    expect(sent('app_opened')).toEqual([{ cold_start: true }]);
+    await app('inactive'); // a call, or the notification shade
+    await app('active');
+    expect(sent('app_opened')).toHaveLength(1);
+    await app('inactive');
+    await app('background');
+    await app('active');
+    expect(sent('app_opened')).toEqual([{ cold_start: true }, { cold_start: false }]);
   });
 });
