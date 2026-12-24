@@ -47,7 +47,7 @@ variable "writer_role_id" {
 }
 
 variable "object_viewers" {
-  description = "Members granted roles/storage.objectViewer (read and list objects)."
+  description = "The only members that can read objects, by name (roles/storage.legacyObjectReader; no list)."
   type        = list(string)
   default     = []
 }

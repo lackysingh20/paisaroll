@@ -12,6 +12,8 @@ import {
   PageHeader,
   ReasonField,
   reasonText,
+  useCatchFocus,
+  useKeepFocus,
   type ReasonValue,
 } from '../components/ui';
 import { formatDateTime, timeLeft } from '../format';
@@ -80,6 +82,7 @@ export function PrivacyQueue({
       ),
   });
   const now = new Date();
+  const done = useCatchFocus<HTMLParagraphElement>(notice, list.dataUpdatedAt);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
@@ -92,7 +95,11 @@ export function PrivacyQueue({
       <p className="sr-only" role="status" aria-live="polite">
         {notice}
       </p>
-      {notice ? <p className="notice">{notice}</p> : null}
+      {notice ? (
+        <p ref={done} tabIndex={-1} className="notice">
+          {notice}
+        </p>
+      ) : null}
       <div className="filters">
         <label htmlFor={`${id}-kind`}>Show</label>
         <select
@@ -257,6 +264,7 @@ function RetryForm({
     // After a refusal too: the row behind the dialog is then out of date.
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['privacy-requests'] }),
   });
+  const submit = useKeepFocus(retry.isPending);
   return (
     <form
       onSubmit={(e) => {
@@ -275,7 +283,7 @@ function RetryForm({
         <button type="button" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="primary" disabled={!text || retry.isPending}>
+        <button ref={submit} type="submit" className="primary" disabled={!text || retry.isPending}>
           {retry.isPending ? 'Working…' : 'Queue again'}
         </button>
       </div>
@@ -309,6 +317,7 @@ function Notes({ request, onClose }: { request: Request; onClose: () => void }) 
       void queryClient.invalidateQueries({ queryKey: key });
     },
   });
+  const submit = useKeepFocus(add.isPending);
   return (
     <>
       {notes.isPending ? (
@@ -351,7 +360,12 @@ function Notes({ request, onClose }: { request: Request; onClose: () => void }) 
           <button type="button" onClick={onClose}>
             Close
           </button>
-          <button type="submit" className="primary" disabled={!note.trim() || add.isPending}>
+          <button
+            ref={submit}
+            type="submit"
+            className="primary"
+            disabled={!note.trim() || add.isPending}
+          >
             {add.isPending ? 'Adding…' : 'Add note'}
           </button>
         </div>

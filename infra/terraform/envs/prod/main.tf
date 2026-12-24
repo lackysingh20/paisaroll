@@ -16,7 +16,8 @@ locals {
   smoke    = "serviceAccount:run-smoke@${var.project_id}.iam.gserviceaccount.com"
   sa       = module.iam.members
 
-  telemetry_roles = ["roles/logging.logWriter", "roles/monitoring.metricWriter", "roles/cloudtrace.agent"]
+  # Metric and trace roles come back with the code that writes them (observability.md sections 3 and 4).
+  telemetry_roles = ["roles/logging.logWriter"]
 }
 
 # ---------------- Foundation ----------------
@@ -94,15 +95,14 @@ module "iam" {
       display_name = "Deploy smoke test (in-VPC /health checks; no roles)"
     }
     "scheduler-invoker" = {
-      display_name = "Cloud Scheduler -> Cloud Run jobs"
+      display_name  = "Cloud Scheduler -> Cloud Run jobs"
+      runs_workload = false
     }
     "tasks-invoker" = {
-      display_name = "Cloud Tasks -> worker (OIDC)"
-      # api and worker create tasks that carry this account's OIDC token.
-      act_as_members = [
-        "serviceAccount:run-api@${var.project_id}.iam.gserviceaccount.com",
-        "serviceAccount:run-worker@${var.project_id}.iam.gserviceaccount.com",
-      ]
+      # Nothing creates tasks yet. The service that does needs act_as_members here (tasks carry
+      # this account's OIDC token) and enqueuers on module.tasks.
+      display_name  = "Cloud Tasks -> worker (OIDC)"
+      runs_workload = false
     }
   }
 
@@ -128,7 +128,7 @@ module "secrets" {
     "msg91-auth-key"            = { accessors = [local.sa["run-api"], local.sa["run-jobs"], local.sa["run-privacy"]] }
     "whatsapp-token"            = { accessors = [local.sa["run-api"]] }
     "expo-access-token"         = { accessors = [local.sa["run-jobs"]] }
-    "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-privacy"], local.sa["run-statement-parser"]] }
+    "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-privacy"]] }
     "revenuecat-webhook-secret" = { accessors = [local.sa["run-api"]] }
     # PostHog personal API key with person:write: erasure deletes the member's analytics (CL 107 E38).
     "posthog-personal-api-key" = { accessors = [local.sa["run-privacy"]] }
@@ -219,6 +219,11 @@ locals {
     MSG91_AUTH_KEY       = "msg91-auth-key"
     SENTRY_DSN           = "sentry-dsn"
   }
+  # Only during a rotation of the phone key: the second version that everything reading stored
+  # phone numbers can also open them with (variables.tf; secret-rotation.md section 6).
+  phone_previous_secret_env = var.phone_encryption_previous_version == null ? {} : {
+    PHONE_ENCRYPTION_KEY_PREVIOUS = { secret = "phone-encryption-key", version = var.phone_encryption_previous_version }
+  }
   secret_env = {
     api = {
       DB_PASSWORD               = "db-password"
@@ -277,7 +282,6 @@ module "tasks" {
 
   project_id = var.project_id
   region     = local.region
-  enqueuers  = [local.sa["run-api"], local.sa["run-worker"]]
 
   # PROPOSED queues. Statement PDFs never go through Cloud Tasks (1 MiB payload cap, and
   # PDFs are never stored): the api calls statement-parser directly (ruling, 2026-12-06).
@@ -312,10 +316,10 @@ module "api" {
   })
   secret_env      = local.secret_env.api
   secret_versions = local.secret_versions
-  # Only during a rotation of the signing key (env.tf); absent otherwise.
-  previous_secret_env = local.jwt_previous_version == null ? {} : {
+  # Only during a rotation of the signing key (env.tf) or the phone key; absent otherwise.
+  previous_secret_env = merge(local.phone_previous_secret_env, local.jwt_previous_version == null ? {} : {
     JWT_SIGNING_KEY_PREVIOUS = { secret = "jwt-signing-key", version = local.jwt_previous_version }
-  }
+  })
   labels = local.labels
 
   depends_on = [module.secrets, module.db]
@@ -340,9 +344,10 @@ module "admin_api" {
     # admin-api verifies the IAP JWT against this audience.
     IAP_AUDIENCE = "/projects/${data.google_project.this.number}/global/backendServices/${module.lb.backend_service_ids["admin-api"]}"
   })
-  secret_env      = local.secret_env.admin_api
-  secret_versions = local.secret_versions
-  labels          = local.labels
+  secret_env          = local.secret_env.admin_api
+  secret_versions     = local.secret_versions
+  previous_secret_env = local.phone_previous_secret_env
+  labels              = local.labels
 
   depends_on = [module.secrets, module.db]
 }
@@ -405,7 +410,6 @@ module "statement_parser" {
   memory                = "2Gi" # PROPOSED by WS5
   request_timeout       = "120s"
   env                   = { APP_ENV = local.env }
-  secret_env            = { SENTRY_DSN = "sentry-dsn" }
   labels                = local.labels
 
   depends_on = [module.secrets]
@@ -505,6 +509,7 @@ module "jobs" {
   env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, each.key == local.privacy_job ? { DB_USER = module.db.privacy_user_name } : {}, { DB_POOL_MAX = tostring(lookup(local.job_db_pools, each.key, local.job_db_pool)) })
   secret_env            = each.key == local.privacy_job ? local.secret_env.privacy : local.secret_env.jobs
   secret_versions       = local.secret_versions
+  previous_secret_env   = local.phone_previous_secret_env
   labels                = local.labels
 
   depends_on = [module.secrets, module.db]

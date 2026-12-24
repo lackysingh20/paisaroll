@@ -105,7 +105,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-MoneyTypeReveal | Meet your money type | `/insights/money-type/reveal` (modal) | — | The first Insights visit after the unlock (plan §4 stage 8; conflict-log 107, C4) · N16 | P-Share · P-Insights | — | StoryCard, ShareCard, Button | §8.7 |
 | P-Grade | Report card | `/insights/grade` | S-Analytics grade · Wrap report card | P-Insights | P-EntryList (fix one thing) | L, building baseline (before the 4th salary day, conflict-log 32) | Card, ListRow (category grades) | §8.8 |
 | P-MonthlyRead | Your month (monthly read) | `/monthly-read?cycle=` (full-screen flow; `/monthly-read/[cycleId]` redirects, N11) | S-Wrap (SJ p.16) | N09/N11 merged push · Home card · P-Insights | P-Share · P-LevelUp (if level changed) · Done → Home | L, short read (too little data), O (cached once loaded) | StoryCard (5), ShareCard, Button | §8.9 |
-| P-Share | Share preview | `/share/[kind]` (sheet; `identity`, `money-type`) | Wrap share (SH §12.9) | P-Reveal · P-MoneyTypeReveal · P-MonthlyRead · P-LevelUp (owner, conflict-log 107) | System share sheet (text) · close | — | ShareCard, Button | §8.10 |
+| P-Share | Share preview | `/share/[kind]` (sheet; `identity`, `money-type`) | Wrap share (SH §12.9) | P-Reveal · P-MoneyTypeReveal · P-MonthlyRead · P-LevelUp (conflict-log 107, F4) | System share sheet (text) · close | — | ShareCard, Button | §8.10 |
 | P-CheckIn | Weekly check-in | `/check-in` (full-screen flow; `/check-in/[weekId]` redirects to the current check-in, N14) | — | N14 · Home card · day-7 streak | Done → coins Toast → Home · P-FreezeSheet (day 7) | L, O (cached once generated) | StoryCard (≤ 5), Button | §9.6 |
 
 ## 8. Rewards and referrals (WS8)

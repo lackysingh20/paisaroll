@@ -3,6 +3,7 @@
 > **DRAFT for business and legal review. Not submitted. Not legal advice.**
 > Draft 1 · 2026-12-15 · Prepared by WS9. The owner fills in App Privacy in App Store Connect (business-run, [cicd.md](../../infra/cicd.md) §6), after Apple approves the organisation account (D9).
 > Derived from the [privacy data map](../privacy-data-map.md) (DM-… IDs) and [store-policies.md](../../compliance/store-policies.md) §7–§8, §10, §12. Category and purpose names follow store-policies §7; check them on the live form when filling it in (*not verified*).
+> **Evidence:** [store-data-safety.md](../../compliance/store-data-safety.md) (2026-12-27) gives the file that proves each answer, and seven places where the code and this draft disagree.
 
 ## 1. Before filling it in
 
