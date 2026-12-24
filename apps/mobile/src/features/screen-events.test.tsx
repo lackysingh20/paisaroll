@@ -15,6 +15,7 @@ import { platformFetch } from '@/core/api/platform-fetch';
 import { CLIENT_EVENTS, type ClientEvent } from '@/core/telemetry';
 import { SCREEN_IDS } from '@/core/telemetry/screens';
 
+import { apiAssessmentFor } from './bridge/testing/api-assessment';
 import { markPromptDue } from './home/model/prompts';
 import { endEveryScreen, EVERY_SCREEN, show, startEveryScreen } from './testing/every-screen';
 import { rememberExport } from './you/data/account';
@@ -261,6 +262,27 @@ it('a share the member closed isn’t one', async () => {
   await open('P-Share', 'money type');
   await press('share-send');
   expect(sent('share_card_created')).toEqual([]);
+});
+
+it('plan_inputs_saved: which answers changed, never what they are', async () => {
+  const { toEngineAnswers } =
+    jest.requireActual<typeof import('./quiz/model/answers')>('./quiz/model/answers');
+  const { PARITY } =
+    jest.requireActual<typeof import('./quiz/model/fixtures')>('./quiz/model/fixtures');
+  // They had said "Not sure" about the emergency fund.
+  answers(/^GET \/profile\/financial$/, (now: object) => ({
+    ...now,
+    answers: toEngineAnswers({ ...PARITY, emergencyFund: { kind: 'unknown' } }),
+  }));
+  await open('P-PlanInputs');
+  await press('plan-inputs-step-4');
+  await type('quiz-emergencyFund-box', '50000');
+  await press('plan-step-done');
+  answers(/^PUT \/profile\/financial$/, () => ({ assessment: apiAssessmentFor(PARITY) }));
+  await press('plan-inputs-save');
+  expect(sent('plan_inputs_saved')).toEqual([
+    { fields_changed: ['emergency_fund'], unknowns_resolved: 1 },
+  ]);
 });
 
 it('goal_tip_tapped: once, when the tip is tapped', async () => {
