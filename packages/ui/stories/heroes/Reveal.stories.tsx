@@ -16,13 +16,15 @@ function Reveal() {
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <Card variant="hero">
-        <Text variant="subhead" color="text.2">
+        <Text variant="subhead" color="onDark.muted">
           Your money type
         </Text>
-        <Text variant="title1">{identity.name}</Text>
-        <Text>{identity.line}</Text>
-        <ProvisionalChip label="Provisional" />
+        <Text variant="title1" color="text.onInverse">
+          {identity.name}
+        </Text>
+        <Text color="text.onInverse">{identity.line}</Text>
       </Card>
+      <ProvisionalChip label="Provisional" />
       <Card variant="outlined">
         <Text variant="headline">Your monthly plan</Text>
         {PLAN.map((row) => (
