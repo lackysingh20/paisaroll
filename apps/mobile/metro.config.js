@@ -8,7 +8,16 @@ const { getDefaultConfig } = require('expo/metro-config');
 const { withSentryFeedbackResolver, withSentryResolver } = require('@sentry/react-native/metro');
 const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
 
-const config = withStorybook(getDefaultConfig(__dirname), {
+const base = getDefaultConfig(__dirname);
+// A module loads when it is first used, not when the file that names it loads, so a launch loads
+// less than half as much (docs/qa/start-time.md).
+const { getTransformOptions } = base.transformer;
+base.transformer.getTransformOptions = async (...args) => {
+  const options = await getTransformOptions(...args);
+  return { ...options, transform: { ...options.transform, inlineRequires: true } };
+};
+
+const config = withStorybook(base, {
   enabled: process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true',
   configPath: path.resolve(__dirname, '.rnstorybook'),
   liteMode: true,
