@@ -1,0 +1,45 @@
+# Conflict-log 107 K1: P-Phone's Send code is on from the start, and a number that isn't valid says
+# "Enter a valid 10-digit mobile number" instead of sending. No code is sent, so it costs none of the
+# test numbers' sends. Clean install, after "PRD gap premium field".
+appId: com.paisaroll.app
+name: PRD gap phone number not valid
+tags:
+  - nightly
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 10000
+- assertNotVisible:
+    id: phone-input-error
+- assertVisible:
+    id: phone-submit
+    enabled: true
+# Nothing typed.
+- tapOn:
+    id: phone-submit
+- extendedWaitUntil:
+    visible:
+      text: 'Enter a valid 10-digit mobile number'
+    timeout: 5000
+# Too short.
+- tapOn:
+    id: phone-input
+- inputText: '98765'
+- runFlow: ../common/hide-keyboard.yaml
+- assertVisible:
+    id: phone-submit
+    enabled: true
+- tapOn:
+    id: phone-submit
+- extendedWaitUntil:
+    visible:
+      text: 'Enter a valid 10-digit mobile number'
+    timeout: 5000
+- assertNotVisible:
+    id: otp-input

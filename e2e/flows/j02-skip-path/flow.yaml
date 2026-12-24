@@ -69,6 +69,22 @@ env:
       ID: home-find-level-start
 - tapOn:
     id: home-find-level-start
+# The salary typed at setup is already in the quiz, marked "From your setup" (conflict-log 107 F2).
+# Back up to the age, the first thing quiz.yaml taps; it then clears the salary and types its own.
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-1
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: quiz-salary-prefilled
+- assertVisible:
+    id: quiz-salary-prefilled
+    text: 'From your setup'
+- scrollUntilVisible:
+    element:
+      id: quiz-age
+    direction: UP
 - runFlow:
     file: ../common/quiz.yaml
     env:

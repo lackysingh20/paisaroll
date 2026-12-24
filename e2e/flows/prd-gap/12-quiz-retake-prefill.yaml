@@ -1,0 +1,49 @@
+# PRD §4.3 rule 9 (conflict-log 107 F2): a signed-in user who opens the quiz again finds the saved
+# answers in it, each marked "From your quiz" until it is changed, so Next works with nothing typed.
+# Nothing is saved: the quiz is left at step 2. That leaves a draft on this install, which a later
+# signed-out launch would resume, so this is the last flow of J1's user before J11 reinstalls.
+# "From your setup" is in j02-skip-path/.
+appId: com.paisaroll.app
+name: PRD gap quiz retake pre-filled
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://quiz
+- extendedWaitUntil:
+    visible:
+      id: quiz-age-prefilled
+      text: 'From your quiz'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: quiz-salary-prefilled
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: quiz-salary-box
+- tapOn:
+    id: quiz-salary-box
+- eraseText
+- inputText: '50000'
+- runFlow: ../common/hide-keyboard.yaml
+# Changed, so it is the user's own answer now. The city's caption, above it, stays.
+- extendedWaitUntil:
+    notVisible:
+      id: quiz-salary-prefilled
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: quiz-city-prefilled
+    direction: UP
+- runFlow: ../common/quiz-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: quiz-step-2
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: quiz-homeBills-prefilled

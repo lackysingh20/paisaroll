@@ -1,0 +1,36 @@
+# Conflict-log 107 G1: quiz step 3 asks for the premium only once some cover is Yes. Signed out, on a
+# clean install, opened at step 3 by its link, so no backend and nothing typed. Both checks are made
+# with Next on screen, the end of the page: the field sits just above it, so "not there" can't pass
+# only because the page is scrolled elsewhere. Between "PRD gap reveal share" and J20 under 18.
+appId: com.paisaroll.app
+name: PRD gap premium field
+tags:
+  - nightly
+---
+- runFlow: ../common/clean-launch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://quiz?step=3
+- extendedWaitUntil:
+    visible:
+      id: quiz-selfHealth-yes
+    timeout: 15000
+- tapOn:
+    id: quiz-selfHealth-yes
+- scrollUntilVisible:
+    element:
+      id: quiz-next
+- assertVisible:
+    id: quiz-premium-box
+- scrollUntilVisible:
+    element:
+      id: quiz-selfHealth-no
+    direction: UP
+- tapOn:
+    id: quiz-selfHealth-no
+- scrollUntilVisible:
+    element:
+      id: quiz-next
+- assertNotVisible:
+    id: quiz-premium-box
