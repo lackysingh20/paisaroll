@@ -77,6 +77,8 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
   });
   const total =
     period === 'week' ? inside.reduce((s, r) => s + r.paise, 0) : (row?.actualPaise ?? 0);
+  // Week's total is what's inside, added up, so it needs the map as well.
+  const card = summary.kind === 'ready' && period === 'week' ? map : summary;
   const status = row && data ? l.status(bucketStatus(row, data.roll)) : null;
   const usualOf = new Map((data?.usual ?? []).map((u) => [u.category, u.usualPaise]));
   const usualLine = (category: Category, amount: number) => {
@@ -125,11 +127,11 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
       {period === 'year' ? (
         <YearView bucket={bucket} />
       ) : (
-        <Loaded skeleton={summary.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
-          {summary.kind === 'offline' || summary.kind === 'error' ? (
-            <Failed offline={summary.kind === 'offline'} onRetry={retry} />
+        <Loaded skeleton={card.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
+          {card.kind === 'offline' || card.kind === 'error' ? (
+            <Failed offline={card.kind === 'offline'} onRetry={retry} />
           ) : null}
-          {data ? (
+          {data && card.kind === 'ready' ? (
             <Card testID="bucket-card" style={styles.section}>
               <AmountText paise={paise(total)} variant="amountL" />
               {period === 'week' ? (
@@ -160,38 +162,45 @@ export function BucketScreen({ bucket, now = Date.now }: { bucket: Bucket; now?:
           <Text variant="title3" accessibilityRole="header">
             {t('bucket.inside')}
           </Text>
-          {inside.length === 0 ? (
-            <Text variant="body" color="text.2">
-              {t('bucket.insideEmpty')}
-            </Text>
-          ) : (
-            inside.map((r) => {
-              const name = l.category(r.category);
-              const count = t('bucket.spends', { count: r.count });
-              const usual = usualLine(r.category, r.paise);
-              const spends = usual ? t('bucket.withUsual', { usual, spends: count }) : count;
-              const spoken = usual ? t('bucket.withUsualA11y', { usual, spends: count }) : count;
-              return (
-                <LinkRow
-                  key={r.category}
-                  icon={categoryIcons[r.category]}
-                  label={name}
-                  a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.seeEntries')}`}
-                  onPress={() =>
-                    router.push({ pathname: '/entries', params: { category: r.category } })
-                  }
-                  testID={`bucket-category-${r.category}`}
-                >
-                  <View style={styles.amount}>
-                    <AmountText paise={paise(r.paise)} variant="amountM" />
-                    <Text variant="footnote" color="text.2">
-                      {spends}
-                    </Text>
-                  </View>
-                </LinkRow>
-              );
-            })
-          )}
+          <Loaded gap={8} skeleton={map.kind === 'loading' ? <SkeletonBlock height={56} /> : null}>
+            {map.kind !== 'ready' ? (
+              // Said once: the card above says it when it could not load either.
+              card.kind === 'ready' ? (
+                <Failed offline={map.kind === 'offline'} onRetry={retry} />
+              ) : null
+            ) : inside.length === 0 ? (
+              <Text variant="body" color="text.2">
+                {t('bucket.insideEmpty')}
+              </Text>
+            ) : (
+              inside.map((r) => {
+                const name = l.category(r.category);
+                const count = t('bucket.spends', { count: r.count });
+                const usual = usualLine(r.category, r.paise);
+                const spends = usual ? t('bucket.withUsual', { usual, spends: count }) : count;
+                const spoken = usual ? t('bucket.withUsualA11y', { usual, spends: count }) : count;
+                return (
+                  <LinkRow
+                    key={r.category}
+                    icon={categoryIcons[r.category]}
+                    label={name}
+                    a11y={`${t('bucket.rowA11y', { category: name, amount: l.words(r.paise), spends: spoken })}. ${t('bucket.seeEntries')}`}
+                    onPress={() =>
+                      router.push({ pathname: '/entries', params: { category: r.category } })
+                    }
+                    testID={`bucket-category-${r.category}`}
+                  >
+                    <View style={styles.amount}>
+                      <AmountText paise={paise(r.paise)} variant="amountM" />
+                      <Text variant="footnote" color="text.2">
+                        {spends}
+                      </Text>
+                    </View>
+                  </LinkRow>
+                );
+              })
+            )}
+          </Loaded>
           <Button
             variant="secondary"
             label={t('bucket.move')}

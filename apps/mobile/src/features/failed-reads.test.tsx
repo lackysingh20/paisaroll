@@ -6,6 +6,7 @@
 import { act, screen, userEvent } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
+import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { saveDraft } from '@/features/quiz/model/draft-store';
 import { PARITY } from '@/features/quiz/model/fixtures';
@@ -130,4 +131,69 @@ it('P-Bucket, Year: says it could not load, and Try again loads it', async () =>
   await press(again()[0]!);
   expect(said()).toBe(0);
   expect(screen.getByTestId('bucket-card')).toBeOnTheScreen();
+});
+
+describe('P-Bucket, when only the category map cannot load', () => {
+  const bucket = everyScreen.find(([n]) => n === 'P-Bucket')![1];
+  const EMPTY = 'No spends in this bucket yet.';
+  const failMap = (answer: () => Promise<Response>) => {
+    works = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (req: Request) =>
+      new URL(req.url).pathname === '/categories/map' ? answer() : works(req),
+    );
+  };
+  const open = async () => {
+    await renderRouter('./src/app', { initialUrl: '/insights/bucket/daily_needs' });
+    await settle();
+  };
+  const error = async () =>
+    Response.json({ error: { code: 'internal_error', message: '' } }, { status: 500 });
+
+  it.each<[string, () => Promise<Response>, RegExp]>([
+    ['a server error', error, SAYS],
+    ['offline', () => Promise.reject(new TransportError('network')), /^You’re offline\. Connect/],
+  ])(
+    '%s: "What’s inside" says so instead of being empty, and Try again fills it',
+    async (_, answer, words) => {
+      failMap(answer);
+      await open();
+      expect(screen.getByTestId('bucket-card')).toBeOnTheScreen();
+      expect(screen.queryByText(EMPTY)).toBeNull();
+      expect(screen.getAllByText(words)).toHaveLength(1);
+      fetchMock.mockImplementation(works);
+      await press(again()[0]!);
+      expect(screen.queryByText(words)).toBeNull();
+      expect(again()).toHaveLength(0);
+      expect(screen.getByTestId('bucket-category-food')).toBeOnTheScreen();
+    },
+  );
+
+  it('Week: its total comes from the same list, so it is not ₹0 but the message, once', async () => {
+    failMap(error);
+    await open();
+    await press(screen.getByRole('tab', { name: 'Week' }));
+    expect(screen.queryByTestId('bucket-card')).toBeNull();
+    expect(screen.queryByText(EMPTY)).toBeNull();
+    expect(said()).toBe(1);
+    fetchMock.mockImplementation(works);
+    await press(again()[0]!);
+    expect(screen.getByTestId('bucket-card')).toBeOnTheScreen();
+  });
+
+  it('shows the skeleton, not an empty list, while the map loads', async () => {
+    let answer!: (r: Response) => void;
+    failMap(() => new Promise((resolve) => (answer = resolve)));
+    await open();
+    expect(screen.queryByText(EMPTY)).toBeNull();
+    expect(screen.getByLabelText('Loading')).toBeOnTheScreen();
+    await act(async () => answer(await error()));
+    expect(said()).toBe(1);
+  });
+
+  it('says it once when nothing could load', async () => {
+    await openFailing(bucket);
+    expect(said()).toBe(1);
+    expect(again()).toHaveLength(1);
+    expect(screen.queryByText(EMPTY)).toBeNull();
+  });
 });
