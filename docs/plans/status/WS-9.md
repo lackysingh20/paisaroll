@@ -1117,3 +1117,5 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and the mobile and admin `api:ge
 **09:24 IST.** The orchestrator cleared B3 after my merge, so no action was needed. **Migration rule:** lane P's index is meant to be 0007 and the builder's P2 0008. Whichever lands first takes 0007, and the second regenerates so the journal stays linear. Never merge two migrations with the same number; I'll check `packages/db/migrations/meta/_journal.json` on every db branch.
 
 **09:28 IST.** Two db branches both claim **migration 0007**: lane P's `ws2/sessions-device-index` 99cef3e (2 indexes) and lane B's `ws2/consents-append-only` e573027 (P2: purge role, revoke and a trigger making consents append-only). Holding both for the orchestrator's db clearance. Planned order: lane P's index as 0007, then lane B renumbers P2 to 0008. Never two of the same number.
+
+**09:30 IST.** Orchestrator confirmed 281381b: api integration 1159/1159 on Postgres 17, including cycle-map; gitleaks clean. B3's app side first runs on a device in the next pair.
