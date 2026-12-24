@@ -25,7 +25,7 @@ Status: **covered** · **gap** (differs from the spec) · **open** (owner questi
 | PRD §7 r1 (Proposed) | Target steps 1× → 3× → 6× S | api `goals/service.ts`, `goals/policy.ts` | api `goals.test.ts` | covered; question 5 |
 | PRD §7.4 | Suggested mode: monthly = the plan's Emergency line, ETA read-only | api `goals/service.ts` | api `goals.test.ts`; app `goals.test.tsx` | covered |
 | PRD §4.10 r9 | E = the emergency-fund goal's saved amount | api `assessment/service.ts`, `goals/service.ts` | api `goals.test.ts` | covered |
-| PRD r7, AC7 | An emergency-fund deposit re-runs the assessment; a level change opens P-LevelUp | api `goals/service.ts` | api `goals.test.ts`; app `goals.test.tsx` | covered (no test of a withdrawal causing a level-down) |
+| PRD r7, AC7 | An emergency-fund deposit re-runs the assessment; a level change opens P-LevelUp | api `goals/service.ts` | api `goals.test.ts` (incl. "taking money out of the emergency fund … can lower the level"); app `goals.test.tsx` | covered |
 | PRD r2, AC2 | Emergency fund + 5 custom goals | api `goals/service.ts` | api `goals.test.ts`; app `goals.test.tsx` | covered |
 | PRD §7.4 | Target ₹500–₹50,00,000, name 2–30 characters; by when 3/6/12 months, no date picker (CL 106 Q19) | contract; app `GoalEditScreen.tsx` | app `goals.test.tsx` | covered in the app; the api accepts any `targetDate` (question 6) |
 | PRD §7.5, CL 63, CL 106 Q6 | Deposit dated in this cycle, or the cycle just closed for 7 days | api `goals/service.ts` | api `goals.test.ts`, `late-entries.test.ts` | covered |

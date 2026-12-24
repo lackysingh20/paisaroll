@@ -382,6 +382,23 @@ describe('emergency fund (PRD §7.6 rules 1, 7; §4.10 rule 9)', () => {
     expect(resaved.body.assessment.identity).toBe('strategist');
   });
 
+  // Conformance goals.md (PRD r7, AC7): covered for deposits, but no test had taking money out of the
+  // emergency fund bring the level down. Lane R's gap test, rebuilt.
+  it('taking money out of the emergency fund re-runs the assessment and can lower the level', async () => {
+    const u = await trackedUser();
+    const ef = await newGoal(u, { kind: 'emergency' });
+    const up = await depositOk(u, ef.id, 50_000);
+    expect(up.levelChange).toEqual({ from: 'grinder', to: 'strategist' });
+
+    const out = await deposit(u, ef.id, 50_000, { direction: 'withdrawal' });
+    expectContract(out, createGoalDeposit, 201);
+    expect(out.body.levelChange).toEqual({ from: 'strategist', to: 'grinder' });
+    expect(out.body.goal).toMatchObject({ status: 'active', savedPaise: 0 });
+    expect(out.body.milestonesCrossed).toEqual([]);
+    const after = await u.as('GET', '/assessment');
+    expect(after.body).toMatchObject({ identity: 'grinder', trigger: 'emergency_goal_changed' });
+  });
+
   it('a retried deposit returns its first level change again (goal_deposits.level_change)', async () => {
     const u = await trackedUser();
     const ef = await newGoal(u, { kind: 'emergency' });
