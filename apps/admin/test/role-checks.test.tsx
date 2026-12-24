@@ -195,7 +195,7 @@ describe('A-05 retry is offered only for an overdue export that is not ready yet
 describe('A-07 approve (PRD §13.7)', () => {
   it('sends the decision with its reason, and asks for the list again', async () => {
     const api = fakeApi({
-      'GET /admin/me': me('support'),
+      'GET /admin/me': me('admin'),
       'GET /admin/referrals/review': page([referral]),
       'POST /admin/referrals/:id/decision': {
         status: 200,
