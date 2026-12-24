@@ -6,6 +6,7 @@ import { isIP } from 'node:net';
 import type { Context, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
+import { isConnectionLost } from './db';
 import { AppError, errors } from './errors';
 import { errorFields, logContext, type LogContext, type Logger } from './logger';
 
@@ -179,7 +180,7 @@ export function onError(logger: Logger) {
       appError = errors.invalidRequest();
     } else {
       logger.error(errorFields(err), 'unhandled error');
-      appError = errors.internal();
+      appError = isConnectionLost(err) ? errors.databaseUnavailable() : errors.internal();
     }
     c.set('errorCode', appError.code);
     for (const [name, value] of Object.entries(appError.headers)) c.header(name, value);

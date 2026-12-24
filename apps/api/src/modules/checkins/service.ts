@@ -267,7 +267,7 @@ export async function completeCheckin(deps: AppDeps, userId: string, id: string)
  * tracker user who has had their first, not waiting for deletion. Available until next Sunday's.
  * Idempotent: one per user and week ending.
  */
-export async function generateCheckins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
+export async function generateCheckins(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>, atOnce = 1) {
   const today = istToday(deps.clock);
   const out: { created: number; skipped: number; failed?: number } = { created: 0, skipped: 0 };
   if (dayOfWeek(today) !== SUNDAY) return out;
@@ -291,6 +291,7 @@ export async function generateCheckins(deps: Pick<AppDeps, 'db' | 'clock' | 'log
       if (made) out.created += 1;
       else out.skipped += 1;
     },
+    atOnce,
   );
   return { ...out, ...failed };
 }

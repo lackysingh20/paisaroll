@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { AUDIT_EXPORT_MAX_ROWS } from '../../src/admin/audit';
 import { useAdminHarness } from '../support/admin-harness';
 import { expectContract, uuid } from '../support/harness';
+import { statementsOf } from '../support/query-count';
 
 const h = useAdminHarness();
 
@@ -192,5 +193,24 @@ describe('A-10 GET /admin/audit/export (admin only, PROPOSED)', () => {
       rows: AUDIT_EXPORT_MAX_ROWS,
       truncated: true,
     });
+  });
+});
+
+describe('A-10 with a long log', () => {
+  it('the list and the export read the newest rows from the index, not the whole log', async () => {
+    await h.db.execute(sql`
+      insert into audit_log (at, actor_type, actor, action)
+      select '2026-12-05T00:00:00Z'::timestamptz - n * interval '1 minute', 'system', 'api', 'test'
+      from generate_series(1, 20000) n`);
+    await h.db.execute(sql`analyze audit_log`);
+    const admin = await h.addStaff('admin');
+    for (const path of ['/admin/audit', '/admin/audit/export']) {
+      const sent = await statementsOf(h.pool, async () => {
+        expect((await h.adminCall('GET', path, { as: admin })).status).toBe(200);
+      });
+      const read = sent.find((q) => /from "audit_log".*order by/s.test(q))!;
+      const plan = await h.pool.query(`explain (generic_plan) ${read}`);
+      expect(JSON.stringify(plan.rows)).toContain('audit_log_at_idx');
+    }
   });
 });

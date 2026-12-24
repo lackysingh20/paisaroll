@@ -65,6 +65,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | [`engineering/onboarding.md`](engineering/onboarding.md) | From a fresh computer to a green gate | Your first day | Current | Lane Q |
 | `engineering/architecture.md` | System architecture and service boundaries | Cross-service work | Being written | Orch |
 | `engineering/engine-spec.md` | Every engine rule, formula and test vector, traced to sources | Touching money logic | Being written | Orch → WS1 |
+| `engineering/engine-rounding.md` | Every place the engine rounds, with the spec line that allows it | Changing a formula, or adding a rounding | Current | WS1 |
 | `engineering/data-model.md` | Tables and relationships, from `packages/db` | Touching data | Current (v0, platform tables) | Orch |
 | `engineering/api.md` | API surface and conventions, from `packages/contracts` | Touching APIs | Current (v0, platform and admin) | Orch |
 | `engineering/offline-sync.md` | Outbox, idempotency, cursors, conflict rules | Mobile data or sync | Being written | Orch |
@@ -82,6 +83,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | Doc | What it covers | Read when | Status | Owner |
 |---|---|---|---|---|
 | `infra/environments.md` | local, staging and prod; config and secrets per environment | Deploying or configuring | Being written | Orch → WS4 |
+| `infra/connection-budget.md` | How many database connections each service can open, against the limit | Changing a pool, a maximum or a database tier | Ready | Lane P |
 | `infra/terraform.md` | Terraform layout, modules, workflow | Infra changes | Being written | Orch → WS4 |
 | `infra/cicd.md` | GitHub Actions workflows and release flow | CI/CD changes | Being written | Orch → WS4 |
 | `infra/costs.md` | Monthly cost model | Budgeting, sizing | Being written | Orch |
