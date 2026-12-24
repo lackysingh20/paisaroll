@@ -1067,3 +1067,5 @@ Left by lane R (in its status file), with no owner yet:
 Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the committed files exactly; contracts 58; turbo lint+typecheck 16/16 (the earlier tsc clash is gone); mobile 2153/2153; api unit 278; sweeps 0 findings; flow-ids 0 unknown; format:check clean.
 
 **08:28 IST (02:58 UTC). Correction:** my stamps from 08:35 to 09:10 above ran ahead of the clock. Those entries were written between 08:12 and 08:27 IST, in the order shown. The next nightly pair is still due at 09:09 IST (03:39 UTC).
+
+**08:35 IST.** Merged `ws1/conf-didi` 4405466 (J7; lane B took it over from lane R). "didi" joins Family's `keywords_typed_only`. The one changed expectation, parser.test "gift for didi 2000" → family, is the approved J7 change and cites it. categories.md §9.1 is updated. Gate: Lacky Singh; no `1c76b2a`; engine 560 passed + 1 skipped, tsc clean; parser 800 (typed-only words never reach statements); format:check clean; no-score 0 findings.
