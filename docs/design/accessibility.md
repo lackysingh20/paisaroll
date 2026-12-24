@@ -102,7 +102,7 @@
 
 | Need | React Native | TalkBack | VoiceOver |
 |---|---|---|---|
-| Role | `accessibilityRole` (button, header, radio, checkbox, switch, adjustable, progressbar, tab, image) | Reads the role after the label | Reads the trait |
+| Role | `accessibilityRole` (button, link for the documents on P-Consent, header, radio, checkbox, switch, adjustable, progressbar, tab, image) | Reads the role after the label | Reads the trait |
 | Name | `accessibilityLabel`; amounts via `AmountText` | Label | Label |
 | Extra help | `accessibilityHint`, short and only when the result isn't obvious | Read after a pause | Read after a pause (users can turn hints off) |
 | State | `accessibilityState` (`selected`, `checked`, `disabled`, `busy`, `expanded`) | "Selected", "Checked", "Disabled" | "Selected", "Dimmed" |
