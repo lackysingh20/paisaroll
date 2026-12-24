@@ -19,15 +19,6 @@ const SHARED: Record<number, readonly string[]> = {
   503: ['internal_error'],
 };
 
-/**
- * Two routes answer 400 to a body over 256 KB (`limitBody`) and their contract doesn't say so yet:
- * `proposal/error-conformance` adds it. Remove this once that is merged.
- */
-const PROPOSED: Record<string, number> = {
-  'POST /auth/logout': 400,
-  'POST /privacy/delete/cancel': 400,
-};
-
 /** "POST /bills/{id}/paid" to the codes of its own by status, from api.md's tables. */
 const documented = new Map(
   readFileSync(new URL('../../../../docs/engineering/api.md', import.meta.url), 'utf8')
@@ -65,7 +56,7 @@ export function undeclared(
   // at the path.
   const lostDatabase = status === 503 && text.includes('"internal_error"');
   const allowed = name
-    ? status in route.responses || status === 500 || lostDatabase || PROPOSED[name] === status
+    ? status in route.responses || status === 500 || lostDatabase
     : status === 404 || status === 401;
   if (!allowed) wrong.push(`${status} is not declared`);
   if (!/^application\/json\b/.test(contentType ?? '')) return [...wrong, 'the body is not JSON'];
