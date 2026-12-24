@@ -3,7 +3,7 @@
 > **Status:** draft 2, 2026-12-23 (draft 1, 2026-12-15) · Owner: WS9 · **A plan, not results.** Nothing here has been run. Results go in [accessibility-audit.md](accessibility-audit.md) with the recordings; the owner signs G3 off.
 > **Standard:** WCAG 2.2 AA in both themes, TalkBack and VoiceOver, text to 200%, Reduce Motion, haptics off, portrait and landscape ([accessibility.md](../design/accessibility.md) §1, §14–§15; [WS-9 brief](../plans/workstreams/WS-9.md) M3 item 10; master plan §5.6, §5.8).
 > **Scope:** the 71 app screens in [screens.md](../product/screens.md) §1–§10. The admin console (A-…) and web pages (W-…) are out of scope (accessibility §1).
-> **"On batch 8"** is read from `apps/mobile/src` on `ws9/batch-8` at `d94efee` (not on `main` yet): **Built** (a real screen), **Partly**, **Placeholder** (route exists, placeholder content) or **Not built**. Paths are under `apps/mobile/src/`. Count: 62 built, 6 partly, 0 placeholder, 3 not built.
+> **"On batch 8"** is read from `apps/mobile/src` on `ws9/batch-8` at `d94efee` (on `main` since): **Built** (a real screen), **Partly**, **Placeholder** (route exists, placeholder content) or **Not built**. Paths are under `apps/mobile/src/`. Count: 62 built, 6 partly, 0 placeholder, 3 not built.
 > **Look:** the bridge scene, planks and storybook art are retired; checks name MoneyRings, CoinGlyph and badge tiles instead ([direction-ac.md](../design/direction-ac.md) §2–§4; conflict log 104).
 
 ## 1. Before the audit starts
@@ -11,7 +11,7 @@
 - [ ] The release-candidate build is installed from a store track or an EAS preview build, not a dev client ([release checklist](release-checklist.md) Stage A).
 - [x] The portrait lock is gone: `apps/mobile/app.json` sets `"orientation": "default"` on `ws9/batch-8` (conflict log 65).
 - [x] The consent screen rework is in on `ws9/batch-8` (release checklist E-4): itemised notice, the 18+ tick and the notice version from the config (`app/(auth)/consents.tsx`). P-Consent can be audited in its final form.
-- [ ] `ws9/batch-8` is on `main`, and the code-level fixes in [accessibility-audit.md](accessibility-audit.md) are merged.
+- [ ] `ws9/batch-8` is on `main` (it is), and the code-level fixes in [accessibility-audit.md](accessibility-audit.md) are merged.
 - [ ] Every screen in §5 is built, or the owner has agreed in writing to audit it later. Today: P-RootWarning is not built; P-Plus and P-PlusActive wait for the flag (§5.10); P-Splash, P-VoiceText, P-MonthlyRead, P-Share, P-Themes and P-Privacy are partly built (§5 says what is missing).
 - [ ] Test numbers and synthetic data only. Recordings show no real phone number, name or amount (the repo is public). Where recordings are stored is open question Q23.
 - [ ] Device models chosen and in hand (§2; Q23).

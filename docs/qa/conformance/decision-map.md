@@ -126,7 +126,7 @@ E32 to E37 share one row, so the rows add up to 125.
 | E26 | `was_offline_hours` bands | Doc only | `docs/product/events.md` | — |  |
 | E27 | Server events and aggregate tables: design note | Doc only | `docs/engineering/server-analytics-note.md` | — | The note is done; the events and tables are not built |
 | E28 | Events generator emits exact value types | Built | `apps/mobile/scripts/events-catalogue.mjs` | `apps/mobile/scripts/events-catalogue.test.mjs`: "a property whose brackets list only codes gets exactly those values"<br>`apps/mobile/src/core/telemetry/event-values.test.ts`: "event values are checked at compile time" |  |
-| E29 | Keep "built on batch-9, not on main" notes until the merge | Doc only | — | — | To remove when batch 9 reaches `main` |
+| E29 | Keep "built on batch-9, not on main" notes until the merge | Doc only | — | — | `main` reached `3a257cbb` on 2026-12-24. The notes left in `docs/qa` were about code it has, so they are gone |
 | E30 | MASVS ratings: WS9 decides | Doc only | `docs/qa/masvs-l1-checklist.md` | — |  |
 | E31 | Show the best streak | Not built | not built (`apps/mobile/src/features/rewards/RewardsScreen.tsx`) | no test | The api returns it and no screen shows it. Also finding F2 in `docs/qa/dark-patterns-pass.md` |
 | E32–E37 | Data-map and store-form differences follow the facts | Doc only | `docs/qa/privacy-data-map.md` | — | No legal position changed; counsel still reviews them |

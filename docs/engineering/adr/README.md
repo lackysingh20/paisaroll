@@ -85,6 +85,19 @@ Rules:
 | [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |
 | [1001](1001-admin-spa.md) | Admin console SPA | Proposed (WS10), 2026-12-11; awaiting orchestrator review | WS10 |
 
+## Proposed, with the code already on `main`
+
+Their status is still Proposed, so each waits for a yes. Checked 2026-12-25 at `main` `3a257cbb`.
+
+| ADR | What waits | Who |
+|---|---|---|
+| [0801](0801-expo-clipboard.md) | Sign-off for the `expo-clipboard` dependency. The owner agreed to building it on 2026-12-20 | Owner |
+| [0802](0802-bundled-licence-list.md) | Sign-off for how the licence list is made | Owner |
+| [0201](0201-database-tls-and-key-pinning.md), [0202](0202-data-export-storage-and-links.md) | Review | Orchestrator |
+| [1000](1000-admin-api-auth-and-audit.md), [1001](1001-admin-spa.md) | Review, and the owner's answers on the values marked PROPOSED | Orchestrator, owner |
+
+The other Proposed ones (0315, 0316, 0502, 0803, 0902) have nothing installed yet.
+
 ## Dependencies without an ADR
 
 _Checked 2026-12-26 against the history of every `package.json` and the parser's `pyproject.toml`: 88 npm packages have been added, and 84 are still in use._ Most are named in an ADR. The rest came in with the first scaffolds (2026-12-05 to 2026-12-11):
