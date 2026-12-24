@@ -25,7 +25,7 @@
 | Code | 6 digits, from a cryptographic random source, zero-padded | SH §4.2; **Proposed** generator |
 | Validity | 5 minutes, single use | SH §4.2 |
 | Live codes | One per number. A new send makes the previous code invalid | **Proposed** |
-| Sends per number | At most 3 in 10 minutes and 5 a day | SH §4.2. **Proposed:** "a day" is the IST calendar day |
+| Sends per number | At most 3 in 10 minutes and 5 a day | SH §4.2. **Proposed:** "a day" is the IST calendar day. Only the daily count restarts at IST midnight; the 10 minutes and the 30-second resend wait run on over it |
 | Resend | Link appears after a 30-second countdown | SH §4.2 |
 | WhatsApp fallback | "Get on WhatsApp" offered after the 2nd resend | SH §4.2; counting rule in §2.4 |
 | Wrong codes | 3 wrong codes lock the number for 15 minutes: "Too many tries. Try again in 15 minutes." | SH §4.2 |
@@ -120,6 +120,8 @@ Counters live in Postgres (`rate_limits`), incremented atomically with `INSERT �
 | Verify per request | Counts towards the number's 3 wrong codes | api | SH §4.2 |
 
 **Not built: a limit on how many different numbers one device may use.** An earlier version of this table proposed at most 3 a day. The api never enforced it, and the owner chose to keep the code as it is (2026-12-24, conflict-log 107, M25). The limits per number and per IP still apply.
+
+**How far the device limit goes.** The app makes its own device ID, so a script can send a new one each time. Against that, only the per-IP limits hold: 60 sends an hour from one address (`otp-abuse.test.ts`). A daily limit per IP is an open owner question.
 
 Rate-limited responses carry `Retry-After`. Copy is plain and never blames the user (product rule 5).
 
