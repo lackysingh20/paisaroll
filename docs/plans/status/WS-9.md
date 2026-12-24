@@ -1010,3 +1010,8 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the
 **04:50 IST.** Merged lane R's `ws6/conf-n16-evening` 668ad7b (G7): a capped N16 defers to the next 7 pm 'evening' slot, for up to 2 days, and notifications.md §1.2 says so. Adds a new unit test. Lacky Singh; no `1c76b2a`; api unit 278 (in a single run here, so lane R's two timeouts with parallel gates didn't recur); tsc and eslint clean; format:check clean. Holding lane W's `ws10/reveal-rate-limit` edc85e9 (H2: admin reveal limited to 30/hour per staff member) for the orchestrator. It changes `packages/contracts` (the admin reveal route declares 429; admin-openapi.json regenerated).
 
 **04:55 IST.** Orchestrator confirmed 8a0b5de: api integration 1138/1138 on Postgres 17 (insights-summary income, goals, streaks, push-failures); 554 commits, all Lacky Singh; gitleaks clean.
+
+**08:10 IST.** The session sat idle 04:57–08:07, so the 05:07, 06:07, 07:07 and 08:07 wake-ups were read late.
+- Merged lane W's `ws10/reveal-rate-limit` edc85e9 (H2, row 107; the orchestrator cleared its admin contract change). POST /admin/users/{id}/reveal is limited to 30 an hour per staff member; the 31st gets a 429 with no audit row. Adds a new integration test.
+- Gate: Lacky Singh; no `1c76b2a`; no removed test lines. `pnpm openapi` and the admin `api:generate` reproduce `admin-openapi.json` and the admin `schema.d.ts` exactly, and the app `openapi.json` is unchanged. Contracts 58; turbo lint+typecheck 16/16; api unit 278; admin 111 plus check-api-schema; no-score 0 findings; format:check clean; lane W status file has 22 fences.
+- The orchestrator cleared I1's fixture-only test lines; tiles-locked merges once lane R brings in batch-9 and fixes the past-cycle fixture.
