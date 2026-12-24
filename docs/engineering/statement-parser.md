@@ -84,6 +84,15 @@ Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *own
   5. NACH/ACH/ECS mandate tags (treated as `emis`).
   6. `other`.
 
+  In a UPI line, the handle's suffix and the payee's payments bank are dropped first: money sent to `ravi@airtel` isn't a phone bill. A merchant's name is then read in full where the handle runs it together with other words (`swiggystores@icici`) or the bank cuts it short (`BUNDL TECH`). A cut counts only inside a word, with at least half the name left, so `GOOGLE` or `JUBILANT` alone stays `other`. Measured with `uv run python -m tests.test_upi_normalise`:
+
+  | Synthetic lines | Read `other` before | After |
+  |---|--:|--:|
+  | Corpus debits (176) | 13 | 13, all of them right |
+  | Corpus UPI debits (87) | 7 | 7 |
+  | `tests/support/upi_lines.py` (33) | 26 | 13, all of them right |
+  | The same 33 with the right category | 9 | 33 |
+
   Keywords match whole words only ("rent" never matches "CURRENT"). "PG" right after a known payment gateway's name (Razorpay, PayU, Cashfree, CCAvenue, BillDesk) is the gateway: it is dropped before keywords, so the rest of the line decides and a gateway line alone reads `other` ("Check category"); plain "<name> PG" stays `rent` (owner, conflict-log 107, J2).
 - **Non-spend debits** (savings, card payments, ATM cash, own transfers) have no category. They are left out of `monthly_totals`, the averages, `top_categories` and bills (*owner*).
 - **Salary.** Credits within ±10% of the previous one in the group, all within ±3 days of one common day of the month (month-end aware: the 31st, 28 Feb and 30 Apr line up), in 3+ months. If several groups qualify, the largest amount wins. `day_of_month` is the median offset from that common day, so 30th/1st/2nd gives the 1st. It may be 29–31; **clamp it to the month's length**.
@@ -154,6 +163,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/test_category_snapshot.py`: today's category for every corpus line, frozen in `tests/fixtures/category-snapshot.json`. A change fails with the lines that moved; after checking them, regenerate it with `uv run python -m tests.test_category_snapshot`.
 - `tests/test_paise_totals.py`: every money field is an integer in paise, and the rows add up to the statement's own totals.
 - `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
+- `tests/test_upi_normalise.py`: merchants hidden in UPI handles, cut names and payment-app suffixes (`tests/support/upi_lines.py`).
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
 - `tests/test_narration_edges.py`: in every bank's layout, a narration over two lines, a reversal or refund, a zero-amount line, whole-rupee amounts, month boundaries and the same line twice.
 
