@@ -266,6 +266,9 @@ jobs:
           flows read-share insights/08-monthly-read-share.yaml
           age held-referral
           flows held-coins j04-held-coins
+          # The same friend, now qualified and paid (J9 step 3).
+          age paid-referral
+          flows inviter-list j09-referral/02-inviter-list.yaml
           age freeze-used
           flows freeze-used j18-freeze-used
           age money-type
