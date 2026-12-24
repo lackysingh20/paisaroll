@@ -115,7 +115,8 @@ HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are *
 | Indian (`1,00,000.00`), western (`100,000.00`) and plain (`100000.00`) numbers, up to crores | Tested | — |
 | Dates: `dd/mm/yyyy`, `dd/mm/yy`, `dd-mm-yyyy`, `dd.mm.yyyy`, `dd Mon yyyy`, `dd-Mon-yyyy`, `dd-Mon-yy` | Tested end to end (the default 40 seeds) | Rows with other date formats aren't read |
 | Dates: `dd-mm-yy`, `yyyy-mm-dd` | Tested end to end in the 300-seed run; parsing unit-tested (`tests/test_dates.py`) | — |
-| Dates: `dd Month yyyy`, `dd/Mon/yyyy`, `dd MON yy` | Parsing unit-tested only: a full month name doesn't fit the synthetic date column | — |
+| Dates: `dd Month yyyy`, `dd-Month-yyyy`, `dd/Mon/yyyy`, `dd Mon yy`, `dd/Mon/yy`, `dd.mm.yy` | Tested end to end, from one year into the next (`tests/test_date_formats.py`) | — |
+| A day name before or after the date (`Fri, 05 Jun 2026`, `05-Jun-2026 (Fri)`), in the rows and the period line | Tested in every bank's layout. The day name is dropped, not checked | — |
 | Many pages; a header on every page or only the first; oldest- or newest-first | Tested | — |
 | Narrations wrapped over several lines, and a narration split across a page break | Tested | — |
 | An opening-balance row, and a summary under the table | Tested: neither is read as a row | — |
@@ -149,6 +150,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
 - `tests/test_bad_inputs.py`: each kind of bad file, wrong password and malformed request gives its documented code through the endpoint, never a 500.
+- `tests/test_date_formats.py`: every date format, with and without day names, on statements that run from December into January.
 - `tests/test_hardening.py`: limits, bombs, timeouts, passwords, temporary files and error bodies.
 - `tests/test_categorisation_corpus.py`: the categoriser against categories.md. Dictionary gaps are pinned for WS1.
 - `tests/test_category_snapshot.py`: today's category for every corpus line, frozen in `tests/fixtures/category-snapshot.json`. A change fails with the lines that moved; after checking them, regenerate it with `uv run python -m tests.test_category_snapshot`.
