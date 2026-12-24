@@ -131,7 +131,7 @@ Every job has a timeout. Actions are pinned by commit SHA, and images by digest 
 
 CI runs it; the order is handled by dependencies. After the first apply:
 
-1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn` and `revenuecat-webhook-secret`. Add the real values as new versions; Terraform never reads or overwrites them:
+1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn`, `revenuecat-webhook-secret` and `posthog-personal-api-key` (the jobs' PostHog deletions on erasure and analytics withdrawal; with `posthog_project_id` in `env.tf`). Add the real values as new versions; Terraform never reads or overwrites them:
    `printf %s "$VALUE" | gcloud secrets versions add msg91-auth-key --data-file=- --project=paisaroll-prod`
 2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`), following `docs/infra/runbooks/secret-rotation.md`. Terraform keeps the old version of a generated secret; the runbook disables it. **Except the phone keys:** services read `phone-hmac-key` and `phone-encryption-key` at a pinned version (`secret_versions` in `env.tf`), because a new key would make stored phone data unreadable or unfindable. Rotating them needs a re-key job first, then a bump of the pin (ADR 0201).
 3. **DNS.** Create the records below. The managed certificate turns ACTIVE only after DNS points at the LB, which takes 15–60 minutes.
