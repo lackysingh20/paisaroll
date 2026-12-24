@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { cycleOf, type LocalDate } from '@paisaroll/engine';
-import { and, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, or } from 'drizzle-orm';
 import type { Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { cycleFacts } from '../insights/facts';
@@ -30,21 +30,21 @@ export async function applyLateEntries(
   if (!tracker) return;
   const today = istToday(deps.clock);
   await recheckSalaryCredit(tx, deps, tracker, today);
-  const done = new Set<string>();
-  for (const d of dates) {
-    const [s] = await tx
-      .select()
-      .from(monthlySummaries)
-      .where(
-        and(
-          eq(monthlySummaries.userId, userId),
-          lte(monthlySummaries.cycleStart, d),
-          gte(monthlySummaries.cycleEnd, d),
+  const touched = await tx
+    .select()
+    .from(monthlySummaries)
+    .where(
+      and(
+        eq(monthlySummaries.userId, userId),
+        or(
+          ...[...new Set(dates)].map((d) =>
+            and(lte(monthlySummaries.cycleStart, d), gte(monthlySummaries.cycleEnd, d)),
+          ),
         ),
-      )
-      .limit(1);
-    if (!s || done.has(s.id)) continue;
-    done.add(s.id);
+      ),
+    )
+    .orderBy(asc(monthlySummaries.cycleStart));
+  for (const s of touched) {
     const facts = await cycleFacts(
       tx,
       userId,
