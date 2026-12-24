@@ -257,9 +257,9 @@ export async function streakWeek(
  * Job `coins` (01:00 IST; brief item 9; notifications §4): closes the last days for every tracker
  * user, so a streak, a used freeze and the weekly coins are right for users who didn't open the app.
  * Users waiting for deletion are left out (retention §7.2 step 5). Idempotent: closing again from
- * the same day gives the same result.
+ * the same day gives the same result. `atOnce` users go in parallel.
  */
-export async function closeAllStreaks(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
+export async function closeAllStreaks(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>, atOnce = 1) {
   const rows = await deps.db
     .select({ userId: trackerProfiles.userId })
     .from(trackerProfiles)
@@ -271,6 +271,8 @@ export async function closeAllStreaks(deps: Pick<AppDeps, 'db' | 'clock' | 'logg
     'coins',
     rows.map((r) => r.userId),
     (tx, userId) => closeRecentDays(tx, deps, userId),
+    undefined,
+    atOnce,
   );
   return { users: rows.length, ...failed };
 }

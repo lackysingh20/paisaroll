@@ -487,7 +487,7 @@ module "jobs" {
   service_account_email = module.iam.emails["run-jobs"]
   invoker_members       = [local.sa["scheduler-invoker"]]
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, { DB_POOL_MAX = tostring(lookup(local.job_db_pools, each.key, local.job_db_pool)) })
   secret_env            = local.secret_env.jobs
   secret_versions       = local.secret_versions
   labels                = local.labels

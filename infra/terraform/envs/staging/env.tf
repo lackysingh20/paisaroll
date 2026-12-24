@@ -25,6 +25,12 @@ locals {
     statement_parser = { max = 2, concurrency = 2 }
   }
   job_db_pool = 2
+  # These two take every member due, as many at once as they have connections. With 2 they would
+  # overrun their 30 minutes at 100,000 members (docs/qa/load-and-performance.md).
+  job_db_pools = {
+    "cycle-close" = 8
+    "coins"       = 8
+  }
 
   # Secrets pinned to a version instead of latest. A new version of either phone key would make
   # stored phone data unreadable or unfindable; bump these only with a re-key job (ADR 0201).
