@@ -1,3 +1,4 @@
+/* global __ENV */
 /**
  * The signed-in request mix (testing.md §2.5, PROPOSED there): weighted by plan §6's estimate of
  * 3 sessions × 15 calls a day. Each iteration makes one call picked by weight.
@@ -59,19 +60,50 @@ export const READS = [
   '/checkins/current',
 ];
 
-/** One p95 and one failure threshold per route, which also makes k6 print each route's figures. */
-export function thresholds(names) {
+/**
+ * The most each route's p95 may be, in ms: twice what docs/qa/load-and-performance.md measured, in
+ * steps of 10 and at least 30, so ordinary noise passes and a route that got twice as slow fails.
+ * They hold with one api process at up to 150 requests a second. When a route gets slower on
+ * purpose, measure it again, change its line here and say why in the pull request.
+ */
+const ROUTE_P95 = {
+  'entries.post': 70,
+  'insights.today': 60,
+  'tracker.summary': 40,
+  coins: 40,
+  '/insights/summary': 60,
+  '/insights/today': 60,
+  '/insights/monthly-read': 50,
+  '/insights/daymap': 40,
+  '/insights/money-type': 40,
+  '/insights/report-card': 40,
+  '/tracker/summary': 40,
+  '/streak': 40,
+  '/coins': 40,
+};
+const OTHER_P95 = 30;
+/** What the network between k6 and a remote target adds to every request (load/README.md). */
+const NETWORK_MS = Number(__ENV.NETWORK_MS ?? 0);
+/** For a machine faster or slower than the one those figures come from (load/README.md). */
+const P95_FACTOR = Number(__ENV.P95_FACTOR ?? 1);
+
+/** The budget of testing.md §2.5 for the whole run, and for every route on its own. */
+export function thresholds(names, routeP95 = () => 300) {
   const out = {
     http_req_failed: ['rate<0.001'],
     'http_req_duration{expected_response:true}': ['p(95)<300'],
     checks: ['rate>0.999'],
   };
   for (const n of names) {
-    out[`http_req_duration{name:${n}}`] = ['p(95)<300'];
+    out[`http_req_duration{name:${n}}`] = [`p(95)<${routeP95(n)}`];
     out[`http_req_failed{name:${n}}`] = ['rate<0.001'];
   }
   return out;
 }
+
+/** The same with each route's own p95, for the scenarios that keep the rate even. */
+export const routeThresholds = (names) =>
+  thresholds(names, (n) => Math.ceil((ROUTE_P95[n] ?? OTHER_P95) * P95_FACTOR) + NETWORK_MS);
 
 export const MIX_ROUTES = ['refresh', ...MIX.map(([, name]) => name)];
 export const SUMMARY_STATS = ['count', 'med', 'p(95)', 'p(99)', 'max'];

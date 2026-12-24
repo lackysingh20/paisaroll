@@ -1,12 +1,18 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { createDb } from '@paisaroll/db';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TestProject } from 'vitest/node';
+import { checkEveryRouteSeen } from './no-score';
 
 declare module 'vitest' {
   export interface ProvidedContext {
     databaseUrl: string;
+    /** A file of the routes that answered 2xx in this run (./no-score.ts). */
+    routeLog: string;
   }
 }
 
@@ -30,7 +36,15 @@ export default async function setup(project: TestProject) {
     await pool.end();
   }
   project.provide('databaseUrl', url);
+  const routeLog = join(mkdtempSync(join(tmpdir(), 'paisaroll-routes-')), 'seen.txt');
+  writeFileSync(routeLog, '');
+  project.provide('routeLog', routeLog);
   return async () => {
     await container.stop();
+    try {
+      await checkEveryRouteSeen(project, routeLog);
+    } finally {
+      rmSync(dirname(routeLog), { recursive: true });
+    }
   };
 }

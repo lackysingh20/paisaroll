@@ -174,7 +174,6 @@ export async function updateStaff(
   action: StaffAction,
 ) {
   if (change.role === undefined && change.active === undefined) throw errors.invalidRequest();
-  if (id === action.staff.id) throw adminErrors.forbidden();
   return deps.db.transaction(async (tx) => {
     const admins = await tx
       .select({ id: staffUsers.id })
@@ -184,9 +183,12 @@ export async function updateStaff(
       .for('update');
     const [row] = await tx.select().from(staffUsers).where(eq(staffUsers.id, id)).for('update');
     if (!row) throw errors.notFound();
+    // Compare the stored ids: the caller may write a UUID in capitals.
+    if (row.id === action.staff.id) throw adminErrors.forbidden();
     const role = change.role ?? row.role;
     const active = change.active ?? row.active;
-    const left = admins.filter((a) => a.id !== id).length + (role === 'admin' && active ? 1 : 0);
+    const left =
+      admins.filter((a) => a.id !== row.id).length + (role === 'admin' && active ? 1 : 0);
     if (left === 0) throw adminErrors.lastAdmin();
     // Switching off starts the 3-year retention clock (retention.md §3.1); switching on stops it.
     const deactivatedAt =
@@ -201,7 +203,7 @@ export async function updateStaff(
       action: 'staff.update',
       at: deps.clock.now(),
       details: {
-        staffId: id,
+        staffId: row.id,
         role,
         active,
         previousRole: row.role,

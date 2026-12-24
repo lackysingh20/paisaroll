@@ -2,6 +2,7 @@
 
 > **Status:** draft 2, 2026-12-25. **Nothing here has been run.** The tests cover what code can show; this is what only a phone can.
 > **For:** the owner, or whoever holds the phones. It is the hands-on form of passes A, B and D in the [audit plan](accessibility-audit-plan.md) §3–§5, which stays the G3 record. Known limits are in [accessibility-audit.md](accessibility-audit.md) §5–§7.
+> The admin console has [its own checklist](accessibility-admin-checklist.md), for a computer.
 
 ## 1. Set up
 

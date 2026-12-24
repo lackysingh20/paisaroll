@@ -1052,7 +1052,7 @@ SH §12.6:
 | Goal share | amount ÷ goal target × 100 | Whole percent, half-up (**PROPOSED (engine)**) |
 | vs usual | (this cycle − 3-cycle average) ÷ 3-cycle average | Basis points, half-up (WS1); `null` when the average is ₹0 |
 
-How many past cycles "usual" needs is a difference: WS1 averages whatever exists (WS1-22); this spec reads the 3-cycle average as a full 3 cycles, the same rule the owner set for the grade (CL 32). §20 D-14.
+How many past cycles "usual" needs is a difference: WS1 averages whatever exists (WS1-22); this spec reads the 3-cycle average as a full 3 cycles, the same rule the owner set for the grade (CL 32). §20 D-14. While a cycle is open it is compared up to the same day of each earlier cycle; a finished cycle is compared with whole cycles, so a 28-day February counts all of a 31-day January (`samePoint`, as the grade does; **PROPOSED (engine)**).
 
 ### 13.3 Insight tiles and goal tip
 

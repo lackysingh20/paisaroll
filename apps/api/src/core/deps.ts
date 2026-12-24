@@ -22,6 +22,7 @@ import {
 import type { AdminConfig, ApiConfig, JobsConfig } from './env';
 import { createJwt, type Jwt } from './jwt';
 import type { Logger } from './logger';
+import { WEB_CODE_POLICY } from './policy';
 import { createSmsSender, type SmsSender } from './sms';
 import { createGcsExportStore, type ExportStore } from './storage';
 import { createPostHogEraser, type AnalyticsEraser } from './analytics-eraser';
@@ -65,6 +66,8 @@ export interface AppDeps {
   exportStore: ExportStore | null;
   smsSender: SmsSender;
   deletionNotice: DeletionNotice;
+  /** How long the web deletion page's code request takes to answer (`WEB_CODE_POLICY`). */
+  webCodeAnswerMs: number;
 }
 
 /** The real clock, or the test clock when TEST_CLOCK_OFFSET_DAYS is set (test adapters only). */
@@ -80,6 +83,7 @@ export function buildDeps(options: {
   exportStore?: ExportStore | null;
   smsSender?: SmsSender;
   deletionNotice?: DeletionNotice;
+  webCodeAnswerMs?: number;
 }): AppDeps {
   const { config } = options;
   const clock = options.clock ?? clockFor(config.testClockOffsetDays);
@@ -102,6 +106,7 @@ export function buildDeps(options: {
         : exportStoreFor(config.exportsBucket),
     smsSender: options.smsSender ?? createSmsSender(config.sms),
     deletionNotice: options.deletionNotice ?? sendDeletionNotice,
+    webCodeAnswerMs: options.webCodeAnswerMs ?? WEB_CODE_POLICY.answerMs,
   };
 }
 

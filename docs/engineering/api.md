@@ -76,7 +76,12 @@ Added in contracts pass 3 (WS-10 CC-1, 2026-12-14):
 - **A-06 and A-07:** a coin adjustment needs `reasonCode` and `Idempotency-Key`. Review items carry `referrerMonthCount`; a decided referral gets `409 referral_not_pending`.
 - **A-08:** `GET /admin/config/schema` serves `CONFIG_KEY_SPECS` from the contracts package. `GET /admin/config/keys/{key}/history` (viewer and up, paged, newest first) lists each change to one key: who, when, old and new value, and reason; `404` for a key with no spec. `GET /admin/config/versions` (viewer and up, paged by version, newest first) lists every published version with who published it (`publishedBy`) and why (`reason`); no flags or values. A forged cursor is a `400`.
 - **A-09:** `PUT /admin/content/{key}` saves a draft. `POST …/publish` (legal items need `legalSignoffOn`), `POST …/rollback` and `GET …/versions` are added. Two new kinds: `template` and `system_gate`.
-- **A-10:** audit filters `action`, `from` and `to`, plus `GET /admin/audit/export` (CSV, at most 10,000 rows, PROPOSED).
+- **A-10:** audit filters `action`, `from` and `to`, plus `GET /admin/audit/export` (CSV, at most 10,000 rows, PROPOSED). The file:
+  - One header row, then one row an entry, newest first, with the filters on screen. Lines end in CRLF. UTF-8, with no byte order mark.
+  - Columns, in this order: `id`, `at`, `actor_type`, `actor`, `action`, `target_user_id`, `reason`. They are the list's own fields and nothing more: IDs and the staff member's written reason, never a member's number, name or email.
+  - `at` is ISO 8601 in UTC, such as `2026-12-02T04:00:00.000Z`. The file's name has the day in India.
+  - A value that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, so a spreadsheet never runs it as a formula.
+  - Past 10,000 rows the oldest are left out. The `audit.export` row records that (`truncated`); the file and the console don't say so.
 - **A-11:** `GET`/`POST /admin/staff` and `PATCH /admin/staff/{id}` (`409 staff_exists`, `409 last_admin`). `StaffMe` gains `id`. Switching someone off records when (`staff_users.deactivated_at`); switching them on clears it; staff switched off for 3 years are deleted by the hourly `privacy-requests` job (retention.md §3.1, **Proposed**).
 
 ## Every route: sign-in, statuses and codes

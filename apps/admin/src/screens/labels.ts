@@ -96,3 +96,23 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'content.rollback': 'Rolled back content',
   'audit.export': 'Exported the audit log',
 };
+
+/**
+ * The other actions in the log, from staff, the api and its jobs. They have no agreed words yet, so
+ * A-10 lists them and filters by them as stored.
+ */
+export const UNNAMED_ACTIONS = [
+  'analytics.erased',
+  'coins.adjust',
+  'config.key.change',
+  'config.publish',
+  'content.save',
+  'phone.rekeyed',
+  'privacy.deletion_cancelled',
+  'privacy.deletion_completed',
+  'privacy.deletion_requested',
+  'privacy.export_ready',
+  'privacy.export_requested',
+  'session.refresh_reused',
+  'staff.bootstrap',
+] as const;
