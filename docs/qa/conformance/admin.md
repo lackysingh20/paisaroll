@@ -91,7 +91,7 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
 | CSRF: cross-site or same-site writes, or a foreign `Origin`, are 403; form and plain-text bodies are 400 | `admin/guards.ts` | `admin-security` |
 | Input: every handler uses the contract schema; every admin request body is a strict object, nested ones included, so an unknown key is 400 | `packages/contracts/src/admin/routes.ts` | `contracts/test/admin-strict.test.ts`, `admin-security`, each route's tests |
 | CSV formula escaping (`=`, `+`, `-`, `@`, tab, CR) | `admin/audit.ts` | `admin-audit`, `admin-security` |
-| Page size 1–100 on all 9 lists; CSV export at most 10,000 rows | contract `Paging`; `AUDIT_EXPORT_MAX_ROWS` | `admin-security`, `admin-audit` |
+| Page size 1–100 on all 12 lists; CSV export at most 10,000 rows | contract `Paging`; `AUDIT_EXPORT_MAX_ROWS` | `admin-security`, `admin-audit` |
 | Rate limits: reveals, 30 an hour per staff member (CL 107 H2); nothing else | `admin/routes.ts`, `core/policy.ts` `ADMIN_LIMITS` | `admin-reveal-limit` |
 
 ## 5. SPA quality
@@ -100,6 +100,7 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
   - Every page has an error boundary: an answer it can't draw shows the error with "Try again", and the navigation and other pages keep working. "Try again" now drops the answer that broke the page and asks again; before, it showed the same error for good.
   - Every list shows rows past its first page. Content's version history stopped at 25; it now has "Load more". When the next page fails, the rows shown stay and only that page is asked for again; before, the whole list was replaced by the error.
   - An expired sign-in (401) says so, on the CSV export too. On a page, "Try again" reloads, which leads to Google sign-in. In a form, what was typed stays: signing in in another tab and sending again works, but a reload loses it. The docs promise nothing about a half-filled form.
+- **Staff, notes and a member's referrals** (lane Q, 2026-12-28; `lists-staff-notes-referrals.test.tsx`, 9 tests, 6 failed before the change) follow the api's cursor too, so every list the api pages has "Load more", and it keeps the keyboard's place. A new note goes last, so the notes ask for 100 at a time: staff see the note they just added.
 - **Lists** (lane Q, 2026-12-27; `lists.test.tsx`, 42 tests). The docs give two orders in words: audit log newest first and privacy requests oldest due first. The console shows every list in the order the api sends it, and offers no other sort. The filters are the ones PRD §13 names: audit by staff member, user, action and day; privacy requests by kind and status; content by kind.
   - Each list is tested on its first page, its last page, with nothing found, with a filter kept from page to page, and when the api refuses the place it had reached.
   - Two faults fixed. "Load more" dropped the keyboard to the top of the page on every press; focus now stays there, and at the end of the list after the last page. And when the api kept refusing a page, "Try again" repeated it for good; the second time, it now starts the list over.

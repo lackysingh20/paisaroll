@@ -542,48 +542,63 @@ function CoinLedger({ userId }: { userId: string }) {
 
 /** Referrals as referrer and as friend (PRD §13.3): statuses and signals, never the other person. */
 function Referrals({ userId }: { userId: string }) {
-  const list = useQuery({
+  const list = useInfiniteQuery({
     queryKey: ['user', userId, 'referrals'],
-    queryFn: () =>
-      unwrap(api.GET('/admin/users/{id}/referrals', { params: { path: { id: userId } } })),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/admin/users/{id}/referrals', {
+          params: {
+            path: { id: userId },
+            query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
+      ),
   });
   if (list.isPending) return <Loading />;
-  if (list.isError) return <ErrorView error={list.error} onRetry={() => void list.refetch()} />;
-  if (list.data.items.length === 0) return <Empty>No referrals.</Empty>;
+  if (list.isError && !list.isFetchNextPageError) {
+    return <ErrorView error={list.error} onRetry={() => void list.refetch()} />;
+  }
+  const items = list.data.pages.flatMap((p) => p.items);
+  if (items.length === 0) return <Empty>No referrals.</Empty>;
   return (
-    <table>
-      <caption>Referrals, newest first</caption>
-      <thead>
-        <tr>
-          <th scope="col">As</th>
-          <th scope="col">Status</th>
-          <th scope="col">Signals</th>
-          <th scope="col">Started</th>
-        </tr>
-      </thead>
-      <tbody>
-        {list.data.items.map((r) => (
-          <tr key={r.id}>
-            <td>{r.side === 'referrer' ? 'Invited a friend' : 'Was invited'}</td>
-            <td>
-              {USER_REFERRAL_STATUS_LABEL[r.status]}
-              {r.status === 'pending_review' ? (
-                <>
-                  {' '}
-                  <Link to="/referrals/review">Referral review</Link>
-                </>
-              ) : null}
-            </td>
-            <td>
-              {r.flags.length === 0
-                ? 'None'
-                : r.flags.map((f) => REFERRAL_FLAG_LABEL[f]).join(', ')}
-            </td>
-            <td>{formatDateTime(r.createdAt)}</td>
+    <>
+      <table>
+        <caption>Referrals, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">As</th>
+            <th scope="col">Status</th>
+            <th scope="col">Signals</th>
+            <th scope="col">Started</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {items.map((r) => (
+            <tr key={r.id}>
+              <td>{r.side === 'referrer' ? 'Invited a friend' : 'Was invited'}</td>
+              <td>
+                {USER_REFERRAL_STATUS_LABEL[r.status]}
+                {r.status === 'pending_review' ? (
+                  <>
+                    {' '}
+                    <Link to="/referrals/review">Referral review</Link>
+                  </>
+                ) : null}
+              </td>
+              <td>
+                {r.flags.length === 0
+                  ? 'None'
+                  : r.flags.map((f) => REFERRAL_FLAG_LABEL[f]).join(', ')}
+              </td>
+              <td>{formatDateTime(r.createdAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <LoadMore query={list} />
+    </>
   );
 }
 

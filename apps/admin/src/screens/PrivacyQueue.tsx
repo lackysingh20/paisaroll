@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
@@ -289,13 +289,22 @@ function Notes({ request, onClose }: { request: Request; onClose: () => void }) 
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
   const key = ['privacy-notes', request.id];
-  const notes = useQuery({
+  // A new note goes last, so ask for the largest page the api gives: it is then in view.
+  const notes = useInfiniteQuery({
     queryKey: key,
-    queryFn: () =>
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
       unwrap(
-        api.GET('/admin/privacy/requests/{id}/notes', { params: { path: { id: request.id } } }),
+        api.GET('/admin/privacy/requests/{id}/notes', {
+          params: {
+            path: { id: request.id },
+            query: { limit: 100, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
       ),
   });
+  const items = notes.data?.pages.flatMap((p) => p.items) ?? [];
   const add = useMutation({
     mutationFn: () =>
       unwrap(
@@ -313,19 +322,22 @@ function Notes({ request, onClose }: { request: Request; onClose: () => void }) 
     <>
       {notes.isPending ? (
         <Loading />
-      ) : notes.isError ? (
+      ) : notes.isError && !notes.isFetchNextPageError ? (
         <ErrorView error={notes.error} onRetry={() => void notes.refetch()} />
-      ) : notes.data.items.length === 0 ? (
+      ) : items.length === 0 ? (
         <Empty>No notes yet.</Empty>
       ) : (
-        <ol className="notes">
-          {notes.data.items.map((n) => (
-            <li key={n.id}>
-              <p className="muted">{formatDateTime(n.at)}</p>
-              <p>{n.note}</p>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className="notes">
+            {items.map((n) => (
+              <li key={n.id}>
+                <p className="muted">{formatDateTime(n.at)}</p>
+                <p>{n.note}</p>
+              </li>
+            ))}
+          </ol>
+          <LoadMore query={notes} />
+        </>
       )}
       <form
         onSubmit={(e) => {
