@@ -129,6 +129,7 @@ export default function OtpScreen() {
           variant="text"
           onPress={() => resend('sms')}
           disabled={!online}
+          testID="otp-resend"
         />
       ) : (
         <Text

@@ -783,7 +783,7 @@ header "New phone"
     "Pick a date"
   button
     "Edit"
-  button
+  #goal-detail-delete button
     "Delete"
   header "Money in and out"
   #loaded-content
