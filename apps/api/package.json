@@ -19,7 +19,7 @@
     "@paisaroll/db": "workspace:*",
     "@paisaroll/engine": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23",
+    "hono": "4.13.27",
     "pino": "10.4.0",
     "zod": "4.6.7"
   },
