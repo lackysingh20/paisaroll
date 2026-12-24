@@ -51,14 +51,15 @@ jobs:
         run: pnpm format:check
       # WS9: product-rule sweeps over user-facing text, every testID a Maestro flow selects
       # exists in the app (ADR 0900), every ordered flow is one its config picks up,
-      # touchables have a role, a label and a 48 target, links in the docs resolve, and
-      # environments.md lists every variable the apps read. Runs them all, then fails if any did.
-      - name: sweeps (no score, copy words, flow test IDs, flow order, accessibility, doc links, env docs)
+      # touchables have a role, a label and a 48 target, links in the docs resolve,
+      # environments.md lists every variable the apps read, and the flows and fixtures hold no
+      # real-looking personal data. Runs them all, then fails if any did.
+      - name: sweeps (no score, copy words, flow test IDs, flow order, accessibility, doc links, env docs, test data)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           rc=0
           node --test 'e2e/sweeps/*.test.mjs' || rc=1
-          for sweep in no-score copy-words flow-ids flow-order a11y doc-links env-docs; do
+          for sweep in no-score copy-words flow-ids flow-order a11y doc-links env-docs test-data; do
             node "e2e/sweeps/$sweep.mjs" || rc=1
           done
           exit "$rc"
