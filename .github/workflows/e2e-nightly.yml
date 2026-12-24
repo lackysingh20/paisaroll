@@ -302,7 +302,10 @@ jobs:
           age goal-31-days
           flows goal-coins j16-goal-coins
           age no-tracker
+          # A spend the api refuses, then the same one saved once the tracker is back.
+          flows refused-spend j04-refused-spend/01-refused.yaml
           flows set-up prd-gap/11-spends-set-up.yaml
+          flows refused-fixed j04-refused-spend/02-fixed.yaml
           # The 4th month to close: the first read with a graded report card (J7).
           age four-closes
           $compose run --rm --no-deps api dist/jobs.js salary-credit
