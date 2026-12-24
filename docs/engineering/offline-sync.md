@@ -66,6 +66,8 @@ Every user action writes the entry row and its outbox event **in one SQLite tran
 **`sync_meta`**: `user_id`, `pull_cursor`, `sync_epoch`, `last_push_ok_at`, `last_pull_ok_at`. The local schema version is kept by Drizzle's migrator.
 **`snapshots`**: one JSON row each for coins, streak, referrals, tracker profile, current plan, goals and bills, with `fetched_at`. Remote config is cached separately (MMKV), not in this table.
 
+**Storage full.** A change that can't be written is not saved, and the app says so: the form stays as it was, nothing counts as added, and the same tap works once there is space. Several spends from one message are saved all together or not at all. What was saved earlier stays, and so does its place in the queue. A copy of a server answer (`snapshots`) that can't be written is skipped: the screen still shows the answer, and the older copy stays. If the database itself can't be opened, the app tries again each time it comes to the front.
+
 Retention (**Proposed**, not built yet): acknowledged outbox rows are deleted after 7 days (today's "No spend today" state reads its acknowledged row, so keep at least the current day); entries older than the previous cycle are pruned from the device and fetched online when needed.
 
 ## 4. Identifiers and idempotency

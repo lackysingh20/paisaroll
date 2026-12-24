@@ -17,6 +17,7 @@ import {
   useTheme,
   BottomSheet,
   showToast,
+  StatusText,
   categoryIcons,
   IconTile,
   Icon,
@@ -83,6 +84,7 @@ export function VoiceTextScreen({
   const [amounts, setAmounts] = useState<Record<string, number | null>>({});
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [picking, setPicking] = useState<string | null>(null);
+  const [notSaved, setNotSaved] = useState(false);
   const improvement = useParserImprovement();
 
   // Without the summary, dates are checked against a cycle starting on the 1st; the server checks again.
@@ -147,17 +149,25 @@ export function VoiceTextScreen({
     }
     reportParse();
     const offline = state.kind === 'offline' || (state.kind === 'ready' && state.offline);
-    for (const i of items) {
-      const entry = outbox.createEntry({
-        type: 'expense',
-        amountPaise: i.amountPaise,
-        category: i.category,
-        entryDate: i.entryDate,
-        source: 'text',
-        ...(i.label ? { note: i.label.slice(0, NOTE_MAX) } : {}),
-      });
-      track('entry_added', entryAddedProps(entry, { today, offline }));
+    setNotSaved(false);
+    let entries;
+    try {
+      entries = outbox.createEntries(
+        items.map((i) => ({
+          type: 'expense',
+          amountPaise: i.amountPaise,
+          category: i.category,
+          entryDate: i.entryDate,
+          source: 'text',
+          ...(i.label ? { note: i.label.slice(0, NOTE_MAX) } : {}),
+        })),
+      );
+    } catch {
+      setNotSaved(true); // the phone's storage is full: none was saved
+      haptic('error');
+      return;
     }
+    for (const entry of entries) track('entry_added', entryAddedProps(entry, { today, offline }));
     const changed = items.filter((i) => i.corrected);
     track('parse_saved', {
       items_n: items.length,
@@ -320,6 +330,7 @@ export function VoiceTextScreen({
           {t('fixFirst')}
         </Text>
       ) : null}
+      {notSaved ? <StatusText tone="error" text={ts('form.notSaved')} /> : null}
       <Button
         label={t('save', { count: items.length })}
         onPress={save}

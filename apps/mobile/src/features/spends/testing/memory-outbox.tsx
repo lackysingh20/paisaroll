@@ -40,26 +40,29 @@ export function createMemoryOutbox(
     return row;
   };
 
+  const createEntry: Outbox['createEntry'] = (input) => {
+    const row: LocalEntry = {
+      id: newId(),
+      type: input.type,
+      amountPaise: input.amountPaise,
+      category: 'category' in input ? (input.category ?? null) : null,
+      incomeKind: input.type === 'income' ? input.incomeKind : null,
+      note: input.note ?? null,
+      entryDate: input.entryDate,
+      source: input.source,
+      occurredAt: now(),
+      syncState: 'pending',
+      rejectCode: null,
+    };
+    rows.set(row.id, row);
+    notify();
+    return row;
+  };
+
   return {
     wasReset: false,
-    createEntry(input) {
-      const row: LocalEntry = {
-        id: newId(),
-        type: input.type,
-        amountPaise: input.amountPaise,
-        category: 'category' in input ? (input.category ?? null) : null,
-        incomeKind: input.type === 'income' ? input.incomeKind : null,
-        note: input.note ?? null,
-        entryDate: input.entryDate,
-        source: input.source,
-        occurredAt: now(),
-        syncState: 'pending',
-        rejectCode: null,
-      };
-      rows.set(row.id, row);
-      notify();
-      return row;
-    },
+    createEntry,
+    createEntries: (inputs) => inputs.map(createEntry),
     updateEntry(id, patch) {
       const defined = Object.fromEntries(
         Object.entries(patch).filter(([, v]) => v !== undefined),

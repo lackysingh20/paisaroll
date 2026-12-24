@@ -34,7 +34,7 @@ import { track } from '@/core/telemetry/analytics';
 import successTick from '../../../assets/art/lottie/success-tick.json';
 import { deleteWithUndo } from './data/deletes';
 import { useLiveOutbox, useTrackerSummary } from './data/hooks';
-import { useOutbox, type LocalEntry } from '@/core/outbox';
+import { useOutbox, type LocalEntry, type Outbox } from '@/core/outbox';
 import type { IncomeKind } from '@/core/db/schema';
 import { allowedEntryDates, istToday, salaryDayOf } from './model/dates';
 import { entryAddedProps, entryEditedProps } from './model/events';
@@ -88,6 +88,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   const [date, setDate] = useState<LocalDate>((existing?.entryDate as LocalDate) ?? today);
   const [amountLeft, setAmountLeft] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [notSaved, setNotSaved] = useState(false);
   // The first field in error gets focus (accessibility.md §3.4).
   const amountField = useRef<FieldRef>(null);
   const noteField = useRef<FieldRef>(null);
@@ -159,6 +160,18 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       haptic('error');
       return;
     }
+    setNotSaved(false);
+    try {
+      write(outbox, amount);
+    } catch {
+      setNotSaved(true); // the phone's storage is full: nothing was saved, and the form stays
+      haptic('error');
+      return;
+    }
+    router.back();
+  }
+
+  function write(outbox: Outbox, amount: number) {
     const trimmed = note.trim();
     const offline = state.kind === 'offline' || (state.kind === 'ready' && state.offline);
     if (existing) {
@@ -207,7 +220,6 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
       haptic('spendSaved');
       announceSaved(t, amount, offline);
     }
-    router.back();
   }
 
   function remove() {
@@ -305,6 +317,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         />
       ) : null}
       <DateField value={date} options={dates} today={today} onChange={setDate} />
+      {notSaved ? <StatusText tone="error" text={t('form.notSaved')} /> : null}
       <Button label={t('form.save')} onPress={save} testID="entry-save" />
       {existing ? (
         <Button variant="text" label={t('entry.delete')} onPress={remove} testID="entry-delete" />

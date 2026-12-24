@@ -58,6 +58,7 @@ import { SPENDS } from '@/features/spends/strings';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
 import { MoneyCard } from '@/features/spends/ui/MoneyCard';
 import { useDateLabels } from '@/features/spends/ui/labels';
+import { showNotSaved } from '@/features/spends/ui/not-saved';
 
 import { bridgeCard } from './model/bridge';
 import { pickContextCard } from './model/context-card';
@@ -339,7 +340,11 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     else if (choice === 'statement') router.push('/statement/upload?from=add_sheet');
     // A second quick tap finds the day already marked.
     else if (choice === 'noSpend' && outbox && !outbox.isNoSpendMarked(today)) {
-      outbox.markNoSpend(today);
+      try {
+        outbox.markNoSpend(today);
+      } catch {
+        return showNotSaved();
+      }
       track('no_spend_marked');
       track('entry_added', {
         type: 'no_spend',

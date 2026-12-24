@@ -11,6 +11,7 @@ import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
+import { showNotSaved } from '@/features/spends/ui/not-saved';
 
 const SCREENS: Record<Exclude<AddChoice, 'noSpend'>, Href> = {
   spend: '/entry/new?type=expense',
@@ -52,7 +53,12 @@ export default function Add() {
 
   function choose(choice: AddChoice) {
     if (choice !== 'noSpend') return router.replace(SCREENS[choice]);
-    outbox?.markNoSpend(today);
+    try {
+      outbox?.markNoSpend(today);
+    } catch {
+      showNotSaved();
+      return close();
+    }
     track('no_spend_marked');
     track('entry_added', {
       type: 'no_spend',

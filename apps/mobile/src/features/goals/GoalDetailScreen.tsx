@@ -32,6 +32,7 @@ import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/s
 import { errorCode } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
+import { showNotSaved } from '@/features/spends/ui/not-saved';
 
 import { remoteErrorShown, useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
 import { coinsMayBeTakenBack, type Goal, type GoalDeposit } from './model/goals';
@@ -324,7 +325,13 @@ function QueuedRow({
           variant="text"
           label={t('queued.remove')}
           accessibilityLabel={`${t('queued.remove')}, ${row}`}
-          onPress={() => outbox?.removeDeposit(deposit.id)}
+          onPress={() => {
+            try {
+              outbox?.removeDeposit(deposit.id);
+            } catch {
+              showNotSaved();
+            }
+          }}
           testID="queued-deposit-remove"
         />
       ) : null}

@@ -39,6 +39,7 @@ import { useOutbox } from '@/core/outbox';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import type { TrackerSummary } from '@/features/spends/model/summary';
+import { SPENDS } from '@/features/spends/strings';
 import { DateField } from '@/features/spends/ui/DateField';
 
 import { useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
@@ -89,6 +90,7 @@ function cycleDates(today: LocalDate, start: string | undefined): LocalDate[] {
 
 function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => number }) {
   const { t } = useTranslation(GOALS);
+  const { t: ts } = useTranslation(SPENDS);
   const { api } = useSession();
   const outbox = useOutbox();
   const today = istToday(now());
@@ -171,13 +173,21 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       const code = errorCode(e);
       if (code === 'network' && !take && outbox) {
         // The same key: if the server did get it, the outbox's try can't add the money twice.
-        outbox.queueDeposit({
-          id: key,
-          goalId: goal.id,
-          amountPaise: amount,
-          depositDate: date,
-          recordedAt: Date.parse(recordedAt),
-        });
+        try {
+          outbox.queueDeposit({
+            id: key,
+            goalId: goal.id,
+            amountPaise: amount,
+            depositDate: date,
+            recordedAt: Date.parse(recordedAt),
+          });
+        } catch {
+          // The phone's storage is full: the amount stays in the form.
+          setFailure(errorShownOf(e));
+          setProblem(ts('form.notSaved'));
+          haptic('error');
+          return;
+        }
         haptic('spendSaved');
         showToast(t('deposit.savedOffline'));
         router.back();

@@ -212,6 +212,8 @@ export const spendsEn = {
     source: 'Where did it come from?',
     date: 'Date',
     save: 'Save',
+    // The phone couldn't save it (storage full). P-Setup's words; no document has any for this.
+    notSaved: 'We couldn’t save that. Please try again.', // PROPOSED
     // copy-style §9.2: say what to do.
     amountRequired: 'Enter an amount',
     amountTooSmall: 'Enter at least ₹1',
