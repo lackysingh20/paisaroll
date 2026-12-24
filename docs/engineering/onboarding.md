@@ -72,6 +72,9 @@ The last one should print "No schema changes" and list no files. The rest of CI 
 |---|---|---|
 | The api's tests stop with "Could not find a working container runtime strategy" | Docker isn't running | Start it, check with `docker info`, run again |
 | One api test file times out: `production-settings.test.ts` or `admin-export-wiring.test.ts` | A busy computer. Both start real processes | Run it again on its own. If it fails twice, it's real |
+| The engine's `invariants.test.ts` stops with "Test timed out in 5000ms" | A busy computer: Turborepo runs every package at once | Run it with `--concurrency=2`. The file passes on its own |
+| The last lines are a mobile build error (`ENOENT … dist/metadata.json`) | Another task failed first, and Turborepo stopped the rest | Look for the first `FAIL` higher up, or run again with `--continue` |
+| The local stack stops with "address already in use" on port 54320 | Another connection held that port for a moment | Run it again, or set `PG_PORT` to a port below 32768 |
 | `nvm install` says no version was given | It reads `.nvmrc`, which is in the repo | `nvm install 24`, or run it inside the repo |
 | Turborepo stops with "Exec format error" | The `pnpm` found first on your PATH is not the one Corepack installs | `which pnpm`: it should sit beside `node`. Remove the other one, or put Node's folder first |
 | The tests can't start their clean-up container ("ryuk") | Some locked-down or cloud machines refuse it | Put `TESTCONTAINERS_RYUK_DISABLED=true` before the command, and remove leftover Postgres containers yourself |
