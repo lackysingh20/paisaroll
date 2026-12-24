@@ -76,6 +76,16 @@ override_resource {
 }
 
 override_resource {
+  target          = module.iam.google_service_account.this["run-migrate"]
+  override_during = plan
+  values = {
+    name   = "projects/paisaroll-test/serviceAccounts/run-migrate@paisaroll-test.iam.gserviceaccount.com"
+    email  = "run-migrate@paisaroll-test.iam.gserviceaccount.com"
+    member = "serviceAccount:run-migrate@paisaroll-test.iam.gserviceaccount.com"
+  }
+}
+
+override_resource {
   target          = module.iam.google_service_account.this["run-smoke"]
   override_during = plan
   values = {

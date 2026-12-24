@@ -11,6 +11,7 @@ variables {
   network_id                 = "projects/test/global/networks/paisaroll"
   password_secret_id         = "projects/test/secrets/db-password"
   privacy_password_secret_id = "projects/test/secrets/db-privacy-password"
+  migrate_password_secret_id = "projects/test/secrets/db-migrate-password"
 }
 
 run "the_privacy_job_has_its_own_user" {

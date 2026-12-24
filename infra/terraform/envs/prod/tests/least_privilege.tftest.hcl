@@ -76,6 +76,16 @@ override_resource {
 }
 
 override_resource {
+  target          = module.iam.google_service_account.this["run-migrate"]
+  override_during = plan
+  values = {
+    name   = "projects/paisaroll-test/serviceAccounts/run-migrate@paisaroll-test.iam.gserviceaccount.com"
+    email  = "run-migrate@paisaroll-test.iam.gserviceaccount.com"
+    member = "serviceAccount:run-migrate@paisaroll-test.iam.gserviceaccount.com"
+  }
+}
+
+override_resource {
   target          = module.iam.google_service_account.this["run-smoke"]
   override_during = plan
   values = {
@@ -123,7 +133,7 @@ run "project_roles" {
     condition = {
       for sa, roles in module.iam.grants.project_roles : sa => join(",", roles) if length(roles) > 0
       } == {
-      for sa in ["run-api", "run-admin-api", "run-worker", "run-statement-parser", "run-jobs", "run-privacy"] : sa => "roles/logging.logWriter"
+      for sa in ["run-api", "run-admin-api", "run-worker", "run-statement-parser", "run-jobs", "run-migrate", "run-privacy"] : sa => "roles/logging.logWriter"
     }
     error_message = "Services and jobs hold only roles/logging.logWriter on the project; the others hold nothing."
   }
@@ -164,7 +174,8 @@ run "secret_access_matches_what_is_mapped" {
         "run-worker"           = [module.worker.secret_refs]
         "run-admin-web"        = [module.admin_web.secret_refs]
         "run-statement-parser" = [module.statement_parser.secret_refs]
-        "run-jobs"             = concat([module.job_migrate.secret_refs], [for k, j in module.jobs : j.secret_refs if k != local.privacy_job])
+        "run-jobs"             = [for k, j in module.jobs : j.secret_refs if k != local.privacy_job]
+        "run-migrate"          = [module.job_migrate.secret_refs]
         "run-privacy"          = [module.jobs[local.privacy_job].secret_refs]
         "run-smoke"            = [module.job_smoke.secret_refs]
         "scheduler-invoker"    = []
