@@ -54,7 +54,13 @@ const deposit = (u: User, goalId: string, rupees: number) =>
   );
 
 const goalCoins = async (u: User) =>
-  (await h.db.select().from(schema.coinLedger).where(eq(schema.coinLedger.userId, u.id)))
+  (
+    await h.db
+      .select()
+      .from(schema.coinLedger)
+      .where(eq(schema.coinLedger.userId, u.id))
+      .orderBy(schema.coinLedger.createdAt, schema.coinLedger.id)
+  )
     .filter((r) => r.reason === 'goal_achieved' || r.type === 'reverse')
     .map((r) => ({ coins: r.coins, detail: r.detail }));
 
