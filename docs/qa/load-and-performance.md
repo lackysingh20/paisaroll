@@ -9,6 +9,7 @@ The WS9 M2 runs of 2026-12-23 and 2026-12-24 (brief items 6–9; [testing.md](..
 - No route is over budget at a rate the box can hold.
 - Cycle close for 10,000 users takes 7 minutes; its limit is 30.
 - **No leak found:** in an hour at 200 a second (714,000 requests, none failed) the api's live memory stayed at 21 to 22 MB. But at that rate one process is about 90% busy, and short stalls grew into queues: p95 broke 300 ms in 4 of the 12 five-minute windows. At 150 a second it didn't in any.
+- **At about 70% of a core an hour runs clean** (day four): 810,000 requests at 225 a second, none failed, p95 14 ms. Process memory still crept up 17 MB, which needs a longer look on staging ([below](#one-hour-at-about-70-of-a-core-day-four)).
 - **What the slow spells are:** queues that form when one process uses more than about 85 to 90% of its core. No slow route, blocked event loop or garbage collection causes them ([below](#what-causes-the-slow-spells-day-three)).
 - `ws9/batch-9` is as fast as day one's build.
 - **Two indexes for the purges** are in migration `0008`: without them, deleting a device or an old consent reads a whole table each time ([below](#the-purges)).
@@ -101,6 +102,81 @@ One process with a pool of 10, warmed up first, `scenarios/soak.js`. The api was
 - **At 250 a second** a process held 15-second runs, but in a longer one it was 100% busy and queued within minutes, with a few small commands running beside it, so no soak was run at that rate.
 - **So plan for about 150 a second for each core here,** not the most a short run reaches. architecture.md's planning figure is 100 to 250 for each instance.
 - **Postgres kept up:** `entries` and `streak_days` had almost no dead rows, and autovacuum cleaned the busy tables (`sessions` 4% dead at the end, `devices` 17%). In the hour `rate_limits` grew to 183,000 rows; the hourly purge clears them after a day.
+
+### One hour at about 70% of a core (day four)
+
+2026-12-24: one api container from the production build with a pool of 10, against Postgres 17 in the local Compose stack; 10,000 users with history; `scenarios/soak.js` at 225 a second for 60 minutes after a two-minute warm-up. 225 was chosen because it used 62% of a core in a one-minute try; the hour averaged 66%. [`load/probe.mjs`](../../load/probe.mjs) read the api from inside each minute.
+
+- **810,001 requests, none failed, none dropped.** p95 14.3 ms overall, and 12.0 to 18.5 ms in each five-minute window. No slow spells, which fits the advice to stay near 70%.
+- **No leak in our code:** memory after a clean-up was 20.4 MB in the first minute and 21.4 MB in the last, and level from minute 15.
+- **To watch: process memory rose slowly and steadily,** from 255 MB in minute 2 to 272 MB in minute 60, about 17 MB an hour, and it hadn't stopped. Live memory didn't grow with it, so it's memory outside our objects, such as what the allocator keeps. At that rate an instance would need almost two days without a restart to reach its 1 GiB. Look at it again on staging over a day.
+- **To watch: CPU went from about 63% in the first quarter-hour to 70% in the last,** at the same request rate. The hour added 202,000 entries and 175,000 `rate_limits` rows; the box is shared too, and which of these it was wasn't checked.
+- **Connections:** never more than the pool's 10, and between 6 and 10 at each reading.
+- **Event loop:** the longest delay in any minute was 27 ms. The meter samples every 10 ms, so a p99 of 11 means about 1 ms late.
+- Postgres used about 60% of a core throughout. Dead rows stayed under 6% of every table.
+
+| Minute | Live memory, MB | Process memory (RSS), MB | Database connections | CPU, % of a core | Event-loop delay p99, ms | Longest, ms |
+|---|---|---|---|---|---|---|
+| 1 | 20.4 | 247 | 10 | 53 | 12.2 | 23.2 |
+| 2 | 20.5 | 255 | 10 | 64 | 11.2 | 16.7 |
+| 3 | 20.8 | 255 | 9 | 62 | 11.9 | 16.6 |
+| 4 | 20.9 | 255 | 10 | 62 | 11.2 | 16.6 |
+| 5 | 20.9 | 256 | 10 | 63 | 11.2 | 17.2 |
+| 6 | 20.9 | 256 | 10 | 64 | 11.3 | 17.1 |
+| 7 | 21.0 | 256 | 9 | 64 | 11.5 | 20.5 |
+| 8 | 21.0 | 258 | 10 | 66 | 11.3 | 16.7 |
+| 9 | 21.1 | 258 | 10 | 66 | 11.4 | 17.5 |
+| 10 | 21.1 | 259 | 10 | 63 | 11.6 | 15.6 |
+| 11 | 21.1 | 259 | 9 | 65 | 11.2 | 14.6 |
+| 12 | 21.2 | 260 | 10 | 63 | 11.0 | 15.1 |
+| 13 | 21.1 | 261 | 9 | 63 | 10.9 | 14.1 |
+| 14 | 21.1 | 262 | 8 | 63 | 11.0 | 14.2 |
+| 15 | 21.3 | 262 | 9 | 68 | 11.0 | 14.9 |
+| 16 | 21.2 | 262 | 7 | 62 | 10.9 | 14.4 |
+| 17 | 21.3 | 262 | 7 | 70 | 11.0 | 18.6 |
+| 18 | 21.1 | 262 | 9 | 65 | 11.0 | 14.2 |
+| 19 | 21.2 | 262 | 10 | 62 | 11.0 | 14.0 |
+| 20 | 21.2 | 263 | 6 | 62 | 10.9 | 14.3 |
+| 21 | 21.1 | 262 | 9 | 62 | 11.0 | 14.9 |
+| 22 | 21.3 | 264 | 7 | 65 | 11.0 | 18.6 |
+| 23 | 21.4 | 264 | 9 | 62 | 10.9 | 19.8 |
+| 24 | 21.1 | 264 | 7 | 66 | 10.9 | 13.6 |
+| 25 | 21.3 | 263 | 6 | 64 | 11.0 | 13.6 |
+| 26 | 21.3 | 263 | 9 | 67 | 11.0 | 15.5 |
+| 27 | 21.2 | 264 | 7 | 64 | 11.0 | 18.4 |
+| 28 | 21.2 | 263 | 10 | 65 | 11.0 | 15.0 |
+| 29 | 21.4 | 263 | 7 | 63 | 10.9 | 14.5 |
+| 30 | 21.4 | 264 | 8 | 63 | 10.9 | 13.6 |
+| 31 | 21.4 | 263 | 6 | 63 | 11.0 | 14.6 |
+| 32 | 21.4 | 264 | 10 | 62 | 10.9 | 14.0 |
+| 33 | 21.4 | 263 | 7 | 64 | 11.0 | 14.2 |
+| 34 | 21.4 | 266 | 7 | 66 | 11.0 | 18.1 |
+| 35 | 21.4 | 265 | 8 | 68 | 11.0 | 15.4 |
+| 36 | 21.5 | 266 | 7 | 72 | 11.1 | 16.4 |
+| 37 | 21.3 | 265 | 8 | 67 | 11.0 | 15.3 |
+| 38 | 21.4 | 265 | 6 | 72 | 11.1 | 16.0 |
+| 39 | 21.6 | 266 | 9 | 68 | 11.0 | 16.4 |
+| 40 | 21.4 | 267 | 8 | 68 | 11.0 | 15.7 |
+| 41 | 21.4 | 267 | 7 | 65 | 11.1 | 27.2 |
+| 42 | 21.4 | 267 | 7 | 64 | 11.0 | 16.4 |
+| 43 | 21.4 | 267 | 9 | 63 | 11.0 | 15.1 |
+| 44 | 21.4 | 268 | 7 | 70 | 11.0 | 15.9 |
+| 45 | 21.2 | 269 | 8 | 72 | 11.1 | 17.3 |
+| 46 | 21.3 | 268 | 10 | 71 | 11.0 | 15.1 |
+| 47 | 21.4 | 271 | 7 | 70 | 11.1 | 15.2 |
+| 48 | 21.3 | 271 | 10 | 67 | 11.0 | 16.9 |
+| 49 | 21.4 | 271 | 7 | 68 | 11.0 | 15.6 |
+| 50 | 21.4 | 272 | 10 | 72 | 11.1 | 15.4 |
+| 51 | 21.4 | 271 | 8 | 68 | 10.9 | 14.3 |
+| 52 | 21.4 | 272 | 7 | 68 | 11.0 | 13.4 |
+| 53 | 21.4 | 271 | 10 | 71 | 11.0 | 18.2 |
+| 54 | 21.4 | 272 | 9 | 73 | 11.1 | 17.7 |
+| 55 | 21.1 | 272 | 10 | 74 | 11.1 | 14.5 |
+| 56 | 21.2 | 271 | 10 | 72 | 11.1 | 15.9 |
+| 57 | 21.4 | 271 | 8 | 69 | 11.0 | 16.3 |
+| 58 | 21.3 | 272 | 10 | 68 | 11.0 | 14.8 |
+| 59 | 21.4 | 272 | 7 | 67 | 11.0 | 13.7 |
+| 60 | 21.4 | 272 | 10 | 67 | 11.0 | 13.9 |
 
 ### What causes the slow spells (day three)
 
@@ -236,6 +312,34 @@ Of the 3 that fail with one connection, 2 are tests that hold a connection thems
 - `cycle-close` takes about 40 ms a user, so about 43,000 users on one salary day would fill its 30 minutes on this box. The salary days people really have spread that load.
 - The purges don't run in `cycle-close`. They run in the hourly `privacy-requests` job, measured next.
 
+### Night jobs at 100,000 members
+
+Day four, on the seed of 100,000 members with 12 closed cycles each (`apps/api/test/perf`), for the night of 1 January. 32,251 of them are paid on the 1st, a third of everybody. Each job has 30 minutes.
+
+**One member at a time was too slow, so `cycle-close` and `coins` now take 8 at once** (`DB_POOL_MAX` for these two jobs). Time a member, 1,000 members a run:
+
+| At once | `cycle-close` | `coins` | `cycle-close`, network 1 ms | `coins`, network 1 ms |
+|---|---|---|---|---|
+| 1 (before) | 25.8 ms | 16.3 ms | **81.2 ms** | **23.8 ms** |
+| 2 | 16.0 ms | 7.2 ms | 49.2 ms | 12.3 ms |
+| 4 | 11.7 ms | 3.4 ms | 26.1 ms | 6.5 ms |
+| 8 | 14.8 ms | 2.5 ms | 16.2 ms | 4.2 ms |
+
+- **The network decides it.** Each member takes dozens of queries, and each waits for the network. "1 ms" adds a millisecond to every answer, about what Cloud SQL costs from Cloud Run (an assumption until staging is measured).
+- **Before, with that millisecond:** closing the 1st's members would take about 44 minutes, and `coins`, which takes every member every night, about 40. Both would be killed at 30.
+- **Now, the whole night's run with that millisecond:**
+
+| Step, 8 at once | Members | Time | CPU, one core | Memory |
+|---|---|---|---|---|
+| `cycle-close` | 32,251, of them 18,751 still open | 344 s | 91% | 281 MB |
+| its salary-day pushes | 32,251 | 121 s | 88% | 279 MB |
+| `coins`, closing the streaks | 99,999 | 402 s | 51% | 269 MB |
+
+- 13,500 members had been closed in the runs above. At 16 ms each, all 32,251 take about 9 minutes, 11 with the pushes. If all 100,000 were paid on one day it would be about 33 minutes with the pushes: just over the limit, and the job's retry would finish it.
+- **`salary-credit` still takes one at a time:** 573 s for the same members and network. That is inside its limit, and `cycle-close` does the salary step itself for anyone it reaches first.
+- **8 is the point where one core is full.** More at once would only add connections. The two jobs start 50 minutes apart; both counted in full, production uses 90 of its 100 connections.
+- **The result is the same as one at a time:** `cycle-close-batch.test.ts` compares every row.
+
 ### The purges
 
 A million live sessions, and a backlog in every table the new purges clean: 1,000 devices, 200,000 webhook events, 500,000 audit rows, 10,000 export requests and 200 staff.
@@ -295,6 +399,24 @@ Two things looked at:
 - **The Material Symbols font**, not removed because the bundle is within budget: 976 KB, two thirds of the assets. It comes with `expo-symbols`; our own source doesn't import it, but expo-router depends on it, so removing it needs care.
 
 Cold start and APK size from the Android nightly are in [device-matrix.md](device-matrix.md).
+
+## Day four: where the rest is
+
+2026-12-24, lane P. Each result is beside the thing it measures:
+
+| What | Result | Where |
+|---|---|---|
+| Database queries at 100,000 members | Every screen's query uses an index; erasing one account took over 3 minutes and takes 0.16 s with 13 new indexes | `docs/qa/query-plans.md` |
+| App start | 2,671 modules before the first screen, from 2,864 | `docs/qa/start-time.md` |
+| Api size on staging | Pool of 10, 20 requests at once, at most 4 instances | [environments.md](../infra/environments.md) §3 |
+| Statement parser | 0.5 s for 5 pages, 11.8 s at the 50-page limit | [statement-parser.md](../engineering/statement-parser.md) |
+| Limits that fail a k6 run | A p95 for each route | [load/README.md](../../load/README.md) |
+
+### A phone back online with 500 entries
+
+- **On the phone's side:** 0.74 s in Node, with the test server answering at once. Five requests of 100, in order, each entry once (`reconnect-scheduler.test.ts`).
+- **On the server's side:** 0.9 to 1.2 s for ten members, one after the other, against the local Compose api: about 0.2 s for each request of 100, then the pull. All 5,000 were applied, in order.
+- So about two seconds, plus the network. A real phone is slower than Node and hasn't been measured.
 
 ## Not measured yet
 
