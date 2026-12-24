@@ -144,7 +144,7 @@ Rules:
 
 | Control | Android | iOS | Source |
 |---|---|---|---|
-| TLS pinning | Network security config `<pin-set>` for `api.paisaroll.com` with CA public-key pins and an `expiration` date as a safety valve | `NSPinnedDomains` in `Info.plist` with `NSPinnedCAIdentities` | plan §6, §8; **Proposed** mechanism (native configuration, no extra library) |
+| TLS pinning | Network security config `<pin-set>` for `api.paisaroll.com` with CA public-key pins and an `expiration` date as a safety valve | `NSPinnedDomains` in `Info.plist` with `NSPinnedCAIdentities` | plan §6, §8; [ADR 0314](adr/0314-certificate-pinning-native-config.md): `apps/mobile/plugins/with-cert-pinning.js`, store builds only. Not yet tried on a phone |
 | What is pinned | The SPKI of the CA keys that can issue our certificates, plus backups. Never the leaf: Google-managed certificates rotate | same | plan §8 |
 | Local database | expo-sqlite with SQLCipher; key in Keystore | expo-sqlite with SQLCipher; key in Keychain | plan §6; [offline-sync §3](offline-sync.md#3-client-storage) |
 | Tokens | expo-secure-store, unlocked-only, this-device-only | same | [auth-sessions §4.2](auth-sessions.md#42-refresh-token) |
@@ -158,7 +158,7 @@ Rules:
 | Release builds | Not debuggable; no dev menu; no console logging: the app writes to the phone's log only through `apps/mobile/src/core/log.ts`, which is silent in a release build (a lint rule stops `console.*`) | same | **Proposed** |
 | Forced update | `/config` carries a minimum supported version; older builds show an update screen (**Proposed**) | same | MASVS-CODE-2 |
 
-**Pinning risk.** Google-managed certificates can be issued by Google Trust Services (`pki.goog`) or Let's Encrypt (`letsencrypt.org`) unless a CAA record restricts it ([Google-managed certificates](https://docs.cloud.google.com/load-balancing/docs/ssl-certificates/google-managed-certs)). **Proposed:** add the CAA record `0 issue "pki.goog"` for paisaroll.com (WS4 lists it as conditional in `infra/README.md`), pin Google Trust Services root and intermediate keys plus at least one backup, and keep a pin-set expiration on Android. iOS has no expiry for pins, so a wrong pin set can only be fixed by an app update; WS3 tests pin changes in a preview build before every release that touches them.
+**Pinning risk.** Google-managed certificates can be issued by Google Trust Services (`pki.goog`) or Let's Encrypt (`letsencrypt.org`), and Google may switch between them ([Google-managed certificates](https://docs.cloud.google.com/load-balancing/docs/ssl-certificates/google-managed-certs)). So the app pins the roots of **both** (ADR 0314), which holds with or without a CAA record. A CAA record on `api.` and `admin.` is still worth adding; it must list both CAs. A wrong pin set cuts every installed app off from the api, the update screen included, so check both CAs' root lists twice a year and before each store release. Android's pins stop a year after the build; iPhones have no such end.
 
 ## 8. API and admin security
 
