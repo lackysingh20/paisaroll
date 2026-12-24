@@ -597,6 +597,120 @@ describe('P-GoalDetail (PRD §7.3)', () => {
   });
 });
 
+describe('P-GoalDetail: deposits come 50 at a time (contract listGoalDeposits)', () => {
+  const PATH = `GET /goals/${PHONE.id}/deposits`;
+  const row = (n: number) => ({
+    id: `d${n}`,
+    amountPaise: n * 100,
+    depositDate: '2026-12-02',
+    createdAt: '2026-12-02T10:00:00+05:30',
+  });
+  /** Rows `from` down to `to`: newest first. */
+  const rows = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, i) => row(from - i));
+  const scrollTo = (y: number) =>
+    fireEvent.scroll(screen.getByText('Money in and out'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: 400, height: 4000 },
+        layoutMeasurement: { width: 400, height: 800 },
+      },
+    });
+  const shown = () => screen.getAllByTestId(/^deposit-d\d+$/).map((r) => r.props.testID);
+  const ids = (from: number, to: number) => rows(from, to).map((d) => `deposit-${d.id}`);
+  let asked: (string | null)[];
+  let answers: Record<string, Handler>;
+
+  beforeEach(() => {
+    asked = [];
+    answers = {
+      first: () => json(200, { deposits: rows(120, 71), nextCursor: 'c71' }),
+      c71: () => json(200, { deposits: rows(70, 21), nextCursor: 'c21' }),
+      c21: () => json(200, { deposits: rows(20, 1), nextCursor: null }),
+    };
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      [PATH]: (req) => {
+        const cursor = new URL(req.url).searchParams.get('cursor');
+        asked.push(cursor);
+        return answers[cursor ?? 'first']!(req);
+      },
+    });
+  });
+  const open = async () => {
+    await renderRouter(APP, { initialUrl: `/goals/${PHONE.id}` });
+    await screen.findByTestId('deposit-d120');
+  };
+
+  it('asks for the next page near the end, not before, and stops after the last', async () => {
+    await open();
+    await scrollTo(1000);
+    expect(asked).toEqual([null]);
+    await scrollTo(3100);
+    await screen.findByTestId('deposit-d21');
+    expect(shown()).toEqual(ids(120, 21));
+    await scrollTo(3100);
+    await screen.findByTestId('deposit-d1');
+    expect(shown()).toEqual(ids(120, 1));
+    await scrollTo(3200);
+    expect(asked).toEqual([null, 'c71', 'c21']);
+  });
+
+  it('shows the skeleton while a page loads, and asks for it once', async () => {
+    let answer!: (r: Response) => void;
+    answers.c71 = () => new Promise((resolve) => (answer = resolve));
+    await open();
+    await scrollTo(3100);
+    await scrollTo(3150);
+    expect(await screen.findByTestId('deposits-more-loading')).toBeOnTheScreen();
+    expect(asked).toEqual([null, 'c71']);
+    await act(async () => answer(json(200, { deposits: rows(70, 21), nextCursor: null })));
+    await screen.findByTestId('deposit-d21');
+    await waitFor(() => expect(screen.queryByTestId('deposits-more-loading')).toBeNull());
+  });
+
+  it.each([
+    [
+      'offline',
+      () => 'network' as const,
+      'You’re offline. Connect to the internet to see money in and out.',
+    ],
+    [
+      'a server error',
+      () => apiError(500, 'internal', 'x'),
+      'Something went wrong on our side. Try again in a moment.',
+    ],
+  ])('%s: keeps the rows, says so, and only Try again asks again', async (_, fail, words) => {
+    const good = answers.c71!;
+    answers.c71 = fail;
+    await open();
+    await scrollTo(3100);
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+    expect(shown()).toEqual(ids(120, 71));
+    await scrollTo(3200);
+    expect(asked).toEqual([null, 'c71']);
+    answers.c71 = good;
+    await user().press(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByTestId('deposit-d21');
+    expect(screen.queryByText(words)).toBeNull();
+  });
+
+  it('a new deposit joins the pages already read, with no row lost or shown twice', async () => {
+    await open();
+    await scrollTo(3100);
+    await screen.findByTestId('deposit-d21');
+    await act(async () => router.push(`/goals/${PHONE.id}/deposit?mode=deposit`));
+    // Saved meanwhile: the first page now starts one later and ends one earlier.
+    answers.first = () => json(200, { deposits: rows(121, 72), nextCursor: 'c72' });
+    await act(async () => router.back());
+    await screen.findByTestId('deposit-d121');
+    expect(shown()).toEqual(ids(121, 21));
+    await scrollTo(3100);
+    await screen.findByTestId('deposit-d1');
+    expect(shown()).toEqual(ids(121, 1));
+  });
+});
+
 describe('P-GoalDetail: slide the goal date (interaction-pass.md GD1)', () => {
   const open = async (goal: Goal, more: Record<string, Handler> = {}) => {
     serve({

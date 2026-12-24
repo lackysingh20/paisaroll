@@ -16,7 +16,7 @@ export function BadgeSheet({ code, now = Date.now }: { code: string; now?: () =>
   const { t } = useTranslation(REWARDS);
   const exit = useSheetExit();
   const close = () => exit.leave(() => router.back());
-  const { state } = useRewards();
+  const { state, refresh } = useRewards();
   const labels = useRewardsLabels(istToday(now()));
   const item =
     state.kind === 'ready' && isBadgeKey(code)
@@ -44,7 +44,15 @@ export function BadgeSheet({ code, now = Date.now }: { code: string; now?: () =>
           </Text>
         </View>
       ) : state.kind === 'offline' || state.kind === 'error' ? (
-        <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+        <>
+          <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+          <Button
+            variant="secondary"
+            label={t('retry')}
+            onPress={refresh}
+            testID="rewards-badge-retry"
+          />
+        </>
       ) : null}
       <Button variant="text" label={t('close')} onPress={close} testID="rewards-badge-close" />
     </BottomSheet>

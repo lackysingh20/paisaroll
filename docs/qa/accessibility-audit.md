@@ -1,7 +1,7 @@
 # Accessibility audit (gate G3): results
 
-> **Status:** draft 5, 2026-12-25. **Code level only.** Nothing here was run on a phone, so no pass A–F of the [audit plan](accessibility-audit-plan.md) is ticked and G3 is not signed off. The steps for a phone are in the [device checklist](accessibility-device-checklist.md).
-> **Read from:** day one, `ws9/batch-8` at `d94efee`; day two, `ws9/batch-9` at `389e5f49`. day three, `ws9/batch-9` at `6201b6fa`; day four, at `b549ff82`. The fixes of days one to three are merged. Day four's (§2.4, §3.3) are on nine branches, not merged yet: [lane A status](../plans/status/lane-A-2026-12-25.md). **Standard:** [accessibility.md](../design/accessibility.md), WCAG 2.2 AA in both themes.
+> **Status:** draft 6, 2026-12-26. **Code level only.** Nothing here was run on a phone, so no pass A–F of the [audit plan](accessibility-audit-plan.md) is ticked and G3 is not signed off. The steps for a phone are in the [device checklist](accessibility-device-checklist.md).
+> **Read from:** day one, `ws9/batch-8` at `d94efee`; day two, `ws9/batch-9` at `389e5f49`. day three, `ws9/batch-9` at `6201b6fa`; day four, at `b549ff82`; day five, at `088846ba`. The fixes of days one to four are merged. Day five's (§2.5, §3.4) are on their own branches: `docs/plans/status/lane-A-2026-12-26.md`. **Standard:** [accessibility.md](../design/accessibility.md), WCAG 2.2 AA in both themes.
 
 ## 1. Contrast, every text and background pair in both themes
 
@@ -192,6 +192,21 @@ All screens of screens.md that are built, in Jest. A model of the layout stands 
 | Are errors announced? | One test for each of 80 messages | "Needs internet" was silent on six screens (§3.3) |
 | Does an external keyboard work? | Tab order and Enter on P-Phone, P-OTP, P-Quiz and P-Entry | Order right. Enter did nothing on three of them (§3.3) |
 
+### 2.5 Day five: each column of screens.md
+
+The same 72 rows, in Jest, so §6 still applies. What isn't in the docs is a question in that status file.
+
+| Question | How | Result |
+|---|---|---|
+| Does each state show what the docs say? | `screen-states.test.tsx`, one check per state in the States column | Buttons that need the server could be pressed offline on 13 screens, some saved data disappeared, and four screens kept their skeleton or said nothing when a load failed. Fixed |
+| Does each exit lead where the docs say? | `screen-exits.test.tsx`, and `screen-exits-extra.test.tsx` for the other way round | Two went to the wrong screen. Fixed |
+| Does each route open from a link? | `screen-links.test.tsx`, cold start and push | All opened |
+| Does Android's back do what the design says? | `android-back.test.tsx`, every screen | On P-Phone, the quiz and the intro it could move the screen underneath instead. Fixed |
+| Where is focus after a save, a refused save, a refresh and a sync? | `focus-after-actions.test.tsx`, on the busiest screens | Lost on Home, and on the sheets that open as a screen. Fixed (§3.4) |
+| Is there enough contrast on iPhone? | `contrast.mjs` on 136 iOS screenshots of batch 9 at `ad3cfb93`: 1,620 lines of text | 0 pairs under the line. 20 pictures are black: OQ-L |
+
+`screen-snapshots-1.test.tsx` and `-2` keep an outline of every screen, in both themes at 100% and at the largest text, so a change to what a screen reader finds shows up in review.
+
 ## 3. What failed and was fixed
 
 | Class | WCAG | Fix |
@@ -253,6 +268,14 @@ M15, M17 and M18 were already so in the app. They now have tests, and `accessibi
 | "Needs internet" wasn't announced on P-Bills, P-Goals, P-GoalDetail, P-Rewards, P-Themes and P-PlanInputs | 4.1.3 | `StatusText`, which looks the same |
 | Enter on a keyboard didn't submit on P-OTP, P-Quiz and P-Entry | Usability; 2.1.1 was met through the buttons | Enter in the last box does what the button does |
 | Enter on P-Phone sent a second code while the first was on its way | None | It waits |
+
+### 3.4 Day five
+
+| What failed | WCAG | Fix |
+|---|---|---|
+| After anything opened from Home's money card or "+", focus had nowhere to go back to: both were taken off the screen while a sheet covered them | 2.4.3 | They stay while Home is the selected tab |
+| P-BillEdit, P-Deposit, P-MoneyType, P-Share and P-ProfileEdit didn't return focus to what opened them | 2.4.3 | They do now, like the other sheets |
+| A refused save on P-Entry, P-Balance, P-BillEdit, P-GoalEdit, P-Deposit and P-ProfileEdit left focus on the button | 3.3.1, and `accessibility.md` §3.4 | Focus goes to the first box in error. A row of chips can't take it yet (A13 in the status file) |
 
 ## 4. The sweep
 

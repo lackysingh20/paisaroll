@@ -123,6 +123,66 @@ Read from branch `ws3/mobile-foundation` on 2026-12-06; rows W2, W6, W13 and W14
 | S6 | Age input | Site: slider 18–60 in steps of 1 | PRD §4.3: TextField (2–3 digits) + "Prefer not to say" | **Decided** (owner, 2026-12-10, conflict-log 72): a number field (2–3 digits) + "Prefer not to say", 18–100 |
 | S7 | Amount words | Copy §8: "four hundred and fifty-seven rupees" | Engine `amountToWords`: no "and"; negatives read "minus …" | accessibility.md §4; the engine and copy owners settle it |
 
+### 0.7 As built in `packages/ui`
+
+Read from the code by `e2e/sweeps/components-doc.mjs`, which fails when this table and the code differ (`--write` updates the Props column). `?` marks a prop that can be left out; **+** adds the props of that type. **Where a component's section and this table differ, the section is the design and this is what exists.** What the sections ask for and the code doesn't have yet:
+
+- **Button:** neutral and inverse variants, sizes L and S, loading, icons (W2).
+- **IconButton:** Toggle (W14).
+- **Chip:** multi-select, tile and day-grid variants (W3).
+- **Card:** highlight, info, prompt, outdated and tile (W4).
+- **ConfirmSheet:** Acknowledge, confirming and error (§13). **Toast:** reward, offline and error looks (§33). **Disclaimer:** the link (§34).
+
+ListRow, Header, PlanBar, BarChart, Ladder, GoalProgress, Heatmap, RevealChecklist, StreakChip, CoinPill, InsightTile, StoryCard and ShareCard are drawn in `apps/mobile/src/features`, Switch is React Native’s, and TabBar is Expo Router’s.
+
+| Component | Section | Props |
+|---|---|---|
+| `ThemeProvider` | §0.5 W10 | `scheme?`, `children` |
+| `Text` | §0.5 W10 | `variant?` (default `body`), `color?` (default `ink`), + `RNTextProps` |
+| `AmountText` | §0.1 rule 4 | `paise`, `variant?` (default `amountM`), + `Omit<TextProps, 'variant' \| 'children' \| 'accessibilityLabel' \| 'aria-label'>` |
+| `Icon` | §0.5 W11 | `name`, `size?` (`16` · `20` · `24` · `48`; default `24`), `filled?` (default `false`), `color?` (default `ink`), `accessibilityLabel?`, `testID?` |
+| `Screen` | §0.5 W10 | `children`, `scroll?` (default `true`), `edges?` (default `[top, left, right]`), `contentStyle?`, `testID?`, `onNearEnd?` |
+| `Pressable` | §0.1 rule 3, and the focus ring | + `PressableProps` |
+| `Button` | §1 | `label`, `variant?` (`primary` · `secondary` · `text` · `destructive` · `destructiveText`; default `primary`), `style?`, + `Omit<PressableProps, 'children' \| 'style'>` |
+| `IconButton` | §2 | `icon`, `label`, `variant?` (`standard` · `tonal` · `filled`; default `standard`), + `Omit<PressableProps, 'children' \| 'style'>` |
+| `ChipGroup` | §3, single-select | `label`, `options`, `value`, `onChange`, `disabled?`, `testID?` |
+| `ActionChip` | §3, Action | `label`, `onPress`, `accessibilityLabel?`, `testID?` |
+| `AmountInput` | §4, Keypad and Compact | `label`, `helper?`, `value`, `onChange`, `a11yLabel`, `error?`, `onBlur?`, `autoFocus?`, `compact?`, `ref?`, `testID?` |
+| `Slider` | §4, the slider of Quiz and EMI, and goal dates | `steps`, `index`, `onChange`, `dimmed?`, `accessibilityLabel`, `valueText`, `testID?` |
+| `QuizAmountInput` | §4, Quiz | `label`, `helper?`, `optional?`, `value`, `onChange`, `scale`, `strings`, `zeroChipLabel?`, `error?`, `onSubmitEditing?`, `testID?` |
+| `EmiAmountInput` | §4, EMI | `label`, `prefix?`, `suffix?`, `text`, `onChangeText`, `keyboardType` (`number-pad` · `decimal-pad`), `boxA11y`, `steps`, `index`, `onSlide`, `sliderA11y`, `valueText`, `minLabel`, `maxLabel`, `rangeA11y`, `error`, `testID` |
+| `SegmentedControl` | §5 | `label`, `options`, `value`, `onChange`, `role?` (`tab` · `radio`; default `radio`), `testID?` |
+| `TextField` | §6; `code` is §7 | `label`, `optionalText?`, `prefix?`, `helper?`, `error?`, `variant?` (`text` · `code`; default `text`), `ref?`, + `Omit<TextInputProps, 'style' \| 'placeholderTextColor' \| 'ref'>` |
+| `FieldErrorMessage` | §6, the error line | `children`, + `ViewProps` |
+| `Checkbox` | §8 | `label`, `checked`, `onChange`, `error?`, `disabled?`, `testID?` |
+| `Card` | §10 | `variant?` (`default` · `outlined` · `hero`; default `default`), `onPress?`, `disabled?`, + `ViewProps` |
+| `IconTile` | §11, the leading tile | `name`, `testID?` |
+| `EntryRow` | §11, Entry | `icon?`, `title`, `subtitle`, `amount`, `direction` (`in` · `out`), `accessibilityLabel`, `pendingLabel?`, `rejected?`, `onPress?`, `onDelete?`, `actions?`, `testID?` |
+| `BottomSheet` | §12 | `visible`, `onClose`, `onClosed?`, `children`, `testID?` |
+| `ConfirmSheet` | §13 | `visible`, `title`, `body`, `cancelLabel`, `confirmLabel`, `onCancel`, `onConfirm`, `destructive?`, `testID?` |
+| `StepProgress` | §16 | `step`, `total`, `from?` (default `step`), `label?` |
+| `ProgressFill` | §17 and §21, the fill of a bar | `percent` |
+| `MoneyRings` | §20 | `stage`, `size` (`sm` · `lg`), `highlightNext?` (default `false`), `levelUpFrom?`, `onLevelUpEnd?`, `paused?` (default `false`), `a11yLabel`, `testID?` |
+| `CoinGlyph` | §25 | `size` (`16` · `20` · `24` · `48`), `testID?` (default `coin-glyph`) |
+| `BadgeArt` | §26 | `badge`, `earned`, `size` (`56` · `96`) |
+| `VoiceInputBar` | §30 | `label`, `placeholder`, `addLabel`, `onSubmitText`, `onAdd` |
+| `ListeningRing` | §30, listening | `listening`, `children` |
+| `StateIcon` | §31, the picture when it is an icon | `name` |
+| `EmptyState` | §31 | `icon?`, `art?`, `title`, `body`, `action?` |
+| `ArtImage` | §31, `art` | `source`, `aspectRatio`, `width?` (default `100%`), `accessibilityLabel?`, `testID?` |
+| `Skeleton` | §32 | `accessibilityLabel`, `children`, `style?` |
+| `SkeletonBlock` | §32 | `width?` (default `100%`), `height`, `radius?` (default `sm`), `paused?` (default `false`) |
+| `Loaded` | §32, the change to content | `skeleton`, `children`, `gap?` (default `24`), `fill?` (default `false`) |
+| `StatusText` | §33, Accessibility | `text`, `spoken?`, `tone?` (`info` · `error`; default `info`), `testID?`, `variant?` (default `body`), + `Pick<TextProps, 'variant' \| 'color'>` |
+| `ToastHost` | §33, shown by `showToast` | `bottomOffset?` (default `16`), `closeLabel?` |
+| `Disclaimer` | §34 | `text`, `testID?` |
+| `ProvisionalChip` | — the Provisional chip (PRD §3) | `label`, `hint?`, `onPress?`, `testID?` |
+| `Heading` | — a heading that can take the focus | `text`, `accessibilityLabel?`, `variant?` (default `title2`), `ref?`, `testID?` |
+| `AnimatedList` | — motion-haptics.md | `items`, `keyOf`, `renderItem`, `listKey`, `header`, `loading?` (default `false`), `gap?` (default `0`), `contentContainerStyle?`, `testID?` |
+| `AnimatedRows` | — motion-haptics.md | `children`, `gap?` (default `0`) |
+| `Crossfade` | — motion-haptics.md | `value`, `children` |
+| `Lottie` | — art-direction.md | `source`, `size`, `plays?` (default `1`), `stillFrame?` (default `source.op - 1`), `paused?` (default `false`), `accessibilityLabel?`, `testID?` |
+
 ---
 
 ## A. Actions and inputs

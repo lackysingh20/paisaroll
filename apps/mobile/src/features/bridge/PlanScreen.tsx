@@ -30,15 +30,16 @@ import {
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { HOME } from '@/features/home/strings';
 import { planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { AmountRow, PlanBreakdown } from '@/features/reveal/ui/PlanBreakdown';
+import { useOutbox } from '@/core/outbox';
 import { useErrorShown } from '@/core/telemetry/screens';
-import { useRemote, type RemoteState } from '@/features/spends/data/remote';
+import { useRemote, type RemoteCache, type RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
@@ -48,7 +49,20 @@ import { remoteErrorShown } from './error-shown';
 import { loadPlan, type MonthlyPlan, type PlanData } from './plan-data';
 
 export function PlanScreen({ now = Date.now }: { now?: () => number }) {
-  const { state, refresh } = useRemote('plan:current', loadPlan);
+  const outbox = useOutbox();
+  // The last plan, for offline reads (offline-sync §1). In an object: before the quiz it is null,
+  // which a snapshot can't hold.
+  const cache = useMemo<RemoteCache<PlanData | null> | undefined>(
+    () =>
+      outbox
+        ? {
+            read: () => outbox.snapshot<{ data: PlanData | null }>('plan')?.value.data,
+            save: (plan) => outbox.saveSnapshot('plan', { data: plan }),
+          }
+        : undefined,
+    [outbox],
+  );
+  const { state, refresh } = useRemote('plan:current', loadPlan, cache);
   useErrorShown(remoteErrorShown(state));
 
   return (
@@ -116,6 +130,7 @@ function Plan({
     <Screen testID="plan">
       <View style={styles.section}>
         {title}
+        {state.offline ? <StatusText color="text.2" text={t('plan.offline')} /> : null}
         {plan ? (
           <Text
             variant="body"

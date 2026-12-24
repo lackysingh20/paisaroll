@@ -8,13 +8,14 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError, type ApiClient } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, type ErrorShown } from '@/core/telemetry/screens';
 
 export type RemoteState<T> =
   | { kind: 'loading' }
   | { kind: 'signedOut' }
-  /** `offline`: the server couldn't be reached and this is the last copy saved on the phone. */
+  /** `offline`: this is the last copy saved, because the phone is offline or the server couldn't be reached. */
   | { kind: 'ready'; data: T; offline: boolean }
   | { kind: 'offline' }
   /**
@@ -84,6 +85,7 @@ export function useRemote<T>(
   cache?: RemoteCache<T>,
 ): { state: RemoteState<T>; refresh: () => void; set: (data: T) => void } {
   const { status, userId, api } = useSession();
+  const online = useOnline();
   // With whose it is: a screen can stay mounted while someone else signs in.
   const [held, setHeld] = useState<{ userId: string | null; state: RemoteState<T> }>(() => {
     const cached = cache?.read();
@@ -147,8 +149,13 @@ export function useRemote<T>(
   );
 
   useFocusEffect(refresh);
+  // The phone going offline with the screen open counts too: actions wait at once (screens.md, O).
+  const shown = useMemo<RemoteState<T>>(
+    () => (state.kind === 'ready' && !online ? { ...state, offline: true } : state),
+    [state, online],
+  );
   if (status === 'signedOut') return { state: { kind: 'signedOut' }, refresh, set };
-  return { state, refresh, set };
+  return { state: shown, refresh, set };
 }
 
 /**

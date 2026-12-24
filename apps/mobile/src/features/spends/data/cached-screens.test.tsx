@@ -46,6 +46,7 @@ const READS: [screen: string, use: () => Shown][] = [
   ['P-CategoryMap', () => insights.useCategoryMap().state],
   ['P-MonthlyRead', () => insights.useMonthlyRead(mockSession.userId, 'latest').state],
   ['P-Rewards', () => useRewards().state],
+  ['P-CoinHistory', () => useCoinHistory().state],
   ['P-Themes', () => useThemes().state],
   ['P-Referral', () => you.useReferrals().state],
   ['P-You', () => you.useMe().state],
@@ -146,9 +147,8 @@ describe.each(READS)('%s', (_, use) => {
   });
 });
 
-// screens.md also marks these O. Nothing keeps a copy of them yet (reported to the owner).
+// screens.md also marks this O. Nothing keeps a copy of it yet (reported to the owner).
 it.each<[string, () => Shown]>([
-  ['P-CoinHistory', () => useCoinHistory().state],
   ['P-GoalDetail, the deposits', () => useGoalDeposits('goal').state],
 ])('%s has no copy: offline, it says so', async (_, use) => {
   const first = await renderHook(use);
