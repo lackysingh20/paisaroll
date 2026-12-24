@@ -403,7 +403,7 @@ export const getAdminConfig = createRoute({
   security: iapAuth,
   responses: {
     200: { description: 'Live config.', content: json(ConfigVersion) },
-    ...errors(401, 403),
+    ...errors(401, 403, 503),
   },
 });
 
@@ -430,7 +430,7 @@ export const publishConfig = createRoute({
   request: { body: { content: json(PublishConfigRequest), required: true } },
   responses: {
     200: { description: 'The new live config.', content: json(ConfigVersion) },
-    ...errors(400, 401, 403, 409),
+    ...errors(400, 401, 403, 409, 503),
   },
 });
 
@@ -954,7 +954,7 @@ export const withdrawConsent = createRoute({
   },
   responses: {
     204: { description: 'Withdrawn.' },
-    ...errors(400, 401, 403, 404, 409),
+    ...errors(400, 401, 403, 404, 409, 503),
   },
 });
 

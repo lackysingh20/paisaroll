@@ -6809,16 +6809,6 @@
               }
             }
           },
-          "409": {
-            "description": "Conflicts with the current state.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "410": {
             "description": "Expired or no longer available.",
             "content": {
@@ -6831,16 +6821,6 @@
           },
           "423": {
             "description": "Locked for now. Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests. Try again later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7013,16 +6993,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too many requests. Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -7136,16 +7106,6 @@
           },
           "429": {
             "description": "Too many requests. Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Temporarily unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7877,16 +7837,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Understood, but it cannot be processed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -8257,16 +8207,6 @@
           },
           "403": {
             "description": "Signed in, but not allowed to do this.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Expired or no longer available.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10852,16 +10792,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Understood, but it cannot be processed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -11298,16 +11228,6 @@
           },
           "409": {
             "description": "Conflicts with the current state.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Understood, but it cannot be processed.",
             "content": {
               "application/json": {
                 "schema": {

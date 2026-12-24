@@ -4597,15 +4597,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Conflicts with the current state. */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
       /** @description Expired or no longer available. */
       410: {
         headers: {
@@ -4617,15 +4608,6 @@ export interface operations {
       };
       /** @description Locked for now. Try again later. */
       423: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Too many requests. Try again later. */
-      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -4760,15 +4742,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Too many requests. Try again later. */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
     };
   };
   cancelDeletion: {
@@ -4857,15 +4830,6 @@ export interface operations {
       };
       /** @description Too many requests. Try again later. */
       429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Temporarily unavailable. */
-      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -5404,15 +5368,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Understood, but it cannot be processed. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
     };
   };
   getTrackerSummary: {
@@ -5773,15 +5728,6 @@ export interface operations {
       };
       /** @description Signed in, but not allowed to do this. */
       403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Expired or no longer available. */
-      410: {
         headers: {
           [name: string]: unknown;
         };
@@ -7470,15 +7416,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Understood, but it cannot be processed. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
     };
   };
   getCoins: {
@@ -7758,15 +7695,6 @@ export interface operations {
       };
       /** @description Conflicts with the current state. */
       409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Understood, but it cannot be processed. */
-      422: {
         headers: {
           [name: string]: unknown;
         };

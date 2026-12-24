@@ -192,7 +192,7 @@ export const sendWebDeletionOtp = createRoute({
   request: { body: { content: json(z.object({ phone: IndianMobile }).strict()), required: true } },
   responses: {
     202: { description: 'Accepted.', content: json(SendOtpResponse) },
-    ...errors(400, 423, 429, 503),
+    ...errors(400, 423, 429),
   },
 });
 

@@ -191,7 +191,7 @@ export const pushEntries = createRoute({
   request: { body: { content: json(PushEntriesRequest), required: true } },
   responses: {
     200: { description: 'Per-event results.', content: json(PushEntriesResponse) },
-    ...errors(400, 401, 403, 410, 413, 429, 503),
+    ...errors(400, 401, 403, 413, 429, 503),
   },
 });
 
