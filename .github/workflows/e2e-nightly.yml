@@ -272,9 +272,11 @@ jobs:
           $compose run --rm --no-deps api dist/jobs.js salary-credit
           $compose run --rm --no-deps api dist/jobs.js cycle-close
           flows monthly-read j07-monthly-read
-          # The start of the cycle the `salary-day` stage closed, by the same sum.
+          # The start of the cycle the `salary-day` stage closed, read from the close itself: a sum
+          # from now() names the wrong cycle once a run crosses midnight IST (iOS 51616721184).
           cycle=$($compose exec -T postgres psql -U paisaroll -d paisaroll -Atc \
-            "SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date - interval '1 month')::date")
+            "SELECT max(cycle_start) FROM monthly_summaries")
+          [ -n "$cycle" ] || { echo "::error::no closed cycle after salary-day"; exit 1; }
           flows monthly-read-link links/02-monthly-read-link.yaml -e CYCLE="$cycle"
           flows late-entries j07-late-entries
           flows read-tiles insights/04-monthly-read-tiles.yaml
