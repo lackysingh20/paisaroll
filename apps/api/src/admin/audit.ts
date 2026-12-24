@@ -79,6 +79,12 @@ function filtersOf(query: AuditFilters): (SQL | undefined)[] {
   ];
 }
 
+/**
+ * `nulls last` is how `audit_log_at_idx` is sorted: without it Postgres sorts the whole log for each
+ * page. `at` is never null.
+ */
+const NEWEST_FIRST = [sql`${auditLog.at} desc nulls last`, desc(auditLog.id)];
+
 const entryColumns = {
   id: auditLog.id,
   at: auditLog.at,
@@ -107,7 +113,7 @@ export async function listAudit(
     .select({ ...entryColumns, atKey: sql<string>`${auditLog.at}::text` })
     .from(auditLog)
     .where(and(...where))
-    .orderBy(desc(auditLog.at), desc(auditLog.id))
+    .orderBy(...NEWEST_FIRST)
     .limit(query.limit + 1);
   return pageOf(
     rows,
@@ -148,7 +154,7 @@ export async function exportAudit(
       .select(entryColumns)
       .from(auditLog)
       .where(and(...filtersOf(query)))
-      .orderBy(desc(auditLog.at), desc(auditLog.id))
+      .orderBy(...NEWEST_FIRST)
       .limit(AUDIT_EXPORT_MAX_ROWS + 1);
     const truncated = rows.length > AUDIT_EXPORT_MAX_ROWS;
     const kept = truncated ? rows.slice(0, AUDIT_EXPORT_MAX_ROWS) : rows;

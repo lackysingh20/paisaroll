@@ -9,6 +9,7 @@ Scenarios for testing.md §2.5. The tool choice is in ADR 0901 (accepted). k6 is
 | `scenarios/soak.js` | the steady mix at 200 a second for 45 min, with p95 and failures for each 5 minutes, to find slow growth | local or staging | `TOKENS` |
 | `scenarios/spikes.js` | two spikes to 3× the steady rate | staging | `TOKENS` |
 | `scenarios/reads.js` | every signed-in read in equal shares, 100 a second for 1 min, so a slow route the mix leaves out still shows | local or staging | `TOKENS` |
+| `scenarios/admin.js` | the admin console with 50 staff opening screens, and 10 audit exports a minute, for 1 min | **local only** | `admin-load.ts` ([below](#admin-console)) |
 | `scenarios/otp-flood.js` | 120 OTP sends from one IP; the per-IP limit must turn the excess into 429s, with no 5xx | **local only** | nothing |
 
 ## Run
@@ -26,6 +27,7 @@ Each signed-in scenario prints p50, p95, p99 and the failure rate per route, wit
 |---|---|
 | steady, reads | `RATE` (a second), `DURATION`, `NETWORK_MS`, `P95_FACTOR` ([below](#each-routes-own-limit)) |
 | soak | `RATE`, `DURATION` (whole minutes), `WINDOW` (minutes) |
+| admin | `STAFF`, `EXPORTS` (a minute), `DURATION` |
 | spikes | `RATE`, `PEAK`, `RAMP`, `HOLD`, `SECOND` (when the second spike starts) |
 
 `lib/env.js` stops the run (exit 108) when `BASE_URL` is missing, isn't http(s), or names a `paisaroll.com` host other than `api.staging.`. Production is never a target.
@@ -92,6 +94,18 @@ node apps/api/dist/load-seed.js history <users> <seed> [salary day]
 - **Repeatable:** the same seed value and clock give the same rows. Users are numbered from 0, so the token step above signs in the same people.
 - **Salary day:** give one to put everybody on it, for timing `salary-credit` and `cycle-close`.
 - **Time:** 10,000 users (about 3.3 million entries, 2 GB) took 8 minutes on a local Postgres 17.
+
+## Admin console
+
+```bash
+pnpm --filter @paisaroll/api exec tsx test/support/admin-load.ts          # needs Docker; about 30 s to fill
+k6 run -e BASE_URL=http://127.0.0.1:8081 load/scenarios/admin.js
+```
+
+- **How many staff:** PROPOSED. No document says how many staff there will be, so the scenario takes 5, and 10 times that is 50. Each opens a screen every 3 to 8 seconds, with the calls the console makes for it.
+- **What it runs against:** the real admin routes in one process with production's 2 connections, 500 members and 500,000 audit rows, about a year of 50 staff.
+- **Limits:** p95 under 300 ms for each read while the exports run, under 3 s for an export of 10,000 rows, and under 0.1% failed.
+- **Why local only:** on staging Google's IAP signs in each person with their own account. `admin-load.ts` signs requests with a test key instead, as `admin-dev.ts` does.
 
 ## Why the OTP flood is local only
 
