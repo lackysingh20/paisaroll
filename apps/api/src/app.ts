@@ -1,4 +1,5 @@
 import { appRoutes, getHealth } from '@paisaroll/contracts';
+import type { MiddlewareHandler } from 'hono';
 import type { AdminRouter } from './admin/http';
 import { allowedDuringDeletionWait, requireAuth } from './core/auth';
 import type { AdminBaseDeps, AppDeps } from './core/deps';
@@ -74,12 +75,23 @@ export function createApp(deps: AppDeps) {
 }
 
 /**
+ * security.md §8, "Admin web headers": an admin-api answer is data on the console's own origin, never
+ * a page, so if a browser is ever made to open one, it loads nothing and can't be framed. nginx sets
+ * the page's own policy.
+ */
+const dataOnly: MiddlewareHandler = async (c, next) => {
+  await next();
+  c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  c.header('X-Content-Type-Options', 'nosniff');
+};
+
+/**
  * admin-api (admin.paisaroll.com, behind IAP). WS10's routes arrive as `adminRoutes`
  * (`createAdminRoutes(deps)`, which checks the IAP assertion on every /admin request).
  */
 export function createAdminApp(deps: Pick<AdminBaseDeps, 'logger'>, adminRoutes?: AdminRouter) {
   const app = createRouter();
-  app.use('*', requestContext(deps.logger));
+  app.use('*', requestContext(deps.logger), dataOnly);
   app.onError(onError(deps.logger));
   app.openapi(getHealth, (c) => c.json({ status: 'ok' as const }, 200));
   if (adminRoutes) app.route('/', adminRoutes);
