@@ -41,7 +41,8 @@ test('numbers the owner decisions by their section letter', () => {
 });
 
 test('reads the job names from the registry', () => {
-  const ts = "export const JOB_NAMES = [\n  'coins',\n  'cycle-close',\n] as const;\nconst x = 'no';";
+  const ts =
+    "export const JOB_NAMES = [\n  'coins',\n  'cycle-close',\n] as const;\nconst x = 'no';";
   assert.deepEqual([...defined['Scheduled jobs'](ts)], ['coins', 'cycle-close']);
 });
 
@@ -55,7 +56,11 @@ test('passes when each ID has one row with a meaning and a link', () => {
 });
 
 test('reports an ID that is missing, unknown, repeated, empty or without a link', () => {
-  const md = glossary('| J1 |  | [a](b.md) |', '| J1 | Again | [a](b.md) |', '| J9 | Gone | none |');
+  const md = glossary(
+    '| J1 |  | [a](b.md) |',
+    '| J1 | Again | [a](b.md) |',
+    '| J9 | Gone | none |',
+  );
   assert.deepEqual(problems(only, md), [
     'Journeys J2: not in the glossary',
     'Journeys J1: no meaning on line 4',
