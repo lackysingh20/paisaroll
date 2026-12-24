@@ -101,6 +101,13 @@ curl -s https://api.staging.paisaroll.com/health          # {"status":"ok"}
 gcloud run jobs execute coins --wait --region=asia-south1 --project=$P   # a scheduled job runs green
 ```
 
-Then open `https://admin.staging.paisaroll.com` as a member of `ADMIN_ALLOWED_MEMBERS`: IAP asks for Google sign-in, then admin-api answers 403 until that person has a row in `staff_users`. **Gap:** nothing in the repo creates the first admin. No migration seeds one, and A-11 needs an admin to add one. Owner question W-8 (recommendation: a one-off `migrate`-style job that inserts one admin by email from an env var, run once per environment).
+Then open `https://admin.staging.paisaroll.com` as a member of `ADMIN_ALLOWED_MEMBERS`: IAP asks for Google sign-in, then admin-api answers 403 until that person has a row in `staff_users`. A-11 needs an admin to add staff, so add the first one once per environment (W-8) by running the `migrate` job's image with the bootstrap entry file, the person's Google account email given for that run only:
+
+```bash
+gcloud run jobs execute migrate --region=asia-south1 --project=$P --wait \
+  --args=dist/bootstrap-admin.js --update-env-vars=FIRST_ADMIN_EMAIL=<their Google email>
+```
+
+It adds one active admin, bound to their Google account at their first IAP sign-in, and writes a `staff.bootstrap` audit row without the email. It's safe to run again: once an active admin exists it changes nothing (exit 0); an email that is already a staff member's is refused (exit 1).
 
 Finally, sign in from a staging build of the app (`mobile.yml`, EAS profile `staging`).

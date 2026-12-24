@@ -24,6 +24,7 @@ import { createJwt, type Jwt } from './jwt';
 import type { Logger } from './logger';
 import { createSmsSender, type SmsSender } from './sms';
 import { createGcsExportStore, type ExportStore } from './storage';
+import { createPostHogEraser, type AnalyticsEraser } from './analytics-eraser';
 
 /** The live export store when a bucket is configured; none otherwise (WS4 W3). */
 function exportStoreFor(bucket: string | undefined): ExportStore | null {
@@ -113,6 +114,8 @@ export interface JobDeps {
   smsSender: SmsSender;
   /** N04 "Your data is ready" (notifications.md): WS6's `sendExportReadyNotice` by default. */
   exportReadyNotice: (userId: string, exportId: string) => Promise<void>;
+  /** Deletes the member's analytics at erasure (CL 107 E38); null until PostHog is configured. */
+  analyticsEraser: AnalyticsEraser | null;
 }
 
 export function buildJobDeps(options: {
@@ -123,6 +126,7 @@ export function buildJobDeps(options: {
   exportStore?: ExportStore | null;
   exportReadyNotice?: JobDeps['exportReadyNotice'];
   smsSender?: SmsSender;
+  analyticsEraser?: AnalyticsEraser | null;
 }): JobDeps {
   const { config, db } = options;
   const clock = options.clock ?? clockFor(config.testClockOffsetDays);
@@ -142,6 +146,10 @@ export function buildJobDeps(options: {
     exportReadyNotice:
       options.exportReadyNotice ??
       ((userId, exportId) => sendExportReadyNotice({ db, clock }, userId, { exportId })),
+    analyticsEraser:
+      options.analyticsEraser !== undefined
+        ? options.analyticsEraser
+        : createPostHogEraser(config.posthog),
   };
 }
 

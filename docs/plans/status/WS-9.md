@@ -1092,3 +1092,30 @@ Gate: Lacky Singh; no `1c76b2a`; categories.json parses and still has didi; engi
 - `proposal/sessions-device-index`, whose migration 0006 clashes with G4; lane P is redoing it as 0007.
 
 Day three starts for lanes S, A, E and P, with hand-offs in their status files. Migration order: lane P's index 0007, then the builder's consents migration 0008.
+
+**09:08 IST.** Merged lane W's `ws2/posthog-erasure` 5b3bb9a (E38, row 107). Account erasure asks PostHog to delete the member's person, events and recordings, inside the erasure transaction; a failure rolls back for the next hourly run. It's a no-op until `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` are set. It uses `fetch`, with no new dependency, and logs only the status. Terraform adds the secret, with nothing applied. Adds 4 new unit tests and 4 new integration tests; removes no test lines. Gate: Lacky Singh; no `1c76b2a`; api unit 282, tsc and eslint clean; no-score 0 findings; format:check clean; lane status files have even fence counts. Lane W reports api 1291 on Postgres 16 and Terraform checks clean.
+
+**09:12 IST.** Merged lane B's `ws10/first-admin-bootstrap` fce38ec (W-8, reassigned from lane W). No contract or DB change.
+- A one-off `dist/bootstrap-admin.js` reads FIRST_ADMIN_EMAIL and inserts one active admin under an advisory lock.
+- It refuses when an active admin exists or the email is taken. It writes a `staff.bootstrap` audit row with no email.
+- The runbook, the Dockerfile comment and apps/api/CLAUDE.md's entry list (now seven entry files) are updated.
+- Adds new tests; the only removed test line is an import widening.
+
+Gate: Lacky Singh; no `1c76b2a`; turbo lint+typecheck 16/16; api unit 283; api build produces all 7 entry files including bootstrap-admin; format:check clean. Lane B reports api 1430 on Postgres. Lane W's leftovers: B3, W-8 and P2 to the builder; W-9 and P6 to the owner's lane S.
+
+**09:10 IST wake-up.** **Nightly pair dispatched on ad3cfb9:** Android 51502228807, iOS 51502231532. It's the first device run for the home-bar taps, lanes S, A and P, C1–C11, F2, F4, L3 with Income, G1/G2/G4/G7/G9/G12, I1, J7, K1, K3, H2, E38, W-8, the Home pills fixes and the prd-gap/09 fix. Watch list: j04/j07 and older-entry scrolls (windowed list plus L3), J2/J3 (F2 pre-fill), offline flows (C1 banner), quiz step 3 screenshots (G1), Home pills, prd-gap/06 and /09.
+
+**09:12 IST.** Orchestrator confirmed the nightly head ad3cfb9: api integration 1156/1156 on Postgres 17 (privacy-erasure-analytics, admin-bootstrap, goals take-out); 619 commits, all Lacky Singh; gitleaks clean; `1c76b2a` absent. The apps/api/CLAUDE.md entry-list edit is fine (WS2's file).
+
+**09:22 IST.** Merged lane B's `ws6/b3-cycle-map` 3d8810e (B3, row 107), a **contract change** the orchestrator authorised (ruling a).
+- A closed cycle is read with the category map stored on its monthly summary. GET /cycles/{start}/entries gains `bucketCategories` (additive); the summary and /insights/year use each cycle's own map.
+- A past month's See entries filters buckets by that map.
+- Adds new tests and removes no test lines; `query-counts.test` is unchanged.
+
+Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and the mobile and admin `api:generate` reproduce the committed files exactly; contracts 58; turbo lint+typecheck 16/16; mobile 2154/2154; api unit 283; admin 111; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Lane B reports api 1429 on Postgres. It lands after the pair on ad3cfb9 was dispatched, so the next pair covers it.
+
+**09:24 IST.** The orchestrator cleared B3 after my merge, so no action was needed. **Migration rule:** lane P's index is meant to be 0007 and the builder's P2 0008. Whichever lands first takes 0007, and the second regenerates so the journal stays linear. Never merge two migrations with the same number; I'll check `packages/db/migrations/meta/_journal.json` on every db branch.
+
+**09:28 IST.** Two db branches both claim **migration 0007**: lane P's `ws2/sessions-device-index` 99cef3e (2 indexes) and lane B's `ws2/consents-append-only` e573027 (P2: purge role, revoke and a trigger making consents append-only). Holding both for the orchestrator's db clearance. Planned order: lane P's index as 0007, then lane B renumbers P2 to 0008. Never two of the same number.
+
+**09:30 IST.** Orchestrator confirmed 281381b: api integration 1159/1159 on Postgres 17, including cycle-map; gitleaks clean. B3's app side first runs on a device in the next pair.

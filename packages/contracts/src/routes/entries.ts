@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   bearerAuth,
+  Bucket,
   Category,
   Cursor,
   errors,
@@ -285,7 +286,18 @@ export const listCycleEntries = createRoute({
   responses: {
     200: {
       description: 'A page of entries.',
-      content: json(z.object({ entries: z.array(Entry), nextCursor: Cursor.nullable() })),
+      content: json(
+        z.object({
+          entries: z.array(Entry),
+          nextCursor: Cursor.nullable(),
+          bucketCategories: z.record(Bucket, z.array(Category)).openapi({
+            description:
+              'Which categories were in each bucket that cycle: the map a closed cycle closed with, ' +
+              "today's for the open one (owner B3; categories.md §5 rule 3). P-Bucket's See entries " +
+              'filters by it, so the list matches the bar.',
+          }),
+        }),
+      ),
     },
     ...errors(400, 401, 403, 404),
   },

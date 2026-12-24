@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EnvError, readAdminConfig, readApiConfig, readJobsConfig } from '../../src/core/env';
+import {
+  EnvError,
+  readAdminConfig,
+  readApiConfig,
+  readFirstAdminEmail,
+  readJobsConfig,
+} from '../../src/core/env';
 import { TestOtpSender } from '../../src/modules/auth/otp-sender';
 import { TestAttestationVerifier } from '../../src/modules/devices/attestation';
 import { TEST_ENV } from '../support/config';
@@ -152,5 +158,15 @@ describe('admin-api and jobs config (Terraform secret_env.admin_api and .jobs)',
       phoneEncryption: TEST_ENV.PHONE_ENCRYPTION_KEY,
     });
     expect(() => readJobsConfig({ APP_ENV: 'prod' })).toThrow('PHONE_HMAC_KEY');
+  });
+});
+
+describe('first-admin bootstrap config (W-8)', () => {
+  it('reads FIRST_ADMIN_EMAIL, and refuses one that is missing or not an email', () => {
+    expect(readFirstAdminEmail({ FIRST_ADMIN_EMAIL: 'owner@example.com' })).toBe(
+      'owner@example.com',
+    );
+    expect(() => readFirstAdminEmail({})).toThrow('FIRST_ADMIN_EMAIL');
+    expect(() => readFirstAdminEmail({ FIRST_ADMIN_EMAIL: 'owner' })).toThrow('FIRST_ADMIN_EMAIL');
   });
 });

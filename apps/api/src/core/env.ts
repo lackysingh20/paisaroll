@@ -34,6 +34,14 @@ const DbEnv = z
     message: 'required when DB_SSL is verify-full',
   });
 
+/**
+ * W-8 first-admin bootstrap (`dist/bootstrap-admin.js`): the admin's Google account email, from the
+ * job's env or its secret. Never logged.
+ */
+export function readFirstAdminEmail(env: NodeJS.ProcessEnv = process.env): string {
+  return parseEnv(z.object({ FIRST_ADMIN_EMAIL: z.email() }), env).FIRST_ADMIN_EMAIL;
+}
+
 export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(DbEnv, env);
   return {
@@ -248,6 +256,11 @@ const JobsEnv = CommonEnv.extend({
   SENTRY_DSN: ThirdPartySecret,
   /** Expo push with access-token security on (security.md §3): the dispatcher sends it. */
   EXPO_ACCESS_TOKEN: ThirdPartySecret,
+  /** PostHog deletion at erasure (CL 107 E38): a personal API key with person:write. */
+  POSTHOG_PERSONAL_API_KEY: ThirdPartySecret,
+  POSTHOG_PROJECT_ID: Optional,
+  /** PostHog Cloud EU by default (retention.md §4). */
+  POSTHOG_HOST: Optional,
 });
 
 export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -263,6 +276,11 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     exportsBucket: e.EXPORTS_BUCKET,
     sentryDsn: e.SENTRY_DSN,
     expoAccessToken: e.EXPO_ACCESS_TOKEN,
+    posthog: {
+      host: e.POSTHOG_HOST ?? 'https://eu.posthog.com',
+      projectId: e.POSTHOG_PROJECT_ID,
+      apiKey: e.POSTHOG_PERSONAL_API_KEY,
+    },
     sms: {
       appEnv: e.APP_ENV,
       providers,
