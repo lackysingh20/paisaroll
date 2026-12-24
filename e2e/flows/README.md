@@ -104,6 +104,7 @@ node e2e/sweeps/flow-order.mjs                                     # every name 
 node e2e/sweeps/flow-text-selectors.mjs                            # every selector by words, with the reason it has no testID (REASONS in the sweep); fails a new one with none
 node e2e/sweeps/doc-links.mjs                                      # every relative link and #anchor in README.md, CLAUDE.md and docs/ points at a file and heading that exist
 node e2e/sweeps/env-docs.mjs                                       # every env var an app reads has a row in docs/infra/environments.md, and every row names one still read
+node e2e/sweeps/test-data.mjs                                     # no phone number outside OTP_TEST_NUMBERS, real-looking PAN or account number, or name or email that isn't clearly fake (testing.md §6)
 ```
 
 `flow-ids.mjs` fails when a flow selects an ID the app no longer has. It can't tell whether the screen shows that ID at that moment; only a device run can.
