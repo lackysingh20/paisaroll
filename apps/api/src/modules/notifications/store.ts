@@ -116,7 +116,9 @@ export async function dueRows(tx: Tx, userId: string, now: Date) {
     .where(
       and(
         eq(notifications.userId, userId),
-        eq(notifications.status, 'scheduled'),
+        // As text, so Postgres starts from the user. Just after the nudges are planned its row counts
+        // are out of date, and it would read everybody's due messages for each user.
+        sql`${notifications.status}::text = 'scheduled'`,
         lte(notifications.scheduledFor, now),
       ),
     )

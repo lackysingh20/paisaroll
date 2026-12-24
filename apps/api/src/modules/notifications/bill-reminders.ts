@@ -18,7 +18,10 @@ const AHEAD_DAYS = 2;
  * date when it sends, and drops one whose bill was paid, skipped or deleted by then (G5).
  * Idempotent: the dedupe key is the kind, the bill and the due date.
  */
-export async function scheduleBillReminders(deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>) {
+export async function scheduleBillReminders(
+  deps: Pick<AppDeps, 'db' | 'clock' | 'logger'>,
+  atOnce = 1,
+) {
   const today = istToday(deps.clock);
   const ahead = addDays(today, AHEAD_DAYS);
   const now = deps.clock.now();
@@ -50,5 +53,6 @@ export async function scheduleBillReminders(deps: Pick<AppDeps, 'db' | 'clock' |
       await plan('N07', ahead);
       return scheduled;
     },
+    atOnce,
   );
 }

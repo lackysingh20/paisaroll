@@ -1,4 +1,4 @@
-import { toApiError } from './errors';
+import { isErrorBody, toApiError } from './errors';
 import type { components } from './schema';
 
 type TokenPair = components['schemas']['TokenPair'];
@@ -99,7 +99,7 @@ export function createAuthFetch(deps: AuthFetchDeps) {
   async function doRefresh(used: StoredSession): Promise<StoredSession | null> {
     // Another request may already have rotated the tokens.
     const current = await deps.store.load();
-    if (!current) return null;
+    if (current?.userId !== used.userId) return null;
     if (
       current.accessToken !== used.accessToken &&
       current.accessExpiresAt - deps.now() > REFRESH_MARGIN_MS
@@ -114,15 +114,21 @@ export function createAuthFetch(deps: AuthFetchDeps) {
         body: JSON.stringify({ refreshToken: current.refreshToken, deviceId: deps.getDeviceId() }),
       }),
     );
+    // The user may have signed out, or someone else in, while this was on its way: an answer about
+    // the old session must not touch what is stored now.
+    const ended = async () => (await deps.store.load())?.refreshToken !== current.refreshToken;
     if (response.ok) {
       const tokens = (await response.json()) as TokenPair;
+      if (await ended()) return null;
       const next = sessionFromTokens(tokens, current.userId, deps.now());
       await deps.store.save(next);
       return next;
     }
     const body: unknown = await response.json().catch(() => undefined);
     const error = toApiError(response.status, body);
-    if (SIGNED_OUT_STATUSES.has(response.status)) {
+    // Only the api's own refusal: a Wi-Fi sign-in page or a firewall can answer 403 too.
+    if (SIGNED_OUT_STATUSES.has(response.status) && isErrorBody(body)) {
+      if (await ended()) return null;
       await deps.store.clear();
       const detail = (body as { error?: { reason?: unknown } } | undefined)?.error?.reason;
       if (typeof detail === 'string') deps.onSignedOut(error.code, detail);

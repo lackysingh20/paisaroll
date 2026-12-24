@@ -3,7 +3,15 @@
  * over `short`; a removed one collapses in place, then goes. The rows it mounts with just appear, so
  * give the list a `key` that changes with its filter or range. Reduce Motion: both at once.
  */
-import { Children, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Animated, FlatList, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useMotionValue } from './useMotionValue';
@@ -82,6 +90,10 @@ export interface AnimatedListProps<T> {
   testID?: string;
 }
 
+/** FlatList hands its props to the native scroller, so it gets a component, not the header itself. */
+const Header = createContext<ReactElement | null>(null);
+const ListHeader = () => useContext(Header);
+
 /**
  * The same rows for a list of any length: a scroller of its own that only mounts those near the
  * screen. Use it in place of a scrolling `Screen` with `AnimatedRows` inside.
@@ -115,31 +127,33 @@ export function AnimatedList<T>({
     setState((s) => ({ ...s, rows: s.rows.flatMap((r) => (r.key === key ? to(r) : [r])) }));
   const shown = useMotionValue(loading ? 0 : 1, { duration: 'short', easing: 'standard' });
   return (
-    <FlatList
-      data={state.rows}
-      keyExtractor={(row) => row.key}
-      ListHeaderComponent={header}
-      renderItem={({ item: row }) => (
-        <RowSlot
-          row={row}
-          gap={gap}
-          onGone={() => change(row.key, (r) => (r.leaving ? [] : [r]))}
-          // It may be scrolled away and mounted again: it only expands in once.
-          onOpen={() => change(row.key, (r) => [{ ...r, entering: false }])}
-        >
-          <Animated.View style={{ opacity: shown }}>{renderItem(row.item)}</Animated.View>
-        </RowSlot>
-      )}
-      // About a screen of rows first, then up to three screens above and below.
-      initialNumToRender={12}
-      windowSize={7}
-      contentContainerStyle={contentContainerStyle}
-      // As in Screen.
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      testID={testID}
-    />
+    <Header value={header}>
+      <FlatList
+        data={state.rows}
+        keyExtractor={(row) => row.key}
+        ListHeaderComponent={ListHeader}
+        renderItem={({ item: row }) => (
+          <RowSlot
+            row={row}
+            gap={gap}
+            onGone={() => change(row.key, (r) => (r.leaving ? [] : [r]))}
+            // It may be scrolled away and mounted again: it only expands in once.
+            onOpen={() => change(row.key, (r) => [{ ...r, entering: false }])}
+          >
+            <Animated.View style={{ opacity: shown }}>{renderItem(row.item)}</Animated.View>
+          </RowSlot>
+        )}
+        // About a screen of rows first, then up to three screens above and below.
+        initialNumToRender={12}
+        windowSize={7}
+        contentContainerStyle={contentContainerStyle}
+        // As in Screen.
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        testID={testID}
+      />
+    </Header>
   );
 }
 
