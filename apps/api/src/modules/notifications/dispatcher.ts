@@ -26,6 +26,7 @@ import {
   revokedSessionDevice,
   sentBefore,
   type NotificationRow,
+  type NotSentReason,
   type PushTarget,
 } from './store';
 
@@ -57,11 +58,18 @@ interface Outgoing {
   variant: string;
 }
 
+/** Pushes to one device whose attempt is saved, ready to go. */
+interface ClaimedPushes {
+  outgoing: Outgoing[];
+  device: PushTarget;
+}
+
 /**
  * The `notifications-dispatch` job's body (notifications §4.1): every due message, one user at a
- * time under the user's send lock, through the rules in `rules.ts`. A message is sent at most once:
- * it leaves `scheduled` in the same transaction, so a second run finds nothing to do. Provider
- * failures are recorded as failed, not retried.
+ * time under the user's send lock, through the rules in `rules.ts`. A push is sent at most once: its
+ * row is saved as sent before the push service is called, so whatever fails afterwards, a later run
+ * finds nothing to do. A crash between the two loses that push rather than sending it twice.
+ * Provider failures are then recorded as failed, not retried.
  */
 export async function dispatchDue(deps: DispatchDeps): Promise<DispatchSummary> {
   const now = deps.clock.now();
@@ -72,8 +80,9 @@ export async function dispatchDue(deps: DispatchDeps): Promise<DispatchSummary> 
     // Not `eachUser`: its lock would hold up the user's sync while the push service answers.
     try {
       const own = noneYet();
-      await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, own));
+      const claimed = await deps.db.transaction((tx) => dispatchUser(tx, deps, userId, now, own));
       for (const k of Object.keys(own) as (keyof typeof own)[]) summary[k] += own[k];
+      await sendPushes(deps, claimed, summary);
     } catch (err) {
       usersFailed += 1;
       logUserFailed(deps.logger, 'notifications-dispatch', userId, err);
@@ -91,13 +100,14 @@ const noneYet = () => ({
   providerErrors: 0,
 });
 
+/** Applies the rules to one user's due messages and claims the pushes that may go. */
 async function dispatchUser(
   tx: Tx,
   deps: DispatchDeps,
   userId: string,
   now: Date,
   summary: DispatchSummary,
-) {
+): Promise<ClaimedPushes[]> {
   await lockRecipient(tx, userId);
   const rows = await dueRows(tx, userId, now);
   const ready: (NotificationRow & { kind: Kind })[] = [];
@@ -114,7 +124,7 @@ async function dispatchUser(
       ready.push(row as NotificationRow & { kind: Kind });
     }
   }
-  if (ready.length === 0) return;
+  if (ready.length === 0) return [];
 
   const { recipient, device } = await recipientOf(tx, userId, now);
   const byId = new Map(ready.map((r) => [r.id, r]));
@@ -129,6 +139,7 @@ async function dispatchUser(
     })),
   );
 
+  const claimed: ClaimedPushes[] = [];
   const outgoing: Outgoing[] = [];
   const pickedThisRun = new Map<Kind, number>();
   for (const d of decisions) {
@@ -169,7 +180,7 @@ async function dispatchUser(
         {},
       );
       if (built && built !== 'missing_param') {
-        await sendPushes(tx, deps, [built], target, now, summary);
+        claimed.push(await claim(tx, [built], target, now));
       } else {
         await markNotSent(
           tx,
@@ -216,7 +227,19 @@ async function dispatchUser(
       }
     }
   }
-  if (outgoing.length > 0) await sendPushes(tx, deps, outgoing, device!, now, summary);
+  if (outgoing.length > 0) claimed.push(await claim(tx, outgoing, device!, now));
+  return claimed;
+}
+
+/** Records the attempt: from here on no other run sends these, and they count towards the cap. */
+async function claim(
+  tx: Tx,
+  outgoing: Outgoing[],
+  device: PushTarget,
+  now: Date,
+): Promise<ClaimedPushes> {
+  for (const o of outgoing) await markSent(tx, o.row.id, now, o.variant);
+  return { outgoing, device };
 }
 
 /** The next copy variant (G6), refused if it carries a rupee amount (G1, G2). */
@@ -260,55 +283,58 @@ function buildPush(
   };
 }
 
-async function sendPushes(
-  tx: Tx,
-  deps: DispatchDeps,
-  outgoing: Outgoing[],
-  device: PushTarget,
-  now: Date,
-  summary: DispatchSummary,
-) {
-  let tickets;
-  try {
-    tickets = await deps.push.send(outgoing.map((o) => o.message));
-  } catch (err) {
-    for (const o of outgoing) await markNotSent(tx, o.row.id, 'failed', 'provider_error');
-    summary.failed += outgoing.length;
-    summary.providerErrors += 1;
-    logProviderError(deps.logger, 'push', err);
-    return;
-  }
-  for (const [i, o] of outgoing.entries()) {
-    const ticket = tickets[i]!;
-    if (ticket.status === 'ok') {
-      await markSent(tx, o.row.id, now, o.variant);
-      summary.sent += 1;
-      deps.logger.info(
-        {
-          code: 'notification_sent',
-          user_id: o.row.userId,
-          notification_id: o.row.kind,
-          class: defOf(o.row.kind as Kind).class.toLowerCase(),
-          channel: 'push',
-          variant: o.variant,
-          deferred: deferralsOf(o.row.dedupeKey) > 0 || o.row.scheduledFor > o.row.createdAt,
-        },
-        'notification sent',
-      );
-    } else if (ticket.error === 'DeviceNotRegistered') {
-      await markNotSent(tx, o.row.id, 'failed', 'device_not_registered');
-      summary.failed += 1;
-      await removeDeadToken(tx, device);
-    } else {
-      await markNotSent(tx, o.row.id, 'failed', 'provider_error');
-      summary.failed += 1;
-      summary.providerErrors += 1;
-      deps.logger.error(
-        { code: 'push_ticket_error', notification_id: o.row.kind, error: ticket.error },
-        'push ticket error',
-      );
+/** Sends what was claimed, then records the ones that didn't go. */
+async function sendPushes(deps: DispatchDeps, claimed: ClaimedPushes[], summary: DispatchSummary) {
+  const notSent: { id: string; reason: NotSentReason }[] = [];
+  const deadTokens: PushTarget[] = [];
+  let providerErrors = 0;
+  for (const { outgoing, device } of claimed) {
+    let tickets;
+    try {
+      tickets = await deps.push.send(outgoing.map((o) => o.message));
+    } catch (err) {
+      for (const o of outgoing) notSent.push({ id: o.row.id, reason: 'provider_error' });
+      providerErrors += 1;
+      logProviderError(deps.logger, 'push', err);
+      continue;
+    }
+    for (const [i, o] of outgoing.entries()) {
+      const ticket = tickets[i]!;
+      if (ticket.status === 'ok') {
+        summary.sent += 1;
+        deps.logger.info(
+          {
+            code: 'notification_sent',
+            user_id: o.row.userId,
+            notification_id: o.row.kind,
+            class: defOf(o.row.kind as Kind).class.toLowerCase(),
+            channel: 'push',
+            variant: o.variant,
+            deferred: deferralsOf(o.row.dedupeKey) > 0 || o.row.scheduledFor > o.row.createdAt,
+          },
+          'notification sent',
+        );
+      } else if (ticket.error === 'DeviceNotRegistered') {
+        notSent.push({ id: o.row.id, reason: 'device_not_registered' });
+        deadTokens.push(device);
+      } else {
+        notSent.push({ id: o.row.id, reason: 'provider_error' });
+        providerErrors += 1;
+        deps.logger.error(
+          { code: 'push_ticket_error', notification_id: o.row.kind, error: ticket.error },
+          'push ticket error',
+        );
+      }
     }
   }
+  // Counted before the save, so the job still reports the push service when the save fails too.
+  summary.providerErrors += providerErrors;
+  if (notSent.length === 0) return;
+  await deps.db.transaction(async (tx) => {
+    for (const n of notSent) await markNotSent(tx, n.id, 'failed', n.reason);
+    for (const device of deadTokens) await removeDeadToken(tx, device);
+  });
+  summary.failed += notSent.length;
 }
 
 function logProviderError(logger: Logger, channel: 'push' | 'sms', err: unknown) {
