@@ -78,7 +78,7 @@ External services are replaced by **test adapters** (OTP, push, attestation, bil
 | Performance | Cold start under 2 s on a mid-range Android; screens under 1 s | SH §18.3; plan §11 |
 | Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). The store build's full size: WS4's nightly job | SH §18.3; plan §8 risks |
 
-**Proposed:** no large snapshot tests; assert on what the user sees and can do.
+**Proposed:** no large snapshot tests; assert on what the user sees and can do. One exception, for review only: `apps/mobile/src/features/screen-snapshots-*.test.tsx` keeps an outline of every screen (test IDs, controls and words, no styles), so a change to a screen shows in its pull request. If the change is meant, run the file with `-u` and commit the `.snap` file.
 
 ### 2.4 End-to-end (Maestro)
 
