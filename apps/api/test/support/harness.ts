@@ -16,6 +16,7 @@ import {
 } from '../../src/modules/devices/attestation';
 import { FakeClock, logCapture, testConfig } from './config';
 import { watchErrors } from './declared-errors';
+import { watchBodies } from './exact-responses';
 import { watchResponses } from './no-score';
 
 export const DOC_VERSION = '2026-12-01';
@@ -63,6 +64,7 @@ export function useHarness(
   const app = createApp(deps);
   watchResponses(app, 'openapi.json', inject('routeLog'));
   watchErrors(app, appRoutes);
+  watchBodies(app, appRoutes);
 
   beforeEach(async () => {
     const { rows } = await pool.query<{ tablename: string }>(
