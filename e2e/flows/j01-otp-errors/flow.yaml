@@ -41,16 +41,19 @@ env:
       id: consents-submit
     timeout: 31000
     optional: true
-- tapOn: 'Resend code'
+- tapOn:
+    id: otp-resend
 # The number's third send: accepted, so the message goes and the 30-second countdown is back.
 - extendedWaitUntil:
     visible: "Didn't get it\\? Resend in .*"
     timeout: 15000
 - assertNotVisible: 'That code has expired\. Get a new one\.'
 - extendedWaitUntil:
-    visible: 'Resend code'
+    visible:
+      id: otp-resend
     timeout: 45000
-- tapOn: 'Resend code'
+- tapOn:
+    id: otp-resend
 - extendedWaitUntil:
     visible: "You've asked for a few codes already\\. Try again in [0-9]+ minutes?\\."
     timeout: 15000

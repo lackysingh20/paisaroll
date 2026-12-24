@@ -57,14 +57,15 @@ tags:
 # Deleting it: the sheet says the coins go back too.
 - scrollUntilVisible:
     element:
-      text: 'Delete'
+      id: goal-detail-delete
     centerElement: true
     timeout: 10000
     optional: true
 - scrollUntilVisible:
     element:
-      text: 'Delete'
-- tapOn: 'Delete'
+      id: goal-detail-delete
+- tapOn:
+    id: goal-detail-delete
 - extendedWaitUntil:
     visible:
       id: delete-goal-sheet
