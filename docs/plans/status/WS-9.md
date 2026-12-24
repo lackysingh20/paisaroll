@@ -1181,3 +1181,14 @@ Gate on the combined head: Lacky Singh; no `1c76b2a`; both nightly workflows par
 **10:27 IST.** Orchestrator confirmed d2afb3c: check-syntax 126 files, 0 errors; actionlint only SC2337; flow-ids 129, 0 unknown; flow-order 0; api integration 1175/1175 on Postgres 17, including the a-grade stage; 707 commits, all Lacky Singh; gitleaks clean. It wants a fresh pair on d2afb3c once the ad3cfb9 pair finishes, before batch-9 goes to the owner for main. Under the 6-hour rule that pair can go at 15:09 IST (09:39 UTC) at the earliest, unless the owner overrides.
 
 **10:28 IST.** The orchestrator agrees: keep the 6-hour rule and dispatch at 15:09 IST (09:39 UTC) on whatever the head is then, with no hold on merges. I'll report the dispatched SHA so it can run the pre-push checks on that exact commit.
+
+**10:40 IST.** Merged lane S's day-three hand-off and the builder's W-5/W-6, all cleared by the orchestrator (trial merge: integration 1176/1176, mobile 2224, admin 116):
+- `ws3/sec-forget-on-sign-out` 5850496, merged first as a **privacy fix**: signing out now clears the last member's quiz answers and name from the phone.
+- `ws2/hono-patch` c26d776: hono 4.13.23 → 4.13.27 in api and contracts, plus the lockfile. A patch to an existing dependency, so no ADR.
+- `ws4/jwt-previous-key` 1905301 (W-9).
+- `ws4/erasure-failure-alert` 20c7f49 (P6).
+- `ws2/sec-admin-session` 20cd678.
+- `docs/masvs-day-three` 00a460b and `docs/lane-s-day-three` f739eb6.
+- `ws4/worker-env-trim` e3ad4b6 (W-5, W-6). Lane S ran terraform fmt, validate, tflint and checkov at e3ad4b65, and all pass. Nothing is applied.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done (hono 4.13.27 installed); turbo lint+typecheck 16/16; mobile 2224/2224, events match (87); api unit 296; admin 116; contracts 58; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Known load timeouts (production-settings, admin-export-wiring): none in this run.
