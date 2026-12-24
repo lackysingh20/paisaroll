@@ -45,7 +45,7 @@ Every bank has a synthetic layout, is detected by name and by IFSC, and is parse
 | Dr/Cr | `cr dr`, `dr cr indicator`, `type`, `debit credit` |
 | Balance | `available balance`, `balance amt`, `balance amount`, `running balance` |
 
-**Date formats no statement test prints:** `dd-mm-yy`, `dd.mm.yy`, `dd/Mon/yyyy`, `dd Mon yy`, `dd/Mon/yy`, `dd Month yyyy`, `dd-Month-yyyy`, `yyyy-mm-dd`.
+**Date formats no statement prints in the default run** (40 seeds; the 300-seed run also prints `dd-mm-yy` and `yyyy-mm-dd`)**:** `dd-mm-yy`, `dd.mm.yy`, `dd/Mon/yyyy`, `dd Mon yy`, `dd/Mon/yy`, `dd Month yyyy`, `dd-Month-yyyy`, `yyyy-mm-dd`.
 
 ## Header period (`pipeline.py` `statement_period`)
 
