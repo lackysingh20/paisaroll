@@ -30,6 +30,14 @@
  *                   so P-Bills asks for them. A new answers version; the assessment isn't re-run.
  *   no-tracker      lane B's C2: the account is signed in with no tracker, so P-Spends' card offers
  *                   Set up. Its entries, goals and plans stay; setting up again makes a new tracker.
+ *   level-at-close  J7 step 8 by the salary itself: today is the salary day again and the open plan is the
+ *                   cycle that ended yesterday, as in `salary-day` (whose summary is removed), on The
+ *                   Rookie, whom the close raises to The Grinder. Lifestyle is ₹10,000 against ₹6,000
+ *                   planned and the emergency fund ₹1,30,000: by the engine The Rookie with no Roll to
+ *                   carry, The Grinder once the closed month's own ₹3,000 Roll does. An earlier Rookie
+ *                   result is the latest again, since `level-below`'s deposit raised it. Run the
+ *                   salary-credit and cycle-close jobs next. Before `a-grade`. Tested in
+ *                   age-account-salary-level.test.ts.
  *
  *   a-grade         conflict-log 107 C6: today is the salary day again, after four months of tracking.
  *                   The three cycles before the one that ended yesterday each hold ₹2,000 of Food, more
@@ -151,6 +159,36 @@ const STAGES = {
       WHERE id = g;
     END IF;
   END;`,
+
+  'level-at-close': `
+  UPDATE tracker_profiles SET salary_day = extract(day FROM today), next_salary_day = NULL
+  WHERE user_id = u;
+  DELETE FROM monthly_summaries WHERE user_id = u;
+  DELETE FROM monthly_plans WHERE user_id = u AND status <> 'open';
+  UPDATE monthly_plans SET cycle_start = (today - interval '1 month')::date, cycle_end = today - 1,
+    roll_opening_paise = 0, roll_contribution_paise = 300000
+  WHERE user_id = u;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no open plan'; END IF;
+  INSERT INTO assessments (user_id, profile_id, trigger, identity, provisional, engine_version,
+                           benchmark_version, result, internal, created_at)
+  SELECT user_id, profile_id, 'plan_inputs_saved', identity, provisional, engine_version,
+         benchmark_version, result, internal,
+         (SELECT greatest(now(), max(created_at) + interval '1 millisecond')
+          FROM assessments WHERE user_id = u)
+  FROM assessments WHERE user_id = u AND identity = 'rookie' ORDER BY created_at DESC LIMIT 1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account was never The Rookie'; END IF;
+  INSERT INTO financial_profiles (user_id, version, answers, source)
+  SELECT u, max(version) + 1,
+    jsonb_set('${J2_ANSWERS}'::jsonb, '{expenses,lifestyle,value}', '1000000'), 'plan_inputs'
+  FROM financial_profiles WHERE user_id = u;
+  UPDATE goals SET target_paise = 18000000, status = 'active', achieved_at = NULL,
+    opening_paise = 13000000 - coalesce((SELECT sum(amount_paise) FROM goal_deposits
+                                         WHERE goal_id = goals.id), 0)
+  WHERE user_id = u AND kind = 'emergency' AND status <> 'deleted';
+  IF NOT FOUND THEN
+    INSERT INTO goals (user_id, kind, tile, name, target_paise, opening_paise)
+    VALUES (u, 'emergency', 'emergency_fund', 'Emergency fund', 18000000, 13000000);
+  END IF;`,
 
   'emis-answered': `
   IF EXISTS (SELECT 1 FROM bills WHERE user_id = u AND category = 'emis' AND deleted_at IS NULL) THEN
