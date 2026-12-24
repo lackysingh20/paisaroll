@@ -9,6 +9,8 @@
 import { File } from 'expo-file-system';
 
 import { API_BASE_URL, ApiError, toApiError, type StoredSession } from '@/core/api';
+import type { TransportError } from '@/core/api/errors';
+import { wholeAnswer } from '@/core/api/whole-answer';
 
 import type { StatementPreview } from './preview';
 
@@ -45,20 +47,22 @@ export async function uploadStatement(
   form.append('consentDocumentVersion', input.consentDocumentVersion);
   form.append('locale', 'en');
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
   let response: Response;
   try {
-    response = await globalThis.fetch(`${baseUrl}/statements`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${session.accessToken}` },
-      body: form,
-      signal: controller.signal,
-    });
-  } catch (cause) {
-    throw new ApiError(0, controller.signal.aborted ? 'timeout' : 'network', '', undefined, cause);
-  } finally {
-    clearTimeout(timer);
+    response = await wholeAnswer(
+      (signal) =>
+        globalThis.fetch(`${baseUrl}/statements`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.accessToken}` },
+          body: form,
+          signal,
+        }),
+      UPLOAD_TIMEOUT_MS,
+    );
+  } catch (error) {
+    // `wholeAnswer` throws nothing else.
+    const { kind, cause } = error as TransportError;
+    throw new ApiError(0, kind, '', undefined, cause);
   }
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) throw toApiError(response.status, body);
