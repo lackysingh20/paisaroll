@@ -40,6 +40,7 @@ const REASONS = [
     texts: [
       '.*(freeze|coins|[Rr]epair|[Bb]uy).*',
       '.*1 change hasn.t synced yet\\. Logging out now removes it from this phone\\..*',
+      '.*2 changes haven.t synced yet\\. Logging out now removes them from this phone\\..*',
       'Achieved \\(1\\)',
       'Added from your statement',
       'All entries',

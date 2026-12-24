@@ -1,0 +1,108 @@
+# J12 step 8 (offline-sync.md §12): Log out's sheet counts every change that hasn't synced, "2 changes"
+# here. J12 log out with unsynced changes covers one. J1's user, after it. Android only (airplane mode).
+appId: com.paisaroll.app
+name: J12 log out with two unsynced changes
+tags:
+  - nightly
+  - android-only
+# Runs even when a step fails, so later flows never start in airplane mode.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '75'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*seventy-five rupees spent\. Saved on this phone, waiting to sync'
+    timeout: 10000
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '85'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*eighty-five rupees spent\. Saved on this phone, waiting to sync'
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you
+- extendedWaitUntil:
+    visible:
+      id: you-screen
+    timeout: 10000
+- runFlow:
+    file: ../common/you-row.yaml
+    env:
+      ROW: you-log-out
+- extendedWaitUntil:
+    visible:
+      id: you-log-out-sheet
+    timeout: 5000
+- assertVisible:
+    text: '.*2 changes haven.t synced yet\. Logging out now removes them from this phone\..*'
+    childOf:
+      id: you-log-out-sheet
+- tapOn:
+    id: you-log-out-cancel
+- extendedWaitUntil:
+    notVisible:
+      id: you-log-out-sheet
+    timeout: 5000
+- setAirplaneMode: disabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 30000
