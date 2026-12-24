@@ -180,6 +180,13 @@ function serve(
   return asked;
 }
 
+/** An answer that waits until the test lets it go. */
+function held() {
+  let resolve = () => {};
+  const promise = new Promise<void>((r) => (resolve = r));
+  return { promise, resolve: () => resolve() };
+}
+
 const bodyRows = () => screen.getAllByRole('row').slice(1);
 const cursors = (asked: URLSearchParams[]) => asked.map((p) => p.get('cursor'));
 
@@ -217,7 +224,7 @@ describe.each(LISTS)('$name', (list) => {
   });
 
   it('a middle page: "Load more" keeps the focus while it loads and after', async () => {
-    const { promise: wait, resolve: answer } = Promise.withResolvers<void>();
+    const { promise: wait, resolve: answer } = held();
     serve(list, limit * 3, { wait });
     renderApp(path);
     const more = await screen.findByRole('button', { name: 'Load more' });
@@ -233,7 +240,7 @@ describe.each(LISTS)('$name', (list) => {
   });
 
   it('pressing "Load more" twice asks for the page once', async () => {
-    const { promise: wait, resolve: answer } = Promise.withResolvers<void>();
+    const { promise: wait, resolve: answer } = held();
     const asked = serve(list, limit * 3, { wait });
     renderApp(path);
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
