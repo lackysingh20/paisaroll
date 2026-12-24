@@ -92,8 +92,10 @@ jobs:
           "$pg/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust > /dev/null
           "$pg/pg_ctl" -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
             -o "-p $PGPORT -k $RUNNER_TEMP" start
+          # A superuser, as Compose's POSTGRES_USER is on Android: migration 0007 creates the purge
+          # role (needs CREATEROLE) and 0009 expects a superuser where Terraform's logins don't exist.
           "$pg/psql" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE paisaroll LOGIN PASSWORD 'local-only'" \
+            -c "CREATE ROLE paisaroll LOGIN SUPERUSER PASSWORD 'local-only'" \
             -c "CREATE DATABASE paisaroll OWNER paisaroll"
 
       - name: Statement parser
