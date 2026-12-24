@@ -32,9 +32,18 @@ variable "job_failure_alerts" {
   type = map(object({
     failures = number
     window   = string
-    runbook  = string
+    runbook  = string # a section: docs/….md#anchor (e2e/sweeps/alert-runbooks.mjs)
   }))
   default = {}
+}
+
+variable "otp_send_failures" {
+  description = "Alert when more than this share of one-time-code sends fail over 5 minutes, from the named service's logs; null = none."
+  type = object({
+    service = string
+    ratio   = number
+  })
+  default = null
 }
 
 variable "cloudsql_instance" {

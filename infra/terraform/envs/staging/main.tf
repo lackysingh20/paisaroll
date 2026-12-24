@@ -590,8 +590,11 @@ module "monitoring" {
 
   # Erasure is due by day 30, so three failed hourly runs in a row alert (retention.md section 7.3).
   job_failure_alerts = {
-    (module.jobs["privacy-requests"].name) = { failures = 3, window = "10800s", runbook = "docs/infra/runbooks/rerun-scheduled-job.md" }
+    (module.jobs["privacy-requests"].name) = { failures = 3, window = "10800s", runbook = "docs/infra/runbooks/rerun-scheduled-job.md#4-if-it-fails-again" }
   }
+
+  # PROPOSED threshold (otp-provider-outage.md section 2).
+  otp_send_failures = { service = "api", ratio = 0.2 }
 
   depends_on = [module.services]
 }
