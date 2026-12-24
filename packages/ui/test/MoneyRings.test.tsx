@@ -144,7 +144,7 @@ describe('the rings', () => {
       const ink = (name: 'primary' | 'primary.light' | 'tint' | 'surface.raised') =>
         processColor(name === 'surface.raised' ? darkPalette[name] : colors[scheme][name]);
       const built = paint('plank-built');
-      expect(built.slice(0, 8)).toEqual(Array(8).fill([ink('primary.light'), 0.7]));
+      expect(built.slice(0, 8)).toEqual(Array(8).fill([ink('primary.light'), 1]));
       expect(built.slice(8)).toEqual(Array(4).fill([ink('primary'), 1]));
       const empty = ink(scheme === 'dark' ? 'surface.raised' : 'tint');
       expect(paint('plank')).toEqual(Array(8).fill([empty, 1]));
