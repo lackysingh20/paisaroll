@@ -61,8 +61,12 @@ export interface SyncEngineDeps {
 }
 
 export interface SyncEngine {
-  /** Push, then pull until done. One loop at a time: a call during a run queues one more run. */
-  sync(): Promise<SyncOutcome>;
+  /**
+   * Push, then pull until done. One loop at a time: a call during a run queues one more run.
+   * `retryNow` ends a back-off that followed no answer (the phone may be back online), never one
+   * the server caused.
+   */
+  sync(options?: { retryNow: boolean }): Promise<SyncOutcome>;
   /**
    * At launch: events left in flight by a killed app go back to the queue (they are resent and
    * answered `duplicate` if the server had them), and stuck events get one more chance.
@@ -138,16 +142,27 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   let retryAt = 0;
   /** When the wait began: a clock before it was put back, so `retryAt` no longer means anything. */
   let waitFrom = 0;
+  /** The current back-off followed a request that got no answer. */
+  let noAnswer = false;
   let running: Promise<SyncOutcome> | null = null;
   let again = false;
+  let retrySoon = false;
 
   function backoff(after?: number | null): SyncOutcome {
     failures += 1;
+    noAnswer = false;
     const delay =
       after ?? Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** failures));
     waitFrom = now();
     retryAt = waitFrom + delay;
     return { state: 'waiting', retryAt };
+  }
+
+  /** Network error or timeout. */
+  function unreachable(): SyncOutcome {
+    const waiting = backoff();
+    noAnswer = true;
+    return waiting;
   }
 
   function succeeded() {
@@ -323,7 +338,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         });
       } catch {
         setStatus(batch, 'queued');
-        return backoff(); // network error or timeout: unknown outcome, resend the same events
+        return unreachable(); // unknown outcome, resend the same events
       }
       const { data, response } = reply;
       if (data) {
@@ -401,7 +416,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         });
       } catch {
         setStatus([row], 'queued');
-        return backoff();
+        return unreachable();
       }
       const { data, error, response } = reply;
       if (data) {
@@ -499,7 +514,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       try {
         reply = await api.GET('/entries', { params: { query: { cursor, limit: PAGE_SIZE } } });
       } catch {
-        return backoff();
+        return unreachable();
       }
       const { data, response } = reply;
       if (!data) {
@@ -609,7 +624,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   }
 
   return {
-    sync() {
+    sync({ retryNow } = { retryNow: false }) {
+      retrySoon ||= retryNow;
       if (running) {
         again = true;
         return running;
@@ -617,9 +633,15 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       running = (async () => {
         let outcome: SyncOutcome;
         do {
+          if (retrySoon && noAnswer) retryAt = 0;
           again = false;
+          retrySoon = false;
           outcome = await run();
-        } while (again && outcome.state === 'done');
+          // Back online while a lost request was still timing out: that wait is over too.
+        } while (
+          again &&
+          (outcome.state === 'done' || (outcome.state === 'waiting' && retrySoon && noAnswer))
+        );
         return outcome;
       })().finally(() => {
         running = null;
