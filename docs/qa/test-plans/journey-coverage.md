@@ -1,6 +1,6 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 8, 2026-12-24 (batch 9 at 71a811a) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
+> **Status:** draft 8, 2026-12-24 (batch 9 at 59ef5ca) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
 > **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (51255353292) and on iOS (51323017126); the red checks are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md) and [lane-E-2026-12-24.md](../../plans/status/lane-E-2026-12-24.md). Flows marked **draft 7** came with batch 9: `prd-gap/` (lane B's screens; 07 to 11 are lane M's) and `home/03-lifestyle-left.yaml`.
 
 **Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs the phone's own date to move. Days the server must have seen are given by the test clock, or by ageing the account (`e2e/fixtures/age-account.mjs`).
@@ -153,7 +153,8 @@ These merged after draft 7. Unit tests cover them. None needs a new fixture; eac
 | F2 | "From your setup" and "From your quiz" under pre-filled answers | `quiz-salary-prefilled` in `j02-skip-path/`, before the quiz clears the box. The retake needs a signed-in user who opens the quiz again |
 | F4 | Share on P-LevelUp and on the monthly read's last card | `level-up-share` in `j07-salary-day/`; `monthly-read-share` in `j07-monthly-read/` |
 | G1 | The premium field shows only once a cover is Yes | Quiz step 3, signed out, so no backend |
-| L3 | A closed month opens P-Spends read-only, with Activity and Insights | Aged account: `past-cycle-spent` and `past-cycle-segment`. `j07-late-entries/` opens this screen but checks only its list |
+| K1 | Send code is always enabled; an invalid number shows "Enter a valid 10-digit mobile number" (already in the app; the PRD now says so) | A new flow, signed out: no code is sent, so it costs none of the number's sends |
+| L3 | A closed month opens P-Spends read-only, with its Income and Spent, and Activity and Insights | Aged account: `past-cycle-income`, `past-cycle-spent` and `past-cycle-segment`. `j07-late-entries/` opens this screen but checks only its list |
 
 A new step in an existing flow edits that flow, so it goes to the owner first; a new flow doesn't.
 
