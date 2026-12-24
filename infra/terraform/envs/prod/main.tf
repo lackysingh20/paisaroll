@@ -292,7 +292,11 @@ module "api" {
   })
   secret_env      = local.secret_env.api
   secret_versions = local.secret_versions
-  labels          = local.labels
+  # Only during a rotation of the signing key (env.tf); absent otherwise.
+  previous_secret_env = local.jwt_previous_version == null ? {} : {
+    JWT_SIGNING_KEY_PREVIOUS = { secret = "jwt-signing-key", version = local.jwt_previous_version }
+  }
+  labels = local.labels
 
   depends_on = [module.secrets, module.db]
 }

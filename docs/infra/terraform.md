@@ -25,7 +25,7 @@ From `infra/CLAUDE.md` and plan §7:
 ```
 infra/
   scripts/images.sh        every pinned tool image (tag + digest), shared with workflows (ADR 0401)
-  scripts/check.sh         fmt, validate, tflint, checkov, actionlint
+  scripts/check.sh         fmt, validate, test, tflint, checkov, actionlint
   scripts/tf.sh            Terraform for one env in the pinned image; refuses apply outside CI
   terraform/
     .tflint.hcl
@@ -75,10 +75,10 @@ So a prod change needs a manual run of the right workflow on `main` **and** the 
 | `network` | VPC, Direct VPC egress subnet with Private Google Access, private services access for Cloud SQL, Cloud NAT with static IPs, deny-all ingress | `project_id`, `name`, `region`, `serverless_cidr`, `private_services_prefix_length`, `nat_ip_count` | `network_id`, `serverless_subnet_id`, `private_services_connection`, `nat_ips` |
 | `iam` | One service account per workload, project roles, who may act as them, who may sign as them (`token_creator_members`) | `project_id`, `service_accounts`, `act_as_members` | `emails`, `members` |
 | `artifact-registry` | Docker repository with immutable tags, vulnerability scanning, cleanup keeping the newest 30 versions | `project_id`, `region`, `repository_id`, `description`, `keep_recent_count`, `readers`, `writers` | `repository_url` |
-| `cloud-run-service` | A service: image (ignored after first deploy), `args`, port, health path (`/health` on `ws4/infra`), ingress, invokers, scaling, VPC egress, env and secret env | `project_id`, `region`, `name`, `image`, `args`, `port`, `health_path`, `service_account_email`, `ingress`, `invoker_iam_disabled`, `invoker_members`, `min_instances`, `max_instances`, `concurrency`, `cpu`, `memory`, `request_timeout`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions` (pins, e.g. the phone keys; others `latest`), `labels`, `deletion_protection` | `name`, `uri` |
+| `cloud-run-service` | A service: image (ignored after first deploy), `args`, port, health path (`/health` on `ws4/infra`), ingress, invokers, scaling, VPC egress, env and secret env | `project_id`, `region`, `name`, `image`, `args`, `port`, `health_path`, `service_account_email`, `ingress`, `invoker_iam_disabled`, `invoker_members`, `min_instances`, `max_instances`, `concurrency`, `cpu`, `memory`, `request_timeout`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions` (pins, e.g. the phone keys; others `latest`), `previous_secret_env` (an old version under a second env var, only during a key rotation), `labels`, `deletion_protection` | `name`, `uri` |
 | `cloud-run-job` | A job, same pattern | `project_id`, `region`, `name`, `image`, `args`, `service_account_email`, `timeout`, `max_retries`, `cpu`, `memory`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions`, `invoker_members`, `labels`, `deletion_protection` | `name`, `id` |
 | `cloudsql-postgres` | Postgres 17, Enterprise edition, private IP, TLS only with a Google-managed CAS server CA (certificates carry the instance DNS name, for `verify-full`), PITR, backups in the DR region, Query Insights, maintenance window | `project_id`, `name`, `region`, `backup_region`, `tier`, `high_availability`, `disk_size_gb`, `network_id`, `retained_backups` (30), `transaction_log_retention_days` (7), `database_name`, `user_name`, `password_secret_id`, `password_version`, `labels`, `deletion_protection` | `instance_name`, `connection_name`, `dns_name`, `server_ca_pem`, `private_ip`, `database_name`, `user_name` |
-| `secrets` | Secrets replicated only in India; generated (write-only) or externally written; per-secret accessors | `project_id`, `secrets`, `replica_locations`, `labels` | `ids` |
+| `secrets` | Secrets replicated only in India; generated (write-only) or externally written; per-secret accessors. Bumping a generated secret keeps its old version | `project_id`, `secrets`, `replica_locations`, `labels` | `ids` |
 | `storage-bucket` | A private bucket for short-lived files: uniform access, public access prevented, no versioning or soft delete, objects deleted after N days; creator, writer (a custom role with `storage.objects.create` and `storage.objects.delete` only) and viewer IAM | `project_id`, `name`, `location`, `delete_after_days`, `object_creators`, `object_writers`, `writer_role_id`, `object_viewers`, `labels` | `name` |
 | `scheduler` | Cloud Scheduler jobs that run Cloud Run Jobs in Asia/Kolkata time | `project_id`, `region`, `time_zone`, `jobs`, `invoker_service_account_email`, `paused` | `names` |
 | `tasks` | Cloud Tasks queues with rate limits and enqueuer IAM | `project_id`, `region`, `queues`, `enqueuers`, `logging_sampling_ratio` | `queue_ids` |
@@ -129,8 +129,8 @@ Terraform ignores each Cloud Run service's `image` and `traffic` after creation,
 ## 10. Checks
 
 ```bash
-infra/scripts/check.sh            # fmt, validate, tflint, checkov, actionlint (Docker required)
-infra/scripts/check.sh validate   # or fmt | validate | tflint | checkov | actionlint
+infra/scripts/check.sh            # fmt, validate, test, tflint, checkov, actionlint (Docker required)
+infra/scripts/check.sh validate   # or fmt | validate | test | tflint | checkov | actionlint
 ```
 
 Pins (ADR 0400, 0401): Terraform 1.17.3, TFLint 0.66.0 with the Google ruleset 0.41.0, Checkov 3.4.14, actionlint 1.7.12, OSV-Scanner 2.7.1, all as Docker images pinned by digest; providers `google` and `google-beta` `~> 8.12.0`, `random` `~> 3.9.0`, with lock files for linux and darwin on amd64 and arm64. Every Checkov skip is annotated next to the resource with its reason (ADR 0400 lists them).

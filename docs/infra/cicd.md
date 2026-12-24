@@ -64,7 +64,7 @@ The OpenAPI breaking-change diff from plan §7 isn't in `ci.yml` yet (WS4 open q
 
 | Trigger | Jobs |
 |---|---|
-| PR touching `infra/**` or `.github/workflows/**` | `checks` (`infra/scripts/check.sh all`: fmt, validate, tflint, checkov, actionlint) → `plan` for staging and prod with the read-only `tf-plan` account, `-lock=false`. One PR comment per environment, updated in place (only a comment by `github-actions[bot]`). Skipped for fork PRs |
+| PR touching `infra/**` or `.github/workflows/**` | `checks` (`infra/scripts/check.sh all`: fmt, validate, test, tflint, checkov, actionlint) → `plan` for staging and prod with the read-only `tf-plan` account, `-lock=false`. One PR comment per environment, updated in place (only a comment by `github-actions[bot]`). Skipped for fork PRs |
 | Push to `main` touching `infra/terraform/**`, `infra/scripts/**` or `infra.yml` | `checks` → `apply` to staging with `tf-apply-staging`: plan with the lock, then apply exactly that plan |
 | Manual run on `main` | Inputs `environment` (staging, prod) and `action` (plan, apply). A prod apply runs in the `production` environment and waits for the owner's approval |
 

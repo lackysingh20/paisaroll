@@ -15,7 +15,7 @@ _Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read 
 | | `MSG91_TEMPLATE_ID`, `SMS_APP_HASH`, `MSG91_TEMPLATE_N05` | Yes: `local.sms` (empty until the owner has them) |
 | | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `APPLE_TEAM_ID` | **Fixed:** now `local.provider_ids` (empty until the owner has them). Before, nothing set them |
 | | `TASKS_LOCATION`, `TASKS_WORKER_URL`, `TASKS_INVOKER_SA`, `STATEMENT_PARSER_URL`, `EXPORTS_BUCKET` | Yes |
-| | `JWT_SIGNING_KEY_PREVIOUS` | Only during a key rotation (`docs/infra/runbooks/secret-rotation.md`) |
+| | `JWT_SIGNING_KEY_PREVIOUS` | Only during a key rotation: `jwt_previous_version` in `env.tf`, null otherwise (`docs/infra/runbooks/secret-rotation.md` §2) |
 | | `EXTERNAL_PROVIDERS`, `OTP_TEST_NUMBERS`, `OTP_TEST_CODE`, `TEST_CLOCK_OFFSET_DAYS` | Not set, on purpose: test-only, and refused in staging and prod. Unset means live providers |
 | admin-api (`admin.ts`) | common; db; `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY`, `IAP_AUDIENCE`, `SENTRY_DSN` | Yes |
 | | `EXPORTS_BUCKET` | **Fixed** (owner's approval, conflict log 107 H3): `local.exports_env`, and `run-admin-api` is an object writer on the bucket |

@@ -126,7 +126,7 @@ The SPA uses Vitest with Testing Library for components and route guards. admin-
 
 | Check | When | Source |
 |---|---|---|
-| `infra/scripts/check.sh all`: fmt, validate, tflint, checkov, actionlint | Every PR touching `infra/**` or workflows | ADR 0400, 0401 |
+| `infra/scripts/check.sh all`: fmt, validate, test, tflint, checkov, actionlint | Every PR touching `infra/**` or workflows | ADR 0400, 0401 |
 | Read-only plan for staging and prod posted on the PR | Same (after bootstrap) | `infra.yml` |
 | Drift plan | Weekly | `security.yml` |
 | Smoke test of each deploy | Every deploy | [infra/cicd §5](../infra/cicd.md#5-deploy-servicesyml) |
