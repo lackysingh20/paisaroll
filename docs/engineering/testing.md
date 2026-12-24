@@ -38,6 +38,7 @@ Tool versions come from plan §6 and research §9; WS1 pinned Vitest 5.1.2, `@vi
 |---|---|---|
 | Unit | Each module: benchmarks, allocation, Roll, assessment (score, identity, caps), EMI, money, text parser, habits, insights | plan §6 engine table |
 | Golden | The 16 xlsx scenarios, BRD §08 cases, identity criteria, bridge rules, D5 attribution and D6 freeze cases, as fixed input → expected output files (`test/golden`) | plan §10 WS1; `engine-spec.md` |
+| Boundaries and invariants | Every spec threshold just below, at and just above it (`test/conformance/boundaries.conformance.test.ts`); seeded invariants over whole quiz profiles (`test/invariants.test.ts`); EMI, goal and emergency-fund maths to the paisa; dates and cycles at the calendar's edges | `engine-spec.md` |
 | Parity | At least 10 paisaroll.com quiz results reproduced exactly (`test/parity`), including the plan §11 example (The Grinder; Essentials ₹23,500 / Emergency ₹7,500 / Lifestyle ₹5,000 / Roll ₹2,500 / Investing ₹11,500) | plan §10, §11 |
 | Property (fast-check) | Amounts never negative; allocations sum exactly to salary; identity caps never exceeded; the Roll never negative; split amounts add up exactly (largest remainder); unknown answers make results provisional, never zero; streak and coin rules idempotent | plan §10 WS1; research §9; product rules 2–4 |
 | Text parser | Hinglish and English examples from plan §6 ("Aaj 240 ka lunch", "Lunch 250, auto 80", "kal 500 petrol") plus a fast-check fuzz that the parser never throws and never returns a non-integer amount | plan §6 |

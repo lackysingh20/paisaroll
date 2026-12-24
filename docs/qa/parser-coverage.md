@@ -6,7 +6,7 @@ Measured on 2026-12-24 at `ws9/batch-9` b549ff82, over the whole suite (801 test
 
 **Result.** All 125 functions run. 514 of 566 branch outcomes are taken (91%).
 
-"Fixed by" names the branch that adds the test.
+"Fixed by" names the branch that adds the test. Once those branches are merged, the gaps they name are closed and the rest of this page still stands.
 
 ## Banks
 
@@ -45,7 +45,7 @@ Every bank has a synthetic layout, is detected by name and by IFSC, and is parse
 | Dr/Cr | `cr dr`, `dr cr indicator`, `type`, `debit credit` |
 | Balance | `available balance`, `balance amt`, `balance amount`, `running balance` |
 
-**Date formats no statement test prints:** `dd-mm-yy`, `dd.mm.yy`, `dd/Mon/yyyy`, `dd Mon yy`, `dd/Mon/yy`, `dd Month yyyy`, `dd-Month-yyyy`, `yyyy-mm-dd`.
+**Date formats no statement prints in the default run** (40 seeds; the 300-seed run also prints `dd-mm-yy` and `yyyy-mm-dd`)**:** `dd-mm-yy`, `dd.mm.yy`, `dd/Mon/yyyy`, `dd Mon yy`, `dd/Mon/yy`, `dd Month yyyy`, `dd-Month-yyyy`, `yyyy-mm-dd`.
 
 ## Header period (`pipeline.py` `statement_period`)
 
