@@ -274,7 +274,7 @@ Server side (**Proposed**):
 
 **One loop at a time.** A mutex allows one sync loop per app; it pushes, then pulls until `hasMore` is false.
 
-**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins, with two limits: `0` or a time that has passed waits out the back-off, and nothing waits longer than 24 hours (**Proposed**). Reset after a success; a page of a full resync is not one until the whole resync is in. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values), counted until the whole answer has been read, so one that starts and then stalls times out too. The statement upload has 60 s, counted the same way.
+**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. After a `Retry-After` the wait is what the server asked, up to 24 hours (**Proposed**), and the back-off on top, so phones told the same time don't come back together. Reset after a success; a page of a full resync is not one until the whole resync is in. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values), counted until the whole answer has been read, so one that starts and then stalls times out too. The statement upload has 60 s, counted the same way.
 
 When the last request got no answer (network error or timeout), the wait ends early if the connection returns, the app comes to the foreground or the user logs out, so sync runs within 2 s of being back online ([journeys J12](../product/journeys.md)). A wait the server caused (`Retry-After`, `429`, `5xx`) is never cut short.
 

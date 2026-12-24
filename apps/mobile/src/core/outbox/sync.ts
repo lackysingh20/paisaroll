@@ -154,8 +154,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     failures += 1;
     noAnswer = false;
     const own = Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** failures));
-    // Never sooner than the server asked, nor than the back-off: `Retry-After: 0` would be a loop.
-    const delay = Math.max(own, Math.min(after ?? 0, RETRY_AFTER_CAP_MS));
+    // On top of what the server asked, so phones told the same time don't come back together.
+    const delay = own + Math.min(after ?? 0, RETRY_AFTER_CAP_MS);
     waitFrom = now();
     retryAt = waitFrom + delay;
     return { state: 'waiting', retryAt };

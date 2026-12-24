@@ -116,12 +116,17 @@ describe('a server that fails for an hour', () => {
   });
 });
 
-it.each(REQUESTS)('%s: phones that failed together don’t come back together', async (_, which) => {
+it.each(
+  REQUESTS.flatMap(([name, which]) => [
+    [name, '500', which, () => answer(500)] as const,
+    [name, 'Retry-After: 60', which, () => answer(503, { 'Retry-After': '60' })] as const,
+  ]),
+)('%s, %s: phones that failed together don’t come back together', async (_, __, which, fault) => {
   const waits = new Set<number>();
   for (const random of [0.1, 0.4, 0.9]) {
     phone.kill();
     await start(() => random);
-    server.always((r) => (which(r) ? answer(500) : undefined));
+    server.always((r) => (which(r) ? fault() : undefined));
     const outcome = await phone.engine.sync();
     if (outcome.state === 'waiting') waits.add(outcome.retryAt - clock);
   }
@@ -137,10 +142,10 @@ it.each(REQUESTS)(
     );
     expect(await phone.engine.sync()).toEqual({
       state: 'waiting',
-      retryAt: clock + RETRY_AFTER_CAP_MS,
+      retryAt: clock + RETRY_AFTER_CAP_MS + 2_000,
     });
     server.always();
-    clock += RETRY_AFTER_CAP_MS;
+    clock += RETRY_AFTER_CAP_MS + 2_000;
     expect(await phone.engine.sync()).toEqual({ state: 'done' });
   },
 );
