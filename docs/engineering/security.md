@@ -51,13 +51,13 @@ From plan §8 and SH §18.2:
 
 | Secret | Written by | Read by | Notes |
 |---|---|---|---|
-| `db-password` | Terraform, write-only (never in state) | `run-api`, `run-admin-api`, `run-worker`, `run-jobs` | Rotate by bumping `password_version` |
+| `db-password` | Terraform, write-only (never in state) | `run-api`, `run-admin-api`, `run-jobs` (not the worker, W-6) | Rotate by bumping `password_version` |
 | `jwt-signing-key` | Terraform, generated | `run-api` | Access-token signing ([auth-sessions §4.1](auth-sessions.md#41-access-token)) |
-| `phone-hmac-key` | Terraform, generated | api, admin-api, worker, jobs | Phone lookup HMAC (§6) |
-| `phone-encryption-key` | Terraform, generated | api, admin-api, worker, jobs | Phone encryption (§6) |
+| `phone-hmac-key` | Terraform, generated | api, admin-api, jobs | Phone lookup HMAC (§6) |
+| `phone-encryption-key` | Terraform, generated | api, admin-api, jobs | Phone encryption (§6) |
 | `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api`, `run-jobs` | SMS OTP (api); N05, the deletion notice, sent later by the jobs |
 | `whatsapp-token` | Owner, by hand | `run-api` | WhatsApp OTP fallback |
-| `expo-access-token` | Owner, by hand | `run-worker`, `run-jobs` | Expo push with access-token security on (plan §6) |
+| `expo-access-token` | Owner, by hand | `run-jobs` | Expo push with access-token security on (plan §6) |
 | `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, statement-parser | The parser receives it but has no Sentry code yet; adopting Sentry there is WS5's call, with an ADR |
 | `revenuecat-webhook-secret` | Owner, by hand | `run-api` | Inert webhook (plan C5) |
 | `otp-hmac-key` | Generated | `run-api` | OTP code hashing ([auth-sessions §2.1](auth-sessions.md#21-rules)); reaches the api as `OTP_HMAC_KEY` (as on `ws4/infra`; lands on `main` with WS4's PR) |

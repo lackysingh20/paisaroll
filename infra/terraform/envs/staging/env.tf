@@ -20,7 +20,7 @@ locals {
   run = {
     api              = { min = 0, max = 5, concurrency = 80, memory = "1Gi", db_pool = 2 }
     admin_api        = { min = 0, max = 2, concurrency = 80, db_pool = 2 }
-    worker           = { max = 3, concurrency = 10, db_pool = 1 }
+    worker           = { max = 3, concurrency = 10 }
     admin_web        = { max = 2 }
     statement_parser = { max = 2, concurrency = 2 }
   }

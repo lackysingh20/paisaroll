@@ -115,14 +115,14 @@ module "secrets" {
 
   # PROPOSED secret set; WS2 confirms names and consumers.
   secrets = {
-    "db-password"               = { externally_written = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
+    "db-password"               = { externally_written = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"]] }
     "jwt-signing-key"           = { generated = true, accessors = [local.sa["run-api"]] }
-    "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
+    "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"]] }
     "otp-hmac-key"              = { generated = true, accessors = [local.sa["run-api"]] }
-    "phone-encryption-key"      = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"]] }
+    "phone-encryption-key"      = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"]] }
     "msg91-auth-key"            = { accessors = [local.sa["run-api"], local.sa["run-jobs"]] }
     "whatsapp-token"            = { accessors = [local.sa["run-api"]] }
-    "expo-access-token"         = { accessors = [local.sa["run-worker"], local.sa["run-jobs"]] }
+    "expo-access-token"         = { accessors = [local.sa["run-jobs"]] }
     "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-statement-parser"]] }
     "revenuecat-webhook-secret" = { accessors = [local.sa["run-api"]] }
     # PostHog personal API key with person:write: erasure deletes the member's analytics (CL 107 E38).
@@ -221,12 +221,9 @@ locals {
       PHONE_ENCRYPTION_KEY = "phone-encryption-key"
       SENTRY_DSN           = "sentry-dsn"
     }
+    # W-6: the worker reads no database settings or keys yet (readWorkerConfig).
     worker = {
-      DB_PASSWORD          = "db-password"
-      PHONE_HMAC_KEY       = "phone-hmac-key"
-      PHONE_ENCRYPTION_KEY = "phone-encryption-key"
-      EXPO_ACCESS_TOKEN    = "expo-access-token"
-      SENTRY_DSN           = "sentry-dsn"
+      SENTRY_DSN = "sentry-dsn"
     }
     jobs = {
       DB_PASSWORD              = "db-password"
@@ -346,14 +343,12 @@ module "worker" {
   concurrency           = local.run.worker.concurrency
   request_timeout       = "600s"
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env = merge(local.common_env, local.db_env, local.tasks_env, {
-    DB_POOL_MAX = tostring(local.run.worker.db_pool)
-  })
-  secret_env      = local.secret_env.worker
-  secret_versions = local.secret_versions
-  labels          = local.labels
+  env                   = merge(local.common_env, local.tasks_env)
+  secret_env            = local.secret_env.worker
+  secret_versions       = local.secret_versions
+  labels                = local.labels
 
-  depends_on = [module.secrets, module.db]
+  depends_on = [module.secrets]
 }
 
 module "admin_web" {
