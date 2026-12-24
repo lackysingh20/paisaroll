@@ -1320,3 +1320,5 @@ Gate: Lacky Singh; no `1c76b2a`; the only removed flow line is that config comme
 - **Nightlies.** Android 51557595169 on adb4cb0 is **green**: 73/73, screens 9/9 + 9/9, test clock 2/2. iOS on the rc 3a257cbb (51562843468) got a runner on attempt 4 after three misses; its **Api step passed** (the CREATE ROLE fix works), and the app build is running.
 
 **17:20 IST.** The orchestrator confirmed a9473988 green on Postgres (144 files, 2041/2041). gitleaks flagged one item: the made-up statement PDF password `pan-ABCDE1234F` in statement-lifecycle.test.ts:18, from the sample PAN. Merged the orchestrator's cleared fix `ci/gitleaks-statement-password` 74edf898: one allowlist entry in infra/ci/gitleaks.toml, narrowed to that rule, that path and that exact value (ADR 0403). Lacky Singh; 1c76b2a absent; the TOML parses. gitleaks isn't installed here; the orchestrator reports the range clean after the fix. Lane E's three moved heads wait for clearance.
+
+**17:20 IST (later).** The orchestrator confirmed 059ef015: gitleaks over origin/main..059ef015 with the CI config found no leaks. Batch-9 is green.
