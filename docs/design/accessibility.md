@@ -120,7 +120,7 @@
 3. Every screen has exactly one top heading, announced first on arrival.
 4. Decorative art is hidden; meaningful drawings (the money rings, the ladder) have a words-only label.
 5. No numeric score, rank, level number or "12 of 20" in any label or hint (Plan §3 rule 1; Copy §3 rule 6).
-6. Disabled controls stay focusable where the reason matters, and the reason is visible text nearby ("Answer the question or choose Not sure to continue"; "Tick all three to continue.", PRD §5.4).
+6. Disabled controls stay focusable where the reason matters, and the reason is visible text nearby ("Answer the question or choose Not sure to continue"; the P-Consent hint that names the three required ticks, PRD §5.4).
 7. Pending server values say so: "420 coins, 20 pending" (PRD §6.2).
 
 ### 3.3 Announcements

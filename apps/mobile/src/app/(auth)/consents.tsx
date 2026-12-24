@@ -229,18 +229,18 @@ export default function ConsentsScreen() {
       )}
 
       {error ? <StatusText tone="error" text={error} testID="consents-error" /> : null}
+      {ready ? null : (
+        <Text variant="footnote" color="text.2" testID="consents-hint">
+          {/* Took the 18+ tick away: say who the app is for (consents.md §9). */}
+          {t(ageUnticked ? 'consents.adultsOnly' : 'consents.hint')}
+        </Text>
+      )}
       <Button
         testID="consents-submit"
         label={t('consents.submit')}
         onPress={submit}
         disabled={busy || !ready}
       />
-      {ready ? null : (
-        <Text variant="footnote" color="text.2">
-          {/* Took the 18+ tick away: say who the app is for (consents.md §9). */}
-          {t(ageUnticked ? 'consents.adultsOnly' : 'consents.hint')}
-        </Text>
-      )}
     </Screen>
   );
 }

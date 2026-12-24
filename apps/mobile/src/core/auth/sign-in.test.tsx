@@ -94,6 +94,7 @@ const TERMS =
   'I agree to the Terms of Use, and I consent to PaisaRoll using my details as described above.';
 const UPDATES =
   'Send me account messages, like login codes and security alerts, by SMS and WhatsApp.';
+const HINT = "Tick all three to continue: I'm 18 or older, the Terms of Use, and account messages.";
 const MARKETING =
   'Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time.';
 
@@ -141,13 +142,13 @@ describe('sign-in', () => {
     const next = screen.getByRole('button', { name: 'Continue' });
     expect(next).toBeDisabled();
     for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked();
-    expect(screen.getByText('Tick all three to continue.')).toBeOnTheScreen();
+    expect(screen.getByText(HINT)).toBeOnTheScreen();
     // The invite code from the link is applied and shown.
     expect(screen.getByTestId('invite-input')).toHaveDisplayValue('ASHA2345');
     expect(screen.getByText('Invite code applied: ASHA2345')).toBeOnTheScreen();
 
     await tickRequired(user);
-    expect(screen.queryByText('Tick all three to continue.')).not.toBeOnTheScreen();
+    expect(screen.queryByText(HINT)).not.toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Continue' }));
 
     expect(
@@ -229,7 +230,7 @@ describe('sign-in', () => {
     await user.press(screen.getByRole('checkbox', { name: TERMS }));
     await user.press(screen.getByRole('checkbox', { name: UPDATES }));
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
-    expect(screen.getByText('Tick all three to continue.')).toBeOnTheScreen();
+    expect(screen.getByText(HINT)).toBeOnTheScreen();
   });
 
   it('unticking "I\'m 18 or older" says who PaisaRoll is for, and blocks Continue (consents.md §9)', async () => {

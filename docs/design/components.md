@@ -234,7 +234,7 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | Field | Spec |
 |---|---|
 | Purpose | The three required ticks on P-Consent: "I'm 18 or older", agreeing to the Terms and the described use of details, and account messages by SMS and WhatsApp (PRD §5.4; the BRD's §4.2 had two). Also per-purpose consents (statement reading, BRD §11.5). |
-| Anatomy | 24 box inside a full-width row of at least 48 · label (`body`) stating what is agreed · document links as **separate rows** above the box (each a 48 target) rather than inline links · hint "Tick all three to continue." under the disabled Continue button (PRD §5.4). |
+| Anatomy | 24 box inside a full-width row of at least 48 · label (`body`) stating what is agreed · document links as **separate rows** above the box (each a 48 target) rather than inline links · hint above the disabled Continue button, naming the three required ticks (PRD §5.4). |
 | Behaviour | **Never pre-ticked**: consent needs "a clear affirmative action" (DPDP s.6). One purpose per box. Withdrawing later is as easy as giving (You → Privacy; Plan §5.2). |
 | States | Unchecked · checked · focused · error (required box not ticked on submit) · disabled. |
 | Tokens | Unchecked: 2 border `border.control`. Checked: `primary` fill + `onPrimary` tick. Label `ink`. |
