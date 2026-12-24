@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { and, eq, isNull, ne } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne } from 'drizzle-orm';
 import type { DbOrTx } from '../../core/db';
 import { scheduleNotification } from '../notifications/store';
 import type { AttestationResult } from './attestation';
@@ -15,6 +15,20 @@ export interface DeviceInput {
 }
 
 /**
+ * Makes refreshes and revocations of a user's sessions take turns. A refresh writes its new session
+ * in a transaction a revocation can't see, so without this the new session would outlive it. Lock
+ * the devices before any session row, always in this order.
+ */
+export async function lockDevices(tx: DbOrTx, scope: { userId: string } | { deviceRowId: string }) {
+  await tx
+    .select({ id: devices.id })
+    .from(devices)
+    .where('userId' in scope ? eq(devices.userId, scope.userId) : eq(devices.id, scope.deviceRowId))
+    .orderBy(asc(devices.id))
+    .for('no key update');
+}
+
+/**
  * Signing in makes this install the user's one active device (SH-BRD §4.4): every other device
  * goes inactive, and every live session of the user is revoked, including older ones on this
  * install. Each other device that had a live session gets N03, the new-phone security notice
@@ -26,6 +40,7 @@ export async function activateDevice(
   device: DeviceInput,
   at: Date,
 ): Promise<string> {
+  await lockDevices(tx, { userId });
   const others = await tx
     .update(devices)
     .set({ active: false })
@@ -78,7 +93,7 @@ export async function activateDevice(
 
 /**
  * Revokes live sessions of a user, optionally only one device's or all but one family. Returns the
- * sessions it revoked.
+ * sessions it revoked. Call it in a transaction.
  */
 export async function revokeSessions(
   tx: DbOrTx,
@@ -86,6 +101,7 @@ export async function revokeSessions(
   reason: string,
   at: Date,
 ) {
+  await lockDevices(tx, { userId: scope.userId });
   const conditions = [eq(sessions.userId, scope.userId), isNull(sessions.revokedAt)];
   if (scope.deviceRowId) conditions.push(eq(sessions.deviceId, scope.deviceRowId));
   if (scope.exceptFamilyId) conditions.push(ne(sessions.familyId, scope.exceptFamilyId));

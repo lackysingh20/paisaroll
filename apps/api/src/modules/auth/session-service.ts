@@ -9,6 +9,7 @@ import { AppError, errors } from '../../core/errors';
 import type { AuthContext } from '../../core/http';
 import { ACCESS_TOKEN_TTL_SECONDS } from '../../core/jwt';
 import { SESSION_POLICY } from '../../core/policy';
+import { lockDevices } from '../devices/device-service';
 
 const { sessions, devices, auditLog } = schema;
 
@@ -55,6 +56,13 @@ export async function refreshSession(
   const tokenHash = hashRefreshToken(input.refreshToken);
   const outcome = await deps.db.transaction(
     async (tx): Promise<Outcome<Awaited<ReturnType<typeof createSession>>>> => {
+      const [found] = await tx
+        .select({ deviceRowId: sessions.deviceId })
+        .from(sessions)
+        .where(eq(sessions.tokenHash, tokenHash))
+        .limit(1);
+      if (!found) return { ok: false, error: errors.refreshInvalid() };
+      await lockDevices(tx, { deviceRowId: found.deviceRowId });
       const [row] = await tx
         .select({
           id: sessions.id,
@@ -176,6 +184,7 @@ async function isLostResponseRetry(
 export async function logout(deps: AppDeps, auth: AuthContext) {
   const now = deps.clock.now();
   await deps.db.transaction(async (tx) => {
+    await lockDevices(tx, { deviceRowId: auth.deviceRowId });
     await tx
       .update(sessions)
       .set({ revokedAt: now, revokedReason: 'logout' })
