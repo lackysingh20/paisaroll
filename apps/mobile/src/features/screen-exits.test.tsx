@@ -462,7 +462,7 @@ const EXITS: Record<string, Record<string, Case>> = {
       await at('/');
       expect(await screen.findByTestId('toast')).toBeOnTheScreen();
     },
-    'Delete (no question; Undo in the Toast)': checkedIn(
+    'Delete (Undo toast, conflict-log 98 Q33 and 108)': checkedIn(
       'features/spends/delete-undo.test.tsx',
       'from the edit form: closes the form, no question, and Undo brings the row back',
     ),
