@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api, unwrap } from '../api/client';
 import { IfRole } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
@@ -95,6 +95,8 @@ export function AuditLog({ search }: { search: AuditSearch }) {
   const userInvalid = user.trim() !== '' && !UUID.test(user.trim());
   const rangeInvalid = from !== '' && to !== '' && to < from;
   const query = queryOf(search);
+  const userField = useRef<HTMLInputElement>(null);
+  const toField = useRef<HTMLInputElement>(null);
 
   const list = useInfiniteQuery({
     queryKey: ['audit', query],
@@ -116,7 +118,9 @@ export function AuditLog({ search }: { search: AuditSearch }) {
         className="filters"
         onSubmit={(e) => {
           e.preventDefault();
-          if (userInvalid || rangeInvalid) return;
+          // The field in error takes focus, so its message is read out.
+          if (userInvalid) return userField.current?.focus();
+          if (rangeInvalid) return toField.current?.focus();
           void navigate({
             to: '/audit',
             search: {
@@ -131,9 +135,11 @@ export function AuditLog({ search }: { search: AuditSearch }) {
       >
         <label htmlFor={`${id}-user`}>User ID</label>
         <input
+          ref={userField}
           id={`${id}-user`}
           value={user}
           aria-invalid={userInvalid}
+          aria-describedby={userInvalid ? `${id}-user-error` : undefined}
           onChange={(e) => setUser(e.target.value)}
         />
         <label htmlFor={`${id}-actor`}>Staff ID</label>
@@ -156,19 +162,27 @@ export function AuditLog({ search }: { search: AuditSearch }) {
         />
         <label htmlFor={`${id}-to`}>To (IST)</label>
         <input
+          ref={toField}
           id={`${id}-to`}
           type="date"
           value={to}
           aria-invalid={rangeInvalid}
+          aria-describedby={rangeInvalid ? `${id}-to-error` : undefined}
           onChange={(e) => setTo(e.target.value)}
         />
         <button type="submit">Filter</button>
         <IfRole role="admin">
           <ExportButton search={search} />
         </IfRole>
-        {userInvalid ? <p className="field-error">A user ID looks like 0193a1b2-…</p> : null}
+        {userInvalid ? (
+          <p id={`${id}-user-error`} className="field-error">
+            A user ID looks like 0193a1b2-…
+          </p>
+        ) : null}
         {rangeInvalid ? (
-          <p className="field-error">The end date is before the start date.</p>
+          <p id={`${id}-to-error`} className="field-error">
+            The end date is before the start date.
+          </p>
         ) : null}
       </form>
       {list.isPending ? (
