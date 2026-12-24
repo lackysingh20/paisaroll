@@ -250,6 +250,7 @@ App                                   api (/auth/refresh)                       
 ```
 
 - **Row lock.** `SELECT … FOR UPDATE` on the token row serialises two refreshes racing for the same token.
+- **Member lock.** Refresh, sign-in, logout and every revoke first lock the member's `users` row (`lockSessions`, `FOR NO KEY UPDATE`). Without it, a revoke that arrives while a refresh is half-way can't see the session being added, and that session outlives the revoke (`token-attacks.test.ts`).
 - **Client single flight.** The app runs at most one refresh at a time; other requests wait for it ([offline-sync §11](offline-sync.md#11-retries-backoff-and-ordering)).
 - **Lost responses.** If the network drops the response, the app still holds R1. The 60-second, same-device grace window (**Proposed**) lets that retry succeed without treating it as theft. Plain hashes mean the server can't resend R2, so it revokes R2 and issues R3.
 - **Reuse** means someone else may hold a copy. The family is revoked (RFC 9700 via research §4), the user must sign in again with an OTP, and the event raises a security metric ([observability §3](observability.md#3-metrics-and-slos)). Any later call or refresh with a token from that family gets `401 session_revoked` with `reason: refresh_reused`.
