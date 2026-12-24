@@ -1,0 +1,48 @@
+# Insights' Past months row (conflict-log 107 C5; PRD §8.9): it opens P-CyclePicker, and there a closed
+# cycle opens its monthly read. Aged-account phase, after "Bucket bars": the one closed cycle is the
+# month age-account.mjs `salary-day` ended, with ₹700 spent.
+appId: com.paisaroll.app
+name: Insights past months
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 15000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: insights-past-months-open
+- extendedWaitUntil:
+    visible:
+      id: 'cycle-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      text: '.*, Closed'
+    timeout: 15000
+- tapOn:
+    id: 'cycle-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+    text: '.*, Closed'
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- assertNotVisible: 'So far this month'
+- scrollUntilVisible:
+    element:
+      id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
+- tapOn:
+    id: monthly-read-next
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-numbers
+    timeout: 5000
+- assertVisible: 'Spent, seven hundred rupees'
