@@ -17,6 +17,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j05-checkin/` | J5 steps 4–7: Home's card → the week's strip (CI1) → the Lifestyle bar → Try next's button opens the plan inputs on health cover, then the check-in again by its link (CI2) → every card → freeze intro → Done → finished. Tag `aged` | local stack, aged account |
 | `j07-monthly-read/` | J7 steps 6–9: Home's card → the closed cycle's read → Done → the invite sheet → Home. Tag `aged` | local stack, aged account |
 | `j07-late-entries/` | J7, late entries: an investment dated yesterday → "Updated with late entries", listed but not in Spent. Tag `aged` | local stack, aged account |
+| `j07-fourth-read/` | J7 from the 4th salary day: the closed month's read with its first graded report card, P-Grade graded so far, and that month's own Insights. Stage `four-closes`, then the jobs. Tag `aged` | local stack, aged account |
 | `j07-salary-level/` | J7 step 8 by salary day itself: Done on the closed month's read → P-LevelUp, The Grinder. Stage `level-at-close`, then the jobs. Tag `aged` | local stack, aged account |
 | `j09-referral/` | J9 friend side: an invite link (`paisaroll://r/ASHA2345`) → intro → sign in → P-Consent shows the invite field open → P-Name. Uses test number 3 | local Compose stack |
 | `j09-referral/02-inviter-list.yaml` | J9 step 3: P-Referral counts one friend joined and rewarded. Stage `paid-referral`, after J4 held referral coins. Tag `aged` | local stack, aged account |
@@ -78,6 +79,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `insights/07-reveal-once.yaml` | C4: the money-type reveal doesn't open again on the second Insights visit. Straight after J6. Tag `aged` | local stack, aged account |
 | `insights/08-monthly-read-share.yaml` | F4: Share on the read's last card → the identity card, no amount on it. Tag `aged` | local stack, aged account |
 | `insights/05-bucket-bars.yaml` | IN2: the older month's bar gives its amount; See entries opens that month's entries for the bucket only. After J7 late entries. Tag `aged` | local stack, aged account |
+| `largest-text/` | Every main screen at Android's largest font size, 200% (accessibility.md §7): a scroll brings each control wholly onto the screen, and a picture of each is kept. After `insights/07`; the nightly sets the size and puts it back. Tag `aged`, Android only | local stack, aged account |
 | `links/` | Links the pushes carry (WS-3.md's link table), opened as links, since a flow can't tap a push. `01-notification-links.yaml`: `home`, `add` and `check-in/{weekId}` with the app open, `rewards/streak` with it killed; after Rewards. `02-monthly-read-link.yaml` (tag `aged`): `monthly-read/{cycleId}` for the closed cycle, whose start the nightly passes as `CYCLE` | local Compose stack; 02: aged account |
 | `plan/01-monthly-roll.yaml` | PL2: P-Plan's Monthly Roll card opens and closes. J1's user | local Compose stack |
 | `rewards/` | Rewards: Home's coin pill → P-Rewards → the seven-day strip, today Logged → How streaks work sheet, with the strip → close → Invite friends → back → coin history → back. Runs after J4 | local Compose stack |
@@ -104,7 +106,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 
 ```bash
 maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml \
-  e2e/flows/{home,insights,links,plan,prd-gap,rewards,screen-states,spends,you,screens}/*.yaml   # Maestro 2.14.0
+  e2e/flows/{home,insights,largest-text,links,plan,prd-gap,rewards,screen-states,spends,you,screens}/*.yaml   # Maestro 2.14.0
 node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes; hyphenated template values (`replace(…, '-')`), own-ID suffixes and record-id patterns allowed
 node e2e/sweeps/flow-order.mjs                                     # every name in a config's flowsOrder is a flow its globs pick up; no wait's time is used up by an optional step before it
 node e2e/sweeps/flow-text-selectors.mjs                            # every selector by words, with the reason it has no testID (REASONS in the sweep); fails a new one with none

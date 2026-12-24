@@ -1,0 +1,36 @@
+# P-Grade from the 4th salary day (PRD §8.8): Insights' Report card row opens the open month's card,
+# graded so far against the three months before it. Aged-account phase, after "J7 fourth monthly read"
+# on the same account. The overall letter depends on what the run has spent today, so it isn't fixed.
+appId: com.paisaroll.app
+name: J7 fourth report card
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 15000
+- runFlow:
+    file: ../common/scroll-tap.yaml
+    env:
+      ID: insights-grade-open
+- extendedWaitUntil:
+    visible:
+      id: grade-overall
+      text: 'Overall grade: .*So far this month'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: grade-category-food
+      text: 'Food, grade [A-D], .*'
+- scrollUntilVisible:
+    element:
+      id: grade-category-shopping
+      text: 'Shopping, grade [A-D], .*'
+- waitForAnimationToEnd
+- takeScreenshot: fourth-report-card

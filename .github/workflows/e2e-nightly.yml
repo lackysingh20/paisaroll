@@ -299,6 +299,12 @@ jobs:
           age money-type
           flows money-type j06-money-type
           flows reveal-once insights/07-reveal-once.yaml
+          # Every main screen at Android's largest font size (accessibility.md §7), then back to normal.
+          "$ANDROID_HOME/platform-tools/adb" shell settings put system font_scale 2.0
+          flows largest-tabs largest-text/01-tabs.yaml
+          flows largest-forms largest-text/02-forms.yaml
+          flows largest-plan largest-text/03-plan-rewards-you.yaml
+          "$ANDROID_HOME/platform-tools/adb" shell settings put system font_scale 1.0
           # Lane B's PRD-gap screens no nightly account reaches by itself (prd-gap 09 to 11).
           age level-below
           flows deposit-level-up prd-gap/09-deposit-level-up.yaml
@@ -325,6 +331,11 @@ jobs:
           flows refused-spend j04-refused-spend/01-refused.yaml
           flows set-up prd-gap/11-spends-set-up.yaml
           flows refused-fixed j04-refused-spend/02-fixed.yaml
+          # The 4th month to close: the first read with a graded report card (J7).
+          age four-closes
+          $compose run --rm --no-deps api dist/jobs.js salary-credit
+          $compose run --rm --no-deps api dist/jobs.js cycle-close
+          flows fourth-read j07-fourth-read -e CYCLE="$cycle"
           # Last: it switches J2's account off.
           flows under-18 j20-account-under-18
           exit "$rc"
