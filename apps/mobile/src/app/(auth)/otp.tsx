@@ -1,4 +1,4 @@
-import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
+import { Button, haptic, Screen, StatusText, Text, TextField } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { AccessibilityInfo, Keyboard } from 'react-native';
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
 import { useHideCode } from '@/core/auth/hide-code';
 import { cleanCodeInput } from '@/core/auth/phone';
+import { useOnline } from '@/core/network/useOnline';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { AUTH } from '@/core/auth/strings';
 import { listenForOtp } from '../../../modules/sms-retriever';
@@ -34,6 +35,7 @@ export default function OtpScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
   const [now, setNow] = useState(() => Date.now());
   const announced = useRef(false);
 
@@ -122,7 +124,12 @@ export default function OtpScreen() {
         testID="otp-input"
       />
       {canResend ? (
-        <Button label={t('otp.resend')} variant="text" onPress={() => resend('sms')} />
+        <Button
+          label={t('otp.resend')}
+          variant="text"
+          onPress={() => resend('sms')}
+          disabled={!online}
+        />
       ) : (
         <Text
           color="text.2"
@@ -133,8 +140,14 @@ export default function OtpScreen() {
         </Text>
       )}
       {flow.canUseWhatsApp && canResend && (
-        <Button label={t('otp.whatsapp')} variant="text" onPress={() => resend('whatsapp')} />
+        <Button
+          label={t('otp.whatsapp')}
+          variant="text"
+          onPress={() => resend('whatsapp')}
+          disabled={!online}
+        />
       )}
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
       <Button label={t('otp.changeNumber')} variant="text" onPress={() => router.back()} />
     </Screen>
   );

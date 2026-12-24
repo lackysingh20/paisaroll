@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorCode } from '@/features/spends/data/remote';
 
@@ -45,6 +46,7 @@ export function CategoryMapScreen() {
   const [resetting, setResetting] = useState(false);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
 
   const saved: Partial<Map> =
     state.kind === 'ready'
@@ -138,17 +140,20 @@ export function CategoryMapScreen() {
             <>
               <Button
                 label={t('map.save')}
-                disabled={changed.length === 0 || busy}
+                disabled={changed.length === 0 || busy || !online}
                 onPress={save}
                 testID="category-map-save"
               />
               <Button
                 variant="text"
                 label={t('map.reset')}
-                disabled={busy}
+                disabled={busy || !online}
                 onPress={() => setResetting(true)}
                 testID="category-map-reset"
               />
+              {online ? null : (
+                <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
+              )}
             </>
           ) : null}
         </Loaded>

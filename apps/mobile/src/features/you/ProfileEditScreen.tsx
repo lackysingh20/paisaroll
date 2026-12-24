@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { saveMe, useMe, type Me } from './data/account';
@@ -57,6 +58,7 @@ function ProfileForm({ me }: { me: Me }) {
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const online = useOnline();
 
   async function save() {
     const next = {
@@ -118,7 +120,13 @@ function ProfileForm({ me }: { me: Me }) {
         testID="profile-change-phone"
       />
       <Problem text={problem} testID="profile-error" />
-      <Button label={t('profile.save')} onPress={save} disabled={saving} testID="profile-save" />
+      <Button
+        label={t('profile.save')}
+        onPress={save}
+        disabled={saving || !online}
+        testID="profile-save"
+      />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
     </>
   );
 }
