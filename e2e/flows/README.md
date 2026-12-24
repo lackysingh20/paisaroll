@@ -31,6 +31,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j12-log-out-unsynced/` | J12 step 8 (Android only): the sheet counts the unsynced change; Stay logged in; it syncs | local Compose stack |
 | `j15-offline-save/` | J15 step 6 (Android only): Save says it needs internet, nothing changes | local Compose stack |
 | `j18-freeze-used/` | J18 step 2: "Freeze used" on the strip. Tag `aged` | local stack, aged account |
+| `j18-late-entry/` | `01-backdated.yaml`, J18 step 5: a spend dated on the missed day reaches the server and repairs nothing. `02-late-entry.yaml`, step 4: one saved on that day that arrives late makes it Logged and returns the freeze (stage `late-entry`). After J18 freeze used; the nightly passes `MISSED_DAY`. Tag `aged` | local stack, aged account |
 | `j20-account-under-18/` | J20 step 3: age 16 in plan inputs → told why → signed out. Ends J2's account. Tag `aged`, last | local stack, aged account |
 | `j16-goal-date/` | GD1, GD2 on J16's Trip goal: both amount chips fill the box and save nothing; the date slider by its buttons, a tap and a drag, with the month and amount it speaks; Use this date is kept after a restart. Straight after J16 | local Compose stack |
 | `j12-offline/02-offline-banner.yaml` | C1 (Android only): the offline line on Home, Spends, Goals and You, gone when the network is back. Straight after J12 | local Compose stack |

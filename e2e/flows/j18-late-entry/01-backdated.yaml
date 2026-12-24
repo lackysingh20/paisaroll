@@ -1,0 +1,98 @@
+# J18 step 5: a spend added today and dated on the missed day never repairs the streak (D6; offline-sync
+# §9): what counts is the day it was saved. The day keeps its "Freeze used". Aged-account phase, straight
+# after "J18 freeze used". The nightly passes MISSED_DAY, that day as the app says it ("22 December").
+# The day is in the month that closed, so its read, which the server works out, goes from ₹700 spent to
+# ₹800: that shows the spend reached the server before the streak is looked at.
+appId: com.paisaroll.app
+name: J18 backdated spend
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '100'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-date
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-date
+- tapOn:
+    id: entry-date
+- extendedWaitUntil:
+    visible: '.* ${MISSED_DAY}.*'
+    timeout: 5000
+# The sheet slides up; a tap while it moves misses the date.
+- waitForAnimationToEnd
+- tapOn: '.* ${MISSED_DAY}.*'
+- extendedWaitUntil:
+    visible: 'Date, .* ${MISSED_DAY}.*'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+# The entry syncs on saving, and again on a launch if that hasn't finished.
+- runFlow: ../common/relaunch.yaml
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
+- tapOn:
+    id: monthly-read-next
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-numbers
+    timeout: 5000
+- assertVisible: 'Spent, eight hundred rupees'
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+- extendedWaitUntil:
+    visible:
+      id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      text: '.* ${MISSED_DAY}: Freeze used'
+    timeout: 10000
