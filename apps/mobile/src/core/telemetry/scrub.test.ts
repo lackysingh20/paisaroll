@@ -162,4 +162,45 @@ describe('scrubEvent', () => {
       app: { app_version: '1.0.0' },
     });
   });
+
+  it('drops a tag named like a field the api never logs, and keeps the outcome code', () => {
+    const scrubbed = scrubEvent({
+      ...event(),
+      tags: { code: 'http_500', email: 'x', goalName: 'Goa trip', salaryPaise: 1 },
+    });
+    expect(scrubbed.tags).toEqual({ code: 'http_500' });
+  });
+
+  it('keeps only the contexts Sentry fills in itself, without the fields the api never logs', () => {
+    const scrubbed = scrubEvent({
+      ...event(),
+      contexts: {
+        os: { name: 'Android', version: '16' },
+        device: { model: 'Pixel 8', note: 'rent' },
+        member: { goals: [{ name: 'Goa trip' }] },
+      },
+    });
+    expect(scrubbed.contexts).toEqual({
+      os: { name: 'Android', version: '16' },
+      device: { model: 'Pixel 8' },
+    });
+  });
+
+  it('drops what an error carries besides its type, text and stack, and masks the screen path', () => {
+    const scrubbed = scrubEvent({
+      ...event(),
+      transaction: `/goals/${USER}`,
+      exception: {
+        values: [
+          {
+            type: 'ApiError',
+            value: 'failed',
+            mechanism: { type: 'generic', handled: true, data: { note: 'rent' } },
+          },
+        ],
+      },
+    });
+    expect(scrubbed.transaction).toBe('/goals/:id');
+    expect(scrubbed.exception?.values?.[0]?.mechanism).toEqual({ type: 'generic', handled: true });
+  });
 });

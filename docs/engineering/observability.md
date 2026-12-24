@@ -183,6 +183,11 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 | Sampling | All errors. Sentry performance tracing on the server off (OpenTelemetry covers it); session replay off (**Proposed**) |
 | Residency | Sentry stores data outside India; the transfer is covered in `docs/compliance/dpdp.md` §7–8 |
 
+**Checked on the built bundles**, in each package's `build`, so CI fails if one lets something through:
+
+- **App:** `apps/mobile/scripts/bundle-scrub.mjs` takes the options the exported bundle gives Sentry, plants a marked value for every field the api's logger hides in every part of an event (user, request, breadcrumbs, extras, tags, contexts, error details), sends it through Sentry's own client with a fake transport, and looks for the marks. `beforeSend` keeps only the contexts the SDKs fill in themselves, and drops tags named like a hidden field; the app's one tag, `code`, is an outcome code.
+- **Api, admin-api, worker, jobs:** `apps/api/scripts/bundle-logs.mjs` logs the same fields with each bundle's own logger. These services have **no Sentry client yet**: they read `SENTRY_DSN` and nothing sends to it. The check fails when a client lands, until its `beforeSend` is checked there too.
+
 ## 6. Product analytics (PostHog)
 
 | Rule | Source |
