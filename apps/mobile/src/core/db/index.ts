@@ -37,7 +37,13 @@ function deleteQuietly(name: string): void {
   }
 }
 
-/** Opens and unlocks the file, or null when the key doesn't fit it. */
+/** SQLite's words for a file this key doesn't fit, or a damaged one: no later try can read it. */
+const UNREADABLE = /not a database|malformed/;
+
+/**
+ * Opens and unlocks the file, or null when it can't be read with this key. Any other error (the disk,
+ * memory, a lock) may pass, so it is thrown and the file stays: it can hold unsent changes.
+ */
 function unlock(name: string, key: string): SQLiteDatabase | null {
   const client = openDatabaseSync(name);
   try {
@@ -45,8 +51,9 @@ function unlock(name: string, key: string): SQLiteDatabase | null {
     client.execSync(`PRAGMA key = "x'${key}'";`);
     client.execSync('SELECT count(*) FROM sqlite_master;');
     return client;
-  } catch {
+  } catch (e) {
     client.closeSync();
+    if (!UNREADABLE.test(String(e))) throw e;
     return null;
   }
 }

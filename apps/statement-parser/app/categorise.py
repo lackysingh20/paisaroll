@@ -121,12 +121,51 @@ _STOP_TOKENS = frozenset(
 _IFSC = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 
 
+# UPI lines name the payment app or bank beside the merchant: the handle's suffix ("@airtel") and the
+# payee's bank. Neither says what was bought.
+_UPI = re.compile(r"\bUPI\b", re.IGNORECASE)
+_NOT_THE_PAYEE = re.compile(r"@[A-Z0-9.]*|\b\w+ PAYMENTS BANK\b", re.IGNORECASE)
+# Words run together with a merchant's name in its handle: "swiggystores", "netflixupi", "upiswiggy".
+_HANDLE_WORDS = r"(?:UPI|ONLINE|STORES?|INDIA|PAYMENTS?|PAY|ORDERS?|\d+)"
+_RUN_TOGETHER = re.compile(rf"^{_HANDLE_WORDS}?(.+?){_HANDLE_WORDS}*$")
+# The names in the merchant list that are plain words, not patterns.
+_MERCHANT_PHRASES = tuple(
+    phrase for _, _, pattern in _MERCHANTS for phrase in pattern.split("|") if re.fullmatch(r"[A-Z0-9 ]+", phrase)
+)
+
+
 def _words(pattern: str) -> re.Pattern[str]:
     return re.compile(rf"\b(?:{pattern})\b")
 
 
 def normalise(description: str) -> str:
     return re.sub(r"[^A-Z0-9]+", " ", description.upper()).strip()
+
+
+def _whole_name(words: str) -> str:
+    """The merchant whose name `words` ends with, run together with other words or cut short by the
+    bank; "" if there is none. A cut counts only inside a word, with at least half the name left:
+    "BUNDL TECH" is Bundl Technologies, but "GOOGLE" or "CONNAUGHT PLA" may be anyone."""
+    together = _RUN_TOGETHER.match(words)
+    if together and len(together[1]) >= 4 and together[1] in _MERCHANT_PHRASES:
+        return together[1]
+    parts = words.split()
+    if not parts or len(parts[-1]) < 3:
+        return ""
+    for start in range(len(parts)):
+        end = " ".join(parts[start:])
+        for phrase in _MERCHANT_PHRASES:
+            cut = phrase.startswith(end) and phrase[len(end) :][:1].strip()
+            if cut and len(end) >= 6 and len(end) * 2 >= len(phrase):
+                return phrase
+    return ""
+
+
+def _normalise_upi(description: str) -> str:
+    """A UPI narration without its payment app and bank, and with any hidden merchant name in full."""
+    payee = _NOT_THE_PAYEE.sub("/", description)
+    names = [_whole_name(normalise(part)) for part in re.split(r"[/\-*:|._]+", payee)]
+    return normalise(" ".join([payee, *names]))
 
 
 @dataclass(frozen=True)
@@ -159,7 +198,7 @@ class Categoriser:
         return cls(json.loads(path.read_text(encoding="utf-8")))
 
     def classify(self, description: str, direction: str) -> Classification:
-        text = normalise(description)
+        text = _normalise_upi(description) if _UPI.search(description) else normalise(description)
         merchant = next(((name, cat) for name, cat, p in self._merchants if p.search(text)), None)
         if merchant:
             name, key = merchant[0], re.sub(r"[^A-Z0-9]", "", merchant[0].upper())

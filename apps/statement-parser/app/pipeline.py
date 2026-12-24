@@ -8,7 +8,7 @@ import pdfplumber
 
 from app.banks import detect_bank
 from app.categorise import Categoriser
-from app.dates import parse_date
+from app.dates import DAY_NAME, parse_date
 from app.detect import (
     MIN_MONTHS,
     closing_balance,
@@ -28,7 +28,8 @@ MAX_MONTHS = 6
 
 _DATE = r"\d{1,2}[\s/.-](?:\d{1,2}|[A-Za-z]{3,9})[\s/.-]\d{2,4}|\d{4}-\d{2}-\d{2}"
 _PERIOD = re.compile(
-    rf"(?:period|from)\D{{0,40}}?({_DATE})\s*(?:to|-|–|till)\s*:?\s*({_DATE})", re.IGNORECASE
+    rf"(?:period|from)\D{{0,40}}?({_DATE})(?:[\s,(]+{DAY_NAME}\)?)?\s*(?:to|-|–|till)\s*:?\s*(?:{DAY_NAME},?\s*)?({_DATE})",
+    re.IGNORECASE,
 )
 
 _categoriser: Categoriser | None = None
