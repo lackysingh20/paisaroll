@@ -24,7 +24,7 @@ type SummaryRow = typeof monthlySummaries.$inferSelect;
 /** The goal that took the most money in the span, for the headline ("…for your phone"). */
 async function topGoalName(db: DbOrTx, userId: string, span: { start: string; end: string }) {
   const [row] = await db
-    .select({ name: goals.name, net: sql<number>`sum(${goalDeposits.amountPaise})::int` })
+    .select({ name: goals.name, net: sql<string>`sum(${goalDeposits.amountPaise})` })
     .from(goalDeposits)
     .innerJoin(goals, eq(goals.id, goalDeposits.goalId))
     .where(
@@ -33,7 +33,7 @@ async function topGoalName(db: DbOrTx, userId: string, span: { start: string; en
     .groupBy(goals.id, goals.name)
     .orderBy(desc(sql`sum(${goalDeposits.amountPaise})`), goals.name)
     .limit(1);
-  return row && row.net > 0 ? row.name : null;
+  return row && Number(row.net) > 0 ? row.name : null;
 }
 
 async function selectedTheme(db: DbOrTx, userId: string) {

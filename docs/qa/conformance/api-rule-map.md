@@ -238,6 +238,15 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | V10 | The new number gets the code, and can't belong to another account | api | integration/account.test.ts "changes the number with a fresh code", "refuses a number that belongs to another account" |
 | V11 | Name 2–50 letters and spaces; email checked | api | integration/account.test.ts "rejects names outside 2–50 letters" |
 
+## Money stays exact (engine-spec §1.3)
+
+| # | Rule | Proof | Test |
+|---|---|---|---|
+| X1 | Every division, rounding and fractional factor in the api is listed with how it rounds; a new one fails | api | unit/paise-exact.test.ts "no division or rounding that is not explained" |
+| X2 | A sum of money keeps its full size when it is read from the database | api | unit/paise-exact.test.ts "never squeezes an amount"; domain/largest-amounts.test.ts |
+| X3 | Shares, changes and goal targets equal exact whole-number arithmetic up to ₹10 crore | engine | unit/paise-exact.test.ts "the engine at the largest amounts" |
+| X4 | With every amount at the contract's maximum, each route that shows money answers with the exact paise, before and after the close | api | domain/largest-amounts.test.ts |
+
 ## What has no test
 
 | Area | Rules |
