@@ -43,3 +43,7 @@ Each is a small choice the code makes. None is known to be wrong; the spec needs
 - On-Track Saver counts full weeks, and `addMonths` and `clampedDate` count whole months.
 
 The internal score isn't rounded at all: it is kept in floating point, in the live site's order (§7.5).
+
+## Where the live site rounds and the engine doesn't
+
+The site compares what a user invests and spends on Lifestyle with a plan already rounded to the rupee. The engine compares with the exact plan (§1.3 "Comparisons"). Within a rupee of the line the bridge can show a different obstacle: at a salary of ₹3,60,975 the Lifestyle line is ₹36,097.50, so ₹36,098 of Lifestyle is over it in the engine and level with it on the site. The random parity test meets such an input now and then. Which side should change is an open owner question.
