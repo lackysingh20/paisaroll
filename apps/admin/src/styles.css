@@ -223,7 +223,8 @@ button {
 button:hover {
   background: var(--c-tint);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   opacity: 0.38;
   cursor: not-allowed;
 }

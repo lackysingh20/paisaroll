@@ -14,13 +14,13 @@
 
 ## 1. Summary
 
-24 MASVS v2 controls: **11 Done · 7 Partly · 1 Not built · 5 N/A**.
+24 MASVS v2 controls: **11 Done · 8 Partly · 5 N/A**.
 
 Since draft 5 no control changed status. AUTH-1, AUTH-3 and STORAGE-2 have stronger evidence, gap 13 is closed, and gap 10 has a script that waits for its place in the nightlies.
 
 In draft 5, STORAGE-2 and CRYPTO-1 moved to Done. STORAGE-2: the two leaks of draft 4 (§3, gaps 17 and 18) are merged, and a review of everything the app stores found a third, now fixed (gap 19). CRYPTO-1: a second implementation checks our own token, phone-number and lookup code.
 
-What keeps the other seven from Done is not code that lane S can write: an owner's decision (STORAGE-1, CRYPTO-2, CODE-3), an account (NETWORK-1, PRIVACY-2), a phone (PRIVACY-2), legal text (PRIVACY-3), and a screen or a page (PRIVACY-4). Each row says exactly what. Certificate pinning is still the one control with nothing built.
+What keeps the other seven from Done is not code that lane S can write: an owner's decision (STORAGE-1, CRYPTO-2, CODE-3), an account (NETWORK-1, PRIVACY-2), a phone (PRIVACY-2), legal text (PRIVACY-3), and a screen or a page (PRIVACY-4). Each row says exactly what. Certificate pinning (NETWORK-2) is built since 2026-12-24 and waits for a phone.
 
 The threat models, each threat with the test that proves its control, are in [security.md](../engineering/security.md) §8.1 and §8.2 and [auth-sessions.md](../engineering/auth-sessions.md) §11.
 
@@ -38,7 +38,7 @@ The threat models, each threat with the test that proves its control, are in [se
 | Control | Status | Evidence read | Gap → owner |
 |---|---|---|---|
 | **MASVS-CRYPTO-1** The app uses current strong cryptography correctly | Done | App: no own crypto; platform TLS, platform secure storage, SQLCipher (`core/db/index.ts`) and MMKV's AES-256. api: AES-256-GCM with a random 96-bit nonce and a fixed 16-byte tag, header authenticated as associated data; HKDF-SHA-256 per purpose; HMAC-SHA-256 for phone lookups and OTP hashes; OTPs from `randomInt`; refresh tokens of 32 random bytes stored as SHA-256; constant-time compares (`apps/api/src/core/crypto.ts`; `test/unit/crypto.test.ts`). Access tokens, phone lookups and phone encryption are each checked against Web Crypto, a separate implementation (`test/unit/crypto-interop.test.ts`) | Not blocking: access tokens are signed by the api's own HS256 code on standard HMAC (`core/jwt.ts`; `test/unit/jwt.test.ts` covers tampering, `alg: none`, other keys and expiry). Ask the pen tester to review it |
-| **MASVS-CRYPTO-2** The app manages keys according to best practice | Partly | App: the database and quiz-draft keys are made on the phone and kept in Keychain/Keystore, this device only (`core/db/key.ts`, `draft-store.ts`); no keys in app source. api: keys come from Secret Manager; per-purpose keys derived with HKDF; key IDs stored with ciphertexts; previous keys accepted during a rotation (`core/crypto.ts`, `core/jwt.ts`, `core/env.ts`); Terraform can map the previous signing key from `ws4/jwt-previous-key` on. Phone-key secret versions pinned (`infra/terraform/envs/prod/env.tf`, `envs/staging/env.tf`). The phone encryption key can be rotated: `rekey-phones` re-encrypts every number, with an audit row (`modules/privacy/rekey.ts`; `test/integration/rekey-phones.test.ts`) | 1. **Blocked on the owner:** the phone HMAC key has no re-key job, because erased accounts' numbers are kept only as that HMAC for the fraud check and can't be recomputed ([lane S](../plans/status/lane-S-2026-12-25.md), question 11). 2. Terraform doesn't map the previous encryption key yet. → WS4. 3. No secrets exist yet: GCP isn't bootstrapped. → Owner (GCP project), then WS4 |
+| **MASVS-CRYPTO-2** The app manages keys according to best practice | Partly | App: the database and quiz-draft keys are made on the phone and kept in Keychain/Keystore, this device only (`core/db/key.ts`, `draft-store.ts`); no keys in app source. api: keys come from Secret Manager; per-purpose keys derived with HKDF; key IDs stored with ciphertexts; previous keys accepted during a rotation (`core/crypto.ts`, `core/jwt.ts`, `core/env.ts`); Terraform can map the previous signing key (`ws4/jwt-previous-key`) and the previous phone key (`ws4/phone-key-previous`). Phone-key secret versions pinned (`infra/terraform/envs/prod/env.tf`, `envs/staging/env.tf`). The phone encryption key can be rotated: `rekey-phones` re-encrypts every number, with an audit row (`modules/privacy/rekey.ts`; `test/integration/rekey-phones.test.ts`) | 1. **Blocked on the owner:** the phone HMAC key has no re-key job, because erased accounts' numbers are kept only as that HMAC for the fraud check and can't be recomputed ([lane S](../plans/status/lane-S-2026-12-25.md), question 11). 2. No secrets exist yet: GCP isn't bootstrapped. → Owner (GCP project), then WS4 |
 
 ### 2.3 Authentication
 
@@ -53,7 +53,7 @@ The threat models, each threat with the test that proves its control, are in [se
 | Control | Status | Evidence read | Gap → owner |
 |---|---|---|---|
 | **MASVS-NETWORK-1** All traffic is secured | Partly | App: the API base URL defaults to `https://api.paisaroll.com` (`core/api/client.ts`). `e2e/sweeps/android-manifest.mjs` fails a manifest with `usesCleartextTraffic` on; only the end-to-end build may set it (`plugins/with-e2e-cleartext.js`, `--e2e`). `e2e/sweeps/ios-info-plist.mjs` fails on ATS turned off or excepted. Both run in the nightlies. iOS store builds allow no local HTTP (`plugins/with-store-ats.js`; `with-store-ats.test.mjs`; row 107, M8). Edge (Terraform): SSL policy `MODERN`, minimum TLS 1.2 (`infra/terraform/modules/lb-armor/main.tf`). Database: private IP only, `ENCRYPTED_ONLY`; the api defaults to `verify-full` (`apps/api/src/core/env.ts`) | **Blocked on two accounts.** 1. The checks have never run on a store build: there is no `eas.json` and no EXPO_TOKEN. → Owner (Expo account), then WS9. 2. The Terraform isn't applied. → Owner (GCP project), then WS4 |
-| **MASVS-NETWORK-2** Identity pinning for our own endpoints | Not built | Nothing in `app.json` or a config plugin pins `api.paisaroll.com` | The owner accepted [ADR 0314](../engineering/adr/0314-certificate-pinning-native-config.md): both CAs' roots, native configuration, release builds only (row 107, C15 and M1). It doesn't wait for DNS. → WS3 builds it, then checks a right and a wrong pin on both platforms |
+| **MASVS-NETWORK-2** Identity pinning for our own endpoints | Partly | Store builds pin the roots of both CAs that can issue the certificate of `api.paisaroll.com`, in native configuration (`apps/mobile/plugins/with-cert-pinning.js`; `with-cert-pinning.test.mjs`, which reads the pins back from [ADR 0314](../engineering/adr/0314-certificate-pinning-native-config.md); row 107, C15 and M1). A real prebuild writes them for prod and not for staging | **Blocked on store builds and phones.** A right and a wrong pin on Android and on an iPhone, before the first store release. → Owner (Expo account), then WS9 |
 
 ### 2.5 Platform
 
@@ -99,7 +99,7 @@ security.md §11 puts this checklist, with evidence, before the closed beta. 17 
 | 1 | Consent screen rework: itemised notice, 18+ tick and its sentence, version from `/config` | PRIVACY-3 | Partly | Built. Company name, Grievance Officer and legal sign-off: owner |
 | 2 | SQLCipher database with its key in Keystore/Keychain | STORAGE-1, CRYPTO-1/2 | Done | `core/db/index.ts`, `core/db/key.ts`, ADR 0306 |
 | 3 | Android backup exclusions; install ID in secure storage | STORAGE-2, PRIVACY-2 | Done | `app.json`, `core/api/device.ts`; the nightly fails without the backup rules |
-| 4 | Certificate pinning | NETWORK-2 | Not built | Accepted (ADR 0314), so WS3 can build it. CAA records on `api.` and `admin.`: owner (DNS host, row 107 M2) |
+| 4 | Certificate pinning | NETWORK-2 | Partly | Built (ADR 0314). A right and a wrong pin on both platforms, on a store build: WS9. CAA records on `api.` and `admin.`: owner (DNS host, row 107 M2) |
 | 5 | Permission allow-list check in CI; `AD_ID` removed | PRIVACY-1 | Done | `app.json`; `e2e/sweeps/android-manifest.mjs`; run 51361734396 lists 10 permissions, all allowed |
 | 6 | Sentry with scrubbing, no user ID before sign-in | STORAGE-2, PRIVACY-2 | Partly | Built, native crash reports included. A real crash on a phone: WS9. The DSN: owner |
 | 7 | P-SystemGate from `minSupportedAppVersion` | CODE-2 | Done | `core/shell/SystemGate.tsx`, `system-gate.ts` |

@@ -2,6 +2,7 @@ import {
   decideReferral as decideHeldReferral,
   referralsForReview,
   referrerMonthCount,
+  referrerMonthCounts,
   type ReviewItem,
 } from '../modules/referrals';
 import { istToday } from '../modules/tracker';
@@ -34,12 +35,11 @@ export async function listReferralReviews(
     ...(after ? { after: { createdKey: after[0]!, id: after[1]! } } : {}),
   });
   const today = istToday(deps.clock);
-  const counts = new Map<string, number>();
-  for (const { referrerId } of rows.slice(0, query.limit)) {
-    if (!counts.has(referrerId)) {
-      counts.set(referrerId, await referrerMonthCount(deps.db, referrerId, today));
-    }
-  }
+  const counts = await referrerMonthCounts(
+    deps.db,
+    rows.map((r) => r.referrerId),
+    today,
+  );
   return pageOf(
     rows,
     query.limit,
