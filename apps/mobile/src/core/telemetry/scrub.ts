@@ -15,6 +15,53 @@ const TEXT_RULES: [RegExp, string][] = [
   [/\d{4,}/g, '[number]'],
 ];
 
+/**
+ * Fields the api's logger never writes (`apps/api/src/core/logger.ts`), dropped by name as a safety
+ * net. `scripts/bundle-scrub.mjs` fails if that list grows and this one doesn't.
+ */
+const HIDDEN_FIELDS = new Set([
+  'phone',
+  'otp',
+  'code',
+  'token',
+  'accessToken',
+  'refreshToken',
+  'expoPushToken',
+  'pushToken',
+  'authorization',
+  'cookie',
+  'email',
+  'name',
+  'ip',
+  'clientIp',
+  'password',
+  'fileName',
+  'description',
+  'narration',
+  'note',
+  'goalName',
+  'billName',
+  'salary',
+]);
+const isHidden = (field: string) => HIDDEN_FIELDS.has(field) || /paise$/i.test(field);
+
+/** The contexts the SDKs fill in themselves. Any other could hold what the app knows. */
+const SDK_CONTEXTS = new Set([
+  'app',
+  'culture',
+  'device',
+  'gpu',
+  'os',
+  'ota_updates',
+  'react_native_context',
+  'runtime',
+  'trace',
+]);
+
+function withoutHidden<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !isHidden(key))) as T;
+}
+
 export function scrubText(text: string): string {
   return text
     .split(UUID)
@@ -88,6 +135,7 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
       method: event.request.method,
     });
   }
+  if (event.transaction !== undefined) out.transaction = scrubUrl(event.transaction);
   if (event.message !== undefined) out.message = scrubText(event.message);
   if (event.logentry) {
     out.logentry = defined({
@@ -97,9 +145,14 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   if (event.exception?.values) {
     out.exception = {
       ...event.exception,
-      values: event.exception.values.map((value) =>
-        value.value === undefined ? value : { ...value, value: scrubText(value.value) },
-      ),
+      values: event.exception.values.map(({ mechanism, ...value }) => {
+        const { data: _data, ...how } = mechanism ?? { type: 'generic' };
+        return {
+          ...value,
+          ...(value.value === undefined ? {} : { value: scrubText(value.value) }),
+          ...(mechanism ? { mechanism: how } : {}),
+        };
+      }),
     };
   }
   if (event.breadcrumbs) {
@@ -109,20 +162,25 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   }
   if (event.tags) {
     out.tags = Object.fromEntries(
-      Object.entries(event.tags).map(([key, value]) => [
-        key,
-        typeof value === 'string' ? scrubText(value) : value,
-      ]),
+      Object.entries(event.tags)
+        // The one tag the app sets: an outcome code such as "http_500".
+        .filter(([key]) => key === 'code' || !isHidden(key))
+        .map(([key, value]) => [key, typeof value === 'string' ? scrubText(value) : value]),
+    );
+  }
+  if (event.contexts) {
+    out.contexts = Object.fromEntries(
+      Object.entries(event.contexts).filter(([name]) => SDK_CONTEXTS.has(name)),
     );
   }
   // The phone's name, and the per-install ids the native SDKs add.
   if (event.contexts?.device) {
     const { name: _name, id: _id, ...device } = event.contexts.device;
-    out.contexts = { ...out.contexts, device };
+    out.contexts = { ...out.contexts, device: withoutHidden(device) };
   }
   if (event.contexts?.app) {
     const { device_app_hash: _hash, ...app } = event.contexts.app;
-    out.contexts = { ...out.contexts, app };
+    out.contexts = { ...out.contexts, app: withoutHidden(app) };
   }
   return out;
 }

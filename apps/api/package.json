@@ -6,7 +6,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && node scripts/bundle-logs.mjs",
     "dev": "tsx watch src/entrypoints/server.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",

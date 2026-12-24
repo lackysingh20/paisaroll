@@ -1,0 +1,108 @@
+# The four tabs, the add sheet and what they lead to: P-Home, P-Spends, P-AddSheet, P-Insights, P-Goals, P-You,
+# with the phone's font size at Android's largest, 200% (accessibility.md §7). A scroll must bring each
+# control wholly onto the screen. Maestro can't see words cut short, so each screen's picture is kept for a
+# person to look at (`largest-*`). Saves nothing. Aged-account phase, J2's user; the nightly sets the size
+# before these flows and puts it back after. Android only.
+appId: com.paisaroll.app
+name: Largest text tabs
+tags:
+  - aged
+  - android-only
+---
+- runFlow: ../common/relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 20000
+- assertVisible:
+    id: home-coins-open
+- assertVisible:
+    id: home-streak-open
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-home
+- scrollUntilVisible:
+    element:
+      id: home-bridge-open
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-spends
+- tapOn:
+    id: add-button
+- extendedWaitUntil:
+    visible:
+      id: add-spend
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: add-balance
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: add-statement
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-add-sheet
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-insights
+- scrollUntilVisible:
+    element:
+      id: insights-daymap-open
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: insights-grade-open
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: insights-dis-1
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-goals
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you
+- extendedWaitUntil:
+    visible:
+      id: you-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-you
+- scrollUntilVisible:
+    element:
+      id: you-row-privacy
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: you-log-out
+    timeout: 60000

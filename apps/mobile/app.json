@@ -76,6 +76,7 @@
       "./plugins/with-e2e-gwp-asan",
       "./plugins/with-min-sdk",
       "./plugins/with-store-ats",
+      "./plugins/with-cert-pinning",
       "expo-localization",
       [
         "expo-splash-screen",

@@ -105,12 +105,15 @@ export function assertNoScoreNames(body: unknown, path = '$'): void {
 /**
  * A signed-in user with helpers that call the api as them. Every response goes through the no-score
  * recorder. `renew()` signs the same number in again
- * on the same install, for tests that move the clock past the token lifetimes.
+ * on the same install, for tests that move the clock past the token lifetimes. `refresh()` rotates
+ * the refresh token instead, as the app does: it works for 30 days, asks for no code, so uses up
+ * none of the number's code limits, and doesn't move the clock.
  */
 export async function newUser(h: Harness, options: Parameters<Harness['signIn']>[1] = {}) {
   const phone = nextPhone();
   const s = await h.signIn(phone, options);
   let token = s.tokens.accessToken;
+  let refreshToken = s.tokens.refreshToken;
   const as = async (
     method: string,
     path: string,
@@ -126,12 +129,31 @@ export async function newUser(h: Harness, options: Parameters<Harness['signIn']>
     return res;
   };
   const renew = async () => {
-    token = (await h.signIn(phone, { deviceId: s.deviceId })).tokens.accessToken;
+    ({ accessToken: token, refreshToken } = (
+      await h.signIn(phone, { deviceId: s.deviceId })
+    ).tokens);
   };
-  return { id: s.user.id, phone, code: s.user.referralCode, deviceId: s.deviceId, as, renew };
+  const refresh = async () => {
+    const res = await h.call('POST', '/auth/refresh', {
+      body: { refreshToken, deviceId: s.deviceId },
+    });
+    if (res.status !== 200) throw new Error(`refresh answered ${res.status}`);
+    ({ accessToken: token, refreshToken } = res.body);
+  };
+  return {
+    id: s.user.id,
+    phone,
+    code: s.user.referralCode,
+    deviceId: s.deviceId,
+    as,
+    renew,
+    refresh,
+  };
 }
-/** A signed-in user; `phone` and `code` are left out so other test users fit it. */
-export type User = Omit<Awaited<ReturnType<typeof newUser>>, 'phone' | 'code'>;
+/** A signed-in user; `phone`, `code` and `refresh` are left out so other test users fit it. */
+export type User = Omit<Member, 'phone' | 'code' | 'refresh'>;
+/** What `newUser` gives, with everything on it. */
+export type Member = Awaited<ReturnType<typeof newUser>>;
 
 export async function takeQuiz(u: User, q: Partial<Quiz> = {}, baseVersion: number | null = null) {
   return u.as('PUT', '/profile/financial', {
