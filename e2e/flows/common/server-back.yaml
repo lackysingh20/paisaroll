@@ -1,0 +1,13 @@
+# After ../common/server.js stopped the api: starts it, then puts the app in the background and back.
+# With no answer from the server, sync waits longer after each try; the app coming to the foreground
+# ends that wait (offline-sync.md §11), as opening the phone again would. `stopApp: false` keeps the
+# app running, so what waited is still counted for I10's "All caught up".
+appId: com.paisaroll.app
+---
+- runScript:
+    file: server.js
+    env:
+      SERVER: start
+- pressKey: Home
+- launchApp:
+    stopApp: false

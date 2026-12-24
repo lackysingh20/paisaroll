@@ -1,0 +1,40 @@
+# The refused spend of 01-refused.yaml, opened and saved again once the reason is gone, is sent as a new
+# entry and stays (offline-sync.md §8, "Create rejected"). Aged-account phase, after "PRD gap spends set
+# up" has set the tracker up again.
+appId: com.paisaroll.app
+name: J4 refused spend fixed
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*fifty-five rupees spent\. Not saved\..*'
+- tapOn:
+    id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+    text: '.*fifty-five rupees spent\. Not saved\..*'
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*fifty-five rupees spent'
+    timeout: 20000
+- assertNotVisible:
+    id: refusal-icon
