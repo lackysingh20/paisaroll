@@ -1,7 +1,7 @@
 # Share on the monthly read's last card (conflict-log 107 F4) opens P-Share's identity card, with no
 # amount on it. Send opens the phone's own share sheet, so it is only checked, as in J6. Its own flow,
-# not a step in j07-monthly-read/: the read and P-Share each have a Close with no testID, so it ends on
-# P-Share. Aged-account phase, after "J7 monthly read"; J2's user is The Rookie.
+# not a step in j07-monthly-read/, and it ends on P-Share. Aged-account phase, after "J7 monthly
+# read"; J2's user is The Rookie.
 appId: com.paisaroll.app
 name: Monthly read share
 tags:

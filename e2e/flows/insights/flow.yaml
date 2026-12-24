@@ -27,7 +27,8 @@ tags:
     visible:
       id: daymap
     timeout: 15000
-- tapOn: 'Back'
+- tapOn:
+    id: daymap-back
 - extendedWaitUntil:
     visible:
       id: insights
@@ -55,7 +56,8 @@ tags:
 - scrollUntilVisible:
     element:
       id: monthly-read-back
-- tapOn: 'Close'
+- tapOn:
+    id: monthly-read-close
 - extendedWaitUntil:
     visible:
       id: insights

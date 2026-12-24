@@ -1,6 +1,5 @@
 # The screenshot pass (screens/, tag `screens`): every screen in screens.md that J1's signed-in
-# user can reach, in light then dark (e2e-nightly.yml and e2e-nightly-ios.yml switch the phone's
-# appearance and pass -e THEME). The first flow signs J1's user in on a clean install; the last logs
+# user can reach, each in light and then dark (common/shot.yaml switches the phone). The first flow signs J1's user in on a clean install; the last logs
 # out. Same list on both platforms: nothing here is android-only.
 flows:
   - 'screens/*'

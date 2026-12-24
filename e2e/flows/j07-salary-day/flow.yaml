@@ -51,7 +51,8 @@ tags:
     text: '.*(₹|rupee).*'
 - assertVisible:
     id: share-send
-- tapOn: 'Close'
+- tapOn:
+    id: share-close
 - extendedWaitUntil:
     visible:
       id: level-up-done
