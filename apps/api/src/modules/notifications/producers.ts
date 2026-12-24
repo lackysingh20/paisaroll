@@ -40,11 +40,19 @@ export async function planEach(
   job: string,
   userIds: readonly string[],
   plan: (tx: Tx, userId: string) => Promise<number>,
+  atOnce = 1,
 ): Promise<{ scheduled: number; failed?: number }> {
   let scheduled = 0;
-  const failed = await eachUser(deps, job, userIds, plan, (n) => {
-    scheduled += n;
-  });
+  const failed = await eachUser(
+    deps,
+    job,
+    userIds,
+    plan,
+    (n) => {
+      scheduled += n;
+    },
+    atOnce,
+  );
   return { scheduled, ...failed };
 }
 
@@ -145,7 +153,7 @@ export async function scheduleFreezePushes(deps: Deps) {
  * (≥ 10 spends and ≥ 15 days of data, SH §12.7), as yesterday stood. Users who already have it
  * planned are passed over. Idempotent: once per user.
  */
-export async function scheduleMoneyTypePushes(deps: Deps) {
+export async function scheduleMoneyTypePushes(deps: Deps, atOnce = 1) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
   const yesterday = addDays(today, -1);
@@ -186,6 +194,7 @@ export async function scheduleMoneyTypePushes(deps: Deps) {
       });
       return row ? 1 : 0;
     },
+    atOnce,
   );
 }
 
@@ -276,10 +285,10 @@ export async function scheduleCoinExpiryPushes(deps: Deps) {
  * in the monthly read and a level-up when it sends. Idempotent: one per user and salary day, under
  * one key for both kinds, so a re-run after the balance was updated plans nothing more.
  */
-export async function scheduleSalaryDayPushes(deps: Deps) {
+export async function scheduleSalaryDayPushes(deps: Deps, atOnce = 1) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
-  return planEach(deps, 'cycle-close', await salaryDayUsers(deps.db, today), async (tx, userId) => {
+  const plan = async (tx: Tx, userId: string) => {
     const tracker = await getTrackerRow(tx, userId);
     if (!tracker) return 0;
     const { outdated } = await balanceNow(tx, deps, tracker, today);
@@ -292,7 +301,8 @@ export async function scheduleSalaryDayPushes(deps: Deps) {
       at: now,
     });
     return row ? 1 : 0;
-  });
+  };
+  return planEach(deps, 'cycle-close', await salaryDayUsers(deps.db, today), plan, atOnce);
 }
 
 /** N18 is announced only for friends who joined in the last day (Proposed: no late "just joined"). */

@@ -12,6 +12,7 @@ Postgres 17 on Cloud SQL (master plan §6). Drizzle defines the schema in TypeSc
 - **Money:** `bigint` paise. A test fails on any `_paise` column of another type. Planned and actual amounts are stored separately (product rule 4).
 - **Calendar days** (salary day, entry date, cycle start, IST day) are `date` columns holding the Asia/Kolkata day.
 - **Phone numbers** are never stored in plain text. `phone_enc` is AES-GCM ciphertext (key in Secret Manager), and `phone_hmac` is HMAC-SHA256 under a separate key, used for lookups. OTP codes and refresh tokens are stored only as hashes (`bytea`). A test enforces both.
+- **Foreign keys are indexed:** deleting a parent row looks up its children by the foreign key, so an unindexed one scans the whole child table, and erasing an account becomes slower as everyone else's data grows (`docs/qa/query-plans.md`). A test fails on a foreign key without an index. Columns that are mostly empty use a partial index, `where … is not null`.
 - **Ledgers are append-only:** a change is a new row. This applies to consents and to `coin_ledger`.
 - **Users are pseudonymised, never deleted** (retention.md). Most user-owned rows cascade, but `consents` and `statements` → `consents` use `ON DELETE RESTRICT`, so a stray delete can't erase the consent record the DPDP Act asks us to keep.
 

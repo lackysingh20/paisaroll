@@ -86,7 +86,7 @@ Redeploy the SHA already running, through CI, so nothing changes but the revisio
 3. Check that a new revision serves: `gcloud run revisions list --service=api --region=asia-south1 --project=$P --limit=2` shows a newer revision at the top. If the deploy made no new revision, force one with `gcloud run services update api --region=asia-south1 --project=$P --update-env-vars=ROTATED_AT=<date>` (break-glass; Terraform removes the variable on its next apply, which makes another revision with the same secrets).
 4. Jobs need nothing: their next execution reads the new version.
 
-Check the api logs for 15 minutes: no rise in answers with code `unauthorized` or `otp_invalid`, no `unhandled error` lines (after a database password change, look for `err_code` `28P01`, Postgres's "wrong password"), and Sentry quiet.
+Check the api logs for 15 minutes: no rise in answers with code `unauthorized` or `otp_invalid`, no `unhandled error` lines (after a database password change, look for `err_cause_code` `28P01`, Postgres's "wrong password"), and Sentry quiet.
 
 ## 6. The phone encryption key
 

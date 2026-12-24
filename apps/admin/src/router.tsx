@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -110,9 +110,15 @@ const indexRoute = createRoute({
 });
 
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
-const routeError = ({ error, reset }: { error: unknown; reset: () => void }) => (
-  <ErrorView error={error} onRetry={reset} />
-);
+/** Every page's error boundary. The answer that broke the page is dropped, so a retry asks again. */
+function RouteError({ error, reset }: { error: unknown; reset: () => void }) {
+  const queryClient = useQueryClient();
+  const retry = () => {
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== meQuery.queryKey[0] });
+    reset();
+  };
+  return <ErrorView error={error} onRetry={retry} />;
+}
 
 const usersRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -142,7 +148,6 @@ const userRoute = createRoute({
     const { tab } = userRoute.useSearch();
     return <UserDetail id={id} tab={tab ?? 'profile'} />;
   },
-  errorComponent: routeError,
 });
 
 const privacyRoute = createRoute({
@@ -241,7 +246,7 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
     context: { queryClient },
     ...(history ? { history } : {}),
     defaultPreload: false,
-    defaultErrorComponent: routeError,
+    defaultErrorComponent: RouteError,
   });
 }
 

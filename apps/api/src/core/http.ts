@@ -135,6 +135,19 @@ export function requestContext(logger: Logger): MiddlewareHandler<HonoEnv> {
 }
 
 /**
+ * security.md §8: an answer a browser can ask for (admin-api, and the web deletion routes) is data,
+ * never a page. If a browser is ever made to open one, it loads nothing, can't be framed, and says
+ * nothing about where it was.
+ */
+export const dataOnly: MiddlewareHandler = async (c, next) => {
+  await next();
+  c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+};
+
+/**
  * The most a JSON request may carry (security.md §8): offline-sync.md §6's 256 KB, for the largest
  * body the app sends. Statement uploads have their own, larger limit.
  */

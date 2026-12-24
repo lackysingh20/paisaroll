@@ -143,7 +143,8 @@ Rules:
 - `POST /auth/otp/send` allows the `delete` purpose only for a signed-in user (`docs/engineering/auth-sessions.md` §2.2).
 - **Proposed:** two web routes in contracts pass 2, `POST /web/privacy/delete/otp` (phone) and `POST /web/privacy/delete` (phone, `otpRequestId`, code).
   - They have the same OTP limits and lockouts as the app.
-  - CORS is allowed only from `https://paisaroll.com`.
+  - CORS is allowed only from `https://paisaroll.com`, and the api refuses a request from any other site, `www.` included. Serve the page from `https://paisaroll.com` itself.
+  - The code request always takes about a second, so its timing can't show whether a number has an account. The page should show the same message for every number.
   - They are covered by Cloud Armor's per-IP limits.
   - They return the same `DeletionRequest`. The request is recorded with source `web` (`docs/product/events.md` `deletion_requested`).
 - The orchestrator decides.

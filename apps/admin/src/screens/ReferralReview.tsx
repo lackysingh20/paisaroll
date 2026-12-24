@@ -47,7 +47,7 @@ export function ReferralReview() {
       {notice ? <p className="notice">{notice}</p> : null}
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.isError && !list.isFetchNextPageError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
       ) : items.length === 0 ? (
         <Empty>No referrals waiting for review.</Empty>

@@ -4,7 +4,7 @@ import type { DbOrTx } from '../../core/db';
 import { scheduleNotification } from '../notifications/store';
 import type { AttestationResult } from './attestation';
 
-const { devices, sessions } = schema;
+const { devices, sessions, users } = schema;
 
 export interface DeviceInput {
   deviceId: string;
@@ -12,6 +12,15 @@ export interface DeviceInput {
   appVersion: string;
   osVersion?: string | undefined;
   model?: string | undefined;
+}
+
+/**
+ * Serialises everything that makes or ends a member's sessions (auth-sessions.md §6). Take it before
+ * touching their devices or sessions: a revoke can't see the session a refresh is still adding, and
+ * that one would outlive it. NO KEY, so writes that only point at the member don't wait.
+ */
+export async function lockSessions(tx: DbOrTx, userId: string) {
+  await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('no key update');
 }
 
 /**
@@ -26,6 +35,7 @@ export async function activateDevice(
   device: DeviceInput,
   at: Date,
 ): Promise<string> {
+  await lockSessions(tx, userId);
   const others = await tx
     .update(devices)
     .set({ active: false })
@@ -86,6 +96,7 @@ export async function revokeSessions(
   reason: string,
   at: Date,
 ) {
+  await lockSessions(tx, scope.userId);
   const conditions = [eq(sessions.userId, scope.userId), isNull(sessions.revokedAt)];
   if (scope.deviceRowId) conditions.push(eq(sessions.deviceId, scope.deviceRowId));
   if (scope.exceptFamilyId) conditions.push(ne(sessions.familyId, scope.exceptFamilyId));
