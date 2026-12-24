@@ -32,3 +32,8 @@ output "user_name" {
   description = "Application database user."
   value       = google_sql_user.app.name
 }
+
+output "privacy_user_name" {
+  description = "Database user of the privacy-requests job."
+  value       = google_sql_user.privacy.name
+}

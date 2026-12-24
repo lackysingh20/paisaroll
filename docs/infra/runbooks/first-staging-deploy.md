@@ -92,7 +92,7 @@ gcloud compute ssl-certificates list --global --project=$P --format='table(name,
 
 GitHub → Actions → `deploy-services` → **Run workflow** on `main`: environment `staging`, action `deploy`, SHA empty (this commit). A push to `main` that touches `apps/api/**`, `apps/admin/**`, `apps/statement-parser/**` or `packages/**` does the same on its own.
 
-The workflow builds the three images once, runs the `migrate` job (stops on failure; migration `0007_consents_append_only` creates the NOLOGIN role `paisaroll_consent_purge`, which needs CREATEROLE: the Terraform-made Cloud SQL user has it through `cloudsqlsuperuser`, so no Terraform change is needed), deploys no-traffic revisions tagged `sha-<12>`, runs the in-VPC `smoke` job against them, then moves staging to 100% and points every job at the new image (`docs/engineering/runbooks/deploy-and-rollback.md` §2).
+The workflow builds the three images once, runs the `migrate` job (stops on failure; migration `0007_consents_append_only` creates the NOLOGIN role `paisaroll_consent_purge`, which needs CREATEROLE: the Terraform-made Cloud SQL user has it through `cloudsqlsuperuser`, so no Terraform change is needed; migration `0009_purge_login` needs the `paisaroll_privacy` user that Terraform makes, and stops if it isn't there: apply Terraform first), deploys no-traffic revisions tagged `sha-<12>`, runs the in-VPC `smoke` job against them, then moves staging to 100% and points every job at the new image (`docs/engineering/runbooks/deploy-and-rollback.md` §2).
 
 ## 7. Check it works
 
