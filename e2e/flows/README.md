@@ -60,7 +60,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j14-export/` | J14 step 1: finishes J9's friend's sign-up (name, setup), then P-Export → code → request status. After J9 | local Compose stack |
 | `j15-salary-change/` | J15 step 3: P-Setup (edit) salary → ConfirmSheet → saved. J2's user | local Compose stack |
 | `j19-parser-prompt/` | J19 step 3: the first correction brings the parser-improvement prompt → Allow → save. J2's user | local Compose stack |
-| `j20-consent-tick/` | J20 step 2: P-Consent's Continue stays off without the 18+ tick, on with it; not tapped. Test number 2, before J2 | local Compose stack |
+| `j20-consent-tick/` | J20 step 2: P-Consent's Continue stays off without the 18+ tick, on with it; not tapped. Taking the tick away again says who the app is for and turns Continue off. Test number 2, before J2 | local Compose stack |
 | `j04-delete-undo/` | J4, batch 7: an entry deleted from its row, Undo brings it back; deleted again, it is gone after a restart. Swiped on Android; from the edit form on iOS, where Maestro can't see the swipe's buttons, so the opened row is kept as `j04-swipe-open-ios.png`. Test number 3, before J13 | local Compose stack |
 | `j04-no-spend-chip/` | J4, batch 7: Home's "No spend today" chip marks an empty day and goes. J2's user, after J1 returning number and before its first spend | local Compose stack |
 | `j16-card-add-money/` | J16, batch 7: Add money on the Trip goal's card in P-Goals → P-Deposit → toast; the goal card on P-Spends opens P-Deposit too. After `spends/` | local Compose stack |
