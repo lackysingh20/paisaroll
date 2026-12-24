@@ -7,7 +7,9 @@ import {
 import { istToday } from '../modules/tracker';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
+import { adminErrors } from './http';
 import { decodeCursor, pageOf, PG_TIMESTAMP, UUID } from './paging';
+import { hasRole } from './roles';
 import type { StaffAction } from './users';
 
 const toItem = (item: ReviewItem, monthCount: number) => ({
@@ -50,7 +52,7 @@ export async function listReferralReviews(
 
 /**
  * A-07: approve or reject a held referral through WS6's `decideReferral`, which pays 100 coins on
- * approval if the referrer's month has room. The decision and its audit row commit together.
+ * approval if the referrer's month has room. Support may only reject. The decision and its audit row commit together.
  */
 export async function decideReferral(
   deps: AdminDeps,
@@ -67,6 +69,9 @@ export async function decideReferral(
       { referralId, decision, reason: action.reason, staff: `staff:${action.staff.id}` },
       today,
     );
+    // Only an admin may approve (decision J5; engine-spec §12.5). Refusing here undoes the payout,
+    // and keeps 404 and 409 the same for every role.
+    if (decision === 'approve' && !hasRole(action.staff, 'admin')) throw adminErrors.forbidden();
     await writeAudit(tx, {
       ...action,
       action: 'referral.decide',

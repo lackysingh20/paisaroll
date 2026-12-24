@@ -207,6 +207,21 @@ describe('A-07 POST /admin/referrals/{id}/decision', () => {
     expect(await h.auditRows('referral.decide')).toHaveLength(1);
   });
 
+  it('lets support reject, but only an admin approve (decision J5)', async () => {
+    const r = await referral();
+    const support = await h.addStaff('support');
+
+    const refused = await decide(support, r.id, { decision: 'approve' });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.code).toBe('forbidden');
+    const [row] = await h.db.select().from(schema.referrals).where(eq(schema.referrals.id, r.id));
+    expect(row).toMatchObject({ status: 'pending_review', reviewedBy: null });
+    expect(await referralEarns(r.referrer)).toHaveLength(0);
+    expect(await h.auditRows('referral.decide')).toHaveLength(0);
+
+    expect((await decide(support, r.id, { decision: 'reject' })).status).toBe(200);
+  });
+
   it('rejects with a reason and pays nothing', async () => {
     const r = await referral();
     const admin = await h.addStaff('admin');
