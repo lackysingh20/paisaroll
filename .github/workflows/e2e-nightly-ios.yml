@@ -293,8 +293,11 @@ jobs:
           flows salary-level j07-salary-level
           # The A Grade badge, awarded at the close (conflict-log 107 C6).
           age a-grade
+          # The same close works out the start card's result (prd-gap 15).
+          age no-fund
           node apps/api/dist/jobs.js salary-credit
           node apps/api/dist/jobs.js cycle-close
+          flows start-card prd-gap/15-start-card-reach.yaml
           flows a-grade rewards/04-a-grade-badge.yaml
           # J16 step 5: the +250 coins for a goal 31 days old, and their reversal.
           age goal-31-days
