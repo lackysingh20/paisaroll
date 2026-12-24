@@ -5,6 +5,13 @@ import { createLogger } from '../core/logger';
 import { createPushSender, dispatchDue } from '../modules/notifications';
 
 /**
+ * How many users' pushes are under way at once. PROPOSED: most of a push's time is Expo answering,
+ * which holds no database connection. Expo takes 600 a second for a project, which this stays under
+ * while an answer takes over 0.1 s.
+ */
+const AT_ONCE = 50;
+
+/**
  * Every 5 minutes (CL 60; the schedule is Terraform's): sends due notifications through the
  * dispatcher (notifications.md §4). Idempotent: a sent, skipped or held message is no longer due.
  * Users waiting for deletion get only N05 (retention.md §7.2 step 5).
@@ -27,7 +34,7 @@ export async function notificationsDispatchJob() {
       providers: config.sms.providers,
       accessToken: config.expoAccessToken,
     });
-    const s = await dispatchDue({ ...deps, push });
+    const s = await dispatchDue({ ...deps, push }, AT_ONCE);
     logger.info(
       {
         code: 'notifications_dispatch_run',

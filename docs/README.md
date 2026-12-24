@@ -83,6 +83,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | Doc | What it covers | Read when | Status | Owner |
 |---|---|---|---|---|
 | `infra/environments.md` | local, staging and prod; config and secrets per environment | Deploying or configuring | Being written | Orch → WS4 |
+| `infra/connection-budget.md` | How many database connections each service can open, against the limit | Changing a pool, a maximum or a database tier | Ready | Lane P |
 | `infra/terraform.md` | Terraform layout, modules, workflow | Infra changes | Being written | Orch → WS4 |
 | `infra/cicd.md` | GitHub Actions workflows and release flow | CI/CD changes | Being written | Orch → WS4 |
 | `infra/costs.md` | Monthly cost model | Budgeting, sizing | Being written | Orch |
