@@ -25,7 +25,8 @@ tags:
       text: '.*, two hundred fifty rupees spent.*'
 - assertNotVisible: 'All entries'
 - assertVisible: 'Food'
-- tapOn: 'Back'
+- tapOn:
+    id: entry-list-back
 - extendedWaitUntil:
     visible:
       id: bucket-category-food

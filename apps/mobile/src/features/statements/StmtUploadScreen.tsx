@@ -65,7 +65,7 @@ export function StmtUploadScreen() {
   useEffect(() => {
     track('statement_upload_started', source ? { from: source } : {});
   }, [source]);
-  // A statement picked but not sent goes when the screen closes.
+  // A statement refused, or picked but not sent, goes when the screen closes.
   useEffect(() => deletePickedCopies, []);
   const { t } = useTranslation(STATEMENTS);
   const { ensureFresh } = useSession();

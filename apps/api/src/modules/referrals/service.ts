@@ -145,7 +145,9 @@ async function grantSquadBuilder(tx: Tx, deps: Pick<AppDeps, 'clock'>, referrerI
  *   with `monthly_cap`;
  * - the phone or device was seen before: `not_eligible` with its flags;
  * - otherwise (attestation failed or missing): `pending_review` for A-07.
- * An inviter whose account is erased gets nothing. Runs once: setup happens once per user.
+ * An inviter whose account is erased gets nothing, and one waiting for deletion is not paid: coins
+ * stop on the day of the request (retention.md §7.2 step 5), so the row is `not_eligible` with no
+ * flag. Runs once: setup happens once per user.
  */
 export async function qualifyReferral(
   tx: Tx,
@@ -176,7 +178,9 @@ export async function qualifyReferral(
   const id = randomUUID();
   let status: Status;
   let coinEntryId: string | null = null;
-  if (check.eligible) {
+  if (check.eligible && referrer.status !== 'active') {
+    status = 'not_eligible';
+  } else if (check.eligible) {
     coinEntryId = (await payInviter(tx, deps, { id, referrerId }, today)).coinEntryId;
     status = coinEntryId ? 'rewarded' : 'not_eligible';
     if (!coinEntryId) flags.push('monthly_cap');
@@ -195,7 +199,7 @@ export async function qualifyReferral(
     createdAt: now,
     updatedAt: now,
   });
-  if (check.eligible) await grantSquadBuilder(tx, deps, referrerId);
+  if (check.eligible && referrer.status === 'active') await grantSquadBuilder(tx, deps, referrerId);
 }
 
 /**
@@ -352,8 +356,9 @@ export async function decideReferral(
       .select({ status: users.status })
       .from(users)
       .where(eq(users.id, row.referrerId));
-    // An erased inviter is approved with nothing paid; otherwise only a full month pays nothing.
-    if (referrer?.status !== 'deleted') {
+    // An inviter erased or waiting for deletion is approved with nothing paid; otherwise only a full
+    // month pays nothing.
+    if (referrer?.status === 'active') {
       coinEntryId = (await payInviter(tx, deps, row, today)).coinEntryId;
       if (!coinEntryId && !flags.includes('monthly_cap')) flags.push('monthly_cap');
     }

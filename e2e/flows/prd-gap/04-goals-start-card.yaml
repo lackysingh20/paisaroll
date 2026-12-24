@@ -2,8 +2,8 @@
 # the suggested target. Test number 3 (J9's friend), set up by J14 with "Later" for the suggested goal
 # and no quiz until J3 missing answer, so the card reads "Target: one month’s salary". The "Reach ₹… →
 # …" form needs a saved result whose emergency fund holds the level back: no account in the nightly
-# has one with no emergency-fund goal. The card has no testIDs: selected by text. After the J4 flows
-# on number 3, before J3 missing answer.
+# has one with no emergency-fund goal. The card's words have no testID of
+# their own: checked as text. After the J4 flows on number 3, before J3 missing answer.
 appId: com.paisaroll.app
 name: PRD gap goals start card
 tags:
@@ -16,6 +16,7 @@ tags:
       LINK: paisaroll://goals
 - extendedWaitUntil:
     visible:
-      text: 'Start your emergency fund'
+      id: goals-ef-start
     timeout: 15000
+- assertVisible: 'Start your emergency fund'
 - assertVisible: 'Target: one month.s salary'

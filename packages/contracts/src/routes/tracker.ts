@@ -76,7 +76,7 @@ export const saveTrackerProfile = createRoute({
   request: { body: { content: json(SaveTrackerProfileRequest), required: true } },
   responses: {
     200: { description: 'The saved profile.', content: json(TrackerProfile) },
-    ...errors(400, 401, 403, 422),
+    ...errors(400, 401, 403),
   },
 });
 

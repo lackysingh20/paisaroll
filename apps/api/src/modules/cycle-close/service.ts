@@ -17,6 +17,7 @@ import { latestAssessmentRow, reassess, salaryVersions } from '../assessment';
 import { grantBadge } from '../badges';
 import { award } from '../coins';
 import { cycleFacts } from '../insights/facts';
+import { reportCardBody, type ReportCardBody } from '../insights/service';
 import { closePlan, ensureCurrentPlan } from '../plan';
 import {
   balanceNow,
@@ -234,7 +235,8 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
       moneyType: mt.status === 'ready' ? mt.type : null,
       moneyTypeAlso: mt.status === 'ready' ? mt.also : null,
       moneyTypeProof: mt.status === 'ready' ? { ...mt.proof } : null,
-      reportCard: facts.reportCard as unknown as Record<string, unknown>,
+      // The read paths parse this with the contract; the column itself takes any object.
+      reportCard: reportCardBody(facts.reportCard) satisfies ReportCardBody,
       daysLogged,
       noSpendDays: facts.noSpendDays.length,
       identityBefore: before?.identity ?? null,

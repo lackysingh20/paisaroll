@@ -25,6 +25,7 @@ import {
   AmountInput,
   showToast,
   StatusText,
+  type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -96,6 +97,8 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
   const [amount, setAmount] = useState<number | null>(null);
   const [date, setDate] = useState<LocalDate>(today);
   const [submitted, setSubmitted] = useState(false);
+  // The first field in error gets focus (accessibility.md §3.4).
+  const amountField = useRef<FieldRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
@@ -114,6 +117,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
   async function save() {
     setSubmitted(true);
     if (error || amount === null) {
+      amountField.current?.focus();
       haptic('error');
       return;
     }
@@ -196,6 +200,7 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
   return (
     <View style={styles.section}>
       <AmountInput
+        ref={amountField}
         label={t('deposit.amount')}
         helper={take ? t('deposit.takeHelper', { amount: savedAmount }) : undefined}
         value={amount}
