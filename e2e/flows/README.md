@@ -38,6 +38,8 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j16-goal-date/` | GD1, GD2 on J16's Trip goal: both amount chips fill the box and save nothing; the date slider by its buttons, a tap and a drag, with the month and amount it speaks; Use this date is kept after a restart. Straight after J16 | local Compose stack |
 | `j16-goal-coins/` | J16 step 5: ₹500 reaches a Trip goal 31 days old → +250 coins → Delete → the coins are taken back, both in the coin history. Stage `goal-31-days`. Tag `aged` | local stack, aged account |
 | `j12-offline/02-offline-banner.yaml` | C1 (Android only): the offline line on Home, Spends, Goals and You, gone when the network is back. Straight after J12 | local Compose stack |
+| `j12-offline/` `03` to `05` | J12 (Android only): `03` a waiting spend edited offline reaches the server as edited, once; `04` one deleted offline never comes back; `05` an app opened offline syncs by itself when the network returns. After `02` | local Compose stack |
+| `j12-log-out-unsynced/02-two-changes.yaml` | J12 step 8 (Android only): two waiting spends, so the sheet says "2 changes" | local Compose stack |
 | `j17-bills/02-card-bill.yaml` | C11: a bill named Credit card asks "Did you add these card spends one by one?" before Mark paid; No asks for a category, Yes doesn't. Straight after J17 | local Compose stack |
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |

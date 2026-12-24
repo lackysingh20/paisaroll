@@ -1,0 +1,80 @@
+# J12 (offline-sync.md §8, §11): a spend still waiting to sync is edited with no internet, and what
+# reaches the server is the edit, once: one row with the new amount, nothing left waiting. J1's user, after J12
+# offline banner. Android only (airplane mode).
+appId: com.paisaroll.app
+name: J12 edit a waiting spend
+tags:
+  - nightly
+  - android-only
+# Runs even when a step fails, so later flows never start in airplane mode.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '110'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*one hundred ten rupees spent\. Saved on this phone, waiting to sync'
+    timeout: 10000
+- tapOn:
+    id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+    text: '.*one hundred ten rupees spent\. Saved on this phone, waiting to sync'
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- eraseText
+- inputText: '115'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*one hundred fifteen rupees spent\. Saved on this phone, waiting to sync'
+    timeout: 10000
+- assertNotVisible:
+    id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+    text: '.*one hundred ten rupees spent\. Saved on this phone, waiting to sync'
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*one hundred fifteen rupees spent'
+    timeout: 30000
+- assertNotVisible:
+    id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+    text: '.*one hundred ten rupees spent'
