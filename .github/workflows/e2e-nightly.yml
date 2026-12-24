@@ -280,6 +280,12 @@ jobs:
           age money-type
           flows money-type j06-money-type
           flows reveal-once insights/07-reveal-once.yaml
+          # Every main screen at Android's largest font size (accessibility.md §7), then back to normal.
+          "$ANDROID_HOME/platform-tools/adb" shell settings put system font_scale 2.0
+          flows largest-tabs largest-text/01-tabs.yaml
+          flows largest-forms largest-text/02-forms.yaml
+          flows largest-plan largest-text/03-plan-rewards-you.yaml
+          "$ANDROID_HOME/platform-tools/adb" shell settings put system font_scale 1.0
           # Lane B's PRD-gap screens no nightly account reaches by itself (prd-gap 09 to 11).
           age level-below
           flows deposit-level-up prd-gap/09-deposit-level-up.yaml

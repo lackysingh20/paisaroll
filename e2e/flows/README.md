@@ -73,6 +73,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `insights/07-reveal-once.yaml` | C4: the money-type reveal doesn't open again on the second Insights visit. Straight after J6. Tag `aged` | local stack, aged account |
 | `insights/08-monthly-read-share.yaml` | F4: Share on the read's last card → the identity card, no amount on it. Tag `aged` | local stack, aged account |
 | `insights/05-bucket-bars.yaml` | IN2: the older month's bar gives its amount; See entries opens that month's entries for the bucket only. After J7 late entries. Tag `aged` | local stack, aged account |
+| `largest-text/` | Every main screen at Android's largest font size, 200% (accessibility.md §7): a scroll brings each control wholly onto the screen, and a picture of each is kept. After `insights/07`; the nightly sets the size and puts it back. Tag `aged`, Android only | local stack, aged account |
 | `links/` | Links the pushes carry (WS-3.md's link table), opened as links, since a flow can't tap a push. `01-notification-links.yaml`: `home`, `add` and `check-in/{weekId}` with the app open, `rewards/streak` with it killed; after Rewards. `02-monthly-read-link.yaml` (tag `aged`): `monthly-read/{cycleId}` for the closed cycle, whose start the nightly passes as `CYCLE` | local Compose stack; 02: aged account |
 | `plan/01-monthly-roll.yaml` | PL2: P-Plan's Monthly Roll card opens and closes. J1's user | local Compose stack |
 | `rewards/` | Rewards: Home's coin pill → P-Rewards → the seven-day strip, today Logged → How streaks work sheet, with the strip → close → Invite friends → back → coin history → back. Runs after J4 | local Compose stack |
@@ -98,7 +99,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 
 ```bash
 maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml \
-  e2e/flows/{home,insights,links,plan,prd-gap,rewards,spends,you,screens}/*.yaml   # Maestro 2.14.0
+  e2e/flows/{home,insights,largest-text,links,plan,prd-gap,rewards,spends,you,screens}/*.yaml   # Maestro 2.14.0
 node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes; hyphenated template values (`replace(…, '-')`), own-ID suffixes and record-id patterns allowed
 node e2e/sweeps/flow-order.mjs                                     # every name in a config's flowsOrder is a flow its globs pick up; no wait's time is used up by an optional step before it
 node e2e/sweeps/doc-links.mjs                                      # every relative link and #anchor in README.md, CLAUDE.md and docs/ points at a file and heading that exist
