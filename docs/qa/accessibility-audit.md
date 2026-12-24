@@ -1,7 +1,7 @@
 # Accessibility audit (gate G3): results
 
-> **Status:** draft 4, 2026-12-24. **Code level only.** Nothing here was run on a phone, so no pass A–F of the [audit plan](accessibility-audit-plan.md) is ticked and G3 is not signed off. The steps for a phone are in the [device checklist](accessibility-device-checklist.md).
-> **Read from:** day one, `ws9/batch-8` at `d94efee`; day two, `ws9/batch-9` at `389e5f49`. day three, `ws9/batch-9` at `6201b6fa`. The fixes of days one and two are merged. Day three's (§2.3, §3.2) are on ten branches, not merged yet: [lane A status](../plans/status/lane-A-2026-12-24.md). **Standard:** [accessibility.md](../design/accessibility.md), WCAG 2.2 AA in both themes.
+> **Status:** draft 5, 2026-12-25. **Code level only.** Nothing here was run on a phone, so no pass A–F of the [audit plan](accessibility-audit-plan.md) is ticked and G3 is not signed off. The steps for a phone are in the [device checklist](accessibility-device-checklist.md).
+> **Read from:** day one, `ws9/batch-8` at `d94efee`; day two, `ws9/batch-9` at `389e5f49`. day three, `ws9/batch-9` at `6201b6fa`; day four, at `b549ff82`. The fixes of days one to three are merged. Day four's (§2.4, §3.3) are on nine branches, not merged yet: [lane A status](../plans/status/lane-A-2026-12-25.md). **Standard:** [accessibility.md](../design/accessibility.md), WCAG 2.2 AA in both themes.
 
 ## 1. Contrast, every text and background pair in both themes
 
@@ -178,6 +178,20 @@ Audited on 2026-12-24 at 200% text, on its side, and at 320 dp. The rules are th
 | F4 | Share on P-LevelUp and P-MonthlyRead | Pass, with the card each opens |
 | F2 | "From your setup" and "From your quiz" | Pass. The caption comes straight after its own question |
 
+### 2.4 Day four: every screen, one question at a time
+
+All screens of screens.md that are built, in Jest. A model of the layout stands in for the phone, so §6 still applies.
+
+| Question | How | Result |
+|---|---|---|
+| Is every control 48 × 48 dp? | Every screen and every UI kit story, 360 dp wide, default text | Two kit controls were smaller (§3.3); 0 now |
+| Is text cut at the largest text? | The same, at Android's 200% and iOS's 312% | Six parts failed (§3.3). What is left is OQ-A |
+| Does everything stand still with Reduce Motion on? | Every screen, every control pressed; 16 kit components with the setting turned on part-way | Nothing broke the rule. Tests were missing for the level card's chip and the kit |
+| Is the reading order the design's? | The twelve busiest screens against `accessibility.md` §6 | All in order. The table lacked eight of them; added. One doc question, OQ-J |
+| Is there enough contrast? | 272 nightly screenshots (Android on batch 9, iOS on main), both themes; and the colours of every screen's words in Jest | 0 pairs under 4.5:1, or 3:1 for large text. No token is wrong. 42 of the screenshots are blank: OQ-L |
+| Are errors announced? | One test for each of 80 messages | "Needs internet" was silent on six screens (§3.3) |
+| Does an external keyboard work? | Tab order and Enter on P-Phone, P-OTP, P-Quiz and P-Entry | Order right. Enter did nothing on three of them (§3.3) |
+
 ## 3. What failed and was fixed
 
 | Class | WCAG | Fix |
@@ -229,6 +243,17 @@ M10 to M20 were approved by the owner (conflict log 107). The last four rows wer
 
 M15, M17 and M18 were already so in the app. They now have tests, and `accessibility.md` agrees with them.
 
+### 3.3 Day four
+
+| What failed | WCAG | Fix |
+|---|---|---|
+| A text field took taps over 43 dp of its 56 dp frame | 2.5.8 and `accessibility.md` §8 | The input fills the frame. The look is the same |
+| Chips with one character were 43 dp wide | As above | `hitSlop` of 3 on each side |
+| At the largest text: heatmap days, the chips on Home and Rewards, "Waiting to sync" and the day map's legend were cut or ran off | 1.4.4 | They grow or wrap, at large text only |
+| "Needs internet" wasn't announced on P-Bills, P-Goals, P-GoalDetail, P-Rewards, P-Themes and P-PlanInputs | 4.1.3 | `StatusText`, which looks the same |
+| Enter on a keyboard didn't submit on P-OTP, P-Quiz and P-Entry | Usability; 2.1.1 was met through the buttons | Enter in the last box does what the button does |
+| Enter on P-Phone sent a second code while the first was on its way | None | It waits |
+
 ## 4. The sweep
 
 `e2e/sweeps/a11y.mjs` now also fails on `ios-silent`, `silent-error`, `silent-skeleton`, `colour-only`, `text-scale`, `cut-text`, `hidden-one-platform` and `no-focus-ring`. On `ws9/batch-8` at `34d07c3` it reports 147 findings; on the last branch, 0. It exits 1 on any finding, so it can only merge after the six area branches.
@@ -263,11 +288,11 @@ None of these is passed. They run in the plan's passes A–F.
 
 ## 7. Owner questions, recommendation first
 
-OQ-1 to OQ-11 were M10–M20 in the [owner decisions of 2026-12-24](../business/owner-decisions-2026-12-24.md). They were approved and are built (§3.2). These are open:
+OQ-J to OQ-N are new on day four. OQ-1 to OQ-11 were M10–M20 in the [owner decisions of 2026-12-24](../business/owner-decisions-2026-12-24.md). They were approved and are built (§3.2). These are open:
 
 | # | Recommendation | Why |
 |---|---|---|
-| OQ-A | Shrink the biggest amounts just enough to stay on one line, at large text only | At 200% text a number like "₹12,345" is wider than its card on an ordinary 360 dp phone and breaks in two, so it can be misread. It affects "Left until salary", the EMI and, on the smallest phones, plan steps. `accessibility.md` §7 says amounts wrap, which doesn't help one long number |
+| OQ-A | Shrink the biggest amounts just enough to stay on one line, at large text only | At 200% text a number like "₹12,345" is wider than its card on an ordinary 360 dp phone and breaks in two, so it can be misread. The full list from day four is in the [status file](../plans/status/lane-A-2026-12-25.md). `accessibility.md` §7 says amounts wrap, which doesn't help one long number |
 | OQ-B | Make an achieved goal one stop, with "Goal Achiever" in its label, and change the test and the flow in §5 | `accessibility.md` §3.2 rule 1: one row, one stop |
 | OQ-C | Open the day map as a list on screens narrower than 360 dp too | Seven 48 dp days need 332 dp. At 320 dp about 6 dp of the first and last columns is cut |
 | OQ-D | Keep whole amounts on the weekday chart, and correct `interaction-pass.md`, which asks for "₹12.8K" | The engine's short form starts at ₹1 lakh, so the two disagree. The chart no longer cuts them |
@@ -276,3 +301,8 @@ OQ-1 to OQ-11 were M10–M20 in the [owner decisions of 2026-12-24](../business/
 | OQ-G | Keep toasts without a button at 4 seconds with a screen reader on, and drop the Proposed "longer" from `accessibility.md` | Their words are announced, nothing needs doing before they go, and touching one now holds it. No longer time was ever decided |
 | OQ-H | Move the 18 pairs of `packages/ui/test/pairs.test.tsx` into `packages/design-tokens/src/pairs.ts` | One list instead of two. No colour changes |
 | OQ-I | Decide what an empty Income or Investments filter says; "No spends here this cycle." is about spends | The line is now read aloud, so the mismatch is heard too |
+| OQ-J | Correct `accessibility.md` §6: P-Entry's Close comes after the title, not last | On the screen it is beside the title, and it is read where it is seen. The same correction was made for P-MonthlyRead (M17) |
+| OQ-K | Keep Enter in P-Entry's amount from saving; only Enter in "What was it?" saves | Android's own keyboard sends the same key for ✓. People press it to put the keyboard away, and that would save the spend before its category is checked |
+| OQ-L | Block screenshots in `OtpForm` only once a code has been sent | PRD §3.7 blocks the code step. The form blocks from its first step, and P-PhoneChange stays open under the screens that follow it in the screenshot pass. So ten screens from P-PhoneChange to P-EMI are black in every nightly, on both phones and in both themes, and the owner's device check can't see them |
+| OQ-M | Draw a disabled control as one picture on Android, so 0.38 fades it once | Android fades the label again over its faded button: "Save" is 1.26:1 there and 2.27:1 on iPhone. Disabled controls are exempt from contrast, but the design says the 0.38 is for the whole control. It needs a look on a phone |
+| OQ-N | Give P-FreezeSheet a load error, with the words Rewards uses | When its data doesn't load, its button is off and nothing says why |
