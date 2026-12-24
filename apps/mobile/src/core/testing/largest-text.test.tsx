@@ -2,7 +2,7 @@ import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Dimensions, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { cutText, enlarge } from './largest-text';
+import { cutText, enlarge, overlappingText } from './largest-text';
 
 let putBack: () => void;
 beforeEach(() => {
@@ -99,4 +99,20 @@ it.each<[string, ReactElement, string[]]>([
 
 it('sets the text size, and puts it back', () => {
   expect(Dimensions.get('window').fontScale).toBe(2);
+});
+
+it('finds words over others: a box out of the layout, unless it is a layer of its own', async () => {
+  await render(
+    <View>
+      <View testID="badge" style={{ position: 'absolute', top: 0, right: 0 }}>
+        <Text>New</Text>
+      </View>
+      <View testID="sheet" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+        <Text>Sheet</Text>
+      </View>
+      <View testID="mark" style={{ position: 'absolute', top: 0 }} />
+      <Text testID="amount">{WORDS}</Text>
+    </View>,
+  );
+  expect(overlappingText()).toEqual(['over: New in badge']);
 });

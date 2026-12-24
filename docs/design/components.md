@@ -145,9 +145,9 @@ ListRow, Header, PlanBar, BarChart, Ladder, GoalProgress, Heatmap, RevealCheckli
 | `Pressable` | §0.1 rule 3, and the focus ring | + `PressableProps` |
 | `Button` | §1 | `label`, `variant?` (`primary` · `secondary` · `text` · `destructive` · `destructiveText`; default `primary`), `style?`, + `Omit<PressableProps, 'children' \| 'style'>` |
 | `IconButton` | §2 | `icon`, `label`, `variant?` (`standard` · `tonal` · `filled`; default `standard`), + `Omit<PressableProps, 'children' \| 'style'>` |
-| `ChipGroup` | §3, single-select | `label`, `options`, `value`, `onChange`, `disabled?`, `testID?` |
+| `ChipGroup` | §3, single-select | `label`, `options`, `value`, `onChange`, `disabled?`, `testID?`, `ref?` |
 | `ActionChip` | §3, Action | `label`, `onPress`, `accessibilityLabel?`, `testID?` |
-| `AmountInput` | §4, Keypad and Compact | `label`, `helper?`, `value`, `onChange`, `a11yLabel`, `error?`, `onBlur?`, `autoFocus?`, `compact?`, `ref?`, `testID?` |
+| `AmountInput` | §4, Keypad and Compact | `label`, `helper?`, `value`, `onChange`, `a11yLabel`, `error?`, `onBlur?`, `onSubmitEditing?`, `autoFocus?`, `compact?`, `ref?`, `testID?` |
 | `Slider` | §4, the slider of Quiz and EMI, and goal dates | `steps`, `index`, `onChange`, `dimmed?`, `accessibilityLabel`, `valueText`, `testID?` |
 | `QuizAmountInput` | §4, Quiz | `label`, `helper?`, `optional?`, `value`, `onChange`, `scale`, `strings`, `zeroChipLabel?`, `error?`, `onSubmitEditing?`, `testID?` |
 | `EmiAmountInput` | §4, EMI | `label`, `prefix?`, `suffix?`, `text`, `onChangeText`, `keyboardType` (`number-pad` · `decimal-pad`), `boxA11y`, `steps`, `index`, `onSlide`, `sliderA11y`, `valueText`, `minLabel`, `maxLabel`, `rangeA11y`, `error`, `testID` |

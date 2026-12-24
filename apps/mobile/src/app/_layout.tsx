@@ -20,6 +20,7 @@ import { SystemGateBoundary } from '@/core/shell/SystemGate';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
 import { useReceivedLinkLog } from '@/core/telemetry/received-links';
 import { useScreenViews } from '@/core/telemetry/screens';
+import { useSharedProperties } from '@/core/telemetry/useSharedProperties';
 import { navigationTheme } from '@/core/theme/navigationTheme';
 import { useForgetUser } from '@/features/forget-user';
 import { GoalMilestoneHost, showGoalMilestone } from '@/features/goals/milestone';
@@ -44,6 +45,7 @@ function AppNavigator() {
   const { scheme } = useTheme();
   useForgetUser();
   useLeaveWhenSignedOut();
+  useSharedProperties();
   useScreenViews();
   useNotificationTaps();
   usePushToken();

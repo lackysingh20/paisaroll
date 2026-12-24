@@ -37,6 +37,8 @@ export interface AmountInputProps {
   a11yLabel: (label: string, words: string) => string;
   error?: string | null;
   onBlur?: () => void;
+  /** Enter on an external keyboard, or ✓ on Android's: for a form's last box only. */
+  onSubmitEditing?: () => void;
   autoFocus?: boolean;
   /**
    * For a list row (P-VoiceText): a 48-high box alone. The label is only spoken, and the row shows the
@@ -56,6 +58,7 @@ export function AmountInput({
   a11yLabel,
   error,
   onBlur,
+  onSubmitEditing,
   autoFocus,
   compact,
   ref,
@@ -98,6 +101,7 @@ export function AmountInput({
             setFocused(false);
             onBlur?.();
           }}
+          onSubmitEditing={onSubmitEditing}
           autoFocus={autoFocus}
           keyboardType="number-pad"
           inputMode="numeric"

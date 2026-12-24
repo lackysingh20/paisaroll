@@ -1,5 +1,13 @@
 import { disabledOpacity, radii, touchTarget } from '@paisaroll/design-tokens';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  findNodeHandle,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { haptic } from './haptics';
 import { Icon, type IconName } from './Icon';
@@ -17,6 +25,12 @@ export interface ChipOption<T extends string> {
   icon?: IconName;
 }
 
+/** What a form keeps to send the screen reader to an unanswered question. */
+export interface ChipGroupRef {
+  /** To the first chip: there is no box for the keyboard. */
+  focus: () => void;
+}
+
 export interface ChipGroupProps<T extends string> {
   /** The question the chips answer; read as the group's label. */
   label: string;
@@ -27,6 +41,8 @@ export interface ChipGroupProps<T extends string> {
   disabled?: boolean;
   /** Each chip gets `<testID>-<value>`, for end-to-end tests. */
   testID?: string;
+  /** To move focus here when a submit fails (accessibility.md §3.4). */
+  ref?: Ref<ChipGroupRef>;
 }
 
 /** Single-select chips (radio semantics), e.g. Yes / No / Not sure. */
@@ -37,12 +53,21 @@ export function ChipGroup<T extends string>({
   onChange,
   disabled,
   testID,
+  ref,
 }: ChipGroupProps<T>) {
+  const first = useRef<ComponentRef<typeof View>>(null);
+  useImperativeHandle(ref, () => ({
+    focus: () => {
+      const node = first.current && findNodeHandle(first.current);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    },
+  }));
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.group}>
-      {options.map((option) => (
+      {options.map((option, i) => (
         <Chip
           key={option.value}
+          ref={i === 0 ? first : undefined}
           label={option.label}
           a11yLabel={option.a11yLabel}
           icon={option.icon}
@@ -74,9 +99,19 @@ interface ChipProps {
   onPress: () => void;
   disabled?: boolean;
   testID?: string | undefined;
+  ref?: Ref<ComponentRef<typeof View>> | undefined;
 }
 
-function Chip({ label, a11yLabel = label, icon, selected, onPress, disabled, testID }: ChipProps) {
+function Chip({
+  label,
+  a11yLabel = label,
+  icon,
+  selected,
+  onPress,
+  disabled,
+  testID,
+  ref,
+}: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDisabled = disabled === true;
   const { focus, ring } = useFocusRing();
@@ -86,6 +121,7 @@ function Chip({ label, a11yLabel = label, icon, selected, onPress, disabled, tes
   return (
     <Pressable
       {...focus}
+      ref={ref}
       accessibilityRole="radio"
       accessibilityLabel={a11yLabel}
       testID={testID}

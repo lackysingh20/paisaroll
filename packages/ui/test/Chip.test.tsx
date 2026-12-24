@@ -1,10 +1,20 @@
 import { colors } from '@paisaroll/design-tokens';
 import { screen, userEvent } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
-import { ChipGroup, setHapticsEnabled } from '../src';
+import { ChipGroup, setHapticsEnabled, type ChipGroupRef } from '../src';
 import { renderThemed } from './utils';
+
+// The test renderer has no native tags: the instance, to see which chip gets focus.
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (ref: unknown) => ref,
+}));
+interface Shown {
+  props: Record<string, unknown>;
+}
 
 const options = [
   { value: 'yes', label: 'Yes' },
@@ -122,5 +132,17 @@ describe('ChipGroup (single-select)', () => {
       right: 3,
     });
     expect(screen.getByRole('radio', { name: '12' })).toHaveProp('hitSlop', { top: 4, bottom: 4 });
+  });
+
+  it('its ref sends the screen reader to the first chip', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockReturnValue(undefined);
+    const group = createRef<ChipGroupRef>();
+    await renderThemed(
+      <ChipGroup ref={group} label="Q" options={options} value={null} onChange={jest.fn()} />,
+    );
+    group.current!.focus();
+    expect(focus.mock.calls.map(([node]) => (node as unknown as Shown).props)).toEqual([
+      expect.objectContaining({ accessibilityLabel: 'Yes' }),
+    ]);
   });
 });
