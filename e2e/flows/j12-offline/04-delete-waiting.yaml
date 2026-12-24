@@ -1,0 +1,80 @@
+# J12 (offline-sync.md §11, compaction): a spend made and deleted with no internet never reaches the
+# server: it goes from the list at once and doesn't come back with the network or a restart. J1's user,
+# after J12 edit a waiting spend. Android only (airplane mode).
+appId: com.paisaroll.app
+name: J12 delete a waiting spend
+tags:
+  - nightly
+  - android-only
+# Runs even when a step fails, so later flows never start in airplane mode.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '130'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*one hundred thirty rupees spent\. Saved on this phone, waiting to sync'
+    timeout: 10000
+- tapOn:
+    id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+    text: '.*one hundred thirty rupees spent\. Saved on this phone, waiting to sync'
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: entry-delete
+- tapOn:
+    id: entry-delete
+# The delete is made once the Undo toast has closed (J4 delete an entry).
+- extendedWaitUntil:
+    visible:
+      id: toast-action
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: toast-action
+    timeout: 10000
+- setAirplaneMode: disabled
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries
+- extendedWaitUntil:
+    visible:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+    timeout: 15000
+- assertNotVisible:
+    id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+    text: '.*one hundred thirty rupees spent.*'

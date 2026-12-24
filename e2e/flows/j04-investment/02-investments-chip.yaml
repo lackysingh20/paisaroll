@@ -1,7 +1,7 @@
 # P-EntryList's Investments chip (conflict-log 107 C9): All lists the Food spend and the investment,
 # Investments only the investment. Straight after "J4 investment from Spends", which leaves ₹1,000
-# invested beside J4 preselected category's ₹120 Food spend. The chips have no testID, so the chip is
-# picked by its label. J9's user (number 3).
+# invested beside J4 preselected category's ₹120 Food spend. J9's user (number
+# 3).
 appId: com.paisaroll.app
 name: J4 investments chip
 tags:
@@ -16,7 +16,8 @@ tags:
     visible: '.*one hundred twenty rupees spent.*'
     timeout: 10000
 - assertVisible: '.*one thousand rupees invested.*'
-- tapOn: 'Investments'
+- tapOn:
+    id: entry-list-filter-investment
 - extendedWaitUntil:
     notVisible: '.*one hundred twenty rupees spent.*'
     timeout: 5000

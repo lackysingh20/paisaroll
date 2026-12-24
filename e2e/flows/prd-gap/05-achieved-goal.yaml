@@ -1,6 +1,6 @@
 # PRD gap D2 (PRD §7.2): P-Goals' Achieved group, collapsed, opens to the reached goal with its "Goal
 # Achiever" caption. Test number 3, straight after J16 take out (its ₹2,000 Trip goal at 100%), before
-# J13. The group's button ("Achieved (1)") and the caption have no testID: selected by text; the row by
+# J13. The count in the group's button and the caption have no testID: checked as text; the row by
 # its goal-achieved-<goal id> pattern.
 appId: com.paisaroll.app
 name: PRD gap achieved goals
@@ -22,14 +22,16 @@ tags:
 # then a plain scroll (as spends/).
 - scrollUntilVisible:
     element:
-      text: 'Achieved \(1\)'
+      id: goals-achieved-toggle
     centerElement: true
     timeout: 10000
     optional: true
 - scrollUntilVisible:
     element:
-      text: 'Achieved \(1\)'
-- tapOn: 'Achieved \(1\)'
+      id: goals-achieved-toggle
+- assertVisible: 'Achieved \(1\)'
+- tapOn:
+    id: goals-achieved-toggle
 - scrollUntilVisible:
     element:
       id: 'goal-achieved-[0-9a-f]{8}-[0-9a-f-]+'

@@ -6,7 +6,7 @@ name: Screens insights
 tags:
   - screens
 ---
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
@@ -59,14 +59,14 @@ tags:
     file: ../common/shot.yaml
     env:
       NAME: 57-P-Share
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://monthly-read
       WAIT: 'monthly-read-next'
       NAME: 58-P-MonthlyRead
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
