@@ -143,7 +143,7 @@ Test adapters, test numbers and the test clock are refused when `APP_ENV` is `st
 
 ### 4.7 Statement parser
 
-It reads only these and `PORT`. Terraform also gives it `SENTRY_DSN`, which it doesn't read yet.
+It reads only these and `PORT`.
 
 | Variable | Services | Meaning | Default |
 |---|---|---|---|

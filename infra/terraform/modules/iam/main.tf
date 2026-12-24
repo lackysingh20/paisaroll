@@ -25,7 +25,7 @@ locals {
 
   act_as_grants = merge([
     for sa, cfg in var.service_accounts : {
-      for member in concat(var.act_as_members, cfg.act_as_members) : "${sa}|${member}" => { sa = sa, member = member }
+      for member in concat(cfg.runs_workload ? var.act_as_members : [], cfg.act_as_members) : "${sa}|${member}" => { sa = sa, member = member }
     }
   ]...)
 }

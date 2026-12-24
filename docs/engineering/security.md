@@ -59,7 +59,7 @@ From plan §8 and SH §18.2:
 | `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api`, `run-jobs`, `run-privacy` | SMS OTP (api); N05, the deletion notice, sent later by the jobs |
 | `whatsapp-token` | Owner, by hand | `run-api` | WhatsApp OTP fallback |
 | `expo-access-token` | Owner, by hand | `run-jobs` | Expo push with access-token security on (plan §6) |
-| `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, statement-parser | The parser receives it but has no Sentry code yet; adopting Sentry there is WS5's call, with an ADR |
+| `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, `run-privacy` | Not the statement parser: it has no Sentry code, and adopting Sentry there is WS5's call, with an ADR |
 | `revenuecat-webhook-secret` | Owner, by hand | `run-api` | Inert webhook (plan C5) |
 | `otp-hmac-key` | Generated | `run-api` | OTP code hashing ([auth-sessions §2.1](auth-sessions.md#21-rules)); reaches the api as `OTP_HMAC_KEY` (as on `ws4/infra`; lands on `main` with WS4's PR) |
 
@@ -74,19 +74,31 @@ Rules:
 
 ## 4. Identity and access (IAM)
 
-**Runtime service accounts** (WS4 `iam` module): one per workload, with only telemetry roles at project level (`logging.logWriter`, `monitoring.metricWriter`, `cloudtrace.agent`). Everything else is granted on the specific resource.
+**Runtime service accounts** (WS4 `iam` module): one per workload, with only `logging.logWriter` at project level. Everything else is granted on the specific resource.
 
 | Account | Runs | Extra grants |
 |---|---|---|
-| `run-api` | api | Its secrets; enqueue Cloud Tasks; act as `tasks-invoker`; invoke `statement-parser` |
-| `run-admin-api` | admin-api | Its secrets |
-| `run-worker` | worker | Its secrets; enqueue Cloud Tasks; act as `tasks-invoker` |
+| `run-api` | api | Its secrets; invoke `statement-parser`; read the exports bucket and sign as itself (download links) |
+| `run-admin-api` | admin-api | Its secrets; write to the exports bucket (an A-05 export retry) |
+| `run-worker` | worker | `sentry-dsn` only |
 | `run-admin-web` | admin-web | None (static files) |
-| `run-statement-parser` | statement-parser | `sentry-dsn` only (not used yet) |
+| `run-statement-parser` | statement-parser | None |
 | `run-jobs` | scheduled jobs and `migrate` | Its secrets |
 | `run-privacy` | the `privacy-requests` job | Its secrets; write to the exports bucket. Its database login is the only one that may purge `consents` and `audit_log` |
+| `run-smoke` | the deploy smoke test | Invoke the services' `/health`; no project role |
 | `scheduler-invoker` | Cloud Scheduler | Run the scheduled jobs |
 | `tasks-invoker` | Cloud Tasks OIDC identity | Invoke `worker` |
+
+**Checked against the code (2026-12-24).** These grants had no caller and are gone. Each comes back in the change that adds the code:
+
+| Removed | From | Needed again when |
+|---|---|---|
+| `monitoring.metricWriter`, `cloudtrace.agent` | Every service and job | The OpenTelemetry exporters land ([observability §3 and §4](observability.md)) |
+| `cloudtasks.enqueuer`, and acting as `tasks-invoker` | `run-api`, `run-worker` | A service creates its first Cloud Task; only that service gets them |
+| Reading `sentry-dsn` | `run-statement-parser` | WS5 adopts Sentry |
+| Acting as `scheduler-invoker` and `tasks-invoker` | `deploy-<env>` | Never: nothing is deployed to run as them |
+
+`envs/*/tests/least_privilege.tftest.hcl` holds this table as a test, for both environments: project roles, who may act or sign as each account, and that each account can read exactly the secrets its services are given. `modules/iam/tests/basic_roles.tftest.hcl` fails on an owner or editor role in any Terraform file, the bootstrap included.
 
 **CI accounts** live in `paisaroll-ops` and are reached only through GitHub OIDC with Workload Identity Federation; there are no keys (WS4 bootstrap; ADR 0401):
 
