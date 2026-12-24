@@ -70,18 +70,19 @@ The clone gets a private IP on the same network and holds **real personal data**
 | 3 | Clone | §4, to the chosen point |
 | 4 | Point services at the clone | `DB_HOST` comes from Terraform (`db_env`), so the switch is a Terraform change through CI. The instance name is now per environment: `local.sql.instance_name` in `infra/terraform/envs/<env>/env.tf`. Setting it to the clone's name alone would make Terraform replace the instance, so the PR must also take the old instance out of state without destroying it (a `removed` block with `destroy = false`) and import the clone (an `import` block for `module.db.google_sql_database_instance.this`). The database, user and `db-password` version then follow. **Not rehearsed** (lane W, 2026-12-23): WS4 writes and tests the exact PR in the first restore drill (§7) and replaces this row with it |
 | 5 | Roll services | New revisions pick up the new host; check `/health` and a read and write in staging-like smoke tests |
-| 6 | Bump the sync epoch | Increase `sync_epoch` in `app_config`. The admin console and admin-api refuse to change this key, so run the reviewed script [`sql/raise-sync-epoch.sql`](sql/raise-sync-epoch.sql) against the restored database (`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/raise-sync-epoch.sql`). It adds a new `app_config` version, a copy of the live one with `sync_epoch` one higher (tested by `restore-sync-epoch.test.ts`). Every device then resyncs and re-pushes entries made after the restore point ([offline-sync §13](../offline-sync.md#13-sync-epochs-and-server-restores)) |
-| 7 | Resume schedules | `gcloud scheduler jobs resume …`; then run any missed daily jobs by hand (`gcloud run jobs execute <job> --region=asia-south1 --project=$P`). Jobs are idempotent (plan §6) |
+| 6 | Bump the sync epoch | Increase `sync_epoch` in `app_config`. The admin console and admin-api refuse to change this key, so run the reviewed script [`sql/raise-sync-epoch.sql`](sql/raise-sync-epoch.sql) against the restored database, from the repo root (`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/engineering/runbooks/sql/raise-sync-epoch.sql`). It adds a new `app_config` version, a copy of the live one with `sync_epoch` one higher (tested by `restore-sync-epoch.test.ts`). Every device then resyncs and re-pushes entries made after the restore point ([offline-sync §13](../offline-sync.md#13-sync-epochs-and-server-restores)) |
+| 7 | Resume schedules | `gcloud scheduler jobs resume …`; then run any missed daily jobs by hand (`gcloud run jobs execute <job> --region=asia-south1 --project=$P`). Jobs are idempotent (plan §6), but `salary-credit` and `cycle-close` never catch up a missed day: run them before midnight IST ([re-run a job §3](../../infra/runbooks/rerun-scheduled-job.md#3-daily-jobs-that-missed-their-slot)) |
 | 8 | Maintenance off | Flag off; watch errors, sync rejects and SLOs |
 | 9 | Keep the old instance | Stopped, not deleted, until the incident review closes; it is evidence |
 
 ## 6. After any restore
 
-1. **Re-apply deletions.** Account deletions and other erasures completed after the restore point are lost from the restored data. The `privacy-requests` job writes a log entry `privacy_deletion_completed` with the user and request UUIDs and the time (no other personal data) to the India log bucket (400 days). **Proposed:** after a restore, replay every such entry newer than the restore point before maintenance mode ends. DPDP requires erasure once a user asks (`docs/compliance/dpdp.md`).
+1. **Re-apply deletions.** Account deletions and other erasures completed after the restore point are lost from the restored data. The `privacy-requests` job writes a log entry `privacy_deletion_completed` with the user and request UUIDs and the time (no other personal data) to the India log bucket (400 days). In the local rehearsal (§8) the job did this by itself: an erasure's request is at least 30 days older than the erasure, so the restored data still holds it as due, and the next `privacy-requests` run erased the account again. So run that job once **before** maintenance mode ends. **Proposed:** then check that every such log entry newer than the restore point has a matching new one, and replay by hand any that don't. Deletion requests **made** after the restore point are lost with everything else, and leave no log entry: tell support to expect those members. DPDP requires erasure once a user asks (`docs/compliance/dpdp.md`).
 2. **Devices re-push.** The epoch bump (§5 step 6) makes devices resend entries the server lost.
-3. **Server-made data.** Re-run salary credit, cycle close and coin jobs for the affected days; their idempotency keys prevent doubles (architecture §4.4).
-4. **Is it a breach?** Losing or corrupting personal data, even briefly, can be a personal data breach under DPDP; decide with counsel ([incident-response §1](incident-response.md#1-when-to-use-this)).
-5. **Clean up.** Delete clones and temporary instances once the review closes:
+3. **Server-made data.** Re-run salary credit, cycle close and coin jobs on the same IST day; their idempotency keys prevent doubles (architecture §4.4). A salary day that has already passed can't be re-run (§5 step 7).
+4. **Some members sign in again.** A phone that renewed its session after the restore point holds a token the restored database has never seen, so it gets `401 refresh_invalid`. Tell support.
+5. **Is it a breach?** Losing or corrupting personal data, even briefly, can be a personal data breach under DPDP; decide with counsel ([incident-response §1](incident-response.md#1-when-to-use-this)).
+6. **Clean up.** Delete clones and temporary instances once the review closes:
    `gcloud sql instances delete <clone> --project=$P` (deletion protection must be off on that clone).
 
 ## 7. Restore drill
@@ -99,3 +100,16 @@ The clone gets a private IP on the same network and holds **real personal data**
 | 7 | Delete the drill instances | — |
 
 Record results and fixes in `docs/plans/status/WS-4.md` and update this runbook. A drill using prod backups restores into a temporary instance inside the prod project and is deleted the same day ([testing §6](../testing.md#6-test-data-rules)).
+
+## 8. Rehearsed on the local stack
+
+_2026-12-26, Compose, made-up members._ The clone was a `pg_dump` into a second database, not a Cloud SQL clone, and the cut-over was a changed `DB_NAME`, not the Terraform PR (§5 step 4).
+
+| Step | Result |
+|---|---|
+| Marker entry deleted after the clone (§7 steps 1–4) | Still in the clone, gone from the live database |
+| Stop the api, raise the epoch, start api and admin-api on the clone (§5) | `app_config` version 2, `sync_epoch` 2; `/health` 200, `/config` and `GET /entries` show epoch 2 |
+| A 30-minute access token from before the restore | Still works |
+| A refresh token renewed after the restore point | `401 refresh_invalid`: sign in again |
+| An account erased after the restore point | Back as `deletion_scheduled`; erased again by the next `privacy-requests` run |
+| The migration and the four daily jobs on the clone | Exit 0 |
