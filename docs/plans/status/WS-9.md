@@ -1115,3 +1115,26 @@ Gate: Lacky Singh; no `1c76b2a`; turbo lint+typecheck 16/16; api unit 283; api b
 Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and the mobile and admin `api:generate` reproduce the committed files exactly; contracts 58; turbo lint+typecheck 16/16; mobile 2154/2154; api unit 283; admin 111; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Lane B reports api 1429 on Postgres. It lands after the pair on ad3cfb9 was dispatched, so the next pair covers it.
 
 **09:24 IST.** The orchestrator cleared B3 after my merge, so no action was needed. **Migration rule:** lane P's index is meant to be 0007 and the builder's P2 0008. Whichever lands first takes 0007, and the second regenerates so the journal stays linear. Never merge two migrations with the same number; I'll check `packages/db/migrations/meta/_journal.json` on every db branch.
+
+**09:28 IST.** Two db branches both claim **migration 0007**: lane P's `ws2/sessions-device-index` 99cef3e (2 indexes) and lane B's `ws2/consents-append-only` e573027 (P2: purge role, revoke and a trigger making consents append-only). Holding both for the orchestrator's db clearance. Planned order: lane P's index as 0007, then lane B renumbers P2 to 0008. Never two of the same number.
+
+**09:30 IST.** Orchestrator confirmed 281381b: api integration 1159/1159 on Postgres 17, including cycle-map; gitleaks clean. B3's app side first runs on a device in the next pair.
+
+**09:32 IST.** Merged lane B's `ws2/consents-append-only` e573027 (P2) as **migration 0007**, as the orchestrator cleared it. Its review: an idempotent NOLOGIN purge role; REVOKE UPDATE, DELETE; a trigger refusing UPDATE always and DELETE except as the purge role; the only consents DELETE is purge.ts under SET LOCAL ROLE. Its trial merge passed integration 1162/1162 on the real migrations. Gate: Lacky Singh; no `1c76b2a`; the journal is linear (0005, 0006, 0007); `db:generate` reports no schema changes and `drizzle-kit check` passes; db 6; turbo lint+typecheck 16/16; api unit 283; format:check clean. **Lane P's `ws2/sessions-device-index` 99cef3e must now regenerate as 0008** before I can merge it.
+
+**09:34 IST.** The orchestrator's two messages crossed: one cleared P2 as 0007 (acted on at 09:32), the other cleared lane P's index as 0007 with P2 renumbered. P2 is already pushed as 0007 (4072a94), and pushed history isn't rewritten. I've recommended that lane P regenerate its index as 0008 on top. Holding `ws2/sessions-device-index` 99cef3e, because merging it as it is would put two 0007s in the journal.
+
+**09:36 IST.** Holding the builder's `ws4/worker-env-trim` c440d73 (W-6: the worker loses db settings and keys it doesn't use; Terraform in both envs, nothing applied). Two reasons: W-6 wasn't in the leftovers assigned to the builder, and `terraform validate` wasn't run (registry.terraform.io is blocked). Asked the orchestrator for clearance and a validate/tflint/checkov run.
+
+**09:40 IST.** Merged the orchestrator's `ws2/sessions-device-index-0008` 6ee9e38, lane P's index regenerated as **migration 0008** on top of P2's 0007. It has two CREATE INDEX statements (sessions.device_id, statements.consent_id), lane P's schema change and its test. The orchestrator's integration on migrations 0000–0008 passed 1162/1162. Gate: Lacky Singh; no `1c76b2a`; the journal is linear (0006, 0007, 0008); `db:generate` reports no schema changes and `drizzle-kit check` passes; db 8; turbo lint+typecheck 16/16; api unit 283; format:check clean. **Never merge** lane P's old `ws2/sessions-device-index` 99cef3e (a duplicate 0007).
+
+**09:42 IST.** The orchestrator confirmed P2 stays 0007, and the 0008 index is merged. W-6 c440d73 is authorised (given to the builder at 09:31) but stays held until lane S runs terraform fmt, validate, tflint and checkov on it. Don't dispatch infra.yml by hand. W-5, the builder's next task: remove GCP_REGION from common_env and add a test that every env var Terraform sets is read by the config. It also needs lane S's validate.
+
+**09:46 IST.** Merged the builder's `ws2/analytics-withdrawal-erase` 816cf63. It builds consents.md §7's existing rule that analytics withdrawal triggers PostHog person and event deletion by a job.
+- The hourly privacy-requests job erases each unhandled analytics withdrawal with E38's eraser and records an `analytics.erased` audit row naming the consent row only.
+- A failure is retried next hour. It does nothing while PostHog is unconfigured.
+- No contract or DB change. Adds a new integration test and removes no test lines.
+
+Gate: Lacky Singh; no `1c76b2a`; api unit 283, tsc and eslint clean; no-score 0 findings; format:check clean. The builder reports api 1444 on Postgres.
+
+**09:48 IST.** Orchestrator confirmed b611c9d: api integration 1164/1164 on Postgres 17 with migrations through 0008, including consents-append-only and privacy-analytics-withdrawal; 641 commits, all Lacky Singh; gitleaks clean.

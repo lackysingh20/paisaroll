@@ -172,6 +172,8 @@ export const sessions = pgTable(
     uniqueIndex('sessions_token_hash_key').on(t.tokenHash),
     index('sessions_family_idx').on(t.familyId),
     index('sessions_user_idx').on(t.userId),
+    // Deleting a device deletes its sessions: without this, each one scans the whole table.
+    index('sessions_device_idx').on(t.deviceId),
   ],
 );
 
