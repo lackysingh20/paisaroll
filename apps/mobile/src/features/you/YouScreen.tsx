@@ -43,7 +43,7 @@ const CATEGORIES = '/categories' as Href;
 
 export function YouScreen() {
   const { t } = useTranslation(YOU);
-  const { state } = useMe();
+  const { state, refresh } = useMe();
   const { signOut, userId } = useSession();
   const outbox = useOutbox();
   const [haptics, setHaptics] = useState(hapticsEnabled);
@@ -76,10 +76,13 @@ export function YouScreen() {
           {me ? (
             <ProfileCard me={me} />
           ) : state.kind === 'signedOut' ? null : (
-            <StatusText
-              color="text.2"
-              text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
-            />
+            <>
+              <StatusText
+                color="text.2"
+                text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
+              />
+              <Button variant="secondary" label={t('retry')} onPress={refresh} />
+            </>
           )}
         </Loaded>
         {/* interaction-pass YO1: the PRD's order, in three groups (PROPOSED groups and icons). */}

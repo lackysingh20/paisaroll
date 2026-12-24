@@ -42,7 +42,7 @@ import { useGoalLabels } from './ui/labels';
 
 export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () => number }) {
   const { t } = useTranslation(GOALS);
-  const { state, set } = useGoals();
+  const { state, set, refresh } = useGoals();
   useErrorShown(remoteErrorShown(state));
   const goal = state.kind === 'ready' ? state.data.find((g) => g.id === id) : undefined;
 
@@ -62,7 +62,10 @@ export function GoalDetailScreen({ id, now = Date.now }: { id: string; now?: () 
         </View>
         <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={160} /> : null}>
           {state.kind === 'offline' || state.kind === 'error' ? (
-            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+            <>
+              <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+              <Button variant="secondary" label={t('retry')} onPress={refresh} />
+            </>
           ) : null}
           {state.kind === 'ready' && !goal ? (
             <Text variant="body">{t('detail.notFound')}</Text>
@@ -228,7 +231,7 @@ function History({
   today: ReturnType<typeof istToday>;
 }) {
   const { t } = useTranslation(GOALS);
-  const { state } = useGoalDeposits(goalId);
+  const { state, refresh } = useGoalDeposits(goalId);
   useErrorShown(remoteErrorShown(state));
   return (
     <View style={styles.section}>
@@ -240,10 +243,13 @@ function History({
       ))}
       <Loaded gap={12} skeleton={state.kind === 'loading' ? <SkeletonBlock height={56} /> : null}>
         {state.kind === 'offline' || state.kind === 'error' ? (
-          <StatusText
-            color="text.2"
-            text={t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
-          />
+          <>
+            <StatusText
+              color="text.2"
+              text={t(state.kind === 'offline' ? 'detail.historyOffline' : 'error')}
+            />
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </>
         ) : null}
         {state.kind === 'ready' && state.data.length === 0 && queued.length === 0 ? (
           <Text variant="body" color="text.2">

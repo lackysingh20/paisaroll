@@ -318,3 +318,24 @@ describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) =
     expect(whatDoesntFit()).toEqual([]);
   });
 });
+
+describe('a load that failed can be tried again where it says so (conflict-log 107, M20)', () => {
+  it('the goal', async () => {
+    serve({ 'GET /goals': FAILED });
+    await open(`/goals/${PHONE.id}`);
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    serve();
+    await user().press(again);
+    expect(await screen.findByTestId('goal-progress')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeOnTheScreen();
+  });
+
+  it('its history', async () => {
+    serve({ [`GET /goals/${PHONE.id}/deposits`]: FAILED });
+    await open(`/goals/${PHONE.id}`);
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    serve();
+    await user().press(again);
+    await waitFor(() => expect(again).not.toBeOnTheScreen());
+  });
+});
