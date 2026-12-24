@@ -160,7 +160,7 @@ If any step fails, the job retries next hour and alerts after 3 failures (**Prop
 
 | Processor | Action at erasure |
 |---|---|
-| PostHog | Delete the person and their events through PostHog's API (**not verified:** endpoint name; WS2 confirms) |
+| PostHog | Delete the person, their events and recordings: `POST /api/projects/<project>/persons/bulk_delete/` with `distinct_ids: [<user id>]`, `delete_events` and `delete_recordings` (PostHog persons API, read 2026-12-24; a personal API key with `person:write`; deletion is queued and runs in the background). The `privacy-requests` job calls it inside each account's erasure, so a failure retries the whole account next hour (`core/analytics-eraser.ts`, CL 107 E38). Off until `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` are set |
 | RevenueCat | Delete the customer through its API (inert while Plus is off) |
 | Expo / FCM / APNs | Token already removed at day 0; nothing further we can call |
 | Sentry | No call. Events age out (§4) |
