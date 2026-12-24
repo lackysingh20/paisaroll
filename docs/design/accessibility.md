@@ -226,6 +226,16 @@ Reading order follows the visual order. These sequences are the checks for the s
 | P-MonthlyRead | Close (at the top; conflict-log 107, M17) · card heading, where focus starts · card content · Next · Back; last card: Done · Share |
 | P-Consent | Heading · notice text · Terms and Privacy links · three ticks · hint · Continue |
 | P-DayMap | Heading · List view toggle · legend · day cells week by week · facts · weekday bars |
+| P-Plan | Heading · cycle · five plan rows (Essentials to Investing) · Monthly Roll card (all four amounts in one stop) · used · left now · Update your plan · How we calculated this · DIS-2, DIS-1 |
+| P-Level | Rings (as one image, in words) · identity heading · tagline · Ladder · "What's stopping you" · next milestone · "Your next steps" and its steps · Change my numbers · How we calculated this · DIS-2, DIS-1 |
+| P-Spends | Heading · cycle chip · Activity, Insights · left until salary, a day, updated, Edit · Income, Spent, Lifestyle left · goal card · add bar · "Upcoming bills" and its bills · "Recent" and its entries · tab bar |
+| P-Insights | Heading · cycle chip · Activity, Insights · spent so far, against last month · "Your plan this month" and its five rows · "Monthly Roll": available, used, left · money type · "Worth knowing" · Day by day · Your month so far · Past months · Report card · DIS-1 |
+| P-Goals | Heading · emergency fund, then Add money · each goal, then its Add money · New goal · Achieved · tab bar |
+| P-GoalDetail | Goal's name heading · Close · progress · a month and a day · Add money · Take money out · "By when?": earlier, slider, later, Pick a date · Edit · Delete · "Money in and out" and its rows |
+| P-Bills | Heading · Close · each unpaid bill by due date, then its Mark paid and Skip this month · Add a bill · "Paid this cycle" and its bills |
+| P-You | Heading · name, number, email, Edit · "Your money" rows · "Habits" rows · "App" rows, Log out last · version · tab bar |
+
+The other quiz steps follow P-Quiz2's order. `apps/mobile/src/features/reading-order.test.tsx` checks the twelve busiest screens (P-Quiz, P-Home, P-Plan, P-Level, P-Spends, P-Insights, P-Entry, P-Goals, P-GoalDetail, P-Bills, P-MonthlyRead and P-You) against this table.
 
 ## 7. Text size up to 200%
 
