@@ -155,14 +155,17 @@ it('the phone dies at any step of the first launch: the next one has everything'
     const spy = jest.spyOn(ExpoSQLite, 'openDatabaseSync').mockImplementation((...args) => {
       const client = native(...args);
       const exec = client.execSync.bind(client);
-      // As SQLite does with a transaction the process left open.
+      // SQLite undoes a transaction its process or connection left open; the stand-in doesn't. On a
+      // new connection, because the app may have closed this one.
       processEnds = () => {
+        const next = native(...args);
         try {
-          exec('ROLLBACK');
+          next.execSync(`PRAGMA key = "x'${KEY}'";`);
+          next.execSync('ROLLBACK');
         } catch {
           // None was open.
         }
-        client.closeSync();
+        next.closeSync();
       };
       const dying =
         <A extends unknown[], R>(run: (...a: A) => R) =>
