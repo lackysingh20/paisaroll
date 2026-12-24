@@ -1194,3 +1194,76 @@ Gate on the combined head: Lacky Singh; no `1c76b2a`; both nightly workflows par
 Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done (hono 4.13.27 installed); turbo lint+typecheck 16/16; mobile 2224/2224, events match (87); api unit 296; admin 116; contracts 58; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Known load timeouts (production-settings, admin-export-wiring): none in this run.
 
 **10:48 IST.** Orchestrator confirmed ab450aa: frozen install OK; api integration 1176/1176 on Postgres 17; gitleaks clean; 730 commits, all Lacky Singh. **New owner lanes from today:** F (statement parser and engine; ws5/ws1 branches) and Q (docs and admin console; docs/ws10 branches). Their hand-offs come through the owner, like lanes E, A, S and P; proposal/* waits for the orchestrator.
+
+**10:55 IST.** Two more owner-run lanes: G (phone offline sync and local data; ws3/outbox-*, ws3/local-storage-upgrades and similar) and H (api business rules and data rights; ws2/export-complete, ws2/erasure-complete, ws6/*-rules and similar). That makes eight owner lanes: E, A, S, P, F, Q, G and H. All hand-offs are relayed by the owner. proposal/* waits for the orchestrator's clearance, and any packages/db change waits for its Postgres run.
+
+**11:10 IST wake-up.** **Android 51502228807 on ad3cfb9: 106/106 passed, the first fully green Android nightly on batch-9** (job 03:39–05:21 UTC). That includes prd-gap/09 and the home-bar taps. iOS 51502231532 is still running. New day-four branches from the owner lanes (a11y, e2e, masvs-crypto, authz-matrix, log-redaction, testids-day4 and others) aren't in any hand-off file yet; lane Q's hand-off table is still empty. Nothing merged. The next pair goes out at 15:09 IST.
+
+**12:20 IST wake-up (day four).** Merged 37 branches from the day-four hand-offs of lanes Q (`lane-Q-2026-12-24.md`), F, G and H. No conflicts.
+- **Lane Q (docs and admin):** `docs/link-check`, `docs/readme-quick-start`, `docs/api-doc-sync`, `docs/env-sweep`, `ws10/admin-test-gaps` (58 admin tests, two faults fixed), `ws10/admin-a11y` (37 tests), `docs/runbook-check`, `docs/batch-9-notes`, `docs/id-check`, `docs/onboarding` and the status files.
+- **Lane F (parser and engine):** `ws5/parser-bad-input` (with a fix), `ws5/narration-edges` (fixes whole-rupee amounts in the SBI, Axis, Kotak and generic layouts), `ws5/paise-totals`, `ws5/category-snapshot`, `ws1/engine-boundaries`, `ws1/engine-invariants`, `ws1/emi-goals-maths`, `ws1/cycle-dates`, `docs/parser-coverage` and the status files.
+- **Lane G (offline sync):** `ws3/outbox-combined` 3aecc15a, which holds all of lane G's branches with their `sync.ts` conflicts resolved and fixes six sync faults. Also `docs/offline-rule-map` and the status file.
+- **Lane H (api rules and data rights):** `docs/api-rule-map`, `ws2/export-complete` (7 more columns in the data export), `ws6/streak-rules`, `ws2/erasure-complete`, `ws6/notification-rules`, `ws6/referral-rules` (a defect fixed: a friend's earlier devices now count), `ws2/error-shape`, `ws2/paise-everywhere`, `ws2/list-paging`, `ws2/date-edges` and the status file.
+- **Not merged:** `proposal/sweeps-in-ci` (lane Q) and `proposal/error-codes` (lane H), which wait for the orchestrator.
+
+Gate: Lacky Singh; no `1c76b2a`; no packages, db, flow or workflow change; the only removed test lines are lane F's test-data generator refactor. Frozen install Done; turbo lint+typecheck 16/16; mobile 2336/2336, events match (87); engine 664 passed, 2 expected fail and 1 skipped; api unit 394; admin 211; ui 595; parser 951 passed, 1 skipped; sweeps 0 findings, plus the new doc-links (195 files, 0 broken) and env-docs (55 variables, 0 problems); sweep self-tests 111/111; format:check clean.
+
+The 2 expected-fail engine tests (`invariants.test.ts`, `it.fails`) record code-and-spec differences for a decision, alongside lane F's Comeback Kid questions 2 and 3. New owner questions are in lanes F, G and H's files (lane H has 13).
+
+**12:23 IST.** Orchestrator confirmed 9f0dee5: api integration 1287/1287 on Postgres 17; gitleaks clean; 869 commits, all Lacky Singh; no AI mentions in commit messages. It cleared `proposal/sweeps-in-ci` 2516c4b and `proposal/error-codes` 8b3d352. The standing rule is never to merge proposal/* branches, so I've asked for the same commits under normal branch names, as was done for lane P's index. Lane F's two `it.fails` engine tests stay as they are until the owner decides spec or code.
+
+**12:27 IST.** The orchestrator gave the builder nine small items, cleared at design level, which I'll merge after my gate: chore/turbo-deps, contract-statuses, prettier-expo-env, the audit export IST date, the infra README PostHog note, the restore sync_epoch script, an admin vite comment, the flows README sweeps and PRD row 87. Items 2, 4 and 6 also get its Postgres run. Contract-statuses arrives as `proposal/` and needs a normal branch name like the other two.
+- **Gate change until chore/turbo-deps merges:** turbo can replay a stale pass when packages change, so gates that touch packages run with `--force`. A forced lint+typecheck on the current head is clean (16/16, no cache).
+
+**12:32 IST.**
+- Merged `ws9/sweeps-in-ci` 2516c4b, the orchestrator's normal-name copy of the proposal: ci.yml's sweep loop adds doc-links and env-docs. Lacky Singh; no `1c76b2a`; ci.yml parses; all seven sweeps 0 findings; self-tests 111/111; format:check clean.
+- **Sent back:** `ws2/error-codes` 8b3d352. It changes both OpenAPI documents but not the generated clients. After merging, `pnpm --filter @paisaroll/mobile api:generate` and the admin equivalent change `schema.d.ts` (+63 and +36 lines), and both `check-api-schema` steps fail ("schema.d.ts is stale"), which would break the mobile and admin test scripts. I undid my unpushed trial merge (kept as local/batch-9-with-error-codes). It needs a commit that regenerates both clients.
+
+**12:38 IST.** Merged `ws2/error-codes` 4c736a1, the orchestrator's normal-name copy of lane H's proposal plus the client regeneration. It's an additive 400 on 11 routes that already return it, with a contract test, and the regenerated mobile and admin `schema.d.ts`. Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and both `api:generate` leave no diff; forced turbo lint+typecheck 16/16; contracts 60; mobile 2336 (including check-api-schema); admin 211; api unit 394; format:check clean.
+
+**12:42 IST. Nightly pair on ad3cfb9 finished.**
+- **Android 51502228807: 106/106.**
+- **iOS 51502231532: 89/90** (job 03:44–07:09 UTC, 205 of 240 minutes). The only failure is the known T9 (`rewards/02-badges`, coin-glyph), which waits for the owner (N18, `ws9/rewards-badges-ios`).
+- With the home-bar taps, the prd-gap/09 fix and both Home pills fixes, J3, prd-gap/06, prd-gap/09 and every journey pass on both platforms. No new failure on either.
+- The next pair, at 15:09 IST on the head at that time, is the one the orchestrator takes to the owner for main.
+
+**12:48 IST.** Merged eight of the builder's orchestrator items (cleared at design level):
+- `chore/turbo-deps` 0c85624: test, lint and typecheck depend on `^build`, and mobile and admin declare `@paisaroll/contracts`. The lockfile is updated. A contracts change now invalidates the downstream turbo hashes, so the `--force` rule can lapse.
+- `chore/prettier-expo-env` 3c7c089.
+- `fix/audit-export-ist-date` 2adc7dc: the audit export file name uses the IST date. Adds a new test.
+- `docs/infra-readme-posthog` c0afaca.
+- `ops/restore-sync-epoch` 79dc6a4: a raise-sync-epoch SQL script for restores, run twice by a new test.
+- `chore/admin-vite-comment` cc16216.
+- `docs/flows-readme-sweeps` 8689364.
+- `docs/prd-row-87` b175b70.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done; forced turbo lint+typecheck 16/16; mobile 2336; admin 211; api unit 394; doc-links, env-docs, no-score and flow-ids 0; format:check clean. Item 2 (contract statuses) will come from the orchestrator under a normal name, with the client regeneration.
+
+**13:20 IST.** Merged lanes A and S's day-four hand-offs, 24 branches in the orchestrator's order, all cleared:
+- **Lane A:** `ws3/testids-day4` fd07b8d (first), `a11y-touch-targets`, `a11y-largest-text`, `a11y-reduce-motion`, `a11y-reading-order`, `a11y-dark-contrast`, `a11y-errors-announced`, `a11y-keyboard`, `storybook-states`, then `docs/a11y-day4` last.
+- **Lane S:**
+  - `ws2/authz-matrix` and `ws4/purge-login`, which carry gitleaks.toml exceptions;
+  - `ws2/masvs-crypto-1`; `ws2/masvs-crypto-2` (phone-key rotation and a `rekey-phones` job);
+  - `ws2/log-redaction`;
+  - `ws2/purge-login-migration` 0f9f68d (= proposal/purge-login, **migration 0009**);
+  - `ws2/contract-limits` 536df72 (= proposal/contract-limits, with regenerated clients);
+  - `ws2/body-limits`, `rate-limit-tests`, `admin-csp`, `ws2/threat-tests`, `ws3/storage-clear-matrix`, `docs/threat-tests`, then `docs/lane-s-day-four` last.
+  - The two proposals came as normal-name copies with identical SHAs; the proposal/* originals were never merged.
+
+Conflicts I resolved, keeping both sides:
+- `testing.md`: HEAD's sweep row, plus lane A's hand-run `contrast.mjs`.
+- `environments.md`, against purge-login: HEAD's new tables, plus the privacy job's `paisaroll_privacy` login and `run-privacy` as an exports writer (checked in Terraform).
+- `secret-rotation.md`, against purge-login and crypto-2: HEAD's rows, plus `db-privacy-password` and crypto-2's split phone-key rows (without `worker`, after W-6) and its new §6.
+- Added the orchestrator's `PHONE_ENCRYPTION_KEY_PREVIOUS` row to environments.md §4.3.
+- `apps/api/src/admin/routes.ts`, against body-limits: an import line. I kept both `istDate`, from the builder's audit-date fix, and `limitBody`. The orchestrator's trial predates that fix.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done.
+- The journal is linear to 0009; `db:generate` reports no schema changes and `drizzle-kit check` passes.
+- All three API generators leave no diff.
+- Forced turbo lint, typecheck and build 19/19.
+- Mobile 3342/3342, events match (87); ui 698; engine 664 + 2 expected fail + 1 skipped; api unit 500; admin 212; contracts 62; db 8; design-tokens 107.
+- All seven sweeps 0, with env-docs at 56 variables, 0 problems; self-tests 121/121; format:check clean.
+
+Migration 0009 refuses to run as a non-superuser until the `paisaroll_privacy` login exists, so Terraform must be applied first, as the first-staging-deploy runbook says. The orchestrator should re-run Postgres on this head, which includes the admin routes resolution.
+
+**13:08 IST.** Correction: the entry above stamped 13:20 was written at 13:07 IST (07:37 UTC).

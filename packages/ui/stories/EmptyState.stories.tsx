@@ -16,3 +16,13 @@ export const WithAction: Story = {
 export const TextOnly: Story = {
   render: () => <EmptyState title="Nothing here yet" body="Your spends will show here." />,
 };
+export const LongText: Story = {
+  render: () => (
+    <EmptyState
+      icon="flag"
+      title="No check-in right now, and that’s fine"
+      body="Keep logging and your next one will show up here. Log at least one spend, or tap “No spend today”, every day to keep your streak going."
+      action={{ label: 'Find your money level to see your plan', onPress: noop }}
+    />
+  ),
+};

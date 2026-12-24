@@ -64,6 +64,13 @@
       "when": 1798084932227,
       "tag": "0008_sessions_device_index",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798090165837,
+      "tag": "0009_purge_login",
+      "breakpoints": true
     }
   ]
 }

@@ -4655,6 +4655,15 @@ export interface operations {
           'application/json': components['schemas']['ExportRequest'];
         };
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -6062,6 +6071,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -6182,6 +6200,15 @@ export interface operations {
           'application/json': {
             deposits: components['schemas']['GoalDeposit'][];
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -6418,6 +6445,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -6604,6 +6640,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Bill'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -6864,6 +6909,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
@@ -7889,6 +7943,15 @@ export interface operations {
             coinsAwarded: number;
             coins: components['schemas']['CoinBalance'];
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */

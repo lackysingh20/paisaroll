@@ -86,6 +86,10 @@ module "iam" {
       display_name  = "Scheduled jobs and migrations"
       project_roles = local.telemetry_roles
     }
+    "run-privacy" = {
+      display_name  = "privacy-requests job (its own database user)"
+      project_roles = local.telemetry_roles
+    }
     "run-smoke" = {
       display_name = "Deploy smoke test (in-VPC /health checks; no roles)"
     }
@@ -116,17 +120,18 @@ module "secrets" {
   # PROPOSED secret set; WS2 confirms names and consumers.
   secrets = {
     "db-password"               = { externally_written = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"]] }
+    "db-privacy-password"       = { externally_written = true, accessors = [local.sa["run-privacy"]] }
     "jwt-signing-key"           = { generated = true, accessors = [local.sa["run-api"]] }
-    "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"]] }
+    "phone-hmac-key"            = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"], local.sa["run-privacy"]] }
     "otp-hmac-key"              = { generated = true, accessors = [local.sa["run-api"]] }
-    "phone-encryption-key"      = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"]] }
-    "msg91-auth-key"            = { accessors = [local.sa["run-api"], local.sa["run-jobs"]] }
+    "phone-encryption-key"      = { generated = true, accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-jobs"], local.sa["run-privacy"]] }
+    "msg91-auth-key"            = { accessors = [local.sa["run-api"], local.sa["run-jobs"], local.sa["run-privacy"]] }
     "whatsapp-token"            = { accessors = [local.sa["run-api"]] }
     "expo-access-token"         = { accessors = [local.sa["run-jobs"]] }
-    "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-statement-parser"]] }
+    "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-privacy"], local.sa["run-statement-parser"]] }
     "revenuecat-webhook-secret" = { accessors = [local.sa["run-api"]] }
     # PostHog personal API key with person:write: erasure deletes the member's analytics (CL 107 E38).
-    "posthog-personal-api-key" = { accessors = [local.sa["run-jobs"]] }
+    "posthog-personal-api-key" = { accessors = [local.sa["run-privacy"]] }
   }
 
   depends_on = [module.services]
@@ -135,17 +140,19 @@ module "secrets" {
 module "db" {
   source = "../../modules/cloudsql-postgres"
 
-  project_id          = var.project_id
-  name                = local.sql.instance_name # per env, so a restore can cut over to a clone
-  region              = local.region
-  backup_region       = local.dr_region
-  tier                = local.sql.tier
-  high_availability   = local.sql.high_availability
-  disk_size_gb        = local.sql.disk_size_gb
-  network_id          = module.network.network_id
-  password_secret_id  = module.secrets.ids["db-password"]
-  labels              = local.labels
-  deletion_protection = true
+  project_id         = var.project_id
+  name               = local.sql.instance_name # per env, so a restore can cut over to a clone
+  region             = local.region
+  backup_region      = local.dr_region
+  tier               = local.sql.tier
+  high_availability  = local.sql.high_availability
+  disk_size_gb       = local.sql.disk_size_gb
+  network_id         = module.network.network_id
+  password_secret_id = module.secrets.ids["db-password"]
+  # The privacy-requests job's own user (security.md section 8.1, A6).
+  privacy_password_secret_id = module.secrets.ids["db-privacy-password"]
+  labels                     = local.labels
+  deletion_protection        = true
 
   depends_on = [module.network]
 }
@@ -203,6 +210,15 @@ locals {
     TASKS_INVOKER_SA = module.iam.emails["tasks-invoker"]
   }
 
+  # The one job that may delete consents and audit rows signs in as its own database user.
+  privacy_job = "privacy-requests"
+  # What every scheduled job reads.
+  job_secret_env = {
+    PHONE_HMAC_KEY       = "phone-hmac-key"
+    PHONE_ENCRYPTION_KEY = "phone-encryption-key"
+    MSG91_AUTH_KEY       = "msg91-auth-key"
+    SENTRY_DSN           = "sentry-dsn"
+  }
   secret_env = {
     api = {
       DB_PASSWORD               = "db-password"
@@ -225,15 +241,14 @@ locals {
     worker = {
       SENTRY_DSN = "sentry-dsn"
     }
-    jobs = {
-      DB_PASSWORD              = "db-password"
-      PHONE_HMAC_KEY           = "phone-hmac-key"
-      PHONE_ENCRYPTION_KEY     = "phone-encryption-key"
-      EXPO_ACCESS_TOKEN        = "expo-access-token"
-      MSG91_AUTH_KEY           = "msg91-auth-key"
+    jobs = merge(local.job_secret_env, {
+      DB_PASSWORD       = "db-password"
+      EXPO_ACCESS_TOKEN = "expo-access-token"
+    })
+    privacy = merge(local.job_secret_env, {
+      DB_PASSWORD              = "db-privacy-password"
       POSTHOG_PERSONAL_API_KEY = "posthog-personal-api-key"
-      SENTRY_DSN               = "sentry-dsn"
-    }
+    })
   }
 }
 
@@ -246,10 +261,10 @@ module "exports_bucket" {
   name              = "${var.project_id}-exports"
   location          = local.region
   delete_after_days = 8
-  # The jobs replace a file a failed run left behind and delete files when the download window
-  # ends or the account is erased (retention.md §8), so they need delete as well as create.
+  # The privacy-requests job replaces a file a failed run left behind and deletes files when the
+  # download window ends or the account is erased (retention.md §8), so it needs delete as well.
   # admin-api builds an export at once on an A-05 retry (conflict log 91; owner, CL 107 H3).
-  object_writers = [local.sa["run-jobs"], local.sa["run-admin-api"]]
+  object_writers = [local.sa["run-privacy"], local.sa["run-admin-api"]]
   writer_role_id = "exportsObjectWriter"
   object_viewers = [local.sa["run-api"]]
   labels         = local.labels
@@ -484,11 +499,11 @@ module "jobs" {
   region                = local.region
   name                  = each.key
   args                  = ["dist/jobs.js", each.key]
-  service_account_email = module.iam.emails["run-jobs"]
+  service_account_email = each.key == local.privacy_job ? module.iam.emails["run-privacy"] : module.iam.emails["run-jobs"]
   invoker_members       = [local.sa["scheduler-invoker"]]
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
-  secret_env            = local.secret_env.jobs
+  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, each.key == local.privacy_job ? { DB_USER = module.db.privacy_user_name } : {}, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  secret_env            = each.key == local.privacy_job ? local.secret_env.privacy : local.secret_env.jobs
   secret_versions       = local.secret_versions
   labels                = local.labels
 

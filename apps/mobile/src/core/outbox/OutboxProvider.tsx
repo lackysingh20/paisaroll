@@ -46,8 +46,8 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
     onCaughtUp: (spends) => options.onCaughtUp?.(spends),
   });
   const scheduler = startScheduler({
-    sync: async () => {
-      const outcome = await engine.sync();
+    sync: async (options) => {
+      const outcome = await engine.sync(options);
       caughtUp.after(outcome);
       return outcome;
     },

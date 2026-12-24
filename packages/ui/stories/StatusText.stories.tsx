@@ -10,3 +10,11 @@ export const Info: Story = {
 export const Problem: Story = {
   render: () => <StatusText tone="error" text="That didn’t save. Try again." />,
 };
+export const LongText: Story = {
+  render: () => (
+    <StatusText
+      tone="error"
+      text="You’re offline, so we couldn’t save your goal. Your answers are still on this phone. Connect to the internet, then press Save again."
+    />
+  ),
+};

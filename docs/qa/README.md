@@ -10,6 +10,7 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 
 | File | State | Contents |
 |---|---|---|
+| [offline-rule-map.md](offline-rule-map.md) | Done (lane G, 2026-12-24) | Every rule in offline-sync.md and the test that proves it, with the gaps |
 | [masvs-l1-checklist.md](masvs-l1-checklist.md) | Draft | OWASP MASVS L1 controls with status, evidence and the gaps to close before the closed beta |
 | [privacy-data-map.md](privacy-data-map.md) | Draft | Every personal data item: purpose, consent, where stored, retention, processors |
 | [store-listing/play-data-safety-draft.md](store-listing/play-data-safety-draft.md) | Draft, for business and legal review | Google Play Data safety answers, from the data map |
@@ -21,6 +22,7 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 | [accessibility-device-checklist.md](accessibility-device-checklist.md) | Draft, not run | What to do on a phone for each screen: screen reader, 200% text, switch or keyboard |
 | [`device-matrix.md`](device-matrix.md) | Started (size, emulator cold start) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
 | [query-plans.md](query-plans.md) | Done (lane P, 2026-12-24) | The Postgres plan of every query behind Home, the entry list, insights, cycle close, the purges and the export, at 100,000 members |
+| [parser-coverage.md](parser-coverage.md) | Done (lane F, 2026-12-24) | Statement parser: every bank, layout and error branch with no test |
 | `load-test-reports/` | Planned | k6 runs. Target: 500 rps with p95 under 300 ms |
 | `store-listing/` (listing copy, screenshots) | Planned | Store listing copy and screenshots from real builds |
 | `test-plans/` | Started (G2 plan, journey coverage) | Feature test plans, including the G2 usability test with 5 target users |

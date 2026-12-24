@@ -93,6 +93,8 @@ const ApiEnv = CommonEnv.extend({
   JWT_SIGNING_KEY_PREVIOUS: Key.optional(),
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  /** The previous encryption key until `rekey-phones` has run (ADR 0201). Decrypts only. */
+  PHONE_ENCRYPTION_KEY_PREVIOUS: Key.optional(),
   OTP_HMAC_KEY: Key,
   /** test | live. Default: test in local/test, live in staging/prod. "test" is refused in staging/prod. */
   EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
@@ -213,6 +215,7 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
       jwtPrevious: e.JWT_SIGNING_KEY_PREVIOUS,
       phoneHmac: e.PHONE_HMAC_KEY,
       phoneEncryption: e.PHONE_ENCRYPTION_KEY,
+      phoneEncryptionPrevious: e.PHONE_ENCRYPTION_KEY_PREVIOUS,
       otpHmac: e.OTP_HMAC_KEY,
     },
     msg91: { authKey: e.MSG91_AUTH_KEY, templateId: e.MSG91_TEMPLATE_ID, appHash: e.SMS_APP_HASH },
@@ -248,6 +251,7 @@ export type ApiConfig = ReturnType<typeof readApiConfig>;
 const JobsEnv = CommonEnv.extend({
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  PHONE_ENCRYPTION_KEY_PREVIOUS: Key.optional(),
   EXPORTS_BUCKET: Optional,
   EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
   TEST_CLOCK_OFFSET_DAYS: Optional,
@@ -272,7 +276,11 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     logLevel: e.LOG_LEVEL,
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
-    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+    keys: {
+      phoneHmac: e.PHONE_HMAC_KEY,
+      phoneEncryption: e.PHONE_ENCRYPTION_KEY,
+      phoneEncryptionPrevious: e.PHONE_ENCRYPTION_KEY_PREVIOUS,
+    },
     exportsBucket: e.EXPORTS_BUCKET,
     sentryDsn: e.SENTRY_DSN,
     expoAccessToken: e.EXPO_ACCESS_TOKEN,
@@ -291,6 +299,15 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
 
 export type JobsConfig = ReturnType<typeof readJobsConfig>;
 
+/** The one-off `rekey-phones` run: the new encryption key and the one it replaces, both required. */
+export function readRekeyConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(
+    z.object({ PHONE_ENCRYPTION_KEY: Key, PHONE_ENCRYPTION_KEY_PREVIOUS: Key }),
+    env,
+  );
+  return { current: e.PHONE_ENCRYPTION_KEY, previous: e.PHONE_ENCRYPTION_KEY_PREVIOUS };
+}
+
 /**
  * admin-api (WS4 `secret_env.admin_api`; WS10 request R-2): the common settings, the two phone keys,
  * the IAP audience and Sentry. No JWT or OTP keys: Terraform doesn't give them to admin-api.
@@ -298,6 +315,7 @@ export type JobsConfig = ReturnType<typeof readJobsConfig>;
 const AdminEnv = CommonEnv.extend({
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  PHONE_ENCRYPTION_KEY_PREVIOUS: Key.optional(),
   /** A-05 retry builds the export; without it a retry only queues it for the hourly job. */
   EXPORTS_BUCKET: Optional,
   /** The `aud` of IAP's signed header; Terraform sets it from the load balancer backend. */
@@ -320,7 +338,11 @@ export function readAdminConfig(env: NodeJS.ProcessEnv = process.env) {
     iapAudience: e.IAP_AUDIENCE,
     exportsBucket: e.EXPORTS_BUCKET,
     sentryDsn: e.SENTRY_DSN,
-    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+    keys: {
+      phoneHmac: e.PHONE_HMAC_KEY,
+      phoneEncryption: e.PHONE_ENCRYPTION_KEY,
+      phoneEncryptionPrevious: e.PHONE_ENCRYPTION_KEY_PREVIOUS,
+    },
   };
 }
 
