@@ -16,7 +16,7 @@ Every numbered requirement and acceptance line in [prd-v1.md](../../product/prd-
 
 How it was checked: the code and the test were read for each line. The app, api, console and package tests all passed on this commit, but no line was tested by breaking it. 7 lines count as tested only through tests that aren't merged. Evidence marked "not merged" is on a finished branch that batch-9 doesn't have yet. No unmerged branch was found that closes a gap below.
 
-**Not traced here:** the PRD's unnumbered tables of screen elements (the states are in [screens-trace.md](screens-trace.md)), its Proposed list (§15) and its open questions (§16).
+**Not traced here:** the PRD's unnumbered tables of screen elements (the states are in `screens-trace.md`, branch `docs/screens-trace`), its Proposed list (§15) and its open questions (§16).
 
 ## Gaps, by size
 
