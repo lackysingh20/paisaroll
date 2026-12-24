@@ -92,6 +92,29 @@ export async function scheduleNotification(
   return row ?? null;
 }
 
+/** `scheduleNotification` for many users in one insert. Returns how many were planned now. */
+export async function scheduleForAll(
+  db: DbOrTx,
+  userIds: readonly string[],
+  input: { kind: Kind; dedupeKey: string; scheduledFor: Date; at: Date },
+): Promise<number> {
+  const rows = await db
+    .insert(notifications)
+    .values(
+      userIds.map((userId) => ({
+        userId,
+        kind: input.kind,
+        channel: defOf(input.kind).channel,
+        dedupeKey: input.dedupeKey,
+        scheduledFor: input.scheduledFor,
+        createdAt: input.at,
+      })),
+    )
+    .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] })
+    .returning({ id: notifications.id });
+  return rows.length;
+}
+
 /**
  * Serialises sending for one user, so two overlapping dispatcher runs can't both spend the day's
  * slots. Its own key, apart from the WS6 write lock (`tracker/lock.ts`), so a slow push call

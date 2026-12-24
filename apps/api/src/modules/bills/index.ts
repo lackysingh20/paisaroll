@@ -3,9 +3,11 @@ export { billState, unpaidDueDates, type BillTerms } from './occurrences';
 export { registerBillRoutes } from './routes';
 export {
   billsDueOn,
+  billsWithSettled,
   createStatementBills,
   deleteStatementBills,
-  unpaidBillsDue,
   unpaidBillName,
   unpaidBillsList,
+  unpaidList,
+  unpaidTotal,
 } from './service';

@@ -10,7 +10,7 @@ import { cycleFacts } from '../insights/facts';
 import { loggedOn } from '../streaks';
 import { balanceNow, cycleAt, eachUser, getTrackerRow, istMidnight, istToday } from '../tracker';
 import { N17_MIN_DAYS_LEFT } from './params';
-import { scheduleNotification } from './store';
+import { scheduleForAll, scheduleNotification } from './store';
 
 const {
   coinLedger,
@@ -28,6 +28,8 @@ type Deps = Pick<AppDeps, 'db' | 'clock' | 'logger'>;
 const SLOT_MINUTES = 15;
 /** The default reminder time when the user never changed it (SH §14.1). */
 const DEFAULT_DAILY_TIME = '21:00:00';
+/** Users whose same push is planned in one insert. */
+const PLAN_TOGETHER = 1_000;
 /** N17 is planned 30 days before the coins expire (SH §13.7). */
 const N17_DAYS_AHEAD = 30;
 
@@ -221,22 +223,26 @@ export async function scheduleCheckinPushes(deps: Deps, atOnce = 1) {
       ),
     )
     .orderBy(asc(weeklyCheckins.userId));
-  return planEach(
-    deps,
-    'weekly-checkin',
-    rows.map((r) => r.userId),
-    async (tx, userId) => {
-      const row = await scheduleNotification(tx, {
-        userId,
-        kind: 'N14',
-        dedupeKey: `N14:${today}`,
-        scheduledFor: now,
-        at: now,
-      });
-      return row ? 1 : 0;
-    },
-    atOnce,
-  );
+  const n14 = { kind: 'N14', dedupeKey: `N14:${today}`, scheduledFor: now, at: now } as const;
+  const out: { scheduled: number; failed?: number } = { scheduled: 0 };
+  for (let i = 0; i < rows.length; i += PLAN_TOGETHER) {
+    const userIds = rows.slice(i, i + PLAN_TOGETHER).map((r) => r.userId);
+    try {
+      out.scheduled += await scheduleForAll(deps.db, userIds, n14);
+    } catch {
+      // One row that can't be written refuses them all: plan these apart, so only that one is left out.
+      const each = await planEach(
+        deps,
+        'weekly-checkin',
+        userIds,
+        async (tx, userId) => ((await scheduleNotification(tx, { userId, ...n14 })) ? 1 : 0),
+        atOnce,
+      );
+      out.scheduled += each.scheduled;
+      if (each.failed) out.failed = (out.failed ?? 0) + each.failed;
+    }
+  }
+  return out;
 }
 
 /**

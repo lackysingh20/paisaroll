@@ -117,9 +117,15 @@ export async function getFinancialProfile(db: DbOrTx, userId: string) {
 
 /** GET /assessment: the latest assessment and the identity before it. */
 export async function getAssessment(db: DbOrTx, userId: string): Promise<AssessmentBody> {
+  const assessment = await findAssessment(db, userId);
+  if (!assessment) throw assessmentErrors.quizNotTaken();
+  return assessment;
+}
+
+/** `getAssessment`, or null before the quiz is taken. */
+export async function findAssessment(db: DbOrTx, userId: string): Promise<AssessmentBody | null> {
   const [latest, previous] = await latestAssessments(db, userId, 2);
-  if (!latest) throw assessmentErrors.quizNotTaken();
-  return bodyOf(latest, previous?.identity ?? null);
+  return latest ? bodyOf(latest, previous?.identity ?? null) : null;
 }
 
 export interface AssessOverrides {

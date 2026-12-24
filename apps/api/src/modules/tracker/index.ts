@@ -11,6 +11,7 @@ export {
   requireTracker,
   setBalance,
   setUpTracker,
+  summaryAndFacts,
   trackerAdminSummary,
   trackerSummary,
   type TrackerRow,
