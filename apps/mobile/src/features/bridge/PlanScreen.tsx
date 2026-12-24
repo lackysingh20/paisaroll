@@ -50,13 +50,14 @@ import { loadPlan, type MonthlyPlan, type PlanData } from './plan-data';
 
 export function PlanScreen({ now = Date.now }: { now?: () => number }) {
   const outbox = useOutbox();
-  // The last plan, for offline reads (offline-sync §1).
+  // The last plan, for offline reads (offline-sync §1). In an object: before the quiz it is null,
+  // which a snapshot can't hold.
   const cache = useMemo<RemoteCache<PlanData | null> | undefined>(
     () =>
       outbox
         ? {
-            read: () => outbox.snapshot<PlanData | null>('plan')?.value,
-            save: (plan) => outbox.saveSnapshot('plan', plan),
+            read: () => outbox.snapshot<{ data: PlanData | null }>('plan')?.value.data,
+            save: (plan) => outbox.saveSnapshot('plan', { data: plan }),
           }
         : undefined,
     [outbox],
