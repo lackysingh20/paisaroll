@@ -75,6 +75,8 @@ export interface AnimatedListProps<T> {
   listKey: string;
   /** Scrolls with the rows, above them. */
   header: ReactElement;
+  /** Scrolls with the rows, below them. */
+  footer?: ReactElement;
   /** The rows fade in over `short` when this turns false, as `Loaded` does with its content. */
   loading?: boolean;
   gap?: number;
@@ -92,6 +94,7 @@ export function AnimatedList<T>({
   renderItem,
   listKey,
   header,
+  footer,
   loading = false,
   gap = 0,
   contentContainerStyle,
@@ -119,6 +122,7 @@ export function AnimatedList<T>({
       data={state.rows}
       keyExtractor={(row) => row.key}
       ListHeaderComponent={header}
+      ListFooterComponent={footer}
       renderItem={({ item: row }) => (
         <RowSlot
           row={row}

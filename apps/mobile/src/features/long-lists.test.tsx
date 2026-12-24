@@ -47,3 +47,23 @@ it('Goals: 50 achieved goals open without mounting all 50', async () => {
   expect(rows).toBeGreaterThan(5);
   expect(rows).toBeLessThan(25);
 });
+
+it('Coin history: a year of rows opens without mounting them all', async () => {
+  const entries = Array.from({ length: 750 }, (_, i) => ({
+    id: `e${i}`,
+    type: 'earn',
+    reason: 'daily_log',
+    coins: 5,
+    on: '2026-12-01',
+    expiresOn: null,
+    detail: null,
+  }));
+  serve(homeRoutes({ 'GET /coins/history': { status: 200, body: { entries, nextCursor: 'c' } } }));
+  await renderRouter('./src/app', { initialUrl: '/rewards/history' });
+  await screen.findByTestId('rewards-history-e0');
+  await settle();
+  const rows = screen.getAllByTestId(/^rewards-history-e\d/).length;
+  expect(rows).toBeGreaterThan(5);
+  expect(rows).toBeLessThan(25);
+  expect(screen.getByTestId('rewards-history-more')).toBeOnTheScreen();
+});
