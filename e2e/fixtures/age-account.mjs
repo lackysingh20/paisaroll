@@ -36,6 +36,12 @@
  *                   than that one does, so the close grades it A and awards the A Grade badge. Run the
  *                   salary-credit and cycle-close jobs next. The cycle is closed again: its first
  *                   summary (`salary-day`) is removed, so the flows that read that month come before.
+ *   goal-31-days    J16 step 5: a ₹2,000 Trip goal made 31 days ago, with ₹500 added on that day, 20
+ *                   and 10 days ago. ₹500 more today reaches it on its 4th deposit day, which earns the
+ *                   +250 coins (PRD §7.6 rule 5). Made here, not aged from a goal of the run: the rule
+ *                   needs four separate days. Its milestones are marked reached, with no coins for
+ *                   them. Tested in age-account-goal-coins.test.ts. After `a-grade`, so the account was
+ *                   tracking on all three days, and none of them is in a month a flow reads.
  *
  * Tested on the real schema and api: apps/api/test/integration/domain/age-account.test.ts, the three
  * PRD-gap stages in age-account-prd-gap.test.ts, and a-grade in age-account-day3.test.ts.
@@ -171,6 +177,30 @@ const STAGES = {
   FROM generate_series(2, 4) AS m,
        LATERAL (SELECT (today - make_interval(months => m))::date AS d) AS s,
        LATERAL (SELECT (d + time '10:00') AT TIME ZONE 'Asia/Kolkata' AS at) AS t;`,
+
+  'goal-31-days': `
+  DECLARE
+    g uuid;
+    dep uuid;
+    d date;
+    at timestamptz;
+    pct int := 0;
+  BEGIN
+    INSERT INTO goals (user_id, kind, tile, name, target_paise, target_date, created_at, updated_at)
+    VALUES (u, 'custom', 'trip', 'Trip', 200000, (today + interval '5 months')::date,
+            now() - interval '31 days', now() - interval '31 days')
+    RETURNING id INTO g;
+    FOREACH d IN ARRAY ARRAY[today - 31, today - 20, today - 10] LOOP
+      at := (d + time '12:00') AT TIME ZONE 'Asia/Kolkata';
+      pct := pct + 25;
+      INSERT INTO goal_deposits (goal_id, user_id, amount_paise, deposit_date, idempotency_key, created_at)
+      VALUES (g, u, 50000, d, gen_random_uuid(), at) RETURNING id INTO dep;
+      INSERT INTO goal_milestones (goal_id, percent, reached_at) VALUES (g, pct, at);
+      INSERT INTO entries (id, user_id, type, amount_paise, entry_date, source, occurred_at,
+                           occurred_at_corrected, received_at, updated_at, goal_id, goal_deposit_id)
+      VALUES (gen_random_uuid(), u, 'goal_deposit', 50000, d, 'system', at, at, at, at, g, dep);
+    END LOOP;
+  END;`,
 
   'no-tracker': `
   DELETE FROM tracker_profiles WHERE user_id = u;
