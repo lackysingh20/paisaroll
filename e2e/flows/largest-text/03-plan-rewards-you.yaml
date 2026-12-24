@@ -1,0 +1,148 @@
+# P-Level, P-Plan, P-Rewards, P-Reminders, P-Privacy, P-Export, P-Help and P-Legal, each down to its last control,
+# with the phone's font size at Android's largest, 200% (accessibility.md §7). A scroll must bring each
+# control wholly onto the screen. Maestro can't see words cut short, so each screen's picture is kept for a
+# person to look at (`largest-*`). Saves nothing. Aged-account phase, J2's user; the nightly sets the size
+# before these flows and puts it back after. Android only.
+appId: com.paisaroll.app
+name: Largest text plan, rewards and You
+tags:
+  - aged
+  - android-only
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://level
+- extendedWaitUntil:
+    visible:
+      id: level
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-level
+- scrollUntilVisible:
+    element:
+      id: level-how
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-plan
+- scrollUntilVisible:
+    element:
+      id: plan-update
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: plan-how
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-rewards
+- scrollUntilVisible:
+    element:
+      id: rewards-how-streaks
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: rewards-open-themes
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: rewards-open-history
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/reminders
+- extendedWaitUntil:
+    visible:
+      id: reminders-master-switch
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-reminders
+- scrollUntilVisible:
+    element:
+      id: reminders-daily-time
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy
+- extendedWaitUntil:
+    visible:
+      id: privacy-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-privacy
+- scrollUntilVisible:
+    element:
+      id: privacy-consent-analytics-switch
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: privacy-delete-account
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/export
+- extendedWaitUntil:
+    visible:
+      id: export-request
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-export
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/help
+- extendedWaitUntil:
+    visible:
+      id: help-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-help
+- scrollUntilVisible:
+    element:
+      id: help-email
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: help-faq-coins
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/legal
+- extendedWaitUntil:
+    visible:
+      id: legal-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-legal
+- scrollUntilVisible:
+    element:
+      id: legal-version
+    timeout: 60000

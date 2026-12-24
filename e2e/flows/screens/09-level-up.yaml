@@ -6,12 +6,12 @@ name: Screens level up
 tags:
   - screens
 ---
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/set-health-cover.yaml
     env:
       COVER: 'no'
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/set-health-cover.yaml
     env:

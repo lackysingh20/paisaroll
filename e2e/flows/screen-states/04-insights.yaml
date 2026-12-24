@@ -1,0 +1,84 @@
+# P-Insights, P-DayMap and P-CategoryMap offline (screens.md; PRD §8): the saved figures stay on show with
+# the offline line; moving a category to another bucket needs the internet (categories.md §5) and says so,
+# and nothing changes. J1's user, after Offline rewards and invite. Android only (airplane mode).
+appId: com.paisaroll.app
+name: Offline insights
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights-monthly-read-open
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/daymap
+- extendedWaitUntil:
+    visible:
+      id: daymap-list-toggle
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://categories
+- extendedWaitUntil:
+    visible:
+      id: category-map-food
+    timeout: 15000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\.'
+- assertVisible:
+    id: insights
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/daymap
+- extendedWaitUntil:
+    visible:
+      id: daymap-list-toggle
+    timeout: 15000
+- assertVisible: 'You.re offline\. Showing what we had saved\.'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://categories
+- extendedWaitUntil:
+    visible:
+      id: category-map-food
+    timeout: 15000
+- tapOn:
+    id: category-map-food
+- extendedWaitUntil:
+    visible:
+      id: category-map-picker-food-family
+    timeout: 5000
+- tapOn:
+    id: category-map-picker-food-family
+- scrollUntilVisible:
+    element:
+      id: category-map-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: category-map-save
+- tapOn:
+    id: category-map-save
+- extendedWaitUntil:
+    visible:
+      id: category-map-error
+    timeout: 20000

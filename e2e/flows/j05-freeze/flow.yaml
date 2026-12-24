@@ -27,7 +27,8 @@ tags:
     visible:
       id: check-in-none
     timeout: 15000
-- tapOn: 'Close'
+- tapOn:
+    id: check-in-close
 - extendedWaitUntil:
     visible:
       id: home-greeting
