@@ -57,6 +57,13 @@
       "when": 1798084179849,
       "tag": "0007_consents_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798084932227,
+      "tag": "0008_sessions_device_index",
+      "breakpoints": true
     }
   ]
 }
