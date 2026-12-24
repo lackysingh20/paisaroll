@@ -101,10 +101,24 @@ jobs:
             maestro --udid "$SIM_UDID" test "$RUNNER_TEMP/$1.yaml" || echo "STEP $1 FAILED"
             show "$1"
           }
+          flow() { # name, app, commands: run it, then a picture of where it ended
+            printf 'appId: %s\n---\n%s\n' "$2" "$3" > "$RUNNER_TEMP/$1.yaml"
+            maestro --udid "$SIM_UDID" test "$RUNNER_TEMP/$1.yaml" && echo "RESULT $1 ok" || echo "RESULT $1 FAILED"
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/$1.png" || true
+          }
+          picked=$'\n- extendedWaitUntil:\n    visible: "picked paisaroll-statement.*"\n    timeout: 6000'
+          item='paisaroll-statement, pdf.*'
+          open=$'- tapOn:\n    id: "xmark.circle.fill"\n    optional: true\n- tapOn:\n    text: "Choose a PDF.*"\n- extendedWaitUntil:\n    visible: "Browse"\n    timeout: 15000\n- waitForAnimationToEnd\n- runFlow:\n    when:\n      notVisible: "paisaroll-statement, pdf.*"\n    commands:\n      - tapOn: "Browse"\n- extendedWaitUntil:\n    visible: "paisaroll-statement, pdf.*"\n    timeout: 10000\n- waitForAnimationToEnd'
+          flow files-opens com.apple.DocumentsApp $'- launchApp\n- tapOn: "Browse"\n- waitForAnimationToEnd\n- tapOn:\n    text: "paisaroll-statement, pdf.*"\n    point: "50%,25%"\n- waitForAnimationToEnd'
+          # The file provider reads its folder again after a restart.
+          xcrun simctl shutdown "$SIM_UDID"; xcrun simctl boot "$SIM_UDID"; xcrun simctl bootstatus "$SIM_UDID" -b
           xcrun simctl openurl "$SIM_UDID" http://127.0.0.1:8099/
-          sleep 15
-          show page
-          step pick com.apple.mobilesafari $'- tapOn:\n    id: "xmark.circle.fill"\n    optional: true\n- tapOn:\n    text: "Choose a PDF.*"\n- extendedWaitUntil:\n    visible: "Browse"\n    timeout: 15000\n- runFlow:\n    when:\n      notVisible: "paisaroll-statement, pdf.*"\n    commands:\n      - tapOn: "Browse"\n- extendedWaitUntil:\n    visible: "paisaroll-statement, pdf.*"\n    timeout: 10000\n- tapOn:\n    text: "paisaroll-statement, pdf.*"\n    point: "50%,25%"\n- extendedWaitUntil:\n    visible: "picked paisaroll-statement.*"\n    timeout: 10000\n- tapOn:\n    text: "Choose a PDF.*"\n- waitForAnimationToEnd:\n    timeout: 8000'
+          sleep 10
+          flow after-restart com.apple.mobilesafari "$open"$'\n- tapOn:\n    text: "'"$item"$'"\n    point: "50%,25%"\n    retryTapIfNoChange: false'"$picked"
+          flow double com.apple.mobilesafari $'- doubleTapOn:\n    text: "'"$item"$'"'"$picked"
+          flow long com.apple.mobilesafari $'- longPressOn:\n    text: "'"$item"$'"\n- waitForAnimationToEnd\n- takeScreenshot: long-menu\n- tapOn:\n    text: "Open|Select|Choose"\n    optional: true'"$picked"
+          flow list com.apple.mobilesafari $'- tapOn:\n    id: "OverflowBarButtonItem"\n- tapOn: "List"\n- waitForAnimationToEnd\n- tapOn:\n    text: "'"$item"$'"'"$picked"
+          xcrun simctl spawn "$SIM_UDID" log show --last 12m --style compact --predicate 'process CONTAINS "Document" OR process CONTAINS "fileprovider" OR process CONTAINS "FileProvider"' 2>/dev/null | grep -iE "error|fail|denied|paisaroll" | tail -40 | cut -c1-300
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
