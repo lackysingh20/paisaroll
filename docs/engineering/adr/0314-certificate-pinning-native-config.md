@@ -1,6 +1,6 @@
 # ADR 0314: Certificate pinning with native configuration
 
-- **Status:** Accepted by the owner, 2026-12-24 (conflict-log row 107). Not built yet.
+- **Status:** Accepted by the owner, 2026-12-24 (conflict-log row 107). Built in `apps/mobile/plugins/with-cert-pinning.js`, for store builds only (`EXPO_PUBLIC_APP_ENV=prod`). **Not yet tried on a phone:** do "Before it ships" first.
 - **Date:** 2026-12-23
 - **Owner:** WS3
 
@@ -21,7 +21,7 @@ The master plan (plan §8) asks the app to pin CA keys, with backups. MASVS-NETW
 4. **Only `api.paisaroll.com`**, and only in store builds. The end-to-end and local builds talk to other hosts.
 5. **CAA** stays worth adding on `api.` and `admin.`, listing both CAs. It is no longer needed before pinning ships.
 
-Pins (SHA-256 of the public key, computed on 2026-12-23 from the certificates on pki.goog and letsencrypt.org). Recompute them when building this.
+Pins (SHA-256 of the public key, computed on 2026-12-23 from the certificates on pki.goog and letsencrypt.org). Recomputed from the CAs' own files on 2026-12-24 when the plugin was built: all eight are the same.
 
 | Root | Pin |
 |---|---|
