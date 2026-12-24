@@ -109,16 +109,19 @@ jobs:
           picked=$'\n- extendedWaitUntil:\n    visible: "picked paisaroll-statement.*"\n    timeout: 6000'
           item='paisaroll-statement, pdf.*'
           open=$'- tapOn:\n    id: "xmark.circle.fill"\n    optional: true\n- tapOn:\n    text: "Choose a PDF.*"\n- extendedWaitUntil:\n    visible: "Browse"\n    timeout: 15000\n- waitForAnimationToEnd\n- runFlow:\n    when:\n      notVisible: "paisaroll-statement, pdf.*"\n    commands:\n      - tapOn: "Browse"\n- extendedWaitUntil:\n    visible: "paisaroll-statement, pdf.*"\n    timeout: 10000\n- waitForAnimationToEnd'
-          flow files-opens com.apple.DocumentsApp $'- launchApp\n- tapOn: "Browse"\n- waitForAnimationToEnd\n- tapOn:\n    text: "paisaroll-statement, pdf.*"\n    point: "50%,25%"\n- waitForAnimationToEnd'
-          # The file provider reads its folder again after a restart.
-          xcrun simctl shutdown "$SIM_UDID"; xcrun simctl boot "$SIM_UDID"; xcrun simctl bootstatus "$SIM_UDID" -b
-          xcrun simctl openurl "$SIM_UDID" http://127.0.0.1:8099/
+          for _ in 1 2 3 4 5 6; do xcrun simctl openurl "$SIM_UDID" http://127.0.0.1:8099/ && break; sleep 15; done
           sleep 10
-          flow after-restart com.apple.mobilesafari "$open"$'\n- tapOn:\n    text: "'"$item"$'"\n    point: "50%,25%"\n    retryTapIfNoChange: false'"$picked"
+          flow first com.apple.mobilesafari "$open"$'\n- tapOn:\n    text: "'"$item"$'"\n    point: "50%,25%"\n    retryTapIfNoChange: false'"$picked"
           flow double com.apple.mobilesafari $'- doubleTapOn:\n    text: "'"$item"$'"'"$picked"
           flow long com.apple.mobilesafari $'- longPressOn:\n    text: "'"$item"$'"\n- waitForAnimationToEnd\n- takeScreenshot: long-menu\n- tapOn:\n    text: "Open|Select|Choose"\n    optional: true'"$picked"
           flow list com.apple.mobilesafari $'- tapOn:\n    id: "OverflowBarButtonItem"\n- tapOn: "List"\n- waitForAnimationToEnd\n- tapOn:\n    text: "'"$item"$'"'"$picked"
-          xcrun simctl spawn "$SIM_UDID" log show --last 12m --style compact --predicate 'process CONTAINS "Document" OR process CONTAINS "fileprovider" OR process CONTAINS "FileProvider"' 2>/dev/null | grep -iE "error|fail|denied|paisaroll" | tail -40 | cut -c1-300
+          xcrun simctl spawn "$SIM_UDID" log show --last 12m --style compact --predicate 'process CONTAINS "Document" OR process CONTAINS "fileprovider" OR process CONTAINS "FileProvider"' 2>/dev/null | grep -iE "error|fail|denied|paisaroll" | tail -40 | cut -c1-300 || true
+          # The file provider reads its folder again after a restart.
+          xcrun simctl shutdown "$SIM_UDID"; xcrun simctl boot "$SIM_UDID"; xcrun simctl bootstatus "$SIM_UDID" -b
+          sleep 30
+          for _ in 1 2 3 4 5 6; do xcrun simctl openurl "$SIM_UDID" http://127.0.0.1:8099/ && break; sleep 15; done
+          sleep 10
+          flow after-restart com.apple.mobilesafari "$open"$'\n- tapOn:\n    text: "'"$item"$'"\n    point: "50%,25%"\n    retryTapIfNoChange: false'"$picked"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
