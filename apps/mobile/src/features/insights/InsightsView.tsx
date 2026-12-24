@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/core/session/SessionProvider';
+import { TabSavedLine } from '@/core/shell/OfflineBanner';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { insightText } from '@/features/home/model/insight';
@@ -62,7 +63,7 @@ export function InsightsView({ cycle }: { cycle?: string } = {}) {
           </View>
         ) : (
           <>
-            {state.offline ? <StatusText color="text.2" text={t('offlineCached')} /> : null}
+            {state.offline ? <TabSavedLine color="text.2" text={t('offlineCached')} /> : null}
             <Ready summary={state.data} />
           </>
         )}

@@ -3,7 +3,7 @@
  * the top of the four tabs while the phone is offline. `offline_banner_shown` is counted the first
  * time per session it appears (events.md §4).
  */
-import { StatusText } from '@paisaroll/ui';
+import { StatusText, Text, type StatusTextProps } from '@paisaroll/ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -29,4 +29,15 @@ export function OfflineBanner({ tab }: { tab: 'home' | 'spends' | 'goals' | 'you
   }, [online]);
   if (online) return null;
   return <StatusText color="text.2" text={t('offline.banner')} testID={`offline-banner-${tab}`} />;
+}
+
+/**
+ * "Showing what was saved." beside a saved copy on a tab. The banner above says the same words, so
+ * they are read out once: here only when the server can't be reached and there is no banner.
+ */
+export function TabSavedLine(props: Pick<StatusTextProps, 'variant' | 'color' | 'text'>) {
+  const online = useOnline();
+  if (online) return <StatusText {...props} />;
+  const { text, ...look } = props;
+  return <Text {...look}>{text}</Text>;
 }

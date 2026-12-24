@@ -24,7 +24,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt, goalArt } from '@/features/art/sources';
-import { OfflineBanner } from '@/core/shell/OfflineBanner';
+import { OfflineBanner, TabSavedLine } from '@/core/shell/OfflineBanner';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 
@@ -142,7 +142,7 @@ function Ready({
   const newGoal = () => router.push('/goals/new');
   return (
     <View style={styles.section}>
-      {offline ? <StatusText color="text.2" text={t('offlineList')} /> : null}
+      {offline ? <TabSavedLine color="text.2" text={t('offlineList')} /> : null}
       {emergency ? (
         row(emergency, true)
       ) : (

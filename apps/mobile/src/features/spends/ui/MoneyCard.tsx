@@ -28,6 +28,7 @@ import { useRemote } from '../data/remote';
 import { unwrap } from '@/core/api';
 import type { LocalEntry } from '@/core/outbox';
 import { NETWORK_ERROR, useErrorShown } from '@/core/telemetry/screens';
+import { TabSavedLine } from '@/core/shell/OfflineBanner';
 import { localSummary } from '../model/summary';
 import { SPENDS } from '../strings';
 import { useDateLabels } from './labels';
@@ -80,7 +81,11 @@ function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps
   if (state.kind !== 'ready')
     return (
       <Card testID="card-error">
-        <StatusText text={t(state.kind === 'offline' ? 'card.offline' : 'card.error')} />
+        {state.kind === 'offline' ? (
+          <TabSavedLine text={t('card.offline')} />
+        ) : (
+          <StatusText text={t('card.error')} />
+        )}
         <Button variant="secondary" label={t('card.retry')} onPress={onRetry} />
       </Card>
     );
@@ -232,7 +237,7 @@ function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps
         </View>
       )}
       {state.offline ? (
-        <StatusText variant="footnote" color="onDark.muted" text={t('card.offline')} />
+        <TabSavedLine variant="footnote" color="onDark.muted" text={t('card.offline')} />
       ) : null}
     </Card>
   );
