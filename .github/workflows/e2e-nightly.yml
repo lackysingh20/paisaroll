@@ -230,7 +230,16 @@ jobs:
           flows() {
             maestro test "e2e/flows/$2" "${@:3}" --format junit \
               --output "$RUNNER_TEMP/maestro/report-aged-$1.xml" \
-              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || rc=1
+              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || { rc=1; evidence "$1"; }
+          }
+          # Right after a failed flow: its failed step, the screen that step saw and the picture of it,
+          # in this log (e2e/fixtures/failed-flow.mjs). The picture taken here is for a flow that left
+          # none of its own, as when Maestro's driver dies. Never fails the phase itself.
+          evidence() {
+            timeout 30 "$ANDROID_HOME/platform-tools/adb" exec-out screencap -p \
+              > "$RUNNER_TEMP/maestro-out/after-$1.png" || true
+            node e2e/fixtures/failed-flow.mjs "$1" "$RUNNER_TEMP/maestro-out/aged-$1" \
+              "$RUNNER_TEMP/maestro-out/after-$1.png" || true
           }
           age tracker-day-10
           flows suggestion j10-suggestion
