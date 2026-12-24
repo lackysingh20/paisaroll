@@ -10,7 +10,7 @@ const dist = `${root}dist`;
 rmSync(dist, { recursive: true, force: true });
 
 /**
- * Zod exports its messages in 64 languages from its main entry, so a bundler can't drop them: 341 KB
+ * Zod exports its messages in 63 languages from its main entry, so a bundler can't drop them: 341 KB
  * that every start compiled. We use none but the English ones it sets by default.
  */
 let languagesFound = false;
