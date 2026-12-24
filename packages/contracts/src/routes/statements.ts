@@ -1,5 +1,15 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { bearerAuth, Category, errors, IsoDate, json, Paise, Timestamp, Uuid } from '../common';
+import {
+  bearerAuth,
+  Category,
+  errors,
+  IsoDate,
+  json,
+  MAX_AMOUNT_PAISE,
+  Paise,
+  Timestamp,
+  Uuid,
+} from '../common';
 import { Locale } from './account';
 
 /**
@@ -25,9 +35,9 @@ export const StatementUpload = z
   .openapi('StatementUpload');
 
 const FoundBill = z.object({
-  key: z.string(),
-  name: z.string(),
-  amountPaise: Paise,
+  key: z.string().max(200),
+  name: z.string().max(200),
+  amountPaise: Paise.max(MAX_AMOUNT_PAISE),
   dayOfMonth: z.number().int().min(1).max(31),
   category: Category,
 });

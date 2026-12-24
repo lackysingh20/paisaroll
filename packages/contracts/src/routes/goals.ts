@@ -7,6 +7,7 @@ import {
   IdempotencyHeaders,
   IsoDate,
   json,
+  MAX_AMOUNT_PAISE,
   Paise,
   PositivePaise,
   Timestamp,
@@ -177,7 +178,7 @@ export const listGoalDeposits = createRoute({
 export const CreateDepositRequest = z
   .object({
     direction: z.enum(['deposit', 'withdrawal']),
-    amountPaise: PositivePaise,
+    amountPaise: PositivePaise.max(MAX_AMOUNT_PAISE),
     depositDate: IsoDate.openapi({
       description:
         'Today by default; within the current cycle, or up to 7 days after the previous cycle closed (conflict-log row 106).',

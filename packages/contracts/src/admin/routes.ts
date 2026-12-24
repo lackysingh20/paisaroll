@@ -1,5 +1,16 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { errors, IdempotencyHeaders, iapAuth, IsoDate, json, Timestamp, Uuid } from '../common';
+import {
+  Cursor,
+  EMAIL_MAX,
+  errors,
+  IdempotencyHeaders,
+  iapAuth,
+  IsoDate,
+  json,
+  MAX_DB_INT,
+  Timestamp,
+  Uuid,
+} from '../common';
 import { ConsentType } from '../routes/account';
 import { CoinEntry } from '../routes/rewards';
 
@@ -18,7 +29,7 @@ export const Reason = z
   .openapi({ description: 'Why the action is needed. Stored in the audit log.' });
 
 const Paging = z.object({
-  cursor: z.string().optional(),
+  cursor: Cursor.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
@@ -291,6 +302,8 @@ export const CoinAdjustRequest = z
     coins: z
       .number()
       .int()
+      .min(-MAX_DB_INT)
+      .max(MAX_DB_INT)
       .refine((n) => n !== 0, 'Must not be zero')
       .openapi({ description: 'Positive grants, negative removes. Coins have no cash value.' }),
     reasonCode: z
@@ -412,10 +425,18 @@ export const PublishConfigRequest = z
     baseVersion: z
       .number()
       .int()
+      .max(MAX_DB_INT)
       .openapi({ description: 'Rejected with 409 if the live version moved on.' }),
     flags: z.record(z.string(), z.boolean()),
-    values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
-    minSupportedAppVersion: z.strictObject({ android: z.string(), ios: z.string() }),
+    // Each key's own range and pattern (ConfigKeySpec) is checked after these.
+    values: z.record(
+      z.string(),
+      z.union([z.string().max(1000), z.number().max(Number.MAX_SAFE_INTEGER), z.boolean()]),
+    ),
+    minSupportedAppVersion: z.strictObject({
+      android: z.string().max(50),
+      ios: z.string().max(50),
+    }),
     reason: Reason,
   })
   .openapi('AdminPublishConfigRequest');
@@ -588,7 +609,10 @@ export const listConfigKeyHistory = createRoute({
 
 export const ContentItem = z
   .object({
-    key: z.string().regex(/^[a-z0-9_.-]+$/),
+    key: z
+      .string()
+      .regex(/^[a-z0-9_.-]+$/)
+      .max(100),
     locale: z.enum(['en', 'hi']),
     kind: z.enum(['faq', 'insight', 'notification', 'legal', 'template', 'system_gate']).openapi({
       description:
@@ -642,7 +666,7 @@ export const putContent = createRoute({
           locale: ContentItem.shape.locale,
           kind: ContentItem.shape.kind,
           body: z.string().min(1).max(5000),
-          baseVersion: z.number().int().nullable(),
+          baseVersion: z.number().int().max(MAX_DB_INT).nullable(),
         }),
       ),
       required: true,
@@ -672,7 +696,7 @@ export const publishContent = createRoute({
       content: json(
         z.strictObject({
           locale: ContentItem.shape.locale,
-          version: z.number().int().positive(),
+          version: z.number().int().positive().max(MAX_DB_INT),
           legalSignoffOn: IsoDate.optional(),
           reason: Reason,
         }),
@@ -699,7 +723,7 @@ export const rollbackContent = createRoute({
       content: json(
         z.strictObject({
           locale: ContentItem.shape.locale,
-          toVersion: z.number().int().positive(),
+          toVersion: z.number().int().positive().max(MAX_DB_INT),
           reason: Reason,
         }),
       ),
@@ -743,8 +767,12 @@ export const AuditEntry = z
 
 const AuditFilters = z.object({
   targetUserId: Uuid.optional(),
-  actor: z.string().optional(),
-  action: z.string().optional().openapi({ description: 'Exact action, such as `user.reveal`.' }),
+  actor: z.string().max(EMAIL_MAX).optional(),
+  action: z
+    .string()
+    .max(100)
+    .optional()
+    .openapi({ description: 'Exact action, such as `user.reveal`.' }),
   from: Timestamp.optional().openapi({ description: 'Inclusive.' }),
   to: Timestamp.optional().openapi({ description: 'Exclusive.' }),
 });
@@ -819,7 +847,9 @@ export const createStaff = createRoute({
   security: iapAuth,
   request: {
     body: {
-      content: json(z.strictObject({ email: z.email(), role: StaffRole, reason: Reason })),
+      content: json(
+        z.strictObject({ email: z.email().max(EMAIL_MAX), role: StaffRole, reason: Reason }),
+      ),
       required: true,
     },
   },

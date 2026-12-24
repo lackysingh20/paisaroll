@@ -7,6 +7,7 @@ import {
   errors,
   IsoDate,
   json,
+  MAX_DB_INT,
   PageQuery,
   Paise,
   Timestamp,
@@ -104,7 +105,7 @@ export const SyncEvent = z
       .object({
         ...eventBase,
         op: z.literal('entry.update'),
-        baseVersion: z.number().int().positive(),
+        baseVersion: z.number().int().positive().max(MAX_DB_INT),
         payload: EntryPatch,
       })
       .strict(),
@@ -112,7 +113,7 @@ export const SyncEvent = z
       .object({
         ...eventBase,
         op: z.literal('entry.delete'),
-        baseVersion: z.number().int().positive(),
+        baseVersion: z.number().int().positive().max(MAX_DB_INT),
       })
       .strict(),
     z
@@ -136,7 +137,8 @@ export const PushEntriesRequest = z
     clientTime: Timestamp.openapi({
       description: 'Device clock at send, for clock correction (offline-sync.md §9).',
     }),
-    outboxOldestAgeSec: z.number().int().min(0),
+    // Wide on purpose: a phone whose clock was reset can report decades, and must still sync.
+    outboxOldestAgeSec: z.number().int().min(0).max(MAX_DB_INT),
     events: z.array(SyncEvent).min(1).max(100),
   })
   .openapi('PushEntriesRequest');
