@@ -172,6 +172,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
 - `tests/test_opening_closing.py`: in every layout, a dropped, swapped or misread first row, or a dropped last row, gives `balance_mismatch` when the statement prints its opening and closing balances.
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
+- `tests/test_contract_request.py`: the path, form fields, header and size limits of a request, kept in `tests/fixtures/parse-request.json`. The api's contract test checks the request it really sends against the same file, and that it refuses any money field that isn't an integer.
 - `tests/test_narration_edges.py`: in every bank's layout, a narration over two lines, a reversal or refund, a zero-amount line, whole-rupee amounts, month boundaries and the same line twice.
 
 ## Privacy and hardening
