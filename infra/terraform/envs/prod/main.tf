@@ -502,7 +502,7 @@ module "jobs" {
   service_account_email = each.key == local.privacy_job ? module.iam.emails["run-privacy"] : module.iam.emails["run-jobs"]
   invoker_members       = [local.sa["scheduler-invoker"]]
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, each.key == local.privacy_job ? { DB_USER = module.db.privacy_user_name } : {}, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, each.key == local.privacy_job ? { DB_USER = module.db.privacy_user_name } : {}, { DB_POOL_MAX = tostring(lookup(local.job_db_pools, each.key, local.job_db_pool)) })
   secret_env            = each.key == local.privacy_job ? local.secret_env.privacy : local.secret_env.jobs
   secret_versions       = local.secret_versions
   labels                = local.labels

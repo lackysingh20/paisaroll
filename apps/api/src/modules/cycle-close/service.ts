@@ -249,8 +249,11 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
   return 'closed' as const;
 }
 
-/** Job `cycle-close` (00:10 IST): every user whose salary date is today, one transaction each. */
-export async function closeCycles(deps: JobRunDeps) {
+/**
+ * Job `cycle-close` (00:10 IST): every user whose salary date is today, one transaction each, and
+ * `atOnce` of them in parallel (most salaries land on the 1st: docs/qa/load-and-performance.md).
+ */
+export async function closeCycles(deps: JobRunDeps, atOnce = 1) {
   const today = istToday(deps.clock);
   const out = { closed: 0, alreadyClosed: 0, notTracked: 0 };
   const failed = await eachUser(
@@ -266,6 +269,7 @@ export async function closeCycles(deps: JobRunDeps) {
       else if (r === 'already_closed') out.alreadyClosed += 1;
       else out.notTracked += 1;
     },
+    atOnce,
   );
   return { ...out, ...failed };
 }

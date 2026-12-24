@@ -236,6 +236,34 @@ Of the 3 that fail with one connection, 2 are tests that hold a connection thems
 - `cycle-close` takes about 40 ms a user, so about 43,000 users on one salary day would fill its 30 minutes on this box. The salary days people really have spread that load.
 - The purges don't run in `cycle-close`. They run in the hourly `privacy-requests` job, measured next.
 
+### Night jobs at 100,000 members
+
+Day four, on the seed of 100,000 members with 12 closed cycles each (`apps/api/test/perf`), for the night of 1 January. 32,251 of them are paid on the 1st, a third of everybody. Each job has 30 minutes.
+
+**One member at a time was too slow, so `cycle-close` and `coins` now take 8 at once** (`DB_POOL_MAX` for these two jobs). Time a member, 1,000 members a run:
+
+| At once | `cycle-close` | `coins` | `cycle-close`, network 1 ms | `coins`, network 1 ms |
+|---|---|---|---|---|
+| 1 (before) | 25.8 ms | 16.3 ms | **81.2 ms** | **23.8 ms** |
+| 2 | 16.0 ms | 7.2 ms | 49.2 ms | 12.3 ms |
+| 4 | 11.7 ms | 3.4 ms | 26.1 ms | 6.5 ms |
+| 8 | 14.8 ms | 2.5 ms | 16.2 ms | 4.2 ms |
+
+- **The network decides it.** Each member takes dozens of queries, and each waits for the network. "1 ms" adds a millisecond to every answer, about what Cloud SQL costs from Cloud Run (an assumption until staging is measured).
+- **Before, with that millisecond:** closing the 1st's members would take about 44 minutes, and `coins`, which takes every member every night, about 40. Both would be killed at 30.
+- **Now, the whole night's run with that millisecond:**
+
+| Step, 8 at once | Members | Time | CPU, one core | Memory |
+|---|---|---|---|---|
+| `cycle-close` | 32,251, of them 18,751 still open | 344 s | 91% | 281 MB |
+| its salary-day pushes | 32,251 | 121 s | 88% | 279 MB |
+| `coins`, closing the streaks | 99,999 | 402 s | 51% | 269 MB |
+
+- 13,500 members had been closed in the runs above. At 16 ms each, all 32,251 take about 9 minutes, 11 with the pushes. If all 100,000 were paid on one day it would be about 33 minutes with the pushes: just over the limit, and the job's retry would finish it.
+- **`salary-credit` still takes one at a time:** 573 s for the same members and network. That is inside its limit, and `cycle-close` does the salary step itself for anyone it reaches first.
+- **8 is the point where one core is full.** More at once would only add connections. The two jobs start 50 minutes apart; both counted in full, production uses 90 of its 100 connections.
+- **The result is the same as one at a time:** `cycle-close-batch.test.ts` compares every row.
+
 ### The purges
 
 A million live sessions, and a backlog in every table the new purges clean: 1,000 devices, 200,000 webhook events, 500,000 audit rows, 10,000 export requests and 200 staff.
