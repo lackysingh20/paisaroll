@@ -101,6 +101,7 @@ maestro check-syntax e2e/flows/common/*.yaml e2e/flows/j*/*.yaml \
   e2e/flows/{home,insights,links,plan,prd-gap,rewards,spends,you,screens}/*.yaml   # Maestro 2.14.0
 node e2e/sweeps/flow-ids.mjs                                       # every id: exists in the app; ${VAR} ids checked with each value a flow passes; hyphenated template values (`replace(…, '-')`), own-ID suffixes and record-id patterns allowed
 node e2e/sweeps/flow-order.mjs                                     # every name in a config's flowsOrder is a flow its globs pick up; no wait's time is used up by an optional step before it
+node e2e/sweeps/flow-text-selectors.mjs                            # every selector by words, with the reason it has no testID (REASONS in the sweep); fails a new one with none
 ```
 
 `flow-ids.mjs` fails when a flow selects an ID the app no longer has. It can't tell whether the screen shows that ID at that moment; only a device run can.
