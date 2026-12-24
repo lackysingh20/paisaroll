@@ -49,17 +49,21 @@ function ExportButton({ search }: { search: AuditSearch }) {
         disabled={state === 'busy'}
         onClick={async () => {
           setState('busy');
-          const { data, response } = await api.GET('/admin/audit/export', {
-            params: { query: queryOf(search) },
-            parseAs: 'blob',
-          });
-          if (!response.ok || !data) {
+          const result = await api
+            .GET('/admin/audit/export', {
+              params: { query: queryOf(search) },
+              parseAs: 'blob',
+            })
+            .catch(() => null); // the server can't be reached
+          const data = result?.data;
+          if (!result?.response.ok || !data) {
             setState('failed');
             return;
           }
           const name =
-            /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ??
-            'paisaroll-audit.csv';
+            /filename="([^"]+)"/.exec(
+              result.response.headers.get('content-disposition') ?? '',
+            )?.[1] ?? 'paisaroll-audit.csv';
           const url = URL.createObjectURL(data);
           const a = document.createElement('a');
           a.href = url;

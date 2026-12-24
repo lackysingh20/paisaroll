@@ -100,7 +100,34 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
 - **Accessibility, in Chromium (WCAG 2.2 AA subset):** 15 views (A-01, A-02 and its 8 tabs, A-05, A-07, A-08, A-09, A-10, A-11), each in light and dark, against the local admin-api. Checked: every control has an accessible name, text contrast is at least 4.5:1 (3:1 for large text), focus is visible on every Tab stop, every focusable element is reachable by Tab, `lang` is set, and there is one `h1`. Result: **0 findings**. On A-02, the inactive tabs are reached with the arrow keys (roving tabindex, WAI-ARIA tabs), as `users.test.tsx` tests. A same-origin write from the console page was accepted (201), so the CSRF check doesn't block the console. The script isn't committed: it is not an approved tool, and its checks partly overlap axe-core, which isn't a dependency.
 - **Admin schema check:** `node apps/admin/scripts/check-api-schema.mjs` → "Admin API types match admin-openapi.json".
 
-## 6. Open items
+## 6. Actions and the tests that cover them
+
+_Lane Q, 2026-12-24._ Every action PRD §13 gives staff. "Roles" is the test that each role is offered the action only when §13.1 allows it; all but the last three rows are in `role-checks.test.tsx`. "Refused" is the test that a refusal shows admin-api's words and announces no success. Sign-in, session expiry and security headers are lane S's.
+
+| Screen | Action | Works | Roles | Refused |
+|---|---|---|---|---|
+| A-01 | Search by number, user ID or invite code | `users` | Everyone | `states` |
+| A-02 | Read each tab; load more | `users`, `user-tabs`, `privacy-actions`, `empty-and-errors` (privacy tab) | Everyone | `states`; empty tabs in `states` and `empty-and-errors` |
+| A-02 | Record a consent withdrawal | `privacy-actions` | Support, admin | `empty-and-errors` |
+| A-03 | Reveal one field for 5 minutes | `users` | Support, admin | `users`; the hourly limit in `empty-and-errors` |
+| A-04 | Sign out everywhere | `users` | Support, admin | `states` |
+| A-04 | Unlock OTP | `users` | Support, admin | `empty-and-errors` |
+| A-05 | Filter by kind and status; load more | `queues` | Everyone | `states`; load more in `empty-and-errors` |
+| A-05 | Read and add notes | `privacy-actions` | Support, admin | `empty-and-errors` |
+| A-05 | Retry an overdue export | `privacy-retry`; when it isn't offered in `role-checks` | Support, admin | `privacy-retry` |
+| A-06 | Adjust coins | `users` | Admin (CL 87) | `states` |
+| A-07 | Approve or reject | `role-checks` (approve), `queues` (reject) | Support, admin | `queues` |
+| A-08 | Edit, review and publish config | `queues`, `config-spec` | Admin | `queues` |
+| A-08 | Read a key's change history | `config-spec` | Everyone | `empty-and-errors` |
+| A-10 | Filter the log | `queues` | Everyone | `states`, `queues` |
+| A-10 | Export CSV | `queues`, `audit-export` (file, name, filters, one at a time) | Admin | `queues`; no connection in `audit-export` |
+| A-09 | Save a draft | `queues` | Support, admin (`queues`) | `empty-and-errors` |
+| A-09 | Publish; roll back | `queues` | Admin (`queues`) | `empty-and-errors` |
+| A-11 | List, add and change staff | `staff` | Admin (`staff`, `role-checks`) | `staff`, `empty-and-errors` |
+
+Two faults were found and fixed while writing these: a CSV export with no connection stayed on "Exporting…" for good, and `/staff` opened by address offered a viewer or support member the form to add staff (admin-api refused it).
+
+## 7. Open items
 
 | # | Item | Owner |
 |---|---|---|
