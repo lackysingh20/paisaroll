@@ -321,7 +321,7 @@ exports[`P-Bills O, light 1`] = `
 #bills-close button
   "Close"
 #loaded-content
-  "You’re offline. Showing what we had saved."
+  "You’re offline. Showing what was saved."
   #bill-row-0193a1b2-0000-7000-8000-0000000000b2 button (HDFC Credit Card, twelve thousand rupees, Due 15 December, Rent)
     "HDFC Credit Card"
     "Due 15 Dec"
@@ -422,7 +422,7 @@ exports[`P-CheckIn O (cached once generated), light 1`] = `
     "Close"
   #loaded-content
     (Week to Sunday 13 December) "Week to Sun 13 Dec"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     #step-segment
     #step-segment
     #step-segment
@@ -456,7 +456,7 @@ header "Coin history"
 #rewards-history-close button
   "Close"
 #loaded-content
-  "You’re offline. Showing what we had saved."
+  "You’re offline. Showing what was saved."
   #rewards-history-pending-0193a1b2-0000-7000-8000-0000000000f3 (Pending, A friend sets up PaisaRoll with your code, +50 coins, expected 15 December)
     "A friend sets up PaisaRoll with your code"
     "Pending · expected 15 Dec"
@@ -565,7 +565,7 @@ exports[`P-DayMap O, light 1`] = `
   #daymap-back button
     "Back"
   #loaded-content
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     #daymap-list-toggle button
       "Calendar view"
     #daymap-row-2026-12-01 (Tuesday 1 December: No-spend day)
@@ -715,7 +715,7 @@ exports[`P-Entry O (saves to outbox; the row reads "Saved on this phone, waiting
     #card-lifestyle button (Lifestyle left, three thousand rupees)
       "Lifestyle left"
       (three thousand rupees) "₹3,000"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
 #add-bar-input (Add spends by typing) = ""
 #add-button button (What do you want to add?)
 #toast-host
@@ -757,7 +757,7 @@ exports[`P-EntryList O the cycle before (offline-sync §1), light 1`] = `
     "Spent"
     (fourteen thousand eight hundred rupees) "₹14,800"
   "This cycle has closed. You can look, but not change it."
-  "You’re offline. Showing what we had saved."
+  "You’re offline. Showing what was saved."
   tablist (Spends view)
     #past-cycle-segment-activity tab (Activity) [selected]
       "Activity"
@@ -851,7 +851,7 @@ exports[`P-FirstSpend O (works offline), light 1`] = `
 #home-greeting header "Good morning"
 #loaded-content
   #card-error
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     button
       "Try again"
 #home-first-spend
@@ -2002,7 +2002,7 @@ exports[`P-MonthlyRead O (cached once loaded), light 1`] = `
   #loaded-content
     (1 to 30 November) "1–30 Nov"
     "Updated with late entries"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     #step-segment
     #step-segment
     #step-segment
@@ -2137,7 +2137,7 @@ exports[`P-Plan O (cached), light 1`] = `
 #loaded-content
   #plan
     header "Your monthly plan"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     #plan-cycle (This cycle: 1 to 31 December) "This cycle: 1–31 Dec"
     #plan-essentials button (Essentials, twenty-three thousand five hundred rupees a month)
       "Essentials"
@@ -2258,7 +2258,7 @@ exports[`P-Privacy O (consent changes blocked: online-only, consents.md §8), li
     "Back"
   header "What you agreed to"
   #loaded-content
-    "You’re offline. Showing what we had saved. Needs internet"
+    "You’re offline. Showing what was saved. Needs internet"
     #privacy-consent-terms-privacy button (Terms and privacy, Needed for your account · Version 1.0 · 5 December 2026)
       "Terms and privacy"
       "Needed for your account · Version 1.0 · 5 Dec 2026"
@@ -2490,7 +2490,7 @@ exports[`P-Referral O (sharing works; status cached), light 1`] = `
     #invite-share button
       "Share"
     header "Your invites"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     #invite-status
       #invite-status-joined (Joined, 3)
         "Joined"
@@ -2651,7 +2651,7 @@ header "Rewards"
 #rewards-close button
   "Close"
 #loaded-content
-  "You’re offline. Showing what we had saved."
+  "You’re offline. Showing what was saved."
   #rewards-balance
     #coin-glyph
     "120 coins"
@@ -2832,7 +2832,7 @@ tablist (Spends view)
     #card-lifestyle button (Lifestyle left, three thousand rupees)
       "Lifestyle left"
       (three thousand rupees) "₹3,000"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
 #spends-goal-card button (Emergency fund: 40 percent. twenty thousand rupees of fifty thousand rupees)
   #spends-goal-card-title
     #art
@@ -3166,7 +3166,7 @@ header "Themes for your month"
   "Close"
 #loaded-content
   "Bought once, yours to keep."
-  "You’re offline. Showing what we had saved."
+  "You’re offline. Showing what was saved."
   #rewards-theme-classic (Classic, In use)
     "Classic"
     "In use"

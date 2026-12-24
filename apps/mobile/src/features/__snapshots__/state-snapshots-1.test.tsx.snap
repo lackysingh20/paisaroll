@@ -31,7 +31,7 @@ exports[`P-AnalyticsCard O (needs internet; retried next open), light 1`] = `
     #card-lifestyle button (Lifestyle left, three thousand rupees)
       "Lifestyle left"
       (three thousand rupees) "₹3,000"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
 #add-bar-input (Add spends by typing) = ""
 #add-button button (What do you want to add?)
 #home-bridge-open button (You are The Grinder. Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months)
@@ -693,7 +693,7 @@ exports[`P-Deposit O (a deposit waits to sync, conflict-log 103; taking money ou
 #home-greeting header "Good morning"
 #loaded-content
   #card-error
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     button
       "Try again"
 #add-bar-input (Add spends by typing) = ""
@@ -1057,7 +1057,7 @@ exports[`P-Goals O, light 1`] = `
 #offline-banner-goals "You’re offline. Showing what was saved."
 header "Goals"
 #loaded-content
-  "You’re offline. Showing what we had saved."
+  "You’re offline. Showing what was saved."
   #goal-0193a1b2-0000-7000-8000-0000000000ef button (Emergency fund: 40 percent. twenty thousand rupees of fifty thousand rupees. seven thousand five hundred rupees a month, about 4 months)
     #goal-0193a1b2-0000-7000-8000-0000000000ef-title
       #art
@@ -1222,7 +1222,7 @@ exports[`P-Home O, light 1`] = `
     #card-lifestyle button (Lifestyle left, three thousand rupees)
       "Lifestyle left"
       (three thousand rupees) "₹3,000"
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
 #add-bar-input (Add spends by typing) = ""
 #add-button button (What do you want to add?)
 #home-bridge-open button (You are The Grinder. Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months)
@@ -1420,7 +1420,7 @@ tablist (Spends view)
     "Insights"
 #insights
   #loaded-content
-    "You’re offline. Showing what we had saved."
+    "You’re offline. Showing what was saved."
     (fourteen thousand eight hundred rupees spent so far) "₹14,800 spent so far"
     "8% less than last month"
     header "Your plan this month"
@@ -2180,7 +2180,7 @@ exports[`P-Reminders O (blocked: reminder consent changes are online-only, conse
   #reminders-screen-back button
     "Back"
   #loaded-content
-    "You’re offline. Showing what we had saved. Needs internet"
+    "You’re offline. Showing what was saved. Needs internet"
     #reminders-master-switch switch (Reminders. Turn this off to stop all reminders.) [checked disabled]
       "Reminders"
       "Turn this off to stop all reminders."
