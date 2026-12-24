@@ -40,3 +40,11 @@ export const Colours: Story = {
     </>
   ),
 };
+export const LongText: Story = {
+  render: () => (
+    <Text>
+      Log at least one spend, or tap “No spend today”, every day to keep your streak going. A frozen
+      day keeps your streak going but doesn’t add a day to it.
+    </Text>
+  ),
+};

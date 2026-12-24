@@ -21,11 +21,14 @@ _Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read 
 | | `EXPORTS_BUCKET` | **Fixed** (owner's approval, conflict log 107 H3): `local.exports_env`, and `run-admin-api` is an object writer on the bucket |
 | worker (`worker.ts`) | common; `TASKS_WORKER_URL`, `TASKS_INVOKER_SA`, `SENTRY_DSN` | Yes (`SENTRY_DSN` is read since branch `ws4/provider-settings`) |
 | jobs (`jobs.ts`, 9 jobs) | common; db; `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY`, `EXPORTS_BUCKET`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_N05`, `SENTRY_DSN` | Yes |
+| | `DB_USER`, `DB_PASSWORD` for `privacy-requests` | Yes, its own: `paisaroll_privacy` and the `db-privacy-password` secret, read only by `run-privacy` (`privacy-job-terraform.test.ts`) |
 | | `EXPO_ACCESS_TOKEN` | **Fixed:** set before but never read; the jobs now read it and send it to Expo |
 | | `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID` (`POSTHOG_HOST` optional) | Yes, since branch `ws2/posthog-erasure`: the `posthog-personal-api-key` secret and `local.provider_ids` (empty) |
 | | `EXTERNAL_PROVIDERS`, `TEST_CLOCK_OFFSET_DAYS` | Not set, on purpose (as for the api) |
 | migrate (`migrate.ts`) | db | Yes |
 | load-seed (`load-seed.ts`) | as the api | Not deployed by Terraform: load tests only, refused in prod (WS-2 request to WS4) |
+
+The api, admin-api and the jobs also read `PHONE_ENCRYPTION_KEY_PREVIOUS`, optional and not mapped by Terraform. It is needed only to rotate the phone encryption key (`runbooks/secret-rotation.md` §6). For WS4.
 
 ## 2. Set by Terraform but read by nothing
 

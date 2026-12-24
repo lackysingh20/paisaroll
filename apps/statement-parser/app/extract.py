@@ -47,7 +47,7 @@ _FOOTER = re.compile(
 _EDGE_END = re.compile(r"[A-Za-z0-9._@]*$")
 _EDGE_START = re.compile(r"^[A-Za-z0-9._@]*")
 _NUMBER_CHARS = set("0123456789Xx*")
-_HAS_DECIMALS = re.compile(r"\d\.\d{2}\b")
+_PRINTED_AS_MONEY = re.compile(r"\d\.\d{2}\b|\d,\d{2,3}\b")  # 240.00 or 1,00,000
 _DEBIT_MARK = {"DR", "D", "DEBIT", "WITHDRAWAL"}
 _CREDIT_MARK = {"CR", "C", "CREDIT", "DEPOSIT"}
 
@@ -161,14 +161,17 @@ def _assign(line: list[Word], columns: list[Column]) -> dict[str, str]:
 
 
 def _column_for(w: Word, columns: list[Column]) -> str:
-    if _HAS_DECIMALS.search(w.text) and parse_amount(w.text) is not None:
+    if parse_amount(w.text) is not None:
+        # A bare whole number (500) may be part of a narration or a reference, so it counts as money
+        # only where amounts end: level with a money column's right edge.
+        is_money = _PRINTED_AS_MONEY.search(w.text)
         best = None
         for i, c in enumerate(columns):
             if c.kind not in NUMERIC:
                 continue
             next_x0 = columns[i + 1].x0 if i + 1 < len(columns) else float("inf")
-            right_slack = min(15.0, max(2.0, next_x0 - c.x1 - 2))
-            if c.x0 - 2 <= w.x1 <= c.x1 + right_slack:
+            right_slack = min(15.0, max(2.0, next_x0 - c.x1 - 2)) if is_money else 2.0
+            if (c.x0 if is_money else c.x1) - 2 <= w.x1 <= c.x1 + right_slack:
                 distance = abs(w.x1 - c.x1)
                 if best is None or distance < best[0]:
                     best = (distance, c.kind)

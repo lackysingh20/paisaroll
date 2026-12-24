@@ -52,7 +52,12 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {t('dayMap.title')}
         </Text>
-        <Button variant="text" label={t('back')} onPress={() => router.back()} />
+        <Button
+          variant="text"
+          label={t('back')}
+          onPress={() => router.back()}
+          testID="daymap-back"
+        />
       </View>
       <Loaded
         skeleton={
@@ -265,7 +270,9 @@ function LegendItem({ band, label }: { band: Band; label: string }) {
   return (
     <View style={styles.legendItem}>
       <Swatch band={band} />
-      <Text variant="footnote">{label}</Text>
+      <Text variant="footnote" style={styles.shrink}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -282,6 +289,7 @@ const GAP = 4;
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
   section: { gap: 8 },
   grid: { gap: GAP, alignSelf: 'center', width: 7 * heatmapCell + 6 * GAP },
   week: { flexDirection: 'row', gap: GAP },

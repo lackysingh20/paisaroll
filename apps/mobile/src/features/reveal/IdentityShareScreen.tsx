@@ -68,7 +68,12 @@ function IdentityShare({ loaded, result }: { loaded: boolean; result: Assessment
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {ts('share.title')}
         </Text>
-        <Button variant="text" label={ts('close')} onPress={() => router.back()} />
+        <Button
+          variant="text"
+          label={ts('close')}
+          onPress={() => router.back()}
+          testID="share-close"
+        />
       </View>
       {loaded && !identity ? <StatusText text={ts('share.unknown')} /> : null}
       {identity ? (

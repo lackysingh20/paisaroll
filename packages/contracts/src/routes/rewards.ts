@@ -416,6 +416,6 @@ export const completeCheckin = createRoute({
       description: 'Completed.',
       content: json(z.object({ coinsAwarded: Coins.min(0), coins: CoinBalance })),
     },
-    ...errors(401, 403, 404, 409),
+    ...errors(400, 401, 403, 404, 409),
   },
 });

@@ -62,6 +62,9 @@ export function ChipGroup<T extends string>({
 
 const CHIP_HEIGHT = 40;
 const HIT_SLOP = (touchTarget - CHIP_HEIGHT) / 2;
+const CHIP_HIT_SLOP = { top: HIT_SLOP, bottom: HIT_SLOP };
+/** A chip of one character (a due day) is about 43 wide; within the gap, so targets don't overlap. */
+const NARROW_HIT_SLOP = { ...CHIP_HIT_SLOP, left: 3, right: 3 };
 
 interface ChipProps {
   label: string;
@@ -88,7 +91,7 @@ function Chip({ label, a11yLabel = label, icon, selected, onPress, disabled, tes
       testID={testID}
       accessibilityState={{ checked: selected, disabled: isDisabled }}
       disabled={isDisabled}
-      hitSlop={{ top: HIT_SLOP, bottom: HIT_SLOP }}
+      hitSlop={[...label].length === 1 ? NARROW_HIT_SLOP : CHIP_HIT_SLOP}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,

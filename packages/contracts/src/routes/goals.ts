@@ -7,6 +7,7 @@ import {
   IdempotencyHeaders,
   IsoDate,
   json,
+  MAX_AMOUNT_PAISE,
   Paise,
   PositivePaise,
   Timestamp,
@@ -147,7 +148,7 @@ export const deleteGoal = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     204: { description: 'Deleted.' },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -170,14 +171,14 @@ export const listGoalDeposits = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     200: { description: 'Deposits.', content: json(z.object({ deposits: z.array(GoalDeposit) })) },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
 export const CreateDepositRequest = z
   .object({
     direction: z.enum(['deposit', 'withdrawal']),
-    amountPaise: PositivePaise,
+    amountPaise: PositivePaise.max(MAX_AMOUNT_PAISE),
     depositDate: IsoDate.openapi({
       description:
         'Today by default; within the current cycle, or up to 7 days after the previous cycle closed (conflict-log row 106).',
@@ -330,7 +331,7 @@ export const deleteBill = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     204: { description: 'Deleted.' },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -380,6 +381,6 @@ export const skipBill = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     200: { description: 'Skipped.', content: json(Bill) },
-    ...errors(401, 403, 404, 409),
+    ...errors(400, 401, 403, 404, 409),
   },
 });

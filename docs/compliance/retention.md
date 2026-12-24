@@ -195,7 +195,7 @@ Product updates the banner (C7).
 | One at a time | A second request while one is open shows its status (**Proposed**) | `prd-v1.md` PQ-50 |
 | Build | The `privacy-requests` job (hourly, through the `exports` queue). One JSON file, `paisaroll-data.json` (every field below), in the private `exports` bucket (owner's Q2 ruling, 2026-12-10) | WS4 queues; `prd-v1.md` §10.6; ADR 0202 |
 | Contents | Profile (name, masked phone, email), quiz answers, identity names and plans over time, the assessment explained in words, entries, goals and deposits, bills, coin ledger, streaks, badges, referral status (no friend details), notification preferences, consent history (`consents.md` §6), statement audit rows | journeys J14; `dpdp.md` D17 |
-| Never included | The internal score, weights, thresholds or plank counts (product rule 1). Whether a score is "personal data" the user may request is `dpdp.md` L7, counsel to confirm. Also left out (**Proposed**): sign-in session records (`sessions`), sync receipts (`sync_events`) and the audit log (`audit_log`), each with its reason written in the file; and `monthly_summaries.money_type_proof` | `prd-v1.md` R1; ADR 0202 |
+| Never included | The internal score, weights, thresholds or plank counts (product rule 1). Whether a score is "personal data" the user may request is `dpdp.md` L7, counsel to confirm. Also left out (**Proposed**): sign-in session records (`sessions`), sync receipts (`sync_events`) and the audit log (`audit_log`), each with its reason written in the file; and `monthly_summaries.money_type_proof`. Every other table or column left out is listed with its reason in `apps/api/test/unit/export-complete.test.ts`, which fails when a new one has no decision (**Proposed**) | `prd-v1.md` R1; ADR 0202 |
 | Delivery | N04 push → **Download** in the app through a short-lived signed URL (`downloadUrl`). Not by email (`prd-v1.md` P12). The link requires the signed-in user. Each `GET /privacy/export/{id}` makes a fresh link that lasts 15 minutes (**Proposed**), never past the file's expiry | `notifications.md` N04; ADR 0202 |
 | Expiry | File deleted 7 days after ready (**Proposed**). Request status `expired` | `prd-v1.md` config `export.download_days` |
 
@@ -222,7 +222,10 @@ Product updates the banner (C7).
 | Item | Storage | Rule | Source |
 |---|---|---|---|
 | Quiz draft before sign-up | Encrypted local storage | Cleared when the account is created; expires after 30 days (**Proposed**). A retake while signed in puts the saved answers in the same place, so it is also cleared whenever a signed-in session ends | `prd-v1.md` §4 |
-| Copies of server data in memory (profile, insights, past months) | Memory only | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
+| Copies of server data in memory (profile, insights, past months, what a statement showed) | Memory only | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
+| A statement PDF picked for upload | A copy in the app's cache, not encrypted | Deleted once sent, when the upload screen closes, when a session ends and at the next launch | `apps/mobile/src/features/statements/data/picked-copies.ts` |
+| Last visit to Home (coins, streak, ids still syncing) | App storage, not encrypted | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
+| Member id, "shown once" flags, the last export's id, the analytics answer | App storage, not encrypted; no personal data or money | Kept at sign-out, so the same member isn't asked twice; cleared when the account is deleted | `apps/mobile/src/features/forget-user.ts` |
 | Local database (entries, plan, goals) | expo-sqlite with SQLCipher; key in Keystore / Keychain via expo-secure-store | Kept while signed in | `offline-sync.md` §3; `security.md` §7 |
 | Tokens | Keystore / Keychain | Deleted on logout | `auth-sessions.md` §7 |
 | Voluntary logout | — | Final sync, warning for unsynced entries, then local data cleared. Consent state is unchanged (`consents.md` §8) | `offline-sync.md` §12 |
@@ -230,6 +233,8 @@ Product updates the banner (C7).
 | Account deletion | — | Local database and tokens wiped at day 0 | journeys J13 |
 | Device backups | — | **Proposed:** exclude the database and secure storage from Android Auto Backup; Keychain items this-device-only (`security.md` §7). WS3 confirms the exact settings | `security.md` §7 |
 | Uninstall | — | The OS removes app data. Server data stays until the user deletes the account; uninstalling is not deletion. The Privacy Policy and FAQ say so | — |
+
+Every item the app stores, with what is left after each way a session ends, is in `apps/mobile/src/features/storage-clear-matrix.test.tsx`; a new one fails it until it has a row.
 
 ## 11. Inactive accounts and support data
 

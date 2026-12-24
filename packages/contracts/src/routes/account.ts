@@ -1,5 +1,14 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { bearerAuth, errors, IndianMobile, json, Platform, Timestamp, Uuid } from '../common';
+import {
+  bearerAuth,
+  EMAIL_MAX,
+  errors,
+  IndianMobile,
+  json,
+  Platform,
+  Timestamp,
+  Uuid,
+} from '../common';
 
 export const ConsentType = z
   .enum([
@@ -83,7 +92,7 @@ export const UpdateMeRequest = z
           'starting with a letter, ' +
           "so D'Souza and R.K. Sharma work. Widens SH-BRD §4.3's letters-and-spaces rule (conflict-log 69, Proposed).",
       }),
-    email: z.email().nullable().optional(),
+    email: z.email().max(EMAIL_MAX).nullable().optional(),
   })
   .openapi('UpdateMeRequest');
 
@@ -201,7 +210,7 @@ export const listDevices = createRoute({
 });
 
 export const RegisterPushTokenRequest = z
-  .object({ expoPushToken: z.string().min(1) })
+  .object({ expoPushToken: z.string().min(1).max(200) })
   .openapi('RegisterPushTokenRequest');
 
 export const registerPushToken = createRoute({

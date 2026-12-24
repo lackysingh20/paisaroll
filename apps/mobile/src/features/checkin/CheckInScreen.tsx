@@ -86,7 +86,7 @@ export function CheckInScreen({ from }: { from?: string }) {
       <Text variant="title3" accessibilityRole="header" style={styles.flex}>
         {t('title')}
       </Text>
-      <Button variant="text" label={t('close')} onPress={leave} />
+      <Button variant="text" label={t('close')} onPress={leave} testID="check-in-close" />
     </View>
   );
 

@@ -38,9 +38,9 @@ export const revenuecatWebhook = createRoute({
     'Authenticated with a shared secret in the Authorization header. Idempotent by event id; ' +
     'the server re-fetches the subscriber after each event.',
   request: {
-    headers: z.object({ authorization: z.string() }),
+    headers: z.object({ authorization: z.string().max(500) }),
     body: {
-      content: json(z.object({ event: z.object({ id: z.string() }).loose() }).loose()),
+      content: json(z.object({ event: z.object({ id: z.string().max(200) }).loose() }).loose()),
       required: true,
     },
   },

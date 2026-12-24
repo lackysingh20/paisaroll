@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api, unwrap } from '../api/client';
 import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatDate } from '../format';
@@ -30,6 +30,7 @@ export function UserSearch() {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState<Query | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
 
   const search = useQuery({
     queryKey: ['user-search', query],
@@ -49,6 +50,7 @@ export function UserSearch() {
     const code = value.toUpperCase();
     const next = phone ? { phone } : INVITE_CODE.test(code) ? { inviteCode: code } : null;
     setInvalid(next === null);
+    if (next === null) field.current?.focus();
     setQuery(next);
   }
 
@@ -59,6 +61,7 @@ export function UserSearch() {
         <label htmlFor={`${id}-q`}>Mobile number, user ID or invite code</label>
         <div className="row">
           <input
+            ref={field}
             id={`${id}-q`}
             type="search"
             inputMode="tel"

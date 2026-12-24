@@ -30,5 +30,5 @@ export const EarnedOnAToast: Story = {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  frame: { height: 160 },
+  frame: { minHeight: 160 },
 });

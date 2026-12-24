@@ -1,4 +1,4 @@
-import { disabledOpacity, radii, typeScale } from '@paisaroll/design-tokens';
+import { disabledOpacity, radii, touchTarget, typeScale } from '@paisaroll/design-tokens';
 import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
@@ -105,6 +105,7 @@ export function TextField({
               fontSize: type.fontSize,
               ...fontFor(type.fontWeight),
             },
+            input.multiline && styles.multiline,
             variant === 'code' && styles.code,
           ]}
         />
@@ -140,7 +141,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   readOnly: { opacity: disabledOpacity },
-  input: { flex: 1, paddingVertical: 12 },
+  // The field is higher; this is the part of it that takes a tap (accessibility.md §8).
+  input: { flex: 1, minHeight: touchTarget, paddingVertical: 12 },
+  // Android starts a longer message at the top, so its room is shared above and below.
+  multiline: { paddingVertical: 14 },
   code: { letterSpacing: 8, fontVariant: ['tabular-nums'] },
   message: { flexDirection: 'row', gap: 4, alignItems: 'flex-start' },
   flex: { flex: 1 },

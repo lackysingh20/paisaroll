@@ -112,7 +112,7 @@ Counters live in Postgres (`rate_limits`), incremented atomically with `INSERT �
 |---|---|---|---|
 | Per number: sends | 3 / 10 min; 5 / IST day | api | SH §4.2 |
 | Per number: wrong codes | 3 → 15-minute lock | api | SH §4.2 |
-| Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`) | WS4 `lb-armor` (**Proposed** value) |
+| Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`, `/web/privacy/delete`) | WS4 `lb-armor` (**Proposed** value) |
 | Per IP: everything | 1,200 requests / 60 s, then `429`. Generous because mobile carriers put many users behind one IP (CGNAT) | Cloud Armor | WS4 `lb-armor` (**Proposed** value) |
 | Per device: sends | 10 / IST day, to any numbers | api | Owner, conflict-log 107 M25 |
 | Device without a passing attestation | 3 sends / IST day, 1 number. Needs an attestation token on `/auth/otp/send`, which the contract doesn't carry yet (§13) | api | **Proposed** |
@@ -348,22 +348,24 @@ All errors use the contract's shape `{"error": {"code", "message", "requestId?"}
 
 ## 11. Threat model
 
+Tests are in `apps/api/test/integration` unless a path is given (`unit/` is `apps/api/test/unit`). "Mitigated, untested" says why no test proves a control.
+
 | # | Threat | Impact | Controls | Verified by |
 |---|---|---|---|---|
-| T1 | SMS pumping (bots trigger OTPs to run up SMS bills) | Money, DLT standing | +91 mobile numbers only; per-number, per-device, per-IP and edge limits; attestation; surge alert (§2.5) | Rate-limit tests (plan §11); k6 abuse scenario ([testing §2.5](testing.md#25-load-k6)) |
-| T2 | Guessing a code | Account takeover | 6 digits, 5 minutes, 3 tries then 15-minute lock per number (SH §4.2) | Lockout tests (plan §11) |
-| T3 | Phishing: user reads a code to a fraudster | Account takeover | "Never share it" in the SMS; new-device notice to the old phone (§5); fresh OTP for export and delete; no money moves inside the app | Copy review; E2E |
-| T4 | SIM swap | Account takeover | Same as T3; support can revoke sessions; no balances or payments to steal in V1 | Runbook |
-| T5 | Refresh token stolen from a device or backup | Long-lived access | Keychain/Keystore, this-device-only; rotation with reuse detection (§6); one active device | Reuse-detection tests |
-| T6 | Access token replay | 30 minutes of access | Short lifetime; session check within 60 s (§5); TLS with pinning ([security §7](security.md#7-mobile-hardening)) | Revocation tests |
-| T7 | Learning whether a number has an account | Privacy | Identical send responses (§2.2) | Enumeration test |
-| T8 | Forged or replayed attestation | Referral fraud, weaker limits bypassed | Server-side verification, request hash or challenge, timestamps, App Attest counter (§3) | Fraud tests (plan §11: repeat device, repeat phone, failed attestation) |
-| T9 | IDOR: one user reading another's data | Data breach | User comes only from the token; every query is scoped by user ID | Authz/IDOR suite ([testing §2.2](testing.md#22-api)) |
-| T10 | Forged IAP header or direct call to admin-api | Admin takeover | LB-only ingress; IAP on backend and Cloud Run; ES256 verification with audience check (§8) | "Rejects without a valid assertion" tests (plan §11) |
-| T11 | Staff misuse | Privacy breach | Roles, masked data, reason-logged reveal, `audit_log` | Admin tests; audit review |
-| T12 | Secrets in logs or crash reports | Leak | Pino redaction; Sentry scrubbing; no bodies logged | Redaction tests ([observability §2](observability.md#2-logging)) |
-| T13 | OTP provider down | Nobody can sign in | WhatsApp fallback; existing sessions keep working | [otp-provider-outage](runbooks/otp-provider-outage.md) |
-| T14 | Signing key leak | Forged tokens | Key readable only by `run-api`; rotation by new secret version; revoke all sessions if leaked | Incident runbook |
+| T1 | SMS pumping (bots trigger OTPs to run up SMS bills) | Money, DLT standing | +91 mobile numbers only; per-number, per-device, per-IP and edge limits; attestation; surge alert (§2.5) | `otp.test.ts`, `otp-limits-shared.test.ts`, `concurrency.test.ts` (limits hold when requests arrive together); the edge limit's paths in `unit/edge-terraform.test.ts`. **Not built:** the surge alert, and attestation on `/auth/otp/send` (§13) |
+| T2 | Guessing a code | Account takeover | 6 digits, 5 minutes, 3 tries then 15-minute lock per number (SH §4.2) | `otp.test.ts`, `otp-limits-shared.test.ts` (one lock for every route), `concurrency.test.ts` (3 guesses, however many arrive at once) |
+| T3 | Phishing: user reads a code to a fraudster | Account takeover | "Never share it" in the SMS; new-device notice to the old phone (§5); fresh OTP for export and delete; no money moves inside the app | Notice to the old phone: `domain/new-phone-push.test.ts`. Fresh code: `otp-limits-shared.test.ts`. **Mitigated, untested:** the "never share it" words are in the DLT template at the provider, not in our code, so they are checked by hand when it is approved |
+| T4 | SIM swap | Account takeover | Same as T3; support can revoke sessions; no balances or payments to steal in V1 | As T3; support signs the user out everywhere in `admin-users.test.ts` |
+| T5 | Refresh token stolen from a device or backup | Long-lived access | Keychain/Keystore, this-device-only; rotation with reuse detection (§6); one active device | `apps/mobile/src/core/api/token-store.test.ts` (this device only), `e2e/sweeps/android-manifest.test.mjs` (no backup), `sign-in.test.ts` (rotation, reuse, one active device) |
+| T6 | Access token replay | 30 minutes of access | Short lifetime; session check within 60 s (§5); TLS with pinning ([security §7](security.md#7-mobile-hardening)) | `unit/jwt.test.ts` (30 minutes), `sign-in.test.ts` and `authz.test.ts` (a revoked session is refused at once). **Not built:** pinning ([ADR 0314](adr/0314-certificate-pinning-native-config.md)) |
+| T7 | Learning whether a number has an account | Privacy | Identical send responses (§2.2) | `otp.test.ts` ("answers the same whether or not the number has an account"), `privacy-deletion.test.ts` (web page) |
+| T8 | Forged or replayed attestation | Referral fraud, weaker limits bypassed | Server-side verification, request hash or challenge, timestamps, App Attest counter (§3) | `unit/app-attest.test.ts`, `unit/providers.test.ts` (Play Integrity: request, app, device, age), `domain/referrals.test.ts` (seen device, erased number, failed or missing attestation) |
+| T9 | IDOR: one user reading another's data | Data breach | User comes only from the token; every query is scoped by user ID | `authz-matrix.test.ts` (every route in the OpenAPI spec: no token, another member, staff), `authz.test.ts` |
+| T10 | Forged IAP header or direct call to admin-api | Admin takeover | LB-only ingress; IAP on backend and Cloud Run; ES256 verification with audience check (§8) | `unit/admin-iap.test.ts`, `admin-authz.test.ts` (every admin route); ingress and IAP in `unit/edge-terraform.test.ts` |
+| T11 | Staff misuse | Privacy breach | Roles, masked data, reason-logged reveal, `audit_log` | `admin-authz.test.ts` (roles), `admin-users.test.ts` (masking, audit rows), `admin-reveal-field.test.ts`, `admin-reveal-limit.test.ts` |
+| T12 | Secrets in logs or crash reports | Leak | Pino redaction; Sentry scrubbing; no bodies logged | `log-privacy.test.ts`, `unit/log-fields.test.ts`, `redaction.test.ts`; Sentry on the phone in `apps/mobile/src/core/telemetry/scrub.test.ts` |
+| T13 | OTP provider down | Nobody can sign in | WhatsApp fallback; existing sessions keep working | WhatsApp: `otp.test.ts`, `unit/providers.test.ts`. **Mitigated, untested:** sessions keep working because refresh never calls the provider (`apps/api/src/modules/auth/routes.ts`, read); no test takes the provider down. Drill: [otp-provider-outage](runbooks/otp-provider-outage.md) |
+| T14 | Signing key leak | Forged tokens | Key readable only by `run-api`; rotation by new secret version; revoke all sessions if leaked | `unit/jwt.test.ts` (another key is refused; the previous key works during a rotation), `unit/edge-terraform.test.ts` (only `run-api` reads it). **Mitigated, untested:** signing everyone out is a runbook step, for a drill |
 
 ## 12. Tests this spec requires
 

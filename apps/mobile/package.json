@@ -49,6 +49,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@paisaroll/contracts": "workspace:*",
     "@storybook/react-native": "11.0.1",
     "@storybook/react-native-ui-lite": "11.0.1",
     "@testing-library/react-native": "^14.1.1",
