@@ -12,6 +12,8 @@ import {
   PageHeader,
   ReasonField,
   reasonText,
+  useCatchFocus,
+  useKeepFocus,
   type ReasonValue,
 } from '../components/ui';
 import { formatCount, formatDateTime } from '../format';
@@ -24,6 +26,7 @@ type Item = Schemas['AdminReferralReviewItem'];
  * an admin can approve (owner decision J5, engine-spec §12.5).
  */
 export function ReferralReview() {
+  const id = useId();
   const me = useMe();
   const [reviewing, setReviewing] = useState<Item | null>(null);
   const [notice, setNotice] = useState('');
@@ -38,6 +41,7 @@ export function ReferralReview() {
         }),
       ),
   });
+  const done = useCatchFocus<HTMLParagraphElement>(notice, list.dataUpdatedAt);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const canDecide = can(me.role, 'support');
 
@@ -47,7 +51,11 @@ export function ReferralReview() {
       <p className="sr-only" role="status" aria-live="polite">
         {notice}
       </p>
-      {notice ? <p className="notice">{notice}</p> : null}
+      {notice ? (
+        <p ref={done} tabIndex={-1} className="notice">
+          {notice}
+        </p>
+      ) : null}
       {list.isPending ? (
         <Loading />
       ) : list.isError && !list.isFetchNextPageError ? (
@@ -60,8 +68,12 @@ export function ReferralReview() {
             <caption className="sr-only">Referrals held for review</caption>
             <thead>
               <tr>
-                <th scope="col">Referrer</th>
-                <th scope="col">Friend</th>
+                <th scope="col" id={`${id}-referrer`}>
+                  Referrer
+                </th>
+                <th scope="col" id={`${id}-friend`}>
+                  Friend
+                </th>
                 <th scope="col">Signals</th>
                 <th scope="col">Rewarded this month</th>
                 <th scope="col">Status</th>
@@ -72,12 +84,12 @@ export function ReferralReview() {
             <tbody>
               {items.map((r) => (
                 <tr key={r.id}>
-                  <td>
+                  <td id={`${r.id}-referrer`}>
                     <Link to="/users/$id" params={{ id: r.referrerId }}>
                       {r.referrerId.slice(0, 8)}
                     </Link>
                   </td>
-                  <td>
+                  <td id={`${r.id}-friend`}>
                     <Link to="/users/$id" params={{ id: r.friendId }}>
                       {r.friendId.slice(0, 8)}
                     </Link>
@@ -101,7 +113,11 @@ export function ReferralReview() {
                   {canDecide ? (
                     <td>
                       {r.status === 'pending_review' ? (
-                        <button type="button" onClick={() => setReviewing(r)}>
+                        <button
+                          type="button"
+                          aria-describedby={`${id}-referrer ${r.id}-referrer ${id}-friend ${r.id}-friend`}
+                          onClick={() => setReviewing(r)}
+                        >
                           Review
                         </button>
                       ) : null}
@@ -157,6 +173,7 @@ function DecisionForm({
       onClose();
     },
   });
+  const submit = useKeepFocus(decide.isPending);
   return (
     <form
       onSubmit={(e) => {
@@ -202,7 +219,7 @@ function DecisionForm({
         <button type="button" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="primary" disabled={!text || decide.isPending}>
+        <button ref={submit} type="submit" className="primary" disabled={!text || decide.isPending}>
           {decide.isPending ? 'Working…' : decision === 'approve' ? 'Approve' : 'Reject'}
         </button>
       </div>
