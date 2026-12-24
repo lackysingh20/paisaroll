@@ -9,7 +9,8 @@ import { scheduleSalaryDayPushes } from '../modules/notifications';
  * 00:10 IST (architecture §4.4): closes the cycle that ended yesterday for each user whose salary
  * date is today. Each user's salary step runs first in the same transaction, so a late 00:05 run
  * can't leave a cycle closed before its salary. Idempotent: one summary per user and cycle.
- * As many users go at once as the job has database connections (`DB_POOL_MAX`).
+ * A cycle that a missed run left open is closed too. As many users go at once as the job has
+ * database connections (`DB_POOL_MAX`).
  */
 export async function cycleCloseJob() {
   const config = readJobsConfig();
@@ -33,6 +34,7 @@ export async function cycleCloseJob() {
         failed: s.failed,
         already_closed: s.alreadyClosed,
         not_tracked: s.notTracked,
+        caught_up: s.caughtUp ?? 0,
         pushes: p.scheduled,
         pushes_failed: p.failed,
       },
