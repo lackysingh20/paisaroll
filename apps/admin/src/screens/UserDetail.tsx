@@ -565,7 +565,15 @@ function Referrals({ userId }: { userId: string }) {
         {list.data.items.map((r) => (
           <tr key={r.id}>
             <td>{r.side === 'referrer' ? 'Invited a friend' : 'Was invited'}</td>
-            <td>{USER_REFERRAL_STATUS_LABEL[r.status]}</td>
+            <td>
+              {USER_REFERRAL_STATUS_LABEL[r.status]}
+              {r.status === 'pending_review' ? (
+                <>
+                  {' '}
+                  <Link to="/referrals/review">Referral review</Link>
+                </>
+              ) : null}
+            </td>
             <td>
               {r.flags.length === 0
                 ? 'None'

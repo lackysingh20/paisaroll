@@ -6,7 +6,7 @@ import { IfRole } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
 import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatDateTime } from '../format';
-import { AUDIT_ACTION_LABEL } from './labels';
+import { AUDIT_ACTION_LABEL, UNNAMED_ACTIONS } from './labels';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A calendar day in IST, as `<input type="date">` gives it. */
@@ -155,6 +155,9 @@ export function AuditLog({ search }: { search: AuditSearch }) {
             <option key={value} value={value}>
               {label}
             </option>
+          ))}
+          {UNNAMED_ACTIONS.map((value) => (
+            <option key={value}>{value}</option>
           ))}
         </select>
         <label htmlFor={`${id}-from`}>From (IST)</label>

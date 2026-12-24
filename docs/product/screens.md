@@ -155,7 +155,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | A-05 | Privacy request queue | `/privacy-requests` | Nav | Request detail | E, L, Er | Export/delete requests, SLA timers (72 h / 30 days), status, retry | §13.5 |
 | A-06 | Coin adjustment | dialog on A-02 | A-02 coins tab | — | Er | Amount (+/−), reason code, note, confirm with ledger preview | §13.6 |
 | A-07 | Referral review | `/referrals/review` | Nav · A-02 | Approve / reject | E, L | Flagged referrals with signals, decision + reason | §13.7 |
-| A-08 | Flags and config | `/config` | Nav (admin) | Diff confirm | L, Er | Key/value editor with types, defaults, change history | §13.8 |
+| A-08 | Flags and config | `/config` | Nav | Diff confirm | L, Er | Key/value editor with types, defaults, change history | §13.8 |
 | A-09 | Content | `/content` | Nav | Preview · publish · roll back | L, Er | FAQ, insight copy, notification variants, reason/next-step templates, disclaimers; versioned | §13.9 |
 | A-10 | Audit log | `/audit` | Nav · A-02 | — | E, L | Filterable log of staff and system actions | §13.10 |
 | A-11 | Staff and roles | `/staff` | Nav (admin only) | — | L, Er | Allow-list entries with role viewer / support / admin | §13.11 |
