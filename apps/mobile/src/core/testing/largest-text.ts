@@ -56,6 +56,29 @@ export function cutText(): string[] {
   return [...found];
 }
 
+/**
+ * Words that lie over others. Boxes in the layout make room for each other as text grows, so that
+ * takes a box out of the layout (`position: 'absolute'`) with words in it. One that fills what holds
+ * it is a layer of its own (a sheet), as are the navigator's (`RNS…`) and the toast, which goes by
+ * itself. Named by the test ID it is in.
+ */
+export function overlappingText(): string[] {
+  const found: string[] = [];
+  const walk = (n: Node, id: string) => {
+    const name = (n.props.testID as string | undefined) ?? id;
+    if (n.props['aria-hidden'] === true || n.props.accessibilityElementsHidden === true) return;
+    const s = styleOf(n);
+    const fills = [s.top, s.right, s.bottom, s.left].every((v) => v === 0);
+    const said = words(n).trim();
+    const layer = fills || n.type.startsWith('RNS') || name === 'toast-host';
+    if (s.position === 'absolute' && !layer && said && !ICON.test(said))
+      found.push(`over: ${said} in ${name}`);
+    for (const c of n.children) if (typeof c !== 'string') walk(c, name);
+  };
+  if (screen.root) walk(screen.root, '(no test ID)');
+  return found;
+}
+
 /** Opens the app on an ordinary 360 dp phone at `fontScale`; call what it returns to put it back. */
 export function enlarge(fontScale: number): () => void {
   const before = Dimensions.get('window');

@@ -16,6 +16,7 @@ const SHARED: Record<number, readonly string[]> = {
   403: ['deletion_scheduled', 'forbidden'],
   404: ['not_found'],
   500: ['internal_error'],
+  503: ['internal_error'],
 };
 
 /**
@@ -59,10 +60,12 @@ export function undeclared(
   if (status >= 200 && status < 300) return [];
   const wrong: string[] = [];
   const name = route && `${route.method.toUpperCase()} ${route.path}`;
-  // 500 is every route's, and no route lists it (api.md). A path the api doesn't have is a 404, or
-  // admin-api's 401, which comes before it looks at the path.
+  // 500, and the 503 of a lost database connection, are every route's, and no route lists them
+  // (api.md). A path the api doesn't have is a 404, or admin-api's 401, which comes before it looks
+  // at the path.
+  const lostDatabase = status === 503 && text.includes('"internal_error"');
   const allowed = name
-    ? status in route.responses || status === 500 || PROPOSED[name] === status
+    ? status in route.responses || status === 500 || lostDatabase || PROPOSED[name] === status
     : status === 404 || status === 401;
   if (!allowed) wrong.push(`${status} is not declared`);
   if (!/^application\/json\b/.test(contentType ?? '')) return [...wrong, 'the body is not JSON'];

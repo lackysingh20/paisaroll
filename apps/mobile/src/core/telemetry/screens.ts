@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react';
 
 import { ApiError } from '@/core/api';
 
-import { setCommonProperties, track } from './analytics';
+import { setCommonProperties, track, type EventProperties } from './analytics';
+import type { ClientEvent } from './events';
 
 /**
  * Route pattern (Expo Router segments, `index` dropped) → P-ID. `null`: not a screen of its own
@@ -92,6 +93,22 @@ export function routeKey(segments: readonly string[]): string {
 }
 
 let current: string | null = null;
+
+/**
+ * Sends `event` once each time a screen opens, as soon as what it says is known: null until then
+ * (events.md §4, "shown" and "opened").
+ */
+export function useShownEvent<E extends ClientEvent>(
+  event: E,
+  properties: EventProperties<E> | null,
+): void {
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current || !properties) return;
+    sent.current = true;
+    track(event, properties);
+  });
+}
 
 /** Records the screen now shown and returns the one before. */
 function enterScreen(id: string): string | null {
