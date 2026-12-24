@@ -80,6 +80,7 @@ Rules:
 | [0803](0803-voice-speech-recognition.md) | Speech recognition for the voice mic | Proposed (design note, conflict-log 107 C14) | WS8 |
 | [0900](0900-maestro-e2e.md) | Maestro for end-to-end flows, nightly on GitHub-hosted runners | Accepted, 2026-12-16 | WS9 |
 | [0901](0901-k6-load-tests.md) | k6 for load tests, run as a standalone tool | Accepted, 2026-12-16 | WS9 |
+| [0902](0902-admin-browser-tests.md) | PROPOSED: browser end-to-end tests for the admin console | Proposed, 2026-12-26 | WS9 |
 | [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |
 | [1001](1001-admin-spa.md) | Admin console SPA | Proposed (WS10), 2026-12-11; awaiting orchestrator review | WS10 |
 
