@@ -293,7 +293,7 @@ describe('the queues', () => {
     });
     let items = [referral(ID), referral(USER_ID)];
     const decide = onceRefused({ status: 200, body: { status: 'rewarded' } });
-    const { api } = open('support', '/referrals/review', {
+    const { api } = open('admin', '/referrals/review', {
       'GET /admin/referrals/review': () => page(items),
       'POST /admin/referrals/:id/decision': async () => {
         const reply = await decide();
