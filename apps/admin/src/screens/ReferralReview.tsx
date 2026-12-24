@@ -12,6 +12,8 @@ import {
   PageHeader,
   ReasonField,
   reasonText,
+  useCatchFocus,
+  useKeepFocus,
   type ReasonValue,
 } from '../components/ui';
 import { formatCount, formatDateTime } from '../format';
@@ -35,6 +37,7 @@ export function ReferralReview() {
         }),
       ),
   });
+  const done = useCatchFocus<HTMLParagraphElement>(notice, list.dataUpdatedAt);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const canDecide = can(me.role, 'support');
 
@@ -44,7 +47,11 @@ export function ReferralReview() {
       <p className="sr-only" role="status" aria-live="polite">
         {notice}
       </p>
-      {notice ? <p className="notice">{notice}</p> : null}
+      {notice ? (
+        <p ref={done} tabIndex={-1} className="notice">
+          {notice}
+        </p>
+      ) : null}
       {list.isPending ? (
         <Loading />
       ) : list.isError && !list.isFetchNextPageError ? (
@@ -154,6 +161,7 @@ function DecisionForm({
       onClose();
     },
   });
+  const submit = useKeepFocus(decide.isPending);
   return (
     <form
       onSubmit={(e) => {
@@ -197,7 +205,7 @@ function DecisionForm({
         <button type="button" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="primary" disabled={!text || decide.isPending}>
+        <button ref={submit} type="submit" className="primary" disabled={!text || decide.isPending}>
           {decide.isPending ? 'Working…' : decision === 'approve' ? 'Approve' : 'Reject'}
         </button>
       </div>

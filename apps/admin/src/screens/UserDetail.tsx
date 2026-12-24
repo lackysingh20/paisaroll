@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, IfRole, useMe } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
-import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
+import { Empty, ErrorView, Loading, PageHeader, useCatchFocus } from '../components/ui';
 import { formatCount, formatDate, formatDateTime } from '../format';
 import {
   COIN_REASON_LABEL,
@@ -70,7 +70,8 @@ export function UserDetail({ id, tab }: { id: string; tab: DetailTab }) {
   const [revealing, setRevealing] = useState<RevealField | null>(null);
   const [revealed, setRevealed] = useState<Revealed>({});
   const [notice, setNotice] = useState('');
-  const panel = useRef<HTMLElement>(null);
+  // Recording a withdrawal takes away the button it was opened from.
+  const panel = useCatchFocus<HTMLElement>(notice, user.dataUpdatedAt);
 
   // A revealed value replaces its Reveal button, so there is no opener for focus to return to.
   useEffect(() => {
