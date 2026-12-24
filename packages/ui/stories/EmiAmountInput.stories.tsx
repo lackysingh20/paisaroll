@@ -50,3 +50,25 @@ export const WithError: Story = {
     />
   ),
 };
+export const LongText: Story = {
+  render: () => (
+    <EmiAmountInput
+      label="How much do you want to borrow for your home, before any fees?"
+      prefix="₹"
+      text="99,99,99,999"
+      onChangeText={noop}
+      keyboardType="number-pad"
+      boxA11y="Loan amount, ninety-nine crore rupees"
+      sliderA11y="Loan amount slider"
+      rangeA11y="From ten thousand to one hundred crore rupees"
+      steps={11}
+      index={10}
+      onSlide={noop}
+      valueText="ninety-nine crore rupees"
+      minLabel="₹10,000"
+      maxLabel="₹1,00,00,00,000"
+      error="Enter an amount from ₹10,000 to ₹10,00,00,000, without the fees"
+      testID="emi-long"
+    />
+  ),
+};

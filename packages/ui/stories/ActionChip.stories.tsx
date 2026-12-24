@@ -22,5 +22,10 @@ export const Amount: Story = {
     />
   ),
 };
+export const LongText: Story = {
+  render: () => (
+    <ActionChip label="Aaj 240 ka lunch, auto 80 and chai 20 with Priya" onPress={noop} />
+  ),
+};
 
 const styles = StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } });
