@@ -1,0 +1,73 @@
+# P-Goals and P-GoalDetail offline (screens.md; PRD §7.7): the saved list and goal stay on show; New goal and
+# Take money out are off with "Needs internet", and Add money still works, as a deposit waits to sync
+# (conflict-log 103). Saves nothing. J1's user, after J16 add money from a goal card. Android only (airplane
+# mode).
+appId: com.paisaroll.app
+name: Offline goals
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+    timeout: 15000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\.'
+- scrollUntilVisible:
+    element:
+      id: new-goal
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+      enabled: false
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'
+- scrollUntilVisible:
+    element:
+      id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+    direction: UP
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+    timeout: 15000
+- assertVisible:
+    id: goal-add-money
+    enabled: true
+- scrollUntilVisible:
+    element:
+      id: goal-take-out
+- extendedWaitUntil:
+    visible:
+      id: goal-take-out
+      enabled: false
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'

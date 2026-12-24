@@ -1,0 +1,59 @@
+# Insights for a user with too little data (PRD §8.2, §8.9; copy-style.md §9.3): the tiles give way to one
+# line, the money type is locked, P-Grade is building its baseline (conflict-log 32), and Day by day waits for
+# a spend. The words have no testID, so they are selected by text. Saves nothing. Test number 3, after Empty
+# money screens.
+appId: com.paisaroll.app
+name: Empty insights screens
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: insights-money-type
+- assertVisible: 'Your money type unlocks after 10 spends'
+- scrollUntilVisible:
+    element:
+      text: 'Add a few more spends to unlock your insights'
+    direction: UP
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/money-type
+- extendedWaitUntil:
+    visible:
+      id: money-type
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'Your money type unlocks after 10 spends'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/grade
+- extendedWaitUntil:
+    visible:
+      id: grade
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'Building your baseline'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://insights/daymap
+- extendedWaitUntil:
+    visible:
+      id: daymap-list-toggle
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'Your days will fill in as you log spends\.'

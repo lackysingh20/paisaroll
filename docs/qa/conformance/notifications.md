@@ -78,3 +78,17 @@ Base `ws9/batch-9` at `c3476b0`. Extra sources: `prd-v1.md` §10.4 (P-Reminders)
 ### Owner questions (batch 3)
 
 B3-N1. **Bill reminders and the `reminders` consent.** `consents.md` §2 lists "bill reminders" among the pushes the `reminders` consent covers ("Reminder pushes stop at once"). `notifications.md` makes N07/N08 class T and G13 says class T doesn't need the consent, and the code follows that. So a user who withdraws reminders still gets bill reminders until they also turn off "Bill reminders". Recommendation: follow `consents.md`, the notice the user agreed to, and stop N07/N08 on withdrawal; keep them class T for quiet hours and the cap.
+
+## Lane H, day six (2026-12-27): every decision and every word
+
+Base `ws9/batch-9` at `46ba7a96`. For every kind the dispatcher knows:
+
+| What | Checked against | Test |
+|---|---|---|
+| Class, rank, what a losing message does, its switch | notifications §1.1–§1.3, read from the document | `apps/api/test/unit/notification-table.test.ts` |
+| Quiet hours, consent, the 2-a-day cap | G3, G13, G4 | the same file, for each kind |
+| Trigger and time | §2, §3 | `pushes.test.ts`, `bill-reminders.test.ts`, `background-pushes.test.ts`, `referral-pushes.test.ts`, `new-phone-push.test.ts` |
+| Words and deep links | §2, §3, read from the document | `apps/api/test/unit/notification-words.test.ts` (added) |
+| No shame, false urgency or comparisons | copy-style §6 | `e2e/sweeps/copy-words.mjs`, which reads `catalogue.ts` |
+
+Nothing differs that isn't already with the owner. One gap: **N14 is dropped once the check-in is finished, not once it is opened** (G5). The api doesn't store that a check-in was opened, so this needs a column. It matters only for an N14 the cap moved to the next day. Recommendation: leave it.

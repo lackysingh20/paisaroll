@@ -12,7 +12,7 @@
 | Logs | Pino (Node services), JSON lines on stdout; Python `logging` with JSON (parser) | Cloud Logging, India bucket (§2.6) |
 | Metrics | Cloud Run and Cloud SQL built-in metrics; OpenTelemetry metrics from the API (**Proposed**) | Cloud Monitoring |
 | Traces | OpenTelemetry | Cloud Trace |
-| Errors | Sentry (app and API) with PII scrubbing; the parser logs to Cloud Logging only (it receives `SENTRY_DSN` but has no Sentry code or ADR; that is WS5's call) | Sentry |
+| Errors | Sentry (app and API) with PII scrubbing; the parser logs to Cloud Logging only (it has no Sentry code or ADR; that is WS5's call) | Sentry |
 | Product analytics | PostHog Cloud EU: no PII, amounts banded, autocapture and replay off | PostHog |
 | Uptime and SLOs | Cloud Monitoring uptime check and request-based SLOs | Cloud Monitoring (WS4) |
 
@@ -179,13 +179,18 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 
 | Item | Rule |
 |---|---|
-| Projects | Mobile app (`@sentry/react-native`) and the Node services. WS4 also gives the statement-parser the `sentry-dsn` secret, but the parser doesn't use Sentry yet (WS5's call, with an ADR) |
+| Projects | Mobile app (`@sentry/react-native`) and the Node services. The statement parser has no Sentry code; adopting it is WS5's call, with an ADR |
 | Personal data | `sendDefaultPii` off; a `beforeSend` hook strips request bodies, headers, query strings and user fields other than the internal user ID; Sentry's server-side scrubbing and "don't store IP addresses" turned on (**Proposed** settings). The app reports crashes from launch; before sign-in an event carries no user ID at all (owner, 2026-12-10, conflict log 77), including the random per-install ID the native SDKs would fill in (`apps/mobile/src/core/telemetry/sentry.ts`, `scrub.ts`). Native crash reports don't pass `beforeSend`, so the app sets an empty user until sign-in, which stops the SDKs filling it in; sessions keep the install ID for the crash-free rate (conflict log 107, M4). Read in the SDKs' source, not yet checked on a phone |
 | Breadcrumbs | Navigation and HTTP breadcrumbs keep route templates only; console breadcrumbs off in release |
 | Releases | Services: git SHA. App: version, build number and EAS Update ID, with source maps uploaded from CI (**Proposed**; [infra/cicd §6](../infra/cicd.md#6-mobileyml)) |
 | Environments | `APP_ENV` (`local`, `staging`, `prod`) |
 | Sampling | All errors. Sentry performance tracing on the server off (OpenTelemetry covers it); session replay off (**Proposed**) |
 | Residency | Sentry stores data outside India; the transfer is covered in `docs/compliance/dpdp.md` §7–8 |
+
+**Checked on the built bundles**, in each package's `build`, so CI fails if one lets something through:
+
+- **App:** `apps/mobile/scripts/bundle-scrub.mjs` takes the options the exported bundle gives Sentry, plants a marked value for every field the api's logger hides in every part of an event (user, request, breadcrumbs, extras, tags, contexts, error details), sends it through Sentry's own client with a fake transport, and looks for the marks. `beforeSend` keeps only the contexts the SDKs fill in themselves, and drops tags named like a hidden field; the app's one tag, `code`, is an outcome code.
+- **Api, admin-api, worker, jobs:** `apps/api/scripts/bundle-logs.mjs` logs the same fields with each bundle's own logger. These services have **no Sentry client yet**: they read `SENTRY_DSN` and nothing sends to it. The check fails when a client lands, until its `beforeSend` is checked there too.
 
 ## 6. Product analytics (PostHog)
 

@@ -59,7 +59,7 @@ From plan §8 and SH §18.2:
 | `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api`, `run-jobs`, `run-privacy` | SMS OTP (api); N05, the deletion notice, sent later by the jobs |
 | `whatsapp-token` | Owner, by hand | `run-api` | WhatsApp OTP fallback |
 | `expo-access-token` | Owner, by hand | `run-jobs` | Expo push with access-token security on (plan §6) |
-| `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, statement-parser | The parser receives it but has no Sentry code yet; adopting Sentry there is WS5's call, with an ADR |
+| `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, `run-privacy` | Not the statement parser: it has no Sentry code, and adopting Sentry there is WS5's call, with an ADR |
 | `revenuecat-webhook-secret` | Owner, by hand | `run-api` | Inert webhook (plan C5) |
 | `otp-hmac-key` | Generated | `run-api` | OTP code hashing ([auth-sessions §2.1](auth-sessions.md#21-rules)); reaches the api as `OTP_HMAC_KEY` (as on `ws4/infra`; lands on `main` with WS4's PR) |
 
@@ -74,19 +74,32 @@ Rules:
 
 ## 4. Identity and access (IAM)
 
-**Runtime service accounts** (WS4 `iam` module): one per workload, with only telemetry roles at project level (`logging.logWriter`, `monitoring.metricWriter`, `cloudtrace.agent`). Everything else is granted on the specific resource.
+**Runtime service accounts** (WS4 `iam` module): one per workload, with only `logging.logWriter` at project level. Everything else is granted on the specific resource.
 
 | Account | Runs | Extra grants |
 |---|---|---|
-| `run-api` | api | Its secrets; enqueue Cloud Tasks; act as `tasks-invoker`; invoke `statement-parser` |
-| `run-admin-api` | admin-api | Its secrets |
-| `run-worker` | worker | Its secrets; enqueue Cloud Tasks; act as `tasks-invoker` |
+| `run-api` | api | Its secrets; invoke `statement-parser`; read the exports bucket and sign as itself (download links) |
+| `run-admin-api` | admin-api | Its secrets; write to the exports bucket (an A-05 export retry) |
+| `run-worker` | worker | `sentry-dsn` only |
 | `run-admin-web` | admin-web | None (static files) |
-| `run-statement-parser` | statement-parser | `sentry-dsn` only (not used yet) |
+| `run-statement-parser` | statement-parser | None |
 | `run-jobs` | scheduled jobs and `migrate` | Its secrets |
 | `run-privacy` | the `privacy-requests` job | Its secrets; write to the exports bucket. Its database login is the only one that may purge `consents` and `audit_log` |
+| `run-smoke` | the deploy smoke test | Invoke the services' `/health`; no project role |
 | `scheduler-invoker` | Cloud Scheduler | Run the scheduled jobs |
 | `tasks-invoker` | Cloud Tasks OIDC identity | Invoke `worker` |
+
+**Checked against the code (2026-12-24).** These grants had no caller and are gone. Each comes back in the change that adds the code:
+
+| Removed | From | Needed again when |
+|---|---|---|
+| `monitoring.metricWriter`, `cloudtrace.agent` | Every service and job | The OpenTelemetry exporters land ([observability §3 and §4](observability.md)) |
+| `cloudtasks.enqueuer`, and acting as `tasks-invoker` | `run-api`, `run-worker` | A service creates its first Cloud Task; only that service gets them |
+| Reading `sentry-dsn` | `run-statement-parser` | WS5 adopts Sentry |
+| Acting as `scheduler-invoker` and `tasks-invoker` | `deploy-<env>` | Never: nothing is deployed to run as them |
+| `roles/editor`, which Google grants by itself | The default Compute Engine account of each environment project | Never: nothing runs as it (`google_project_default_service_accounts` in the `iam` module) |
+
+`envs/*/tests/least_privilege.tftest.hcl` holds this table as a test, for both environments: project roles, who may act or sign as each account, and that each account can read exactly the secrets its services are given. `modules/iam/tests/basic_roles.tftest.hcl` fails on an owner or editor role in any Terraform file, the bootstrap included.
 
 **CI accounts** live in `paisaroll-ops` and are reached only through GitHub OIDC with Workload Identity Federation; there are no keys (WS4 bootstrap; ADR 0401):
 
@@ -124,6 +137,15 @@ Rules:
 
 **At rest.** Cloud SQL, backups, Secret Manager and logs use Google's default encryption at rest (plan §8). Artifact Registry uses Google-managed keys because images hold no user data (ADR 0400, CKV_GCP_84).
 
+| What | Setting | Held by |
+|---|---|---|
+| Cloud SQL | Daily backups (30 kept, `asia-south2`), 7 days of point-in-time recovery, no public address, TLS only, deletion protection | `modules/cloudsql-postgres/tests/data_at_rest.tftest.hcl` |
+| Data export bucket | Private, uniform access, deleted after 8 days, no versions or soft-deleted copies. Google lets every project viewer read a new bucket's files, which would include the `tf-plan` account; Terraform replaces that grant, so only `run-api` can read | `modules/storage-bucket/tests/private.tftest.hcl` |
+| Terraform state bucket | Private, uniform access, versioned | the same file |
+| Statement PDFs | No storage: never written to a disk or a bucket ([retention §5](../compliance/retention.md)) | the parser's own tests |
+
+`envs/*/tests/data_at_rest.tftest.hcl` checks that neither environment loosens these.
+
 **Application-level protection for phone numbers** (plan §8; `data-model.md`: `phone_enc` is AES-GCM ciphertext, `phone_hmac` is HMAC-SHA256 under a separate key; a test enforces that phones, OTP codes and refresh tokens are never stored in plain text):
 
 | Purpose | Method (input format, key size and nonce handling **Proposed**) |
@@ -144,7 +166,7 @@ Rules:
 
 | Control | Android | iOS | Source |
 |---|---|---|---|
-| TLS pinning | Network security config `<pin-set>` for `api.paisaroll.com` with CA public-key pins and an `expiration` date as a safety valve | `NSPinnedDomains` in `Info.plist` with `NSPinnedCAIdentities` | plan §6, §8; **Proposed** mechanism (native configuration, no extra library) |
+| TLS pinning | Network security config `<pin-set>` for `api.paisaroll.com` with CA public-key pins and an `expiration` date as a safety valve | `NSPinnedDomains` in `Info.plist` with `NSPinnedCAIdentities` | plan §6, §8; [ADR 0314](adr/0314-certificate-pinning-native-config.md): `apps/mobile/plugins/with-cert-pinning.js`, store builds only. Not yet tried on a phone |
 | What is pinned | The SPKI of the CA keys that can issue our certificates, plus backups. Never the leaf: Google-managed certificates rotate | same | plan §8 |
 | Local database | expo-sqlite with SQLCipher; key in Keystore | expo-sqlite with SQLCipher; key in Keychain | plan §6; [offline-sync §3](offline-sync.md#3-client-storage) |
 | Tokens | expo-secure-store, unlocked-only, this-device-only | same | [auth-sessions §4.2](auth-sessions.md#42-refresh-token) |
@@ -158,7 +180,7 @@ Rules:
 | Release builds | Not debuggable; no dev menu; no console logging: the app writes to the phone's log only through `apps/mobile/src/core/log.ts`, which is silent in a release build (a lint rule stops `console.*`) | same | **Proposed** |
 | Forced update | `/config` carries a minimum supported version; older builds show an update screen (**Proposed**) | same | MASVS-CODE-2 |
 
-**Pinning risk.** Google-managed certificates can be issued by Google Trust Services (`pki.goog`) or Let's Encrypt (`letsencrypt.org`) unless a CAA record restricts it ([Google-managed certificates](https://docs.cloud.google.com/load-balancing/docs/ssl-certificates/google-managed-certs)). **Proposed:** add the CAA record `0 issue "pki.goog"` for paisaroll.com (WS4 lists it as conditional in `infra/README.md`), pin Google Trust Services root and intermediate keys plus at least one backup, and keep a pin-set expiration on Android. iOS has no expiry for pins, so a wrong pin set can only be fixed by an app update; WS3 tests pin changes in a preview build before every release that touches them.
+**Pinning risk.** Google-managed certificates can be issued by Google Trust Services (`pki.goog`) or Let's Encrypt (`letsencrypt.org`), and Google may switch between them ([Google-managed certificates](https://docs.cloud.google.com/load-balancing/docs/ssl-certificates/google-managed-certs)). So the app pins the roots of **both** (ADR 0314), which holds with or without a CAA record. A CAA record on `api.` and `admin.` is still worth adding; it must list both CAs. A wrong pin set cuts every installed app off from the api, the update screen included, so check both CAs' root lists twice a year and before each store release. Android's pins stop a year after the build; iPhones have no such end.
 
 ## 8. API and admin security
 
@@ -169,7 +191,7 @@ Rules:
 | Input | zod schemas from `packages/contracts`, strict objects (unknown keys rejected). A JSON body over 256 KB is refused before it is read (`400`; `POST /entries` answers `413 batch_too_large`), and a statement upload over 10 MB gets `413` (`body-limits.test.ts`) | plan §6 |
 | Output | Responses validated against the OpenAPI schema in tests; the score never leaves the engine (product rule 1) | plan §11 |
 | Money | Integer paise, safe-integer checks (research §9) | product rule 4 |
-| Rate limits | OTP (auth-sessions §2.5); statement upload 5 a day (SH §18.2); sync batches ([offline-sync §6](offline-sync.md#6-push-post-entries)); Cloud Armor per IP | SH §18.2; WS4 |
+| Rate limits | OTP (auth-sessions §2.5); statement upload 5 a day (SH §18.2), one at a time per member (**Proposed**; `statement-upload-abuse.test.ts`); sync batches ([offline-sync §6](offline-sync.md#6-push-post-entries)); Cloud Armor per IP | SH §18.2; WS4 |
 | Idempotency | Sync events and coin-moving calls are idempotent | [offline-sync §4](offline-sync.md#4-identifiers-and-idempotency) |
 | Errors | Generic messages with a code; no stack traces or SQL in responses | **Proposed** |
 | CORS | `api` serves no browser clients, so no CORS headers, except on the web deletion routes (next row); admin-web calls admin-api on the same origin | **Proposed** |
@@ -183,7 +205,7 @@ Rules:
 
 ### 8.1 Threat model: admin and retention
 
-Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 to A15 added at `6201b6f`; A5 and A12 updated, and A16 and A17 added, at `45895b63` with lane S's day-five branches ([list](../plans/status/lane-S-2026-12-26.md)). Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given (`unit/` is `apps/api/test/unit`). "Mitigated, untested" says why no test proves a control.
+Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 to A15 added at `6201b6f`; A5 and A12 updated, and A16 and A17 added, at `45895b63` with lane S's day-five branches ([list](../plans/status/lane-S-2026-12-26.md)); A18 to A21 added at `3821d704` with its day-six branches. Days 4 to 6 added no route, in either OpenAPI document; the new jobs are A13, A14 and A18. Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given (`unit/` is `apps/api/test/unit`). "Mitigated, untested" says why no test proves a control.
 
 | # | Threat | Controls | Verified by | Left over |
 |---|---|---|---|---|
@@ -204,6 +226,10 @@ Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 to A15
 | A15 | Consent history is changed or deleted, so consent can't be proved | A database trigger refuses updates always, and deletes except by the purge role (migration `0007`), and only the purge job's login may switch to that role (`proposal/purge-login`) | `consents-append-only.test.ts`, `purge-login.test.ts` | As A6: the services' login owns the table, so someone holding its password could drop the trigger |
 | A16 | A database restore brings back what was erased, a consent that was withdrawn, or a session that was signed out | Accounts still waiting to be erased are erased again by the hourly job. The api's log names accounts whose deletion was asked for after the restore point ([database-restore §6](runbooks/database-restore.md#6-after-any-restore)) | `infra/scripts/restore-drill.mjs`, run by hand on one machine: erased again, and the lost request found in the log | **Gap.** Consents withdrawn and sessions ended after the restore point are lost, and the consent log entry doesn't say whose. No script makes a lost deletion request again. The staging drill hasn't been run |
 | A17 | An attack or outage goes unseen, or nobody knows what to do about the alert | Every alert links to the runbook section that names it | `e2e/sweeps/alert-runbooks.test.mjs` | Alerts go to email only, and nobody is named on call ([observability §7](observability.md#7-alerts-and-routing)) |
+| A18 | The phone re-key job (`rekey-phones`) loses numbers, prints them, or leaves some readable with a leaked key | It writes only what it could read, leaves the rest as it was, counts them and exits 1. It logs and audits counts, never a number. It is safe to run again. It isn't a route | `rekey-phones.test.ts`; every step in order in `apps/api/scripts/secret-rotation-drill.mjs` | Backups taken before the run still hold numbers under the old key, for 30 days. **Mitigated, untested:** who may run a job is Google Cloud's role setting |
+| A19 | A harmful PDF, or many at once, is uploaded to take the service down or run something | 10 MB and 5 a day per member, one at a time (**Proposed**). Fakes, bombs and huge page counts are refused with the documented error. The parser runs each file in a child process with time and memory limits, never runs a script or opens an attachment, and keeps nothing. The file's name is never used as a path | `statement-upload-abuse.test.ts`, `body-limits.test.ts`; `statement-parser.md` for the parser's own | One at a time is counted per api instance, so two instances could each take one |
+| A20 | A Google account or service account can do more than its work needs | Each account has only the roles its code calls. No basic role (owner, editor), and the project's default Compute account loses Editor. Only run-api can read data exports, so the account that plans pull requests can't | `modules/iam/tests/basic_roles.tftest.hcl`, `envs/*/tests/least_privilege.tftest.hcl`, `envs/*/tests/data_at_rest.tftest.hcl` | Nothing is applied yet: these read the plan, not Google Cloud. The planning account still has `roles/viewer`, which plans need |
+| A21 | A secret leaks | What each one allows, how to rotate it and how to tell it worked: `docs/infra/runbooks/secret-leak.md` | `apps/api/scripts/secret-rotation-drill.mjs`: the JWT keys, the code key, the phone key, the RevenueCat secret and the database password, on one machine | **Gap.** The phone lookup key can't be rotated (ADR 0201), and there is no way to end everyone's sessions at once. MSG91's key was never drilled |
 
 ### 8.2 Threat model: batch 9's new screens
 
@@ -236,7 +262,7 @@ Read on `ws9/batch-9` at `bb47b12`, S4 again at `f02ed9c`; S9 and S10 added at `
 | `POST /auth/refresh` | 20 per 10 minutes per device; 600 per 10 minutes per IP | **Proposed** |
 | `POST /metrics/funnel` | 300 per 10 minutes per IP | **Proposed** |
 | `POST /entries` | 60 a minute per member | **Proposed** |
-| `POST /statements` | 5 an IST day per member | SH §18.2 |
+| `POST /statements` | 5 an IST day per member, and one at a time (**Proposed**, per instance) | SH §18.2 |
 | `POST /admin/users/{id}/reveal` | 30 an hour per staff member | Owner, conflict log 107 H2 |
 | Every other write route | None of its own; Cloud Armor's 1,200 a minute per IP | Member routes: owner question. Admin routes: owner, conflict log 107 H2 |
 

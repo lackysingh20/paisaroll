@@ -1,0 +1,45 @@
+# J4 (accessibility.md, keyboard): Enter in the note, the form's last box to type in, saves the spend
+# without a tap on Save. "chai" in the note picks Food (categories §9). J1's user, after J19 examples and a
+# missing amount.
+appId: com.paisaroll.app
+name: J4 Enter saves a spend
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entry/new?type=expense
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '35'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: entry-note
+- tapOn:
+    id: entry-note
+- inputText: 'chai'
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible:
+      id: entry-note
+    timeout: 10000
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries
+- extendedWaitUntil:
+    visible:
+      id: entry-list-title
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'entry-[0-9a-f]{8}-[0-9a-f-]+'
+      text: 'chai, Food, .*thirty-five rupees spent.*'

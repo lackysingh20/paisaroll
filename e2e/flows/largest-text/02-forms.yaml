@@ -1,0 +1,114 @@
+# The forms, each down to its Save: P-Entry, P-VoiceText, P-Balance, P-BillEdit, P-GoalEdit, P-Setup (edit),
+# with the phone's font size at Android's largest, 200% (accessibility.md §7). A scroll must bring each
+# control wholly onto the screen. Maestro can't see words cut short, so each screen's picture is kept for a
+# person to look at (`largest-*`). Saves nothing. Aged-account phase, J2's user; the nightly sets the size
+# before these flows and puts it back after. Android only.
+appId: com.paisaroll.app
+name: Largest text forms
+tags:
+  - aged
+  - android-only
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entry/new?type=expense
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-entry
+- scrollUntilVisible:
+    element:
+      id: category-food
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: entry-save
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://voice
+- extendedWaitUntil:
+    visible:
+      id: voice-text
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-voice
+- scrollUntilVisible:
+    element:
+      id: voice-save
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://balance
+- extendedWaitUntil:
+    visible:
+      id: balance-amount
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-balance
+- scrollUntilVisible:
+    element:
+      id: balance-save
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills/new
+- extendedWaitUntil:
+    visible:
+      id: bill-name
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-bill
+- scrollUntilVisible:
+    element:
+      id: bill-due-day-5
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: bill-save
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals/new
+- extendedWaitUntil:
+    visible:
+      id: goal-tile-trip
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-goal
+- scrollUntilVisible:
+    element:
+      id: goal-target
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: goal-save
+    timeout: 60000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/salary
+- extendedWaitUntil:
+    visible:
+      id: salary-edit-salary
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: largest-salary
+- scrollUntilVisible:
+    element:
+      id: salary-edit-save
+    timeout: 60000

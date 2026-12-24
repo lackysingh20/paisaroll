@@ -18,7 +18,7 @@ import {
   type LocalDate,
   type Paise,
 } from '@paisaroll/engine';
-import { and, asc, desc, eq, inArray, max, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, max, ne, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
@@ -84,13 +84,22 @@ async function ownGoal(db: DbOrTx, userId: string, id: string): Promise<GoalRow>
   return row;
 }
 
-/** Deposits minus withdrawals per goal (the opening amount is not a deposit). */
-async function netDeposits(db: DbOrTx, goalIds: string[]): Promise<Map<string, number>> {
+/** Deposits minus withdrawals per goal (the opening amount is not a deposit), dated before a day. */
+async function netDeposits(
+  db: DbOrTx,
+  goalIds: string[],
+  before?: LocalDate,
+): Promise<Map<string, number>> {
   if (goalIds.length === 0) return new Map();
   const rows = await db
     .select({ goalId: goalDeposits.goalId, net: sql<string>`sum(${goalDeposits.amountPaise})` })
     .from(goalDeposits)
-    .where(inArray(goalDeposits.goalId, goalIds))
+    .where(
+      and(
+        inArray(goalDeposits.goalId, goalIds),
+        before === undefined ? undefined : lt(goalDeposits.depositDate, before),
+      ),
+    )
     .groupBy(goalDeposits.goalId);
   return new Map(rows.map((r) => [r.goalId, Number(r.net)]));
 }
@@ -161,15 +170,22 @@ async function emergencyMonthly(db: DbOrTx, userId: string): Promise<number> {
   return (a?.result as { plan?: { emergency?: number } } | undefined)?.plan?.emergency ?? 0;
 }
 
-/** PRD §4.10 rule 9: once the emergency-fund goal exists, E is its saved amount. */
-export async function emergencySaved(db: DbOrTx, userId: string): Promise<Paise | null> {
+/**
+ * PRD §4.10 rule 9: once the emergency-fund goal exists, E is its saved amount; with `before`, what
+ * it held when that day began.
+ */
+export async function emergencySaved(
+  db: DbOrTx,
+  userId: string,
+  before?: LocalDate,
+): Promise<Paise | null> {
   const [ef] = await db
     .select()
     .from(goals)
     .where(and(eq(goals.userId, userId), eq(goals.kind, 'emergency'), ne(goals.status, 'deleted')))
     .limit(1);
   if (!ef) return null;
-  return (ef.openingPaise + ((await netDeposits(db, [ef.id])).get(ef.id) ?? 0)) as Paise;
+  return (ef.openingPaise + ((await netDeposits(db, [ef.id], before)).get(ef.id) ?? 0)) as Paise;
 }
 
 /** The next step of the emergency fund above `saved` (policy EMERGENCY_STEPS), or the last. */

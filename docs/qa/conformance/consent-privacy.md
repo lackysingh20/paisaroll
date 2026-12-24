@@ -35,6 +35,7 @@ Status: **covered** · **added** (lane R) · **gap fixed** · **gap** · **open*
 | CL 62 | "Keep my account" cancels the deletion (api) | api `privacy/deletion-service.ts`, `privacy/routes.ts` | api `privacy-deletion.test.ts` | covered |
 | CL 62, PRD §10 AC4, retention §7.5 | Signing in during the wait offers **Keep my account** / **Continue deleting** in the app | not built: nothing in the app calls `/privacy/delete/cancel` or handles `deletion_scheduled`; no screen is specified in `screens.md` | — | **gap**: question 1 |
 | retention §7.3, CL 62 | Day-30 erasure: pseudonymised tombstone; the number is freed only then; fraud markers kept | api `privacy/erasure.ts`, `domain-privacy/erase.ts` | api `privacy-erasure.test.ts` | covered |
+| retention §7.2, §7.3, §7.5 | The whole timeline: nothing changes during the wait, cancel on day 29, erased at 00:00 IST on day 30, markers go after 12 months, proof after 3 years | api `privacy/purge.ts` `purgeFraudMarkers` | api `deletion-timeline.test.ts` | **gap fixed**: markers were never deleted |
 | retention §7.3 | Retried hourly; alert after 3 failures | api `jobs/privacy-requests.ts` exits non-zero on any failure; no failure count | — | open: question 6 |
 | retention §10 | The phone's local database is wiped on day 0 | app `core/outbox/OutboxProvider.tsx` | — (no test for `account_deleted`) | covered in code; untested |
 

@@ -1,0 +1,61 @@
+# The goal and bill forms' own errors (screens.md, state Er; copy-style.md §9.2): Save on an empty form says
+# what is missing beside each box and saves nothing. The words have no testID, so they are selected by text.
+# J1's user, after J16 add money from a goal card.
+appId: com.paisaroll.app
+name: Goal and bill form errors
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals/new
+- extendedWaitUntil:
+    visible:
+      id: goal-tile-trip
+    timeout: 15000
+- tapOn:
+    id: goal-tile-trip
+- scrollUntilVisible:
+    element:
+      id: goal-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: goal-save
+- tapOn:
+    id: goal-save
+- scrollUntilVisible:
+    element:
+      text: 'Enter a target'
+    direction: UP
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills/new
+- extendedWaitUntil:
+    visible:
+      id: bill-name
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: bill-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-save
+- tapOn:
+    id: bill-save
+- scrollUntilVisible:
+    element:
+      text: 'Pick a due day'
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: 'Enter an amount'
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: 'Enter a name'
+    direction: UP

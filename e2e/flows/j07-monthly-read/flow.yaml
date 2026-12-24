@@ -67,9 +67,13 @@ tags:
     timeout: 5000
 - tapOn:
     id: invite-sheet-not-now
-- extendedWaitUntil:
-    visible:
+# Back on Home where it was left, scrolled down to the read's card: Home now stays mounted under the
+# read (052bb3a6, focus goes back to the opener), so the greeting is above the screen, not missing
+# (Android 51616717333).
+- scrollUntilVisible:
+    element:
       id: home-greeting
+    direction: UP
     timeout: 10000
 - runFlow: ../common/relaunch.yaml
 - scrollUntilVisible:
