@@ -375,3 +375,13 @@ describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) =
     expect(whatDoesntFit()).toEqual([]);
   });
 });
+
+it('P-You: a profile that did not load can be tried again (conflict-log 107, M20)', async () => {
+  serve({ 'GET /me': FAILED });
+  await open('/you');
+  const again = await screen.findByRole('button', { name: 'Try again' });
+  serve();
+  await user().press(again);
+  expect(await screen.findByTestId('you-profile-card')).toBeOnTheScreen();
+  expect(again).not.toBeOnTheScreen();
+});
