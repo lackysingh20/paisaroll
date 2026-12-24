@@ -122,7 +122,12 @@ export default function OtpScreen() {
         testID="otp-input"
       />
       {canResend ? (
-        <Button label={t('otp.resend')} variant="text" onPress={() => resend('sms')} />
+        <Button
+          label={t('otp.resend')}
+          variant="text"
+          onPress={() => resend('sms')}
+          testID="otp-resend"
+        />
       ) : (
         <Text
           color="text.2"

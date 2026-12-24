@@ -2,7 +2,7 @@
 
 _Lane W, 2026-12-23. Checked against `docs/product/screens.md` §11, `docs/product/prd-v1.md` §13, `docs/engineering/api.md` (admin-api), `docs/engineering/auth-sessions.md` §8 and `docs/engineering/security.md` §8. Code at `ws10/admin-conformance`, which holds lane W's branches 1–3._
 
-**Result:** every A-screen and every admin route the docs define is built and tested. The open items are owner questions (W-1, W-2) and one contract proposal (P-1), listed at the end. Nothing is missing that the spec defines.
+**Result:** every A-screen and every admin route the docs define is built and tested. The owner has since settled its two open questions (W-1, W-2; conflict log 107, H1 and H2). _Lane Q, 2026-12-26:_ a second reading, against the compliance docs too, found parts that are missing. Three were built (§7) and seven are listed there.
 
 ## 1. Screens (spec → built → tests)
 
@@ -23,7 +23,7 @@ States are screens.md's: L loading, E empty, Er error. "Tested" means a test ass
 | A-11 Staff and roles | §13.11 | `screens/Staff.tsx` | `admin/staff.ts` | L, Er / L, E, Er / all (`states`) | `staff`, `states` | `admin-staff`, `admin-authz` |
 | Shell and sign-in | auth-sessions §8 | `App.tsx`, `router.tsx`, `auth.tsx` | `admin/iap.ts`, `admin/staff.ts` | — | `App.test.tsx` | `admin-authz`, `admin-entry`, `unit/admin-iap` |
 
-A-08's config "change history" is the per-key history. A list of whole versions isn't drawn anywhere, so the SPA has none (owner question W-1). Its route, `GET /admin/config/versions`, is built.
+A-08's config "change history" is the per-key history. A list of whole versions isn't drawn anywhere, so the SPA has none, and V1 stays that way (conflict log 107, H1). Its route, `GET /admin/config/versions`, is built.
 
 ## 2. Routes (spec → built → role → audit → tests)
 
@@ -96,6 +96,10 @@ No list carries a phone number, name or email of a member. The SPA keeps a searc
 
 ## 5. SPA quality
 
+- **When something breaks** (lane Q, 2026-12-26; `robustness.test.tsx`, 22 tests, 19 failed before the fixes):
+  - Every page has an error boundary: an answer it can't draw shows the error with "Try again", and the navigation and other pages keep working. "Try again" now drops the answer that broke the page and asks again; before, it showed the same error for good.
+  - Every list shows rows past its first page. Content's version history stopped at 25; it now has "Load more". When the next page fails, the rows shown stay and only that page is asked for again; before, the whole list was replaced by the error.
+  - An expired sign-in (401) says so, on the CSV export too. On a page, "Try again" reloads, which leads to Google sign-in. In a form, what was typed stays: signing in in another tab and sending again works, but a reload loses it. The docs promise nothing about a half-filled form.
 - **States:** every view and tab has loading, empty (where it lists) and error with "Try again". `apps/admin/test/states.test.tsx` covers 11 views and tabs, plus the errors inside A-01's search, A-04's and A-06's dialogs: 33 tests. A mutation removing "Try again" and the empty text turned 19 of them red; the rest test loading and in-dialog errors.
 - **Accessibility, in Chromium (WCAG 2.2 AA subset):** 15 views (A-01, A-02 and its 8 tabs, A-05, A-07, A-08, A-09, A-10, A-11), each in light and dark, against the local admin-api. Checked: every control has an accessible name, text contrast is at least 4.5:1 (3:1 for large text), focus is visible on every Tab stop, every focusable element is reachable by Tab, `lang` is set, and there is one `h1`. Result: **0 findings**. On A-02, the inactive tabs are reached with the arrow keys (roving tabindex, WAI-ARIA tabs), as `users.test.tsx` tests. A same-origin write from the console page was accepted (201), so the CSRF check doesn't block the console. The script isn't committed: it is not an approved tool, and its checks partly overlap axe-core, which isn't a dependency.
 - **Keyboard and screen readers (lane Q, 2026-12-24):** `a11y.test.tsx` checks every page, tab and dialog by role: each control has a name and can be reached, each field has a label, each table has a caption and column headers, an error is tied to its field, and focus isn't lost when a view changes. Checked by hand in Chromium, light and dark: Tab reaches every control on all 15 views, each with the 3px focus ring; the skip link, Escape and focus return work. Not checked: a real screen reader. Fixed with it:
@@ -123,8 +127,8 @@ _Lane Q, 2026-12-24._ Every action PRD §13 gives staff. "Roles" is the test tha
 | A-06 | Adjust coins | `users` | Admin (CL 87) | `states` |
 | A-07 | Approve or reject | `role-checks` (approve), `queues` (reject) | Support, admin | `queues` |
 | A-08 | Edit, review and publish config | `queues`, `config-spec` | Admin | `queues` |
-| A-08 | Read a key's change history | `config-spec` | Everyone | `empty-and-errors` |
-| A-10 | Filter the log | `queues` | Everyone | `states`, `queues` |
+| A-08 | Read a key's range, default and change history | `config-spec`, `doc-gaps` (default) | Everyone | `empty-and-errors` |
+| A-10 | Filter the log, by any action the api writes | `queues`, `doc-gaps` | Everyone | `states`, `queues` |
 | A-10 | Export CSV | `queues`, `audit-export` (file, name, filters, one at a time) | Admin | `queues`; no connection in `audit-export` |
 | A-09 | Save a draft | `queues` | Support, admin (`queues`) | `empty-and-errors` |
 | A-09 | Publish; roll back | `queues` | Admin (`queues`) | `empty-and-errors` |
@@ -132,9 +136,28 @@ _Lane Q, 2026-12-24._ Every action PRD §13 gives staff. "Roles" is the test tha
 
 Two faults were found and fixed while writing these: a CSV export with no connection stayed on "Exporting…" for good, and `/staff` opened by address offered a viewer or support member the form to add staff (admin-api refused it).
 
-## 7. Open items
+## 7. Missing parts
 
-| # | Item | Owner |
+_Lane Q, 2026-12-26._ Read again: PRD §13, screens.md §11 (states, entry points and exits), and every duty the compliance docs give the console. W-1 (a list of whole config versions) and W-2 (admin rate limits) are closed by conflict log 107, H1 and H2.
+
+**Built, because the docs give the place and the words** (tests in `doc-gaps.test.tsx`, each seen failing first):
+
+| Screen | Was missing | Now |
 |---|---|---|
-| W-1 | Whole-version list in A-08's SPA (no design) | Owner |
-| W-2 | Admin rate limits (none set; reveal per staff member proposed) | Owner |
+| A-10 | The Action filter left out 13 of the 26 actions the api and its jobs write, such as `coins.adjust` and `config.publish` | All are offered. Those without agreed words show the stored code, as the log itself does. A test fails when the api writes an action the filter doesn't know |
+| A-08 | "Defaults" (PRD §13.8): the api sends each key's default, the page didn't show it | "Default: …" under each key, when reading and when editing |
+| A-02 | Its way to A-07 (screens.md §11) | A referral waiting for review links to "Referral review" |
+
+**Listed, not built:**
+
+| # | Asked for by | What is missing | Needs |
+|---|---|---|---|
+| G-1 | PRD §13.2: search by "support ID" | The app shows members a support ID of 8 characters, the end of their user ID (`YouScreen.tsx`, `HelpScreen.tsx`), and WhatsApp sends only that. Search takes a full number, a full user ID or an invite code, so staff can't find a member by the ID they quote. Typed in, it's refused, or read as an invite code that no one has | A `supportId` search in the contract and api, then the search box |
+| G-2 | retention.md §7.1: "Support opens the request in the admin privacy queue" | Staff can't open an export or deletion request for a member who asks by phone or WhatsApp | A route, a design, and a decision on how the caller is verified |
+| G-3 | dpdp.md D16: a grievance queue with timers | The queue holds export and deletion requests only | A decision (proposed limits there: 48 hours, 30 days), then a design |
+| G-4 | dpdp.md D19 (Proposed): staff record a nominee | Nothing records one | A decision |
+| G-5 | screens.md §11: A-05 leads to "Request detail" | No such page is drawn. The row's Notes dialog and the member's Privacy requests tab cover it | A design, or drop the exit |
+| G-6 | PRD §13.9: content is edited here | Only items that already exist can be edited; there is no way to add one | A design |
+| G-7 | PRD §13.3: "Sessions & devices" | The api counts each device's live sessions; the tab shows only whether the device is signed in | A column name |
+
+Two wording questions from 2026-12-24 are still with the owner: words for the audit actions shown as codes, and the A-05 retry dialog's text.

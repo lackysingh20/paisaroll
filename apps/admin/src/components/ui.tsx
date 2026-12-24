@@ -30,6 +30,9 @@ export function errorMessage(error: unknown): string {
   }
 }
 
+/** An expired IAP session: asking again can't work, but a reload takes them to sign-in. */
+const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const requestId = error instanceof ApiError ? error.requestId : undefined;
   return (
@@ -37,7 +40,10 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => 
       <p>{errorMessage(error)}</p>
       {requestId ? <p className="muted">Reference: {requestId}</p> : null}
       {onRetry ? (
-        <button type="button" onClick={onRetry}>
+        <button
+          type="button"
+          onClick={isSignedOut(error) ? () => window.location.reload() : onRetry}
+        >
           Try again
         </button>
       ) : null}

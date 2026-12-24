@@ -3,7 +3,7 @@
 # app asks whether to use them for the saved plan, and Keep leaves J1's plan as it was.
 # Not reachable by J1's user: P-Consent and P-Name (new accounts only), P-Splash (gone before the
 # first screenshot), P-SystemGate and P-RootWarning (remote config, a rooted device).
-# OTP budget for number 1 (5 sends an IST day, SH §4.2): J1, J11 and one send per theme pass.
+# OTP budget for number 1 (5 sends an IST day, SH §4.2): J1, J11 and one send here.
 appId: com.paisaroll.app
 name: Screens signed out
 tags:

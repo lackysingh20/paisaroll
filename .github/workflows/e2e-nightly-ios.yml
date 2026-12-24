@@ -35,7 +35,7 @@ jobs:
     name: Maestro flows (iOS simulator)
     # Xcode 26.3, the newest on macos-15, can't compile expo-modules-jsi (Swift data-race error).
     runs-on: macos-26
-    # The flows, the screenshot pass twice (light, dark) and the aged-account phase.
+    # The flows, the screenshot pass and the aged-account phase.
     timeout-minutes: 240 # owner, conflict-log 107 M24
     permissions:
       contents: read
@@ -60,7 +60,7 @@ jobs:
       PHONE_HMAC_KEY: local-only-not-a-secret-phone-hmac-000000000000000000000000000000
       PHONE_ENCRYPTION_KEY: local-only-not-a-secret-phone-encryption-0000000000000000000000000
       OTP_HMAC_KEY: local-only-not-a-secret-otp-hmac-00000000000000000000000000000000
-      OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003'
+      OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003,+919000000004'
       OTP_TEST_CODE: '246810'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,8 +92,10 @@ jobs:
           "$pg/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust > /dev/null
           "$pg/pg_ctl" -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
             -o "-p $PGPORT -k $RUNNER_TEMP" start
+          # A superuser, as Compose's POSTGRES_USER is on Android: migration 0007 creates the purge
+          # role (needs CREATEROLE) and 0009 expects a superuser where Terraform's logins don't exist.
           "$pg/psql" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE paisaroll LOGIN PASSWORD 'local-only'" \
+            -c "CREATE ROLE paisaroll LOGIN SUPERUSER PASSWORD 'local-only'" \
             -c "CREATE DATABASE paisaroll OWNER paisaroll"
 
       - name: Statement parser
@@ -180,11 +182,11 @@ jobs:
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
-      # screens.md that J1's signed-in user can reach, first in light, then in dark, switched with the
-      # simulator's appearance. It signs J1's user in on a clean install and logs out at the end; it
+      # screens.md that J1's signed-in user can reach, each in light and then dark (common/shot.yaml
+      # switches the simulator, and the app follows). It signs J1's user in on a clean install and logs out at the end; it
       # saves nothing else. Runs after a failed flow too. takeScreenshot writes to the flow's output
       # folder or, without one, the working folder, so both are gathered.
-      - name: Screenshots of every screen (light, then dark)
+      - name: Screenshots of every screen (light and dark)
         if: ${{ !cancelled() }}
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -192,20 +194,16 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
           rc=0
-          for theme in light dark; do
-            xcrun simctl ui "$SIM_UDID" appearance "$theme"
-            mkdir -p "$RUNNER_TEMP/screens-run/$theme"
-            (cd "$RUNNER_TEMP/screens-run/$theme" &&
-              maestro --udid "$SIM_UDID" test "$GITHUB_WORKSPACE/e2e/flows" \
-                --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
-                -e THEME="$theme" --format junit \
-                --output "$RUNNER_TEMP/maestro/report-screens-$theme.xml" \
-                --test-output-dir "$RUNNER_TEMP/maestro-out/screens-$theme") || rc=1
-          done
+          mkdir -p "$RUNNER_TEMP/screens-run"
+          (cd "$RUNNER_TEMP/screens-run" &&
+            maestro --udid "$SIM_UDID" test "$GITHUB_WORKSPACE/e2e/flows" \
+              --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
+              --format junit --output "$RUNNER_TEMP/maestro/report-screens.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/screens") || rc=1
           xcrun simctl ui "$SIM_UDID" appearance light
           for theme in light dark; do
             mkdir -p "$RUNNER_TEMP/screens/$theme"
-            find "$RUNNER_TEMP/screens-run/$theme" "$RUNNER_TEMP/maestro-out/screens-$theme" \
+            find "$RUNNER_TEMP/screens-run" "$RUNNER_TEMP/maestro-out/screens" \
               -name "shot-$theme-*.png" -exec cp {} "$RUNNER_TEMP/screens/$theme/" \;
           done
           {
@@ -267,8 +265,17 @@ jobs:
           flows read-share insights/08-monthly-read-share.yaml
           age held-referral
           flows held-coins j04-held-coins
+          # The same friend, now qualified and paid (J9 step 3).
+          age paid-referral
+          flows inviter-list j09-referral/02-inviter-list.yaml
           age freeze-used
           flows freeze-used j18-freeze-used
+          # The same missed day: a spend dated back to it, then one saved on it that arrives late.
+          missed=$("$psql" -h 127.0.0.1 -U paisaroll -d paisaroll -Atc \
+            "SELECT to_char((now() AT TIME ZONE 'Asia/Kolkata')::date - 2, 'FMDD FMMonth')")
+          flows backdated j18-late-entry/01-backdated.yaml -e MISSED_DAY="$missed"
+          age late-entry
+          flows late-entry j18-late-entry/02-late-entry.yaml -e MISSED_DAY="$missed"
           age money-type
           flows money-type j06-money-type
           flows reveal-once insights/07-reveal-once.yaml
@@ -277,11 +284,22 @@ jobs:
           flows deposit-level-up prd-gap/09-deposit-level-up.yaml
           age emis-answered
           flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
-          # The A Grade badge, awarded at the close (conflict-log 107 C6).
-          age a-grade
+          # A close that raises the level by itself (J7 step 8).
+          age level-at-close
           node apps/api/dist/jobs.js salary-credit
           node apps/api/dist/jobs.js cycle-close
+          flows salary-level j07-salary-level
+          # The A Grade badge, awarded at the close (conflict-log 107 C6).
+          age a-grade
+          # The same close works out the start card's result (prd-gap 15).
+          age no-fund
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows start-card prd-gap/15-start-card-reach.yaml
           flows a-grade rewards/04-a-grade-badge.yaml
+          # J16 step 5: the +250 coins for a goal 31 days old, and their reversal.
+          age goal-31-days
+          flows goal-coins j16-goal-coins
           age no-tracker
           flows set-up prd-gap/11-spends-set-up.yaml
           # Last: it switches J2's account off.
@@ -364,7 +382,7 @@ jobs:
           name: e2e-ios
           path: |
             ${{ runner.temp }}/maestro/report.xml
-            ${{ runner.temp }}/maestro/report-screens-*.xml
+            ${{ runner.temp }}/maestro/report-screens.xml
             ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/api.log

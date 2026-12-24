@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useId, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
@@ -101,7 +101,7 @@ export function ContentScreen({ kind }: { kind: Kind | undefined }) {
       </div>
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.isError && !list.isFetchNextPageError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
       ) : items.length === 0 ? (
         <Empty>No content yet.</Empty>
@@ -313,12 +313,17 @@ function History({
   const form = useFocusOnShow<HTMLFormElement>(target);
   const [reason, setReason] = useState<ReasonValue>({ kind: 'Fix', note: '' });
   const text = reasonText(reason);
-  const history = useQuery({
+  const history = useInfiniteQuery({
     queryKey: ['content', 'versions', item.key, item.locale],
-    queryFn: () =>
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/admin/content/{key}/versions', {
-          params: { path: { key: item.key }, query: { locale: item.locale, limit: 25 } },
+          params: {
+            path: { key: item.key },
+            query: { locale: item.locale, limit: 25, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
         }),
       ),
   });
@@ -338,46 +343,51 @@ function History({
       <h3>History</h3>
       {history.isPending ? (
         <Loading />
-      ) : history.isError ? (
+      ) : history.isError && !history.isFetchNextPageError ? (
         <ErrorView error={history.error} onRetry={() => void history.refetch()} />
       ) : (
-        <table>
-          <caption className="sr-only">Versions, newest first</caption>
-          <thead>
-            <tr>
-              <th scope="col">Version</th>
-              <th scope="col">Status</th>
-              <th scope="col">Saved</th>
-              {canRollBack ? <th scope="col">Roll back</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {history.data.items.map((v) => (
-              <tr key={v.version}>
-                <td>{v.version}</td>
-                <td>{STATUS_LABEL[v.status]}</td>
-                <td>
-                  {formatDateTime(v.updatedAt)} by {v.updatedBy}
-                </td>
-                {canRollBack ? (
-                  <td>
-                    {v.status === 'retired' ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          opener.current = e.currentTarget;
-                          setTarget(v);
-                        }}
-                      >
-                        Roll back to version {v.version}
-                      </button>
-                    ) : null}
-                  </td>
-                ) : null}
+        <>
+          <table>
+            <caption className="sr-only">Versions, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Version</th>
+                <th scope="col">Status</th>
+                <th scope="col">Saved</th>
+                {canRollBack ? <th scope="col">Roll back</th> : null}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {history.data.pages
+                .flatMap((p) => p.items)
+                .map((v) => (
+                  <tr key={v.version}>
+                    <td>{v.version}</td>
+                    <td>{STATUS_LABEL[v.status]}</td>
+                    <td>
+                      {formatDateTime(v.updatedAt)} by {v.updatedBy}
+                    </td>
+                    {canRollBack ? (
+                      <td>
+                        {v.status === 'retired' ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              opener.current = e.currentTarget;
+                              setTarget(v);
+                            }}
+                          >
+                            Roll back to version {v.version}
+                          </button>
+                        ) : null}
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          <LoadMore query={history} />
+        </>
       )}
       {target ? (
         <form

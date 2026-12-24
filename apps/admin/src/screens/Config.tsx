@@ -46,6 +46,10 @@ export function specHelp(spec: Spec): string {
   return [spec.description, range, who].filter(Boolean).join(' ');
 }
 
+/** A key's default (PRD §13.8), in the words the tables use for its live value. */
+const defaultText = (spec: Spec) =>
+  `Default: ${spec.section === 'flags' ? (spec.default ? 'On' : 'Off') : String(spec.default)}`;
+
 /** Whether a typed value fits its spec's range or pattern (the server checks the same). */
 function fitsSpec(spec: Spec | undefined, value: Value): boolean {
   if (!spec) return true;
@@ -221,7 +225,12 @@ function About({ name, spec }: { name: string; spec: Spec | undefined }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      {spec ? <p className="hint">{specHelp(spec)}</p> : null}
+      {spec ? (
+        <>
+          <p className="hint">{specHelp(spec)}</p>
+          <p className="hint">{defaultText(spec)}</p>
+        </>
+      ) : null}
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>{`Change history: ${name}`}</summary>
         {open ? <KeyHistory name={name} /> : null}
@@ -247,7 +256,7 @@ function KeyHistory({ name }: { name: string }) {
       ),
   });
   if (history.isPending) return <Loading />;
-  if (history.isError) {
+  if (history.isError && !history.isFetchNextPageError) {
     return <ErrorView error={history.error} onRetry={() => void history.refetch()} />;
   }
   const items = history.data.pages.flatMap((p) => p.items);
@@ -495,9 +504,10 @@ function Editor({
                 />
               )}
               {spec ? (
-                <p id={helpId} className="hint">
-                  {specHelp(spec)}
-                </p>
+                <div id={helpId}>
+                  <p className="hint">{specHelp(spec)}</p>
+                  <p className="hint">{defaultText(spec)}</p>
+                </div>
               ) : null}
             </div>
           );
