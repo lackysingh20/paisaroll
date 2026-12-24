@@ -1175,3 +1175,5 @@ Gate: Lacky Singh; no `1c76b2a`; frozen install Done; turbo lint+typecheck 16/16
 Each was check-syntax clean alone. No flow assertion was removed.
 
 Gate on the combined head: Lacky Singh; no `1c76b2a`; both nightly workflows parse, iOS timeout still 240; flow-ids 129 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; sweep self-tests 91/91; turbo lint+typecheck 16/16; mobile 2220; ui 595; api unit 283; format:check clean. Sent to the orchestrator for check-syntax and actionlint on the combined workflows.
+
+**10:22 IST.** Orchestrator confirmed 8a43703: api integration 1170/1170 on Postgres 17, including push-once; 689 commits since main, all Lacky Singh; gitleaks clean; no AI mentions in commit messages. The combined check on d2afb3c (lane E's workflows plus the a-grade stage) is pending.
