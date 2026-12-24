@@ -27,7 +27,7 @@ gcloud scheduler jobs run $J --location=$R --project=$P
 
 ## 3. Daily jobs that missed their slot
 
-`salary-credit`, `cycle-close`, `coins` and `coin-expiry` work on "today" in IST. Run them in schedule order (00:05, 00:10, 01:00, 02:00 IST) on the same IST day. A run after midnight IST works on the new day. Whether a later run catches up a missed day differs per job, so a missed day needs an engineer to read that job's code (`apps/api/src/jobs/`) before running it by hand.
+`salary-credit`, `cycle-close`, `coins` and `coin-expiry` work on "today" in IST. Run them in schedule order (00:05, 00:10, 01:00, 02:00 IST) on the same IST day. A run after midnight IST works on the new day. `coins` and `coin-expiry` catch up a missed day; `salary-credit` and `cycle-close` don't. [Each scheduled job](scheduled-jobs.md) says what each job does, what a missed run loses and what a member sees.
 
 ## 4. If it fails again
 
