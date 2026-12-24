@@ -68,9 +68,10 @@
   "scripts": {
     "start": "expo start",
     "storybook": "EXPO_PUBLIC_STORYBOOK_ENABLED=true expo start",
+    "start-time": "node scripts/start-time/measure.cjs",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build": "expo export --platform android --platform ios --source-maps --output-dir dist && node ../../e2e/sweeps/bundle-size.mjs dist && node ../../e2e/sweeps/bundle-modules.mjs dist && node scripts/licences.mjs --check dist && expo export --platform android --no-bytecode --output-dir node_modules/.cache/bundle-scrub && node scripts/bundle-scrub.mjs node_modules/.cache/bundle-scrub",
+    "build": "expo export --platform android --platform ios --source-maps --output-dir dist && node ../../e2e/sweeps/bundle-size.mjs dist && node ../../e2e/sweeps/bundle-growth.mjs dist && node ../../e2e/sweeps/bundle-modules.mjs dist && node scripts/licences.mjs --check dist && expo export --platform android --no-bytecode --output-dir node_modules/.cache/bundle-scrub && node scripts/bundle-scrub.mjs node_modules/.cache/bundle-scrub",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest && node scripts/check-api-schema.mjs && node scripts/inline-migrations.mjs --check && node scripts/events-catalogue.mjs --check && node --test scripts/art-credits.test.mjs scripts/events-catalogue.test.mjs plugins/with-e2e-gwp-asan.test.mjs plugins/with-min-sdk.test.mjs plugins/with-store-ats.test.mjs && node scripts/art-credits.mjs --check",
@@ -78,6 +79,7 @@
     "db:generate": "drizzle-kit generate && prettier --write drizzle/meta && node scripts/inline-migrations.mjs",
     "events:generate": "node scripts/events-catalogue.mjs",
     "credits:generate": "node scripts/art-credits.mjs --write",
+    "bundle:baseline": "expo export --platform android --platform ios --output-dir dist && node ../../e2e/sweeps/bundle-growth.mjs dist --write",
     "licences:generate": "expo export --platform android --platform ios --source-maps --output-dir dist && node scripts/licences.mjs dist"
   },
   "private": true

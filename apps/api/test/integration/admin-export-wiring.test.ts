@@ -20,6 +20,8 @@ const h = useHarness();
 const HOUR = 3_600_000;
 const BUCKET = 'paisaroll-test-exports';
 const REASON = 'Ticket 6120: export not ready after 72 hours';
+/** The build runs after the answer. Ends sooner when it's done; vitest's 1 s is short on a busy box. */
+const BUILD_WAIT = { timeout: 20_000 };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -111,7 +113,12 @@ describe('admin-api wiring of the A-05 retry build (conflict log 91)', () => {
     const res = await retryAsSupport(api, r.id);
 
     expect(res.status).toBe(200);
-    await vi.waitFor(async () => expect(await statusOf(r.id)).toBe('ready'));
+    await vi.waitFor(async () => expect(await statusOf(r.id)).toBe('ready'), BUILD_WAIT);
+    // The notice is written after the export is marked ready, in its own transaction.
+    await vi.waitFor(
+      async () => expect(await h.db.$count(schema.notifications)).toBeGreaterThan(0),
+      BUILD_WAIT,
+    );
     expect(uploads).toHaveLength(1);
     expect(uploads[0]!.url).toBe(
       `https://storage.googleapis.com/upload/storage/v1/b/${BUCKET}/o?uploadType=media&name=${r.id}.json`,
@@ -129,8 +136,10 @@ describe('admin-api wiring of the A-05 retry build (conflict log 91)', () => {
     const res = await retryAsSupport(api, r.id);
 
     expect(res.status).toBe(200);
-    await vi.waitFor(() =>
-      expect(h.logs.lines.some((l) => l.includes('"code":"exports_not_configured"'))).toBe(true),
+    await vi.waitFor(
+      () =>
+        expect(h.logs.lines.some((l) => l.includes('"code":"exports_not_configured"'))).toBe(true),
+      BUILD_WAIT,
     );
     expect(await statusOf(r.id)).toBe('queued');
     expect(uploads).toHaveLength(0);

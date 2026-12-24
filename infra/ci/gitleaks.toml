@@ -26,3 +26,11 @@ targetRules = ["generic-api-key"]
 paths = ['''(^|/)apps/api/test/integration/authz-matrix\.test\.ts$''']  # relative in git mode, absolute in dir mode
 regexTarget = "secret"
 regexes = ['''^0b9f7a52-3a53-4f0e-9d0c-3c1f0e6b7a11$''']
+
+[[allowlists]]
+description = "A made-up statement PDF password in an API test: 'pan-' plus ABCDE1234F, the standard sample PAN, never a real password"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)apps/api/test/integration/domain/statement-lifecycle\.test\.ts$''']  # relative in git mode, absolute in dir mode
+regexTarget = "secret"
+regexes = ['''^pan-ABCDE1234F$''']  # the captured value excludes the quotes
