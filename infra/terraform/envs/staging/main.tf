@@ -219,6 +219,11 @@ locals {
     MSG91_AUTH_KEY       = "msg91-auth-key"
     SENTRY_DSN           = "sentry-dsn"
   }
+  # Only during a rotation of the phone key: the second version that everything reading stored
+  # phone numbers can also open them with (variables.tf; secret-rotation.md section 6).
+  phone_previous_secret_env = var.phone_encryption_previous_version == null ? {} : {
+    PHONE_ENCRYPTION_KEY_PREVIOUS = { secret = "phone-encryption-key", version = var.phone_encryption_previous_version }
+  }
   secret_env = {
     api = {
       DB_PASSWORD               = "db-password"
@@ -312,10 +317,10 @@ module "api" {
   })
   secret_env      = local.secret_env.api
   secret_versions = local.secret_versions
-  # Only during a rotation of the signing key (env.tf); absent otherwise.
-  previous_secret_env = local.jwt_previous_version == null ? {} : {
+  # Only during a rotation of the signing key (env.tf) or the phone key; absent otherwise.
+  previous_secret_env = merge(local.phone_previous_secret_env, local.jwt_previous_version == null ? {} : {
     JWT_SIGNING_KEY_PREVIOUS = { secret = "jwt-signing-key", version = local.jwt_previous_version }
-  }
+  })
   labels = local.labels
 
   depends_on = [module.secrets, module.db]
@@ -340,9 +345,10 @@ module "admin_api" {
     # admin-api verifies the IAP JWT against this audience.
     IAP_AUDIENCE = "/projects/${data.google_project.this.number}/global/backendServices/${module.lb.backend_service_ids["admin-api"]}"
   })
-  secret_env      = local.secret_env.admin_api
-  secret_versions = local.secret_versions
-  labels          = local.labels
+  secret_env          = local.secret_env.admin_api
+  secret_versions     = local.secret_versions
+  previous_secret_env = local.phone_previous_secret_env
+  labels              = local.labels
 
   depends_on = [module.secrets, module.db]
 }
@@ -505,6 +511,7 @@ module "jobs" {
   env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, each.key == local.privacy_job ? { DB_USER = module.db.privacy_user_name } : {}, { DB_POOL_MAX = tostring(lookup(local.job_db_pools, each.key, local.job_db_pool)) })
   secret_env            = each.key == local.privacy_job ? local.secret_env.privacy : local.secret_env.jobs
   secret_versions       = local.secret_versions
+  previous_secret_env   = local.phone_previous_secret_env
   labels                = local.labels
 
   depends_on = [module.secrets, module.db]
