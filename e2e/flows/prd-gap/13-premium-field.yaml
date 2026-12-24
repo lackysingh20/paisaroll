@@ -23,6 +23,15 @@ tags:
       id: quiz-next
 - assertVisible:
     id: quiz-premium-box
+# Centred first: at the page's end, iOS counts this row as visible while it's behind the status bar, and
+# a tap there scrolls the page to the top instead of choosing No (iOS run 51562843468).
+- scrollUntilVisible:
+    element:
+      id: quiz-selfHealth-no
+    direction: UP
+    centerElement: true
+    timeout: 10000
+    optional: true
 - scrollUntilVisible:
     element:
       id: quiz-selfHealth-no
