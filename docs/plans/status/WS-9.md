@@ -1300,3 +1300,5 @@ Gate: Lacky Singh; no `1c76b2a`; the only removed flow line is that config comme
 - The same fix goes into batch-9 after `ws9/e2e-goal-coins-order`, while batch-9 merges stay held until it's green.
 
 **15:55 IST.** Queued after batch-9 is green again, in order: `ws9/e2e-goal-coins-order` (lane E's fix), `ci/ios-postgres-createrole`, then lane B's `ws3/leaving-sheets-timeout` c2cdaebe (packages/ui, red-first test) and `ci/android-failure-recordings` 6c6baee6 (e2e-nightly.yml; watch the next Android run's timeouts and drop it if they rise). Neither of the last two goes into ws9/batch-9-rc.
+
+**15:58 IST.** iOS 51562843468 on rc 3a257cbb, attempt 1: a runner miss (0 steps, "not acquired by Runner of type hosted"). I re-ran it; attempt 2 is queued on the same SHA.
