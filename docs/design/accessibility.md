@@ -60,7 +60,7 @@
 | [2.4.4 Link purpose][sc-244] | A | Link text says where it goes: "See all spends", not "See all" alone (or a label that adds it) | Button tertiary, ListRow | P-Spends, P-Reveal | Screen reader pass |
 | 2.4.5 Multiple ways | AA | Met by the tab bar plus in-content links; no further work for a native app | TabBar | — | — |
 | [2.4.6 Headings and labels][sc-246] | AA | Headings and labels describe the content ("Your monthly plan") | Header, TextField, Chip group | All | Review |
-| [2.4.7 Focus visible][sc-247] | AA | A 2dp `primary` focus ring (offset 2) on custom controls when a keyboard or switch is used | Button, Chip, Card, AmountInput | All | Keyboard pass |
+| [2.4.7 Focus visible][sc-247] | AA | A 2dp `primary` focus ring (offset 2), `accent.onInverse` for a control on a hero card or a toast (conflict-log 107, M13), on custom controls when a keyboard or switch is used | Button, Chip, Card, AmountInput | All | Keyboard pass |
 | [2.4.11 Focus not obscured (minimum)][sc-2411] | AA | The focused element is never hidden by the add bar, a toast, the tab bar or the keyboard | Toast, VoiceInputBar, BottomSheet, TabBar | P-Home, P-Spends, P-Entry | Keyboard pass; 200% pass |
 | [2.5.1 Pointer gestures][sc-251] | A | Swipes have tap alternatives: story Next/Back buttons, sheet Close, row actions in the edit sheet | StoryCard, BottomSheet, ListRow | P-MonthlyRead, P-Spends | Use buttons only |
 | [2.5.2 Pointer cancellation][sc-252] | A | Actions fire on release (native `Pressable`) | All interactive | — | Press, drag off, release: nothing happens |

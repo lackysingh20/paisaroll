@@ -6,12 +6,21 @@
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
 import { isValidElement, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type PressableProps,
+} from 'react-native';
 
 import { Icon } from './Icon';
 import { spokenMoney } from './spokenMoney';
 import { Text } from './Text';
 import { useTheme } from './theme';
+import { OnInverse, useFocusRing } from './useFocusRing';
 import { useMotionValue } from './useMotionValue';
 
 export const TOAST_MS = 4_000;
@@ -209,33 +218,44 @@ function ToastCard({
         >
           {toast.text}
         </Text>
-        {toast.action ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={toast.action.label}
-            onPress={() => close(toast, 'onPress')}
-            style={styles.action}
-            testID="toast-action"
-          >
-            <Text variant="headline" color="accent.onInverse">
-              {toast.action.label}
-            </Text>
-          </Pressable>
-        ) : null}
-        {/* PROPOSED: Close (components.md §33) shows only when the toast won't close by itself. */}
-        {closeLabel ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={closeLabel}
-            onPress={() => close(toast, 'onClose')}
-            style={styles.action}
-            testID="toast-close"
-          >
-            <Icon name="close" color="text.onInverse" />
-          </Pressable>
-        ) : null}
+        <OnInverse.Provider value>
+          {toast.action ? (
+            <ToastButton
+              label={toast.action.label}
+              onPress={() => close(toast, 'onPress')}
+              testID="toast-action"
+            >
+              <Text variant="headline" color="accent.onInverse">
+                {toast.action.label}
+              </Text>
+            </ToastButton>
+          ) : null}
+          {/* PROPOSED: Close (components.md §33) shows only when the toast won't close by itself. */}
+          {closeLabel ? (
+            <ToastButton
+              label={closeLabel}
+              onPress={() => close(toast, 'onClose')}
+              testID="toast-close"
+            >
+              <Icon name="close" color="text.onInverse" />
+            </ToastButton>
+          ) : null}
+        </OnInverse.Provider>
       </View>
     </Animated.View>
+  );
+}
+
+function ToastButton({ label, ...rest }: PressableProps & { label: string }) {
+  const { focus, ring } = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      {...focus}
+      {...rest}
+      style={[styles.action, ring]}
+    />
   );
 }
 
