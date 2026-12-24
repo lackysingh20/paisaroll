@@ -284,11 +284,17 @@ export async function exportUserDomainData(db: DbOrTx, userId: string) {
       category: b.category,
       remind: b.remind,
       source: b.source,
+      statementId: b.statementId,
       createdAt: iso(b.createdAt),
       deletedAt: iso(b.deletedAt),
       months: occurrences
         .filter((o) => o.billId === b.id)
-        .map((o) => ({ dueDate: o.dueDate, status: o.status, settledAt: iso(o.settledAt) })),
+        .map((o) => ({
+          dueDate: o.dueDate,
+          status: o.status,
+          settledAt: iso(o.settledAt),
+          entryId: o.entryId,
+        })),
     })),
     // The audit row (retention.md §3.2): no file and no transactions were ever kept.
     statements: statements.map((x) => ({
@@ -329,7 +335,7 @@ export async function exportUserDomainData(db: DbOrTx, userId: string) {
     })),
     streak: st ? { current: st.current, best: st.best } : null,
     streakDays: streakDays.map((d) => ({ day: d.day, outcome: d.outcome })),
-    badges: badges.map((b) => ({ badge: b.badge, earnedAt: iso(b.earnedAt) })),
+    badges: badges.map((b) => ({ badge: b.badge, earnedAt: iso(b.earnedAt), for: b.ref })),
     // No friend details (retention.md §8): only how each invite went.
     referrals: {
       joinedWithAnInvite: !!joinedWith,
@@ -363,6 +369,7 @@ export async function exportUserDomainData(db: DbOrTx, userId: string) {
       identityBefore: m.identityBefore ? IDENTITIES[m.identityBefore].name : null,
       identityAfter: m.identityAfter ? IDENTITIES[m.identityAfter].name : null,
       theme: m.theme,
+      updatedWithLateEntries: m.updatedWithLateEntries,
     })),
     insightsShown: insights.map((i) => ({
       surface: i.surface,
@@ -384,6 +391,7 @@ export async function exportUserDomainData(db: DbOrTx, userId: string) {
       kind: n.kind,
       channel: n.channel,
       status: n.status,
+      notSentBecause: n.skipReason,
       scheduledFor: iso(n.scheduledFor),
       sentAt: iso(n.sentAt),
     })),
