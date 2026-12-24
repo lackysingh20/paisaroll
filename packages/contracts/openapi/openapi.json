@@ -8702,10 +8702,24 @@
           "goals"
         ],
         "summary": "Start a goal",
-        "description": "Emergency fund plus up to 5 custom goals (SH §11.3): 409 goal_limit_reached or emergency_goal_exists. The emergency fund needs a known salary, from the quiz or from setup (404 quiz_not_taken); without the quiz it starts at zero. The first goal earns one-time coins.",
+        "description": "Emergency fund plus up to 5 custom goals (SH §11.3): 409 goal_limit_reached or emergency_goal_exists. A retry with the same Idempotency-Key returns the goal it made; the key on another goal is 409 idempotency_key_reused. The emergency fund needs a known salary, from the quiz or from setup (404 quiz_not_taken); without the quiz it starts at zero. The first goal earns one-time coins.",
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f",
+              "description": "One UUID per user action, reused on retries."
+            },
+            "required": false,
+            "description": "One UUID per user action, reused on retries.",
+            "name": "idempotency-key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -9290,9 +9304,24 @@
           "bills"
         ],
         "summary": "Add a bill or EMI",
+        "description": "A retry with the same Idempotency-Key returns the bill it made; the key on another bill is 409 idempotency_key_reused.",
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f",
+              "description": "One UUID per user action, reused on retries."
+            },
+            "required": false,
+            "description": "One UUID per user action, reused on retries.",
+            "name": "idempotency-key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -9338,6 +9367,16 @@
           },
           "403": {
             "description": "Signed in, but not allowed to do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state.",
             "content": {
               "application/json": {
                 "schema": {

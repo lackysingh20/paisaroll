@@ -98,9 +98,13 @@ export const createGoal = createRoute({
   summary: 'Start a goal',
   description:
     'Emergency fund plus up to 5 custom goals (SH §11.3): 409 goal_limit_reached or emergency_goal_exists. ' +
+    'A retry with the same Idempotency-Key returns the goal it made; the key on another goal is 409 idempotency_key_reused. ' +
     'The emergency fund needs a known salary, from the quiz or from setup (404 quiz_not_taken); without the quiz it starts at zero. The first goal earns one-time coins.',
   security: bearerAuth,
-  request: { body: { content: json(CreateGoalRequest), required: true } },
+  request: {
+    headers: IdempotencyHeaders.partial(),
+    body: { content: json(CreateGoalRequest), required: true },
+  },
   responses: {
     201: { description: 'Created.', content: json(Goal) },
     ...errors(400, 401, 403, 404, 409),
@@ -296,11 +300,16 @@ export const createBill = createRoute({
   operationId: 'createBill',
   tags: ['bills'],
   summary: 'Add a bill or EMI',
+  description:
+    'A retry with the same Idempotency-Key returns the bill it made; the key on another bill is 409 idempotency_key_reused.',
   security: bearerAuth,
-  request: { body: { content: json(BillInput), required: true } },
+  request: {
+    headers: IdempotencyHeaders.partial(),
+    body: { content: json(BillInput), required: true },
+  },
   responses: {
     201: { description: 'Created.', content: json(Bill) },
-    ...errors(400, 401, 403),
+    ...errors(400, 401, 403, 409),
   },
 });
 

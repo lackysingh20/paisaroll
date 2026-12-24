@@ -700,7 +700,7 @@ export interface paths {
     put?: never;
     /**
      * Start a goal
-     * @description Emergency fund plus up to 5 custom goals (SH §11.3): 409 goal_limit_reached or emergency_goal_exists. The emergency fund needs a known salary, from the quiz or from setup (404 quiz_not_taken); without the quiz it starts at zero. The first goal earns one-time coins.
+     * @description Emergency fund plus up to 5 custom goals (SH §11.3): 409 goal_limit_reached or emergency_goal_exists. A retry with the same Idempotency-Key returns the goal it made; the key on another goal is 409 idempotency_key_reused. The emergency fund needs a known salary, from the quiz or from setup (404 quiz_not_taken); without the quiz it starts at zero. The first goal earns one-time coins.
      */
     post: operations['createGoal'];
     delete?: never;
@@ -761,7 +761,10 @@ export interface paths {
     /** Bills and EMIs, unpaid first by due date */
     get: operations['listBills'];
     put?: never;
-    /** Add a bill or EMI */
+    /**
+     * Add a bill or EMI
+     * @description A retry with the same Idempotency-Key returns the bill it made; the key on another bill is 409 idempotency_key_reused.
+     */
     post: operations['createBill'];
     delete?: never;
     options?: never;
@@ -5933,7 +5936,10 @@ export interface operations {
   createGoal: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One UUID per user action, reused on retries. */
+        'idempotency-key'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -6325,7 +6331,10 @@ export interface operations {
   createBill: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description One UUID per user action, reused on retries. */
+        'idempotency-key'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -6364,6 +6373,15 @@ export interface operations {
       };
       /** @description Signed in, but not allowed to do this. */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Conflicts with the current state. */
+      409: {
         headers: {
           [name: string]: unknown;
         };

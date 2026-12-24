@@ -16,7 +16,8 @@ export function registerBillRoutes(app: Router, deps: AppDeps) {
   app.openapi(listBillsRoute, async (c) => c.json(await listBills(deps, authOf(c).userId), 200));
 
   app.openapi(createBillRoute, async (c) => {
-    return c.json(await createBill(deps, authOf(c).userId, c.req.valid('json')), 201);
+    const key = c.req.valid('header')['idempotency-key'];
+    return c.json(await createBill(deps, authOf(c).userId, key, c.req.valid('json')), 201);
   });
 
   app.openapi(updateBillRoute, async (c) => {

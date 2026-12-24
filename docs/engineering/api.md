@@ -27,7 +27,7 @@ All five Node entry files come from one image. `apps/api/scripts/build.mjs` bund
 5. **Auth:** every app route needs a bearer token except `/health`, `/config`, `/auth/otp/send`, `/auth/otp/verify`, `/auth/refresh`, `/metrics/funnel` (anonymous counters), `/web/privacy/delete/otp` and `/web/privacy/delete` (the web deletion page Play requires), and `/webhooks/revenuecat` (which uses a shared secret). Every admin route except `/health` needs IAP. Both rules are tests, and the public list is mirrored in the app (`PUBLIC_ROUTES`) and the API authz test. The web deletion routes answer CORS only for `https://paisaroll.com`, and only on `/web/*`. Every worker route except `/health` needs a Google-signed OIDC ID token from Cloud Tasks (`aud` = `TASKS_WORKER_URL`, `email` = `TASKS_INVOKER_SA`).
 6. **Sensitive actions need a fresh OTP:** phone change, data export and account deletion (`OtpProof`).
 7. **Times** are ISO 8601 with offset. Calendar dates are `YYYY-MM-DD` in Asia/Kolkata.
-8. **Coin and money actions carry an `Idempotency-Key` header** (one UUID per user action, reused on retries): `POST /streak/freezes`, `POST /themes/{theme}/purchase`, `POST /goals/{id}/deposits` and `POST /bills/{id}/paid`. A retry with the same key returns the first result; the same key with a different body is `409 idempotency_key_reused`. Offline entry events use their `eventId` as the key instead (`offline-sync.md`). A deposit may also carry `recordedAt` and `clientTime` (the device clock at save and at send; not part of the same-body check): one that arrives more than 5 minutes after it was recorded is a background deposit and plans N15 or N20 (conflict-log 95). A contract test requires the header on these four routes. In admin-api, `POST /admin/coins/adjust` works the same way.
+8. **Coin and money actions carry an `Idempotency-Key` header** (one UUID per user action, reused on retries): `POST /streak/freezes`, `POST /themes/{theme}/purchase`, `POST /goals/{id}/deposits` and `POST /bills/{id}/paid`. A retry with the same key returns the first result; the same key with a different body is `409 idempotency_key_reused`. Offline entry events use their `eventId` as the key instead (`offline-sync.md`). A deposit may also carry `recordedAt` and `clientTime` (the device clock at save and at send; not part of the same-body check): one that arrives more than 5 minutes after it was recorded is a background deposit and plans N15 or N20 (conflict-log 95). A contract test requires the header on these four routes. `POST /goals` and `POST /bills` take the same header, but it is optional: an app that doesn't send it can still make two on a retry. A retry after the goal or bill was edited returns it as it is now. In admin-api, `POST /admin/coins/adjust` works the same way.
 9. **Lists page by cursor:** `?cursor=&limit=` (1–100, default 50) unless a route says otherwise. Cycle-scoped reads take `?cycle=YYYY-MM-DD` (the cycle's start); without it they mean the current cycle.
 10. **Limits:** every string, number and array in a request has a maximum in the contract, and a value over it is `400 invalid_request`. `packages/contracts/test/limits.test.ts` fails when a new field has none.
 
@@ -145,13 +145,13 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. `dec
 | `GET /cycles/{start}/entries` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found`, `tracker_not_set_up` |
 | `POST /parser/corrections` | Bearer | 202 | 400, 401, 403 | 403 `consent_required` |
 | `GET /goals` | Bearer | 200 | 401, 403 | — |
-| `POST /goals` | Bearer | 201 | 400, 401, 403, 404, 409 | 404 `quiz_not_taken`; 409 `goal_limit_reached`, `emergency_goal_exists` |
+| `POST /goals` | Bearer | 201 | 400, 401, 403, 404, 409 | 404 `quiz_not_taken`; 409 `goal_limit_reached`, `emergency_goal_exists`, `idempotency_key_reused` |
 | `PATCH /goals/{id}` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `goal_not_active` |
 | `DELETE /goals/{id}` | Bearer | 204 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /goals/{id}/deposits` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /goals/{id}/deposits` | Bearer | 201 | 400, 401, 403, 404, 409, 422 | 404 `not_found`; 409 `idempotency_key_reused`, `goal_not_active`, `cycle_closed`; 422 `withdrawal_exceeds_saved` |
 | `GET /bills` | Bearer | 200 | 401, 403 | — |
-| `POST /bills` | Bearer | 201 | 400, 401, 403 | — |
+| `POST /bills` | Bearer | 201 | 400, 401, 403, 409 | 409 `idempotency_key_reused` |
 | `PATCH /bills/{id}` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `DELETE /bills/{id}` | Bearer | 204 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /bills/{id}/paid` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`, `tracker_not_set_up`; 409 `idempotency_key_reused`, `bill_already_settled`, `cycle_closed` |
