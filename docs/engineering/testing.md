@@ -78,7 +78,7 @@ External services are replaced by **test adapters** (OTP, push, attestation, bil
 | Performance | Cold start under 2 s on a mid-range Android; screens under 1 s | SH §18.3; plan §11 |
 | Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). `e2e/sweeps/bundle-growth.mjs` fails a platform's JS more than 2% over `apps/mobile/bundle-baseline.json`, which says how to raise it on purpose. The nightly Android run prints the APK's size (one processor type, an emulator build) and fails on nothing. A check of the store build's full size is **planned** | SH §18.3; plan §8 risks |
 
-**Proposed:** no large snapshot tests; assert on what the user sees and can do. One exception, for review only: `apps/mobile/src/features/screen-snapshots-*.test.tsx` keeps an outline of every screen (test IDs, controls and words, no styles), so a change to a screen shows in its pull request. If the change is meant, run the file with `-u` and commit the `.snap` file.
+**Proposed:** no large snapshot tests; assert on what the user sees and can do. One exception, for review only: `apps/mobile/src/features/screen-snapshots-*.test.tsx` keeps an outline of every screen (test IDs, controls and words, no styles), and `state-snapshots-*.test.tsx` one of every state in `screens.md`, so a change to a screen shows in its pull request. If the change is meant, run the file with `-u` and commit the `.snap` file.
 
 ### 2.4 End-to-end (Maestro)
 

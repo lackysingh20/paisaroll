@@ -1,0 +1,3308 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`P-AddSheet O (statement and balance rows disabled with "Needs internet"; spend, income, goal deposit and "No spend today" work offline, conflict-log 103), light 1`] = `
+"
+#add-sheet-modal
+  #add-sheet-frame
+    #add-sheet-scrim
+    #add-sheet
+      header "What do you want to add?"
+      #add-spend button (Add a spend, One spend, with its category)
+        "Add a spend"
+        "One spend, with its category"
+      #add-many button (Say or type many at once, ‘Lunch 250, auto 80’)
+        "Say or type many at once"
+        "‘Lunch 250, auto 80’"
+      #add-income button (Add income, Bonus, freelance, gift or refund)
+        "Add income"
+        "Bonus, freelance, gift or refund"
+      #add-investment button (Add an investment, SIP, RD or other long-term saving)
+        "Add an investment"
+        "SIP, RD or other long-term saving"
+      #add-goal button (Add money to a goal, Pick a goal and add what you saved)
+        "Add money to a goal"
+        "Pick a goal and add what you saved"
+      #add-balance button (Update bank balance, Needs internet) [disabled]
+        "Update bank balance"
+        "Needs internet"
+      #add-statement button (Upload bank statement, Needs internet) [disabled]
+        "Upload bank statement"
+        "Needs internet"
+      #add-noSpend button (No spend today, Counts for your streak)
+        "No spend today"
+        "Counts for your streak"
+      button
+        "Close"
+"
+`;
+
+exports[`P-BadgeSheet earned / locked locked, light 1`] = `
+"
+#rewards-badge-sheet-modal
+  #rewards-badge-sheet-frame
+    #rewards-badge-sheet-scrim
+    #rewards-badge-sheet
+      #medallion
+        #badge-art-saver_10k
+          #badge-lock
+      header (ten thousand rupees Saver) "₹10K Saver"
+      (Save ten thousand rupees in total in your goals and emergency fund.) "Save ₹10,000 in total in your goals and emergency fund."
+      "Locked"
+      #rewards-badge-close button
+        "Close"
+"
+`;
+
+exports[`P-Balance O (blocked: balance updates need internet, offline-sync §1), light 1`] = `
+"
+header "Update bank balance"
+button
+  "Close"
+"Money in your bank today"
+#balance-amount-box
+  "₹"
+  #balance-amount (Money in your bank today) = ""
+"The money you spend from: your salary account and cash. Leave out savings you’ve set aside."
+#balance-save button [disabled]
+  "Save"
+"Needs internet"
+"
+`;
+
+exports[`P-BillEdit Er the save failed, light 1`] = `
+"
+header "Edit bill"
+button
+  "Close"
+#loaded-content
+  "Name"
+  #bill-name (Name) = "Rent"
+  "This name appears in reminders"
+  "Amount"
+  #bill-amount-box
+    "₹"
+    #bill-amount (Amount, five thousand rupees) = "5,000"
+  "Due day"
+  radiogroup (Due day)
+    #bill-due-day-1 radio (1)
+      "1"
+    #bill-due-day-2 radio (2)
+      "2"
+    #bill-due-day-3 radio (3)
+      "3"
+    #bill-due-day-4 radio (4)
+      "4"
+    #bill-due-day-5 radio (5)
+      "5"
+    #bill-due-day-6 radio (6)
+      "6"
+    #bill-due-day-7 radio (7)
+      "7"
+    #bill-due-day-8 radio (8)
+      "8"
+    #bill-due-day-9 radio (9)
+      "9"
+    #bill-due-day-10 radio (10)
+      "10"
+    #bill-due-day-11 radio (11)
+      "11"
+    #bill-due-day-12 radio (12)
+      "12"
+    #bill-due-day-13 radio (13)
+      "13"
+    #bill-due-day-14 radio (14)
+      "14"
+    #bill-due-day-15 radio (15)
+      "15"
+    #bill-due-day-16 radio (16)
+      "16"
+    #bill-due-day-17 radio (17)
+      "17"
+    #bill-due-day-18 radio (18)
+      "18"
+    #bill-due-day-19 radio (19)
+      "19"
+    #bill-due-day-20 radio (20) [checked]
+      "20"
+    #bill-due-day-21 radio (21)
+      "21"
+    #bill-due-day-22 radio (22)
+      "22"
+    #bill-due-day-23 radio (23)
+      "23"
+    #bill-due-day-24 radio (24)
+      "24"
+    #bill-due-day-25 radio (25)
+      "25"
+    #bill-due-day-26 radio (26)
+      "26"
+    #bill-due-day-27 radio (27)
+      "27"
+    #bill-due-day-28 radio (28)
+      "28"
+    #bill-due-day-29 radio (29)
+      "29"
+    #bill-due-day-30 radio (30)
+      "30"
+    #bill-due-day-31 radio (31)
+      "31"
+  "31 means the last day of the month"
+  switch (Repeat monthly) [checked]
+    "Repeat monthly"
+    switch
+  "Category"
+  radiogroup (Category)
+    #bill-category-bills radio (Bills)
+      "Bills"
+    #bill-category-rent radio (Rent) [checked]
+      "Rent"
+    #bill-category-emis radio (EMIs)
+      "EMIs"
+    #bill-category-food radio (Food)
+      "Food"
+    #bill-category-eating_out radio (Eating out)
+      "Eating out"
+    #bill-category-travel radio (Travel)
+      "Travel"
+    #bill-category-shopping radio (Shopping)
+      "Shopping"
+    #bill-category-family radio (Family)
+      "Family"
+    #bill-category-health radio (Health)
+      "Health"
+    #bill-category-fun radio (Fun)
+      "Fun"
+    #bill-category-other radio (Other)
+      "Other"
+  switch (Remind me) [checked]
+    "Remind me"
+    switch
+  "Something went wrong on our side. Try again in a moment."
+  #bill-save button
+    "Save"
+  button
+    "Delete"
+"
+`;
+
+exports[`P-BillEdit O (blocked: bills need internet, offline-sync §1) edit, light 1`] = `
+"
+header "Edit bill"
+button
+  "Close"
+#loaded-content
+  "Name"
+  #bill-name (Name) = "Rent"
+  "This name appears in reminders"
+  "Amount"
+  #bill-amount-box
+    "₹"
+    #bill-amount (Amount, twelve thousand rupees) = "12,000"
+  "Due day"
+  radiogroup (Due day)
+    #bill-due-day-1 radio (1)
+      "1"
+    #bill-due-day-2 radio (2)
+      "2"
+    #bill-due-day-3 radio (3)
+      "3"
+    #bill-due-day-4 radio (4)
+      "4"
+    #bill-due-day-5 radio (5)
+      "5"
+    #bill-due-day-6 radio (6)
+      "6"
+    #bill-due-day-7 radio (7)
+      "7"
+    #bill-due-day-8 radio (8)
+      "8"
+    #bill-due-day-9 radio (9)
+      "9"
+    #bill-due-day-10 radio (10)
+      "10"
+    #bill-due-day-11 radio (11)
+      "11"
+    #bill-due-day-12 radio (12)
+      "12"
+    #bill-due-day-13 radio (13)
+      "13"
+    #bill-due-day-14 radio (14)
+      "14"
+    #bill-due-day-15 radio (15)
+      "15"
+    #bill-due-day-16 radio (16)
+      "16"
+    #bill-due-day-17 radio (17)
+      "17"
+    #bill-due-day-18 radio (18)
+      "18"
+    #bill-due-day-19 radio (19)
+      "19"
+    #bill-due-day-20 radio (20) [checked]
+      "20"
+    #bill-due-day-21 radio (21)
+      "21"
+    #bill-due-day-22 radio (22)
+      "22"
+    #bill-due-day-23 radio (23)
+      "23"
+    #bill-due-day-24 radio (24)
+      "24"
+    #bill-due-day-25 radio (25)
+      "25"
+    #bill-due-day-26 radio (26)
+      "26"
+    #bill-due-day-27 radio (27)
+      "27"
+    #bill-due-day-28 radio (28)
+      "28"
+    #bill-due-day-29 radio (29)
+      "29"
+    #bill-due-day-30 radio (30)
+      "30"
+    #bill-due-day-31 radio (31)
+      "31"
+  "31 means the last day of the month"
+  switch (Repeat monthly) [checked]
+    "Repeat monthly"
+    switch
+  "Category"
+  radiogroup (Category)
+    #bill-category-bills radio (Bills)
+      "Bills"
+    #bill-category-rent radio (Rent) [checked]
+      "Rent"
+    #bill-category-emis radio (EMIs)
+      "EMIs"
+    #bill-category-food radio (Food)
+      "Food"
+    #bill-category-eating_out radio (Eating out)
+      "Eating out"
+    #bill-category-travel radio (Travel)
+      "Travel"
+    #bill-category-shopping radio (Shopping)
+      "Shopping"
+    #bill-category-family radio (Family)
+      "Family"
+    #bill-category-health radio (Health)
+      "Health"
+    #bill-category-fun radio (Fun)
+      "Fun"
+    #bill-category-other radio (Other)
+      "Other"
+  switch (Remind me) [checked]
+    "Remind me"
+    switch
+  #bill-save button [disabled]
+    "Save"
+  button [disabled]
+    "Delete"
+  "Needs internet"
+"
+`;
+
+exports[`P-Bills E (no bills), light 1`] = `
+"
+#bills-title header "Bills & EMIs"
+#bills-close button
+  "Close"
+#loaded-content
+  #art
+  header "No bills yet"
+  "Add rent, EMIs and bills, and we’ll remind you before they’re due."
+  button
+    "Add a bill"
+"
+`;
+
+exports[`P-Bills O, light 1`] = `
+"
+#bills-title header "Bills & EMIs"
+#bills-close button
+  "Close"
+#loaded-content
+  "You’re offline. Showing what we had saved."
+  #bill-row-0193a1b2-0000-7000-8000-0000000000b2 button (HDFC Credit Card, twelve thousand rupees, Due 15 December, Rent)
+    "HDFC Credit Card"
+    "Due 15 Dec"
+    "Rent"
+    (twelve thousand rupees) "₹12,000"
+  #bill-mark-paid button [disabled]
+    "Mark paid"
+  button [disabled]
+    "Skip this month"
+  #bill-row-0193a1b2-0000-7000-8000-0000000000b1 button (Rent, twelve thousand rupees, Due 20 December, Rent)
+    "Rent"
+    "Due 20 Dec"
+    "Rent"
+    (twelve thousand rupees) "₹12,000"
+  #bill-mark-paid button [disabled]
+    "Mark paid"
+  button [disabled]
+    "Skip this month"
+  button [disabled]
+    "Add a bill"
+  "Needs internet"
+  header "Paid this cycle"
+  #bill-row-0193a1b2-0000-7000-8000-0000000000b3 button (Gas, twelve thousand rupees, Paid 3 December, Rent)
+    "Gas"
+    "Paid 3 Dec"
+    "Rent"
+    (twelve thousand rupees) "₹12,000"
+"
+`;
+
+exports[`P-Bucket L, light 1`] = `
+"
+#bucket-screen
+  header "Lifestyle"
+  #bucket-back button
+    "Back"
+  tablist (Show spends for)
+    #bucket-period-week tab (Week)
+      "Week"
+    #bucket-period-month tab (Month) [selected]
+      "Month"
+    #bucket-period-year tab (Year)
+      "Year"
+  #loaded-skeleton
+    (Loading) [busy]
+      #skeleton-block
+  header "What’s inside"
+  "No spends in this bucket yet."
+  #bucket-move button
+    "Move a category to another bucket"
+"
+`;
+
+exports[`P-Bucket O, light 1`] = `
+"
+#bucket-screen
+  header "Lifestyle"
+  #bucket-back button
+    "Back"
+  tablist (Show spends for)
+    #bucket-period-week tab (Week)
+      "Week"
+    #bucket-period-month tab (Month) [selected]
+      "Month"
+    #bucket-period-year tab (Year)
+      "Year"
+  #loaded-content
+    #bucket-card
+      (six thousand rupees) "₹6,000"
+      (Planned five thousand rupees) "Planned ₹5,000"
+      (Roll covered one thousand rupees) "Roll covered ₹1,000"
+  header "What’s inside"
+  "No spends in this bucket yet."
+  #bucket-move button
+    "Move a category to another bucket"
+  #bucket-months
+    header "Last 3 months"
+    (Highest in November: six thousand rupees) "Highest in Nov: six thousand rupees"
+    #bucket-months-bar-0 button (November, six thousand rupees)
+      (six thousand rupees) "₹6,000"
+      "Nov"
+      "Highest"
+    #bucket-months-bar-1 button (December, six thousand rupees) [selected]
+      (six thousand rupees) "₹6,000"
+      "Dec"
+      "So far"
+    #bucket-months-entries button (December: six thousand rupees so far. See entries)
+      (Dec: six thousand rupees so far) "Dec: ₹6,000 so far"
+      "See entries"
+"
+`;
+
+exports[`P-CheckIn O (cached once generated), light 1`] = `
+"
+#check-in
+  header "Weekly check-in"
+  #check-in-close button
+    "Close"
+  #loaded-content
+    (Week to Sunday 13 December) "Week to Sun 13 Dec"
+    "You’re offline. Showing what we had saved."
+    #step-segment
+    #step-segment
+    #step-segment
+    #step-segment
+    #step-segment
+    #check-in-card-your_week
+      #art
+      header (Card 1 of 5. Your week)
+        "Your week"
+      (You logged on 6 days) "You logged on 6 days"
+      (14-day streak) "14-day streak"
+    #check-in-next button
+      "Next"
+"
+`;
+
+exports[`P-CoinHistory L, light 1`] = `
+"
+header "Coin history"
+#rewards-history-close button
+  "Close"
+#loaded-skeleton
+  (Loading) [busy]
+    #skeleton-block
+"
+`;
+
+exports[`P-CoinHistory O, light 1`] = `
+"
+header "Coin history"
+#rewards-history-close button
+  "Close"
+#loaded-content
+  "You’re offline. Showing what we had saved."
+  #rewards-history-pending-0193a1b2-0000-7000-8000-0000000000f3 (Pending, A friend sets up PaisaRoll with your code, +50 coins, expected 15 December)
+    "A friend sets up PaisaRoll with your code"
+    "Pending · expected 15 Dec"
+    #coin-glyph
+    "+50 coins"
+  #rewards-history-0193a1b2-0000-7000-8000-0000000000f2 (Used, Streak freeze, −50 coins, 9 December)
+    "Streak freeze"
+    "Used · 9 Dec"
+    #coin-glyph
+    "−50 coins"
+  #rewards-history-0193a1b2-0000-7000-8000-0000000000f1 (Earned, Finish tracker setup, +50 coins, 2 November)
+    "Finish tracker setup"
+    "Earned · 2 Nov"
+    #coin-glyph
+    "+50 coins"
+  #rewards-history-more button
+    "Show more"
+  "Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
+"
+`;
+
+exports[`P-Consent O, light 1`] = `
+"
+header "Before we save your plan"
+"PaisaRoll is run by <Company legal name>. This notice explains what we use to run your account, and why. It's separate from our Terms."
+header "What we use, and why"
+"Your mobile number"
+"To send your login code, keep your account secure and send you account messages; product news only if you tick the last box"
+"Your name"
+"To greet you and label your account"
+"Your email, only if you add it"
+"To contact you about your account"
+"Your age and city"
+"To compare your plan with typical costs for your age and city. You must be 18 or older"
+"Your salary, expenses, savings, investments, loans and insurance answers (\\"Not sure\\" is fine)"
+"To build your monthly plan, your money level and your next steps"
+"Spends, income, balance, goals and bills you add"
+"To track your month, show insights and send reminders you set up"
+"Coins, streaks, badges and referral codes"
+"To run rewards and stop reward fraud"
+"Phone details (model, system, app version, an app-made device ID) and network address"
+"To keep one active device, stop fraud and fix crashes"
+header "What we never ask for"
+"Your net-banking password, card PINs, UPI PINs, your SMS, contacts, photos or your phone's location."
+header "Where your data goes"
+"We store it in India (Google Cloud, Mumbai). A few service providers handle small parts for us:"
+"• Login codes: MSG91, WhatsApp"
+"• Notifications: Expo, Google, Apple"
+"• Crash reports: Sentry, without your name or number"
+"The full list is in our Privacy Policy. We don't sell your data."
+header "How long"
+"While your account is open. If you delete it, we switch it off at once and erase your data after 30 days, except a few records we keep for a set time to meet legal duties and stop fraud (listed in our privacy policy). Until then you can sign in and keep your account."
+header "Your choices"
+"In You → Privacy & consents you can see, correct, download or delete your data and withdraw consent at any time. To nominate someone to use these rights for you if you die or can't act, write to our Grievance Officer. Withdrawing doesn't undo what was already done."
+header "Questions or complaints"
+"Contact our Grievance Officer, <name>, at grievance@paisaroll.com. If you're not happy with our answer, you can complain to the Data Protection Board of India."
+link
+  "Read the Terms of Use"
+link
+  "Read the Privacy Policy"
+#consents-age checkbox (I'm 18 or older.) [checked]
+  "I'm 18 or older."
+#consents-terms checkbox (I agree to the Terms of Use, and I consent to PaisaRoll using my details as described above.) [checked]
+  "I agree to the Terms of Use, and I consent to PaisaRoll using my details as described above."
+#consents-updates checkbox (Send me account messages, like login codes and security alerts, by SMS and WhatsApp.) [checked]
+  "Send me account messages, like login codes and security alerts, by SMS and WhatsApp."
+#consents-marketing checkbox (Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time.)
+  "Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time."
+button
+  "Have an invite code?"
+#consents-submit button [disabled]
+  "Continue"
+"Needs internet"
+"
+`;
+
+exports[`P-CyclePicker E (first cycle), light 1`] = `
+"
+header "Salary cycles"
+button
+  "Close"
+#loaded-content
+  #cycle-2026-12-01 button (1 to 31 December, This cycle)
+    "1–31 Dec"
+    "This cycle"
+  "Your first cycle is still going."
+"
+`;
+
+exports[`P-DayMap L, light 1`] = `
+"
+#daymap
+  header "Your month, day by day"
+  #daymap-back button
+    "Back"
+  #loaded-skeleton
+    (Loading) [busy]
+      #skeleton-block
+"
+`;
+
+exports[`P-DayMap O, light 1`] = `
+"
+#daymap
+  header "Your month, day by day"
+  #daymap-back button
+    "Back"
+  #loaded-content
+    "You’re offline. Showing what we had saved."
+    #daymap-list-toggle button
+      "Calendar view"
+    #daymap-row-2026-12-01 (Tuesday 1 December: No-spend day)
+      "Tue 1 Dec"
+      "No-spend day"
+    #daymap-row-2026-12-02 (Wednesday 2 December: Nothing logged)
+      "Wed 2 Dec"
+      "Nothing logged"
+    #daymap-row-2026-12-03 button (Thursday 3 December: light spending day, one hundred twenty rupees. Opens that day’s spends)
+      "Thu 3 Dec"
+      (one hundred twenty rupees) "₹120"
+    #daymap-row-2026-12-04 button (Friday 4 December: medium spending day, four hundred fifty rupees. Opens that day’s spends)
+      "Fri 4 Dec"
+      (four hundred fifty rupees) "₹450"
+    #daymap-row-2026-12-05 button (Saturday 5 December: high spending day, one thousand four hundred twenty rupees. Opens that day’s spends)
+      "Sat 5 Dec"
+      (one thousand four hundred twenty rupees) "₹1,420"
+    #daymap-row-2026-12-10 button (Today, Thursday 10 December: light spending day, fifty rupees. Opens that day’s spends)
+      "Thu 10 Dec"
+      (fifty rupees) "₹50"
+    #daymap-legend
+      "✓"
+      "No-spend day"
+      "–"
+      "Nothing logged"
+      "Less"
+      "More"
+    #daymap-facts
+      header "What stood out"
+      "1 no-spend day this cycle · 3 last cycle"
+      (Biggest day: Saturday 5 December, one thousand four hundred twenty rupees) "Biggest day: Sat 5 Dec, ₹1,420"
+      (Most on Saturdays: one thousand one hundred fifty rupees on average) "Most on Saturdays: ₹1,150 on average"
+    #daymap-weekdays
+      header "Average spend by weekday"
+      "Highest on Saturday: one thousand one hundred fifty rupees"
+      list
+        (Sunday, two hundred rupees)
+          (two hundred rupees) "₹200"
+          "Sun"
+        (Monday, two hundred rupees)
+          (two hundred rupees) "₹200"
+          "Mon"
+        (Tuesday, two hundred rupees)
+          (two hundred rupees) "₹200"
+          "Tue"
+        (Wednesday, two hundred rupees)
+          (two hundred rupees) "₹200"
+          "Wed"
+        (Thursday, two hundred rupees)
+          (two hundred rupees) "₹200"
+          "Thu"
+        (Friday, two hundred rupees)
+          (two hundred rupees) "₹200"
+          "Fri"
+        (Saturday, one thousand one hundred fifty rupees)
+          (one thousand one hundred fifty rupees) "₹1,150"
+          "Sat"
+          "Highest"
+"
+`;
+
+exports[`P-Delete O (blocked), light 1`] = `
+"
+#delete-screen
+  header "Delete my account"
+  #delete-screen-back button
+    "Back"
+  header "What happens"
+  "• Your account is switched off at once and you’re logged out on every phone."
+  "• On day 30 we erase your profile, plan, spends, goals and bills."
+  "• Changed your mind? Log in with the same number within 30 days and choose Keep my account."
+  "• Your coins are gone once the account is erased."
+  "• The law makes us keep a record of the consents you gave for 3 years after your account closes."
+  #delete-unsynced-warning "3 changes on this phone haven’t synced yet. They won’t be saved if you delete now."
+  "Your mobile number"
+  "+91"
+  #delete-otp-phone (Your mobile number) = "9876543210"
+  "Type the number on your account (+91 ••••• ••210) and we’ll send a code to it."
+  #delete-otp-send-code button [disabled]
+    "Send code"
+  "Needs internet"
+"
+`;
+
+exports[`P-Deposit Er the save failed, light 1`] = `
+"
+header "Add money"
+button
+  "Close"
+#loaded-content
+  "Amount"
+  #deposit-amount-box
+    "₹"
+    #deposit-amount (Amount, five hundred rupees) = "500"
+  #deposit-chip-monthly button (This month’s, one thousand five hundred rupees)
+    (This month’s one thousand five hundred rupees) "This month’s ₹1,500"
+  #deposit-chip-again button (Same as last time, two thousand rupees)
+    (Same as last time two thousand rupees) "Same as last time ₹2,000"
+  "Date"
+  #entry-date button (Date, Today)
+    "Today"
+  "Something went wrong on our side. Try again in a moment."
+  #deposit-save button
+    "Save"
+"
+`;
+
+exports[`P-Deposit O (a deposit waits to sync, conflict-log 103; taking money out is blocked: it needs internet, offline-sync §1) taking money out is blocked, light 1`] = `
+"
+header "Take money out"
+button
+  "Close"
+#loaded-content
+  "Amount"
+  #deposit-amount-box
+    "₹"
+    #deposit-amount (Amount) = ""
+  (Up to six thousand rupees) "Up to ₹6,000"
+  "Date"
+  #entry-date button (Date, Today)
+    "Today"
+  #deposit-save button [disabled]
+    "Save"
+  "Needs internet"
+"
+`;
+
+exports[`P-Entry O (saves to outbox; the row reads "Saved on this phone, waiting to sync", conflict-log 108), light 1`] = `
+"
+#offline-banner-home "You’re offline. Showing what was saved."
+#home-greeting header "Good morning"
+#loaded-content
+  #card-balance
+    #card-open button (Left until salary, nine thousand rupees. four hundred nine rupees a day · 22 days to salary)
+      "Left until salary"
+      #left-until-salary (nine thousand rupees) "₹9,000"
+      (four hundred nine rupees) "₹409"
+      "a day · 22 days to salary"
+    "Updated 2 hours ago"
+    #card-edit button (Edit bank balance)
+      "Edit"
+    "Income"
+    (five hundred rupees) "₹500"
+    #card-spent button (Spent, one thousand eight hundred rupees)
+      "Spent"
+      (one thousand eight hundred rupees) "₹1,800"
+    #card-lifestyle button (Lifestyle left, three thousand rupees)
+      "Lifestyle left"
+      (three thousand rupees) "₹3,000"
+    "You’re offline. Showing what we had saved."
+#add-bar-input (Add spends by typing) = ""
+#add-button button (What do you want to add?)
+#toast-host
+  #toast alert (Saved. Waiting to sync)
+    (Saved. Waiting to sync) "Saved. Waiting to sync"
+"
+`;
+
+exports[`P-EntryList E (no entries for the filter), light 1`] = `
+"
+#entry-list
+  #entry-list-title header "All entries"
+  #entry-list-back button
+    "Back"
+  radiogroup (All entries)
+    #entry-list-filter-all radio (All) [checked]
+      "All"
+    #entry-list-filter-expense radio (Spends)
+      "Spends"
+    #entry-list-filter-income radio (Income)
+      "Income"
+    #entry-list-filter-investment radio (Investments)
+      "Investments"
+  #loaded-content
+    "No spends here this cycle."
+"
+`;
+
+exports[`P-EntryList O the cycle before (offline-sync §1), light 1`] = `
+"
+#entry-list
+  #entry-list-title header (1 to 31 December) "1–31 Dec"
+  #entry-list-back button
+    "Back"
+  #past-cycle-income (Income, zero rupees)
+    "Income"
+    (zero rupees) "₹0"
+  #past-cycle-spent (Spent, fourteen thousand eight hundred rupees)
+    "Spent"
+    (fourteen thousand eight hundred rupees) "₹14,800"
+  "This cycle has closed. You can look, but not change it."
+  "You’re offline. Showing what we had saved."
+  tablist (Spends view)
+    #past-cycle-segment-activity tab (Activity) [selected]
+      "Activity"
+    #past-cycle-segment-insights tab (Insights)
+      "Insights"
+  radiogroup (All entries)
+    #entry-list-filter-all radio (All) [checked]
+      "All"
+    #entry-list-filter-expense radio (Spends)
+      "Spends"
+    #entry-list-filter-income radio (Income)
+      "Income"
+    #entry-list-filter-investment radio (Investments)
+      "Investments"
+  #loaded-content
+  header (Friday 20 November) "Fri 20 Nov"
+  #entry-0193a1b2-0000-7000-8000-0000000000e1 (Lunch, Food, 10 am, two hundred fifty rupees spent) [disabled]
+    "Lunch"
+    "Food · 10 am"
+    #amount-under
+      "−"
+      (two hundred fifty rupees) "₹250"
+"
+`;
+
+exports[`P-Export Er, light 1`] = `
+"
+#export-screen
+  header "Download my data"
+  #export-screen-back button
+    "Back"
+  "You’ll get a file with your profile, plan, spends, goals and the consents you gave. It explains your result in words."
+  #loaded-content
+    "Your mobile number"
+    "+91"
+    #export-otp-phone (Your mobile number) = "9876543210"
+    "Type the number on your account (+91 ••••• ••210) and we’ll send a code to it."
+    "Enter the 6-digit code sent to +91 98765 43210"
+    "Code"
+    #export-otp-code (Code) = "123456"
+    #export-otp-error "Something went wrong on our side. Try again in a moment."
+    #export-otp-submit button
+      "Request my data"
+    #export-otp-resend button (Send a new code in 27 seconds) [disabled]
+      "Send a new code in 0:27"
+"
+`;
+
+exports[`P-Export requested / ready / expired expired, light 1`] = `
+"
+#export-screen
+  header "Download my data"
+  #export-screen-back button
+    "Back"
+  "You’ll get a file with your profile, plan, spends, goals and the consents you gave. It explains your result in words."
+  #loaded-content
+    #export-status "That download has expired. You can ask for a new one."
+    #export-request button
+      "Request my data again"
+"
+`;
+
+exports[`P-Export requested / ready / expired requested, light 1`] = `
+"
+#export-screen
+  header "Download my data"
+  #export-screen-back button
+    "Back"
+  "You’ll get a file with your profile, plan, spends, goals and the consents you gave. It explains your result in words."
+  #loaded-content
+    #export-status "We’ll have it ready within 72 hours."
+    (Ready by 13 December 2026) "Ready by 13 Dec 2026"
+"
+`;
+
+exports[`P-FAQ O (cached), light 1`] = `
+"
+#faq-screen
+  header "How do I delete my account?"
+  #faq-screen-back button
+    "Back"
+  #faq-answer "Go to You, then Privacy & consents, then Delete my account. Your account is switched off at once and erased on day 30. Log in with the same number before then to keep it."
+  #faq-contact button
+    "Still stuck? Contact us"
+"
+`;
+
+exports[`P-FirstSpend O (works offline), light 1`] = `
+"
+#offline-banner-home "You’re offline. Showing what was saved."
+#home-greeting header "Good morning"
+#loaded-content
+  #card-error
+    "You’re offline. Showing what we had saved."
+    button
+      "Try again"
+#home-first-spend
+  "Try it"
+  #home-first-spend-try button (Try it: Aaj 240 ka lunch. Opens it so you can change it before saving)
+    "Aaj 240 ka lunch"
+  #home-first-spend-skip button
+    "Skip"
+#add-bar-input (Add spends by typing) = ""
+#add-button button (What do you want to add?)
+"
+`;
+
+exports[`P-FreezeSheet Er (insufficient coins, max held) max held, light 1`] = `
+"
+#rewards-freeze-sheet-modal
+  #rewards-freeze-sheet-frame
+    #rewards-freeze-sheet-scrim
+    #rewards-freeze-sheet
+      header "Use 50 coins for a streak freeze?"
+      "It covers one missed day."
+      "You already have 2 freezes"
+      #rewards-freeze-confirm button [disabled]
+        "Use 50 coins"
+      #rewards-freeze-cancel button
+        "Not now"
+      "Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
+"
+`;
+
+exports[`P-GoalDetail O, light 1`] = `
+"
+header "New phone"
+#goal-detail-close button
+  "Close"
+#loaded-content
+  #goal-progress progressbar (New phone: 40 percent. six thousand rupees of fifteen thousand rupees, by March 2027)
+    #goal-progress-title
+      "New phone"
+      "40%"
+    #progress-fill-area
+      #progress-fill
+    (six thousand rupees of fifteen thousand rupees · by Mar 2027) "₹6,000 of ₹15,000 · by Mar 2027"
+    "25% done"
+  (Save one thousand five hundred rupees a month (about fifty rupees a day)) "Save ₹1,500 a month (about ₹50 a day)"
+  #goal-add-money button
+    "Add money"
+  #goal-take-out button [disabled]
+    "Take money out"
+  #goal-date-row
+    "By when?"
+    #goal-date-value (March 2027) "Mar 2027"
+  #goal-date-earlier button (One month earlier)
+    "−"
+  #goal-date-slider adjustable (By when?)
+    #goal-date-slider-track
+    #goal-date-slider-fill
+    #goal-date-slider-thumb
+  #goal-date-later button (One month later)
+    "+"
+  "Slide to see the monthly amount for another date"
+  #goal-date-pick button [disabled]
+    "Pick a date"
+  #goal-detail-edit button [disabled]
+    "Edit"
+  #goal-detail-delete button [disabled]
+    "Delete"
+  "Needs internet"
+  header "Money in and out"
+  #loaded-content
+    #deposit-0193a1b2-0000-7000-8000-0000000000d1 (Added two thousand rupees, Wednesday 2 December)
+      "Added"
+      "Wed 2 Dec"
+      (+two thousand rupees) "+₹2,000"
+"
+`;
+
+exports[`P-GoalEdit Er the goal did not load, light 1`] = `
+"
+header "Edit goal"
+button
+  "Close"
+#loaded-content
+  "Target amount"
+  #goal-target-box
+    "₹"
+    #goal-target (Target amount, fifteen thousand rupees) = "15,000"
+  "By when"
+  radiogroup (By when)
+    #goal-by-keep radio (By March 2027) [checked]
+      "By Mar 2027"
+    #goal-by-3 radio (3 months)
+      "3 months"
+    #goal-by-6 radio (6 months)
+      "6 months"
+    #goal-by-12 radio (12 months)
+      "12 months"
+  "Save every month"
+  (three thousand rupees) "₹3,000"
+  (That’s about one hundred rupees a day) "That’s about ₹100 a day"
+  #goal-save button
+    "Save"
+"
+`;
+
+exports[`P-GoalEdit O (blocked: goals need internet to create) new, light 1`] = `
+"
+header "New goal"
+button
+  "Close"
+#loaded-content
+  "What are you saving for?"
+  radiogroup (What are you saving for?)
+    #goal-tile-new_phone radio (New phone)
+      "New phone"
+    #goal-tile-trip radio (Trip)
+      "Trip"
+    #goal-tile-bike radio (Bike)
+      "Bike"
+    #goal-tile-wedding radio (Wedding)
+      "Wedding"
+    #goal-tile-education radio (Education)
+      "Education"
+    #goal-tile-other radio (Something else)
+      "Something else"
+  "Target amount"
+  #goal-target-box
+    "₹"
+    #goal-target (Target amount) = ""
+  "By when"
+  radiogroup (By when)
+    #goal-by-3 radio (3 months)
+      "3 months"
+    #goal-by-6 radio (6 months) [checked]
+      "6 months"
+    #goal-by-12 radio (12 months)
+      "12 months"
+  #goal-save button [disabled]
+    "Start my goal"
+  "Needs internet"
+"
+`;
+
+exports[`P-GoalEdit O (blocked: goals need internet to create) suggested, light 1`] = `
+"
+header "New goal"
+button
+  "Close"
+#loaded-content
+  "What are you saving for?"
+  radiogroup (What are you saving for?)
+    #goal-tile-new_phone radio (New phone)
+      "New phone"
+    #goal-tile-trip radio (Trip)
+      "Trip"
+    #goal-tile-bike radio (Bike)
+      "Bike"
+    #goal-tile-wedding radio (Wedding)
+      "Wedding"
+    #goal-tile-education radio (Education)
+      "Education"
+    #goal-tile-other radio (Something else)
+      "Something else"
+  #loaded-content
+    (Reach fifty thousand rupees to become The Strategist) "Reach ₹50,000 → The Strategist"
+    "Save every month"
+    (seven thousand five hundred rupees) "₹7,500"
+    (That’s about two hundred fifty rupees a day) "That’s about ₹250 a day"
+    "By when"
+    "About 7 months"
+    #goal-suggested-start button [disabled]
+      "Start my goal"
+    "Needs internet"
+    #goal-suggested-later button
+      "Later"
+"
+`;
+
+exports[`P-GoalEdit limit reached, light 1`] = `
+"
+header "New goal"
+button
+  "Close"
+#loaded-content
+  "What are you saving for?"
+  radiogroup (What are you saving for?)
+    #goal-tile-new_phone radio (New phone) [checked]
+      "New phone"
+    #goal-tile-trip radio (Trip)
+      "Trip"
+    #goal-tile-bike radio (Bike)
+      "Bike"
+    #goal-tile-wedding radio (Wedding)
+      "Wedding"
+    #goal-tile-education radio (Education)
+      "Education"
+    #goal-tile-other radio (Something else)
+      "Something else"
+  "Target amount"
+  #goal-target-box
+    "₹"
+    #goal-target (Target amount, ninety thousand rupees) = "90,000"
+  "By when"
+  radiogroup (By when)
+    #goal-by-3 radio (3 months)
+      "3 months"
+    #goal-by-6 radio (6 months) [checked]
+      "6 months"
+    #goal-by-12 radio (12 months)
+      "12 months"
+  "Save every month"
+  (fifteen thousand rupees) "₹15,000"
+  (That’s about five hundred rupees a day) "That’s about ₹500 a day"
+  "You can have 5 goals at a time. Finish or delete one to add another."
+  #goal-save button
+    "Start my goal"
+"
+`;
+
+exports[`P-Goals E (no goals), light 1`] = `
+"
+header "Goals"
+#loaded-content
+  (Reach fifty thousand rupees to become The Strategist) "Reach ₹50,000 → The Strategist"
+  #goals-ef-start button
+    "Start your emergency fund"
+  #art
+  header "Save for what matters"
+  "What are you saving for?"
+  #goal-start-new_phone button (New phone)
+    #art
+    "New phone"
+  #goal-start-trip button (Trip)
+    #art
+    "Trip"
+  #goal-start-bike button (Bike)
+    #art
+    "Bike"
+  #goal-start-wedding button (Wedding)
+    #art
+    "Wedding"
+  #goal-start-education button (Education)
+    #art
+    "Education"
+  #goal-start-other button (Something else)
+    #art
+    "Something else"
+"
+`;
+
+exports[`P-Goals P (emergency-fund suggestion chip), light 1`] = `
+"
+header "Goals"
+#loaded-content
+  #goals-ef-provisional button (Provisional)
+    "Provisional"
+  #goals-ef-start button
+    "Start your emergency fund"
+  #art
+  header "Save for what matters"
+  "What are you saving for?"
+  #goal-start-new_phone button (New phone)
+    #art
+    "New phone"
+  #goal-start-trip button (Trip)
+    #art
+    "Trip"
+  #goal-start-bike button (Bike)
+    #art
+    "Bike"
+  #goal-start-wedding button (Wedding)
+    #art
+    "Wedding"
+  #goal-start-education button (Education)
+    #art
+    "Education"
+  #goal-start-other button (Something else)
+    #art
+    "Something else"
+"
+`;
+
+exports[`P-Goals achieved group (Goal Achiever caption), light 1`] = `
+"
+header "Goals"
+#loaded-content
+  #goal-0193a1b2-0000-7000-8000-0000000000ef button (Emergency fund: 40 percent. twenty thousand rupees of fifty thousand rupees. seven thousand five hundred rupees a month, about 4 months)
+    #goal-0193a1b2-0000-7000-8000-0000000000ef-title
+      #art
+      "Emergency fund"
+      "40%"
+    #progress-fill-area
+      #progress-fill
+    (twenty thousand rupees of fifty thousand rupees) "₹20,000 of ₹50,000"
+    (seven thousand five hundred rupees a month · about 4 months) "₹7,500 a month · about 4 months"
+    "25% done"
+  #goal-0193a1b2-0000-7000-8000-0000000000ef-rest
+  #goal-add-0193a1b2-0000-7000-8000-0000000000ef button (Add money, Emergency fund)
+    "Add money"
+  #goal-0193a1b2-0000-7000-8000-000000000001 button (New phone: 40 percent. six thousand rupees of fifteen thousand rupees, by March 2027. one thousand five hundred rupees a month)
+    #goal-0193a1b2-0000-7000-8000-000000000001-title
+      #art
+      "New phone"
+      "40%"
+    #progress-fill-area
+      #progress-fill
+    (six thousand rupees of fifteen thousand rupees · by Mar 2027) "₹6,000 of ₹15,000 · by Mar 2027"
+    (one thousand five hundred rupees a month) "₹1,500 a month"
+    "25% done"
+  #goal-0193a1b2-0000-7000-8000-000000000001-rest
+  #goal-add-0193a1b2-0000-7000-8000-000000000001 button (Add money, New phone)
+    "Add money"
+  #new-goal button
+    "New goal"
+  #goals-achieved-toggle button [expanded]
+    "Achieved (1)"
+#goal-achieved-0193a1b2-0000-7000-8000-000000000003
+  "Goal Achiever"
+  #goal-0193a1b2-0000-7000-8000-000000000003 button (Trip: 100 percent. fifteen thousand rupees of fifteen thousand rupees, by March 2027)
+    #goal-0193a1b2-0000-7000-8000-000000000003-title
+      #art
+      "Trip"
+      "100%"
+    #progress-fill-area
+      #progress-fill
+    (fifteen thousand rupees of fifteen thousand rupees · by Mar 2027) "₹15,000 of ₹15,000 · by Mar 2027"
+"
+`;
+
+exports[`P-Grade L, light 1`] = `
+"
+#grade
+  header "Report card"
+  button
+    "Back"
+  #loaded-skeleton
+    (Loading) [busy]
+      #skeleton-block
+"
+`;
+
+exports[`P-Help O (FAQ cached; contact links still work), light 1`] = `
+"
+#help-screen
+  header "Help"
+  #help-screen-back button
+    "Back"
+  #help-whatsapp button
+    "Chat on WhatsApp"
+  #help-call button
+    "Call us"
+  #help-hours "We’re available 9 am – 9 pm."
+  #help-support-id (Your support ID: 6 C 7 D 8 E 9 F) "Your support ID: 6C7D8E9F"
+  header "Questions people ask"
+  "Search questions"
+  #help-faq-search (Search questions) = ""
+  #help-faq-not-a-bank button (Is PaisaRoll a bank?)
+    "Is PaisaRoll a bank?"
+  #help-faq-no-passwords button (Will you ask for my bank password or PIN?)
+    "Will you ask for my bank password or PIN?"
+  #help-faq-offline button (Can I add spends without internet?)
+    "Can I add spends without internet?"
+  #help-faq-coins button (What are coins for?)
+    "What are coins for?"
+  #help-faq-reminders button (How do I change my reminders?)
+    "How do I change my reminders?"
+  #help-faq-download-data button (How do I get a copy of my data?)
+    "How do I get a copy of my data?"
+  #help-faq-delete-account button (How do I delete my account?)
+    "How do I delete my account?"
+"
+`;
+
+exports[`P-Home E (tracker not set up → setup card), light 1`] = `
+"
+#home-greeting header "Good morning, Priya"
+#home-coins-open button (120 coins, 70 pending. Opens rewards.)
+  #coin-mark
+  #home-coins "120 coins"
+  #home-coins-pending "+70 pending"
+#home-streak-open button (7-day streak. Saved on this phone, syncing.)
+  #streak-flame
+  #home-streak "7-day streak"
+  #streak-freeze
+  #home-streak-syncing
+#home-not-set-up
+  "Track your salary and save for a goal"
+  button
+    "Set up"
+#home-bridge-open button (You are The Grinder. Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months)
+  #home-bridge
+    #home-bridge-scene image (You are The Grinder. Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months)
+      #rings-built
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+      #plank-next
+    "Your money level"
+    "You are The Grinder"
+    "Building your financial foundation."
+    (Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months) "Next: emergency fund ₹50,000 → The Strategist · about 7 months"
+#home-next-step button (Next step. Unexpected expenses could undo your progress.)
+  "Next step"
+  "Unexpected expenses could undo your progress."
+#home-context-checkin
+  "Your weekly check-in is ready. 2 minutes, one small win."
+  #home-checkin-start button
+    "Start"
+"
+`;
+
+exports[`P-Home P (level card chip), light 1`] = `
+"
+#home-greeting header "Good morning, Priya"
+#home-coins-open button (120 coins, 70 pending. Opens rewards.)
+  #coin-mark
+  #home-coins "120 coins"
+  #home-coins-pending "+70 pending"
+#home-streak-open button (7-day streak. Saved on this phone, syncing.)
+  #streak-flame
+  #home-streak "7-day streak"
+  #streak-freeze
+  #home-streak-syncing
+#loaded-content
+  #card-balance
+    #card-open button (Left until salary, nine thousand two hundred fifty rupees. four hundred twenty rupees a day · 22 days to salary)
+      "Left until salary"
+      #left-until-salary (nine thousand two hundred fifty rupees) "₹9,250"
+      (four hundred twenty rupees) "₹420"
+      "a day · 22 days to salary"
+    "Updated 2 hours ago"
+    #card-edit button (Edit bank balance)
+      "Edit"
+    "Income"
+    (five hundred rupees) "₹500"
+    #card-spent button (Spent, one thousand five hundred fifty rupees)
+      "Spent"
+      (one thousand five hundred fifty rupees) "₹1,550"
+    #card-lifestyle button (Lifestyle left, three thousand rupees)
+      "Lifestyle left"
+      (three thousand rupees) "₹3,000"
+#add-bar-input (Add spends by typing) = ""
+#add-button button (What do you want to add?)
+#home-bridge-open button (You are The Grinder. Provisional. Next: confirm your emergency fund, to reach The Strategist)
+#home-bridge
+  #home-bridge-scene image (You are The Grinder. Provisional. Next: confirm your emergency fund, to reach The Strategist)
+    #rings-built
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank
+      #plank-built
+      #plank-built
+      #plank-built
+      #plank-built
+      #plank-built
+      #plank-built
+      #plank-built
+      #plank-built
+    #plank-next
+  "Your money level"
+  "You are The Grinder"
+  #home-provisional button (Provisional)
+    "Provisional"
+  "Building your financial foundation."
+  (Next: confirm your emergency fund, to reach The Strategist) "Next: confirm your emergency fund → The Strategist"
+#home-next-step button (Next step. Your money isn't growing as fast as it could.)
+  "Next step"
+  "Your money isn't growing as fast as it could."
+#home-dis-5
+  "Some answers are \\"Not sure\\", so this result is provisional. Add them any time to firm it up."
+#home-context-checkin
+  "Your weekly check-in is ready. 2 minutes, one small win."
+  #home-checkin-start button
+    "Start"
+"
+`;
+
+exports[`P-Home negative balance, light 1`] = `
+"
+#home-greeting header "Good morning, Priya"
+#home-coins-open button (120 coins, 70 pending. Opens rewards.)
+  #coin-mark
+  #home-coins "120 coins"
+  #home-coins-pending "+70 pending"
+#home-streak-open button (7-day streak. Saved on this phone, syncing.)
+  #streak-flame
+  #home-streak "7-day streak"
+  #streak-freeze
+  #home-streak-syncing
+#loaded-content
+  #card-update
+    "Update your balance"
+    "Tell us what’s in your bank today, so ₹ a day is right again."
+    button
+      "Update bank balance"
+#add-bar-input (Add spends by typing) = ""
+#add-button button (What do you want to add?)
+#home-bridge-open button (You are The Grinder. Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months)
+  #home-bridge
+    #home-bridge-scene image (You are The Grinder. Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months)
+      #rings-built
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+        #plank-built
+      #plank-next
+    "Your money level"
+    "You are The Grinder"
+    "Building your financial foundation."
+    (Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months) "Next: emergency fund ₹50,000 → The Strategist · about 7 months"
+#home-next-step button (Next step. Unexpected expenses could undo your progress.)
+  "Next step"
+  "Unexpected expenses could undo your progress."
+#home-context-checkin
+  "Your weekly check-in is ready. 2 minutes, one small win."
+  #home-checkin-start button
+    "Start"
+"
+`;
+
+exports[`P-Insights E (too little data), light 1`] = `
+"
+#spends-header
+  header "Spends"
+  #cycle-chip button (Salary cycle 1 to 31 December. Change cycle)
+    "1–31 Dec"
+tablist (Spends view)
+  #spends-segment-activity tab (Activity)
+    "Activity"
+  #spends-segment-insights tab (Insights) [selected]
+    "Insights"
+#insights
+  #loaded-content
+    (fourteen thousand eight hundred rupees spent so far) "₹14,800 spent so far"
+    "8% less than last month"
+    header "Your plan this month"
+    #insights-bucket-home_bills button (Home & bills. Spent twelve thousand rupees. Planned fifteen thousand rupees. Within plan)
+      "Home & bills"
+      (Planned fifteen thousand rupees · Spent twelve thousand rupees) "Planned ₹15,000 · Spent ₹12,000"
+      "Within plan"
+    #insights-bucket-daily_needs button (Daily needs. Spent seven thousand two hundred rupees. Planned six thousand rupees. one thousand two hundred rupees over plan)
+      "Daily needs"
+      (Planned six thousand rupees · Spent seven thousand two hundred rupees) "Planned ₹6,000 · Spent ₹7,200"
+      (one thousand two hundred rupees over plan) "₹1,200 over plan"
+    #insights-update-plan-daily_needs button
+      "Update your plan"
+    #insights-bucket-family button (Family. Spent zero rupees. No plan amount yet)
+      "Family"
+      (Spent zero rupees) "Spent ₹0"
+      "No plan amount yet"
+    #insights-bucket-loans_emis button (Loans & EMIs. Spent three thousand rupees. Planned three thousand rupees. Within plan)
+      "Loans & EMIs"
+      (Planned three thousand rupees · Spent three thousand rupees) "Planned ₹3,000 · Spent ₹3,000"
+      "Within plan"
+    #insights-bucket-lifestyle button (Lifestyle. Spent six thousand rupees. Planned five thousand rupees. Roll covered one thousand rupees)
+      "Lifestyle"
+      (Planned five thousand rupees · Spent six thousand rupees) "Planned ₹5,000 · Spent ₹6,000"
+      (Roll covered one thousand rupees) "Roll covered ₹1,000"
+    #insights-roll
+      header "Monthly Roll"
+      "Available"
+      (two thousand five hundred rupees) "₹2,500"
+      "Used"
+      (one thousand rupees) "₹1,000"
+      "Left"
+      (one thousand five hundred rupees) "₹1,500"
+    #insights-money-type
+      "Your money type"
+      "Your money type unlocks after 10 spends"
+    header "Worth knowing"
+    #art
+    "Add a few more spends to unlock your insights"
+    #insights-daymap-open button (Day by day)
+      "Day by day"
+    #insights-monthly-read-open button (Your month so far)
+      "Your month so far"
+    #insights-past-months-open button (Past months)
+      "Past months"
+    #insights-grade-open button (Report card)
+      "Report card"
+    #insights-dis-1
+      "PaisaRoll is a money-habits coach. It is not a bank, NBFC or SEBI-registered investment adviser, and nothing in the app is investment advice."
+"
+`;
+
+exports[`P-Insights no-plan state (skip path), light 1`] = `
+"
+#spends-header
+  header "Spends"
+  #cycle-chip button (Salary cycle 1 to 31 December. Change cycle)
+    "1–31 Dec"
+tablist (Spends view)
+  #spends-segment-activity tab (Activity)
+    "Activity"
+  #spends-segment-insights tab (Insights) [selected]
+    "Insights"
+#insights
+  #loaded-content
+    (fourteen thousand eight hundred rupees spent so far) "₹14,800 spent so far"
+    "8% less than last month"
+    header "Your plan this month"
+    "Find your money level to see your plan"
+    #insights-find-level button
+      "Find your money level"
+    #insights-bucket-home_bills button (Home & bills. Spent twelve thousand rupees. No plan amount yet)
+      "Home & bills"
+      (Spent twelve thousand rupees) "Spent ₹12,000"
+      "No plan amount yet"
+    #insights-bucket-daily_needs button (Daily needs. Spent seven thousand two hundred rupees. No plan amount yet)
+      "Daily needs"
+      (Spent seven thousand two hundred rupees) "Spent ₹7,200"
+      "No plan amount yet"
+    #insights-bucket-family button (Family. Spent zero rupees. No plan amount yet)
+      "Family"
+      (Spent zero rupees) "Spent ₹0"
+      "No plan amount yet"
+    #insights-bucket-loans_emis button (Loans & EMIs. Spent three thousand rupees. No plan amount yet)
+      "Loans & EMIs"
+      (Spent three thousand rupees) "Spent ₹3,000"
+      "No plan amount yet"
+    #insights-bucket-lifestyle button (Lifestyle. Spent six thousand rupees. No plan amount yet)
+      "Lifestyle"
+      (Spent six thousand rupees) "Spent ₹6,000"
+      "No plan amount yet"
+    #insights-roll
+      header "Monthly Roll"
+      "Available"
+      (two thousand five hundred rupees) "₹2,500"
+      "Used"
+      (one thousand rupees) "₹1,000"
+      "Left"
+      (one thousand five hundred rupees) "₹1,500"
+    #insights-money-type-open button (Your money type. Weekend Spender. Weekends cost 2.3× weekdays. So far this month. Grade B plus)
+      "Your money type"
+      "Weekend Spender"
+      "Weekends cost 2.3× weekdays"
+      "So far this month"
+      "Grade B+"
+    header "Worth knowing"
+    #insights-tile-days_of_work button (Eating out so far: about 4.0 days of your salary.)
+      "Eating out so far: about 4.0 days of your salary."
+    #insights-tile-biggest_day (Your biggest spend day was Sunday 6 December: one thousand four hundred twenty rupees.)
+      (Your biggest spend day was Sun 6 Dec: one thousand four hundred twenty rupees.) "Your biggest spend day was Sun 6 Dec: ₹1,420."
+    #insights-daymap-open button (Day by day)
+      "Day by day"
+    #insights-monthly-read-open button (Your month so far)
+      "Your month so far"
+    #insights-past-months-open button (Past months)
+      "Past months"
+    #insights-grade-open button (Report card)
+      "Report card"
+    #insights-dis-1
+      "PaisaRoll is a money-habits coach. It is not a bank, NBFC or SEBI-registered investment adviser, and nothing in the app is investment advice."
+"
+`;
+
+exports[`P-Level E (no quiz state), light 1`] = `
+"
+#loaded-content
+  #level
+    header "Your level"
+    #level-scene image (Spends money without a clear monthly plan.)
+      #rings-empty
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+        #plank
+    "Spends money without a clear monthly plan."
+    button
+      "Find my money level"
+    "PaisaRoll is a money-habits coach. It is not a bank, NBFC or SEBI-registered investment adviser, and nothing in the app is investment advice."
+"
+`;
+
+exports[`P-Level L, light 1`] = `
+"
+#loaded-skeleton
+  (Loading) [busy]
+    #skeleton-block
+"
+`;
+
+exports[`P-Licences O, light 1`] = `
+"
+#licences-screen
+  header "Open-source licences"
+  #licences-screen-back button
+    "Back"
+  header "Art and animation"
+  #art-credit-lottie/listening-pulse.json button (Recording, Hardik D Zinzuvadia · Lottie Simple License (FL 9.13.21))
+    "Recording"
+    "Hardik D Zinzuvadia · Lottie Simple License (FL 9.13.21)"
+  #art-credit-lottie/loading-dots.json button (loading, Weifeng · Lottie Simple License (FL 9.13.21))
+    "loading"
+    "Weifeng · Lottie Simple License (FL 9.13.21)"
+  #art-credit-lottie/success-tick.json button (Success checkmark 02, Erica Laycock · Lottie Simple License (FL 9.13.21))
+    "Success checkmark 02"
+    "Erica Laycock · Lottie Simple License (FL 9.13.21)"
+  #art-credit-backpack.webp button (Backpack, Microsoft Corporation · MIT)
+    "Backpack"
+    "Microsoft Corporation · MIT"
+  #art-credit-bar-chart.webp button (Bar chart, Microsoft Corporation · MIT)
+    "Bar chart"
+    "Microsoft Corporation · MIT"
+  #art-credit-bell.webp button (Bell, Microsoft Corporation · MIT)
+    "Bell"
+    "Microsoft Corporation · MIT"
+  #art-credit-books.webp button (Books, Microsoft Corporation · MIT)
+    "Books"
+    "Microsoft Corporation · MIT"
+  #art-credit-bouquet.webp button (Bouquet, Microsoft Corporation · MIT)
+    "Bouquet"
+    "Microsoft Corporation · MIT"
+  #art-credit-brick.webp button (Brick, Microsoft Corporation · MIT)
+    "Brick"
+    "Microsoft Corporation · MIT"
+  #art-credit-bullseye.webp button (Bullseye, Microsoft Corporation · MIT)
+    "Bullseye"
+    "Microsoft Corporation · MIT"
+  #art-credit-clipboard.webp button (Clipboard, Microsoft Corporation · MIT)
+    "Clipboard"
+    "Microsoft Corporation · MIT"
+  #art-credit-cloud.webp button (Cloud, Microsoft Corporation · MIT)
+    "Cloud"
+    "Microsoft Corporation · MIT"
+  #art-credit-compass.webp button (Compass, Microsoft Corporation · MIT)
+    "Compass"
+    "Microsoft Corporation · MIT"
+  #art-credit-light-bulb.webp button (Light bulb, Microsoft Corporation · MIT)
+    "Light bulb"
+    "Microsoft Corporation · MIT"
+  #art-credit-luggage.webp button (Luggage, Microsoft Corporation · MIT)
+    "Luggage"
+    "Microsoft Corporation · MIT"
+  #art-credit-magnifying-glass-tilted-left.webp button (Magnifying glass tilted left, Microsoft Corporation · MIT)
+    "Magnifying glass tilted left"
+    "Microsoft Corporation · MIT"
+  #art-credit-mirror.webp button (Mirror, Microsoft Corporation · MIT)
+    "Mirror"
+    "Microsoft Corporation · MIT"
+  #art-credit-mobile-phone.webp button (Mobile phone, Microsoft Corporation · MIT)
+    "Mobile phone"
+    "Microsoft Corporation · MIT"
+  #art-credit-motor-scooter.webp button (Motor scooter, Microsoft Corporation · MIT)
+    "Motor scooter"
+    "Microsoft Corporation · MIT"
+  #art-credit-mountain.webp button (Mountain, Microsoft Corporation · MIT)
+    "Mountain"
+    "Microsoft Corporation · MIT"
+  #art-credit-open-file-folder.webp button (Open file folder, Microsoft Corporation · MIT)
+    "Open file folder"
+    "Microsoft Corporation · MIT"
+  #art-credit-potted-plant.webp button (Potted plant, Microsoft Corporation · MIT)
+    "Potted plant"
+    "Microsoft Corporation · MIT"
+  #art-credit-ring-buoy.webp button (Ring buoy, Microsoft Corporation · MIT)
+    "Ring buoy"
+    "Microsoft Corporation · MIT"
+  #art-credit-seedling.webp button (Seedling, Microsoft Corporation · MIT)
+    "Seedling"
+    "Microsoft Corporation · MIT"
+  #art-credit-shopping-bags.webp button (Shopping bags, Microsoft Corporation · MIT)
+    "Shopping bags"
+    "Microsoft Corporation · MIT"
+  #art-credit-spiral-calendar.webp button (Spiral calendar, Microsoft Corporation · MIT)
+    "Spiral calendar"
+    "Microsoft Corporation · MIT"
+  #art-credit-spiral-notepad.webp button (Spiral notepad, Microsoft Corporation · MIT)
+    "Spiral notepad"
+    "Microsoft Corporation · MIT"
+  #art-credit-sports-medal.webp button (Sports medal, Microsoft Corporation · MIT)
+    "Sports medal"
+    "Microsoft Corporation · MIT"
+  #art-credit-star.webp button (Star, Microsoft Corporation · MIT)
+    "Star"
+    "Microsoft Corporation · MIT"
+  #art-credit-toolbox.webp button (Toolbox, Microsoft Corporation · MIT)
+    "Toolbox"
+    "Microsoft Corporation · MIT"
+  #art-credit-welcome-town.webp button (PaisaRoll town, PaisaRoll · Owned by PaisaRoll)
+    "PaisaRoll town"
+    "PaisaRoll · Owned by PaisaRoll"
+  #art-credit-world-map.webp button (World map, Microsoft Corporation · MIT)
+    "World map"
+    "Microsoft Corporation · MIT"
+  #art-credit-wrapped-gift.webp button (Wrapped gift, Microsoft Corporation · MIT)
+    "Wrapped gift"
+    "Microsoft Corporation · MIT"
+  "PaisaRoll is built with these open-source packages. Tap one to read its licence."
+  #licence-@babel/runtime button (@babel/runtime, 7.29.17, MIT)
+    "@babel/runtime"
+    "7.29.17 · MIT"
+  #licence-@expo-google-fonts/material-symbols button (@expo-google-fonts/material-symbols, 0.4.56, MIT AND Apache-2.0)
+    "@expo-google-fonts/material-symbols"
+    "0.4.56 · MIT AND Apache-2.0"
+  #licence-@expo-google-fonts/plus-jakarta-sans button (@expo-google-fonts/plus-jakarta-sans, 0.4.2, MIT AND OFL-1.1)
+    "@expo-google-fonts/plus-jakarta-sans"
+    "0.4.2 · MIT AND OFL-1.1"
+  #licence-@expo/cli button (@expo/cli, 58.1.23, MIT)
+    "@expo/cli"
+    "58.1.23 · MIT"
+  #licence-@expo/devtools button (@expo/devtools, 58.0.2, MIT)
+    "@expo/devtools"
+    "58.0.2 · MIT"
+  #licence-@expo/metro-runtime button (@expo/metro-runtime, 58.0.18, MIT)
+    "@expo/metro-runtime"
+    "58.0.18 · MIT"
+  #licence-@posthog/core button (@posthog/core, 1.71.5, MIT)
+    "@posthog/core"
+    "1.71.5 · MIT"
+  #licence-@radix-ui/react-compose-refs button (@radix-ui/react-compose-refs, 1.1.5, MIT)
+    "@radix-ui/react-compose-refs"
+    "1.1.5 · MIT"
+  #licence-@radix-ui/react-slot button (@radix-ui/react-slot, 1.5.0, MIT)
+    "@radix-ui/react-slot"
+    "1.5.0 · MIT"
+  #licence-@react-native/asset-utils button (@react-native/asset-utils, 0.88.1, MIT)
+    "@react-native/asset-utils"
+    "0.88.1 · MIT"
+  #licence-@react-native/js-polyfills button (@react-native/js-polyfills, 0.88.1, MIT)
+    "@react-native/js-polyfills"
+    "0.88.1 · MIT"
+  #licence-@react-native/normalize-colors button (@react-native/normalize-colors, 0.88.1, MIT)
+    "@react-native/normalize-colors"
+    "0.88.1 · MIT"
+  #licence-@react-native/virtualized-lists button (@react-native/virtualized-lists, 0.88.1, MIT)
+    "@react-native/virtualized-lists"
+    "0.88.1 · MIT"
+  #licence-@sentry/browser button (@sentry/browser, 10.75.2, MIT)
+    "@sentry/browser"
+    "10.75.2 · MIT"
+  #licence-@sentry/browser-utils button (@sentry/browser-utils, 10.75.2, MIT)
+    "@sentry/browser-utils"
+    "10.75.2 · MIT"
+  #licence-@sentry/conventions button (@sentry/conventions, 0.16.0, MIT)
+    "@sentry/conventions"
+    "0.16.0 · MIT"
+  #licence-@sentry/core button (@sentry/core, 10.75.2, MIT)
+    "@sentry/core"
+    "10.75.2 · MIT"
+  #licence-@sentry/react button (@sentry/react, 10.75.2, MIT)
+    "@sentry/react"
+    "10.75.2 · MIT"
+  #licence-@sentry/react-native button (@sentry/react-native, 8.28.1, MIT)
+    "@sentry/react-native"
+    "8.28.1 · MIT"
+  #licence-@ungap/structured-clone button (@ungap/structured-clone, 1.4.0, ISC)
+    "@ungap/structured-clone"
+    "1.4.0 · ISC"
+  #licence-abort-controller button (abort-controller, 3.0.0, MIT)
+    "abort-controller"
+    "3.0.0 · MIT"
+  #licence-await-lock button (await-lock, 2.2.2, MIT)
+    "await-lock"
+    "2.2.2 · MIT"
+  #licence-base64-js button (base64-js, 1.5.1, MIT)
+    "base64-js"
+    "1.5.1 · MIT"
+  #licence-drizzle-orm button (drizzle-orm, 0.45.4, Apache-2.0)
+    "drizzle-orm"
+    "0.45.4 · Apache-2.0"
+  #licence-event-target-shim button (event-target-shim, 5.0.1, MIT)
+    "event-target-shim"
+    "5.0.1 · MIT"
+  #licence-expo button (expo, 58.1.1, MIT)
+    "expo"
+    "58.1.1 · MIT"
+  #licence-expo-application button (expo-application, 58.1.2, MIT)
+    "expo-application"
+    "58.1.2 · MIT"
+  #licence-expo-asset button (expo-asset, 58.0.21, MIT)
+    "expo-asset"
+    "58.0.21 · MIT"
+  #licence-expo-clipboard button (expo-clipboard, 58.0.4, MIT)
+    "expo-clipboard"
+    "58.0.4 · MIT"
+  #licence-expo-constants button (expo-constants, 58.0.16, MIT)
+    "expo-constants"
+    "58.0.16 · MIT"
+  #licence-expo-crypto button (expo-crypto, 58.0.9, MIT)
+    "expo-crypto"
+    "58.0.9 · MIT"
+  #licence-expo-document-picker button (expo-document-picker, 58.0.5, MIT)
+    "expo-document-picker"
+    "58.0.5 · MIT"
+  #licence-expo-file-system button (expo-file-system, 58.0.16, MIT)
+    "expo-file-system"
+    "58.0.16 · MIT"
+  #licence-expo-font button (expo-font, 58.0.12, MIT)
+    "expo-font"
+    "58.0.12 · MIT"
+  #licence-expo-glass-effect button (expo-glass-effect, 58.0.6, MIT)
+    "expo-glass-effect"
+    "58.0.6 · MIT"
+  #licence-expo-haptics button (expo-haptics, 58.0.8, MIT)
+    "expo-haptics"
+    "58.0.8 · MIT"
+  #licence-expo-image button (expo-image, 58.0.19, MIT)
+    "expo-image"
+    "58.0.19 · MIT"
+  #licence-expo-linking button (expo-linking, 58.0.17, MIT)
+    "expo-linking"
+    "58.0.17 · MIT"
+  #licence-expo-localization button (expo-localization, 58.0.5, MIT)
+    "expo-localization"
+    "58.0.5 · MIT"
+  #licence-expo-modules-core button (expo-modules-core, 58.2.1, MIT)
+    "expo-modules-core"
+    "58.2.1 · MIT"
+  #licence-expo-network button (expo-network, 58.0.6, MIT)
+    "expo-network"
+    "58.0.6 · MIT"
+  #licence-expo-notifications button (expo-notifications, 58.1.11, MIT)
+    "expo-notifications"
+    "58.1.11 · MIT"
+  #licence-expo-router button (expo-router, 58.0.34, MIT)
+    "expo-router"
+    "58.0.34 · MIT"
+  #licence-expo-screen-capture button (expo-screen-capture, 58.0.6, MIT)
+    "expo-screen-capture"
+    "58.0.6 · MIT"
+  #licence-expo-secure-store button (expo-secure-store, 58.0.3, MIT)
+    "expo-secure-store"
+    "58.0.3 · MIT"
+  #licence-expo-splash-screen button (expo-splash-screen, 58.0.15, MIT)
+    "expo-splash-screen"
+    "58.0.15 · MIT"
+  #licence-expo-sqlite button (expo-sqlite, 58.0.18, MIT)
+    "expo-sqlite"
+    "58.0.18 · MIT"
+  #licence-expo-status-bar button (expo-status-bar, 58.0.5, MIT)
+    "expo-status-bar"
+    "58.0.5 · MIT"
+  #licence-expo-symbols button (expo-symbols, 58.0.5, MIT)
+    "expo-symbols"
+    "58.0.5 · MIT"
+  #licence-expo-system-ui button (expo-system-ui, 58.0.7, MIT)
+    "expo-system-ui"
+    "58.0.7 · MIT"
+  #licence-expo-web-browser button (expo-web-browser, 58.1.0, MIT)
+    "expo-web-browser"
+    "58.1.0 · MIT"
+  #licence-flow-enums-runtime button (flow-enums-runtime, 0.0.6, MIT)
+    "flow-enums-runtime"
+    "0.0.6 · MIT"
+  #licence-Fluent Emoji button (Fluent Emoji, 3D, MIT)
+    "Fluent Emoji"
+    "3D · MIT"
+  #licence-html-parse-stringify button (html-parse-stringify, 4.0.1, MIT)
+    "html-parse-stringify"
+    "4.0.1 · MIT"
+  #licence-i18next button (i18next, 27.2.11, MIT)
+    "i18next"
+    "27.2.11 · MIT"
+  #licence-invariant button (invariant, 2.2.4, MIT)
+    "invariant"
+    "2.2.4 · MIT"
+  #licence-lottie-react-native button (lottie-react-native, 7.5.2, Apache-2.0)
+    "lottie-react-native"
+    "7.5.2 · Apache-2.0"
+  #licence-Material Symbols Rounded button (Material Symbols Rounded, 2.978, Apache-2.0)
+    "Material Symbols Rounded"
+    "2.978 · Apache-2.0"
+  #licence-memoize-one button (memoize-one, 5.2.1, MIT)
+    "memoize-one"
+    "5.2.1 · MIT"
+  #licence-metro-runtime button (metro-runtime, 0.88.1, MIT)
+    "metro-runtime"
+    "0.88.1 · MIT"
+  #licence-nanoid button (nanoid, 3.3.20, MIT)
+    "nanoid"
+    "3.3.20 · MIT"
+  #licence-nitro-core button (nitro-core, 0.37.2, MIT)
+    "nitro-core"
+    "0.37.2 · MIT"
+  #licence-nullthrows button (nullthrows, 1.1.1, MIT)
+    "nullthrows"
+    "1.1.1 · MIT"
+  #licence-openapi-fetch button (openapi-fetch, 0.17.0, MIT)
+    "openapi-fetch"
+    "0.17.0 · MIT"
+  #licence-posthog-react-native button (posthog-react-native, 4.90.1, MIT)
+    "posthog-react-native"
+    "4.90.1 · MIT"
+  #licence-promise button (promise, 8.3.0, MIT)
+    "promise"
+    "8.3.0 · MIT"
+  #licence-react button (react, 19.3.0, MIT)
+    "react"
+    "19.3.0 · MIT"
+  #licence-react-fast-compare button (react-fast-compare, 3.2.4, MIT)
+    "react-fast-compare"
+    "3.2.4 · MIT"
+  #licence-react-freeze button (react-freeze, 1.0.4, MIT)
+    "react-freeze"
+    "1.0.4 · MIT"
+  #licence-react-i18next button (react-i18next, 18.0.3, MIT)
+    "react-i18next"
+    "18.0.3 · MIT"
+  #licence-react-native button (react-native, 0.88.1, MIT)
+    "react-native"
+    "0.88.1 · MIT"
+  #licence-react-native-gesture-handler button (react-native-gesture-handler, 3.3.0, MIT)
+    "react-native-gesture-handler"
+    "3.3.0 · MIT"
+  #licence-react-native-is-edge-to-edge button (react-native-is-edge-to-edge, 1.3.1, MIT)
+    "react-native-is-edge-to-edge"
+    "1.3.1 · MIT"
+  #licence-react-native-mmkv button (react-native-mmkv, 4.3.2, MIT)
+    "react-native-mmkv"
+    "4.3.2 · MIT"
+  #licence-react-native-nitro-modules button (react-native-nitro-modules, 0.37.2, MIT)
+    "react-native-nitro-modules"
+    "0.37.2 · MIT"
+  #licence-react-native-reanimated button (react-native-reanimated, 4.7.1, MIT)
+    "react-native-reanimated"
+    "4.7.1 · MIT"
+  #licence-react-native-safe-area-context button (react-native-safe-area-context, 5.11.1, MIT)
+    "react-native-safe-area-context"
+    "5.11.1 · MIT"
+  #licence-react-native-screens button (react-native-screens, 4.30.1, MIT)
+    "react-native-screens"
+    "4.30.1 · MIT"
+  #licence-react-native-svg button (react-native-svg, 15.16.0, MIT)
+    "react-native-svg"
+    "15.16.0 · MIT"
+  #licence-react-native-worklets button (react-native-worklets, 0.13.0, MIT)
+    "react-native-worklets"
+    "0.13.0 · MIT"
+  #licence-regenerator-runtime button (regenerator-runtime, 0.13.11, MIT)
+    "regenerator-runtime"
+    "0.13.11 · MIT"
+  #licence-scheduler button (scheduler, 0.28.0, MIT)
+    "scheduler"
+    "0.28.0 · MIT"
+  #licence-semver button (semver, 7.8.6, ISC)
+    "semver"
+    "7.8.6 · ISC"
+  #licence-stacktrace-parser button (stacktrace-parser, 0.1.11, MIT)
+    "stacktrace-parser"
+    "0.1.11 · MIT"
+  #licence-standard-navigation button (standard-navigation, 0.0.5, MIT)
+    "standard-navigation"
+    "0.0.5 · MIT"
+  #licence-warn-once button (warn-once, 0.1.1, MIT)
+    "warn-once"
+    "0.1.1 · MIT"
+  #licence-whatwg-fetch button (whatwg-fetch, 3.6.20, MIT)
+    "whatwg-fetch"
+    "3.6.20 · MIT"
+  #licence-whatwg-url-minimum button (whatwg-url-minimum, 0.2.0, MIT)
+    "whatwg-url-minimum"
+    "0.2.0 · MIT"
+"
+`;
+
+exports[`P-MoneyType locked (not enough data), light 1`] = `
+"
+#money-type
+  header "Your money type"
+  button
+    "Close"
+  #loaded-content
+    "Your money type unlocks after 10 spends"
+    header "How it’s decided"
+    "We look at this cycle’s spends: what you saved, when you spent, what on and how. Saving habits count first. It can change until salary day, then it stays."
+    header "Your last 6 months"
+    "Your past money types will show here."
+"
+`;
+
+exports[`P-MonthlyRead L, light 1`] = `
+"
+#monthly-read
+  header "Your month"
+  #monthly-read-close button
+    "Close"
+  #loaded-skeleton
+    (Loading) [busy]
+      #skeleton-block
+"
+`;
+
+exports[`P-MonthlyRead O (cached once loaded), light 1`] = `
+"
+#monthly-read
+  header "Your month"
+  #monthly-read-close button
+    "Close"
+  #loaded-content
+    (1 to 30 November) "1–30 Nov"
+    "Updated with late entries"
+    "You’re offline. Showing what we had saved."
+    #step-segment
+    #step-segment
+    #step-segment
+    #step-segment
+    #step-segment
+    #monthly-read-card-headline
+      #art
+      header (Card 1 of 5. You saved two thousand five hundred rupees for Phone)
+        (You saved two thousand five hundred rupees for Phone) "You saved ₹2,500 for Phone"
+      (You logged on 18 days this month) "You logged on 18 days this month"
+    #monthly-read-next button
+      "Next"
+"
+`;
+
+exports[`P-Name O, light 1`] = `
+"
+header "What should we call you?"
+"Your name"
+#name-input (Your name) = ""
+"Email (optional)"
+#email-input (Email (optional)) = ""
+#profile-submit button [disabled]
+  "Continue"
+"Needs internet"
+"
+`;
+
+exports[`P-OTP Er (wrong, expired, locked) expired, light 1`] = `
+"
+header "Enter the code"
+"We sent it to +91 98765 43210."
+"One-time code, 6 digits"
+#otp-input (One-time code, 6 digits) = "123456"
+#otp-input-error
+  "That code has expired. Ask for a new one."
+(Didn't get it? Resend in 27 seconds) "Didn't get it? Resend in 0:27"
+#otp-change-number button
+  "Change number"
+"
+`;
+
+exports[`P-OTP O, light 1`] = `
+"
+header "Enter the code"
+"We sent it to ."
+"One-time code, 6 digits"
+#otp-input (One-time code, 6 digits) = ""
+#otp-resend button [disabled]
+  "Resend code"
+"Needs internet"
+#otp-change-number button
+  "Change number"
+"
+`;
+
+exports[`P-Phone Er (invalid number, rate limited) invalid number, light 1`] = `
+"
+header "Enter your mobile number"
+"We'll send a code to save your plan."
+"Mobile number"
+"+91"
+#phone-input (Mobile number) = "123"
+#phone-input-error
+  "Enter a valid 10-digit mobile number"
+#phone-submit button
+  "Send code"
+#phone-dis-10
+  "We never ask for your net-banking password, card PIN or UPI PIN, and we never sell your data."
+button
+  "Close"
+"
+`;
+
+exports[`P-Phone O (blocked: needs internet), light 1`] = `
+"
+header "Enter your mobile number"
+"We'll send a code to save your plan."
+"Mobile number"
+"+91"
+#phone-input (Mobile number) = ""
+#phone-input-error
+  "Needs internet to send your code."
+#phone-submit button [disabled]
+  "Send code"
+#phone-dis-10
+  "We never ask for your net-banking password, card PIN or UPI PIN, and we never sell your data."
+button
+  "Close"
+"
+`;
+
+exports[`P-PhoneChange Er (number in use, OTP errors) number in use, light 1`] = `
+"
+#phone-screen
+  header "Change mobile number"
+  #phone-screen-back button
+    "Back"
+  "We’ll send a code to your new number to check it’s yours."
+  "New mobile number"
+  "+91"
+  #phone-change-phone (New mobile number) = "9876543210"
+  "Enter the 6-digit code sent to +91 98765 43210"
+  "Code"
+  #phone-change-code (Code) = "123456"
+  #phone-change-error "This number is already linked to an account. Contact support."
+  #phone-change-submit button
+    "Save"
+  #phone-change-resend button (Send a new code in 27 seconds) [disabled]
+    "Send a new code in 0:27"
+"
+`;
+
+exports[`P-PhoneChange O (blocked), light 1`] = `
+"
+#phone-screen
+  header "Change mobile number"
+  #phone-screen-back button
+    "Back"
+  "We’ll send a code to your new number to check it’s yours."
+  "New mobile number"
+  "+91"
+  #phone-change-phone (New mobile number) = "9876543210"
+  #phone-change-send-code button [disabled]
+    "Send code"
+  "Needs internet"
+"
+`;
+
+exports[`P-Plan O (cached), light 1`] = `
+"
+#loaded-content
+  #plan
+    header "Your monthly plan"
+    "You’re offline. Showing what we had saved."
+    #plan-cycle (This cycle: 1 to 31 December) "This cycle: 1–31 Dec"
+    #plan-essentials button (Essentials, twenty-three thousand five hundred rupees a month)
+      "Essentials"
+      (twenty-three thousand five hundred rupees) "₹23,500"
+      #plan-bar-fill
+    #plan-emergency (Emergency, seven thousand five hundred rupees a month)
+      "Emergency"
+      (seven thousand five hundred rupees) "₹7,500"
+      #plan-bar-fill
+    #plan-lifestyle (Lifestyle, five thousand rupees a month)
+      "Lifestyle"
+      (five thousand rupees) "₹5,000"
+      #plan-bar-fill
+    #plan-roll (Monthly Roll, two thousand five hundred rupees a month)
+      "Monthly Roll"
+      (two thousand five hundred rupees) "₹2,500"
+      #plan-bar-fill
+    #plan-investment button (Investing, eleven thousand five hundred rupees a month)
+      "Investing"
+      (eleven thousand five hundred rupees) "₹11,500"
+      #plan-bar-fill
+    #plan-roll-card
+      #plan-roll-toggle button (Monthly Roll. At the start, one thousand rupees. Added this month, two thousand five hundred rupees. Used, five hundred rupees. Left now, three thousand rupees)
+        "Monthly Roll"
+      #plan-roll-fill
+      #plan-roll-used (Used, five hundred rupees) "₹500 used"
+      #plan-roll-left (Left now, three thousand rupees) "₹3,000 left"
+      "Roll is for unplanned lifestyle spends this month. Unused Roll carries forward."
+    #plan-update button
+      "Update your plan"
+    #plan-how button
+      "How we calculated this"
+    #plan-dis-2
+      "Plans, levels and ₹ a day are estimates based on what you enter. Your real numbers may differ."
+    #plan-dis-1
+      "PaisaRoll is a money-habits coach. It is not a bank, NBFC or SEBI-registered investment adviser, and nothing in the app is investment advice."
+"
+`;
+
+exports[`P-Plan P, light 1`] = `
+"
+#loaded-content
+  #plan
+    header "Your monthly plan"
+    #plan-cycle (This cycle: 1 to 31 December) "This cycle: 1–31 Dec"
+    #plan-provisional button (Provisional)
+      "Provisional"
+    #plan-essentials button (Essentials, twenty-three thousand five hundred rupees a month)
+      "Essentials"
+      (twenty-three thousand five hundred rupees) "₹23,500"
+      #plan-bar-fill
+    #plan-emergency (Emergency, seven thousand five hundred rupees a month)
+      "Emergency"
+      (seven thousand five hundred rupees) "₹7,500"
+      #plan-bar-fill
+    #plan-lifestyle (Lifestyle, five thousand rupees a month)
+      "Lifestyle"
+      (five thousand rupees) "₹5,000"
+      #plan-bar-fill
+    #plan-roll (Monthly Roll, two thousand five hundred rupees a month)
+      "Monthly Roll"
+      (two thousand five hundred rupees) "₹2,500"
+      #plan-bar-fill
+    #plan-investment button (Investing, eleven thousand five hundred rupees a month)
+      "Investing"
+      (eleven thousand five hundred rupees) "₹11,500"
+      #plan-bar-fill
+    #plan-roll-card
+      #plan-roll-toggle button (Monthly Roll. At the start, one thousand rupees. Added this month, two thousand five hundred rupees. Used, five hundred rupees. Left now, three thousand rupees)
+        "Monthly Roll"
+      #plan-roll-fill
+      #plan-roll-used (Used, five hundred rupees) "₹500 used"
+      #plan-roll-left (Left now, three thousand rupees) "₹3,000 left"
+      "Roll is for unplanned lifestyle spends this month. Unused Roll carries forward."
+    #plan-update button
+      "Update your plan"
+    #plan-how button
+      "How we calculated this"
+    "Some answers are \\"Not sure\\", so this result is provisional. Add them any time to firm it up."
+    #plan-dis-2
+      "Plans, levels and ₹ a day are estimates based on what you enter. Your real numbers may differ."
+    #plan-dis-1
+      "PaisaRoll is a money-habits coach. It is not a bank, NBFC or SEBI-registered investment adviser, and nothing in the app is investment advice."
+"
+`;
+
+exports[`P-PlanInputs Er, light 1`] = `
+"
+#loaded-content
+  #plan-inputs
+    header "Update your plan"
+    "Tap a step to change your answers."
+    #plan-inputs-step-1 button (Let's get to know you. Age 25 · Mumbai · Salary: fifty thousand rupees)
+      "Let's get to know you"
+      (Age 25 · Mumbai · Salary: fifty thousand rupees) "Age 25 · Mumbai · Salary: ₹50,000"
+    #plan-inputs-step-2 button (Where does your money go?. Spends: twenty-eight thousand five hundred rupees a month)
+      "Where does your money go?"
+      (Spends: twenty-eight thousand five hundred rupees a month) "Spends: ₹28,500 a month"
+    #plan-inputs-step-3 button (Insurance. Health: Yes · Family: No family to cover · Term: No one depends on my income)
+      "Insurance"
+      "Health: Yes · Family: No family to cover · Term: No one depends on my income"
+    #plan-inputs-step-4 button (Emergency fund. Emergency fund today: None)
+      "Emergency fund"
+      "Emergency fund today: None"
+    #plan-inputs-step-5 button (Investments. Monthly investments: None)
+      "Investments"
+      "Monthly investments: None"
+    #plan-inputs-save button [disabled]
+      "Save"
+"
+`;
+
+exports[`P-Privacy O (consent changes blocked: online-only, consents.md §8), light 1`] = `
+"
+#privacy-screen
+  header "Privacy & consents"
+  #privacy-screen-back button
+    "Back"
+  header "What you agreed to"
+  #loaded-content
+    "You’re offline. Showing what we had saved. Needs internet"
+    #privacy-consent-terms-privacy button (Terms and privacy, Needed for your account · Version 1.0 · 5 December 2026)
+      "Terms and privacy"
+      "Needed for your account · Version 1.0 · 5 Dec 2026"
+    #privacy-consent-account-updates button (Account messages, Needed for your account · Version 1.0 · 5 December 2026)
+      "Account messages"
+      "Needed for your account · Version 1.0 · 5 Dec 2026"
+    #privacy-consent-reminders-switch switch (Reminders. Version 1.0 · 5 December 2026) [checked disabled]
+      "Reminders"
+      "Version 1.0 · 5 Dec 2026"
+      switch
+    #privacy-consent-analytics-switch switch (Help improve the app (analytics). Version 1.1 · 5 December 2026) [checked disabled]
+      "Help improve the app (analytics)"
+      "Version 1.1 · 5 Dec 2026"
+      switch
+    #privacy-consent-parser-improvement-switch switch (Improve how we read your typed spends. Version 1.0 · 5 December 2026) [disabled]
+      "Improve how we read your typed spends"
+      "Version 1.0 · 5 Dec 2026"
+      switch
+    #privacy-consent-marketing-switch switch (Product news. Version 1.0 · 5 December 2026) [disabled]
+      "Product news"
+      "Version 1.0 · 5 Dec 2026"
+      switch
+  header "Statements you shared"
+  #loaded-content
+    #privacy-statement-0193a1b2-0000-7000-8000-0000000000bb
+      (HDFC, shared 8 December 2026) "HDFC · shared 8 Dec 2026"
+      (1 September 2026 to 30 November 2026) "1 Sep 2026 to 30 Nov 2026"
+      "Added to your spends"
+      #privacy-statement-delete-0193a1b2-0000-7000-8000-0000000000bb button (Delete data from this statement: HDFC, shared 8 December 2026) [disabled]
+        "Delete data from this statement"
+  header "Your data"
+  #privacy-download button (Download my data)
+    "Download my data"
+  #privacy-delete-account button (Delete my account)
+    "Delete my account"
+  header "Who we share with"
+  "These companies help us run PaisaRoll. They only get what they need for their job."
+  #privacy-processors
+    "• Google Cloud: hosts the app and your data in India"
+    "• MSG91: sends login codes by SMS"
+    "• Meta (WhatsApp): login codes as a backup, and support chats"
+    "• Expo: delivers notifications and app updates"
+    "• Google Firebase: delivers notifications on Android"
+    "• Apple: delivers notifications on iPhone"
+    "• Sentry: crash reports, with personal details removed"
+    "• PostHog: app usage, only if you allow analytics"
+    "• Google Play Integrity and Apple App Attest: device checks that stop fraud"
+    "• Google Play Install Referrer: tells us which invite link brought you"
+  header "Privacy contact"
+  "Questions or complaints? Write to our Grievance Officer at grievance@paisaroll.com. If you’re not happy with our answer, you can complain to the Data Protection Board of India."
+  "To nominate someone to use these rights for you if you die or can’t act, write to our Grievance Officer."
+  #privacy-grievance-email button (Email the Grievance Officer)
+    "grievance@paisaroll.com"
+  #privacy-disclaimer
+    "We never ask for your net-banking password, card PIN or UPI PIN, and we never sell your data."
+"
+`;
+
+exports[`P-ProfileEdit Er a bad email, light 1`] = `
+"
+#profile-screen
+  header "Edit profile"
+  #profile-screen-back button
+    "Back"
+  #loaded-content
+    "Name"
+    #profile-name (Name) = "Priya Sharma"
+    "Email (optional)"
+    #profile-email (Email (optional)) = "x"
+    #profile-email-error
+      "Check the email address. It should look like name@example.com."
+    #profile-change-phone button (Mobile number, +91 ••••• ••210)
+      "Mobile number"
+      "+91 ••••• ••210"
+    #profile-save button
+      "Save"
+"
+`;
+
+exports[`P-Quiz1 P (not sure chosen), light 1`] = `
+"
+#quiz-step-1
+  #quiz-back button
+    "Close"
+  #quiz-later button
+    "Do it later"
+  #step-segment
+  #step-segment
+  #step-segment
+  #step-segment
+  #step-segment
+  "Step 1 of 5"
+  #quiz-content
+    header (Step 1 of 5. Let's get to know you)
+      "Let's get to know you"
+    "Your plan starts from your salary. In-hand means what reaches your bank after tax and PF."
+    "Age"
+    #quiz-age (Age) = "25"
+    radiogroup (Age)
+      radio (Prefer not to say)
+        "Prefer not to say"
+    "City"
+    radiogroup (City)
+      #quiz-city-Mumbai radio (Mumbai) [checked]
+        "Mumbai"
+      #quiz-city-Bengaluru radio (Bengaluru)
+        "Bengaluru"
+      #quiz-city-Pune radio (Pune)
+        "Pune"
+      #quiz-city-Delhi radio (Delhi)
+        "Delhi"
+      #quiz-city-Hyderabad radio (Hyderabad)
+        "Hyderabad"
+      #quiz-city-Chennai radio (Chennai)
+        "Chennai"
+      #quiz-city-Kolkata radio (Kolkata)
+        "Kolkata"
+      #quiz-city-Jaipur radio (Jaipur)
+        "Jaipur"
+      #quiz-city-Nagpur radio (Nagpur)
+        "Nagpur"
+      #quiz-city-Surat radio (Surat)
+        "Surat"
+      #quiz-city-Indore radio (Indore)
+        "Indore"
+      #quiz-city-Lucknow radio (Lucknow)
+        "Lucknow"
+      #quiz-city-Ajmer radio (Ajmer)
+        "Ajmer"
+      #quiz-city-Satara radio (Satara)
+        "Satara"
+      #quiz-city-Rewa radio (Rewa)
+        "Rewa"
+      #quiz-city-other radio (Other city)
+        "Other city"
+    #quiz-salary
+      "Monthly in-hand salary"
+      "What reaches your bank each month, after tax and PF"
+      #quiz-salary-field
+        "₹"
+        #quiz-salary-box (Monthly in-hand salary, Not sure) = ""
+      #quiz-salary-slider adjustable (Monthly in-hand salary slider)
+        #quiz-salary-slider-track
+      radiogroup (Monthly in-hand salary)
+        #quiz-salary-chips-unknown radio (Not sure) [checked]
+          "Not sure"
+    #quiz-extraIncome
+      "Other regular income (optional)"
+      "Freelance, rent or side income. Shown on its own; your plan uses your salary."
+      #quiz-extraIncome-field
+        "₹"
+        #quiz-extraIncome-box (Other regular income (optional)) = ""
+      #quiz-extraIncome-slider adjustable (Other regular income (optional) slider)
+        #quiz-extraIncome-slider-track
+      radiogroup (Other regular income (optional))
+        #quiz-extraIncome-chips-unknown radio (Not sure)
+          "Not sure"
+    #quiz-next button
+      "Next"
+"
+`;
+
+exports[`P-Quiz4 Er, light 1`] = `
+"
+#quiz-step-4
+  #quiz-back button
+    "Back"
+  #quiz-later button
+    "Do it later"
+  #step-segment
+  #step-segment
+  #step-segment
+  #step-segment
+  #step-segment
+  "Step 4 of 5"
+  #quiz-content
+    header (Step 4 of 5. Emergency fund)
+      "Emergency fund"
+    "Savings you can reach in a few days keep a surprise from becoming a loan."
+    #quiz-emergencyFund
+      "Emergency fund today"
+      "Savings you could use within a few days. Don't count long-term investments."
+      #quiz-emergencyFund-field
+        "₹"
+        #quiz-emergencyFund-box (Emergency fund today, nine hundred ninety-nine crore ninety-nine lakh ninety-nine thousand nine hundred ninety-nine rupees) = "9,99,99,99,999"
+      #quiz-emergencyFund-slider adjustable (Emergency fund today slider)
+        #quiz-emergencyFund-slider-track
+        #quiz-emergencyFund-slider-fill
+        #quiz-emergencyFund-slider-thumb
+      radiogroup (Emergency fund today)
+        #quiz-emergencyFund-chips-zero radio (Nothing yet)
+          "Nothing yet"
+        #quiz-emergencyFund-chips-unknown radio (Not sure)
+          "Not sure"
+      (Enter an amount up to ten crore rupees) "Enter an amount up to ₹10,00,00,000"
+    (A full emergency fund is 6 months of salary: three lakh rupees for you.) "A full emergency fund is 6 months of salary: ₹3,00,000 for you."
+    #quiz-next-reason "Answer the question or choose Not sure to continue"
+    #quiz-next button [disabled]
+      "Next"
+"
+`;
+
+exports[`P-Referral L, light 1`] = `
+"
+#invite-screen
+  header "Invite friends"
+  #invite-screen-back button
+    "Back"
+  #loaded-skeleton
+    (Loading) [busy]
+      #skeleton-block
+"
+`;
+
+exports[`P-Referral O (sharing works; status cached), light 1`] = `
+"
+#invite-screen
+  header "Invite friends"
+  #invite-screen-back button
+    "Back"
+  #loaded-content
+    "Your invite code"
+    #invite-code (Your invite code, A B 1 2 C D 3 4) "AB12CD34"
+    #invite-copy button (Copy your invite code)
+      "Copy"
+    "Earn 100 coins when a friend finishes setting up PaisaRoll. Up to 5 a month."
+    #invite-share-whatsapp button
+      "Share on WhatsApp"
+    #invite-share button
+      "Share"
+    header "Your invites"
+    "You’re offline. Showing what we had saved."
+    #invite-status
+      #invite-status-joined (Joined, 3)
+        "Joined"
+        "3"
+      #invite-status-finishing-setup (Finishing setup, 1)
+        "Finishing setup"
+        "1"
+      #invite-status-rewarded (Rewarded, 1)
+        "Rewarded"
+        "1"
+      #invite-status-not-eligible (Not eligible, 1)
+        "Not eligible"
+        "1"
+    "Coins have no cash value."
+"
+`;
+
+exports[`P-Reminders OS permission off banner, light 1`] = `
+"
+#reminders-screen
+  header "Reminders"
+  #reminders-screen-back button
+    "Back"
+  #loaded-content
+    #reminders-os-off-banner
+      "Notifications are off for PaisaRoll in your phone settings, so reminders can’t reach you."
+      #reminders-open-settings button
+        "Open settings"
+    #reminders-master-switch switch (Reminders. Turn this off to stop all reminders.) [checked]
+      "Reminders"
+      "Turn this off to stop all reminders."
+      switch
+    #reminders-daily-switch switch (Daily log reminder) [checked]
+      "Daily log reminder"
+      switch
+    #reminders-daily-time button (Remind me at, 9:00 pm)
+      "Remind me at"
+      "9:00 pm"
+    #reminders-checkin-switch switch (Weekly check-in) [checked]
+      "Weekly check-in"
+      switch
+    #reminders-salary-day-switch switch (Salary day and monthly read) [checked]
+      "Salary day and monthly read"
+      switch
+    #reminders-goals-levels-switch switch (Goals, levels and insights) [checked]
+      "Goals, levels and insights"
+      switch
+    #reminders-coins-invites-switch switch (Coins and invites)
+      "Coins and invites"
+      switch
+    #reminders-bills-switch switch (Bill reminders. You can turn reminders off for one bill in Bills & EMIs.) [checked]
+      "Bill reminders"
+      "You can turn reminders off for one bill in Bills & EMIs."
+      switch
+    "Login codes, security and privacy messages are always sent."
+    "At most 2 reminders a day, plus any bill reminders you set. Never between 10pm and 8am. Notifications never show your balance or salary."
+"
+`;
+
+exports[`P-Reveal Er (engine failure → retry), light 1`] = `
+"
+#reveal-error
+  #art
+  header "We couldn't work this out"
+  "Your answers are still saved on this phone."
+  button
+    "Try again"
+"
+`;
+
+exports[`P-Reveal L (staged checks ≤ 2 s), light 1`] = `
+"
+#reveal
+  #reveal-identity header (You are The Grinder)
+    "You are The Grinder"
+  "Building your financial foundation."
+  #art
+  #reveal-ladder list (Money levels: The Rookie, The Grinder, you're here, The Strategist, The Money Master, The High Roller.)
+    #ladder-name-rookie button (The Rookie)
+      #ladder-ring
+        #ladder-lit
+      "Rookie"
+    #ladder-name-grinder button (The Grinder, you're here)
+      #ladder-ring
+        #ladder-lit
+      "Grinder"
+      "You're here"
+    #ladder-name-strategist button (The Strategist)
+      #ladder-ring
+      "Strategist"
+    #ladder-name-money_master button (The Money Master)
+      #ladder-ring
+      "Money Master"
+    #ladder-name-high_roller button (The High Roller)
+      #ladder-ring
+      "High Roller"
+  #reveal-reason (Your emergency fund is below one month's salary.) "Your emergency fund is below one month's salary."
+  header "Your monthly plan"
+  #plan-essentials button (Essentials, twenty-three thousand five hundred rupees a month)
+    "Essentials"
+    (twenty-three thousand five hundred rupees) "₹23,500"
+    #plan-bar-fill
+  #plan-emergency (Emergency, seven thousand five hundred rupees a month)
+    "Emergency"
+    (seven thousand five hundred rupees) "₹7,500"
+    #plan-bar-fill
+  #plan-lifestyle (Lifestyle, five thousand rupees a month)
+    "Lifestyle"
+    (five thousand rupees) "₹5,000"
+    #plan-bar-fill
+  #plan-roll (Monthly Roll, two thousand five hundred rupees a month)
+    "Monthly Roll"
+    (two thousand five hundred rupees) "₹2,500"
+    #plan-bar-fill
+  #plan-investment button (Investing, eleven thousand five hundred rupees a month)
+    "Investing"
+    (eleven thousand five hundred rupees) "₹11,500"
+    #plan-bar-fill
+  #reveal-missing
+    header "What you might be missing"
+    "Unexpected expenses could undo your progress."
+  header "Your next steps"
+  #reveal-step-1
+    #reveal-step-1-header button (Build your emergency fund, three lakh rupees) [expanded]
+      "1"
+      "Build your emergency fund"
+      (three lakh rupees) "₹3,00,000"
+    (Your emergency fund covers 0 months of salary; the goal is 6 (three lakh rupees).) "Your emergency fund covers 0 months of salary; the goal is 6 (₹3,00,000)."
+    (Set aside seven thousand five hundred rupees a month in a separate savings account.) "Set aside ₹7,500 a month in a separate savings account."
+    #reveal-step-1-action button
+      "Add money"
+  #reveal-step-2
+    #reveal-step-2-header button (Grow your monthly investing, eleven thousand five hundred rupees)
+      "2"
+      "Grow your monthly investing"
+      (eleven thousand five hundred rupees) "₹11,500"
+  #reveal-milestone
+    (Next: emergency fund fifty thousand rupees, to reach The Strategist, in about 7 months) "Next: emergency fund ₹50,000 → The Strategist · about 7 months"
+  #reveal-save button
+    "Done"
+  #reveal-share button
+    "Share on WhatsApp"
+  #reveal-change button
+    "Change my numbers"
+  #reveal-how button
+    "How we calculated this"
+  #reveal-start-again button
+    "Start again"
+  "Plans, levels and ₹ a day are estimates based on what you enter. Your real numbers may differ."
+  #dis-1
+    "PaisaRoll is a money-habits coach. It is not a bank, NBFC or SEBI-registered investment adviser, and nothing in the app is investment advice."
+"
+`;
+
+exports[`P-Rewards O (cached; buying disabled), light 1`] = `
+"
+header "Rewards"
+#rewards-close button
+  "Close"
+#loaded-content
+  "You’re offline. Showing what we had saved."
+  #rewards-balance
+    #coin-glyph
+    "120 coins"
+    "No cash value"
+    #rewards-pending (70 coins pending. They aren’t in your balance yet.) "+70 pending"
+    (60 coins expire on 31 December) "60 coins expire on 31 Dec"
+  #rewards-streak
+    "Your streak"
+    "6-day streak"
+    "1 streak freeze ready"
+    #rewards-get-freeze button [disabled]
+      "Get a freeze"
+    #rewards-how-streaks button
+      "How streaks work"
+  header "Earn coins"
+  #rewards-task-streak_week button (Log 7 days in a row, 2 days left)
+    "Log 7 days in a row"
+    #task-dot-done
+    #task-dot-done
+    #task-dot-done
+    #task-dot-done
+    #task-dot-done
+    #task-dot
+    #task-dot
+    "2 days left"
+  #rewards-task-tracker_setup
+    "Finish tracker setup"
+    #coin-glyph
+    "Earned 50"
+  #rewards-task-first_goal button (Create your first goal, +25 coins)
+    "Create your first goal"
+    #coin-glyph
+    "+25 coins"
+  #rewards-all-ways button
+    "All ways to earn"
+  header "Use coins"
+  #rewards-use-freeze-row
+    "Streak freeze"
+    "50 coins"
+    #rewards-use-freeze button (Use Streak freeze) [disabled]
+      "Use"
+  #rewards-open-themes button (Themes for your month, Colours for your monthly read)
+    "Themes for your month"
+    "Colours for your monthly read"
+  "Needs internet"
+  header "Badges"
+  #rewards-badge-goal_achiever button (Goal Achiever badge, earned 1 December)
+    #medallion
+      #badge-art-goal_achiever
+        #badge-icon
+    "Goal Achiever"
+    "Earned 1 Dec"
+  #rewards-badge-streak_7 button (7-Day Streak badge, earned 12 November)
+    #medallion
+      #badge-art-streak_7
+        #badge-icon
+    "7-Day Streak"
+    "Earned 12 Nov"
+  #rewards-badge-no_spend_hero button (No-Spend Hero badge, locked. Mark 8 no-spend days in a cycle to earn it.)
+    #medallion
+      #badge-art-no_spend_hero
+        #badge-lock
+    "No-Spend Hero"
+    "Locked"
+  #rewards-badge-saver_10k button (ten thousand rupees Saver badge, locked. Save ten thousand rupees in total in your goals and emergency fund.)
+    #medallion
+      #badge-art-saver_10k
+        #badge-lock
+    (ten thousand rupees Saver) "₹10K Saver"
+    "Locked"
+  #rewards-badge-a_grade button (A Grade badge, locked. Get an A on your report card.)
+    #medallion
+      #badge-art-a_grade
+        #badge-lock
+    "A Grade"
+    "Locked"
+  #rewards-badge-squad_builder button (Squad Builder badge, locked. Get 3 friends set up with your invite code.)
+    #medallion
+      #badge-art-squad_builder
+        #badge-lock
+    "Squad Builder"
+    "Locked"
+  #rewards-open-invite button (Invite friends)
+    "Invite friends"
+  #rewards-open-history button (Coin history)
+    "Coin history"
+  #rewards-disclaimer
+    "Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
+"
+`;
+
+exports[`P-Setup Er set up, light 1`] = `
+"
+#loaded-content
+  header "Set up your tracker"
+  #setup-day-row
+    "Salary date"
+    #setup-day "1st of every month · Default"
+    #setup-day-change button (Change salary date)
+      "Change"
+  "Money in your bank today"
+  #setup-balance-box
+    "₹"
+    #setup-balance (Money in your bank today) = ""
+  "The money you spend from: your salary account and cash. Leave out savings you've set aside."
+  "On your salary date we add your salary to your balance, if you've logged a spend in the last 5 days. Otherwise we'll ask you to update your balance."
+  #setup-statement button
+    "Set up from a bank statement"
+  #setup-save button
+    "Next: set a goal"
+"
+`;
+
+exports[`P-Setup O (blocked) set up, light 1`] = `
+"
+#loaded-content
+  header "Set up your tracker"
+  #setup-day-row
+    "Salary date"
+    #setup-day "1st of every month · Default"
+    #setup-day-change button (Change salary date)
+      "Change"
+  "Money in your bank today"
+  #setup-balance-box
+    "₹"
+    #setup-balance (Money in your bank today) = ""
+  "The money you spend from: your salary account and cash. Leave out savings you've set aside."
+  "On your salary date we add your salary to your balance, if you've logged a spend in the last 5 days. Otherwise we'll ask you to update your balance."
+  #setup-statement button
+    "Set up from a bank statement"
+  #setup-save button [disabled]
+    "Next: set a goal"
+  "Needs internet"
+"
+`;
+
+exports[`P-Spends L, light 1`] = `
+"
+#spends-header
+  header "Spends"
+tablist (Spends view)
+  #spends-segment-activity tab (Activity) [selected]
+    "Activity"
+  #spends-segment-insights tab (Insights)
+    "Insights"
+#loaded-skeleton
+  (Loading) [busy]
+    #skeleton-block
+"
+`;
+
+exports[`P-Spends O, light 1`] = `
+"
+#offline-banner-spends "You’re offline. Showing what was saved."
+#spends-header
+  header "Spends"
+  #cycle-chip button (Salary cycle 1 to 31 December. Change cycle)
+    "1–31 Dec"
+tablist (Spends view)
+  #spends-segment-activity tab (Activity) [selected]
+    "Activity"
+  #spends-segment-insights tab (Insights)
+    "Insights"
+#loaded-content
+  #card-balance
+    "Left until salary"
+    #left-until-salary (nine thousand two hundred fifty rupees) "₹9,250"
+    (four hundred twenty rupees) "₹420"
+    "a day · 22 days to salary"
+    "Updated 2 hours ago"
+    #card-edit button (Edit bank balance)
+      "Edit"
+    "Income"
+    (five hundred rupees) "₹500"
+    #card-spent button (Spent, one thousand five hundred fifty rupees)
+      "Spent"
+      (one thousand five hundred fifty rupees) "₹1,550"
+    #card-lifestyle button (Lifestyle left, three thousand rupees)
+      "Lifestyle left"
+      (three thousand rupees) "₹3,000"
+    "You’re offline. Showing what we had saved."
+#spends-goal-card button (Emergency fund: 40 percent. twenty thousand rupees of fifty thousand rupees)
+  #spends-goal-card-title
+    #art
+    "Emergency fund"
+    "40%"
+  #progress-fill-area
+    #progress-fill
+  (twenty thousand rupees of fifty thousand rupees) "₹20,000 of ₹50,000"
+  "25% done"
+#spends-goal-card-rest
+#spends-goal-add button (Add money, Emergency fund)
+  "Add money"
+#add-bar-input (Add spends by typing) = ""
+#add-button button (What do you want to add?)
+#upcoming-bills
+  header "Upcoming bills"
+  #upcoming-bills-see-all button
+    "See all"
+  #upcoming-bill-0193a1b2-0000-7000-8000-0000000000b2 button (HDFC Credit Card, twelve thousand rupees, Due 15 December, Rent)
+    "HDFC Credit Card"
+    "Due 15 Dec"
+    (twelve thousand rupees) "₹12,000"
+  #upcoming-bill-0193a1b2-0000-7000-8000-0000000000b1 button (Rent, twelve thousand rupees, Due 20 December, Rent)
+    "Rent"
+    "Due 20 Dec"
+    (twelve thousand rupees) "₹12,000"
+header "Recent"
+button
+  "See all"
+#entry-<id>-actions
+  #entry-<id>-edit button
+    "Edit"
+  #entry-<id>-delete button
+    "Delete"
+#entry-<id> button (Lunch, Food, 11:30 am, two hundred fifty rupees spent. Saved on this phone, waiting to sync)
+  "Lunch"
+  "Food · 11:30 am"
+  #waiting-to-sync
+    "Waiting to sync"
+  #amount-under
+    "−"
+    (two hundred fifty rupees) "₹250"
+#entry-<id>-actions
+  #entry-<id>-edit button
+    "Edit"
+  #entry-<id>-delete button
+    "Delete"
+#entry-<id> button (SIP, Investment, 11:30 am, one thousand rupees invested. Saved on this phone, waiting to sync)
+  "SIP"
+  "Investment · 11:30 am"
+  #waiting-to-sync
+    "Waiting to sync"
+  #amount-under
+    "−"
+    (one thousand rupees) "₹1,000"
+#entry-<id>-actions
+  #entry-<id>-edit button
+    "Edit"
+  #entry-<id>-delete button
+    "Delete"
+#entry-<id> button (Gift, Gift, 11:30 am, five hundred rupees received. Saved on this phone, waiting to sync)
+  "Gift"
+  "11:30 am"
+  #waiting-to-sync
+    "Waiting to sync"
+  #amount-under
+    "+"
+    (five hundred rupees) "₹500"
+"
+`;
+
+exports[`P-Spends day-1 variant, light 1`] = `
+"
+#spends-header
+  header "Spends"
+  #cycle-chip button (Salary cycle 1 to 31 December. Change cycle)
+    "1–31 Dec"
+tablist (Spends view)
+  #spends-segment-activity tab (Activity) [selected]
+    "Activity"
+  #spends-segment-insights tab (Insights)
+    "Insights"
+#loaded-content
+  #card-balance
+    "Left until salary"
+    #left-until-salary (nine thousand two hundred fifty rupees) "₹9,250"
+    (four hundred twenty rupees) "₹420"
+    "a day · 22 days to salary"
+    "Updated 2 hours ago"
+    #card-edit button (Edit bank balance)
+      "Edit"
+    "Salary"
+    (fifty thousand rupees) "₹50,000"
+    #card-next-salary
+      "Next salary"
+      (Friday 1 January 2027) "Fri 1 Jan 2027"
+    #card-spent button (Spent, one thousand five hundred fifty rupees)
+      "Spent"
+      (one thousand five hundred fifty rupees) "₹1,550"
+#spends-goal-card button (Emergency fund: 40 percent. twenty thousand rupees of fifty thousand rupees)
+  #spends-goal-card-title
+    #art
+    "Emergency fund"
+    "40%"
+  #progress-fill-area
+    #progress-fill
+  (twenty thousand rupees of fifty thousand rupees) "₹20,000 of ₹50,000"
+  "25% done"
+#spends-goal-card-rest
+#spends-goal-add button (Add money, Emergency fund)
+  "Add money"
+#add-bar-input (Add spends by typing) = ""
+#add-button button (What do you want to add?)
+#upcoming-bills
+  header "Upcoming bills"
+  #upcoming-bills-see-all button
+    "See all"
+  #upcoming-bill-0193a1b2-0000-7000-8000-0000000000b2 button (HDFC Credit Card, twelve thousand rupees, Due 15 December, Rent)
+    "HDFC Credit Card"
+    "Due 15 Dec"
+    (twelve thousand rupees) "₹12,000"
+  #upcoming-bill-0193a1b2-0000-7000-8000-0000000000b1 button (Rent, twelve thousand rupees, Due 20 December, Rent)
+    "Rent"
+    "Due 20 Dec"
+    (twelve thousand rupees) "₹12,000"
+header "Recent"
+button
+  "See all"
+#entry-<id>-actions
+  #entry-<id>-edit button
+    "Edit"
+  #entry-<id>-delete button
+    "Delete"
+#entry-<id> button (Lunch, Food, 11:30 am, two hundred fifty rupees spent. Saved on this phone, waiting to sync)
+  "Lunch"
+  "Food · 11:30 am"
+  #waiting-to-sync
+    "Waiting to sync"
+  #amount-under
+    "−"
+    (two hundred fifty rupees) "₹250"
+#entry-<id>-actions
+  #entry-<id>-edit button
+    "Edit"
+  #entry-<id>-delete button
+    "Delete"
+#entry-<id> button (SIP, Investment, 11:30 am, one thousand rupees invested. Saved on this phone, waiting to sync)
+  "SIP"
+  "Investment · 11:30 am"
+  #waiting-to-sync
+    "Waiting to sync"
+  #amount-under
+    "−"
+    (one thousand rupees) "₹1,000"
+#entry-<id>-actions
+  #entry-<id>-edit button
+    "Edit"
+  #entry-<id>-delete button
+    "Delete"
+#entry-<id> button (Gift, Gift, 11:30 am, five hundred rupees received. Saved on this phone, waiting to sync)
+  "Gift"
+  "11:30 am"
+  #waiting-to-sync
+    "Waiting to sync"
+  #amount-under
+    "+"
+    (five hundred rupees) "₹500"
+"
+`;
+
+exports[`P-StmtReview Er its reads fail, light 1`] = `
+"
+header "Check what we found"
+button
+  "Back"
+#loaded-content
+  "Only what you keep on is used. Your plan doesn’t change."
+  #review-salary switch (Salary fifty thousand rupees, paid on day 1) [checked]
+    (Salary fifty thousand rupees, paid on day 1) "Salary ₹50,000, paid on day 1"
+    switch
+  switch (Rent, fifteen thousand rupees, day 5) [checked]
+    (Rent, fifteen thousand rupees, day 5) "Rent, ₹15,000, day 5"
+    switch
+  switch (Today’s balance twenty-one thousand rupees) [checked]
+    (Today’s balance twenty-one thousand rupees) "Today’s balance ₹21,000"
+    switch
+  #review-apply button
+    "Apply"
+"
+`;
+
+exports[`P-StmtReview O (blocked), light 1`] = `
+"
+header "Check what we found"
+button
+  "Back"
+#loaded-content
+  "Only what you keep on is used. Your plan doesn’t change."
+  #review-salary switch (Salary fifty thousand rupees, paid on day 1) [checked]
+    (Salary fifty thousand rupees, paid on day 1) "Salary ₹50,000, paid on day 1"
+    switch
+  switch (Rent, fifteen thousand rupees, day 5) [checked]
+    (Rent, fifteen thousand rupees, day 5) "Rent, ₹15,000, day 5"
+    switch
+  switch (Today’s balance twenty-one thousand rupees) [checked]
+    (Today’s balance twenty-one thousand rupees) "Today’s balance ₹21,000"
+    switch
+  #review-apply button [disabled]
+    "Apply"
+  "Needs internet"
+"
+`;
+
+exports[`P-StmtUpload Er (wrong password, too short, not PDF, too large, unreadable, rate limited) not PDF, light 1`] = `
+"
+header "Upload bank statement"
+button
+  "Close"
+#art
+#statement-choose button
+  "Choose PDF"
+"PDF password (optional)"
+#statement-password (PDF password (optional)) = ""
+"Usually your customer ID or date of birth"
+"Before you upload"
+"• Download from your bank app or net banking"
+"• Last 3–6 months, PDF only"
+"• We read it once, then delete the file"
+#statement-consent checkbox (I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone.)
+  "I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone."
+"Please upload your statement as a PDF."
+#statement-submit button [disabled]
+  "Show my pattern"
+"We read your statement once to find patterns, then delete the file. It won’t be shared with anyone. We never ask for your net-banking password."
+"
+`;
+
+exports[`P-StmtUpload Er (wrong password, too short, not PDF, too large, unreadable, rate limited) unreadable, light 1`] = `
+"
+header "Upload bank statement"
+button
+  "Close"
+(s.pdf, 1.9 MB)
+  "s.pdf"
+  "1.9 MB"
+#statement-choose button
+  "Change file"
+"PDF password (optional)"
+#statement-password (PDF password (optional)) = ""
+"Usually your customer ID or date of birth"
+"Before you upload"
+"• Download from your bank app or net banking"
+"• Last 3–6 months, PDF only"
+"• We read it once, then delete the file"
+#statement-consent checkbox (I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone.) [checked]
+  "I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone."
+"We couldn’t read this file."
+#statement-by-hand button
+  "Add your spends by hand"
+#statement-submit button
+  "Show my pattern"
+"We read your statement once to find patterns, then delete the file. It won’t be shared with anyone. We never ask for your net-banking password."
+"
+`;
+
+exports[`P-StmtUpload Er (wrong password, too short, not PDF, too large, unreadable, rate limited) wrong password, light 1`] = `
+"
+header "Upload bank statement"
+button
+  "Close"
+(s.pdf, 1.9 MB)
+  "s.pdf"
+  "1.9 MB"
+#statement-choose button
+  "Change file"
+"PDF password (optional)"
+#statement-password (PDF password (optional)) = ""
+"Usually your customer ID or date of birth"
+"Before you upload"
+"• Download from your bank app or net banking"
+"• Last 3–6 months, PDF only"
+"• We read it once, then delete the file"
+#statement-consent checkbox (I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone.) [checked]
+  "I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone."
+"Check the PDF password."
+#statement-submit button
+  "Show my pattern"
+"We read your statement once to find patterns, then delete the file. It won’t be shared with anyone. We never ask for your net-banking password."
+"
+`;
+
+exports[`P-StmtUpload O (blocked), light 1`] = `
+"
+header "Upload bank statement"
+button
+  "Close"
+#art
+#statement-choose button
+  "Choose PDF"
+"PDF password (optional)"
+#statement-password (PDF password (optional)) = ""
+"Usually your customer ID or date of birth"
+"Before you upload"
+"• Download from your bank app or net banking"
+"• Last 3–6 months, PDF only"
+"• We read it once, then delete the file"
+#statement-consent checkbox (I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone.)
+  "I allow PaisaRoll to read this statement once to find my salary, bills and spending pattern. The file is deleted right after reading, and the PDF’s file password is never saved. It won’t be shared with anyone."
+#statement-submit button [disabled]
+  "Show my pattern"
+"Needs internet"
+"We read your statement once to find patterns, then delete the file. It won’t be shared with anyone. We never ask for your net-banking password."
+"
+`;
+
+exports[`P-SystemGate Er, light 1`] = `
+"
+#system-gate
+  #art
+  header "PaisaRoll is taking a short break. Your data is safe. Try again soon."
+  "We’ll be back shortly."
+  #system-gate-retry button
+    "Try again"
+"
+`;
+
+exports[`P-Themes O (buying disabled), light 1`] = `
+"
+header "Themes for your month"
+#rewards-themes-close button
+  "Close"
+#loaded-content
+  "Bought once, yours to keep."
+  "You’re offline. Showing what we had saved."
+  #rewards-theme-classic (Classic, In use)
+    "Classic"
+    "In use"
+  #rewards-theme-sunset (Sunset, 50 coins)
+    "Sunset"
+    "50 coins"
+  #rewards-theme-buy-sunset button (Buy Sunset) [disabled]
+    "Buy"
+  #rewards-theme-royal_night (Royal night, Yours)
+    "Royal night"
+    "Yours"
+  #rewards-theme-use-royal_night button (Use Royal night) [disabled]
+    "Use"
+  "Needs internet"
+  "Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
+"
+`;
+
+exports[`P-VoiceText O (works offline), light 1`] = `
+"
+header "Type it like a message"
+button
+  "Close"
+"Your spends"
+#voice-text (Your spends) = "Lunch 250, xyz 80"
+header "PaisaRoll understood"
+#item-0:lunch:25000
+  (lunch, Food, two hundred fifty rupees, Today)
+    "lunch"
+    "Today"
+  (two hundred fifty rupees) "₹250"
+  #item-1-category button (Change category for lunch)
+    "Food"
+  button (Remove lunch)
+    "×"
+#item-1:xyz:8000
+  (xyz, Other, eighty rupees, Today)
+    "xyz"
+    "Today"
+  (eighty rupees) "₹80"
+  #item-2-category button (Change category for xyz)
+    "Other · Check category"
+  button (Remove xyz)
+    "×"
+#voice-save button
+  "Save 2 spends"
+"
+`;
+
+exports[`P-Welcome account deleted, light 1`] = `
+"
+#welcome
+  #welcome-deleted-banner
+    (Your account will be deleted on 9 Jan 2027. Sign in before then to keep it.)
+      "Your account will be deleted on 9 Jan 2027. Sign in before then to keep it."
+  "PaisaRoll"
+  header (Your salary, planned. Every month.)
+    "Your salary, planned. Every month."
+  #art
+  #welcome-find button
+    "Find my money level"
+  #welcome-login button
+    "I already have an account"
+  #welcome-later button
+    "Do it later"
+"
+`;
+
+exports[`P-You O, light 1`] = `
+"
+#you-screen
+  #offline-banner-you "You’re offline. Showing what was saved."
+  header "You"
+  #loaded-content
+    #you-profile-card
+      "P"
+      "Priya Sharma"
+      "+91 ••••• ••210"
+      "priya@example.com"
+      #you-profile-edit button (Edit your profile)
+        "Edit"
+  #you-group-money
+    header "Your money"
+    #you-row-level button (Your level)
+      #you-icon-level
+      "Your level"
+    #you-row-plan-inputs button (Plan inputs)
+      #you-icon-plan-inputs
+      "Plan inputs"
+    #you-row-salary button (Salary and salary date)
+      #you-icon-salary
+      "Salary and salary date"
+    #you-row-goals button (My goals)
+      #you-icon-goals
+      "My goals"
+    #you-row-bills button (Bills & EMIs)
+      #you-icon-bills
+      "Bills & EMIs"
+    #you-row-categories button (Categories)
+      #you-icon-categories
+      "Categories"
+  #you-group-habits
+    header "Habits"
+    #you-row-rewards button (Rewards)
+      #you-icon-rewards
+      "Rewards"
+    #you-row-invite button (Invite friends)
+      #you-icon-invite
+      "Invite friends"
+    #you-row-reminders button (Reminders)
+      #you-icon-reminders
+      "Reminders"
+  #you-group-app
+    header "App"
+    #you-haptics-switch switch (Haptics) [checked]
+      #you-icon-haptics
+      "Haptics"
+      switch
+    #you-row-appearance (Appearance, Follows your phone)
+      #you-icon-appearance
+      "Appearance"
+      "Follows your phone"
+    #you-row-privacy button (Privacy & consents)
+      #you-icon-privacy
+      "Privacy & consents"
+    #you-row-help button (Help)
+      #you-icon-help
+      "Help"
+    #you-row-emi button (Tools: EMI calculator)
+      #you-icon-emi
+      "Tools: EMI calculator"
+    #you-row-legal button (About & legal)
+      #you-icon-legal
+      "About & legal"
+  #you-log-out button
+    "Log out"
+  #you-footer (Version 1.0.0. Support ID 6 C 7 D 8 E 9 F) "Version 1.0.0 · Support ID 6C7D8E9F"
+"
+`;
