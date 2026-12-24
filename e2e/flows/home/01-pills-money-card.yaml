@@ -51,7 +51,8 @@ tags:
 - extendedWaitUntil:
     visible: 'All entries'
     timeout: 10000
-- tapOn: 'Back'
+- tapOn:
+    id: entry-list-back
 # Day 1: the next salary date in place of Lifestyle left.
 - extendedWaitUntil:
     visible:
