@@ -24,12 +24,12 @@ A third project, `paisaroll-ops` (**Proposed** ID), holds Terraform state, GitHu
 
 ## 2. Hosts and URLs
 
-| Purpose | prod | staging | local (**Proposed**, WS4 confirms in Compose) |
+| Purpose | prod | staging | local |
 |---|---|---|---|
 | Public API | `https://api.paisaroll.com` | `https://api.staging.paisaroll.com` (**Proposed**) | `http://localhost:8080` |
 | Admin console and admin API | `https://admin.paisaroll.com` (`/admin/*` → admin-api, **Proposed**) | `https://admin.staging.paisaroll.com` (**Proposed**) | admin-web `http://localhost:8082`, admin-api `http://localhost:8081` |
 | Statement parser | Internal only | Internal only | `http://localhost:8083` |
-| Postgres | Private IP only | Private IP only | `localhost:54320` (`PG_PORT`; Compose file as on `ws4/infra`; lands on `main` with WS4's PR) |
+| Postgres | Private IP only | Private IP only | `localhost:54320` (`PG_PORT` changes it) |
 
 DNS isn't in Terraform until the DNS host is known (Q7). WS4 lists the A records (both hosts point at the environment's load balancer IP) and the conditional CAA record in `infra/README.md`. Certificates are Google-managed and turn active 15–60 minutes after DNS points at the load balancer (WS4).
 
@@ -54,25 +54,103 @@ Both environments have PITR, 30 daily backups in `asia-south2`, deletion protect
 
 ## 4. Configuration
 
-Configuration reaches services as environment variables set by Terraform (WS4 **Proposed** contract; WS2 confirms). Runtime switches that staff change live in the `app_config` table, served by `/config` (ADR 0011).
+Configuration reaches services as environment variables set by Terraform. The api image reads all of its settings in `apps/api/src/core/env.ts` and stops at start-up, naming what is wrong, if one is missing or malformed. Runtime switches that staff change live in the `app_config` table, served by `/config` (ADR 0011).
 
-| Variable | Services | Value |
-|---|---|---|
-| `APP_ENV` | All | `local`, `test`, `staging`, `prod` |
-| `GCP_PROJECT_ID` | All Node services and jobs | Project (no `GCP_REGION`: nothing read it, W-5) |
-| `LOG_LEVEL` | All Node services and jobs | `info` in the cloud |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | api, admin-api, jobs, migrate (not the worker until it needs the database, W-6) | Private IP, `5432`, `paisaroll`, app user |
-| `DB_SSL`, `DB_CA_CERT`, `DB_SSL_SERVERNAME` | Same | `verify-full`; the instance's server CAs in PEM (public); the instance's DNS name, which its Google-managed CAS server certificate carries. Local Compose uses `disable` (ADR 0201) |
-| `DB_POOL_MAX` | Same | Per service from the connection budget (api 2, admin-api 2, jobs 2, migrate 2) |
-| `TASKS_LOCATION`, `TASKS_WORKER_URL`, `TASKS_INVOKER_SA` | api, worker | Queue region, worker URL, `tasks-invoker` email |
-| `STATEMENT_PARSER_URL` | api | The parser's `https://` Cloud Run URL, also the ID-token audience; `run-api` holds `run.invoker` on the parser |
-| `EXPORTS_BUCKET` | api, jobs, admin-api | `<project>-exports`: India only, private, objects deleted after 8 days; `run-jobs` and `run-admin-api` (A-05 retry, CL 107 H3) create and delete objects through the custom role `exportsObjectWriter` (`storage.objects.create` and `storage.objects.delete` only, on this bucket), `run-api` reads them and signs V4 URLs as itself (WS2 request W3) |
-| `MSG91_TEMPLATE_ID`, `SMS_APP_HASH` | api | The DLT-registered OTP template ID and the Android SMS Retriever hash of the release signing key. From `local.sms` in each env's `env.tf`; empty until the owner has them |
-| `MSG91_TEMPLATE_N05` | api, jobs | The DLT template ID of N05, the deletion notice (notifications.md §2.1). Same source |
-| `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `APPLE_TEAM_ID` | api | The WhatsApp Cloud API sending number's ID and approved OTP template name; the Apple developer team ID (App Attest). From `local.provider_ids` in each env's `env.tf`; empty until the owner has them |
-| `POSTHOG_PROJECT_ID` | jobs | PostHog Cloud EU project ID, from `local.provider_ids`; with the `posthog-personal-api-key` secret it turns on analytics deletion at erasure (CL 107 E38). `POSTHOG_HOST` defaults to `https://eu.posthog.com` |
-| `IAP_AUDIENCE` | admin-api | `/projects/<number>/global/backendServices/<id>` ([auth-sessions §8](../engineering/auth-sessions.md#8-admin-sign-in-iap)) |
-| `PORT` | All HTTP services | Set by Cloud Run (8080) |
+These tables list every variable the code under `apps/` reads. `node e2e/sweeps/env-docs.mjs` fails when one is missing here, or when a row names a variable nothing reads. "Default" is what the code does when the variable is unset; "required" means the service won't start without it. "Every Node service" is api, admin-api, worker and the jobs. Where Terraform sets each one: [env-crosscheck.md](env-crosscheck.md). The app's own variables are in §7.
+
+### 4.1 Every Node service
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `APP_ENV` | Every Node service | Which environment this is: `local`, `test`, `staging` or `prod` | Required |
+| `GCP_PROJECT_ID` | Every Node service | Links each log line to its Cloud Trace trace | No trace links in logs |
+| `LOG_LEVEL` | Every Node service | Lowest level logged: `trace`, `debug`, `info`, `warn`, `error` or `fatal` | `info` |
+| `K_REVISION` | Every Node service | Build version in logs. Cloud Run sets it | No version in logs |
+| `PORT` | api, admin-api, worker, statement-parser | Port to listen on. Cloud Run sets it to 8080 | `8080` |
+| `SENTRY_DSN` | Every Node service | Where errors are reported (secret) | Sentry off; required in prod |
+
+### 4.2 Database: api, admin-api, jobs, migrate
+
+The worker gets none of these until it needs the database (W-6).
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `DB_HOST` | See above | Postgres host. In the cloud, the instance's private IP | Required |
+| `DB_PORT` | See above | Postgres port | `5432` |
+| `DB_NAME` | See above | Database name; `paisaroll` everywhere | Required |
+| `DB_USER` | See above | Database user | Required |
+| `DB_PASSWORD` | See above | That user's password (secret) | Required |
+| `DB_SSL` | See above | `verify-full`, or `disable` for local Compose (ADR 0201) | `verify-full` |
+| `DB_CA_CERT` | See above | The instance's server CAs in PEM (public) | Required with `verify-full` |
+| `DB_SSL_SERVERNAME` | See above | The name the server certificate must carry: the instance's DNS name, as services connect to its IP | The host in `DB_HOST` |
+| `DB_POOL_MAX` | See above | Most connections one instance opens (1 to 50), from the connection budget. Terraform sets 2 for each service | `5` |
+| `FIRST_ADMIN_EMAIL` | `dist/bootstrap-admin.js` only | Google account email of the first admin | Required |
+
+### 4.3 Keys (secrets)
+
+Each is at least 32 characters.
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `JWT_SIGNING_KEY` | api | Signs access tokens | Required |
+| `JWT_SIGNING_KEY_PREVIOUS` | api | The old signing key, while it is being rotated ([secret-rotation](runbooks/secret-rotation.md)) | Only the current key is accepted |
+| `OTP_HMAC_KEY` | api | Hashes one-time codes | Required |
+| `PHONE_HMAC_KEY` | api, admin-api, jobs | Hashes phone numbers so they can be looked up | Required |
+| `PHONE_ENCRYPTION_KEY` | api, admin-api, jobs | Encrypts stored phone numbers | Required |
+
+### 4.4 Services and storage
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `TASKS_LOCATION` | api | Region of the Cloud Tasks queues. Read, but nothing in the api enqueues tasks yet | None |
+| `TASKS_WORKER_URL` | worker; api as above | The worker's URL, which a Cloud Tasks token must name as its audience | Required in the worker |
+| `TASKS_INVOKER_SA` | worker; api as above | Email of the `tasks-invoker` service account, which a Cloud Tasks token must carry | Required in the worker |
+| `STATEMENT_PARSER_URL` | api | The parser's URL, also the ID-token audience; `run-api` holds `run.invoker` on the parser | Uploads answer 503 `statement_parser_unavailable` |
+| `EXPORTS_BUCKET` | api, jobs, admin-api | `<project>-exports`: India only, private, objects deleted after 8 days. `run-jobs` and `run-admin-api` (A-05 retry, CL 107 H3) create and delete objects through the custom role `exportsObjectWriter` (`storage.objects.create` and `storage.objects.delete` only, on this bucket); `run-api` reads them and signs V4 URLs as itself (WS2 request W3) | Exports stay queued |
+| `IAP_AUDIENCE` | admin-api | `/projects/<number>/global/backendServices/<id>` ([auth-sessions §8](../engineering/auth-sessions.md#8-admin-sign-in-iap)) | Required |
+
+### 4.5 Third parties
+
+The IDs come from `local.sms` and `local.provider_ids` in each env's `env.tf` and are empty until the owner has them. A secret still at the placeholder `UNSET` counts as unset.
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `MSG91_AUTH_KEY` | api, jobs | MSG91 API key (secret) | No SMS can be sent; required in prod |
+| `MSG91_TEMPLATE_ID` | api | DLT template ID of the OTP message | No OTP by SMS; required in prod |
+| `MSG91_TEMPLATE_N05` | api, jobs | DLT template ID of N05, the deletion notice (notifications.md §2.1) | N05 isn't sent; required in prod |
+| `SMS_APP_HASH` | api | Android SMS Retriever hash of the release signing key, sent in the OTP message | The message has no hash, so Android can't fill the code in; required in prod |
+| `WHATSAPP_TOKEN` | api | WhatsApp Cloud API token (secret) | No OTP by WhatsApp |
+| `WHATSAPP_PHONE_NUMBER_ID` | api | ID of the WhatsApp sending number | No OTP by WhatsApp |
+| `WHATSAPP_TEMPLATE_NAME` | api | Name of the approved WhatsApp OTP template | No OTP by WhatsApp |
+| `APPLE_TEAM_ID` | api | Apple developer team ID, part of App Attest's app ID | App Attest results aren't checked |
+| `REVENUECAT_WEBHOOK_SECRET` | api | Shared secret RevenueCat sends with each event (secret) | Every event is refused with 401 |
+| `EXPO_ACCESS_TOKEN` | jobs | Expo access token for sending push (secret) | Push is sent without a token |
+| `POSTHOG_PERSONAL_API_KEY` | jobs | PostHog key with `person:write`, for deleting a member's analytics at erasure (CL 107 E38; secret) | PostHog deletion is off |
+| `POSTHOG_PROJECT_ID` | jobs | PostHog Cloud EU project ID, used with that key | PostHog deletion is off |
+| `POSTHOG_HOST` | jobs | PostHog's address | `https://eu.posthog.com` |
+
+### 4.6 Tests and local work only
+
+Test adapters, test numbers and the test clock are refused when `APP_ENV` is `staging` or `prod`, so Terraform sets none of these.
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `EXTERNAL_PROVIDERS` | api, jobs | `test` uses test adapters, `live` the real providers | `test` in `local` and `test`, otherwise `live` |
+| `OTP_TEST_NUMBERS` | api | Comma-separated `+91` numbers that get a fixed code. Needs `OTP_TEST_CODE` | No test numbers |
+| `OTP_TEST_CODE` | api | That 6-digit code. Needs `OTP_TEST_NUMBERS` | No test numbers |
+| `TEST_CLOCK_OFFSET_DAYS` | api, jobs | Whole days (0 to 366) added to the time the api and jobs see | Real time |
+
+### 4.7 Statement parser
+
+It reads only these and `PORT`. Terraform also gives it `SENTRY_DSN`, which it doesn't read yet.
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `PARSER_MAX_UPLOAD_BYTES` | statement-parser | Largest PDF accepted | `10485760` (10 MB) |
+| `PARSER_MAX_PAGES` | statement-parser | Most pages accepted (**Proposed**) | `50` |
+| `PARSER_TIMEOUT_SECONDS` | statement-parser | A parse is stopped after this long (**Proposed**) | `20` |
+| `PARSER_MAX_MEMORY_BYTES` | statement-parser | Memory one parse may use, on Linux (**Proposed**) | `1073741824` (1 GiB) |
+| `CATEGORIES_PATH` | statement-parser | Path of the category dictionary. The Dockerfile sets it | `data/categories/v1/categories.json` in the repo |
 
 **Startup guard (Proposed, architecture §5):** with `APP_ENV` = `staging` or `prod`, a service refuses to start if any test adapter or fault-injection switch is enabled.
 
@@ -113,8 +191,19 @@ Profiles come from plan §7 (`development`, `preview` with the staging API, `pro
 | `production` | Stores | Prod | `production` | Closed beta and public releases |
 
 - App ID `com.paisaroll.app` on both stores (D20). **Proposed:** `development` and `preview` builds use suffixed IDs (`.dev`, `.preview`) so they install beside the store app. Each variant then has its own SMS Retriever hash ([auth-sessions §2.6](../engineering/auth-sessions.md#26-the-sms-itself)) and its own App Attest app ID, and staging accepts non-Play builds' integrity verdicts ([auth-sessions §3.1](../engineering/auth-sessions.md#31-android-play-integrity)). WS3 decides.
-- Public build-time values (API base URL, Sentry DSN, PostHog project key, environment name) are EAS environment variables per profile; nothing secret is bundled in the app. The app reads `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY` and `EXPO_PUBLIC_APP_ENV` (`local`, `staging`, `prod`). Without a DSN or key, Sentry or PostHog stays off. `EXPO_PUBLIC_APP_ENV=prod` at prebuild also makes the iOS build refuse plain HTTP to local addresses (`apps/mobile/plugins/with-store-ats.js`; conflict-log 107, M8); check the built app with `node e2e/sweeps/ios-info-plist.mjs <Info.plist as XML> --store`.
+- Public build-time values (API base URL, Sentry DSN, PostHog project key, environment name) are EAS environment variables per profile; nothing secret is bundled in the app. They are listed below. `EXPO_PUBLIC_APP_ENV=prod` at prebuild also makes the iOS build refuse plain HTTP to local addresses (`apps/mobile/plugins/with-store-ats.js`; conflict-log 107, M8); check the built app with `node e2e/sweeps/ios-info-plist.mjs <Info.plist as XML> --store`.
 - An EAS Update reaches only builds whose native fingerprint matches, so a JavaScript update can't land on an incompatible binary ([cicd §6](cicd.md#6-mobileyml)).
+
+Variables the app reads when it is built or when Metro starts:
+
+| Variable | Services | Meaning | Default |
+|---|---|---|---|
+| `EXPO_PUBLIC_API_URL` | mobile | Base URL of the api | `https://api.paisaroll.com` |
+| `EXPO_PUBLIC_APP_ENV` | mobile | `local`, `staging` or `prod`: the environment Sentry and PostHog report, and whether iOS refuses plain HTTP. `local` also writes the app's log unmasked, so use it only with made-up accounts | Treated as not prod; Sentry reports `local` |
+| `EXPO_PUBLIC_SENTRY_DSN` | mobile | Where the app reports crashes | Sentry off |
+| `EXPO_PUBLIC_POSTHOG_KEY` | mobile | PostHog project key | PostHog off |
+| `EXPO_PUBLIC_STORYBOOK_ENABLED` | mobile | `true` adds the component gallery (`pnpm --filter @paisaroll/mobile storybook`) | No gallery |
+| `E2E_CLEARTEXT` | mobile | `1` at prebuild lets an Android end-to-end build use plain HTTP to the local stack. Never set it for a store build | HTTPS only |
 
 ## 8. Third-party services per environment
 
@@ -138,22 +227,22 @@ Accounts for all of these are being created by a teammate (D14; `docs/plans/acco
 
 ## 10. Local development
 
-The Compose stack is WS4's M2 and waits for the API and admin scaffold (WS4 status). **Proposed** shape, from plan §7 and the WS4 brief:
+The Compose stack in `infra/docker/compose.yml`:
 
 | Service | Image | Notes |
 |---|---|---|
-| `postgres` | Postgres 17 | Volume for data; port 5432 |
+| `postgres` | Postgres 17 | Volume for data; port 54320 on your computer |
 | `migrate` | `api` image, `dist/migrate.js` | Runs once, then exits |
 | `api` | `api` image | Test adapters on |
-| `admin-api` | `api` image, `dist/admin.js` | Local mode without IAP needs a dev-only identity stub, refused outside `local` (**Proposed**, WS10) |
+| `admin-api` | `api` image, `dist/admin.js` | There is no IAP locally, so every `/admin/*` call answers 401. To use the console, run `pnpm --filter @paisaroll/api exec tsx test/support/admin-dev.ts` instead: it serves the admin routes with made-up users and a stand-in for IAP |
 | `admin-web` | `admin-web` image | |
 | `statement-parser` | `statement-parser` image | Runs with `--read-only` like in the cloud (WS5) |
 
 Commands:
 
 ```bash
-docker compose -f infra/docker/compose.yml up      # whole stack (once WS4 M2 lands)
-pnpm dev:api | pnpm dev:admin | pnpm dev:mobile    # hot reload against the stack
+docker compose -f infra/docker/compose.yml up -d --build --wait   # whole stack
+pnpm dev:api | pnpm dev:admin | pnpm dev:mobile                   # live reload; see the README for the settings each needs
 ```
 
 ## 11. Open points
