@@ -261,8 +261,11 @@ function unknownAnswers(): FinancialAnswers {
   };
 }
 
+/** Where a salary outside the quiz came from: tracker setup or settings, or a statement (J10). */
+export type SalaryFrom = Extract<ProfileRow['source'], 'tracker' | 'statement'>;
+
 /**
- * A salary entered in tracker setup or settings (PRD §6.3): a new profile version with only the
+ * A salary entered in tracker setup or settings (PRD §6.3) or taken from a statement: a new profile version with only the
  * salary changed. Once the quiz is taken it is a salary change: a new assessment now, and the plan
  * from the next salary day (PRD §4.10 rule 8). Returns null when the salary is unchanged.
  */
@@ -271,6 +274,7 @@ export async function saveSalary(
   deps: AppDeps,
   userId: string,
   salaryPaise: number,
+  from: SalaryFrom,
   overrides: AssessOverrides,
 ) {
   const before = await latestProfile(tx, userId);
@@ -279,12 +283,12 @@ export async function saveSalary(
     ...((before?.answers as FinancialAnswers | undefined) ?? unknownAnswers()),
     salary: { status: 'known', value: salaryPaise },
   };
-  const profile = await insertProfile(tx, deps, userId, answers, 'tracker', before);
+  const profile = await insertProfile(tx, deps, userId, answers, from, before);
   if (!(await isQuizTaken(tx, userId))) return { assessment: null };
   const assessment = await storeAssessment(tx, deps, {
     userId,
     profile,
-    trigger: 'salary_changed',
+    trigger: from === 'statement' ? 'statement_salary_applied' : 'salary_changed',
     ...overrides,
   });
   return { assessment };
