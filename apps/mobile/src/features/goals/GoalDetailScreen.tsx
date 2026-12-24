@@ -186,6 +186,7 @@ function Detail({
             label={t('detail.edit')}
             disabled={offline}
             onPress={() => router.push(`/goals/${goal.id}/edit`)}
+            testID="goal-detail-edit"
           />
         ) : null}
         <Button
@@ -193,6 +194,7 @@ function Detail({
           label={t('detail.delete')}
           disabled={offline}
           onPress={() => setConfirmDelete(true)}
+          testID="goal-detail-delete"
         />
       </View>
       {offline ? <StatusText variant="footnote" color="text.3" text={t('needsInternet')} /> : null}

@@ -829,7 +829,7 @@ header "Emergency fund"
     "Add money"
   #goal-take-out button
     "Take money out"
-  button
+  #goal-detail-delete button
     "Delete"
   header "Money in and out"
   #loaded-content
@@ -1132,9 +1132,9 @@ header "Enter the code"
 "We sent it to ."
 "One-time code, 6 digits"
 #otp-input (One-time code, 6 digits) = ""
-button
+#otp-resend button
   "Resend code"
-button
+#otp-change-number button
   "Change number"
 
 light, largest text: the same

@@ -781,9 +781,9 @@ header "New phone"
   "Slide to see the monthly amount for another date"
   #goal-date-pick button
     "Pick a date"
-  button
+  #goal-detail-edit button
     "Edit"
-  button
+  #goal-detail-delete button
     "Delete"
   header "Money in and out"
   #loaded-content
