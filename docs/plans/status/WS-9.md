@@ -1055,3 +1055,5 @@ Left by lane R (in its status file), with no owner yet:
 - three branches committed locally but not pushed: `ws6/conf-n12-variant` (G4, migration 0006), `ws1/conf-plurals` (G12) and `ws6/conf-goal-takeout`.
 
 **09:00 IST.** Merged lane B's `ws7/home-pills-offline-start` 37d7a0f, the fix lane E flagged: on a cold start offline, Home shows the kept coins and streak from the outbox's `coins` and `streak` snapshots (offline-sync.md §1). No new wording. Adds two new tests and removes no test lines; no flow edits. Gate: Lacky Singh; no `1c76b2a`; mobile 2152/2152, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; prettier clean.
+
+**09:03 IST.** The orchestrator assigned all of lane R's loose ends to the builder: the I1 tiles-locked rework, "didi" (J7), and rebuilding G4 (migration 0006), G12 and goal-takeout. home-pills-offline-start is merged (09:00). The orchestrator is running Postgres on the current head.
