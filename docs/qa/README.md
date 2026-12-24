@@ -20,6 +20,7 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 | [conformance/admin.md](conformance/admin.md) | Done (lane W, 2026-12-23) | Admin console: every A-screen and admin route, spec → built → tests, role and audit checks, masking, security, SPA states and accessibility |
 | [accessibility-audit.md](accessibility-audit.md) | Draft | G3 results, code level so far: contrast in both themes. On devices, still to come: TalkBack, VoiceOver, 200% text, Reduce Motion, haptics off, landscape |
 | [accessibility-device-checklist.md](accessibility-device-checklist.md) | Draft, not run | What to do on a phone for each screen: screen reader, 200% text, switch or keyboard |
+| [accessibility-admin-checklist.md](accessibility-admin-checklist.md) | Draft, not run | The admin console with NVDA or VoiceOver, step by step |
 | [`device-matrix.md`](device-matrix.md) | Started (size, emulator cold start) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
 | [parser-coverage.md](parser-coverage.md) | Done (lane F, 2026-12-24) | Statement parser: every bank, layout and error branch with no test |
 | `load-test-reports/` | Planned | k6 runs. Target: 500 rps with p95 under 300 ms |
