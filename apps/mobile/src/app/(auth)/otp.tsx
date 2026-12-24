@@ -114,6 +114,7 @@ export default function OtpScreen() {
           setCode(digits);
           if (digits.length === 6) void submit(digits);
         }}
+        onSubmitEditing={() => void submit(code)}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="sms-otp"

@@ -272,7 +272,7 @@ export function QuizScreen() {
           </Text>
         </View>
         <PrefilledContext.Provider value={prefilled}>
-          <Body answers={state.answers} setAnswer={edit} />
+          <Body answers={state.answers} setAnswer={edit} onSubmit={complete ? next : undefined} />
         </PrefilledContext.Provider>
         <View style={styles.footer}>
           {!complete && (

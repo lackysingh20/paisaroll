@@ -35,6 +35,8 @@ import { QUIZ } from './strings';
 export interface StepProps {
   answers: QuizDraftAnswers;
   setAnswer: <K extends keyof QuizDraftAnswers>(key: K, value: QuizDraftAnswers[K]) => void;
+  /** Enter on a keyboard in the step's last box. */
+  onSubmit?: () => void;
 }
 
 /** Where a pre-filled answer came from (PRD §4.3 rule 9); a field is dropped once it's edited. */
@@ -74,6 +76,7 @@ function Amount({
   zeroChip,
   answers,
   setAnswer,
+  onSubmit,
 }: StepProps & {
   field: AmountField;
   scale: ScaleName;
@@ -103,6 +106,7 @@ function Amount({
         strings={strings}
         zeroChipLabel={zeroChip ? t(zeroChip) : undefined}
         error={error}
+        onSubmitEditing={onSubmit}
       />
       <PrefillCaption field={field} />
     </View>
@@ -149,7 +153,7 @@ function ChoiceQuestion<T extends string>({
   );
 }
 
-export function Step1({ answers, setAnswer }: StepProps) {
+export function Step1({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const [ageLeft, setAgeLeft] = useState(false);
   const age = answers.age;
@@ -210,6 +214,7 @@ export function Step1({ answers, setAnswer }: StepProps) {
         optional
         answers={answers}
         setAnswer={setAnswer}
+        onSubmit={onSubmit}
       />
     </>
   );
@@ -217,7 +222,7 @@ export function Step1({ answers, setAnswer }: StepProps) {
 
 const SPENDS = ['homeBills', 'dailyNeeds', 'family', 'emis', 'lifestyle'] as const;
 
-export function Step2({ answers, setAnswer }: StepProps) {
+export function Step2({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const { spent, salary } = spendSummary(answers);
   let line: string;
@@ -256,6 +261,7 @@ export function Step2({ answers, setAnswer }: StepProps) {
           zeroChip="none"
           answers={answers}
           setAnswer={setAnswer}
+          onSubmit={f === SPENDS.at(-1) ? onSubmit : undefined}
         />
       ))}
       <Text
@@ -271,7 +277,7 @@ export function Step2({ answers, setAnswer }: StepProps) {
   );
 }
 
-export function Step3({ answers, setAnswer }: StepProps) {
+export function Step3({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const yesNo = [
     { value: 'yes' as const, label: t('step3.yes') },
@@ -317,6 +323,7 @@ export function Step3({ answers, setAnswer }: StepProps) {
           optional
           answers={answers}
           setAnswer={setAnswer}
+          onSubmit={onSubmit}
         />
       ) : null}
       <Disclaimer text={t('disInsurance')} />
@@ -324,7 +331,7 @@ export function Step3({ answers, setAnswer }: StepProps) {
   );
 }
 
-export function Step4({ answers, setAnswer }: StepProps) {
+export function Step4({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const target = emergencyTarget(answers);
   return (
@@ -337,6 +344,7 @@ export function Step4({ answers, setAnswer }: StepProps) {
         zeroChip="nothingYet"
         answers={answers}
         setAnswer={setAnswer}
+        onSubmit={onSubmit}
       />
       <Text
         variant="body"
@@ -352,7 +360,7 @@ export function Step4({ answers, setAnswer }: StepProps) {
   );
 }
 
-export function Step5({ answers, setAnswer }: StepProps) {
+export function Step5({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   return (
     <Amount
@@ -363,6 +371,7 @@ export function Step5({ answers, setAnswer }: StepProps) {
       zeroChip="nothingYet"
       answers={answers}
       setAnswer={setAnswer}
+      onSubmit={onSubmit}
     />
   );
 }

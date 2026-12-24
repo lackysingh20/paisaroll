@@ -227,6 +227,19 @@ Reading order follows the visual order. These sequences are the checks for the s
 | P-Consent | Heading · notice text · Terms and Privacy links · three ticks · hint · Continue |
 | P-DayMap | Heading · List view toggle · legend · day cells week by week · facts · weekday bars |
 
+### 6.1 External keyboard
+
+Tab goes through a screen in the order above. Enter in the last box does what the button under it does:
+
+| Screen | Enter |
+|---|---|
+| P-Phone | Sends the code; nothing while one is on its way |
+| P-OTP | Tries six digits again (the sixth digit already sends them) |
+| P-Quiz | In a step's last box, Next, once every question has an answer |
+| P-Entry | In "What was it?", Save, or what is missing |
+
+In a box with more under it, Enter only leaves the box: Android's keyboard on the screen sends the same key for ✓, and that must not save half an answer. `apps/mobile/src/features/keyboard.test.tsx` checks the order and Enter; that focus really moves so is on the [device checklist](../qa/accessibility-device-checklist.md).
+
 ## 7. Text size up to 200%
 
 | Rule | Detail | Source |
