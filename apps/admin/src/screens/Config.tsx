@@ -256,7 +256,7 @@ function KeyHistory({ name }: { name: string }) {
       ),
   });
   if (history.isPending) return <Loading />;
-  if (history.isError) {
+  if (history.isError && !history.isFetchNextPageError) {
     return <ErrorView error={history.error} onRetry={() => void history.refetch()} />;
   }
   const items = history.data.pages.flatMap((p) => p.items);

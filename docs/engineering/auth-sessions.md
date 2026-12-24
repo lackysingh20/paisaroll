@@ -305,7 +305,7 @@ Staff browser          HTTPS LB (admin.paisaroll.com)       IAP                 
 | `support` | Viewer, plus: reveal a phone number with a written reason, revoke sessions, unlock OTP, work the privacy queue, decide referrals |
 | `admin` | Support, plus: adjust coins, publish config and content, manage staff |
 
-**The console's session** is IAP's sign-in cookie, which Google sets and the console never reads. The console holds no token of its own. It sends `X-Requested-With: XMLHttpRequest`, so IAP answers an expired session with `401` instead of a redirect ([IAP sessions](https://docs.cloud.google.com/iap/docs/sessions-howto)), and asks the staff member to reload.
+**The console's session** is IAP's sign-in cookie, which Google sets and the console never reads. The console holds no token of its own. It sends `X-Requested-With: XMLHttpRequest`, so IAP answers an expired session with `401` instead of a redirect ([IAP sessions](https://docs.cloud.google.com/iap/docs/sessions-howto)), and asks the staff member to reload. On a page, its "Try again" button reloads, so IAP can sign them in; a form keeps what was typed until they reload.
 
 **Defence in depth.**
 - admin-web and admin-api accept only load-balancer traffic, and IAP is on both the backend services and the Cloud Run services (WS4 `iap` module), so a request can't skip IAP by calling Cloud Run directly. admin-api still verifies the assertion in case that configuration is ever changed.
