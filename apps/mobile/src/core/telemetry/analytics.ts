@@ -38,6 +38,8 @@ export interface CommonProperties {
 }
 
 let client: PostHog | null = null;
+/** The running client's: once withdrawn, it writes nothing more to the phone. */
+let clientConsent = { withdrawn: false };
 let storage: MMKV | undefined;
 let common: CommonProperties = {};
 
@@ -98,13 +100,16 @@ function checked(event: string, properties: Record<string, PropertyValue>) {
  */
 export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY) {
   if (!apiKey) return false;
+  const consent = (clientConsent = { withdrawn: false });
   client = new PostHog(apiKey, {
     host: POSTHOG_HOST,
     bootstrap: { distinctId: userId, isIdentifiedId: true },
     personProfiles: 'identified_only',
     customStorage: {
       getItem: (key) => store().getString(key) ?? null,
-      setItem: (key, value) => store().set(key, value),
+      setItem: (key, value) => {
+        if (!consent.withdrawn) store().set(key, value);
+      },
     },
     // Only the events we send: no autocapture, lifecycle events, replay, surveys or error capture.
     captureAppLifecycleEvents: false,
@@ -130,8 +135,13 @@ export async function stopAnalytics({ withdrawn }: { withdrawn: boolean }) {
   client = null;
   common = {};
   if (!current) return;
-  if (withdrawn) current.optOut();
-  else await current.flush().catch(() => undefined);
+  if (withdrawn) {
+    clientConsent.withdrawn = true;
+    // `optOut` only refuses new events. The library still sends the ones waiting, retries a failed
+    // batch, and `reset` keeps them, so its way out is closed too.
+    current.fetch = () => Promise.reject(new Error('analytics withdrawn'));
+    current.optOut();
+  } else await current.flush().catch(() => undefined);
   current.reset();
   store().clearAll();
 }
