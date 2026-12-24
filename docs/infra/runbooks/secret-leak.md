@@ -34,7 +34,7 @@ For a secret that someone outside may have seen: in a log, a screenshot, a commi
 
 ## 3. The drill
 
-`apps/api/scripts/secret-rotation-drill.mjs` rotates every secret above that needs no provider. It runs the built api, the same bundles the image runs, on a throwaway Postgres with made-up keys, and restarts the api the way a new revision would. It takes about 15 seconds and needs Docker:
+`apps/api/scripts/secret-rotation-drill.mjs` rotates every secret above that needs no provider, and does a dry run for MSG91 and RevenueCat: a small server on the same machine answers as MSG91, and the script posts RevenueCat's events itself. No call leaves the machine. It runs the built api, the same bundles the image runs, on a throwaway Postgres with made-up keys, and restarts the api the way a new revision would. It takes about 20 seconds and needs Docker:
 
 ```bash
 pnpm --filter @paisaroll/api build && node apps/api/scripts/secret-rotation-drill.mjs
@@ -42,13 +42,14 @@ pnpm --filter @paisaroll/api build && node apps/api/scripts/secret-rotation-dril
 
 It exits 1 if any check fails. Run it before a real rotation, and after a change to keys, sessions or `rekey-phones`.
 
-| Secret | Proven on 2026-12-24 (26 checks passed) |
+| Secret | Proven on 2026-12-25 (45 checks passed) |
 |---|---|
 | `jwt-signing-key`, planned | Both keys accepted during the overlap; the old token refused after it |
 | `jwt-signing-key`, leaked | A token forged with the leaked key works before and is refused after; the app refreshes without a new sign-in |
 | `otp-hmac-key` | A code from before is refused; a new one signs in |
 | `phone-encryption-key` | Every step of §6; the profile opens at each one, and fails if the re-key job is skipped |
-| `revenuecat-webhook-secret` | The old value is refused, the new one accepted |
+| `revenuecat-webhook-secret`, dry run | A made-up event sent with a leaked value is recorded and never acted on. After the rotation the old value is refused; an event refused in between leaves no row, is accepted when sent again, and is recorded once. With no secret set, everything is refused |
+| `msg91-auth-key`, dry run | With both keys on, codes go out before and after the roll, and still do once the old key is off. With the key in use switched off: 503 `otp_send_failed`, signed-in members carry on, and the log holds neither the key nor the number |
 | `db-password` | Open connections carry on; a new one with the old password fails with `28P01`; a new revision works |
 
-Not drilled: `msg91-auth-key` and the other provider keys (they need the provider's account), and everything Google does: the new secret version, the roll and the disable. Do one planned `jwt-signing-key` rotation in staging before launch.
+Not proven: how MSG91 and RevenueCat themselves behave (the stand-in refuses a key with an error inside a 200, which is our assumption). Not drilled: the other provider keys, and [everything only Google Cloud can do](secret-rotation.md#7-what-only-google-cloud-can-do). Do one planned `jwt-signing-key` rotation in staging before launch.

@@ -1,11 +1,12 @@
 // Drill for docs/infra/runbooks/secret-leak.md: rotates each secret we can rotate without a
-// provider, against the built api (dist/) and a throwaway Postgres, and checks what members see at
+// provider, and MSG91's key as a dry run against a stand-in for MSG91 on this machine, against the built api (dist/) and a throwaway Postgres, and checks what members see at
 // every step. Uses made-up keys and test numbers only; touches no cloud project.
 //   pnpm --filter @paisaroll/api build && node apps/api/scripts/secret-rotation-drill.mjs
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { spawn } from 'node:child_process';
 import { createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -63,6 +64,42 @@ async function run(name, changes) {
   child.stderr.on('data', (d) => (out += d));
   const [code] = await once(child, 'close');
   return { code, line: JSON.parse(out.trim().split('\n').at(-1) || '{}') };
+}
+
+/**
+ * MSG91 as this drill needs it: takes a send from a key that is switched on, and answers any other
+ * with an error in a 200, the reply that is easiest to miss.
+ */
+async function standInMsg91() {
+  const on = new Set();
+  const used = [];
+  const server = createHttpServer((req, res) => {
+    req.resume();
+    const accepted = on.has(req.headers.authkey);
+    if (accepted) used.push(req.headers.authkey);
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ type: accepted ? 'success' : 'error' }));
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}`;
+  // Loaded before the api: sends to MSG91 go to the stand-in, and nothing else leaves the machine.
+  const redirect = `const real = globalThis.fetch;
+globalThis.fetch = (to, init) => {
+  if (new URL(to).host !== 'control.msg91.com') throw new Error('the drill calls no provider');
+  return real(${JSON.stringify(url)}, init);
+};`;
+  return {
+    on,
+    used,
+    env: {
+      EXTERNAL_PROVIDERS: 'live',
+      OTP_TEST_NUMBERS: '',
+      OTP_TEST_CODE: '',
+      MSG91_TEMPLATE_ID: 'drill',
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(redirect)}`,
+    },
+    close: () => server.close(),
+  };
 }
 
 async function freePort() {
@@ -237,18 +274,96 @@ async function drill() {
     check('and so does one written during the rotation', await me(call, late.accessToken), 200);
   });
 
-  section('revenuecat-webhook-secret');
+  section('revenuecat-webhook-secret, dry run: this script stands in for RevenueCat');
   const webhook1 = secrets.REVENUECAT_WEBHOOK_SECRET;
-  secrets.REVENUECAT_WEBHOOK_SECRET = key();
-  await withApi({}, async (call) => {
-    const event = (authorization) =>
-      call('POST', '/webhooks/revenuecat', {
+  const post = async (call, authorization, id = randomUUID()) =>
+    (
+      await call('POST', '/webhooks/revenuecat', {
         headers: { authorization },
-        body: { event: { id: randomUUID() } },
-      }).then((r) => r.status);
-    check('the old secret is refused', await event(webhook1), 401);
-    check('the new one is accepted', await event(secrets.REVENUECAT_WEBHOOK_SECRET), 200);
+        body: { event: { id } },
+      })
+    ).status;
+  const recorded = async (id) =>
+    (await admin.query('select processed_at from webhook_events where event_id = $1', [id])).rows;
+  const madeUp = randomUUID();
+  await withApi({}, async (call) => {
+    check(
+      'leaked: a made-up event with the secret is taken',
+      await post(call, webhook1, madeUp),
+      200,
+    );
+    check('but only recorded, never acted on', await recorded(madeUp), [{ processed_at: null }]);
   });
+  const webhook2 = key();
+  secrets.REVENUECAT_WEBHOOK_SECRET = webhook2;
+  await withApi({}, async (call, logs) => {
+    const missed = randomUUID();
+    check('the old secret is refused', await post(call, webhook1), 401);
+    check(
+      'an event before the dashboard is changed is refused',
+      await post(call, webhook1, missed),
+      401,
+    );
+    check('and leaves no row', await recorded(missed), []);
+    check('its retry with the new secret is accepted', await post(call, webhook2, missed), 200);
+    check('a second retry is accepted too', await post(call, webhook2, missed), 200);
+    check('and is recorded once', (await recorded(missed)).length, 1);
+    check(
+      'neither secret is in the log',
+      [webhook1, webhook2].some((k) => logs().includes(k)),
+      false,
+    );
+  });
+  await withApi({ REVENUECAT_WEBHOOK_SECRET: 'UNSET' }, async (call) => {
+    check('with no secret set, everything is refused', await post(call, 'UNSET'), 401);
+  });
+
+  section('msg91-auth-key, dry run: a stand-in for MSG91 (secret-rotation.md section 4)');
+  const msg91 = await standInMsg91();
+  try {
+    const [sms1, sms2] = [key(), key()];
+    const ask = async (call, to) => {
+      const { status, code } = await call('POST', '/auth/otp/send', {
+        body: { phone: to, deviceId: randomUUID() },
+      });
+      return code ? [status, code] : [status];
+    };
+    const failing = [503, 'otp_send_failed'];
+    msg91.on.add(sms1);
+    await withApi({ ...msg91.env, MSG91_AUTH_KEY: sms1 }, async (call) => {
+      check('before: a code goes out with the old key', await ask(call, phones[4]), [202]);
+      msg91.on.add(sms2);
+      check('step 1, both keys on: nothing changes', await ask(call, phones[5]), [202]);
+    });
+    await withApi({ ...msg91.env, MSG91_AUTH_KEY: sms2 }, async (call) => {
+      check('step 2, the new revision: a code goes out', await ask(call, phones[6]), [202]);
+      msg91.on.delete(sms1);
+      check('step 3, the old key off: codes still go out', await ask(call, phones[7]), [202]);
+      check('each send used the key of its revision', msg91.used, [sms1, sms1, sms2, sms2]);
+    });
+    await withApi({ ...msg91.env, MSG91_AUTH_KEY: sms1 }, async (call, logs) => {
+      check(
+        'wrong order, the key in use is off: no code',
+        await ask(call, '+919000000010'),
+        failing,
+      );
+      check('signed-in members carry on', await me(call, member.accessToken), 200);
+      for (let i = 0; i < 30 && !logs().includes('otp_send_failed'); i += 1) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      check('and the log says otp_send_failed', logs().includes('"code":"otp_send_failed"'), true);
+      check(
+        'without the key or the number',
+        [sms1, '9000000010'].some((v) => logs().includes(v)),
+        false,
+      );
+    });
+    await withApi({ ...msg91.env, MSG91_AUTH_KEY: 'UNSET' }, async (call) => {
+      check('no key set yet: no code', await ask(call, '+919000000011'), failing);
+    });
+  } finally {
+    msg91.close();
+  }
 
   section('db-password (secret-rotation.md section 3)');
   await withApi({}, async (call) => {
