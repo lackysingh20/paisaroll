@@ -1038,3 +1038,5 @@ Lane E's triage of the 389e5f4 pair agrees with mine. **J4 held referral coins o
 Not fixed, per lane E: opened offline from a cold start, Home still has no pills (offline-sync.md §1). That's for the builder.
 
 Gate: Lacky Singh; no `1c76b2a`; mobile 2150/2150, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; format:check clean; lane status files have even fence counts.
+
+**08:40 IST.** Merged lane M's `ws5/lane-m-final` fc43353 (status only). Lacky Singh; no `1c76b2a`; format clean. Lane M stopped at 07:00 without the prd-gap/09 fix. Its final report to the orchestrator has the one-step change (wait for text 'Add money, Emergency fund' instead of `new-goal`), and the orchestrator decides who makes it.
