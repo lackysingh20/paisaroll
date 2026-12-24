@@ -47,7 +47,7 @@
 | J7 | Step 8: a level the salary's own close raised: read → Done → P-LevelUp | `j07-salary-level/` (**draft 10**, aged account) | Stage `level-at-close`; the real salary-credit and cycle-close jobs raise it |
 | J7 | Steps 6–7: monthly read from Home's card | `j07-monthly-read/` (**batch 6**, aged account) | The cycle is closed by the real job. `insights/08-monthly-read-share.yaml` (**draft 9**, aged account): Share on the last card (107 F4) |
 | J7 | Late entries: "Updated with late entries", an investment listed but not counted | `j07-late-entries/` (**batch 6**, aged account) | |
-| J7 | From the 4th salary day: the read with a graded report card, P-Grade, that month's Insights | `j07-fourth-read/` (**draft 11**, aged account) | Stage `four-closes`, closed by the real job. Fails until `ws6/report-card-shape` is merged |
+| J7 | From the 4th salary day: the read with a graded report card, P-Grade, that month's Insights | `j07-fourth-read/` (**draft 11**, aged account) | Stage `four-closes`, closed by the real job. Needs `ws6/report-card-shape`, which is merged |
 | J7 | Steps 1–5, 10: salary added, push | Can't yet | The 9 am push can't be tapped |
 | J8 | Steps 1, 3, 4: outdated balance → P-Balance | `j08-balance-outdated/` (test clock) | Steps 2, 5, 6: push, coins job, monthly read placeholder |
 | J9 | Friend: link → P-Consent invite field → P-Name | `j09-referral/` | |
