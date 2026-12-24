@@ -69,6 +69,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | `engineering/offline-sync.md` | Outbox, idempotency, cursors, conflict rules | Mobile data or sync | Being written | Orch |
 | `engineering/auth-sessions.md` | OTP, JWT and refresh rotation, devices, attestation | Auth work | Being written | Orch |
 | `engineering/security.md` | Threat model and controls (MASVS L1, OWASP) | Security-relevant work | Being written | Orch |
+| `engineering/licences.md` | Which open-source licences a production dependency may have | Adding a dependency | **Proposed** | Orch |
 | `engineering/testing.md` | Test strategy and pyramid, tools, golden and property tests | Writing tests | Being written | Orch |
 | `engineering/observability.md` | Logs, traces, metrics, SLOs, PII redaction | Adding telemetry | Being written | Orch |
 | `engineering/statement-parser.md` | Parser contract and rules | Parser or statement upload | Planned | WS5 |
