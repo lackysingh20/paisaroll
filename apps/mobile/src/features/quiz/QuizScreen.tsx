@@ -29,6 +29,7 @@ import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
+import { durationBand } from '@/core/telemetry/bands';
 import type { ClientEventValues } from '@/core/telemetry/events';
 import { currentScreenId } from '@/core/telemetry/screens';
 
@@ -41,7 +42,7 @@ import {
 } from './model/answers';
 import { STEP_COUNT } from './model/config';
 import { countFunnelStep, type FunnelStep } from './model/funnel';
-import { durationBand, stepCompleted, unknownCount } from './model/quiz-events';
+import { stepCompleted, unknownCount } from './model/quiz-events';
 import {
   PrefilledContext,
   Step1,

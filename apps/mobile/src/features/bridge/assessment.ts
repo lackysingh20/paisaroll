@@ -7,14 +7,24 @@
 import { paise, type AssessmentResult, type Paise } from '@paisaroll/engine';
 
 import { ApiError, unwrap, type ApiClient, type components } from '@/core/api';
+import { setCommonProperties } from '@/core/telemetry';
 
 export type ApiAssessment = components['schemas']['Assessment'];
 
 export async function loadAssessment(api: ApiClient): Promise<ApiAssessment | null> {
   try {
-    return await unwrap(api.GET('/assessment'));
+    const assessment = await unwrap(api.GET('/assessment'));
+    setCommonProperties({
+      has_quiz: true,
+      identity: assessment.identity,
+      provisional: assessment.provisional,
+    });
+    return assessment;
   } catch (e) {
-    if (e instanceof ApiError && e.code === 'quiz_not_taken') return null;
+    if (e instanceof ApiError && e.code === 'quiz_not_taken') {
+      setCommonProperties({ has_quiz: false, identity: 'none', provisional: false });
+      return null;
+    }
     throw e;
   }
 }
