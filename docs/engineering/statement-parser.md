@@ -174,6 +174,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
 - `tests/test_contract_request.py`: the path, form fields, header and size limits of a request, kept in `tests/fixtures/parse-request.json`. The api's contract test checks the request it really sends against the same file, and that it refuses any money field that isn't an integer.
 - `tests/test_narration_edges.py`: in every bank's layout, a narration over two lines, a reversal or refund, a zero-amount line, whole-rupee amounts, month boundaries and the same line twice.
+- `tests/test_corpus_report.py`: `tests/fixtures/corpus-report.md`, a committed table of the rows, warnings, bills and categories read from three synthetic statements per bank. A parser change shows as a diff of it.
 
 ## Privacy and hardening
 
