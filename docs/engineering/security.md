@@ -191,7 +191,7 @@ Rules:
 | Input | zod schemas from `packages/contracts`, strict objects (unknown keys rejected). A JSON body over 256 KB is refused before it is read (`400`; `POST /entries` answers `413 batch_too_large`), and a statement upload over 10 MB gets `413` (`body-limits.test.ts`) | plan §6 |
 | Output | Responses validated against the OpenAPI schema in tests; the score never leaves the engine (product rule 1) | plan §11 |
 | Money | Integer paise, safe-integer checks (research §9) | product rule 4 |
-| Rate limits | OTP (auth-sessions §2.5); statement upload 5 a day (SH §18.2); sync batches ([offline-sync §6](offline-sync.md#6-push-post-entries)); Cloud Armor per IP | SH §18.2; WS4 |
+| Rate limits | OTP (auth-sessions §2.5); statement upload 5 a day (SH §18.2), one at a time per member (**Proposed**; `statement-upload-abuse.test.ts`); sync batches ([offline-sync §6](offline-sync.md#6-push-post-entries)); Cloud Armor per IP | SH §18.2; WS4 |
 | Idempotency | Sync events and coin-moving calls are idempotent | [offline-sync §4](offline-sync.md#4-identifiers-and-idempotency) |
 | Errors | Generic messages with a code; no stack traces or SQL in responses | **Proposed** |
 | CORS | `api` serves no browser clients, so no CORS headers, except on the web deletion routes (next row); admin-web calls admin-api on the same origin | **Proposed** |
@@ -258,7 +258,7 @@ Read on `ws9/batch-9` at `bb47b12`, S4 again at `f02ed9c`; S9 and S10 added at `
 | `POST /auth/refresh` | 20 per 10 minutes per device; 600 per 10 minutes per IP | **Proposed** |
 | `POST /metrics/funnel` | 300 per 10 minutes per IP | **Proposed** |
 | `POST /entries` | 60 a minute per member | **Proposed** |
-| `POST /statements` | 5 an IST day per member | SH §18.2 |
+| `POST /statements` | 5 an IST day per member, and one at a time (**Proposed**, per instance) | SH §18.2 |
 | `POST /admin/users/{id}/reveal` | 30 an hour per staff member | Owner, conflict log 107 H2 |
 | Every other write route | None of its own; Cloud Armor's 1,200 a minute per IP | Member routes: owner question. Admin routes: owner, conflict log 107 H2 |
 
