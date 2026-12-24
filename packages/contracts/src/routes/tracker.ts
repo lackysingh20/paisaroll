@@ -1,5 +1,16 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { bearerAuth, Bucket, Category, errors, IsoDate, json, Paise, Timestamp } from '../common';
+import {
+  bearerAuth,
+  Bucket,
+  Category,
+  Cursor,
+  errors,
+  IsoDate,
+  json,
+  PageQuery,
+  Paise,
+  Timestamp,
+} from '../common';
 
 /**
  * Tracker setup, balance, the money card and categories (prd-v1.md §6; engine-spec.md §11). The
@@ -162,9 +173,13 @@ export const listCycles = createRoute({
   tags: ['tracker'],
   summary: 'Every cycle since tracking started, newest first',
   security: bearerAuth,
+  request: { query: PageQuery },
   responses: {
-    200: { description: 'Cycles.', content: json(z.object({ cycles: z.array(Cycle) })) },
-    ...errors(401, 403, 404),
+    200: {
+      description: 'Cycles.',
+      content: json(z.object({ cycles: z.array(Cycle), nextCursor: Cursor.nullable() })),
+    },
+    ...errors(400, 401, 403, 404),
   },
 });
 

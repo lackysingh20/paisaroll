@@ -8,6 +8,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import { pageOfList } from '../../core/paging';
 import type { Router } from '../../core/router';
 import { getDevice } from '../devices/device-service';
 import { statementErrors } from './errors';
@@ -60,7 +61,14 @@ export function registerStatementRoutes(app: Router, deps: AppDeps) {
   });
 
   app.openapi(listStatementsRoute, async (c) => {
-    return c.json(await listStatements(deps, authOf(c).userId), 200);
+    const { statements } = await listStatements(deps, authOf(c).userId);
+    const { rows, nextCursor } = pageOfList(
+      statements,
+      c.req.valid('query'),
+      ['desc', 'desc'],
+      (s) => [s.uploadedAt, s.id],
+    );
+    return c.json({ statements: rows, nextCursor }, 200);
   });
 
   app.openapi(deleteStatementDataRoute, async (c) => {

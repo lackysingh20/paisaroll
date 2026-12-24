@@ -7,6 +7,7 @@ import {
 } from '@paisaroll/contracts';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
+import { pageOfList } from '../../core/paging';
 import type { Router } from '../../core/router';
 import {
   getTrackerProfile,
@@ -35,6 +36,10 @@ export function registerTrackerRoutes(app: Router, deps: AppDeps) {
   });
 
   app.openapi(listCyclesRoute, async (c) => {
-    return c.json(await listCycles(deps, deps.db, authOf(c).userId), 200);
+    const { cycles } = await listCycles(deps, deps.db, authOf(c).userId);
+    const { rows, nextCursor } = pageOfList(cycles, c.req.valid('query'), ['desc'], (x) => [
+      x.start,
+    ]);
+    return c.json({ cycles: rows, nextCursor }, 200);
   });
 }
