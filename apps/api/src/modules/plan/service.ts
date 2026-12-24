@@ -38,14 +38,7 @@ export async function closePlan(
 ) {
   const plan = await planRowForCycle(tx, userId, cycleStart);
   if (!plan) return null;
-  const d5 = attributeCycle({
-    essentialsPlanned: plan.essentialsPaise as Paise,
-    essentialsActual: (actual.spentPaise - actual.lifestylePaise) as Paise,
-    lifestylePlanned: plan.lifestylePaise as Paise,
-    lifestyleActual: actual.lifestylePaise as Paise,
-    rollOpening: plan.rollOpeningPaise as Paise,
-    rollContribution: plan.rollContributionPaise as Paise,
-  });
+  const d5 = attributePlan(plan, actual);
   if (plan.status === 'open') {
     await tx
       .update(monthlyPlans)
@@ -75,14 +68,7 @@ export async function reattributeClosedPlan(
 ) {
   const plan = await planRowForCycle(tx, userId, cycleStart);
   if (!plan || plan.status !== 'closed') return null;
-  const d5 = attributeCycle({
-    essentialsPlanned: plan.essentialsPaise as Paise,
-    essentialsActual: (actual.spentPaise - actual.lifestylePaise) as Paise,
-    lifestylePlanned: plan.lifestylePaise as Paise,
-    lifestyleActual: actual.lifestylePaise as Paise,
-    rollOpening: plan.rollOpeningPaise as Paise,
-    rollContribution: plan.rollContributionPaise as Paise,
-  });
+  const d5 = attributePlan(plan, actual);
   const delta = d5.rollClosing - (plan.rollClosingPaise ?? 0);
   await tx
     .update(monthlyPlans)
@@ -128,9 +114,33 @@ async function lastPlanBefore(db: DbOrTx, userId: string, cycleStart: string) {
   return row ?? null;
 }
 
-/** The opening Roll for a cycle: the last plan's closing Roll, carried forward (PR-BRD §04). */
+/** D5 for a plan (engine-spec §5.3) from what its cycle spent. */
+function attributePlan(plan: PlanRow, actual: { spentPaise: number; lifestylePaise: number }) {
+  return attributeCycle({
+    essentialsPlanned: plan.essentialsPaise as Paise,
+    essentialsActual: (actual.spentPaise - actual.lifestylePaise) as Paise,
+    lifestylePlanned: plan.lifestylePaise as Paise,
+    lifestyleActual: actual.lifestylePaise as Paise,
+    rollOpening: plan.rollOpeningPaise as Paise,
+    rollContribution: plan.rollContributionPaise as Paise,
+  });
+}
+
+/**
+ * The opening Roll for a cycle: the last plan's closing Roll, carried forward (PR-BRD §04). Between
+ * midnight and the 00:10 close on salary day that plan is still open, so its closing is worked out
+ * from the spends so far; the close then fixes it (`openPlanAtClose`).
+ */
 async function openingRollFor(db: DbOrTx, userId: string, cycleStart: string): Promise<number> {
-  return (await lastPlanBefore(db, userId, cycleStart))?.rollClosingPaise ?? 0;
+  const last = await lastPlanBefore(db, userId, cycleStart);
+  if (!last) return 0;
+  if (last.rollClosingPaise !== null) return last.rollClosingPaise;
+  const span = { start: last.cycleStart as LocalDate, end: last.cycleEnd as LocalDate };
+  const totals = await cycleTotals(db, userId, span, await getRemaps(db, userId));
+  return attributePlan(last, {
+    spentPaise: totals.spentPaise,
+    lifestylePaise: totals.byBucket.lifestyle,
+  }).rollClosing;
 }
 
 /**
@@ -233,6 +243,26 @@ export async function ensureCurrentPlan(tx: Tx, deps: Pick<AppDeps, 'clock'>, us
     .onConflictDoNothing()
     .returning();
   return row ?? (await planRowForCycle(tx, userId, cycle.start));
+}
+
+/**
+ * The new cycle's plan at cycle close, opening at the Roll that was just closed. A member who opened
+ * the app after midnight and before the close has the plan already: it takes the closing Roll and,
+ * as `syncCurrentPlan` allows, the lines of the assessment made at the close.
+ */
+export async function openPlanAtClose(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+  closed: { rollClosing: number; assessmentId: string } | null,
+) {
+  const plan = await ensureCurrentPlan(tx, deps, userId);
+  if (!plan || !closed || plan.assessmentId === closed.assessmentId) return;
+  await tx
+    .update(monthlyPlans)
+    .set({ rollOpeningPaise: closed.rollClosing })
+    .where(eq(monthlyPlans.id, plan.id));
+  await syncCurrentPlan(tx, deps, userId);
 }
 
 /** The salary a stored assessment was run with. */
