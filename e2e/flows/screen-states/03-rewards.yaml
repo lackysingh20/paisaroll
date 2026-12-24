@@ -1,0 +1,105 @@
+# P-Rewards, P-Themes, P-CoinHistory and P-Referral offline (screens.md; PRD §9): the saved balance, themes,
+# history and invite code stay on show, spending coins is off with "Needs internet", and sharing the invite
+# still works. Saves nothing. J1's user, after Offline add sheet, bills and cycles. Android only (airplane mode).
+appId: com.paisaroll.app
+name: Offline rewards and invite
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards/themes
+- extendedWaitUntil:
+    visible:
+      id: rewards-theme-classic
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards/history
+- extendedWaitUntil:
+    visible:
+      id: rewards-history-close
+    timeout: 15000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://invite
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 15000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\.'
+- assertVisible:
+    id: rewards-balance
+- scrollUntilVisible:
+    element:
+      id: rewards-get-freeze
+- extendedWaitUntil:
+    visible:
+      id: rewards-get-freeze
+      enabled: false
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards/themes
+- extendedWaitUntil:
+    visible:
+      id: rewards-theme-classic
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\.'
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards/history
+- extendedWaitUntil:
+    visible:
+      id: rewards-history-close
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\.'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://invite
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 15000
+- assertVisible:
+    id: invite-share
+    enabled: true
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\.'

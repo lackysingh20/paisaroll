@@ -1,0 +1,81 @@
+# P-GoalEdit and P-BillEdit offline (screens.md; journeys.md J12 step 2; copy-style.md §9.2): a new goal and a
+# new bill can be filled in, and Save says it needs the internet and keeps what was typed. Nothing is saved.
+# The words have no testID, so they are selected by text. J1's user, after Offline You. Android only (airplane
+# mode).
+appId: com.paisaroll.app
+name: Offline goal and bill forms
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals/new
+- extendedWaitUntil:
+    visible:
+      id: goal-tile-trip
+    timeout: 15000
+- tapOn:
+    id: goal-tile-trip
+- tapOn:
+    id: goal-target
+- inputText: '7000'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: goal-by-6
+- scrollUntilVisible:
+    element:
+      id: goal-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: goal-save
+- tapOn:
+    id: goal-save
+- extendedWaitUntil:
+    visible:
+      text: 'You.re offline\. Connect to the internet to save your goal\.'
+    timeout: 20000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills/new
+- extendedWaitUntil:
+    visible:
+      id: bill-name
+    timeout: 15000
+- tapOn:
+    id: bill-name
+- inputText: 'Internet'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: bill-amount
+- inputText: '900'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: bill-due-day-5
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-due-day-5
+- tapOn:
+    id: bill-due-day-5
+- scrollUntilVisible:
+    element:
+      id: bill-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-save
+- tapOn:
+    id: bill-save
+- extendedWaitUntil:
+    visible:
+      text: 'You.re offline\. Connect to the internet to save this bill\.'
+    timeout: 20000
