@@ -31,8 +31,14 @@
  *   no-tracker      lane B's C2: the account is signed in with no tracker, so P-Spends' card offers
  *                   Set up. Its entries, goals and plans stay; setting up again makes a new tracker.
  *
- * Tested on the real schema and api: apps/api/test/integration/domain/age-account.test.ts, and the
- * three PRD-gap stages in age-account-prd-gap.test.ts.
+ *   a-grade         conflict-log 107 C6: today is the salary day again, after four months of tracking.
+ *                   The three cycles before the one that ended yesterday each hold ₹2,000 of Food, more
+ *                   than that one does, so the close grades it A and awards the A Grade badge. Run the
+ *                   salary-credit and cycle-close jobs next. The cycle is closed again: its first
+ *                   summary (`salary-day`) is removed, so the flows that read that month come before.
+ *
+ * Tested on the real schema and api: apps/api/test/integration/domain/age-account.test.ts, the three
+ * PRD-gap stages in age-account-prd-gap.test.ts, and a-grade in age-account-day3.test.ts.
  */
 import { createHmac, hkdfSync } from 'node:crypto';
 
@@ -149,6 +155,22 @@ const STAGES = {
     jsonb_set(answers, '{expenses,emis}', '{"status": "known", "value": 500000}'), 'plan_inputs'
   FROM financial_profiles WHERE user_id = u ORDER BY version DESC LIMIT 1;
   IF NOT FOUND THEN RAISE EXCEPTION 'The account has no quiz answers'; END IF;`,
+
+  'a-grade': `
+  UPDATE tracker_profiles SET tracking_since = (today - interval '4 months')::date,
+    salary_day = extract(day FROM today), next_salary_day = NULL
+  WHERE user_id = u;
+  DELETE FROM monthly_summaries WHERE user_id = u;
+  DELETE FROM monthly_plans WHERE user_id = u AND status <> 'open';
+  UPDATE monthly_plans SET cycle_start = (today - interval '1 month')::date, cycle_end = today - 1
+  WHERE user_id = u;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no open plan'; END IF;
+  INSERT INTO entries (id, user_id, type, amount_paise, category, entry_date, source,
+                       occurred_at, occurred_at_corrected, received_at, updated_at)
+  SELECT gen_random_uuid(), u, 'expense', 200000, 'food', d, 'manual', at, at, at, at
+  FROM generate_series(2, 4) AS m,
+       LATERAL (SELECT (today - make_interval(months => m))::date AS d) AS s,
+       LATERAL (SELECT (d + time '10:00') AT TIME ZONE 'Asia/Kolkata' AS at) AS t;`,
 
   'no-tracker': `
   DELETE FROM tracker_profiles WHERE user_id = u;

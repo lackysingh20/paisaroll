@@ -1,0 +1,48 @@
+# The A Grade badge, awarded when a month graded A closes (conflict-log 107 C6; PRD §9.7): its tile on
+# P-Rewards and its sheet, with the day it was earned. Aged-account phase, after age-account.mjs
+# `a-grade` and the real salary-credit and cycle-close jobs. That nothing awards it before the close is
+# in the api's integration tests (a-grade.test.ts, age-account-day3.test.ts).
+appId: com.paisaroll.app
+name: A Grade badge
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: rewards-badge-a_grade
+    centerElement: true
+- assertVisible:
+    id: rewards-badge-a_grade
+    text: 'A Grade badge, earned .*'
+- tapOn:
+    id: rewards-badge-a_grade
+- extendedWaitUntil:
+    visible:
+      id: rewards-badge-sheet
+    timeout: 5000
+# The sheet reads its title and its date separately, as in "Earned badge".
+- assertVisible:
+    text: 'A Grade'
+    childOf:
+      id: rewards-badge-sheet
+- assertVisible:
+    text: 'Earned .*'
+    childOf:
+      id: rewards-badge-sheet
+- waitForAnimationToEnd
+- takeScreenshot: badge-sheet-a-grade
+- tapOn:
+    id: rewards-badge-close
+- extendedWaitUntil:
+    notVisible:
+      id: rewards-badge-sheet
+    timeout: 5000
