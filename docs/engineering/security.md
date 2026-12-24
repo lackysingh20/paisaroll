@@ -164,7 +164,7 @@ Rules:
 |---|---|---|
 | Authentication | Every user endpoint needs a valid access token; the user ID comes only from the token | [auth-sessions](auth-sessions.md) |
 | Authorisation | Every query is scoped by the token's user ID; resource IDs in paths are always checked against the owner | plan §8 |
-| Input | zod schemas from `packages/contracts`, strict objects (unknown keys rejected), size limits per route | plan §6 |
+| Input | zod schemas from `packages/contracts`, strict objects (unknown keys rejected). A JSON body over 256 KB is refused before it is read (`400`; `POST /entries` answers `413 batch_too_large`), and a statement upload over 10 MB gets `413` (`body-limits.test.ts`) | plan §6 |
 | Output | Responses validated against the OpenAPI schema in tests; the score never leaves the engine (product rule 1) | plan §11 |
 | Money | Integer paise, safe-integer checks (research §9) | product rule 4 |
 | Rate limits | OTP (auth-sessions §2.5); statement upload 5 a day (SH §18.2); sync batches ([offline-sync §6](offline-sync.md#6-push-post-entries)); Cloud Armor per IP | SH §18.2; WS4 |
@@ -283,7 +283,6 @@ Security incidents follow [incident-response](runbooks/incident-response.md): CE
 | EAS Submit's Play service-account key vs "no service-account keys" (§3) | Owner |
 | CAA record and pin set (§7) | Owner (DNS, Q7), WS3 |
 | A database user that can't change `audit_log` (§8.1, A6) | Orchestrator, WS4 |
-| Request size limits: §8 says one per route, but only statement uploads have one of their own | Orchestrator, WS2 |
 | On-device speech recognition (§6) | WS8 |
 | Admin-activity audit logs stay in the global `_Required` bucket unless an organisation sets India as the default storage location ([observability §2.6](observability.md#26-where-logs-live-and-for-how-long)) | Owner (Q12) |
 
