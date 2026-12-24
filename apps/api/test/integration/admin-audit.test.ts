@@ -166,6 +166,18 @@ describe('A-10 GET /admin/audit/export (admin only, PROPOSED)', () => {
     });
   });
 
+  // Orchestrator item 4: calendar days are IST (apps/api/CLAUDE.md), so at 23:30 UTC the file is
+  // already dated the next day.
+  it("names the file by today's date in India", async () => {
+    const admin = await h.addStaff('admin');
+    h.clock.set('2026-12-24T23:30:00.000Z');
+    const res = await exportCsv(admin, 'action=user.reveal');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-disposition')).toBe(
+      'attachment; filename="paisaroll-audit-2026-12-25.csv"',
+    );
+  });
+
   it(`stops at ${AUDIT_EXPORT_MAX_ROWS} rows`, async () => {
     await h.db.execute(sql`
       insert into audit_log (at, actor_type, actor, action)
