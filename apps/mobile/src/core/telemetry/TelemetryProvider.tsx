@@ -14,7 +14,7 @@ import { unwrap, type components } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 
-import { startAnalytics, stopAnalytics } from './analytics';
+import { dropHeldEvents, holdEvents, startAnalytics, stopAnalytics } from './analytics';
 import { setCrashReportingUser } from './sentry';
 
 type FunnelStep = components['schemas']['FunnelStep'];
@@ -61,6 +61,8 @@ const istDay = (now = Date.now()) => new Date(now + 330 * 60_000).toISOString().
 export function TelemetryProvider({ children }: { children: ReactNode }) {
   const { status, userId, api } = useSession();
   const { config } = useAppConfig();
+  // Before any screen's own effects, so the first screen's events wait for the answer below.
+  useState(holdEvents);
   const user = status === 'signedIn' ? userId : null;
   /** The answer heard this session; until then, the one saved on this phone. */
   const [answer, setAnswer] = useState<{ user: string; allowed: boolean } | null>(null);
@@ -89,13 +91,16 @@ export function TelemetryProvider({ children }: { children: ReactNode }) {
   }, [user, api]);
 
   useEffect(() => {
-    if (!user || !allowed) return;
+    if (!user || !allowed) {
+      if (status !== 'loading') dropHeldEvents();
+      return;
+    }
     withdrawing.current = false;
     startAnalytics(user);
     return () => {
       void stopAnalytics({ withdrawn: withdrawing.current });
     };
-  }, [user, allowed]);
+  }, [status, user, allowed]);
 
   const setAnalyticsAllowed = useCallback(
     async (next: boolean) => {

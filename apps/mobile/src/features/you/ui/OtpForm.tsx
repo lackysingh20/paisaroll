@@ -14,6 +14,7 @@ import { useHideCode } from '@/core/auth/hide-code';
 import { cleanCodeInput, cleanPhoneInput, toIndianMobile } from '@/core/auth/phone';
 import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 
 import { YOU } from '../strings';
 import { Problem, useWriteError } from './SubScreen';
@@ -50,6 +51,7 @@ export function OtpForm(props: OtpFormProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const online = useOnline();
+  const requests = useRef(0);
   const phoneField = useRef<FieldRef>(null);
   // Enter in a box isn't stopped by a disabled button.
   const off = busy || props.disabled || !online;
@@ -70,6 +72,11 @@ export function OtpForm(props: OtpFormProps) {
           body: { phone, purpose: props.purpose, deviceId: getDeviceId() },
         }),
       );
+      track('otp_requested', {
+        attempt_n: ++requests.current,
+        channel: 'sms',
+        context: props.purpose,
+      });
       setNow(Date.now());
       setSent({
         phone,

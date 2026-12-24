@@ -9,6 +9,7 @@ import { platformFetch } from '@/core/api/platform-fetch';
 import { ConfigProvider } from '@/core/config';
 import { SessionProvider, useSession, type Session } from '@/core/session/SessionProvider';
 
+import { track } from './analytics';
 import { TelemetryProvider, useTelemetry, type Telemetry } from './TelemetryProvider';
 
 jest.mock('@/core/api/platform-fetch', () => ({ platformFetch: jest.fn() }));
@@ -29,6 +30,7 @@ jest.mock('posthog-react-native', () => {
 });
 
 interface Fake {
+  capture: jest.Mock;
   options: { bootstrap: { distinctId: string } };
   optOut: jest.Mock;
   reset: jest.Mock;
@@ -120,13 +122,11 @@ function Probe() {
   return <Text>{`${s.status} analytics:${t.analyticsAllowed ? 'on' : 'off'}`}</Text>;
 }
 
-async function renderApp(stored: StoredSession | null) {
+async function renderApp(stored: StoredSession | null, first = <Probe />) {
   await render(
     <SessionProvider store={memoryStore(stored)}>
       <ConfigProvider>
-        <TelemetryProvider>
-          <Probe />
-        </TelemetryProvider>
+        <TelemetryProvider>{first}</TelemetryProvider>
       </ConfigProvider>
     </SessionProvider>,
   );
@@ -152,6 +152,33 @@ describe('TelemetryProvider', () => {
     await renderApp(session());
     await waitFor(() => expect(screen.getByText('signedIn analytics:on')).toBeOnTheScreen());
     expect(instances).toHaveLength(1);
+  });
+
+  describe('what happened before the app knew who is signed in', () => {
+    /** A screen that says it opened, before analytics can have started. */
+    function First() {
+      useEffect(() => track('daymap_opened'), []);
+      return <Probe />;
+    }
+    const launch = (stored: StoredSession | null) => renderApp(stored, <First />);
+
+    it('is sent, once, when the saved answer is yes', async () => {
+      createMMKV({ id: 'paisaroll.telemetry' }).set('consent.analytics', `${USER}:granted`);
+      server('granted');
+      await launch(session());
+      await waitFor(() => expect(screen.getByText('signedIn analytics:on')).toBeOnTheScreen());
+      expect(instances[0]!.capture.mock.calls.map(([name]) => name)).toEqual(['daymap_opened']);
+    });
+
+    it('is forgotten without that answer, and stays so when they allow it later', async () => {
+      const calls = server(null);
+      await launch(session());
+      await waitFor(() => expect(calls.some((c) => c.path === '/config')).toBe(true));
+      expect(instances).toHaveLength(0);
+      await act(() => telemetry.setAnalyticsAllowed(true));
+      expect(instances).toHaveLength(1);
+      expect(instances[0]!.capture).not.toHaveBeenCalled();
+    });
   });
 
   it('names crash reports by the internal user id after sign-in only', async () => {

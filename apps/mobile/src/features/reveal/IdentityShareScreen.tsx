@@ -12,12 +12,13 @@ import { Button, Card, Screen, StatusText, Text } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fromApi, loadAssessment } from '@/features/bridge/assessment';
 import { loadDraft } from '@/features/quiz/model/draft-store';
 import { useRemote } from '@/features/spends/data/remote';
 import { INSIGHTS } from '@/features/insights/strings';
+import { shareCard } from '@/core/telemetry/share-card';
 
 import { runAssessment, type RevealOutcome } from './model/result';
 import { REVEAL } from './strings';
@@ -113,7 +114,7 @@ function IdentityShare({ loaded, result }: { loaded: boolean; result: Assessment
           <Button
             label={ts('share.send')}
             onPress={() =>
-              void Share.share({
+              void shareCard('identity', {
                 message: [
                   t('share.message', { identity: identity.name, line: identity.line }),
                   next,

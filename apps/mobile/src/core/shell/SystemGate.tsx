@@ -5,12 +5,13 @@
  */
 import { EmptyState, Screen, useAnnounce } from '@paisaroll/ui';
 import { nativeApplicationVersion } from 'expo-application';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { useAppConfig } from '@/core/config';
 import { SHELL } from '@/core/strings';
+import { track } from '@/core/telemetry';
 import { emptyArt } from '@/features/art/sources';
 
 import { storeUrl, systemGate, type GateKind } from './system-gate';
@@ -60,6 +61,10 @@ export function SystemGateBoundary({ children }: { children: ReactNode }) {
   const { config, refresh } = useAppConfig();
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
   const kind = systemGate(config, platform, nativeApplicationVersion ?? '0.0.0');
+  useEffect(() => {
+    if (kind)
+      track('system_gate_shown', { kind: kind === 'update' ? 'force_update' : 'maintenance' });
+  }, [kind]);
   if (!kind) return children;
   return (
     <SystemGate

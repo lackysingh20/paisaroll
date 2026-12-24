@@ -21,7 +21,8 @@ const FADE_PHASE = TIMELINE.length;
 
 export interface RevealChecklistProps {
   reduceMotion: boolean;
-  onDone: () => void;
+  /** `skipped`: the member tapped past it. */
+  onDone: (skipped: boolean) => void;
 }
 
 export function RevealChecklist({ reduceMotion, onDone }: RevealChecklistProps) {
@@ -33,7 +34,7 @@ export function RevealChecklist({ reduceMotion, onDone }: RevealChecklistProps) 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(t('checks.announce'));
     const timers = TIMELINE.map((ms, i) => setTimeout(() => setPhase(i + 1), ms));
-    timers.push(setTimeout(() => finish(), DONE_AT));
+    timers.push(setTimeout(() => finish(false), DONE_AT));
     return () => timers.forEach(clearTimeout);
   }, [t]);
 
@@ -48,9 +49,19 @@ export function RevealChecklist({ reduceMotion, onDone }: RevealChecklistProps) 
   }, [phase, fade]);
 
   return (
-    <Pressable style={styles.fill} onPress={onDone} accessible={false} testID="reveal-checklist">
+    <Pressable
+      style={styles.fill}
+      onPress={() => onDone(true)}
+      accessible={false}
+      testID="reveal-checklist"
+    >
       <View style={styles.skip}>
-        <Button label={t('checks.skip')} variant="text" onPress={onDone} testID="reveal-skip" />
+        <Button
+          label={t('checks.skip')}
+          variant="text"
+          onPress={() => onDone(true)}
+          testID="reveal-skip"
+        />
       </View>
       <Animated.View
         style={[styles.lines, { opacity: fade }]}

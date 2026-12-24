@@ -19,8 +19,10 @@ import { useTranslation } from 'react-i18next';
 import { unwrap } from '@/core/api';
 import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
+import { track } from '@/core/telemetry';
 
 import { lastExportId, rememberExport, useMe, type ExportRequest } from './data/account';
+import { useOtpEvents } from './otp-events';
 import { YOU } from './strings';
 import { useDateLabel } from './ui/labels';
 import { OtpForm, type OtpProof } from './ui/OtpForm';
@@ -42,6 +44,7 @@ export function ExportScreen() {
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const online = useOnline();
+  const otp = useOtpEvents('export');
 
   const load = useCallback(() => {
     const id = userId ? lastExportId(userId) : null;
@@ -58,10 +61,12 @@ export function ExportScreen() {
     setProblem(null);
     try {
       const created = await unwrap(api.POST('/privacy/export', { body: proof }));
+      otp.verified();
       if (userId) rememberExport(userId, created.id);
       setAsking(false);
       setLoaded({ kind: 'request', request: created });
     } catch (e) {
+      otp.failed(e);
       setProblem(writeError(e));
       haptic('error');
     }
@@ -109,7 +114,10 @@ export function ExportScreen() {
             ) : null}
             <Button
               label={t('export.download')}
-              onPress={() => void openBrowserAsync(current.downloadUrl!)}
+              onPress={() => {
+                track('export_downloaded');
+                void openBrowserAsync(current.downloadUrl!);
+              }}
               testID="export-download"
             />
           </>

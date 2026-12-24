@@ -17,6 +17,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
 
 import { useMe } from './data/account';
+import { useOtpEvents } from './otp-events';
 import { YOU } from './strings';
 import { OtpForm, type OtpProof } from './ui/OtpForm';
 import { SubScreen, useWriteError } from './ui/SubScreen';
@@ -28,6 +29,7 @@ export function DeleteScreen() {
   const writeError = useWriteError();
   const me = useMe();
   const online = useOnline();
+  const otp = useOtpEvents('delete');
   const [proof, setProof] = useState<OtpProof | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const unsynced = outbox?.status().pending ?? 0;
@@ -39,9 +41,11 @@ export function DeleteScreen() {
     setProblem(null);
     try {
       const { scheduledFor } = await unwrap(api.POST('/privacy/delete', { body: proof }));
+      otp.verified();
       track('logged_out', { reason: 'deleted' });
       await signOutDeletedAccount(scheduledFor);
     } catch (e) {
+      otp.failed(e);
       setProblem(writeError(e));
       haptic('error');
     }

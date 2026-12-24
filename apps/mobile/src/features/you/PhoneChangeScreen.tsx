@@ -12,6 +12,7 @@ import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { saveMe } from './data/account';
+import { useOtpEvents } from './otp-events';
 import { YOU } from './strings';
 import { OtpForm, type OtpProof } from './ui/OtpForm';
 import { SubScreen, useWriteError } from './ui/SubScreen';
@@ -19,6 +20,7 @@ import { SubScreen, useWriteError } from './ui/SubScreen';
 export function PhoneChangeScreen() {
   const { t } = useTranslation(YOU);
   const { api } = useSession();
+  const otp = useOtpEvents('phone_change');
   const writeError = useWriteError();
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -29,9 +31,11 @@ export function PhoneChangeScreen() {
     setProblem(null);
     try {
       saveMe(await unwrap(api.POST('/me/phone', { body: { phone, ...proof } })));
+      otp.verified();
       showToast(t('phone.done'));
       router.back();
     } catch (e) {
+      otp.failed(e);
       setProblem((e instanceof ApiError && ownError(e.code)) || writeError(e));
       haptic('error');
     }
