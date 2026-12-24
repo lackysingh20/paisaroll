@@ -27,7 +27,7 @@ const HELD = {
   'GET /insights/monthly-reads': 'one a month; with the owner',
   'GET /statements': 'proposal/paging-history',
   'GET /devices': 'proposal/paging-account',
-  'GET /coins/pending': 'proposal/paging-account',
+  'GET /coins/pending': 'one per held referral; with the owner',
   'GET /admin/users/{id}/referrals': 'proposal/paging-admin',
   'GET /admin/privacy/requests/{id}/notes': 'proposal/paging-admin',
   'GET /admin/staff': 'proposal/paging-admin',

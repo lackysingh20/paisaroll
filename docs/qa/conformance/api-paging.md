@@ -37,7 +37,7 @@ Each fix changes the contract, so each is on a proposal, held until the client f
 | `GET /insights/monthly-reads` | One a month | None. `cycle-close.test.ts` asserts the exact answer without a cursor, so it is with the owner: leave it whole (recommended; 50 is four years) or change that test |
 | `GET /statements` | A row per upload | `proposal/paging-history` |
 | `GET /devices` | A row per install | `proposal/paging-account` |
-| `GET /coins/pending` | A row per held referral | `proposal/paging-account` |
+| `GET /coins/pending` | A row per held referral | None. `pending-coins.test.ts` asserts the exact answer without a cursor, so it is with the owner: leave it whole (recommended; held referrals are decided within days) or change that test |
 | `GET /admin/users/{id}/referrals` | A row per referral | `proposal/paging-admin` |
 | `GET /admin/privacy/requests/{id}/notes` | A row per note | `proposal/paging-admin` |
 | `GET /admin/staff` | A row per staff member | `proposal/paging-admin` |
