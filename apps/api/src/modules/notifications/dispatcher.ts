@@ -11,11 +11,12 @@ import type { PushMessage, PushSender } from './push';
 import { removeDeadToken } from './receipts';
 import { fill, paramsFor } from './params';
 import { scheduleFriendJoinedPushes } from './producers';
-import { decide, deferralsOf, hasRupeeAmount, variantFor } from './rules';
+import { decide, deferralsOf, hasRupeeAmount, variantAfter, variantFor } from './rules';
 import {
   defer,
   dueRows,
   dueUserIds,
+  lastVariant,
   lockRecipient,
   markNotSent,
   markSent,
@@ -158,7 +159,15 @@ async function dispatchUser(
         summary.skipped += 1;
         continue;
       }
-      const built = buildPush(row, target, await sentBefore(tx, userId, row.kind), {});
+      const built = buildPush(
+        row,
+        target,
+        {
+          sent: await sentBefore(tx, userId, row.kind),
+          last: await lastVariant(tx, userId, row.kind),
+        },
+        {},
+      );
       if (built && built !== 'missing_param') {
         await sendPushes(tx, deps, [built], target, now, summary);
       } else {
@@ -186,7 +195,11 @@ async function dispatchUser(
       const built = buildPush(
         toSend,
         device!,
-        (await sentBefore(tx, userId, toSend.kind)) + picked,
+        {
+          sent: (await sentBefore(tx, userId, toSend.kind)) + picked,
+          // A second of the kind in this run follows the count, as the first isn't recorded yet.
+          last: picked === 0 ? await lastVariant(tx, userId, toSend.kind) : null,
+        },
         params,
       );
       if (built === 'missing_param') {
@@ -210,13 +223,16 @@ async function dispatchUser(
 function buildPush(
   row: NotificationRow & { kind: Kind },
   device: PushTarget,
-  sent: number,
+  turn: { sent: number; last: string | null },
   params: Record<string, string>,
 ) {
   const base = PUSH_COPY[row.kind]!;
   const alternate = params.copy === undefined ? undefined : base.alternates?.[params.copy];
   const copy = alternate ?? base;
-  const start = variantFor(sent, copy.variants.length);
+  // After the variant last sent (G4); by count where none was recorded.
+  const start =
+    variantAfter(turn.last, alternate ? params.copy : undefined, copy.variants.length) ??
+    variantFor(turn.sent, copy.variants.length);
   // The variant in turn, or the next one whose placeholders can all be filled.
   let index = start;
   let body: string | null = null;
@@ -265,7 +281,7 @@ async function sendPushes(
   for (const [i, o] of outgoing.entries()) {
     const ticket = tickets[i]!;
     if (ticket.status === 'ok') {
-      await markSent(tx, o.row.id, now);
+      await markSent(tx, o.row.id, now, o.variant);
       summary.sent += 1;
       deps.logger.info(
         {

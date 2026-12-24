@@ -43,6 +43,13 @@
       "when": 1798013617237,
       "tag": "0005_staff_deactivated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798081428095,
+      "tag": "0006_n12_variant",
+      "breakpoints": true
     }
   ]
 }
