@@ -8,7 +8,7 @@ import { SharedArray } from 'k6/data';
 import exec from 'k6/execution';
 
 import { baseUrl } from '../lib/env.js';
-import { MIX_ROUTES, SUMMARY_STATS, signedInCall, thresholds } from '../lib/mix.js';
+import { MIX_ROUTES, routeThresholds, signedInCall, SUMMARY_STATS } from '../lib/mix.js';
 
 const tokens = new SharedArray('tokens', () => {
   if (!__ENV.TOKENS) exec.test.abort('Set TOKENS to the seed output (load/README.md)');
@@ -27,7 +27,7 @@ export const options = {
     },
   },
   summaryTrendStats: SUMMARY_STATS,
-  thresholds: thresholds(MIX_ROUTES),
+  thresholds: routeThresholds(MIX_ROUTES),
 };
 
 export function setup() {
