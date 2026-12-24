@@ -166,12 +166,12 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const coins = useRemote(
     'home:coins',
     (c) => unwrap(c.GET('/coins')),
-    useKept<CoinBalance>(userId),
+    useKept<CoinBalance>('coins', userId),
   ).state;
   const streak = useRemote(
     'home:streak',
     (c) => unwrap(c.GET('/streak')),
-    useKept<Streak>(userId),
+    useKept<Streak>('streak', userId),
   ).state;
   // "+N pending" as P-Rewards shows it (PRD §6.2 row 2; offline-sync §10).
   const pendingCoins = usePendingCoins(
@@ -606,11 +606,25 @@ function keptValue<T>(): RemoteCache<T> {
   return { read: () => kept, save: (value) => void (kept = value) };
 }
 
-/** The last loaded value, in memory while Home is mounted, for this user only. */
-function useKept<T>(userId: string | null): RemoteCache<T> {
-  // A new user starts with nothing kept.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => keptValue<T>(), [userId]);
+/**
+ * The last loaded value, for this user only. Kept as the outbox's snapshot (the user's own database,
+ * which sync also fills), so a cold start offline still shows it (offline-sync.md §1); in memory
+ * until the outbox is open.
+ */
+function useKept<T>(key: 'coins' | 'streak', userId: string | null): RemoteCache<T> {
+  const outbox = useOutbox();
+  return useMemo(
+    () =>
+      outbox
+        ? {
+            read: () => outbox.snapshot<T>(key)?.value,
+            save: (value: T) => outbox.saveSnapshot(key, value),
+          }
+        : keptValue<T>(),
+    // A new user starts with nothing kept.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [outbox, key, userId],
+  );
 }
 
 /**

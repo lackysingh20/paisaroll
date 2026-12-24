@@ -131,3 +131,34 @@ describe('Home pills when a refresh fails', () => {
     );
   });
 });
+
+// Lane E hand-off (offline-sync.md §1): coins and the streak are readable offline, so a cold start
+// with no connection shows the last values the phone kept, the same pills, nothing new.
+describe('Home pills on a cold start offline', () => {
+  const kept = (key: 'GET /coins' | 'GET /streak') => (homeRoutes()[key] as { body: unknown }).body;
+
+  it('shows the coins and the streak last kept on the phone', async () => {
+    const outbox = createMemoryOutbox({ now: () => Date.now() });
+    outbox.saveSnapshot('coins', kept('GET /coins'));
+    outbox.saveSnapshot('streak', kept('GET /streak'));
+    resetEntriesOutboxForTests(outbox);
+    serve({ ...homeRoutes(), 'GET /coins': 'network', 'GET /streak': 'network' });
+    await renderRouter(APP, { initialUrl: '/' });
+    expect(await screen.findByTestId('home-coins-open')).toHaveAccessibleName(
+      '100 coins. Opens rewards.',
+    );
+    expect(screen.getByTestId('home-streak-open')).toHaveAccessibleName('6-day streak');
+  });
+
+  it('keeps what it loads online for the next start', async () => {
+    const outbox = createMemoryOutbox({ now: () => Date.now() });
+    resetEntriesOutboxForTests(outbox);
+    serve(homeRoutes(streak({ current: 7 })));
+    await renderRouter(APP, { initialUrl: '/' });
+    await waitFor(() =>
+      expect(screen.getByTestId('home-streak-open')).toHaveAccessibleName('7-day streak'),
+    );
+    expect(outbox.snapshot('streak')?.value).toMatchObject({ current: 7 });
+    expect(outbox.snapshot('coins')?.value).toEqual(kept('GET /coins'));
+  });
+});
