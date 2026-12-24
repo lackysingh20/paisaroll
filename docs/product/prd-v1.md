@@ -638,7 +638,7 @@ Average monthly spend; 6 monthly bars with the highest highlighted (partial mont
 
 ### 6.16 P-Bills
 
-Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 days" / "Due today" / "Not marked paid yet" (no "overdue" alarm wording, R5), category icon. Actions: **Mark paid** (creates a spend in the bill's category, editable; credit-card bills follow categories §8 item 5), **Skip this month**, tap → P-BillEdit. Paid bills move to a "Paid this cycle" group (**Proposed**). **Decided (owner, 2026-12-11; PQ-29):** a bill shows its next due date and can be marked paid early (from N07). Paid shows until that date passes, then next month's appears. A missed date shows "Not marked paid yet" until the next one arrives. Empty: "Add rent, EMIs and bills, and we'll remind you before they're due." If the quiz's Loans & EMIs answer is above ₹0 and no EMI bill exists: "You told us you pay EMIs. Add them for reminders." (**Proposed**).
+Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 days" / "Due today" / "Not marked paid yet" (no "overdue" alarm wording, R5), category icon. Actions: **Mark paid** (creates a spend in the bill's category, editable; credit-card bills follow categories §8 item 5), **Skip this month**, tap → P-BillEdit. Paid bills move to a "Paid this cycle" group (**Proposed**). **Decided (owner, 2026-12-11; PQ-29):** a bill shows its next due date and can be marked paid early (from N07). Paid shows until that date passes, then next month's appears. A missed date shows "Not marked paid yet" until the next one arrives. Empty: "Add rent, EMIs and bills, and we'll remind you before they're due." If the quiz's Loans & EMIs answer is above ₹0 and no EMI bill exists: "You told us you pay EMIs. Add them for reminders." (**Proposed**). The list loads 50 at a time, the next ones as the member scrolls near the end; the EMI line waits until every bill is read.
 
 ### 6.17 P-BillEdit
 
@@ -723,6 +723,7 @@ Unpaid bills first, sorted by due date: name, amount, "Due 5 Dec" / "Due in 2 da
 | Custom goals | GoalProgress, name, "₹6,000 of ₹15,000 · by Mar", "₹1,500 a month" → P-GoalDetail | SH §10.3 |
 | **New goal** | → P-GoalEdit. At 5 custom goals: disabled with "You can have 5 goals at a time. Finish or delete one to add another." (**Proposed** copy) | SH §11.3 (free, plan §2.3) |
 | Achieved | Collapsed group of finished goals with the badge | SH §13.6 |
+| Long lists | The emergency fund, then the oldest first, 50 at a time: the next ones load as the member scrolls near the end | api.md rule 9 |
 | Empty | "What are you saving for?" with the six custom tiles of §7.4; a tap opens P-GoalEdit with that tile chosen and no amount. No **New goal** button here: "Something else" does its job (owner, 2026-12-23); the picture stays. No prices, brands or suggested amounts on a tile | plan §5.2; interaction-pass GL2 (CL 105) |
 
 ### 7.3 P-GoalDetail

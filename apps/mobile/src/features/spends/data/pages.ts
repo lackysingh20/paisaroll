@@ -2,7 +2,7 @@
  * Lists the server sends a page at a time (api.md rule 9). `usePages` is `useRemote` for a list that
  * loads more as the member scrolls; `everyPage` reads a whole list, for what needs all of it.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ApiClient } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
@@ -134,6 +134,14 @@ export function usePages<Row>(
     if (refreshing.current > 0) remote.refresh();
   }
 
+  const { set } = remote;
+  const update = useCallback(
+    (change: (rows: Row[]) => Row[]) => {
+      if (shown.current) set({ ...shown.current, rows: change(shown.current.rows) });
+    },
+    [set],
+  );
+
   const state: RemoteState<Row[]> =
     remote.state.kind === 'ready'
       ? { ...remote.state, data: remote.state.data.rows }
@@ -142,7 +150,9 @@ export function usePages<Row>(
     state,
     refresh: remote.refresh,
     /** Changes the rows shown; the pages still to read stay. */
-    set: (rows: Row[]) => remote.set({ rows, nextCursor: pages?.nextCursor ?? null }),
+    update,
+    /** Whether these are all the rows there are, as far as the phone knows. */
+    complete: pages !== null && !pages.nextCursor,
     ...useMore(!!pages?.nextCursor, readNext),
   };
 }

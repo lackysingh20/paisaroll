@@ -26,8 +26,9 @@ import { emptyArt, goalArt } from '@/features/art/sources';
 import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
+import { MoreRows } from '@/features/spends/ui/MoreRows';
 
-import { remoteErrorShown, useGoals, useQueuedDeposits } from './data/goals';
+import { remoteErrorShown, useGoalPages, useQueuedDeposits } from './data/goals';
 import { reachLine, useSuggestedAssessment } from './GoalEditScreen';
 import { canAddCustomGoal, CUSTOM_TILES, splitGoals, type Goal } from './model/goals';
 import { GOALS } from './strings';
@@ -38,7 +39,7 @@ import { SuggestionChip } from './ui/SuggestionChip';
 export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(GOALS);
   const labels = useGoalLabels();
-  const { state, refresh } = useGoals();
+  const { state, refresh, more, loadMore, nearEnd } = useGoalPages();
   useErrorShown(remoteErrorShown(state));
   const [showAchieved, setShowAchieved] = useState(false);
   const today = istToday(now());
@@ -62,7 +63,7 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
 
   return (
     <View style={styles.fill}>
-      <Screen>
+      <Screen onNearEnd={nearEnd}>
         <OfflineBanner tab="goals" />
         <Text variant="title1" accessibilityRole="header">
           {t('title')}
@@ -93,6 +94,12 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
             />
           ) : null}
         </Loaded>
+        <MoreRows
+          more={more}
+          loadMore={loadMore}
+          words={{ offline: t('offlineNoCopy'), error: t('error'), retry: t('retry') }}
+          testID="goals-more"
+        />
       </Screen>
     </View>
   );
