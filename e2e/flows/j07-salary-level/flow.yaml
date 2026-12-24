@@ -1,0 +1,65 @@
+# J7 step 8, the level raised by salary day itself: Done on the monthly read opens P-LevelUp (PRD §4.9),
+# with nothing changed in plan inputs (j07-salary-day/) and no deposit (prd-gap/09). Aged-account phase,
+# after age-account.mjs `level-at-close` and the real salary-credit and cycle-close jobs:
+# the closed month's Roll takes The Rookie to The Grinder. The read is opened by its link: Home's card is
+# for a read not opened yet, and this phone opened that month's in "J7 monthly read".
+appId: com.paisaroll.app
+name: J7 level-up from salary day
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- assertNotVisible: 'So far this month'
+- repeat:
+    while:
+      notVisible:
+        id: monthly-read-card-next_month
+    times: 5
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: monthly-read-next
+      - runFlow:
+          file: ../common/clear-home-bar.yaml
+          env:
+            ID: monthly-read-next
+      - tapOn:
+          id: monthly-read-next
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: monthly-read-done
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-done
+- tapOn:
+    id: monthly-read-done
+- extendedWaitUntil:
+    visible:
+      id: level-up-title
+      text: '.*The Grinder.*'
+    timeout: 15000
+- assertVisible:
+    id: level-up-scene
+- extendedWaitUntil:
+    visible:
+      id: level-up-next
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: j07-salary-level
+# The invite sheet was already offered to this account ("J7 monthly read"), so Done goes straight on.
+- tapOn:
+    id: level-up-done
+- extendedWaitUntil:
+    notVisible:
+      id: level-up
+    timeout: 5000

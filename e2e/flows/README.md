@@ -17,6 +17,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j05-checkin/` | J5 steps 4–7: Home's card → the week's strip (CI1) → the Lifestyle bar → Try next's button opens the plan inputs on health cover, then the check-in again by its link (CI2) → every card → freeze intro → Done → finished. Tag `aged` | local stack, aged account |
 | `j07-monthly-read/` | J7 steps 6–9: Home's card → the closed cycle's read → Done → the invite sheet → Home. Tag `aged` | local stack, aged account |
 | `j07-late-entries/` | J7, late entries: an investment dated yesterday → "Updated with late entries", listed but not in Spent. Tag `aged` | local stack, aged account |
+| `j07-salary-level/` | J7 step 8 by salary day itself: Done on the closed month's read → P-LevelUp, The Grinder. Stage `level-at-close`, then the jobs. Tag `aged` | local stack, aged account |
 | `j09-referral/` | J9 friend side: an invite link (`paisaroll://r/ASHA2345`) → intro → sign in → P-Consent shows the invite field open → P-Name. Uses test number 3 | local Compose stack |
 | `j10-statement/` | J10 steps 3–7: P-StmtUpload keeps Show my pattern off until there's a PDF and the tick; on Android it then picks a synthetic statement in the system picker by its text, parses it, and goes through the pattern and review to Apply. Runs after J1 | local Compose stack; the nightly pushes `e2e/fixtures/make-statement.py`'s PDF to the emulator |
 | `j12-offline/` | J12 (Android only): airplane mode → add a spend → Waiting to sync → network back → synced. Runs after J1 | local Compose stack |
