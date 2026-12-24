@@ -1085,3 +1085,10 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm db:generate` reports no schema changes (t
 Gate: Lacky Singh; no `1c76b2a`; categories.json parses and still has didi; engine 561 passed + 1 skipped; parser 800 + 1 skipped; mobile 2153; turbo lint+typecheck 16/16; no-score 0 findings; format:check clean.
 
 **09:00 IST.** Merged `ws6/conf-goal-takeout` 49f41428 (lane B rebuilt it for lane R): one new goals.test case, in which an EF withdrawal re-runs the assessment and lowers the level. Conformance goals.md row 28 is now covered. Tests and docs only; Lacky Singh; no `1c76b2a`; api tsc and eslint clean; prettier clean. That completes lane R's list. Orchestrator confirmed 325df20: migration 0006 is exactly the one ALTER TABLE; api integration 1147/1147 on Postgres 17 with the real migrations; 606 commits, all Lacky Singh; gitleaks clean.
+
+**09:05 IST.** The orchestrator checked the owner lanes' day-two reports: every cleared head is in batch-9. Not merged, correctly:
+- `ws9/rewards-badges-ios` (owner N18) and `ws9/j18-card-check` (owner N19);
+- `proposal/dependency-audit` (owner N30);
+- `proposal/sessions-device-index`, whose migration 0006 clashes with G4; lane P is redoing it as 0007.
+
+Day three starts for lanes S, A, E and P, with hand-offs in their status files. Migration order: lane P's index 0007, then the builder's consents migration 0008.
