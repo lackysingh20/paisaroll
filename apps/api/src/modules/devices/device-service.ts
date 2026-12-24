@@ -1,6 +1,7 @@
 import { schema } from '@paisaroll/db';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { DbOrTx } from '../../core/db';
+import { pageOfList, type PageRequest } from '../../core/paging';
 import { scheduleNotification } from '../notifications/store';
 import type { AttestationResult } from './attestation';
 
@@ -119,18 +120,30 @@ export async function recordAttestation(
     .where(eq(devices.id, deviceRowId));
 }
 
+const deviceBody = (d: typeof devices.$inferSelect) => ({
+  deviceId: d.installId,
+  platform: d.platform,
+  model: d.model,
+  appVersion: d.appVersion,
+  lastSeenAt: d.lastSeenAt.toISOString(),
+  active: d.active,
+});
+
 export async function listDevices(db: DbOrTx, userId: string) {
   const rows = await db.select().from(devices).where(eq(devices.userId, userId));
   return rows
     .sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime() || a.id.localeCompare(b.id))
-    .map((d) => ({
-      deviceId: d.installId,
-      platform: d.platform,
-      model: d.model,
-      appVersion: d.appVersion,
-      lastSeenAt: d.lastSeenAt.toISOString(),
-      active: d.active,
-    }));
+    .map(deviceBody);
+}
+
+/** GET /devices: the same list, a page at a time. */
+export async function devicePage(db: DbOrTx, userId: string, page: PageRequest) {
+  const all = await db.select().from(devices).where(eq(devices.userId, userId));
+  const { rows, nextCursor } = pageOfList(all, page, ['desc', 'asc'], (d) => [
+    d.lastSeenAt.toISOString(),
+    d.id,
+  ]);
+  return { devices: rows.map(deviceBody), nextCursor };
 }
 
 export async function setPushToken(db: DbOrTx, deviceRowId: string, token: string | null) {

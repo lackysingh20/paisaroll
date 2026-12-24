@@ -1,10 +1,12 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   bearerAuth,
+  Cursor,
   EMAIL_MAX,
   errors,
   IndianMobile,
   json,
+  PageQuery,
   Platform,
   Timestamp,
   Uuid,
@@ -203,9 +205,13 @@ export const listDevices = createRoute({
   tags: ['account'],
   summary: 'Devices that have signed in',
   security: bearerAuth,
+  request: { query: PageQuery },
   responses: {
-    200: { description: 'Devices.', content: json(z.object({ devices: z.array(Device) })) },
-    ...errors(401, 403),
+    200: {
+      description: 'Devices.',
+      content: json(z.object({ devices: z.array(Device), nextCursor: Cursor.nullable() })),
+    },
+    ...errors(400, 401, 403),
   },
 });
 

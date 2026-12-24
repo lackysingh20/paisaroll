@@ -115,7 +115,7 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. The 
 | `PUT /me/moments/{moment}` | Bearer | 204 | 400, 401, 403 | — |
 | `GET /consents` | Bearer | 200 | 401, 403 | — |
 | `PUT /consents/{type}` | Bearer | 200 | 400, 401, 403, 409, 503 | 409 `consent_not_changeable`, `consent_version_outdated`; 503 `config_unavailable` |
-| `GET /devices` | Bearer | 200 | 401, 403 | — |
+| `GET /devices` | Bearer | 200 | 400, 401, 403 | — |
 | `PUT /devices/push-token` | Bearer | 204 | 400, 401, 403 | — |
 | `GET /notification-prefs` | Bearer | 200 | 401, 403 | — |
 | `PUT /notification-prefs` | Bearer | 200 | 400, 401, 403 | — |
