@@ -1,7 +1,7 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 8, 2026-12-24 (batch 9 at 59ef5ca) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
-> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (51255353292) and on iOS (51323017126); the red checks are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md) and [lane-E-2026-12-24.md](../../plans/status/lane-E-2026-12-24.md). Flows marked **draft 7** came with batch 9: `prd-gap/` (lane B's screens; 07 to 11 are lane M's) and `home/03-lifestyle-left.yaml`.
+> **Status:** draft 9, 2026-12-24 (batch 9 at a492e568) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
+> **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (51255353292) and on iOS (51323017126); the red checks are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md) and [lane-E-2026-12-24.md](../../plans/status/lane-E-2026-12-24.md). Flows marked **draft 7** came with batch 9: `prd-gap/` (lane B's screens; 07 to 11 are lane M's) and `home/03-lifestyle-left.yaml`. Flows marked **draft 9** are on `ws9/e2e-day3-main` and `ws9/e2e-day3-aged`; they pass the three checks above and haven't run on a device yet.
 
 **Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs the phone's own date to move. Days the server must have seen are given by the test clock, or by ageing the account (`e2e/fixtures/age-account.mjs`).
 
@@ -15,13 +15,17 @@
 | J1 | "Share on WhatsApp" on P-Reveal → P-Share's identity card, no amount on it | `prd-gap/01-reveal-share-phone.yaml` (**draft 7**) | Signed out, no backend. Send is checked, not tapped: the share sheet is the phone's own |
 | J1 | Step 12's wording: "Enter your mobile number", or "Welcome back" for I already have an account, with DIS-10 | `prd-gap/01-reveal-share-phone.yaml` (**draft 7**) | |
 | J1 | No internet at step 12 (P-Phone offline) | `j01-phone-offline/` (**draft 6**, Android only) | Airplane mode. No code is sent, so it costs none of the number's sends. `prd-gap/02-phone-offline.yaml` (**draft 7**, Android only) opens P-Phone already offline: "Needs internet to send your code." and Send code off |
+| J1 | Step 12: Send code is always on; a number that can't be right says "Enter a valid 10-digit mobile number" (conflict-log 107 K1) | `prd-gap/14-phone-invalid.yaml` (**draft 9**) | Signed out; no code is sent |
+| J1 | Quiz step 3: the premium box shows only once a cover is Yes (107 G1) | `prd-gap/13-premium-field.yaml` (**draft 9**) | Signed out, by the step's link |
+| J1 | The quiz opened again by a signed-in user: "From your quiz" under the filled answers (107 F2) | `prd-gap/12-quiz-retake-prefill.yaml` (**draft 9**) | J1's user. It leaves a quiz draft on the phone, so it runs last before J11's reinstall |
 | J1 | OTP lockout, expired code, rate limit | Not automated | 3 wrong codes lock a shared test number for 15 minutes and would fail the flows after it; covered by the api's integration tests |
-| J2 | Skip path, setup with salary, quiz later | `j02-skip-path/` | |
+| J2 | Skip path, setup with salary, quiz later | `j02-skip-path/` | **Draft 9:** "From your setup" under the salary the quiz starts with (107 F2) |
 | J3 | Steps 1–3: "Not sure" → provisional reveal | `j03-provisional/` | |
 | J3 | Step 6: "Other city" → provisional | `j03-other-city/` (**new**) | |
 | J3 | Steps 4–5: the Provisional chip on P-Plan and P-Level; the missing answer given later | `j03-missing-answer/` (**draft 6**), `prd-gap/06-provisional-chips.yaml` (**draft 7**) | Test number 3, no new code. The first goes in by P-Level's step card; the second by the chip itself, on Home (with DIS-5), P-Plan and P-Level, and opens "How we calculated this" from P-Plan and P-Level. Unknown emergency fund; the unknown salary is left to the engine's tests |
 | J4 | Step 3: + → Add a spend → save → toast | `j04-daily-habit/` | |
 | J4 | Batch 3: Add an investment from P-Spends; the row reads "… invested" | `j04-investment/` (**batch 5**) | J9's friend (test number 3) |
+| J4 | The Investments chip on See all entries (107 C9) | `j04-investment/02-investments-chip.yaml` (**draft 9**) | Straight after the row above, which leaves an investment to find |
 | J4 | Batch 3: income with source Refund asks "Which category was this for?" and won't save without it | `j04-refund/` (**batch 5**) | Needs `entry-source` on the source chips (added) |
 | J4 | Batch 3: a new spend starts on the most-used category; none for a user with no spends | `j04-preselect/` (**batch 5**) | |
 | J4 | Batch 3: deleting an entry asks first in a red ConfirmSheet | `j04-delete-entry/` (**batch 5**) | The sheet and its title are checked; the colour can't be read by Maestro, so the screenshot `j04-delete-confirm` is kept in the run output |
@@ -35,10 +39,10 @@
 | J5 | Step 6 offline: no saved copy, Try again, Done refused | `j05-checkin-offline/` (**batch 6**, Android only, aged account) | |
 | J5 | Step 8: the 7-Day Streak badge and its sheet | `rewards/03-earned-badge.yaml` (**draft 6**, aged account) | |
 | J5 | Steps 1–3: day-7 push | Can't | A push can't be tapped |
-| J6 | Steps 4–5: the money type unlocked → P-MoneyTypeReveal → P-Share | `j06-money-type/` (**draft 6**, aged account) | Stage `money-type`: 11 spends over 21 days. Since conflict-log 107 C4 the reveal opens by itself on the first Insights visit, and the flow waits for it. N16 is a push. Its share sheet is the phone's own |
-| J7 | Steps 8–9: P-LevelUp, the I09 invite sheet, Home's invite card | `j07-salary-day/`, `j07-invite-once/` (**batch 6**) | |
+| J6 | Steps 4–5: the money type unlocked → P-MoneyTypeReveal → P-Share | `j06-money-type/` (**draft 6**, aged account) | Stage `money-type`: 11 spends over 21 days. Since conflict-log 107 C4 the reveal opens by itself on the first Insights visit, and the flow waits for it. N16 is a push. Its share sheet is the phone's own. `insights/07-reveal-once.yaml` (**draft 9**, aged account): the second visit doesn't open it again |
+| J7 | Steps 8–9: P-LevelUp, the I09 invite sheet, Home's invite card | `j07-salary-day/`, `j07-invite-once/` (**batch 6**) | **Draft 9:** Share on P-LevelUp opens the level's card, with no amount on it (107 F4) |
 | J7 | Step 8 on the test clock: See what's next → P-Level | `j07-level-up-clock/` (**batch 8**, Android) | The level is raised in plan inputs, not by the salary itself |
-| J7 | Steps 6–7: monthly read from Home's card | `j07-monthly-read/` (**batch 6**, aged account) | The cycle is closed by the real job |
+| J7 | Steps 6–7: monthly read from Home's card | `j07-monthly-read/` (**batch 6**, aged account) | The cycle is closed by the real job. `insights/08-monthly-read-share.yaml` (**draft 9**, aged account): Share on the last card (107 F4) |
 | J7 | Late entries: "Updated with late entries", an investment listed but not counted | `j07-late-entries/` (**batch 6**, aged account) | |
 | J7 | Steps 1–5, 10: salary added, push | Can't yet | The 9 am push can't be tapped |
 | J8 | Steps 1, 3, 4: outdated balance → P-Balance | `j08-balance-outdated/` (test clock) | Steps 2, 5, 6: push, coins job, monthly read placeholder |
@@ -51,7 +55,7 @@
 | J11 | Case A: reopen with a valid session | Every flow that starts with `launchApp` | |
 | J11 | Case B: refresh token expired (30 days) | `j11-session-expired/` (**draft 6**, test clock, Android) | A second jump of 31 days, last in the phase |
 | J11 | Cases D, E, F, G | Can't | Need a second phone (D, G), a replayed refresh token (E, covered by the api's tests) or the website (F) |
-| J12 | Steps 1, 4, 6: offline spend, waiting, synced | `j12-offline/` (Android only) | The offline banner is built (conflict-log 107 C1) and no flow looks for it yet; iOS needs a debug network switch |
+| J12 | Steps 1, 4, 6: offline spend, waiting, synced | `j12-offline/` (Android only) | `j12-offline/02-offline-banner.yaml` (**draft 9**, Android only): "You're offline. Showing what was saved." on the four tabs (107 C1). iOS needs a debug network switch |
 | J12 | Step 8: log out with unsynced entries | `j12-log-out-unsynced/` (**draft 6**, Android only) | Conflict-log 106, #12 fixes the word "change" |
 | J13 | Step 2: unsynced-entries warning on P-Delete | `j13-unsynced-warning/` (**new**, Android only) | |
 | J13 | Required consent → P-Delete; steps 1, 3–5: code, final ConfirmSheet, P-Welcome deleted banner | `j13-delete/` (**new**) | Deletes J9's friend (test number 3), last in the run |
@@ -70,7 +74,7 @@
 | J16 | The emergency-fund start card and its suggested target; the chip on a provisional suggestion | `prd-gap/04-goals-start-card.yaml`, `prd-gap/06-provisional-chips.yaml` (**draft 7**) | "Target: one month's salary" only; see *Not covered yet* for "Reach …" |
 | J16 | Steps 5–6: the +250 coins and their reversal; level-up from an emergency-fund deposit | Not automated | The coins need a goal 30 days old: the api's integration tests. P-LevelUp after a deposit: `prd-gap/09-deposit-level-up.yaml` (**draft 7**, aged account) |
 | J17 | Steps 1, 3: add a bill, Mark paid | `j17-bills/` | |
-| J17 | Credit-card bill: "Did you add these card spends one by one?" | No flow yet | Built (conflict-log 107 C11): asked when the bill's name has "card" or "credit". J17's bill is Rent |
+| J17 | Credit-card bill: "Did you add these card spends one by one?" | `j17-bills/02-card-bill.yaml` (**draft 9**) | 107 C11: asked when the bill's name has "card" or "credit". The flow answers Yes, which adds no spend; No is left to the unit tests |
 | J17 | Step 2: N07/N08 reminders | Can't | Pushes |
 | J18 | Step 3: no freeze → fresh start | `j18-missed-day/` (test clock) | |
 | J18 | Step 2: freeze held → used | `j18-freeze-used/` (**draft 6**, aged account) | Stage `freeze-used`. The push N13 can't be checked |
@@ -84,7 +88,7 @@
 
 **Not journeys, also run nightly:** the screen flows below (`insights/`, `rewards/`, `spends/`, `you/`, the last now with the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
 
-**Totals (draft 8):** 72 rows: 61 with a flow; 2 can't yet (J7's push steps; J13 keep, not built); 1 built with no flow yet (J17's card question); 5 can't (a push, the website, a second phone, the phone's own date); 3 left to the api's integration tests.
+**Totals (draft 9):** 76 rows, four of them new: 66 with a flow; 2 can't yet (J7's push steps; J13 keep, not built); 5 can't (a push, the website, a second phone, the phone's own date); 3 left to the api's integration tests.
 
 **Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, the batch 5 J4 flows, J3's missing answer and J16's reached goal (no new code), J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, and number 1 at 4 (J1, J11 and the screenshot pass twice).
 
@@ -107,6 +111,9 @@ Flows for screens on `main` that no journey drives end to end. Each reuses J1's 
 | Insights fold row | P-Insights (IN3) | `insights/03-fold-row.yaml` (**draft 6**) | The fold row opens and closes the rest of the list |
 | Monthly read tiles | P-MonthlyRead, P-EntryList (MR1) | `insights/04-monthly-read-tiles.yaml` (**draft 6**, aged account) | The swipe; Biggest day and Top category open their entries; the short first month's words |
 | Bucket bars | P-Bucket, P-EntryList (IN2) | `insights/05-bucket-bars.yaml` (**draft 6**, aged account) | A bar gives its amount; See entries keeps the bucket filter |
+| Insights past months | P-Insights, P-CyclePicker, P-MonthlyRead (107 C5) | `insights/06-past-months.yaml` (**draft 9**, aged account) | Past months lists the closed month, and its row opens that month's read |
+| Spends past cycle | P-Spends for a closed month (107 L3) | `spends/02-past-cycle.yaml` (**draft 9**, aged account) | The month's range as the title, no add bar, its Income and Spent, then Activity and Insights for that month |
+| A Grade badge | P-Rewards, P-BadgeSheet (107 C6) | `rewards/04-a-grade-badge.yaml` (**draft 9**, aged account) | Stage `a-grade`, then the two real jobs: the close awards the badge |
 | Plan monthly roll | P-Plan (PL2) | `plan/01-monthly-roll.yaml` (**draft 6**) | |
 | Home money level | P-Home, P-Level (PRD §4.8, §6.2) | `home/02-money-level.yaml` (**batch 8**) | The card's label is words only; the card and the "Next step" row open P-Level; a ladder row opens a sheet with the level's name and tagline |
 | Spends goal card and bills | P-Spends rows 3 and 5, P-AddSheet goal row (PRD §6.6, §6.7) | `spends/flow.yaml` | The goal card (J1's emergency fund) → P-GoalDetail → back; Upcoming bills' See all → P-Bills → back; + → Add money to a goal → picker → Back, then Trip → P-Deposit, ₹100 added, toast on P-Spends. Needs J16's Trip goal and J17's paid Rent bill (no Upcoming row, See all shown) |
@@ -140,23 +147,25 @@ By gap number in [lane-B-2026-12-23.md](../../plans/status/lane-B-2026-12-23.md)
 | D3 | A deposit that raises the level | `prd-gap/09` (aged, stage `level-below`) |
 | D4 | The chip on a provisional emergency-fund suggestion | `prd-gap/06`, on P-GoalEdit; not on P-Goals' card |
 
-## Built on 24 Dec, with no flow yet
+## Built on 24 Dec: where each is checked
 
-These merged after draft 7. Unit tests cover them. None needs a new fixture; each says where its flow could go.
+Draft 8 listed nine of these with no flow. All nine have one now.
 
-| Conflict-log 107 | What | Where a flow could go |
+| Conflict-log 107 | What | Flow |
 |---|---|---|
-| C1 | "You're offline. Showing what was saved." on the four tabs | One check in `j12-offline/` (Android), `offline-banner-home` |
-| C5 | Insights → Past months → a closed month's read | Aged account, after `j07-monthly-read/`: `insights-past-months-open` |
-| C9 | The Investments chip on P-EntryList | After `j04-investment/`, which leaves an investment to find |
-| C11 | "Did you add these card spends one by one?" when a card bill is marked paid | A bill named "Credit card" on J1's account, after `j17-bills/` |
-| F2 | "From your setup" and "From your quiz" under pre-filled answers | `quiz-salary-prefilled` in `j02-skip-path/`, before the quiz clears the box. The retake needs a signed-in user who opens the quiz again |
-| F4 | Share on P-LevelUp and on the monthly read's last card | `level-up-share` in `j07-salary-day/`; `monthly-read-share` in `j07-monthly-read/` |
-| G1 | The premium field shows only once a cover is Yes | Quiz step 3, signed out, so no backend |
-| K1 | Send code is always enabled; an invalid number shows "Enter a valid 10-digit mobile number" (already in the app; the PRD now says so) | A new flow, signed out: no code is sent, so it costs none of the number's sends |
-| L3 | A closed month opens P-Spends read-only, with its Income and Spent, and Activity and Insights | Aged account: `past-cycle-income`, `past-cycle-spent` and `past-cycle-segment`. `j07-late-entries/` opens this screen but checks only its list |
+| C1 | The offline banner on the four tabs | `j12-offline/02-offline-banner.yaml` (Android) |
+| C4 | The money type opens by itself on the first Insights visit, once | `j06-money-type/`, `insights/07-reveal-once.yaml` (aged) |
+| C5 | Insights → Past months → a closed month's read | `insights/06-past-months.yaml` (aged) |
+| C6 | The A Grade badge at the close | `rewards/04-a-grade-badge.yaml` (aged) |
+| C9 | The Investments chip on P-EntryList | `j04-investment/02-investments-chip.yaml` |
+| C11 | "Did you add these card spends one by one?" | `j17-bills/02-card-bill.yaml` |
+| F2 | "From your setup" and "From your quiz" | `j02-skip-path/`, `prd-gap/12-quiz-retake-prefill.yaml` |
+| F4 | Share on P-LevelUp and on the monthly read | `j07-salary-day/`, `insights/08-monthly-read-share.yaml` (aged) |
+| G1 | The premium box only once a cover is Yes | `prd-gap/13-premium-field.yaml` |
+| K1 | Send code always on; the invalid-number message | `prd-gap/14-phone-invalid.yaml` |
+| L3 | A closed month on P-Spends, read-only | `spends/02-past-cycle.yaml` (aged) |
 
-A new step in an existing flow edits that flow, so it goes to the owner first; a new flow doesn't.
+**A past month's categories (B3)** merged after these flows were written: a closed month's bucket list uses that month's own category map. The unit and api tests cover it. A flow would need an account that changed a category's bucket after a close, which no stage makes today.
 
 ## Not covered yet, and what each would need
 
