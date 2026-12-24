@@ -179,7 +179,7 @@ The fixtures lane M built are in the table above. A *stage* is a new entry in `e
 |---|---|---|
 | J13: Keep my account | Not built (M21) | None: number 3 after `j13-delete/`, with one more code. That is its fourth send in the run (J9, J14, J13), and the limit is 3 in 10 minutes and 5 a day |
 | A5: the engine's error | No input makes it fail | None sensible: a build switch that breaks the engine would be test-only code in the app. Keep the unit test |
-| J10 to Apply, C3 and C4 on iOS | The simulator's document picker has no file, and Maestro can't add one | A step in the iOS nightly that puts the PDF in the simulator's Files app. Not tried |
+| J10 to Apply, C3 and C4 on iOS | The nightly can put the PDFs in the simulator's Files app, and the picker lists them, but a tap doesn't choose one (tried from Safari) | One iOS nightly on `ws9/e2e-ios-files`, to see whether PaisaRoll's own picker takes the tap |
 | J12, J13 warning, J15 step 6, B4, C7 on iOS | Airplane mode is Android only | A way to cut the simulator's network, for example stopping the local api. That gives "can't reach the server", not "offline", so it checks other words |
 | Pushes (J4–J8, J14, J17, J18) | A push can't be tapped on either platform, and none is sent without Firebase and APNs accounts | Real devices and the store accounts. The links the pushes carry are covered (`links/`) |
 | Voice (J19) | Simulators have no microphone | A real device |
