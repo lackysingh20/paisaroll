@@ -1,11 +1,12 @@
 // Bundles each entry file, with every dependency, into dist/<name>.js. The image then needs only
 // Node, dist/ and nothing from node_modules. Copies the SQL migrations to dist/migrations.
+// `node scripts/build.mjs <dir>` writes there instead of dist/, for a test that runs the bundle.
 import { build } from 'esbuild';
 import { cpSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = `${root}dist`;
+const dist = process.argv[2] ?? `${root}dist`;
 
 rmSync(dist, { recursive: true, force: true });
 
@@ -40,4 +41,6 @@ cpSync(
   },
 );
 
-console.warn('built dist/{server,admin,worker,migrate,jobs,load-seed,bootstrap-admin}.js');
+console.warn(
+  `built ${process.argv[2] ?? 'dist'}/{server,admin,worker,migrate,jobs,load-seed,bootstrap-admin}.js`,
+);
