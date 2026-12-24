@@ -23,7 +23,8 @@ tags:
     visible:
       id: bucket-screen
     timeout: 10000
-- tapOn: 'Back'
+- tapOn:
+    id: bucket-back
 - extendedWaitUntil:
     visible:
       id: card-open
