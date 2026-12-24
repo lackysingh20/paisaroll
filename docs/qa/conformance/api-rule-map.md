@@ -42,20 +42,20 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | S1 | A day counts with an entry or a "No spend today" mark | api | streaks.test.ts "counts today once it's logged", "counts as the day, pays 5 coins once" |
 | S2 | A bill marked paid counts (CL 107 J4) | api | streaks.test.ts "marking a bill paid logs the day" |
 | S3 | The day is the IST date the entry was saved | api | streaks.test.ts "S-11" (18:29:59 and 18:30:00 UTC) |
-| S4 | An entry arriving more than 48 hours after saving counts on the day received (AC 4) | engine | **No api test** at 48 hours, just before and just after |
+| S4 | An entry arriving more than 48 hours after saving counts on the day received (AC 4) | api | streak-rules.test.ts "arriving exactly 48 hours after it was saved", "one millisecond later" |
 | S5 | Backdating never repairs a streak | api | streaks.test.ts "a backdated entry never repairs a missed day" |
 | S6 | A freeze costs 50 coins; at most 2 held (AC 3) | api | rewards.test.ts "costs 50 coins, holds at most 2" |
 | S7 | A held freeze is used by itself on a missed day (AC 1) | api | coins-job.test.ts "uses a held freeze for a missed day" |
-| S8 | Two missed days use two freezes; a third breaks the streak | no test | |
-| S9 | No repair after a break: a freeze bought later doesn't bring the streak back | no test | |
+| S8 | Two missed days use two freezes; a third breaks the streak | api | streak-rules.test.ts "each missed day uses one freeze" |
+| S9 | No repair after a break: a freeze bought later doesn't bring the streak back | api | streak-rules.test.ts "a freeze bought after the break" |
 | S10 | A frozen day keeps the streak but doesn't add a day | api | streaks.test.ts "S-10"; coins-job.test.ts "uses a held freeze for a missed day" |
-| S11 | Held freezes don't expire | no test | |
+| S11 | Held freezes don't expire | api | streak-rules.test.ts "a held freeze does not expire" |
 | S12 | A late entry for the frozen day within 48 hours gives the freeze back | api | streaks.test.ts "S-10" |
-| S13 | A returned freeze never takes a member past 2 held | no test | |
+| S13 | A returned freeze never takes a member past 2 held | api for what is shown | streak-rules.test.ts "shows at most 2 freezes". The database can hold a third (owner, 2026-12-24: leave it) |
 | S14 | A broken streak goes to 0 with no push (AC 2) | api | streaks.test.ts "S-9"; pushes.test.ts "N13 at 9 am when a held freeze covered yesterday" (a second member whose streak broke gets nothing) |
 | S15 | Freezes are never sold for money | api (contract) | unit/coins-no-cash.conformance.test.ts "no route sells coins, freezes or themes" |
 | S16 | The best streak is kept after a break | api | streaks.test.ts "S-9" |
-| S17 | Statement imports and salary credits don't count as logging | no test | |
+| S17 | Statement imports and salary credits don't count as logging | api | streak-rules.test.ts "statement spends and the salary credit do not" |
 
 ## Goals (PRD §7.4–7.7)
 
@@ -64,7 +64,7 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | G1 | The emergency fund is created only when accepted; opens at the quiz answer, which isn't a deposit | api | goals.test.ts "starts from the quiz answer" |
 | G2 | Its target steps 1×, 3×, 6× salary | api | goals.test.ts "steps the target up when reached" |
 | G3 | Emergency fund + 5 custom goals (AC 2) | api | goals.test.ts "allows 5 custom goals at a time" |
-| G4 | Target ₹500–₹50,00,000; name 2–30 characters | no test | Set in the contract; no api test sends a value outside the range |
+| G4 | Target ₹500–₹50,00,000; name 2–30 characters | api | limits-badge-theme.test.ts "goal limits" |
 | G5 | Monthly = (target − saved) ÷ months left; daily = ÷ 30 (AC 1) | api | goals.test.ts "works out the monthly and daily amounts" |
 | G6 | By when: 3, 6 or 12 months | differs | The api takes any date from today (goals.test.ts "refuses a custom goal dated before today"); the app offers the three choices |
 | G7 | Deposits this cycle, or the one just closed for 7 days | api | goals.test.ts "taken until salary day + 6" |
@@ -88,7 +88,7 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | B4 | Skip this month; a missed date stays until the next (PQ-29) | api | bills.test.ts "skips this month" |
 | B5 | Can be paid early | api | bills.test.ts "marks paid as a spend"; unit/bill-occurrences.test.ts |
 | B6 | Due day 31 is the last day of a short month | api | unit/bill-occurrences.test.ts |
-| B7 | Name 2–30 characters, ₹1–₹10,00,000, due day 1–31 | no test | Set in the contract; no api test sends a value outside the range |
+| B7 | Name 2–30 characters, ₹1–₹10,00,000, due day 1–31 | api | limits-badge-theme.test.ts "bill limits" |
 | B8 | Defaults: repeats, reminds, category Bills | api | bills.test.ts "adds a bill with the defaults" |
 | B9 | Unpaid bills before salary come off "left until salary" (§6.18 r6) | api | bills.test.ts "takes unpaid bills due before the salary day" |
 | B10 | N07 two days before and N08 on the day, 10:00, unless paid (AC 8) | api | bill-reminders.test.ts "N07 two days before", "N08 on the day" |
@@ -100,13 +100,13 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 |---|---|---|---|
 | R1 | Paid 100 coins only when the friend's phone and device are new, the device passes, and setup is finished | api | referrals.test.ts "RF-1" |
 | R2 | A device used by another account: Not eligible at once (AC 7) | api | referrals.test.ts "RF-2", "the inviter's own device counts as seen" |
-| R3 | The same, when the friend changed phones before finishing setup | no test | `friendFacts` looks at the active device only, so the first phone isn't checked |
+| R3 | The same, when the friend changed phones before finishing setup | api | referral-rules.test.ts "a sign-up on the inviter's phone" |
 | R4 | A number seen before: Not eligible at once | api for erased accounts | referrals.test.ts "erased in the last 12 months". A number given up through P-PhoneChange leaves no trace: **question** |
 | R5 | A failed or missing attestation is held for support | api | referrals.test.ts "held for review" |
 | R6 | Approve pays, reject doesn't, decided once | api | referrals.test.ts "A-07: approve pays" |
 | R7 | At most 5 paid a calendar month; the 6th is Not eligible, never paid later, counts for Squad Builder (AC 8) | api | referrals.test.ts "RF-3" |
-| R8 | Never paid twice for one friend | api for a second decision | referrals.test.ts "A-07: approve pays". **No test** runs the qualification twice, or two approvals at once |
-| R9 | Never paid for inviting yourself | api for the device | referrals.test.ts "the inviter's own device". **No test** that a member can't sign up again with their own number and code |
+| R8 | Never paid twice for one friend | api | referral-rules.test.ts "running the check again after setup", "two approvals of a held referral at once" |
+| R9 | Never paid for inviting yourself | api | referrals.test.ts "the inviter's own device"; referral-rules.test.ts "signing in again on the same number" |
 | R10 | The friend gets no reward | api | referrals.test.ts "RF-1" |
 | R11 | Counts only: Joined, Finishing setup, Rewarded, Not eligible; no names | api | referrals.test.ts "RF-1", "shows each user only their own invites" |
 | R12 | A held referral is released or expires as documented | differs | Released by A-07 (R6). No expiry is documented; `REFERRAL_POLICY.reviewDays` is only the expected date: **question** |
@@ -175,7 +175,7 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 |---|---|---|---|
 | T1 | Classic is free and owned; the others cost 50 and 100 | api | rewards.test.ts "starts with Classic" |
 | T2 | Bought once, kept forever; only an owned theme can be used | api | rewards.test.ts "buys once with coins" |
-| T3 | The chosen theme styles the monthly read | no test | `monthly_summaries.theme` is written at close; no test closes a cycle with a bought theme |
+| T3 | The chosen theme styles the monthly read | api | limits-badge-theme.test.ts "the chosen theme styles the monthly read" |
 
 ## Badges (PRD §9.7)
 
@@ -184,7 +184,7 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | D1 | Goal Achiever: the first goal at 100% | api | goals.test.ts "but still gives the badge" |
 | D2 | 7-Day Streak | api | rewards.test.ts "7-Day Streak comes with the first 7 logged days" |
 | D3 | No-Spend Hero: 8 marks in one cycle | api | rewards.test.ts "No-Spend Hero needs 8 marks" |
-| D4 | ₹10K Saver: ₹10,000 of net deposits | no test | `grantSaverBadge` in `goals/service.ts` |
+| D4 | ₹10K Saver: ₹10,000 of net deposits | api | limits-badge-theme.test.ts "₹10K Saver" |
 | D5 | A Grade: an overall A | api | a-grade.test.ts |
 | D6 | Squad Builder: 3 friends qualified | api | referrals.test.ts "Squad Builder at 3" |
 
@@ -219,10 +219,10 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | V3 | A withdrawal is a new row (AC 1) | api | integration/account.test.ts "each change a new ledger row"; integration/consents-append-only.test.ts |
 | V4 | An export needs a fresh code; one at a time; ready in 72 hours; 7 days to download (AC 3) | api | integration/privacy-export.test.ts |
 | V5 | The file has the consent history, the inputs, identity and plan, and no score | api | integration/privacy-export.test.ts "holds the account data and consent history"; privacy-hooks.test.ts "never includes the internal score" |
-| V6 | The file is complete | api for tables that name a user | integration/privacy-export.test.ts "covers every user-linked table". **No test** catches a table linked another way, or a new column |
+| V6 | The file is complete | api | integration/privacy-export.test.ts "covers every user-linked table"; unit/export-complete.test.ts |
 | V7 | Deletion: signed out at once, N05, erased on day 30; the number is free only then (AC 4) | api | integration/privacy-deletion.test.ts; integration/privacy-erasure.test.ts |
 | V8 | Keep my account cancels it | api | integration/privacy-deletion.test.ts "cancels a waiting deletion" |
-| V9 | Everything is erased, or kept for its period | api for tables that name a user | integration/privacy-erasure.test.ts "covers every table that links to users". **No test** catches a table linked another way |
+| V9 | Everything is erased, or kept for its period | api | integration/privacy-erasure.test.ts "covers every table that links to users"; integration/erasure-complete.test.ts |
 | V10 | The new number gets the code, and can't belong to another account | api | integration/account.test.ts "changes the number with a fresh code", "refuses a number that belongs to another account" |
 | V11 | Name 2–50 letters and spaces; email checked | api | integration/account.test.ts "rejects names outside 2–50 letters" |
 
@@ -230,13 +230,9 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 
 | For task | Rules |
 |---|---|
-| 2 Export | V6 |
-| 3 Erasure | V9 |
-| 4 Coins | C1, C5 (real bodies), C9, C16, C17, C22, G11 |
-| 5 Streaks | S4, S8, S9, S11, S13, S17 |
-| 6 Notifications | None from the PRD. Lane H's tests will follow `notifications.md` where it says more |
-| 7 Referrals | R3, R8, R9 |
-| Not in a task | G4, B7 (ranges set in the contract), D4 (₹10K Saver), T3 (theme on the read), G14 (deposits and the balance) |
+| 4 Coins | C1, C5 (real bodies), C9, C16, C17, C22, G11: tests are on `ws6/coins-rules` |
+| 6 Notifications | None from the PRD |
+| Not in a task | G14 (the balance ignores goal deposits): a question for the owner |
 
 ## Where the code and the PRD differ
 
