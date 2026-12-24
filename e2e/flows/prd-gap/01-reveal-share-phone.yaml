@@ -1,8 +1,8 @@
 # PRD gaps A7 and B3, signed out with no backend: P-Reveal's "Share on WhatsApp" opens P-Share's identity
 # card (no amount on it; Send opens the system share sheet, so it is only checked, as in J6), then
 # "Save my plan" opens P-Phone titled "Enter your mobile number" with DIS-10; a new install's "I
-# already have an account" opens it titled "Welcome back", with DIS-10. No code is sent. The titles and
-# the share screen's Close have no testID, so they are selected by text (as spends/ does).
+# already have an account" opens it titled "Welcome back", with DIS-10. No code is sent. The titles
+# have no testID, so they are checked as text.
 # Clean installs, between J1 quiz branches and J20 under 18.
 appId: com.paisaroll.app
 name: PRD gap reveal share and phone titles
@@ -44,7 +44,8 @@ tags:
     text: '.*(₹|rupee).*'
 - assertVisible:
     id: share-send
-- tapOn: 'Close'
+- tapOn:
+    id: share-close
 - extendedWaitUntil:
     visible:
       id: reveal

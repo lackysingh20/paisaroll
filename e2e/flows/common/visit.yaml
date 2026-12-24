@@ -1,4 +1,4 @@
-# Screenshot pass: opens ${LINK}, waits for the screen's ${WAIT} id, then takes the screenshot
+# Screenshot pass: opens ${LINK}, waits for the screen's ${WAIT} id, then takes the screenshots
 # ${NAME} (shot.yaml). The caller is on a screen that is up, so the link isn't lost (README).
 appId: com.paisaroll.app
 ---
