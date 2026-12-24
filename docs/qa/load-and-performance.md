@@ -9,8 +9,9 @@ The WS9 M2 runs of 2026-12-23 and 2026-12-24 (brief items 6–9; [testing.md](..
 - No route is over budget at a rate the box can hold.
 - Cycle close for 10,000 users takes 7 minutes; its limit is 30.
 - **No leak found:** in an hour at 200 a second (714,000 requests, none failed) the api's live memory stayed at 21 to 22 MB. But at that rate one process is about 90% busy, and short stalls grew into queues: p95 broke 300 ms in 4 of the 12 five-minute windows. At 150 a second it didn't in any.
+- **What the slow spells are:** queues that form when one process uses more than about 85 to 90% of its core. No slow route, blocked event loop or garbage collection causes them ([below](#what-causes-the-slow-spells-day-three)).
 - `ws9/batch-9` is as fast as day one's build.
-- **One index is needed:** the new device purge reads the whole sessions table once per device. With it, 1,000 devices take 0.02 s instead of 68 s ([below](#the-purges)).
+- **Two indexes for the purges** are in migration `0008`: without them, deleting a device or an old consent reads a whole table each time ([below](#the-purges)).
 - The full entry list draws 431 nodes instead of 5,586.
 
 These figures compare one build with another. They don't predict production.
@@ -96,10 +97,43 @@ One process with a pool of 10, warmed up first, `scenarios/soak.js`. The api was
 
 - **Nothing grew with time.** Memory, waits and p95 were as good in the last window as in the first calm one.
 - **The slow windows are queues, not growth.** Ten times in the hour the queue passed 60 requests, for 10 seconds to 4 minutes. While it lasts each query costs about 20% more CPU, so at 90% busy it drains slowly. The routes with the most queries suffer most: `/insights/today` reached p95 3.4 s.
-- **What starts a queue wasn't found.** The times don't match Postgres' checkpoints. The box is shared, and other machines took about 2% of its CPU time.
+- **What starts a queue wasn't found that day**; [day three](#what-causes-the-slow-spells-day-three) looked again. The times don't match Postgres' checkpoints. The box is shared, and other machines took about 2% of its CPU time.
 - **At 250 a second** a process held 15-second runs, but in a longer one it was 100% busy and queued within minutes, with a few small commands running beside it, so no soak was run at that rate.
 - **So plan for about 150 a second for each core here,** not the most a short run reaches. architecture.md's planning figure is 100 to 250 for each instance.
 - **Postgres kept up:** `entries` and `streak_days` had almost no dead rows, and autovacuum cleaned the busy tables (`sessions` 4% dead at the end, `devices` 17%). In the hour `rate_limits` grew to 183,000 rows; the hourly purge clears them after a day.
+
+### What causes the slow spells (day three)
+
+One process with a pool of 10, measured every second from inside: event-loop lag, time spent waiting for a CPU, garbage collection, the pool's queue, and the time of each route. This box is faster than day two's: 200 a second takes 69% of a core here and took about 90% there. So the rate was raised to reach the same load.
+
+| Rate | Main thread busy | Length | Slow seconds (40 or more requests in flight) | p95 |
+|---|---|---|---|---|
+| 200 a second | 66% | 10 min | none | 18.9 ms |
+| 260 | 85% | 6 min | only the first 5, at the jump from warm-up | 20 to 60 ms in most seconds |
+| 285 | 93 to 95% | 6 min | 48, in 6 spells | 330 ms |
+
+**Cause: no spare capacity.** Node runs our code on one core. Near its limit, a few more or dearer requests than usual arrive in one second, and the rest wait. The main thread was 99% busy in the slow seconds.
+
+**A short stall becomes a long queue.** Freezing the api on purpose at 260 a second:
+
+| Freeze | Queue after it | Worst p95 in a second |
+|---|---|---|
+| 0.25 s | about 2 s | 379 ms |
+| 1 s | about 4 s | 1,954 ms |
+
+The backlog drains only with the capacity left over, and a request costs up to 20% more CPU while there is a queue. At 90% and over that leaves almost nothing, which fits day two's spells of up to 4 minutes.
+
+**Ruled out on this box:**
+
+- **A blocked event loop:** at most 19 ms at 285 a second, and 35 ms in any run.
+- **One slow route or a heavy account:** in a spell every route slows together, the ones with many queries most.
+- **Garbage collection:** the longest pause was 21 ms. It took about 1% of the time when calm, and 2% in a spell.
+- **Waiting for a CPU, or for the pool:** the process waited for a CPU 2% of the time or less in nearly every second. The pool's queue was empty when calm and filled only once the thread was busy, so a larger pool wouldn't help.
+- **Postgres:** no query was seen running for over 0.2 s at 260 a second. One of the six spells did begin with a slow disk write (5% of the box's time in I/O wait, against 0.5%).
+
+**Not proven:** what started each stall on day two's box, which is gone. The host taking CPU time away is one candidate: in two of the three runs, seconds with a hiccup had 1.8% of it against 1.2%; in the third there was no difference.
+
+**Nothing was changed in the api.** The way to avoid the spells is room to spare: at about 70% of a core there were none in 10 minutes. Staging should set the instance limits so that a normal peak stays there. The largest single cost in our process is Drizzle building queries, so fewer queries a request is still what makes it cheaper.
 
 ### One process, before and after the query fix
 
@@ -165,6 +199,7 @@ Per route at 150 a second, first run of each; 0% failed:
 | The entry list draws only the rows near the screen | 250 rows: 5,586 nodes; a save drew 251 rows | 431 nodes; a save draws 20 | `ws6/perf-entry-list-2`, on lane A's accessibility work |
 | One user's failure no longer stops the pushes for everyone after them | one row that couldn't be written stopped every push after it, in all 7 jobs that plan or send them | the others go; the job logs the failure and exits 1 | `ws6/perf-push-senders` |
 | Building an export holds no connection while the file uploads | one of admin-api's 2 connections, for up to 30 s | none; tested with a pool of 1 | `ws2/perf-export-connection` |
+| A push goes out at most once: the row is saved as sent before the push service is called, and marked failed if the service refuses it | when the save failed after the send, the push went out again on every run | once; if the job dies between the two, that push is lost, not repeated | `ws6/push-once` |
 
 Each has a test that failed first. `query-counts.test.ts` pins the query counts.
 
@@ -174,7 +209,7 @@ Each has a test that failed first. `query-counts.test.ts` pins the query counts.
 |---|---|
 | The same outbox batch sent at the same time; overlapping batches | each entry applied once |
 | Deposits and withdrawals racing, with one key or several | one deposit a key; never below zero |
-| OTP per number, device and IP; three wrong codes; refresh, sync and funnel limits | as documented, with one gap below |
+| OTP per number, device and IP; three wrong codes; refresh, sync and funnel limits | as documented; the one gap is settled below |
 | `salary-credit`, 10,000 users | 75 s, 213 MB |
 | `cycle-close`, 10,000 users on one salary day | 489 s, 224 MB, all 10,000 closed; the timeout is 1,800 s and the coins job starts 50 minutes later. Day two, alone on the box: [below](#jobs-day-two) |
 | Retention purge, 2.6 million expired rows | 2.0 s, 79 MB, with the fix (3.8 s and 591 MB without) |
@@ -184,7 +219,7 @@ The day-one cycle-close time is an upper bound: tests ran beside it.
 
 Of the 3 that fail with one connection, 2 are tests that hold a connection themselves. The third found the admin's "retry export" keeping a connection while its file uploads, fixed on day two.
 
-**Gap:** [auth-sessions.md](../engineering/auth-sessions.md) §2.5 proposes at most 3 different numbers a device a day. The api enforces only the 10 sends a day, and an existing test sends to 10 numbers from one device.
+**The gap, settled:** auth-sessions.md §2.5 proposed at most 3 different numbers a device a day, which the api never enforced. The owner kept the code as it is (conflict-log 107, M25), and the doc now says 10 sends a day to any numbers.
 
 ## Jobs, day two
 
@@ -213,7 +248,15 @@ A million live sessions, and a backlog in every table the new purges clean: 1,00
 
 - **The other purges are fast:** 500,000 audit rows 0.17 s, 200,000 webhook events 0.08 s, export requests, consents and staff under 5 ms. The staff purge needs nothing.
 - **Why devices are slow:** deleting a device deletes its sessions, and `sessions.device_id` has no index, so Postgres reads all sessions for each device. The time is devices × sessions, and both grow. Every refresh adds a session row that stays about 60 days.
-- **The fix** is `sessions_device_idx`, 7 MB for a million sessions, on `proposal/sessions-device-index` for the orchestrator. The table has 4 indexes now, and a refresh writes one row to it, so the cost of a fifth is small.
+- **The fix** is `sessions_device_idx`, 7 MB for a million sessions. The table had 4 indexes, and a refresh writes one row to it, so the cost of a fifth is small.
+
+**Day three** measured it again on another box, with the consents this time: a million live sessions, 1,000 devices switched off, 200,000 statements, and 3,000 consents of accounts deleted 4 years ago. Migration `0008` (measured as `0007`, before the consents migration took that number) adds the sessions index and `statements_consent_idx`, because Postgres checks each deleted consent against `statements`.
+
+| | Without the indexes | With them |
+|---|---|---|
+| `privacy-requests`, the whole run | **77.5 s** | 0.35 s |
+| of it: 1,000 devices | **54.0 s** | 0.016 s |
+| of it: 3,000 consents | **23.2 s** | 0.039 s |
 
 ## The app
 
@@ -246,10 +289,10 @@ Android, Hermes bytecode: 7.5 MB (7,538,984 bytes) with 1.5 MB of assets; iOS 7.
 | react-native-gesture-handler | 130 KB |
 | our largest: packages/ui; core; insights | 75; 70; 65 KB |
 
-Two things to look at, not removed because the bundle is within budget:
+Two things looked at:
 
-- **Sentry's web replay and feedback code**, 150 KB. They are browser features, and our set-up turns replay off. Sentry's Metro options can leave them out.
-- **The Material Symbols font**, 976 KB, two thirds of the assets. It comes with `expo-symbols`; our own source doesn't import it, but expo-router depends on it, so removing it needs care.
+- **Sentry's web replay and feedback code.** Left out on day three (conflict-log 107, M26; `ws6/sentry-bundle`): Android's bytecode went from 7,600,204 to 7,332,404 bytes and iOS's from 7,485,040 to 7,229,052, about 260 KB each. The 150 KB estimated before counted only what the source map attributes to modules. Five modules went and nothing else. `bundle-modules.mjs` fails the app's build if they come back.
+- **The Material Symbols font**, not removed because the bundle is within budget: 976 KB, two thirds of the assets. It comes with `expo-symbols`; our own source doesn't import it, but expo-router depends on it, so removing it needs care.
 
 Cold start and APK size from the Android nightly are in [device-matrix.md](device-matrix.md).
 
