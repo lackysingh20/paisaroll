@@ -84,7 +84,9 @@ jobs:
             onchange="document.getElementById('o').textContent='picked '+this.files[0].name+' '+this.files[0].size">
           <p id="o">nothing yet</p>
           HTML
-          (cd "$RUNNER_TEMP/site" && nohup python3 -m http.server 8099 > /dev/null 2>&1 &)
+          nohup python3 -m http.server 8099 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/site.log" 2>&1 &
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8099/ > /dev/null && break; sleep 1; done
+          curl -sSf http://127.0.0.1:8099/ | head -2
           show() { # what Maestro sees: every text, label and id, with its place
             echo "::group::$1"
             maestro --udid "$SIM_UDID" hierarchy 2>/dev/null | sed -n '/^{/,$p' > "$RUNNER_TEMP/$1.json" || true
@@ -107,7 +109,6 @@ jobs:
           step browse com.apple.mobilesafari $'- tapOn:\n    text: "Browse"\n- waitForAnimationToEnd:\n    timeout: 5000'
           step local com.apple.mobilesafari $'- tapOn:\n    text: "On My iPhone"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000'
           step pick com.apple.mobilesafari $'- tapOn:\n    text: "paisaroll-statement.*"\n- waitForAnimationToEnd:\n    timeout: 5000\n- tapOn:\n    text: "Open|Done"\n    optional: true\n- assertVisible: "picked paisaroll-statement.*"'
-          step files com.apple.DocumentsApp $'- launchApp\n- tapOn: "Browse"\n- waitForAnimationToEnd:\n    timeout: 5000\n- tapOn:\n    text: "On My iPhone"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
