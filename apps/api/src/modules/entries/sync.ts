@@ -15,7 +15,7 @@ import {
   noSpendCheck,
   noSpendHero,
 } from '@paisaroll/engine';
-import { and, between, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, between, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { AuthContext } from '../../core/http';
 import { MINUTE_MS } from '../../core/clock';
@@ -23,7 +23,7 @@ import type { Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { enforceLimit } from '../../core/rate-limit';
 import { grantBadge } from '../badges';
-import { award, coinsNow, reverseEarn } from '../coins';
+import { award, coinsNow, reverseEarns } from '../coins';
 import { applyLateEntries } from '../cycle-close/late';
 import { streakNow } from '../streaks';
 import { getTrackerRow, type TrackerRow } from '../tracker';
@@ -248,7 +248,7 @@ async function create(
     })
     .returning({ id: entries.id, version: entries.version, changeSeq: entries.changeSeq });
   if (p.type === 'expense')
-    await clearNoSpendMark(tx, deps, ctx.userId, p.entryDate, ctx.receivedAt);
+    await clearNoSpendMarks(tx, deps, ctx.userId, [p.entryDate], ctx.receivedAt);
   return { status: 'applied', entity: row! };
 }
 
@@ -311,7 +311,7 @@ async function update(
     .where(eq(entries.id, row.id))
     .returning({ id: entries.id, version: entries.version, changeSeq: entries.changeSeq });
   if (row.type === 'expense' && merged.entryDate !== row.entryDate) {
-    await clearNoSpendMark(tx, deps, ctx.userId, merged.entryDate, ctx.receivedAt);
+    await clearNoSpendMarks(tx, deps, ctx.userId, [merged.entryDate], ctx.receivedAt);
   }
   return { status: 'applied', entity: saved! };
 }
@@ -439,36 +439,48 @@ async function markNoSpend(
  * engine-spec §12.3 rule 4 (Proposed): an expense dated on a marked day clears the mark and takes
  * back that day's no-spend coins under CL 34 (only what is unspent). The streak day stays.
  */
-export async function clearNoSpendMark(
+export async function clearNoSpendMarks(
   tx: Tx,
   deps: AppDeps,
   userId: string,
-  day: string,
+  days: readonly string[],
   at: Date,
 ) {
-  const [mark] = await tx
-    .select({ id: noSpendDays.id })
-    .from(noSpendDays)
+  if (days.length === 0) return;
+  const cleared = await tx
+    .update(noSpendDays)
+    .set({ cancelledAt: at })
     .where(
       and(
         eq(noSpendDays.userId, userId),
-        eq(noSpendDays.day, day),
+        inArray(noSpendDays.day, [...days]),
         isNull(noSpendDays.cancelledAt),
       ),
     )
-    .limit(1);
-  if (!mark) return;
-  await tx.update(noSpendDays).set({ cancelledAt: at }).where(eq(noSpendDays.id, mark.id));
-  const [earned] = await tx
+    .returning({ day: noSpendDays.day });
+  if (cleared.length === 0) return;
+  const earned = await tx
     .select({ id: coinLedger.id })
     .from(coinLedger)
-    .where(and(eq(coinLedger.userId, userId), eq(coinLedger.awardKey, `no_spend_day:${day}`)))
-    .limit(1);
-  if (!earned) return;
-  await reverseEarn(tx, deps, userId, {
-    earnId: earned.id,
-    on: istToday(deps.clock),
-    detail: 'no_spend_cleared',
-    awardKey: `reversal:${earned.id}`,
-  });
+    .where(
+      and(
+        eq(coinLedger.userId, userId),
+        inArray(
+          coinLedger.awardKey,
+          cleared.map((c) => `no_spend_day:${c.day}`),
+        ),
+      ),
+    )
+    .orderBy(asc(coinLedger.createdAt), asc(coinLedger.id));
+  await reverseEarns(
+    tx,
+    deps,
+    userId,
+    earned.map(({ id }) => ({
+      earnId: id,
+      on: istToday(deps.clock),
+      detail: 'no_spend_cleared',
+      awardKey: `reversal:${id}`,
+    })),
+  );
 }

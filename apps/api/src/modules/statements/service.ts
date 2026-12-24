@@ -11,7 +11,7 @@ import { createStatementBills, deleteStatementBills } from '../bills';
 import { consentVersions } from '../config/config-service';
 import { applyLateEntries } from '../cycle-close/late';
 import { checkGrantVersions, recordConsents } from '../consents/consent-service';
-import { clearNoSpendMark, deleteStatementEntries, insertStatementEntries } from '../entries';
+import { clearNoSpendMarks, deleteStatementEntries, insertStatementEntries } from '../entries';
 import {
   changeSalary,
   changeSalaryDay,
@@ -295,16 +295,15 @@ export async function applyStatement(deps: AppDeps, userId: string, id: string, 
       at: now,
       spends: body.spends.map((s) => ({ ...s, date: s.date as LocalDate })),
     });
-    for (const day of new Set(body.spends.map((s) => s.date))) {
-      await clearNoSpendMark(tx, deps, userId, day, now);
-    }
+    const days = [...new Set(body.spends.map((s) => s.date))];
+    await clearNoSpendMarks(tx, deps, userId, days, now);
     await applyLateEntries(
       tx,
       deps,
       userId,
-      body.spends
-        .map((s) => s.date)
-        .filter((d) => entryDateStatus(d as LocalDate, today, tracker.salaryDay) === 'late_closed'),
+      days.filter(
+        (d) => entryDateStatus(d as LocalDate, today, tracker.salaryDay) === 'late_closed',
+      ),
     );
     await tx
       .update(statements)
