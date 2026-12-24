@@ -1,0 +1,74 @@
+# J12 steps 4 and 6 on iOS, with the api stopped instead of the network (Maestro can't switch a
+# simulator's network): a spend waits to sync while the server can't be reached, then syncs, with I10
+# "All caught up" (offline-sync.md §11). Android runs j12-offline/ in airplane mode. The banner (step 3)
+# follows the phone's own network, which is still on, so it isn't here. J1's user.
+appId: com.paisaroll.app
+name: J12 add and sync, server unreachable
+tags:
+  - nightly-ios
+# Runs even when a step fails, so later flows never start without the api.
+onFlowComplete:
+  - runScript:
+      file: ../common/server.js
+      env:
+        SERVER: start
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- runScript:
+    file: ../common/server.js
+    env:
+      SERVER: stop
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '120'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: waiting-to-sync
+    timeout: 10000
+# Past the first try, 2 s after the save: I10 is said only after a sync that got no answer (as in
+# j12-offline/). This wait is meant to time out.
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 5000
+    optional: true
+- assertVisible:
+    id: waiting-to-sync
+- runFlow: ../common/server-back.yaml
+# The toast first: it shows for 4 s, and the row stays synced.
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 10000
