@@ -22,7 +22,7 @@ import { cycleAt, getTrackerRow, istToday, listCycles, requireTracker } from '..
 import { cycleFacts, noSpendDaysIn, summaries, summaryFor, type CycleFacts } from './facts';
 
 type MoneyTypeCardBody = z.infer<typeof MoneyTypeCardSchema>;
-type ReportCardBody = z.infer<typeof ReportCardSchema>;
+export type ReportCardBody = z.infer<typeof ReportCardSchema>;
 type DayMapBody = z.infer<typeof DayMapSchema>;
 
 /** Closed cycles in the money type's history (PRD §8.6: the last 6 months). */
