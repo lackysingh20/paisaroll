@@ -129,6 +129,7 @@ function Ready({
             accessibilityLabel={offline ? `${t('list.efStart')}, ${t('needsInternet')}` : undefined}
             disabled={offline}
             onPress={() => router.push('/goals/new?suggested=emergency')}
+            testID="goals-ef-start"
           />
         </Card>
       )}

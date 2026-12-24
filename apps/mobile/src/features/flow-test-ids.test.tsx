@@ -143,6 +143,14 @@ it('the Achieved group on P-Goals', async () => {
   expect(screen.getByTestId(`goal-achieved-${ACHIEVED.id}`)).toBeOnTheScreen();
 });
 
+it('Start your emergency fund on P-Goals', async () => {
+  const app = await open('/goals');
+  const start = await screen.findByTestId('goals-ef-start');
+  expect(start).toHaveTextContent('Start your emergency fund');
+  await user().press(start);
+  await waitFor(() => expect(app.getPathname()).toBe('/goals/new'));
+});
+
 it.each([
   ['P-Share, identity', '/share/identity', 'share-close', 'Close'],
   ['P-Share, money type', '/share/money-type', 'share-close', 'Close'],
