@@ -37,7 +37,7 @@ import {
   withdrawConsent,
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
-import { HOUR_MS } from '../core/clock';
+import { HOUR_MS, istDate } from '../core/clock';
 import { ADMIN_LIMITS } from '../core/policy';
 import { enforceLimit } from '../core/rate-limit';
 import { honoPath } from '../core/router';
@@ -245,7 +245,8 @@ export function createAdminRoutes(deps: AdminDeps) {
       staff: staffOf(c),
       requestId: c.get('requestId'),
     });
-    const day = deps.clock.now().toISOString().slice(0, 10);
+    // The IST calendar day (apps/api CLAUDE.md), not the UTC one.
+    const day = istDate(deps.clock.now());
     return c.body(csv, 200, {
       'content-type': 'text/csv; charset=utf-8',
       'content-disposition': `attachment; filename="paisaroll-audit-${day}.csv"`,
