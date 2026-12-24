@@ -132,7 +132,7 @@ Re-read on `8cbda8d`. Draft 2's M1–M3 are fixed. New:
 | # | Doc says | Code | State |
 |---|---|---|---|
 | M4 | security.md §8: "strict objects (unknown keys rejected)" on the API | Every admin body is strict. Of the 29 JSON bodies in the app's contract, 3 are strict; the others drop unknown keys, which never reach a handler | Open: make them strict, or say so in the doc. Strict bodies would also refuse a newer app that sends a field an older api doesn't know |
-| M5 | auth-sessions §2.5: "at most 3 different numbers" per device | 10 sends a day from one device, to any numbers | Decided: the code stands (row 107, M25); the doc still has the old text |
+| M5 | auth-sessions §2.5: "at most 3 different numbers" per device | 10 sends a day from one device, to any numbers | Decided: the code stands (row 107, M25), and the doc now says so |
 | M6 | auth-sessions §2.5 doesn't list the api's own limits per IP, on code checks and on refresh | `AUTH_LIMITS` in `apps/api/src/core/policy.ts`, marked PROPOSED | Open |
 | M7 | auth-sessions §5 and T6: a revoked session stops "within 60 seconds" | The api reads the session on every request, so it stops at once | Harmless; the doc is looser |
 | M8 | auth-sessions §8 and §13: "`staff_users` has no `sub` column yet" | It has one (`packages/db/src/schema/platform.ts`) | Open |

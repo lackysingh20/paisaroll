@@ -114,10 +114,12 @@ Counters live in Postgres (`rate_limits`), incremented atomically with `INSERT �
 | Per number: wrong codes | 3 → 15-minute lock | api | SH §4.2 |
 | Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`) | WS4 `lb-armor` (**Proposed** value) |
 | Per IP: everything | 1,200 requests / 60 s, then `429`. Generous because mobile carriers put many users behind one IP (CGNAT) | Cloud Armor | WS4 `lb-armor` (**Proposed** value) |
-| Per device: sends | 10 / IST day, at most 3 different numbers | api | **Proposed** |
+| Per device: sends | 10 / IST day, to any numbers | api | Owner, 2026-12-24 (conflict-log 107, M25) |
 | Device without a passing attestation | 3 sends / IST day, 1 number. Needs an attestation token on `/auth/otp/send`, which the contract doesn't carry yet (§13) | api | **Proposed** |
 | Whole service | Alert when hourly sends exceed 3× the trailing 7-day average for that hour; operators can then require attestation for every send | api metric + alert | **Proposed** |
 | Verify per request | Counts towards the number's 3 wrong codes | api | SH §4.2 |
+
+**Not built: a limit on how many different numbers one device may use.** An earlier version of this table proposed at most 3 a day. The api never enforced it, and the owner chose to keep the code as it is (2026-12-24, conflict-log 107, M25). The limits per number and per IP still apply.
 
 Rate-limited responses carry `Retry-After`. Copy is plain and never blames the user (product rule 5).
 
