@@ -61,6 +61,7 @@ executionOrder:
     - PRD gap premium field
     - PRD gap phone number not valid
     - J20 under 18
+    - J1 wrong and expired codes
     - J2 skip path
     - J1 returning number
     - J4 no-spend chip
