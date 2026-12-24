@@ -144,9 +144,7 @@ function Ready({
             testID="new-goal"
           />
           {offline ? (
-            <Text variant="footnote" color="text.3">
-              {t('needsInternet')}
-            </Text>
+            <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
           ) : !canAdd ? (
             <Text variant="footnote" color="text.2">
               {t('list.limit')}
