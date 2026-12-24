@@ -76,6 +76,7 @@ Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *own
 
 - **Length.** 3–6 months. Under 3 → `too_short`. Over 6 → only the latest 6 months are kept, for everything, with the warning `trimmed_to_6_months` (*owner*).
 - **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`), with or without the decimals, is parsed straight into integer paise, never through floats. A line whose amount is zero, printed as `0.00` or left blank, is not a transaction and is left out without a warning. If a row's direction is unknown, it comes from the change in balance; if there is no earlier balance (the first row) and the statement marks only its debits (a minus, brackets or `Dr`), an unmarked row is a credit.
+- **Running balance.** Each printed balance must equal the last printed balance plus or minus every row since, to the paisa. A row that prints no balance is carried to the next one that does. A dated line with a balance but no amount that can be read (an opening balance, a zero-amount line, a damaged amount) isn't a transaction, but its balance is checked too. Any break gives `balance_mismatch`; the rows are still returned.
 - **Category.** Applied in order:
   1. Non-spend kinds (*owner*).
   2. Statement merchant names: UPI merchants, billers, apps.
@@ -84,11 +85,21 @@ Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *own
   5. NACH/ACH/ECS mandate tags (treated as `emis`).
   6. `other`.
 
+  In a UPI line, the handle's suffix and the payee's payments bank are dropped first: money sent to `ravi@airtel` isn't a phone bill. A merchant's name is then read in full where the handle runs it together with other words (`swiggystores@icici`) or the bank cuts it short (`BUNDL TECH`). A cut counts only inside a word, with at least half the name left, so `GOOGLE` or `JUBILANT` alone stays `other`. Measured with `uv run python -m tests.test_upi_normalise`:
+
+  | Synthetic lines | Read `other` before | After |
+  |---|--:|--:|
+  | Corpus debits (176) | 13 | 13, all of them right |
+  | Corpus UPI debits (87) | 7 | 7 |
+  | `tests/support/upi_lines.py` (33) | 26 | 13, all of them right |
+  | The same 33 with the right category | 9 | 33 |
+
   Keywords match whole words only ("rent" never matches "CURRENT"). "PG" right after a known payment gateway's name (Razorpay, PayU, Cashfree, CCAvenue, BillDesk) is the gateway: it is dropped before keywords, so the rest of the line decides and a gateway line alone reads `other` ("Check category"); plain "<name> PG" stays `rent` (owner, conflict-log 107, J2).
 - **Non-spend debits** (savings, card payments, ATM cash, own transfers) have no category. They are left out of `monthly_totals`, the averages, `top_categories` and bills (*owner*).
 - **Salary.** Credits within ±10% of the previous one in the group, all within ±3 days of one common day of the month (month-end aware: the 31st, 28 Feb and 30 Apr line up), in 3+ months. If several groups qualify, the largest amount wins. `day_of_month` is the median offset from that common day, so 30th/1st/2nd gives the 1st. It may be 29–31; **clamp it to the month's length**.
 - **Bills.** Spend debits **to the same payee** within ±5%, on dates within ±3 days of one common day, in 3+ months. Plus a **frequency guard** (*owner*): a bill's payments must be at least half of that payee's debits in the months it spans. Without it, frequent merchants (food delivery, cabs) match the amount-and-date rule by chance.
 - **Pattern.** Calendar months (*owner*). Averages are prorated: the category total ÷ exact months covered (days ÷ 30.4375). Suggested budgets then round up to ₹500.
+- **Opening and closing balances.** Where the statement prints them (a row in the table, a summary under it or lines above it, with the amount beside its name or under it), the rows must lead from the opening balance to the closing one, or the result carries `balance_mismatch`. This is what shows a lost first or last row. If a balance is printed more than once, the first opening and the last closing count.
 - **Closing balance.** Only if `0 ≤ today − period.to ≤ 7` days.
 
 ## Banks
@@ -115,7 +126,8 @@ HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are *
 | Indian (`1,00,000.00`), western (`100,000.00`) and plain (`100000.00`) numbers, up to crores | Tested | — |
 | Dates: `dd/mm/yyyy`, `dd/mm/yy`, `dd-mm-yyyy`, `dd.mm.yyyy`, `dd Mon yyyy`, `dd-Mon-yyyy`, `dd-Mon-yy` | Tested end to end (the default 40 seeds) | Rows with other date formats aren't read |
 | Dates: `dd-mm-yy`, `yyyy-mm-dd` | Tested end to end in the 300-seed run; parsing unit-tested (`tests/test_dates.py`) | — |
-| Dates: `dd Month yyyy`, `dd/Mon/yyyy`, `dd MON yy` | Parsing unit-tested only: a full month name doesn't fit the synthetic date column | — |
+| Dates: `dd Month yyyy`, `dd-Month-yyyy`, `dd/Mon/yyyy`, `dd Mon yy`, `dd/Mon/yy`, `dd.mm.yy` | Tested end to end, from one year into the next (`tests/test_date_formats.py`) | — |
+| A day name before or after the date (`Fri, 05 Jun 2026`, `05-Jun-2026 (Fri)`), in the rows and the period line | Tested in every bank's layout. The day name is dropped, not checked | — |
 | Many pages; a header on every page or only the first; oldest- or newest-first | Tested | — |
 | Narrations wrapped over several lines, and a narration split across a page break | Tested | — |
 | An opening-balance row, and a summary under the table | Tested: neither is read as a row | — |
@@ -135,7 +147,7 @@ HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are *
 
 ### Known limits
 
-- A damaged file that loses its **last** pages, with the page tree rebuilt consistently, gives a short result with no warning. No later row shows the gap. This happens in about 2 of 600 fuzzed files (`tests/test_malformed_inputs.py`; owner question M-Q2).
+- A damaged file that loses its **last** pages, with the page tree rebuilt consistently, gives a short result with no warning, unless the statement prints its closing balance above the table. No later row shows the gap. This happens in about 2 of 600 fuzzed files (`tests/test_malformed_inputs.py`; owner question M-Q2).
 - A word split by wrapping is rejoined with a space (`Paym ent`), except inside numbers and UPI handles, where masking needs the whole token.
 
 ### Testing
@@ -148,14 +160,21 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/support/statements.py` `build(seed)` makes one reproducible statement. A failing seed is replayed with `build(seed)`.
 - `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
+- `tests/test_duplicate_statements.py`: the same statement twice gives the same answer, and a row in two overlapping statements comes out the same in both. The parser never drops a row as a duplicate; the api marks likely ones (`apps/api/test/integration/domain/statements.test.ts`).
 - `tests/test_bad_inputs.py`: each kind of bad file, wrong password and malformed request gives its documented code through the endpoint, never a 500.
+- `tests/test_date_formats.py`: every date format, with and without day names, on statements that run from December into January.
 - `tests/test_hardening.py`: limits, bombs, timeouts, passwords, temporary files and error bodies.
 - `tests/test_categorisation_corpus.py`: the categoriser against categories.md. Dictionary gaps are pinned for WS1.
 - `tests/test_category_snapshot.py`: today's category for every corpus line, frozen in `tests/fixtures/category-snapshot.json`. A change fails with the lines that moved; after checking them, regenerate it with `uv run python -m tests.test_category_snapshot`.
+- `tests/test_upi_normalise.py`: merchants hidden in UPI handles, cut names and payment-app suffixes (`tests/support/upi_lines.py`).
 - `tests/test_paise_totals.py`: every money field is an integer in paise, and the rows add up to the statement's own totals.
+- `tests/test_balance_reconcile.py`: in every layout, a dropped row, a swapped debit and credit, or an amount one paisa out gives `balance_mismatch`; a balance printed once a day doesn't.
 - `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
+- `tests/test_opening_closing.py`: in every layout, a dropped, swapped or misread first row, or a dropped last row, gives `balance_mismatch` when the statement prints its opening and closing balances.
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
+- `tests/test_contract_request.py`: the path, form fields, header and size limits of a request, kept in `tests/fixtures/parse-request.json`. The api's contract test checks the request it really sends against the same file, and that it refuses any money field that isn't an integer.
 - `tests/test_narration_edges.py`: in every bank's layout, a narration over two lines, a reversal or refund, a zero-amount line, whole-rupee amounts, month boundaries and the same line twice.
+- `tests/test_corpus_report.py`: `tests/fixtures/corpus-report.md`, a committed table of the rows, warnings, bills and categories read from three synthetic statements per bank. A parser change shows as a diff of it.
 
 ## Privacy and hardening
 

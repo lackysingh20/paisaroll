@@ -9,7 +9,10 @@ export interface SchedulerDeps {
   /** `retryNow`: don't wait out a back-off that followed no answer (sync.ts). */
   sync: (options: { retryNow: boolean }) => Promise<SyncOutcome>;
   now: () => number;
-  /** Calls back with true when the app comes to the foreground, false when it leaves. */
+  /**
+   * Calls back with true when the app comes to the foreground, false when it leaves (or at once, for
+   * an app started in the background).
+   */
   subscribeAppState: (callback: (active: boolean) => void) => () => void;
   /** Calls back with whether the internet is reachable. */
   subscribeOnline: (callback: (online: boolean) => void) => () => void;
@@ -28,7 +31,8 @@ export interface Scheduler {
 /**
  * When sync runs (offline-sync.md §11): at launch, 2 seconds after a change, on foreground, when
  * the connection comes back, every 15 minutes in the foreground, and when a backoff ends.
- * Background sync is not attempted (the OS may not run it).
+ * In the background no sync is started on its own: no retries, no interval. Only a change made just
+ * before leaving gets its one try, if the OS lets the app run that long.
  */
 export function startScheduler(deps: SchedulerDeps): Scheduler {
   let stopped = false;
@@ -37,6 +41,7 @@ export function startScheduler(deps: SchedulerDeps): Scheduler {
   let interval: ReturnType<typeof setInterval> | undefined;
   let wasOnline: boolean | undefined;
   let waiting = false;
+  let active = true;
 
   async function run(retryNow = false): Promise<SyncOutcome> {
     clearTimeout(retry);
@@ -52,7 +57,8 @@ export function startScheduler(deps: SchedulerDeps): Scheduler {
     if (stopped) return outcome;
     waiting = outcome.state === 'waiting';
     if (outcome.state === 'waiting') {
-      retry = setTimeout(run, Math.max(0, outcome.retryAt - deps.now()));
+      // Left meanwhile: coming back syncs, and that waits out what is left of the back-off.
+      if (active) retry = setTimeout(run, Math.max(0, outcome.retryAt - deps.now()));
     } else if (outcome.state === 'stopped') {
       deps.onStopped?.(outcome.reason);
     }
@@ -63,15 +69,22 @@ export function startScheduler(deps: SchedulerDeps): Scheduler {
     if (!stopped) void run(retryNow);
   };
 
-  const unsubscribeAppState = deps.subscribeAppState((active) => {
+  const everyInterval = () => {
+    interval = setInterval(trigger, FOREGROUND_INTERVAL_MS);
+  };
+  everyInterval();
+  const unsubscribeAppState = deps.subscribeAppState((nowActive) => {
+    active = nowActive;
     clearInterval(interval);
+    clearTimeout(retry);
     if (!active) return;
     trigger(true); // the phone may have changed networks meanwhile
-    interval = setInterval(trigger, FOREGROUND_INTERVAL_MS);
+    everyInterval();
   });
   const unsubscribeOnline = deps.subscribeOnline((online) => {
     // An app opened offline never hears `false`: it only knows that its sync is waiting.
-    if (online && (wasOnline === false || (wasOnline === undefined && waiting))) trigger(true);
+    if (active && online && (wasOnline === false || (wasOnline === undefined && waiting)))
+      trigger(true);
     wasOnline = online;
   });
   trigger();
