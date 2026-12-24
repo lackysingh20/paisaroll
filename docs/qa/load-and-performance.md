@@ -483,6 +483,22 @@ Measured in jest on day five, on a busy box. The longest commit stands in for dr
 - **Coin history** reaches 750 rows only after 14 taps on "Show more". The fix is on `proposal/coin-history-list`, because it changes what a test in `render-counts.test.tsx` pins.
 - **A goal's deposits** are lane A's: `proposal/goal-deposits-paging-mobile` pages them.
 
+### One keystroke, one sync
+
+Counted in jest on day five, with an outbox that hands the screens new copies of every entry on each change, as the phone's database does. `keystroke-renders.test.tsx` guards these.
+
+| | Draws again |
+|---|---|
+| Home: a key in the add bar | the bar only |
+| Home: a sync | the money card; not the rings |
+| A new spend: a key in the amount | the screen, the amount, the note field, Save; not the category chips |
+| A new spend: a key in the note | the screen, the note field, Save |
+| All entries: a sync | every row on the screen (11), now the row that changed |
+| All entries: a sync that brought nothing | every row on the screen (11), now none |
+
+- **Why it matters for All entries:** each pull tells the screens about a change even when it brought none (`core/outbox/sync.ts`), so one saved spend drew the rows three times: the save, the push and the pull. The rows now compare their values. The sync itself is unchanged: it's lane G's.
+- "Add" on Home opens a sheet with nothing to type in, so the new-spend screen stands for it here.
+
 ### What's in the bundle
 
 Android, Hermes bytecode: 7.5 MB (7,538,984 bytes) with 1.5 MB of assets; iOS 7.4 MB. The budget is 10 MB. The source map attributes 4.3 MB of it to modules, which is what the table counts.
