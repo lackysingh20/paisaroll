@@ -45,6 +45,8 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j17-bills/` | J17: add a ₹12,000 rent bill due on the 5th → Mark paid → toast. Runs after J1 | local Compose stack |
 | `j19-voice-text/` | J19: type "Lunch 250, auto 80" → change Lunch to Eating out → save both. Runs after J1 | local Compose stack |
 | `j19-examples/` | VO1, VO2: an example fills the box and the examples go, then come back when it is emptied; a line with no amount holds Save back until it has one. J1's user, after J19 | local Compose stack |
+| `j04-note-enter/` | J4: Enter in the note saves the spend. J1's user, after J19 | local Compose stack |
+| `j04-refused-spend/` | offline-sync §6, §8: a spend the api refuses says "Not saved" and why, then goes through once the tracker is set up again. Around `prd-gap/11`. Tag `aged` | local stack, aged account |
 | `j20-under-18/` | J20 step 1: age 16 in the quiz is blocked and the draft is cleared | none |
 | `j01-quiz-branches/` | J1 branches: Change my numbers keeps answers, Back keeps answers, the app killed mid-quiz resumes, Start again clears after a ConfirmSheet | none |
 | `j01-returning-number/` | J1 branch: a new install saves the plan with J2's number (test number 2) → no consent or name → "Use these new answers?" → Use these. After J2 | local Compose stack |
