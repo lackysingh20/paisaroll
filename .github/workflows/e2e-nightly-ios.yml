@@ -160,6 +160,24 @@ jobs:
             'process == "PaisaRoll" AND (subsystem == "com.facebook.react.log" OR messageType == error OR messageType == fault)' \
             > "$RUNNER_TEMP/app-ios.log" 2>&1 &
 
+      # J10, prd-gap 07 and 08 pick a synthetic statement with the system picker, as on Android.
+      # `simctl addmedia` takes only photos, videos and contacts, so these go straight into the
+      # Files app's own folder, On My iPhone. Drawn in an environment apart from the running parser's.
+      - name: Synthetic statements in the Files app
+        working-directory: apps/statement-parser
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/pdf-venv
+        run: |
+          files=$(xcrun simctl get_app_container "$SIM_UDID" com.apple.DocumentsApp groups |
+            awk '$1 == "group.com.apple.FileProvider.LocalStorage" {print $2}')
+          test -d "$files"
+          mkdir -p "$files/File Provider Storage"
+          uv run python ../../e2e/fixtures/make-statement.py "$RUNNER_TEMP/paisaroll-statement.pdf"
+          uv run python ../../e2e/fixtures/make-prd-gap-statements.py "$RUNNER_TEMP/prd-gap"
+          cp "$RUNNER_TEMP/paisaroll-statement.pdf" "$RUNNER_TEMP/prd-gap/paisaroll-unreadable.pdf" \
+            "$RUNNER_TEMP/prd-gap/paisaroll-second-statement.pdf" "$files/File Provider Storage/"
+          ls -l "$files/File Provider Storage"
+
       - name: Maestro
         run: |
           curl -sSfL -o "$RUNNER_TEMP/maestro.zip" \

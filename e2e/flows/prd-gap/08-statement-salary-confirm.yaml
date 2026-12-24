@@ -1,16 +1,14 @@
 # PRD gap C3 (PRD §6.15, AC6): on P-StmtReview, turning on a found salary that differs from the saved
 # one asks first with the salary-change ConfirmSheet. The PDF is synthetic
 # (e2e/fixtures/make-prd-gap-statements.py: another invented user, SBI layout, salary about ₹85,000),
-# pushed to the emulator's Download folder by the nightly; J1's saved salary is ₹50,000, so the
-# switch starts off. "Keep my salary" closes the sheet and nothing is applied, so J1's salary and
-# the flows after this one are unchanged. The system document picker has no testIDs (ADR 0900): it
-# is driven by its visible text, as in J10. Android only: the iOS simulator's picker has no file to
-# offer. J1's user, after prd-gap 07: the third of the day's 5 parse attempts.
+# put where the phone's own picker finds it by the nightly (common/pick-file.yaml); J1's saved salary
+# is ₹50,000, so the switch starts off. "Keep my salary" closes the sheet and nothing is applied, so
+# J1's salary and the flows after this one are unchanged.
+# J1's user, after prd-gap 07: the third of the day's 5 parse attempts.
 appId: com.paisaroll.app
 name: PRD gap statement salary confirm
 tags:
   - nightly
-  - android-only
 ---
 - runFlow: ../common/relaunch.yaml
 - runFlow:
@@ -23,30 +21,18 @@ tags:
     timeout: 10000
 - tapOn:
     id: statement-consent
-- tapOn:
-    id: statement-choose
-# The picker opens on Recent or on the folder it used last.
-- extendedWaitUntil:
-    visible:
-      text: 'paisaroll-second-statement\.pdf'
-    timeout: 10000
-    optional: true
+# Back in the app after this: the file is chosen and the tick is still on.
 - runFlow:
-    when:
-      notVisible:
-        text: 'paisaroll-second-statement\.pdf'
-    commands:
-      - tapOn: 'Show roots'
-      - tapOn: 'Downloads'
-- tapOn:
-    text: 'paisaroll-second-statement\.pdf'
-- extendedWaitUntil:
-    visible:
-      text: 'paisaroll-second-statement\.pdf'
-    timeout: 10000
+    file: ../common/pick-file.yaml
+    env:
+      FILE: paisaroll-second-statement
 - scrollUntilVisible:
     element:
       id: statement-submit
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: statement-submit
 - tapOn:
     id: statement-submit
 # Parsing: 30 s target, so a minute's wait.
@@ -57,6 +43,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: pattern-use
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: pattern-use
 - tapOn:
     id: pattern-use
 - extendedWaitUntil:

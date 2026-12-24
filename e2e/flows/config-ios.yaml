@@ -2,8 +2,8 @@
 # J12 is android-only, and a flow named in flowsOrder but left out of the run ends the ordering
 # there, so the flows after it ran in any order (iOS run 50311721640: J19 ran after J3 and found its
 # reveal). Keep the two lists the same apart from the android-only flows
-# (J10 statement data delete, the three J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
-# phone number offline, J4 pending coins offline, PRD gap statement read by hand and salary confirm).
+# (the three J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
+# phone number offline, J4 pending coins offline).
 flows:
   - 'j*/*'
   # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
@@ -35,6 +35,9 @@ executionOrder:
     - Rewards badges
     - Notification links
     - J10 statement upload
+    - J10 statement data delete
+    - PRD gap statement read by hand
+    - PRD gap statement salary confirm
     - J16 goals
     - J16 goal date and amount chips
     - J17 bills

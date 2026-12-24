@@ -1,9 +1,7 @@
 # J10 steps 3–7: P-StmtUpload needs both a PDF and the statement tick before Show my pattern works
 # (consents.md §4.5); then the pattern, the review and Apply. The PDF is synthetic
-# (e2e/fixtures/make-statement.py: six months ending yesterday, salary ₹83,156 on the 1st), pushed
-# to the emulator's Download folder by the nightly. The system document picker has no testIDs
-# (ADR 0900), so it is driven by its visible text: the file name, or Downloads in its side list.
-# Android only from the pick on: the iOS simulator's picker has no file to offer. Opens the
+# (e2e/fixtures/make-statement.py: six months ending yesterday, salary ₹83,156 on the 1st), put
+# where the phone's own picker finds it by the nightly (common/pick-file.yaml). Opens the
 # screen by its link: the suggestion card (step 1) isn't built. Starts from J1's state: a
 # signed-in user with a tracker and a saved salary of ₹50,000, so the salary switch starts off
 # (it differs) and Apply adds the bills and today's balance.
@@ -40,62 +38,53 @@ tags:
 - assertVisible:
     id: statement-submit
     enabled: false
+# Back in the app after this: the file is chosen and the tick is still on.
 - runFlow:
-    when:
-      platform: Android
-    commands:
-      - tapOn:
-          id: statement-choose
-      # The picker opens on Recent or on the folder it used last.
-      - extendedWaitUntil:
-          visible:
-            text: 'paisaroll-statement\.pdf'
-          timeout: 10000
-          optional: true
-      - runFlow:
-          when:
-            notVisible:
-              text: 'paisaroll-statement\.pdf'
-          commands:
-            - tapOn: 'Show roots'
-            - tapOn: 'Downloads'
-      - tapOn:
-          text: 'paisaroll-statement\.pdf'
-      # Back in the app: the file is chosen and the tick is still on.
-      - extendedWaitUntil:
-          visible:
-            text: 'paisaroll-statement\.pdf'
-          timeout: 10000
-      - scrollUntilVisible:
-          element:
-            id: statement-submit
-      - assertVisible:
-          id: statement-submit
-          enabled: true
-      - tapOn:
-          id: statement-submit
-      # Parsing (step 4): 30 s target, so a minute's wait.
-      - extendedWaitUntil:
-          visible:
-            id: pattern-bars
-          timeout: 60000
-      - assertVisible: 'Your spending pattern'
-      - scrollUntilVisible:
-          element:
-            id: pattern-use
-      - tapOn:
-          id: pattern-use
-      - extendedWaitUntil:
-          visible: 'Check what we found'
-          timeout: 10000
-      - assertVisible: 'Your saved salary is .*'
-      - scrollUntilVisible:
-          element:
-            id: review-apply
-      - tapOn:
-          id: review-apply
-      # Step 7: P-Spends with the toast. J1's user already has a tracker, so the toast is the
-      # PROPOSED "Added from your statement" (J10's own words are for setting a tracker up).
-      - extendedWaitUntil:
-          visible: 'Added from your statement'
-          timeout: 15000
+    file: ../common/pick-file.yaml
+    env:
+      FILE: paisaroll-statement
+- scrollUntilVisible:
+    element:
+      id: statement-submit
+- assertVisible:
+    id: statement-submit
+    enabled: true
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: statement-submit
+- tapOn:
+    id: statement-submit
+# Parsing (step 4): 30 s target, so a minute's wait.
+- extendedWaitUntil:
+    visible:
+      id: pattern-bars
+    timeout: 60000
+- assertVisible: 'Your spending pattern'
+- scrollUntilVisible:
+    element:
+      id: pattern-use
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: pattern-use
+- tapOn:
+    id: pattern-use
+- extendedWaitUntil:
+    visible: 'Check what we found'
+    timeout: 10000
+- assertVisible: 'Your saved salary is .*'
+- scrollUntilVisible:
+    element:
+      id: review-apply
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: review-apply
+- tapOn:
+    id: review-apply
+# Step 7: P-Spends with the toast. J1's user already has a tracker, so the toast is the
+# PROPOSED "Added from your statement" (J10's own words are for setting a tracker up).
+- extendedWaitUntil:
+    visible: 'Added from your statement'
+    timeout: 15000

@@ -1,0 +1,53 @@
+# P-StmtUpload's file button, then ${FILE}.pdf in the phone's own document picker. The nightlies put
+# the synthetic PDFs where it looks: Download on Android, On My iPhone on iOS. The picker has no
+# testIDs of the app's (ADR 0900), so it is driven by its visible text. Ends back in the app, with the
+# file chosen.
+appId: com.paisaroll.app
+---
+- tapOn:
+    id: statement-choose
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The picker opens on Recent or on the folder it used last.
+      - extendedWaitUntil:
+          visible:
+            text: '${FILE}\.pdf'
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              text: '${FILE}\.pdf'
+          commands:
+            - tapOn: 'Show roots'
+            - tapOn: 'Downloads'
+      - tapOn:
+          text: '${FILE}\.pdf'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # It opens on Recents, which is empty, or on the folder it used last. Browse goes to On My
+      # iPhone.
+      - extendedWaitUntil:
+          visible: 'Browse'
+          timeout: 15000
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            notVisible: '${FILE}, pdf.*'
+          commands:
+            - tapOn: 'Browse'
+      - extendedWaitUntil:
+          visible: '${FILE}, pdf.*'
+          timeout: 10000
+      # The thumbnail: a tap on the name under it, the item's middle, doesn't choose the file.
+      - tapOn:
+          text: '${FILE}, pdf.*'
+          point: '50%,25%'
+- extendedWaitUntil:
+    visible:
+      text: '${FILE}\.pdf'
+    timeout: 10000

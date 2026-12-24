@@ -1,11 +1,9 @@
-# J10 step 8 (Android only, after J10 applied a statement for J1's user): P-Privacy → "Statements
+# J10 step 8 (after J10 applied a statement for J1's user): P-Privacy → "Statements
 # you shared" → Delete data from this statement → ConfirmSheet → toast (consents.md §4.8–§4.9).
-# iOS can't pick the statement in J10, so there is none to delete there.
 appId: com.paisaroll.app
 name: J10 statement data delete
 tags:
   - nightly
-  - android-only
 ---
 - launchApp
 - extendedWaitUntil:
