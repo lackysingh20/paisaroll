@@ -1092,3 +1092,5 @@ Gate: Lacky Singh; no `1c76b2a`; categories.json parses and still has didi; engi
 - `proposal/sessions-device-index`, whose migration 0006 clashes with G4; lane P is redoing it as 0007.
 
 Day three starts for lanes S, A, E and P, with hand-offs in their status files. Migration order: lane P's index 0007, then the builder's consents migration 0008.
+
+**09:08 IST.** Merged lane W's `ws2/posthog-erasure` 5b3bb9a (E38, row 107). Account erasure asks PostHog to delete the member's person, events and recordings, inside the erasure transaction; a failure rolls back for the next hourly run. It's a no-op until `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` are set. It uses `fetch`, with no new dependency, and logs only the status. Terraform adds the secret, with nothing applied. Adds 4 new unit tests and 4 new integration tests; removes no test lines. Gate: Lacky Singh; no `1c76b2a`; api unit 282, tsc and eslint clean; no-score 0 findings; format:check clean; lane status files have even fence counts. Lane W reports api 1291 on Postgres 16 and Terraform checks clean.
