@@ -1059,3 +1059,9 @@ Left by lane R (in its status file), with no owner yet:
 **09:03 IST.** The orchestrator assigned all of lane R's loose ends to the builder: the I1 tiles-locked rework, "didi" (J7), and rebuilding G4 (migration 0006), G12 and goal-takeout. home-pills-offline-start is merged (09:00). The orchestrator is running Postgres on the current head.
 
 **09:05 IST.** Orchestrator confirmed 4528a3b: api integration 1144/1144 on Postgres 17, including G9, G7 and H2; 589 commits, all Lacky Singh; gitleaks clean.
+
+**09:10 IST.** Merged `ws6/conf-tiles-locked` 6cc4663 (I1, a contract change the orchestrator authorised). Lane R wrote it; lane B finished it by merging in batch-9 and adding `tilesLocked: false` to its own `past-cycle.test.tsx` fixture.
+- InsightsSummary gains the required `tilesLocked`. "Add a few more spends" shows only under 10 spends.
+- Test edits only supply the new field, with no expectation changed; the orchestrator cleared them. Adds a new api test and a new mobile test.
+
+Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the committed files exactly; contracts 58; turbo lint+typecheck 16/16 (the earlier tsc clash is gone); mobile 2153/2153; api unit 278; sweeps 0 findings; flow-ids 0 unknown; format:check clean.
