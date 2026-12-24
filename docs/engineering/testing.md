@@ -101,7 +101,7 @@ The plan §11 flow runs on an Android emulator and an iOS simulator:
 |---|---|
 | Mix (**Proposed**) | Weighted by the plan §6 estimate of 3 sessions × 15 calls a day: `/config`, `/auth/refresh`, `POST /entries` (1–20 events), `GET /entries`, tracker summary, insights, goals, coins |
 | Shapes | Steady 500 rps for 15 minutes; a salary-day morning spike; the 21:00 nudge spike |
-| Thresholds | `http_req_duration` p95 < 300 ms for successful requests; failed requests < 0.1% (**Proposed**, stricter than the 99.5% SLO) |
+| Thresholds | `http_req_duration` p95 < 300 ms for successful requests; failed requests < 0.1% (**Proposed**, stricter than the 99.5% SLO). `steady.js` and `reads.js` also hold each route to its own p95, twice what was measured (`load/README.md`) |
 | Abuse scenario | OTP send flood from a few IPs against staging with the OTP test adapter: Cloud Armor returns `429` above 30/min per IP and the API limits hold ([auth-sessions §2.5](auth-sessions.md#25-rate-limits-and-lockouts)) |
 | Environment | Staging is sized for cost (api max 5 instances, 1 vCPU database; WS4 `envs/staging/env.tf`) and can't take 500 rps. **Proposed:** before launch, a Terraform PR raises staging to prod sizing for the test window and reverts afterwards |
 | Edge limits | Cloud Armor allows 1,200 requests a minute per IP (WS4), about 20 per second, so a single load generator would be throttled. **Proposed:** the same PR adds a temporary higher-priority allow rule for the generator's IP |
