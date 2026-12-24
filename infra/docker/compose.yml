@@ -24,7 +24,7 @@ x-api-env: &api-env
   PHONE_ENCRYPTION_KEY: local-only-not-a-secret-phone-encryption-0000000000000000000000000
   OTP_HMAC_KEY: local-only-not-a-secret-otp-hmac-00000000000000000000000000000000
   # Test numbers sign in with this fixed code (testing.md §6). Local test adapters send no SMS.
-  OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003'
+  OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003,+919000000004'
   OTP_TEST_CODE: '246810'
   # The test clock: whole days added to the api's and the jobs' time (env.ts; test adapters only).
   # Unset or empty = real time. To move time: TEST_CLOCK_OFFSET_DAYS=30 docker compose up -d api,

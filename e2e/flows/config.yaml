@@ -18,7 +18,7 @@ flows:
 # returning-number, parser-prompt, freeze and salary flows reuse it. Test number 3: J9 makes the
 # account, J14 finishes it, the batch 3 and 4 Spends flows (J4 pending coins, preselected
 # category, investment, refund, delete), the missing answer (J3) and the reached goal (J16) use it with
-# no new code, and J13 deletes it, last. No number gets more than 3 code sends in 10 minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
+# no new code, and J13 deletes it, last. Test number 4: the wrong and expired codes only, which lock it. No number gets more than 3 code sends in 10 minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
 # config-ios.yaml is the same list without the android-only flows (J10 statement data delete, J12,
 # J12 offline banner, J12 log out, J13 unsynced warning, J15 plan inputs saved offline, J1 phone number offline, J4 pending
 # coins offline, PRD gap statement read by hand and salary confirm): keep the two in step.
@@ -78,6 +78,7 @@ executionOrder:
     - J20 under 18
     - J1 phone number offline
     - PRD gap phone offline before sending
+    - J1 wrong and expired codes
     - J2 skip path
     - J1 returning number
     - J4 no-spend chip

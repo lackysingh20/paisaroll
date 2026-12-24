@@ -1,0 +1,69 @@
+# J1 step 13's branches (PRD §5.2, §5.3): a wrong code says how many tries are left, a code that no
+# longer works says so, a fourth send in 10 minutes says when to try again, and the third wrong code
+# stops the number for 15 minutes. Test number 4, which no other flow may use: it ends locked, so a
+# second run on the same database must wait 15 minutes. No account is made.
+# The app shows the same words for a code past its 5 minutes and one a newer code replaced; this makes
+# the second, so as not to wait 5 minutes (the api's own tests cover the first).
+# The field keeps the focus throughout, so nothing taps it again: a tap in the middle of the code would
+# put the cursor there. The messages and Resend code have no testID that carries their words: selected by text.
+appId: com.paisaroll.app
+name: J1 wrong and expired codes
+tags:
+  - nightly
+env:
+  TEST_PHONE: '9000000004'
+  OTP_CODE: '246810'
+---
+- runFlow: ../common/clean-launch.yaml
+- tapOn:
+    id: intro-skip
+- tapOn:
+    id: intro-login
+- runFlow:
+    file: ../common/phone-otp.yaml
+    env:
+      OTP_CODE: '111111'
+- extendedWaitUntil:
+    visible: "That code didn't match\\. 2 tries left\\."
+    timeout: 15000
+- runScript:
+    file: newer-code.js
+    env:
+      TEST_PHONE: ${TEST_PHONE}
+- eraseText
+- inputText: ${OTP_CODE}
+- extendedWaitUntil:
+    visible: 'That code has expired\. Get a new one\.'
+    timeout: 15000
+# 30 seconds must pass after the newer code before the next send; nothing on the screen counts them.
+- extendedWaitUntil:
+    visible:
+      id: consents-submit
+    timeout: 31000
+    optional: true
+- tapOn: 'Resend code'
+# The number's third send: accepted, so the message goes and the 30-second countdown is back.
+- extendedWaitUntil:
+    visible: "Didn't get it\\? Resend in .*"
+    timeout: 15000
+- assertNotVisible: 'That code has expired\. Get a new one\.'
+- extendedWaitUntil:
+    visible: 'Resend code'
+    timeout: 45000
+- tapOn: 'Resend code'
+- extendedWaitUntil:
+    visible: "You've asked for a few codes already\\. Try again in [0-9]+ minutes?\\."
+    timeout: 15000
+# A newer code doesn't give the tries back: these are the second and third wrong ones.
+- eraseText
+- inputText: '222222'
+- extendedWaitUntil:
+    visible: "That code didn't match\\. 1 try left\\."
+    timeout: 15000
+- eraseText
+- inputText: '333333'
+- extendedWaitUntil:
+    visible: 'Too many tries\. Try again in 15 minutes\.'
+    timeout: 15000
+- assertNotVisible:
+    id: consents-submit

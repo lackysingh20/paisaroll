@@ -182,7 +182,7 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 ## 6. Test data rules
 
 1. **No real personal data anywhere outside prod.** No copies of prod data in staging, CI or laptops (CLAUDE.md §9).
-2. **Phone numbers in tests** are a configured list of test numbers that get a fixed code: `OTP_TEST_NUMBERS` (comma-separated, `+91` and 10 digits) and `OTP_TEST_CODE` (6 digits). The api refuses both unless its providers are the test adapters, so never in staging or prod. Limits still apply. The local Compose stack lists three numbers (**Proposed**).
+2. **Phone numbers in tests** are a configured list of test numbers that get a fixed code: `OTP_TEST_NUMBERS` (comma-separated, `+91` and 10 digits) and `OTP_TEST_CODE` (6 digits). The api refuses both unless its providers are the test adapters, so never in staging or prod. Limits still apply. The local Compose stack lists four numbers (**Proposed**); the fourth is for the wrong-code flow only, which locks it for 15 minutes.
 3. **Statements** are synthetic (ADR 0501) or anonymised by the business with consent (plan §8 risks).
 4. **Amounts** are integer paise; fixtures use realistic Indian salaries and the plan §11 example.
 5. **Benchmarks** come from `data/benchmarks/v1`, never hand-edited in tests.
