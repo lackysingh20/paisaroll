@@ -8,6 +8,7 @@ import { errors } from '../../core/errors';
 import type { Router } from '../../core/router';
 import { checkCode, type Outcome } from '../auth/otp-service';
 import { revokeSessions } from '../devices/device-service';
+import { markNumberSeen } from '../privacy';
 import { markSeen, seenMoments } from './moments';
 import { findUserByPhoneHmac, getUser, loadMe, type UserRow } from './user-service';
 
@@ -73,6 +74,7 @@ export function registerUserRoutes(app: Router, deps: AppDeps) {
           })
           .where(eq(users.id, auth.userId))
           .returning();
+        await markNumberSeen(tx, user.phoneHmac, now);
         await revokeSessions(
           tx,
           { userId: auth.userId, exceptFamilyId: auth.familyId },

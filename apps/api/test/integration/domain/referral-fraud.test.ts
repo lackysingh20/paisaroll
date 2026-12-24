@@ -114,3 +114,35 @@ describe('one phone counts once', () => {
     expect(await outcomes(inviter)).toEqual(['not_eligible repeat_device', 'rewarded']);
   });
 });
+
+describe('one number counts once', () => {
+  it('the inviter’s own old number, after moving their account to another, earns nothing', async () => {
+    const inviter = await newUser(h);
+    const next = '+919700000001';
+    h.clock.advance(31_000);
+    const sent = await inviter.as('POST', '/auth/otp/send', {
+      phone: next,
+      deviceId: inviter.deviceId,
+      purpose: 'phone_change',
+    });
+    const moved = await inviter.as('POST', '/me/phone', {
+      phone: next,
+      otpRequestId: sent.body.otpRequestId,
+      code: h.sender.lastCodeFor(next),
+    });
+    expect(moved.status).toBe(200);
+    // The old number signs up again, on a second phone, with the inviter's own code.
+    const again = await h.signIn(inviter.phone, {
+      referralCode: inviter.code,
+      attestation: 'pass',
+    });
+    expect(again.isNewUser).toBe(true);
+    const as: User['as'] = (method, path, body) =>
+      h.call(method, path, { token: again.tokens.accessToken, body });
+    const self = { ...inviter, id: again.user.id, as };
+    await takeQuiz(self);
+    await setUp(self);
+    expect(await rewards(inviter)).toBe(0);
+    expect(await outcomes(inviter)).toEqual(['not_eligible repeat_phone']);
+  });
+});

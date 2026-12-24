@@ -77,7 +77,7 @@ Defined in `packages/db/src/schema/{assessment,tracking,engagement}.ts`. Each ta
 | `user_badges` | Badges earned | One row per badge |
 | `user_themes` | Wrap themes owned and the selected one | Partial unique index: one selected theme per user. Classic is free |
 | `referrals` | One row per invited friend | A friend can be referred only once (`referrals_friend_key`) |
-| `fraud_markers` | Keyed hashes (`bytea`) of erased accounts' numbers and install ids | Kept 12 months so a re-registered number or device earns no referral reward (retention.md §7.3, Proposed) |
+| `fraud_markers` | Keyed hashes (`bytea`) of erased accounts' numbers and install ids, and of numbers given up by a number change | Kept 12 months so a re-registered number or device earns no referral reward (retention.md §7.3, Proposed) |
 | `weekly_checkins` | Weekly check-ins | Cards are the contract's `CheckinCard` list |
 | `monthly_summaries` | What a cycle closed with | Actuals, the category map in force, money type, report card and the monthly read. Late entries within 7 days update actuals only |
 | `notification_prefs` | Reminder switches | Daily reminder time defaults to 21:00 |

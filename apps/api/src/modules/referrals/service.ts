@@ -40,8 +40,8 @@ const CERTAIN: readonly ReferralFailure[] = ['phone_seen', 'device_seen'];
 
 /**
  * The friend's facts for the engine's `referralCheck` (engine-spec §12.5). The phone is new unless
- * it belonged to an account erased in the last 12 months (`phone_hmac` is unique among live
- * accounts). The device is new unless another account, or an erased one, has signed in on any install
+ * an account that had it was erased, or changed to another number, in the last 12 months
+ * (`phone_hmac` is unique among live accounts). The device is new unless another account, or an erased one, has signed in on any install
  * the friend has used: signing up on the inviter's phone and then moving to another doesn't make it
  * new. Attestation is the active device's stored verdict; a missing one is not a pass.
  */

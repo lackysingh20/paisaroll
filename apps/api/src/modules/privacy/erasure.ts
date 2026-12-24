@@ -175,8 +175,19 @@ async function writeFraudMarkers(
 }
 
 /**
+ * The same marker for a number an account has given up by changing it, so signing up again with the
+ * old number earns no referral reward (retention.md §13 C11, PROPOSED).
+ */
+export async function markNumberSeen(tx: Tx, phoneHmac: Buffer, now: Date) {
+  const expiresAt = new Date(now.getTime() + PRIVACY_POLICY.fraudMarkerDays * DAY_MS);
+  await tx
+    .insert(s.fraudMarkers)
+    .values({ kind: 'phone', markerHmac: phoneHmac, createdAt: now, expiresAt });
+}
+
+/**
  * For WS6's referral checks: whether a number (its `phone_hmac`) or an install (its marker hash)
- * belonged to an account erased in the last 12 months.
+ * belonged to an account erased in the last 12 months, or was given up by a number change.
  */
 export async function hasFraudMarker(
   db: DbOrTx,
