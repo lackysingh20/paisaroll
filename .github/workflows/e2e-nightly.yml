@@ -32,7 +32,7 @@ jobs:
   android:
     name: Maestro flows (Android emulator)
     runs-on: ubuntu-24.04
-    # The flows, the screenshot pass twice (light, dark), the aged-account and test-clock phases.
+    # The flows, the screenshot pass, the aged-account and test-clock phases.
     timeout-minutes: 180
     permissions:
       contents: read
@@ -171,12 +171,12 @@ jobs:
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
-      # screens.md that J1's signed-in user can reach, first in light, then in dark, switched with the
-      # emulator's night mode. Before the test clock moves, so the screens show today. It signs J1's
+      # screens.md that J1's signed-in user can reach, each in light and then dark (common/shot.yaml
+      # switches the emulator, and the app follows). Before the test clock moves, so the screens show today. It signs J1's
       # user in on a clean install and logs out at the end; it saves nothing else. Runs after a
       # failed flow too. takeScreenshot writes to the flow's output folder or, without one, the
       # working folder, so both are gathered.
-      - name: Screenshots of every screen (light, then dark)
+      - name: Screenshots of every screen (light and dark)
         if: ${{ !cancelled() }}
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -184,22 +184,16 @@ jobs:
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
           rc=0
-          for theme in light dark; do
-            night=no
-            if [ "$theme" = dark ]; then night=yes; fi
-            "$adb" shell cmd uimode night "$night"
-            mkdir -p "$RUNNER_TEMP/screens-run/$theme"
-            (cd "$RUNNER_TEMP/screens-run/$theme" &&
-              maestro test "$GITHUB_WORKSPACE/e2e/flows" \
-                --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
-                -e THEME="$theme" --format junit \
-                --output "$RUNNER_TEMP/maestro/report-screens-$theme.xml" \
-                --test-output-dir "$RUNNER_TEMP/maestro-out/screens-$theme") || rc=1
-          done
+          mkdir -p "$RUNNER_TEMP/screens-run"
+          (cd "$RUNNER_TEMP/screens-run" &&
+            maestro test "$GITHUB_WORKSPACE/e2e/flows" \
+              --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
+              --format junit --output "$RUNNER_TEMP/maestro/report-screens.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/screens") || rc=1
           "$adb" shell cmd uimode night no
           for theme in light dark; do
             mkdir -p "$RUNNER_TEMP/screens/$theme"
-            find "$RUNNER_TEMP/screens-run/$theme" "$RUNNER_TEMP/maestro-out/screens-$theme" \
+            find "$RUNNER_TEMP/screens-run" "$RUNNER_TEMP/maestro-out/screens" \
               -name "shot-$theme-*.png" -exec cp {} "$RUNNER_TEMP/screens/$theme/" \;
           done
           {
@@ -464,7 +458,7 @@ jobs:
             ${{ runner.temp }}/maestro/report.xml
             ${{ runner.temp }}/maestro/report-clock*.xml
             ${{ runner.temp }}/maestro/report-aged-*.xml
-            ${{ runner.temp }}/maestro/report-screens-*.xml
+            ${{ runner.temp }}/maestro/report-screens.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/app-js.log
             ${{ runner.temp }}/emulator.log
