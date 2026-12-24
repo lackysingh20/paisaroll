@@ -1015,3 +1015,14 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the
 - Merged lane W's `ws10/reveal-rate-limit` edc85e9 (H2, row 107; the orchestrator cleared its admin contract change). POST /admin/users/{id}/reveal is limited to 30 an hour per staff member; the 31st gets a 429 with no audit row. Adds a new integration test.
 - Gate: Lacky Singh; no `1c76b2a`; no removed test lines. `pnpm openapi` and the admin `api:generate` reproduce `admin-openapi.json` and the admin `schema.d.ts` exactly, and the app `openapi.json` is unchanged. Contracts 58; turbo lint+typecheck 16/16; api unit 278; admin 111 plus check-api-schema; no-score 0 findings; format:check clean; lane W status file has 22 fences.
 - The orchestrator cleared I1's fixture-only test lines; tiles-locked merges once lane R brings in batch-9 and fixes the past-cycle fixture.
+
+**Nightly pair on 389e5f4** (dispatched 03:08 IST; iOS was re-run after a runner-capacity miss):
+- **Android 51444075091: 104/106.** Job 21:38–23:31 UTC.
+- **iOS 51444079090 attempt 2: 86/90.** Job 22:40–01:45 UTC, 185 of the 240 minutes; every phase ran.
+- Fixed since the last pair: J15 plan inputs, the monthly read and its notification link (T10 doesn't repeat), Earned badge (L7) and the aged Lifestyle flow (L1). All four now pass on iOS.
+- Failures:
+  - **`prd-gap/09-deposit-level-up`, both platforms: a flow fault in lane M's new flow.** It waits for `new-goal`, but J2's account has only the emergency fund, and GL2 (CL 106, `goals.test.tsx` "no New goal") removes that button in exactly that case. The hierarchy shows the EF card loaded and no New goal button. Sent to lane M: wait for the EF card (or `loaded-content`) instead. It needs the orchestrator's check-syntax.
+  - **`J4 held referral coins`, Android only:** failed after 2 minutes with no assertion text and no hierarchy group in the log. It passed on iOS here and on Android on 23a1a5f. Unexplained for now. The e2e-android artifact (17717712254) has the Maestro output, but its host is blocked here. Watch the next pair.
+  - **`J3 missing answer added later`, iOS only:** stuck on P-Reveal with `reveal-save` at y 793–841, on the home bar. This SHA predates lane E's home-bar fix (912e548, merged 03:50), which covers exactly `j03-missing-answer` `reveal-save`.
+  - **`prd-gap/06-provisional-chips`, iOS only:** a knock-on from J3. It expects J3 to have answered the emergency fund, so P-Plan still showed Provisional.
+  - **T9 `rewards/02-badges`, iOS only:** known; waits for the owner's answer on `ws9/rewards-badges-ios`.
