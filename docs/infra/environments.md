@@ -59,7 +59,7 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | Variable | Services | Value |
 |---|---|---|
 | `APP_ENV` | All | `local`, `test`, `staging`, `prod` |
-| `GCP_PROJECT_ID`, `GCP_REGION` | All Node services and jobs | Project, `asia-south1` |
+| `GCP_PROJECT_ID` | All Node services and jobs | Project (no `GCP_REGION`: nothing read it, W-5) |
 | `LOG_LEVEL` | All Node services and jobs | `info` in the cloud |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | api, admin-api, jobs, migrate (not the worker until it needs the database, W-6) | Private IP, `5432`, `paisaroll`, app user |
 | `DB_SSL`, `DB_CA_CERT`, `DB_SSL_SERVERNAME` | Same | `verify-full`; the instance's server CAs in PEM (public); the instance's DNS name, which its Google-managed CAS server certificate carries. Local Compose uses `disable` (ADR 0201) |

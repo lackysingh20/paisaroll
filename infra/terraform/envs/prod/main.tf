@@ -190,10 +190,10 @@ locals {
     APPLE_TEAM_ID            = local.provider_ids.apple_team_id
   }
 
+  # W-5: no GCP_REGION; nothing reads it (Cloud Tasks takes TASKS_LOCATION).
   common_env = {
     APP_ENV        = local.env
     GCP_PROJECT_ID = var.project_id
-    GCP_REGION     = local.region
     LOG_LEVEL      = "info"
   }
 
