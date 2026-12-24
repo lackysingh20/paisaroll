@@ -54,7 +54,7 @@ Never commit a tokens file.
 
 Run `steady.js` at the rate for 30 seconds before a soak. If p95 climbs or requests are dropped, the server is over its limit and the soak measures only a queue. Start gently: from a cold start at 90% of one core, the queue of the first seconds never drained (2026-12-24).
 
-k6 sees only answers. Record the api's memory (`process.memoryUsage()`), its pool (`waitingCount`) and Postgres' `pg_stat_user_tables` beside it.
+k6 sees only answers. Start the api with `node --expose-gc --import ./load/probe.mjs apps/api/dist/server.js` to print its memory, CPU and event-loop delay each minute, and record its pool (`waitingCount`) and Postgres' `pg_stat_user_tables` beside it.
 
 ## A database with history
 
