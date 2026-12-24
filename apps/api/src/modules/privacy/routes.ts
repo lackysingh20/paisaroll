@@ -7,9 +7,11 @@ import {
   sendWebDeletionOtp,
 } from '@paisaroll/contracts';
 import { cors } from 'hono/cors';
+import { setTimeout as wait } from 'node:timers/promises';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import { dataOnly } from '../../core/http';
 import { AUTH_LIMITS } from '../../core/policy';
 import { enforceLimit } from '../../core/rate-limit';
 import type { Router } from '../../core/router';
@@ -88,15 +90,26 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
     return c.json(toDeletionDto(row), 200);
   });
 
-  // Browsers may call only the web routes, and only from the website.
+  // Browsers may call only the web routes, and only from the website. CORS alone stops another site
+  // reading the answer, not sending the request, so its page could spend codes from its visitors'
+  // addresses. A caller that sends no Origin isn't a web page.
+  app.use('/web/*', dataOnly, async (c, next) => {
+    const origin = c.req.header('origin');
+    if (c.req.method !== 'OPTIONS' && origin !== undefined && origin !== WEB_ORIGIN) {
+      throw errors.invalidRequest();
+    }
+    await next();
+  });
   app.use(
     '/web/*',
     cors({ origin: WEB_ORIGIN, allowMethods: ['POST'], allowHeaders: ['content-type'] }),
   );
 
   // The same answer whether or not the number has an account; a code goes out only if it has.
-  // The OTP row is written either way, so limits and lockouts apply to every number alike.
+  // The OTP row is written either way, so limits and lockouts apply to every number alike. The answer
+  // waits a fixed time from the start, so a send that is slow or fails doesn't show.
   app.openapi(sendWebDeletionOtp, async (c) => {
+    const answerTime = wait(deps.webCodeAnswerMs);
     const { phone } = c.req.valid('json');
     const phoneHmac = deps.phoneHash(phone);
     const user = await findUserByPhoneHmac(deps.db, phoneHmac);
@@ -109,10 +122,11 @@ export function registerPrivacyRoutes(app: Router, deps: AppDeps) {
         channel: 'sms',
         installId: null,
         deliver: !!user,
-        hideSendFailure: true,
+        inBackground: true,
       },
       { ip: c.get('clientIp') },
     );
+    await answerTime;
     return c.json(result, 202);
   });
 

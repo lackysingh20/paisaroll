@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { schema } from '@paisaroll/db';
 import type { LocalDate } from '@paisaroll/engine';
 import { and, eq } from 'drizzle-orm';
@@ -16,6 +15,7 @@ const h = useHarness();
 const { notifications, notificationPrefs } = schema;
 type User = Awaited<ReturnType<typeof newUser>>;
 let push: TestPushSender;
+let tokens = 0;
 beforeEach(() => {
   push = new TestPushSender('test');
 });
@@ -41,7 +41,8 @@ async function optIn(u: User) {
     documentVersion: DOC_VERSION,
   });
   expect(consent.status).toBe(200);
-  const token = `ExponentPushToken[${randomUUID()}]`;
+  // Counted, not random: a random UUID can hold 10 digits in a row, which reads as a phone number.
+  const token = `ExponentPushToken[referral-pushes-${(tokens += 1)}]`;
   expect((await u.as('PUT', '/devices/push-token', { expoPushToken: token })).status).toBe(204);
 }
 

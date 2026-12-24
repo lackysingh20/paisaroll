@@ -19,7 +19,8 @@ locals {
 
   # Connection budget (must stay <= 100):
   #   api 30 x 2 = 60, admin-api 3 x 2 = 6,
-  #   jobs ~4 overlapping x 2 = 8, migrate 2  => 76 (the worker has no database yet, W-6)
+  #   cycle-close 8 + coins 8, 3 more overlapping jobs x 2 = 6, migrate 2
+  #   => 90 (the worker has no database yet, W-6)
   run = {
     api              = { min = 2, max = 30, concurrency = 80, memory = "1Gi", db_pool = 2 }
     admin_api        = { min = 0, max = 3, concurrency = 80, db_pool = 2 }
@@ -28,6 +29,12 @@ locals {
     statement_parser = { max = 5, concurrency = 2 } # PROPOSED by WS5
   }
   job_db_pool = 2
+  # These two take every member due, as many at once as they have connections. With 2 they would
+  # overrun their 30 minutes at 100,000 members (docs/qa/load-and-performance.md).
+  job_db_pools = {
+    "cycle-close" = 8
+    "coins"       = 8
+  }
 
   # Secrets pinned to a version instead of latest. A new version of either phone key would make
   # stored phone data unreadable or unfindable; bump these only with a re-key job (ADR 0201).

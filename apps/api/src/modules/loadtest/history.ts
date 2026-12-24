@@ -44,9 +44,11 @@ export interface HistoryOptions {
   seed: number;
   /** Puts every user on one salary day (the cycle-close run); mixed when left out. */
   salaryDay?: number;
+  /** Closed cycles before the open one; `CYCLES` when left out. */
+  cycles?: number;
 }
 
-/** Closed cycles before the open one. */
+/** Closed cycles before the open one, unless the caller says otherwise. */
 const CYCLES = 4;
 /** Users written per transaction. */
 const BATCH = 50;
@@ -241,7 +243,7 @@ function addUser(rows: Rows, x: Context, i: number) {
   const salaryDay = (x.options.salaryDay ?? rng.pick(SALARY_DAYS)) as SalaryDay;
   const profile = rng.pick(PROFILES);
   const cycles: Cycle[] = [cycleOf(today, salaryDay)];
-  while (cycles.length <= CYCLES) {
+  while (cycles.length <= (x.options.cycles ?? CYCLES)) {
     cycles.unshift(cycleOf(addDays(cycles[0]!.start, -1), salaryDay));
   }
   const since = cycles[0]!.start;
