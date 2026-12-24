@@ -400,6 +400,24 @@ Two things looked at:
 
 Cold start and APK size from the Android nightly are in [device-matrix.md](device-matrix.md).
 
+## Day four: where the rest is
+
+2026-12-24, lane P. Each result is beside the thing it measures:
+
+| What | Result | Where |
+|---|---|---|
+| Database queries at 100,000 members | Every screen's query uses an index; erasing one account took over 3 minutes and takes 0.16 s with 13 new indexes | `docs/qa/query-plans.md` |
+| App start | 2,671 modules before the first screen, from 2,864 | `docs/qa/start-time.md` |
+| Api size on staging | Pool of 10, 20 requests at once, at most 4 instances | [environments.md](../infra/environments.md) §3 |
+| Statement parser | 0.5 s for 5 pages, 11.8 s at the 50-page limit | [statement-parser.md](../engineering/statement-parser.md) |
+| Limits that fail a k6 run | A p95 for each route | [load/README.md](../../load/README.md) |
+
+### A phone back online with 500 entries
+
+- **On the phone's side:** 0.74 s in Node, with the test server answering at once. Five requests of 100, in order, each entry once (`reconnect-scheduler.test.ts`).
+- **On the server's side:** 0.9 to 1.2 s for ten members, one after the other, against the local Compose api: about 0.2 s for each request of 100, then the pull. All 5,000 were applied, in order.
+- So about two seconds, plus the network. A real phone is slower than Node and hasn't been measured.
+
 ## Not measured yet
 
 - **Real phones:** cold start, scrolling and screen times. No device or emulator was available here, so the entry list's new scrolling hasn't been seen on one.
