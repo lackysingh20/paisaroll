@@ -168,6 +168,7 @@ PARSER_TEXT_FUZZ_CASES=80 uv run pytest tests/test_text_layer_fuzz.py
 - `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
 - `tests/test_text_layer_fuzz.py`: rows lost, columns swapped, odd spacing, broken dates and amounts, made in the PDF's own text. The parser refuses, or its totals are right, or it carries a warning.
+- `tests/test_corpus_outcomes.py`: the committed table of what each bank's undamaged and damaged statements come out as: read, warned or refused (`tests/fixtures/corpus-outcomes.md`).
 - `tests/test_duplicate_statements.py`: the same statement twice gives the same answer, and a row in two overlapping statements comes out the same in both. The parser never drops a row as a duplicate; the api marks likely ones (`apps/api/test/integration/domain/statements.test.ts`).
 - `tests/test_bad_inputs.py`: each kind of bad file, wrong password and malformed request gives its documented code through the endpoint, never a 500.
 - `tests/test_date_formats.py`: every date format, with and without day names, on statements that run from December into January.
