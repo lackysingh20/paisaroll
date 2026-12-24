@@ -9,7 +9,7 @@ export const goalsEn = {
   retry: 'Try again',
   // copy-style §9.2.
   error: 'Something went wrong on our side. Try again in a moment.',
-  offlineList: 'You’re offline. Showing what we had saved.',
+  offlineList: 'You’re offline. Showing what was saved.',
   offlineNoCopy: 'You’re offline. Connect to the internet to see your goals.',
   // PRD §7.7: create, take out and edit disabled with "Needs internet".
   needsInternet: 'Needs internet',

@@ -10,7 +10,7 @@ export const checkinEn = {
   week: 'Week to {{day}}',
   // copy-style §9.2.
   error: 'Something went wrong on our side. Try again in a moment.',
-  offlineCached: 'You’re offline. Showing what we had saved.',
+  offlineCached: 'You’re offline. Showing what was saved.',
   offline: 'You’re offline. Connect to the internet to see your check-in.',
   offlineDone: 'You’re offline. Connect to the internet to finish your check-in.',
   none: 'No check-in right now. Keep logging and your next one will show up here.',

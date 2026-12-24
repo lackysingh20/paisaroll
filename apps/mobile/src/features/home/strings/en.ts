@@ -136,7 +136,7 @@ export const homeEn = {
   },
   // P-Plan (PRD §4.6). Unmarked lines are the PRD's words.
   plan: {
-    offline: 'You’re offline. Showing what we had saved.',
+    offline: 'You’re offline. Showing what was saved.',
     cycle: 'This cycle: {{range}}', // PROPOSED
     rollTitle: 'Monthly Roll',
     rollBody: 'Roll is for unplanned lifestyle spends this month. Unused Roll carries forward.',

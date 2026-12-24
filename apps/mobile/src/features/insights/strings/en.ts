@@ -17,7 +17,7 @@ export const insightsEn = {
   // copy-style §9.2.
   error: 'Something went wrong on our side. Try again in a moment.',
   offline: 'You’re offline. Connect to the internet to see your insights.', // PROPOSED
-  offlineCached: 'You’re offline. Showing what we had saved.',
+  offlineCached: 'You’re offline. Showing what was saved.',
   loading: 'Loading your insights', // PROPOSED
   buckets: {
     // categories.md §3.

@@ -95,7 +95,7 @@ export const spendsEn = {
     // PRD §6.19 "Set up your money to start tracking"; the button is PROPOSED.
     notSetUpBody: 'Set up your money to start tracking.',
     setUp: 'Set up',
-    offline: 'You’re offline. Showing what we had saved.',
+    offline: 'You’re offline. Showing what was saved.',
     error: 'Something went wrong on our side. Try again in a moment.',
     retry: 'Try again',
   },

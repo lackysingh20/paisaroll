@@ -9,7 +9,7 @@ export const billsEn = {
   close: 'Close',
   retry: 'Try again',
   error: 'Something went wrong on our side. Try again in a moment.',
-  offlineList: 'You’re offline. Showing what we had saved.',
+  offlineList: 'You’re offline. Showing what was saved.',
   offlineNoCopy: 'You’re offline. Connect to the internet to see your bills.',
   needsInternet: 'Needs internet',
   add: 'Add a bill', // PROPOSED (journeys J17 "Add")

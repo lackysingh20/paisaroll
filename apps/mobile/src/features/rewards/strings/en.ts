@@ -10,7 +10,7 @@ export const rewardsEn = {
   close: 'Close',
   retry: 'Try again',
   error: 'Something went wrong on our side. Try again in a moment.',
-  offlineList: 'You’re offline. Showing what we had saved.',
+  offlineList: 'You’re offline. Showing what was saved.',
   offlineNoCopy: 'You’re offline. Connect to the internet to see your rewards.',
   needsInternet: 'Needs internet',
   // copy-style §7 DIS-8.

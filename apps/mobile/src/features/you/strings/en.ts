@@ -10,7 +10,7 @@ export const youEn = {
   error: 'Something went wrong on our side. Try again in a moment.',
   needsInternet: 'Needs internet',
   offlineAction: 'You’re offline. Connect to the internet and try again.',
-  offlineSaved: 'You’re offline. Showing what we had saved.',
+  offlineSaved: 'You’re offline. Showing what was saved.',
   offlineNoCopy: 'You’re offline. Connect to the internet to see this.',
 
   // PRD §10.2.
