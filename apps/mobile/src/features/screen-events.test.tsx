@@ -85,6 +85,19 @@ function answers(route: RegExp, make: (now: never) => unknown = () => ({})) {
   });
 }
 
+function refuses(route: RegExp, status: number, code: string) {
+  const mock = platformFetch as jest.Mock;
+  const before = mock.getMockImplementation()!;
+  mock.mockImplementation(async (req: Request) =>
+    route.test(`${req.method} ${new URL(req.url).pathname}`)
+      ? new Response(JSON.stringify({ error: { code, message: 'No' } }), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        })
+      : before(req),
+  );
+}
+
 const WHEN_SHOWN: [string, string, string | undefined, object][] = [
   [
     'insights_viewed',
@@ -263,4 +276,150 @@ it('export_downloaded: once, when Download is tapped', async () => {
   await press('export-download');
   expect(openBrowserAsync).toHaveBeenCalledTimes(1);
   expect(sent('export_downloaded')).toEqual([{}]);
+});
+
+/** The quiz and reveal of a signed-in member (events.md §4.2): the anonymous counters are apart. */
+const QUIZ: [string, string, () => Promise<unknown>, object][] = [
+  [
+    'quiz_step_completed',
+    'P-Quiz1',
+    () => press('quiz-next'),
+    {
+      step: 1,
+      unknown_count: 0,
+      duration_band: 'lt_30',
+      age_band: '25_27',
+      city: 'mumbai',
+      salary_band: '50k_1l',
+      extra_income_given: false,
+    },
+  ],
+  [
+    'quiz_step_completed',
+    'P-Quiz3',
+    () => press('quiz-next'),
+    {
+      step: 3,
+      unknown_count: 0,
+      duration_band: 'lt_30',
+      self_health: 'yes',
+      family_health: 'na',
+      term: 'na',
+      premium_given: false,
+    },
+  ],
+  ['quiz_back_tapped', 'P-Quiz2', () => press('quiz-back'), { from_step: 2 }],
+  ['quiz_skipped', 'P-Quiz2', () => press('quiz-later'), { at_step: 2 }],
+  ['quiz_completed', 'P-Quiz5', () => press('quiz-next'), { unknown_count: 0 }],
+  ['reveal_cta_tapped', 'P-Reveal', () => press('reveal-save'), { cta: 'done' }],
+  ['reveal_cta_tapped', 'P-Reveal', () => press('reveal-share'), { cta: 'share' }],
+  ['reveal_cta_tapped', 'P-Reveal', () => press('reveal-change'), { cta: 'change_numbers' }],
+  [
+    'reveal_cta_tapped',
+    'P-Reveal',
+    async () => {
+      await press('reveal-start-again');
+      await press('start-again-confirm');
+    },
+    { cta: 'start_again' },
+  ],
+  ['how_calculated_opened', 'P-Reveal', () => press('reveal-how'), { from: 'reveal' }],
+];
+
+it.each(QUIZ)('%s: once, when it is done on %s', async (event, id, steps, own) => {
+  await open(id);
+  expect(sent(event)).toEqual([]);
+  await steps();
+  await settle();
+  expect(sent(event)).toEqual([own]);
+});
+
+it.each([true, false])(
+  'reveal_viewed: once, when the identity shows, and never a score (staging skipped: %s)',
+  async (skipped) => {
+    await open('P-Quiz5');
+    await fireEvent.press(screen.getByTestId('quiz-next'));
+    if (skipped) await press('reveal-skip');
+    else {
+      await settle();
+      await settle();
+    }
+    await screen.findByTestId('reveal-how');
+    expect(sent('reveal_viewed')).toEqual([
+      {
+        identity: 'grinder',
+        provisional: false,
+        obstacle_code: 'emergency',
+        deficit: false,
+        staging_skipped: skipped,
+      },
+    ]);
+  },
+);
+
+it('quiz_started: once, on a fresh run, and says it is a retake', async () => {
+  await renderRouter('./src/app', { initialUrl: '/quiz' });
+  await settle();
+  await press('quiz-next');
+  expect(sent('quiz_started')).toEqual([{ is_retake: true }]);
+});
+
+it('quiz_blocked_under_18: once, and nothing about the age', async () => {
+  await open('P-Quiz1');
+  await type('quiz-age', '16');
+  await press('quiz-next');
+  expect(sent('quiz_blocked_under_18')).toEqual([{}]);
+  expect(sent('quiz_step_completed')).toEqual([]);
+});
+
+describe('a code sent to a signed-in member', () => {
+  const askAndEnter = async () => {
+    await open('P-PhoneChange');
+    await type('phone-change-phone', '9876543210');
+    await press('phone-change-send-code');
+    await type('phone-change-code', '123456');
+    await press('phone-change-submit');
+  };
+  const code = () =>
+    answers(/^POST \/auth\/otp\/send$/, () => ({
+      otpRequestId: 'r1',
+      resendAfterSeconds: 30,
+      expiresInSeconds: 300,
+    }));
+
+  it('otp_requested and otp_verified: once each, never the number or the code', async () => {
+    code();
+    answers(/^POST \/me\/phone$/);
+    await askAndEnter();
+    expect(sent('otp_requested')).toEqual([
+      { attempt_n: 1, channel: 'sms', context: 'phone_change' },
+    ]);
+    expect(sent('otp_verified')).toEqual([
+      { attempt_n: 1, is_new_user: false, context: 'phone_change' },
+    ]);
+    expect(sent('otp_failed')).toEqual([]);
+  });
+
+  it('otp_failed: each wrong try, numbered', async () => {
+    code();
+    refuses(/^POST \/me\/phone$/, 400, 'otp_invalid');
+    await askAndEnter();
+    await press('phone-change-submit');
+    expect(sent('otp_failed')).toEqual([
+      { reason: 'wrong', attempt_n: 1 },
+      { reason: 'wrong', attempt_n: 2 },
+    ]);
+    expect(sent('otp_verified')).toEqual([]);
+  });
+});
+
+it('system_gate_shown: once, when the app is paused', async () => {
+  answers(/^GET \/config$/, (now: { flags?: object }) => ({
+    ...now,
+    flags: { ...now.flags, maintenanceMode: true },
+  }));
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await settle();
+  expect(screen.getByTestId('system-gate')).toBeVisible();
+  expect(sent('system_gate_shown')).toEqual([{ kind: 'maintenance' }]);
 });
