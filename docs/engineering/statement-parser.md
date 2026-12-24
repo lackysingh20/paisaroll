@@ -61,7 +61,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 |---|---|---|
 | 400 | `invalid_request` | Something in the request wasn't right. (Not multipart, no `file`, or a bad `today`.) |
 | 400 | `not_pdf` | Please upload your statement as a PDF. |
-| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit, and for a damaged file that would give only part of the statement: a page lost from the page tree, a page whose content can't be decoded, or a page with no text and no image.) |
+| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit, and for a PDF with no pages, and for a damaged file that would give only part of the statement: a page lost from the page tree, a page whose content can't be decoded, or a page with no text and no image.) |
 | 401 | `password_required` | This PDF has a password. Enter it to continue. |
 | 401 | `password_incorrect` | That password didn't work. |
 | 413 | `too_large` | This file is too big. Upload a PDF under 10 MB. (Also over the page limit.) |
@@ -148,6 +148,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/support/statements.py` `build(seed)` makes one reproducible statement. A failing seed is replayed with `build(seed)`.
 - `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
+- `tests/test_bad_inputs.py`: each kind of bad file, wrong password and malformed request gives its documented code through the endpoint, never a 500.
 - `tests/test_hardening.py`: limits, bombs, timeouts, passwords, temporary files and error bodies.
 - `tests/test_categorisation_corpus.py`: the categoriser against categories.md. Dictionary gaps are pinned for WS1.
 - `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
