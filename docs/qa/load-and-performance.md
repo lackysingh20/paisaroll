@@ -9,8 +9,9 @@ The WS9 M2 runs of 2026-12-23 and 2026-12-24 (brief items 6–9; [testing.md](..
 - No route is over budget at a rate the box can hold.
 - Cycle close for 10,000 users takes 7 minutes; its limit is 30.
 - **No leak found:** in an hour at 200 a second (714,000 requests, none failed) the api's live memory stayed at 21 to 22 MB. But at that rate one process is about 90% busy, and short stalls grew into queues: p95 broke 300 ms in 4 of the 12 five-minute windows. At 150 a second it didn't in any.
+- **What the slow spells are:** queues that form when one process uses more than about 85 to 90% of its core. No slow route, blocked event loop or garbage collection causes them ([below](#what-causes-the-slow-spells-day-three)).
 - `ws9/batch-9` is as fast as day one's build.
-- **Two indexes for the purges** are in migration `0007`: without them, deleting a device or an old consent reads a whole table each time ([below](#the-purges)).
+- **Two indexes for the purges** are in migration `0008`: without them, deleting a device or an old consent reads a whole table each time ([below](#the-purges)).
 - The full entry list draws 431 nodes instead of 5,586.
 
 These figures compare one build with another. They don't predict production.
@@ -96,10 +97,43 @@ One process with a pool of 10, warmed up first, `scenarios/soak.js`. The api was
 
 - **Nothing grew with time.** Memory, waits and p95 were as good in the last window as in the first calm one.
 - **The slow windows are queues, not growth.** Ten times in the hour the queue passed 60 requests, for 10 seconds to 4 minutes. While it lasts each query costs about 20% more CPU, so at 90% busy it drains slowly. The routes with the most queries suffer most: `/insights/today` reached p95 3.4 s.
-- **What starts a queue wasn't found.** The times don't match Postgres' checkpoints. The box is shared, and other machines took about 2% of its CPU time.
+- **What starts a queue wasn't found that day**; [day three](#what-causes-the-slow-spells-day-three) looked again. The times don't match Postgres' checkpoints. The box is shared, and other machines took about 2% of its CPU time.
 - **At 250 a second** a process held 15-second runs, but in a longer one it was 100% busy and queued within minutes, with a few small commands running beside it, so no soak was run at that rate.
 - **So plan for about 150 a second for each core here,** not the most a short run reaches. architecture.md's planning figure is 100 to 250 for each instance.
 - **Postgres kept up:** `entries` and `streak_days` had almost no dead rows, and autovacuum cleaned the busy tables (`sessions` 4% dead at the end, `devices` 17%). In the hour `rate_limits` grew to 183,000 rows; the hourly purge clears them after a day.
+
+### What causes the slow spells (day three)
+
+One process with a pool of 10, measured every second from inside: event-loop lag, time spent waiting for a CPU, garbage collection, the pool's queue, and the time of each route. This box is faster than day two's: 200 a second takes 69% of a core here and took about 90% there. So the rate was raised to reach the same load.
+
+| Rate | Main thread busy | Length | Slow seconds (40 or more requests in flight) | p95 |
+|---|---|---|---|---|
+| 200 a second | 66% | 10 min | none | 18.9 ms |
+| 260 | 85% | 6 min | only the first 5, at the jump from warm-up | 20 to 60 ms in most seconds |
+| 285 | 93 to 95% | 6 min | 48, in 6 spells | 330 ms |
+
+**Cause: no spare capacity.** Node runs our code on one core. Near its limit, a few more or dearer requests than usual arrive in one second, and the rest wait. The main thread was 99% busy in the slow seconds.
+
+**A short stall becomes a long queue.** Freezing the api on purpose at 260 a second:
+
+| Freeze | Queue after it | Worst p95 in a second |
+|---|---|---|
+| 0.25 s | about 2 s | 379 ms |
+| 1 s | about 4 s | 1,954 ms |
+
+The backlog drains only with the capacity left over, and a request costs up to 20% more CPU while there is a queue. At 90% and over that leaves almost nothing, which fits day two's spells of up to 4 minutes.
+
+**Ruled out on this box:**
+
+- **A blocked event loop:** at most 19 ms at 285 a second, and 35 ms in any run.
+- **One slow route or a heavy account:** in a spell every route slows together, in step with the number of its queries.
+- **Garbage collection:** the longest pause was 21 ms. It took about 1% of the time when calm, and 2% in a spell.
+- **Waiting for a CPU, or for the pool:** the process waited for a CPU 1% of the time or less. The pool's queue was empty when calm and filled only once the thread was busy, so a larger pool wouldn't help.
+- **Postgres:** no query was seen running for over 0.2 s at 260 a second. One of the six spells did begin with a slow disk write (5% of the box's time in I/O wait, against 0.5%).
+
+**Not proven:** what started each stall on day two's box, which is gone. The host taking CPU time away is one candidate: seconds with a hiccup here had 1.8% of it against 1.2%, which is a hint and no more.
+
+**Nothing was changed in the api.** The way to avoid the spells is room to spare: at about 70% of a core there were none in 10 minutes. Staging should set the instance limits so that a normal peak stays there. The largest single cost in our process is Drizzle building queries, so fewer queries a request is still what makes it cheaper.
 
 ### One process, before and after the query fix
 
@@ -216,7 +250,7 @@ A million live sessions, and a backlog in every table the new purges clean: 1,00
 - **Why devices are slow:** deleting a device deletes its sessions, and `sessions.device_id` has no index, so Postgres reads all sessions for each device. The time is devices × sessions, and both grow. Every refresh adds a session row that stays about 60 days.
 - **The fix** is `sessions_device_idx`, 7 MB for a million sessions. The table had 4 indexes, and a refresh writes one row to it, so the cost of a fifth is small.
 
-**Day three** measured it again on another box, with the consents this time: a million live sessions, 1,000 devices switched off, 200,000 statements, and 3,000 consents of accounts deleted 4 years ago. Migration `0007` (`ws2/sessions-device-index`) adds the sessions index and `statements_consent_idx`, because Postgres checks each deleted consent against `statements`.
+**Day three** measured it again on another box, with the consents this time: a million live sessions, 1,000 devices switched off, 200,000 statements, and 3,000 consents of accounts deleted 4 years ago. Migration `0008` (measured as `0007`, before the consents migration took that number) adds the sessions index and `statements_consent_idx`, because Postgres checks each deleted consent against `statements`.
 
 | | Without the indexes | With them |
 |---|---|---|
