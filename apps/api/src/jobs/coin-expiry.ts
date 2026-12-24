@@ -18,11 +18,12 @@ export async function coinExpiryJob() {
     version: config.version,
     gcpProjectId: config.gcpProjectId,
   });
-  const { db, pool } = createDb(readDbConfig());
+  const dbConfig = readDbConfig();
+  const { db, pool } = createDb(dbConfig);
   try {
     const deps = buildJobDeps({ config, db, logger });
-    const e = await expireCoins(deps);
-    const p = await scheduleCoinExpiryPushes(deps);
+    const e = await expireCoins(deps, dbConfig.max);
+    const p = await scheduleCoinExpiryPushes(deps, dbConfig.max);
     logger.info(
       {
         code: 'coin_expiry_run',

@@ -195,7 +195,7 @@ def render(layout: Layout, entries: list[Entry], password: str | None = None, en
 
 def _summary(layout: Layout, entries: list[Entry]) -> list[str]:
     """A statement summary under the table, as many banks print it. It has no date, so it is not a row."""
-    opening = layout.opening_balance if layout.opening_balance is not None else 0
+    opening = entries[0].balance - entries[0].credit + entries[0].debit if entries else layout.opening_balance or 0
     debits = sum(e.debit for e in entries)
     credits = sum(e.credit for e in entries)
     closing = entries[-1].balance if entries else opening

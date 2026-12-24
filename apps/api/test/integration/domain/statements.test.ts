@@ -782,3 +782,92 @@ describe('statement data dated in the closed cycle (CL 83)', () => {
     expect(await balance(u)).toBe(balanceBefore + rs(700));
   });
 });
+
+describe('the same statement twice, or two that overlap (PRD §6.15; statement-parser.md)', () => {
+  const spend = (date: string, rupees: number) => ({
+    date,
+    amountPaise: rs(rupees),
+    category: 'food' as const,
+    note: '',
+  });
+  const marks = (body: { thisCycleDebits: { date: string; likelyDuplicate: boolean }[] }) =>
+    body.thisCycleDebits.map((d) => [d.date, d.likelyDuplicate]);
+  const liveSpends = (userId: string) =>
+    h.db
+      .select({ on: schema.entries.entryDate, amount: schema.entries.amountPaise })
+      .from(schema.entries)
+      .where(and(eq(schema.entries.userId, userId), eq(schema.entries.deleted, false)));
+
+  async function applied(u: Uploader, id: string, spends: ReturnType<typeof spend>[]) {
+    const res = await u.as('POST', `/statements/${id}/apply`, { bills: [], spends });
+    expectContract(res, applyStatement, 200);
+    return res.body;
+  }
+
+  it('a second upload is a statement of its own, with the spends already added marked', async () => {
+    const u = await tracked();
+    const first = await parsedStatement(u);
+    expect(marks(first)).toEqual([
+      ['2026-12-02', false],
+      ['2026-12-04', false],
+    ]);
+    await applied(u, first.statementId, [spend('2026-12-02', 1_200), spend('2026-12-04', 300)]);
+
+    const second = await parsedStatement(u);
+    expect(second.statementId).not.toBe(first.statementId);
+    expect(marks(second)).toEqual([
+      ['2026-12-02', true],
+      ['2026-12-04', true],
+    ]);
+    // The review leaves likely duplicates unticked, so applying it as offered adds nothing.
+    await applied(u, second.statementId, []);
+    expect(await liveSpends(u.id)).toHaveLength(2);
+    expect((await statementRows(u.id)).map((r) => r.status)).toEqual(['applied', 'applied']);
+  });
+
+  it('of two overlapping statements, only the rows the first one added are marked', async () => {
+    const u = await tracked();
+    const first = await parsedStatement(u);
+    await applied(u, first.statementId, [spend('2026-12-02', 1_200)]); // the ride was left unticked
+
+    const overlap = parsed();
+    reply = () => ({
+      status: 200,
+      body: parsed({
+        period: { from: '2026-09-05', to: '2026-12-06' },
+        months_covered: 3,
+        transactions: [...overlap.transactions, txn('2026-12-03', 1_201), txn('2026-12-06', 1_200)],
+      }),
+    });
+    expect(marks(await parsedStatement(u))).toEqual([
+      ['2026-12-02', true],
+      ['2026-12-04', false],
+      ['2026-12-03', false], // a rupee more, the day after
+      ['2026-12-06', false], // the same amount, four days later
+    ]);
+  });
+
+  it('a spend deleted with its statement is offered again, unmarked', async () => {
+    const u = await tracked();
+    const first = await parsedStatement(u);
+    await applied(u, first.statementId, [spend('2026-12-02', 1_200)]);
+    const gone = await u.as('DELETE', `/statements/${first.statementId}/data`);
+    expect(gone.status).toBe(204);
+    expect(marks(await parsedStatement(u))).toEqual([
+      ['2026-12-02', false],
+      ['2026-12-04', false],
+    ]);
+  });
+
+  it('two equal payments on one day are both offered', async () => {
+    const u = await tracked();
+    reply = () => ({
+      status: 200,
+      body: parsed({ transactions: [txn('2026-12-02', 40), txn('2026-12-02', 40)] }),
+    });
+    expect(marks(await parsedStatement(u))).toEqual([
+      ['2026-12-02', false],
+      ['2026-12-02', false],
+    ]);
+  });
+});
