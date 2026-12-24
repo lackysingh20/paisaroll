@@ -61,6 +61,7 @@ Every PaisaRoll doc, what it covers and when to read it.
 | Doc | What it covers | Read when | Status | Owner |
 |---|---|---|---|---|
 | [`engineering/stack-research-2026-12.md`](engineering/stack-research-2026-12.md) | Stack research and versions behind master plan §6 | Questioning a stack choice | Ready | Orch |
+| [`engineering/onboarding.md`](engineering/onboarding.md) | From a fresh computer to a green gate | Your first day | Current | Lane Q |
 | `engineering/architecture.md` | System architecture and service boundaries | Cross-service work | Being written | Orch |
 | `engineering/engine-spec.md` | Every engine rule, formula and test vector, traced to sources | Touching money logic | Being written | Orch → WS1 |
 | `engineering/data-model.md` | Tables and relationships, from `packages/db` | Touching data | Current (v0, platform tables) | Orch |

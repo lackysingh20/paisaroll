@@ -1,10 +1,10 @@
-import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, ne, notInArray, sql } from 'drizzle-orm';
 
 import type { ApiClient, components } from '@/core/api';
 import { entries, outbox, syncMeta, type EntrySource, type LocalDb } from '@/core/db';
 import { uuidv7 } from '@/core/ids';
 
-import type { OutboxStore } from './store';
+import { newEntryFrom, type OutboxStore } from './store';
 import type { NewEntry } from './types';
 
 type Schemas = components['schemas'];
@@ -13,6 +13,15 @@ type PushResponse = Schemas['PushEntriesResponse'];
 type Change = Schemas['Entry'] | Schemas['EntryTombstone'];
 type OutboxRow = typeof outbox.$inferSelect;
 type Tx = Parameters<Parameters<LocalDb['transaction']>[0]>[0];
+
+/** A full pull (§13): what the server sent so far, kept in memory until it can be reconciled. */
+interface Resync {
+  seen: Map<string, Change>;
+  cursor?: string;
+  epoch?: number;
+  /** The first-sync window the first page states (§7); null: no window. */
+  windowStart?: string | null;
+}
 
 /** Offline-sync §6, §7, §11 (values marked Proposed there). */
 export const MAX_BATCH = 100;
@@ -52,8 +61,12 @@ export interface SyncEngineDeps {
 }
 
 export interface SyncEngine {
-  /** Push, then pull until done. One loop at a time: a call during a run queues one more run. */
-  sync(): Promise<SyncOutcome>;
+  /**
+   * Push, then pull until done. One loop at a time: a call during a run queues one more run.
+   * `retryNow` ends a back-off that followed no answer (the phone may be back online), never one
+   * the server caused.
+   */
+  sync(options?: { retryNow: boolean }): Promise<SyncOutcome>;
   /**
    * At launch: events left in flight by a killed app go back to the queue (they are resent and
    * answered `duplicate` if the server had them), and stuck events get one more chance.
@@ -127,15 +140,29 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   /** Consecutive 5xx answers to the current goal deposit. */
   let depositErrors = 0;
   let retryAt = 0;
+  /** When the wait began: a clock before it was put back, so `retryAt` no longer means anything. */
+  let waitFrom = 0;
+  /** The current back-off followed a request that got no answer. */
+  let noAnswer = false;
   let running: Promise<SyncOutcome> | null = null;
   let again = false;
+  let retrySoon = false;
 
   function backoff(after?: number | null): SyncOutcome {
     failures += 1;
+    noAnswer = false;
     const delay =
       after ?? Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** failures));
-    retryAt = now() + delay;
+    waitFrom = now();
+    retryAt = waitFrom + delay;
     return { state: 'waiting', retryAt };
+  }
+
+  /** Network error or timeout. */
+  function unreachable(): SyncOutcome {
+    const waiting = backoff();
+    noAnswer = true;
+    return waiting;
   }
 
   function succeeded() {
@@ -193,11 +220,45 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     store.notify();
   }
 
-  function applyResults(batch: OutboxRow[], response: PushResponse) {
+  /**
+   * A refused create with later changes behind it: the server has no entry for them to change, so
+   * what the user left is queued as a fresh create, as when a refused entry is edited (store.ts).
+   * If they deleted it, it leaves the phone. False when nothing was behind it.
+   */
+  function replaceRefusedCreate(tx: Tx, event: OutboxRow): boolean {
+    const later = tx
+      .select({ seq: outbox.seq })
+      .from(outbox)
+      .where(and(eq(outbox.entityId, event.entityId), gt(outbox.seq, event.seq)))
+      .get();
+    if (!later) return false;
+    const row = tx.select().from(entries).where(eq(entries.id, event.entityId)).get()!;
+    tx.delete(outbox).where(eq(outbox.entityId, event.entityId)).run();
+    if (row.deleted) {
+      tx.delete(entries).where(eq(entries.id, event.entityId)).run();
+      return true;
+    }
+    tx.insert(outbox)
+      .values({
+        eventId: uuidv7(now()),
+        entityId: row.id,
+        op: 'entry.create',
+        payload: { ...newEntryFrom(row) },
+        occurredAt: row.occurredAt,
+      })
+      .run();
+    return true;
+  }
+
+  /** False when the answer left an event out: its outcome is unknown, so it is queued again. */
+  function applyResults(batch: OutboxRow[], response: PushResponse): boolean {
     const results = new Map(response.results.map((r) => [r.eventId, r]));
     const at = now();
     db.transaction((tx) => {
+      /** Entries whose refused create was replaced: the answers to their later events are void. */
+      const replaced = new Set<string>();
       for (const event of batch) {
+        if (replaced.has(event.entityId)) continue;
         const result = results.get(event.eventId);
         const isEntry = event.op !== 'day.no_spend';
         if (!result) {
@@ -205,6 +266,12 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
           continue;
         }
         if (result.status === 'rejected') {
+          // `id_conflict` is the one refusal where the server does have the entry.
+          const refusedCreate = event.op === 'entry.create' && result.code !== 'id_conflict';
+          if (refusedCreate && replaceRefusedCreate(tx, event)) {
+            replaced.add(event.entityId);
+            continue;
+          }
           tx.update(outbox)
             .set({ status: 'rejected', lastError: result.code })
             .where(eq(outbox.seq, event.seq))
@@ -246,9 +313,11 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     store.saveSnapshot('streak', response.authoritative.streak);
     store.saveSnapshot('coins', response.authoritative.coins);
     store.notify();
+    return batch.every((event) => results.has(event.eventId));
   }
 
   async function push(): Promise<SyncOutcome> {
+    let resynced = false;
     for (;;) {
       const batch = nextBatch();
       if (batch.length === 0) {
@@ -269,14 +338,18 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         });
       } catch {
         setStatus(batch, 'queued');
-        return backoff(); // network error or timeout: unknown outcome, resend the same events
+        return unreachable(); // unknown outcome, resend the same events
       }
       const { data, response } = reply;
       if (data) {
-        applyResults(batch, data);
-        succeeded();
-        serverErrors = 0;
-        continue;
+        if (applyResults(batch, data)) {
+          succeeded();
+          serverErrors = 0;
+          continue;
+        }
+        serverErrors += 1;
+        if (serverErrors >= POISON_AFTER) isolate(nextBatch(), 'no_result');
+        return backoff();
       }
       setStatus(batch, 'queued');
       switch (response.status) {
@@ -285,8 +358,10 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         case 403:
           return { state: 'stopped', reason: 'device_mismatch' };
         case 410: {
-          const resynced = await resync();
-          if (resynced.state !== 'done') return resynced;
+          if (resynced) return backoff();
+          const outcome = await resync();
+          if (outcome.state !== 'done') return outcome;
+          resynced = true;
           continue;
         }
         case 413:
@@ -341,7 +416,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         });
       } catch {
         setStatus([row], 'queued');
-        return backoff();
+        return unreachable();
       }
       const { data, error, response } = reply;
       if (data) {
@@ -404,8 +479,10 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
             .run();
           continue;
         }
-        // Pending edits win until pushed; a local delete is never undone by a pull.
-        if (local && (local.deleted || hasOpenEvents(tx, change.id))) continue;
+        // Pending edits win until pushed; a local delete is never undone by a pull; a refused edit
+        // stays on show until the user fixes or deletes it (§6).
+        const settled = local && !local.deleted && local.syncState !== 'rejected';
+        if (local && (!settled || hasOpenEvents(tx, change.id))) continue;
         const row = {
           type: change.type,
           amountPaise: change.amountPaise,
@@ -429,30 +506,32 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     });
   }
 
-  /** `window.start` records the first-sync window the first page states (§7); null: no window. */
-  async function pull(
-    seen?: Map<string, Change>,
-    window?: { start?: string | null },
-  ): Promise<SyncOutcome> {
+  /** A resync pulls from the start and leaves the saved cursor to `resync()`. */
+  async function pull(full?: Resync): Promise<SyncOutcome> {
     for (;;) {
-      const cursor = meta().pullCursor ?? undefined;
+      const cursor = full ? full.cursor : (meta().pullCursor ?? undefined);
       let reply;
       try {
         reply = await api.GET('/entries', { params: { query: { cursor, limit: PAGE_SIZE } } });
       } catch {
-        return backoff();
+        return unreachable();
       }
       const { data, response } = reply;
       if (!data) {
         if (response.status === 401) return { state: 'stopped', reason: 'unauthorized' };
         if (response.status === 403) return { state: 'stopped', reason: 'device_mismatch' };
-        if (response.status === 410 && !seen) return resync();
+        if (response.status === 410 && !full) return resync();
         return backoff(retryAfterMs(response, now()));
       }
-      if (window && window.start === undefined) window.start = data.windowStart;
-      applyPage(data.changes, seen);
+      applyPage(data.changes, full?.seen);
+      const at = { pullCursor: data.nextCursor, syncEpoch: data.syncEpoch };
+      if (full) {
+        if (full.windowStart === undefined) full.windowStart = data.windowStart;
+        full.cursor = at.pullCursor;
+        full.epoch = at.syncEpoch;
+      }
       db.update(syncMeta)
-        .set({ pullCursor: data.nextCursor, syncEpoch: data.syncEpoch, lastPullOkAt: now() })
+        .set({ ...(full ? {} : at), lastPullOkAt: now() })
         .run();
       succeeded();
       store.notify();
@@ -464,17 +543,17 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
    * 410 (cursor expired or sync epoch changed): pull everything again, then reconcile (§13). Entries
    * this phone synced that the server no longer has are pushed again as creates; local deletes the
    * server shows as live are pushed again. Only inside the window the server sent: older entries
-   * are left alone, because the server may still have them.
+   * are left alone, because the server may still have them. The old cursor stays until the
+   * reconcile is saved with the new one, so a resync cut short gets 410 again and starts over.
    */
   async function resync(): Promise<SyncOutcome> {
-    db.update(syncMeta).set({ pullCursor: null }).run();
     const seen = new Map<string, Change>();
+    const full: Resync = { seen };
+    const pulled = await pull(full);
+    if (pulled.state !== 'done') return pulled;
     // The window the server states, not the oldest entry it still has: after a restore that lost
     // everything there is no oldest entry (§7, §13). A null window means every date is inside it.
-    const window: { start?: string | null } = {};
-    const pulled = await pull(seen, window);
-    if (pulled.state !== 'done') return pulled;
-    const windowStart = window.start ?? null;
+    const windowStart = full.windowStart ?? null;
     const at = now();
     db.transaction((tx) => {
       for (const row of tx.select().from(entries).all()) {
@@ -524,13 +603,16 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
           })
           .run();
       }
+      tx.update(syncMeta).set({ pullCursor: full.cursor, syncEpoch: full.epoch }).run();
     });
     store.notify();
     return { state: 'done' };
   }
 
   async function run(): Promise<SyncOutcome> {
-    if (now() < retryAt) return { state: 'waiting', retryAt };
+    if (now() >= waitFrom && now() < retryAt) return { state: 'waiting', retryAt };
+    // One loop at a time, so these are from a run that failed on the phone, e.g. a full disk.
+    db.update(outbox).set({ status: 'queued' }).where(eq(outbox.status, 'inflight')).run();
     const pushed = await push();
     if (pushed.state !== 'done') return pushed;
     const deposited = await pushDeposits();
@@ -542,7 +624,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   }
 
   return {
-    sync() {
+    sync({ retryNow } = { retryNow: false }) {
+      retrySoon ||= retryNow;
       if (running) {
         again = true;
         return running;
@@ -550,9 +633,15 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       running = (async () => {
         let outcome: SyncOutcome;
         do {
+          if (retrySoon && noAnswer) retryAt = 0;
           again = false;
+          retrySoon = false;
           outcome = await run();
-        } while (again && outcome.state === 'done');
+          // Back online while a lost request was still timing out: that wait is over too.
+        } while (
+          again &&
+          (outcome.state === 'done' || (outcome.state === 'waiting' && retrySoon && noAnswer))
+        );
         return outcome;
       })().finally(() => {
         running = null;

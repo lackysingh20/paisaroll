@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { build, type Rollup } from 'vite';
 import { describe, expect, it, vi } from 'vitest';
 import { api, unwrap } from '../src/api/client';
 import { renderApp } from './support';
@@ -82,4 +83,26 @@ describe("admin-web's security headers", () => {
     expect(html).not.toMatch(/<style|\sstyle=|\son\w+=/);
     for (const [, attrs] of html.matchAll(/<script([^>]*)>/g)) expect(attrs).toContain('src=');
   });
+
+  it('fit the page as built: Vite adds no inline script, style or outside address', async () => {
+    const built = (await build({
+      root: resolve(repo, 'apps/admin'),
+      logLevel: 'silent',
+      build: { write: false },
+    })) as Rollup.RollupOutput;
+    const page = built.output.find((f) => f.fileName === 'index.html') as Rollup.OutputAsset;
+    const html = String(page.source);
+    expect(html).not.toMatch(/<style|\sstyle=|\son\w+=/);
+    const scripts = [...html.matchAll(/<script([^>]*)>([^<]*)<\/script>/g)];
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const [, attrs, code] of scripts) {
+      expect(attrs).toMatch(/src="\/assets\//);
+      expect(code).toBe('');
+    }
+    for (const [, url] of html.matchAll(/(?:src|href)="([^"]*)"/g)) expect(url).toMatch(/^\/[^/]/);
+    // The policy blocks eval too, so a bundle that needs it would break only in production.
+    for (const file of built.output) {
+      if (file.type === 'chunk') expect(file.code).not.toMatch(/\beval\(|new Function\(/);
+    }
+  }, 60_000);
 });

@@ -24,9 +24,16 @@ function set(next: boolean) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (!subscription) {
-    subscription = addNetworkStateListener((s) => set(reachable(s)));
+    let heard = false;
+    subscription = addNetworkStateListener((s) => {
+      heard = true;
+      set(reachable(s));
+    });
     getNetworkStateAsync().then(
-      (s) => set(reachable(s)),
+      // A change heard meanwhile is newer than this read.
+      (s) => {
+        if (!heard) set(reachable(s));
+      },
       () => undefined,
     );
   }

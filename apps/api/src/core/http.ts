@@ -4,6 +4,7 @@ import type { z } from '@hono/zod-openapi';
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Context, MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { AppError, errors } from './errors';
 import { errorFields, logContext, type LogContext, type Logger } from './logger';
@@ -131,6 +132,26 @@ export function requestContext(logger: Logger): MiddlewareHandler<HonoEnv> {
       else logger.info(line, 'request');
     });
   };
+}
+
+/**
+ * The most a JSON request may carry (security.md §8): offline-sync.md §6's 256 KB, for the largest
+ * body the app sends. Statement uploads have their own, larger limit.
+ */
+export const MAX_JSON_BODY_BYTES = 256 * 1024;
+
+/**
+ * Refuses a bigger body before it is held in memory: at once when Content-Length says so, else as
+ * soon as the pieces add up to more. Routes in `except` set their own limit.
+ */
+export function limitBody(except: readonly string[] = []): MiddlewareHandler {
+  const limit = bodyLimit({
+    maxSize: MAX_JSON_BODY_BYTES,
+    onError: () => {
+      throw errors.invalidRequest();
+    },
+  });
+  return (c, next) => (except.includes(c.req.path) ? next() : limit(c, next));
 }
 
 /** Maps every failure to ErrorResponse. Unknown errors become 500 and are logged without bodies. */

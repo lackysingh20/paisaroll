@@ -14,7 +14,9 @@ import { ReduceMotion } from 'react-native-reanimated';
 
 import '@/core/i18n';
 
+import type { BridgeCard } from './home/model/bridge';
 import { GoalProgress } from './goals/ui/GoalProgress';
+import { LevelCard } from './home/ui/LevelCard';
 import { StoryCards, type Story } from './insights/ui/StoryCards';
 import { Ladder } from './reveal/ui/Ladder';
 import { PlanBars } from './reveal/ui/PlanBars';
@@ -242,6 +244,20 @@ describe('SwipeRow', () => {
   });
 });
 
+it.each([true, false])('Home’s level card with a chip, reduced: %s, pressed', async (reduced) => {
+  phone(reduced);
+  const card = {
+    identity: 'grinder',
+    obstacleKey: null,
+    provisional: true,
+    a11yLabel: 'You are The Grinder.',
+  } as unknown as BridgeCard;
+  await render(themed(<LevelCard card={card} paused onOpen={jest.fn()} />));
+  timing.mockClear();
+  await fireEvent(screen.getByTestId('home-bridge-open'), 'pressIn');
+  expect(timing.mock.calls.filter(([, c]) => c.toValue === 0.97)).toHaveLength(reduced ? 0 : 1);
+});
+
 it('every file that runs an animation of its own is tested for Reduce Motion', () => {
   // `useMotionValue`, `useStepMotion` and the kit's components follow the setting themselves.
   const own =
@@ -259,4 +275,30 @@ it('every file that runs an animation of its own is tested for Reduce Motion', (
     'features/reveal/ui/RevealChecklist.tsx',
     'features/spends/ui/SwipeRow.tsx',
   ]);
+});
+
+it('every file that animates through the kit’s hooks is tested for Reduce Motion', () => {
+  const files = readdirSync(`${__dirname}/..`, { recursive: true }).filter(
+    (f) => /\.tsx?$/.test(f) && !f.includes('.test.') && !f.includes('testing/'),
+  );
+  const hooks = /\b(?:useMotionValue|useStepMotion|usePressScale)\(/;
+  expect(
+    files.filter((f) => hooks.test(readFileSync(`${__dirname}/../${f}`, 'utf8'))).sort(),
+  ).toEqual([
+    'features/bridge/LevelUpScreen.tsx', // bridge/level-up.test.tsx
+    'features/goals/ui/GoalProgress.tsx',
+    'features/home/ui/LevelCard.tsx',
+    'features/quiz/QuizScreen.tsx', // motion.test.tsx
+    'features/rewards/ui/Medallion.tsx', // motion.test.tsx
+  ]);
+});
+
+it('screens come and go as the phone does it (§5): the app sets no transition of its own', () => {
+  const files = readdirSync(`${__dirname}/../app`, { recursive: true }).filter((f) =>
+    /_layout\.tsx$/.test(f),
+  );
+  const set = files.flatMap((f) => [
+    ...readFileSync(`${__dirname}/../app/${f}`, 'utf8').matchAll(/\banimation\w*: *('[^']*'|\S+)/g),
+  ]);
+  expect([...new Set(set.map((m) => m[1]))]).toEqual(["'none'"]);
 });

@@ -8,6 +8,7 @@ import {
 } from '@paisaroll/contracts';
 import { z } from '@hono/zod-openapi';
 import type { MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
 import { invalidRequestResponse, type HonoEnv } from '../../core/http';
@@ -21,9 +22,14 @@ import { pushEntries as push } from './sync';
  * offline-sync.md §6: 413 batch_too_large over 256 KB or 100 events, so the phone halves the batch
  * rather than treating it as a bug (400). Runs after the token check, before body validation.
  */
-const pushSizeGuard: MiddlewareHandler<HonoEnv> = async (c, next) => {
+const pushBytesGuard = bodyLimit({
+  maxSize: SYNC_POLICY.maxPushBytes,
+  onError: () => {
+    throw entryErrors.batchTooLarge();
+  },
+});
+const pushCountGuard: MiddlewareHandler<HonoEnv> = async (c, next) => {
   const text = await c.req.text();
-  if (Buffer.byteLength(text, 'utf8') > SYNC_POLICY.maxPushBytes) throw entryErrors.batchTooLarge();
   try {
     const events = (JSON.parse(text) as { events?: unknown }).events;
     if (Array.isArray(events) && events.length > SYNC_POLICY.maxEventsPerPush) {
@@ -40,7 +46,7 @@ const Envelope = PushEntriesRequest.extend({ events: z.array(z.unknown()).min(1)
 const EventId = z.object({ eventId: Uuid });
 
 export function registerEntryRoutes(app: Router, deps: AppDeps) {
-  app.on('POST', '/entries', pushSizeGuard);
+  app.on('POST', '/entries', pushBytesGuard, pushCountGuard);
 
   app.openapi(
     pushEntries,

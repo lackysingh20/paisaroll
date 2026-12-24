@@ -1,5 +1,5 @@
 {
-  "id": "bdf8789d-4607-423b-81b2-3986c55493b3",
+  "id": "b4d526cf-d209-440d-92d0-73edb01c1f77",
   "prevId": "5b16cfc5-429f-4d93-9beb-8cdc548b972e",
   "version": "7",
   "dialect": "postgresql",
@@ -140,9 +140,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "audit_log_at_idx": {
           "name": "audit_log_at_idx",
@@ -155,9 +155,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -289,24 +289,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "consents_user_id_users_id_fk": {
           "name": "consents_user_id_users_id_fk",
           "tableFrom": "consents",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -534,9 +534,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "devices_one_active_per_user_key": {
           "name": "devices_one_active_per_user_key",
@@ -549,10 +549,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"devices\".\"active\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"devices\".\"active\"",
+          "concurrently": false
         },
         "devices_install_id_idx": {
           "name": "devices_install_id_idx",
@@ -565,24 +565,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "devices_user_id_users_id_fk": {
           "name": "devices_user_id_users_id_fk",
           "tableFrom": "devices",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -635,15 +635,15 @@
         "entitlements_user_id_users_id_fk": {
           "name": "entitlements_user_id_users_id_fk",
           "tableFrom": "entitlements",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -778,9 +778,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -871,9 +871,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "privacy_requests_user_idx": {
           "name": "privacy_requests_user_idx",
@@ -886,9 +886,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -1017,9 +1017,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "sessions_family_idx": {
           "name": "sessions_family_idx",
@@ -1032,9 +1032,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "sessions_user_idx": {
           "name": "sessions_user_idx",
@@ -1047,9 +1047,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "sessions_device_idx": {
           "name": "sessions_device_idx",
@@ -1062,37 +1062,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "sessions_user_id_users_id_fk": {
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "sessions_device_id_devices_id_fk": {
           "name": "sessions_device_id_devices_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "devices",
           "columnsFrom": [
             "device_id"
           ],
+          "tableTo": "devices",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1164,15 +1164,15 @@
           "columns": [
             {
               "expression": "lower(\"email\")",
-              "asc": true,
               "isExpression": true,
+              "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "staff_users_sub_key": {
           "name": "staff_users_sub_key",
@@ -1185,9 +1185,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -1285,9 +1285,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "users_referral_code_key": {
           "name": "users_referral_code_key",
@@ -1300,24 +1300,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "users_referred_by_users_id_fk": {
           "name": "users_referred_by_users_id_fk",
           "tableFrom": "users",
-          "tableTo": "users",
           "columnsFrom": [
             "referred_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -1465,65 +1465,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
-        },
-        "assessments_profile_idx": {
-          "name": "assessments_profile_idx",
-          "columns": [
-            {
-              "expression": "profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "assessments_user_id_users_id_fk": {
           "name": "assessments_user_id_users_id_fk",
           "tableFrom": "assessments",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "assessments_profile_id_financial_profiles_id_fk": {
           "name": "assessments_profile_id_financial_profiles_id_fk",
           "tableFrom": "assessments",
-          "tableTo": "financial_profiles",
           "columnsFrom": [
             "profile_id"
           ],
+          "tableTo": "financial_profiles",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "assessments_benchmark_version_benchmark_versions_version_fk": {
           "name": "assessments_benchmark_version_benchmark_versions_version_fk",
           "tableFrom": "assessments",
-          "tableTo": "benchmark_versions",
           "columnsFrom": [
             "benchmark_version"
           ],
+          "tableTo": "benchmark_versions",
           "columnsTo": [
             "version"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1626,24 +1611,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "financial_profiles_user_id_users_id_fk": {
           "name": "financial_profiles_user_id_users_id_fk",
           "tableFrom": "financial_profiles",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1837,24 +1822,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
-        },
-        "monthly_plans_assessment_idx": {
-          "name": "monthly_plans_assessment_idx",
-          "columns": [
-            {
-              "expression": "assessment_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "monthly_plans_open_idx": {
           "name": "monthly_plans_open_idx",
@@ -1867,38 +1837,38 @@
             }
           ],
           "isUnique": false,
-          "where": "\"monthly_plans\".\"status\" = 'open'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"monthly_plans\".\"status\" = 'open'",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "monthly_plans_user_id_users_id_fk": {
           "name": "monthly_plans_user_id_users_id_fk",
           "tableFrom": "monthly_plans",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "monthly_plans_assessment_id_assessments_id_fk": {
           "name": "monthly_plans_assessment_id_assessments_id_fk",
           "tableFrom": "monthly_plans",
-          "tableTo": "assessments",
           "columnsFrom": [
             "assessment_id"
           ],
+          "tableTo": "assessments",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1963,24 +1933,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "balance_updates_user_id_users_id_fk": {
           "name": "balance_updates_user_id_users_id_fk",
           "tableFrom": "balance_updates",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2044,24 +2014,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "bill_occurrences_bill_id_bills_id_fk": {
           "name": "bill_occurrences_bill_id_bills_id_fk",
           "tableFrom": "bill_occurrences",
-          "tableTo": "bills",
           "columnsFrom": [
             "bill_id"
           ],
+          "tableTo": "bills",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2182,53 +2152,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
-        },
-        "bills_statement_idx": {
-          "name": "bills_statement_idx",
-          "columns": [
-            {
-              "expression": "statement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"bills\".\"statement_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "bills_user_id_users_id_fk": {
           "name": "bills_user_id_users_id_fk",
           "tableFrom": "bills",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "bills_statement_id_statements_id_fk": {
           "name": "bills_statement_id_statements_id_fk",
           "tableFrom": "bills",
-          "tableTo": "statements",
           "columnsFrom": [
             "statement_id"
           ],
+          "tableTo": "statements",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -2274,15 +2228,15 @@
         "category_remaps_user_id_users_id_fk": {
           "name": "category_remaps_user_id_users_id_fk",
           "tableFrom": "category_remaps",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2451,9 +2405,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "entries_user_change_seq_idx": {
           "name": "entries_user_change_seq_idx",
@@ -2472,9 +2426,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "entries_user_entry_date_idx": {
           "name": "entries_user_entry_date_idx",
@@ -2493,140 +2447,76 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
-        },
-        "entries_goal_idx": {
-          "name": "entries_goal_idx",
-          "columns": [
-            {
-              "expression": "goal_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"entries\".\"goal_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entries_goal_deposit_idx": {
-          "name": "entries_goal_deposit_idx",
-          "columns": [
-            {
-              "expression": "goal_deposit_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"entries\".\"goal_deposit_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entries_bill_idx": {
-          "name": "entries_bill_idx",
-          "columns": [
-            {
-              "expression": "bill_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"entries\".\"bill_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entries_statement_idx": {
-          "name": "entries_statement_idx",
-          "columns": [
-            {
-              "expression": "statement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"entries\".\"statement_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "entries_user_id_users_id_fk": {
           "name": "entries_user_id_users_id_fk",
           "tableFrom": "entries",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "entries_goal_id_goals_id_fk": {
           "name": "entries_goal_id_goals_id_fk",
           "tableFrom": "entries",
-          "tableTo": "goals",
           "columnsFrom": [
             "goal_id"
           ],
+          "tableTo": "goals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "entries_goal_deposit_id_goal_deposits_id_fk": {
           "name": "entries_goal_deposit_id_goal_deposits_id_fk",
           "tableFrom": "entries",
-          "tableTo": "goal_deposits",
           "columnsFrom": [
             "goal_deposit_id"
           ],
+          "tableTo": "goal_deposits",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "entries_bill_id_bills_id_fk": {
           "name": "entries_bill_id_bills_id_fk",
           "tableFrom": "entries",
-          "tableTo": "bills",
           "columnsFrom": [
             "bill_id"
           ],
+          "tableTo": "bills",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "entries_statement_id_statements_id_fk": {
           "name": "entries_statement_id_statements_id_fk",
           "tableFrom": "entries",
-          "tableTo": "statements",
           "columnsFrom": [
             "statement_id"
           ],
+          "tableTo": "statements",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -2708,9 +2598,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "goal_deposits_goal_idx": {
           "name": "goal_deposits_goal_idx",
@@ -2723,37 +2613,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "goal_deposits_goal_id_goals_id_fk": {
           "name": "goal_deposits_goal_id_goals_id_fk",
           "tableFrom": "goal_deposits",
-          "tableTo": "goals",
           "columnsFrom": [
             "goal_id"
           ],
+          "tableTo": "goals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "goal_deposits_user_id_users_id_fk": {
           "name": "goal_deposits_user_id_users_id_fk",
           "tableFrom": "goal_deposits",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2791,15 +2681,15 @@
         "goal_milestones_goal_id_goals_id_fk": {
           "name": "goal_milestones_goal_id_goals_id_fk",
           "tableFrom": "goal_milestones",
-          "tableTo": "goals",
           "columnsFrom": [
             "goal_id"
           ],
+          "tableTo": "goals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2919,9 +2809,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "goals_one_emergency_per_user_key": {
           "name": "goals_one_emergency_per_user_key",
@@ -2934,25 +2824,25 @@
             }
           ],
           "isUnique": true,
-          "where": "\"goals\".\"kind\" = 'emergency' and \"goals\".\"status\" <> 'deleted'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"goals\".\"kind\" = 'emergency' and \"goals\".\"status\" <> 'deleted'",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "goals_user_id_users_id_fk": {
           "name": "goals_user_id_users_id_fk",
           "tableFrom": "goals",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3021,24 +2911,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "no_spend_days_user_id_users_id_fk": {
           "name": "no_spend_days_user_id_users_id_fk",
           "tableFrom": "no_spend_days",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3203,9 +3093,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "statements_consent_idx": {
           "name": "statements_consent_idx",
@@ -3218,37 +3108,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "statements_user_id_users_id_fk": {
           "name": "statements_user_id_users_id_fk",
           "tableFrom": "statements",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "statements_consent_id_consents_id_fk": {
           "name": "statements_consent_id_consents_id_fk",
           "tableFrom": "statements",
-          "tableTo": "consents",
           "columnsFrom": [
             "consent_id"
           ],
+          "tableTo": "consents",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -3331,39 +3221,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
-        },
-        "sync_events_user_idx": {
-          "name": "sync_events_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "sync_events_user_id_users_id_fk": {
           "name": "sync_events_user_id_users_id_fk",
           "tableFrom": "sync_events",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3439,15 +3314,15 @@
         "tracker_profiles_user_id_users_id_fk": {
           "name": "tracker_profiles_user_id_users_id_fk",
           "tableFrom": "tracker_profiles",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3568,9 +3443,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "coin_ledger_user_award_key": {
           "name": "coin_ledger_user_award_key",
@@ -3589,10 +3464,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"coin_ledger\".\"award_key\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"coin_ledger\".\"award_key\" is not null",
+          "concurrently": false
         },
         "coin_ledger_user_idempotency_key": {
           "name": "coin_ledger_user_idempotency_key",
@@ -3611,54 +3486,38 @@
             }
           ],
           "isUnique": true,
+          "with": {},
+          "method": "btree",
           "where": "\"coin_ledger\".\"idempotency_key\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "coin_ledger_reverses_idx": {
-          "name": "coin_ledger_reverses_idx",
-          "columns": [
-            {
-              "expression": "reverses_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"coin_ledger\".\"reverses_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "coin_ledger_user_id_users_id_fk": {
           "name": "coin_ledger_user_id_users_id_fk",
           "tableFrom": "coin_ledger",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "coin_ledger_reverses_id_coin_ledger_id_fk": {
           "name": "coin_ledger_reverses_id_coin_ledger_id_fk",
           "tableFrom": "coin_ledger",
-          "tableTo": "coin_ledger",
           "columnsFrom": [
             "reverses_id"
           ],
+          "tableTo": "coin_ledger",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3723,9 +3582,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "fraud_markers_expiry_idx": {
           "name": "fraud_markers_expiry_idx",
@@ -3738,9 +3597,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -3825,15 +3684,15 @@
         "insight_impressions_user_id_users_id_fk": {
           "name": "insight_impressions_user_id_users_id_fk",
           "tableFrom": "insight_impressions",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -4023,24 +3882,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "monthly_summaries_user_id_users_id_fk": {
           "name": "monthly_summaries_user_id_users_id_fk",
           "tableFrom": "monthly_summaries",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4121,15 +3980,15 @@
         "notification_prefs_user_id_users_id_fk": {
           "name": "notification_prefs_user_id_users_id_fk",
           "tableFrom": "notification_prefs",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4232,9 +4091,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "notifications_due_idx": {
           "name": "notifications_due_idx",
@@ -4253,24 +4112,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "notifications_user_id_users_id_fk": {
           "name": "notifications_user_id_users_id_fk",
           "tableFrom": "notifications",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4369,9 +4228,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "referrals_referrer_idx": {
           "name": "referrals_referrer_idx",
@@ -4384,66 +4243,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
-        },
-        "referrals_coin_entry_idx": {
-          "name": "referrals_coin_entry_idx",
-          "columns": [
-            {
-              "expression": "coin_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"referrals\".\"coin_entry_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "referrals_referrer_id_users_id_fk": {
           "name": "referrals_referrer_id_users_id_fk",
           "tableFrom": "referrals",
-          "tableTo": "users",
           "columnsFrom": [
             "referrer_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "referrals_friend_id_users_id_fk": {
           "name": "referrals_friend_id_users_id_fk",
           "tableFrom": "referrals",
-          "tableTo": "users",
           "columnsFrom": [
             "friend_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "referrals_coin_entry_id_coin_ledger_id_fk": {
           "name": "referrals_coin_entry_id_coin_ledger_id_fk",
           "tableFrom": "referrals",
-          "tableTo": "coin_ledger",
           "columnsFrom": [
             "coin_entry_id"
           ],
+          "tableTo": "coin_ledger",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4488,15 +4331,15 @@
         "streak_days_user_id_users_id_fk": {
           "name": "streak_days_user_id_users_id_fk",
           "tableFrom": "streak_days",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -4557,36 +4400,6 @@
         }
       },
       "indexes": {
-        "streak_freezes_user_idx": {
-          "name": "streak_freezes_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "streak_freezes_coin_entry_idx": {
-          "name": "streak_freezes_coin_entry_idx",
-          "columns": [
-            {
-              "expression": "coin_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "streak_freezes_held_idx": {
           "name": "streak_freezes_held_idx",
           "columns": [
@@ -4598,38 +4411,38 @@
             }
           ],
           "isUnique": false,
-          "where": "\"streak_freezes\".\"used_for_day\" is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"streak_freezes\".\"used_for_day\" is null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "streak_freezes_user_id_users_id_fk": {
           "name": "streak_freezes_user_id_users_id_fk",
           "tableFrom": "streak_freezes",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "streak_freezes_coin_entry_id_coin_ledger_id_fk": {
           "name": "streak_freezes_coin_entry_id_coin_ledger_id_fk",
           "tableFrom": "streak_freezes",
-          "tableTo": "coin_ledger",
           "columnsFrom": [
             "coin_entry_id"
           ],
+          "tableTo": "coin_ledger",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4681,15 +4494,15 @@
         "streaks_user_id_users_id_fk": {
           "name": "streaks_user_id_users_id_fk",
           "tableFrom": "streaks",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4734,15 +4547,15 @@
         "user_badges_user_id_users_id_fk": {
           "name": "user_badges_user_id_users_id_fk",
           "tableFrom": "user_badges",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -4789,15 +4602,15 @@
         "user_moments_user_id_users_id_fk": {
           "name": "user_moments_user_id_users_id_fk",
           "tableFrom": "user_moments",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -4864,54 +4677,38 @@
             }
           ],
           "isUnique": true,
+          "with": {},
+          "method": "btree",
           "where": "\"user_themes\".\"selected\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "user_themes_coin_entry_idx": {
-          "name": "user_themes_coin_entry_idx",
-          "columns": [
-            {
-              "expression": "coin_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"user_themes\".\"coin_entry_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "user_themes_user_id_users_id_fk": {
           "name": "user_themes_user_id_users_id_fk",
           "tableFrom": "user_themes",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "user_themes_coin_entry_id_coin_ledger_id_fk": {
           "name": "user_themes_coin_entry_id_coin_ledger_id_fk",
           "tableFrom": "user_themes",
-          "tableTo": "coin_ledger",
           "columnsFrom": [
             "coin_entry_id"
           ],
+          "tableTo": "coin_ledger",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5008,24 +4805,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "weekly_checkins_user_id_users_id_fk": {
           "name": "weekly_checkins_user_id_users_id_fk",
           "tableFrom": "weekly_checkins",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -5542,21 +5339,21 @@
     }
   },
   "schemas": {},
+  "views": {},
   "sequences": {
     "public.entry_change_seq": {
       "name": "entry_change_seq",
-      "schema": "public",
       "increment": "1",
-      "startWith": "1",
       "minValue": "1",
       "maxValue": "9223372036854775807",
+      "startWith": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "schema": "public"
     }
   },
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

@@ -1,6 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearerAuth, errors, IndianMobile, json, Platform, Uuid } from '../common';
-import { ConsentGrant, Me } from './account';
+import { ConsentGrant, ConsentType, Me } from './account';
 
 export const OtpChannel = z.enum(['sms', 'whatsapp']).openapi('OtpChannel');
 
@@ -50,13 +50,14 @@ export const DeviceInfo = z
   .object({
     deviceId: Uuid,
     platform: Platform,
-    appVersion: z.string(),
-    osVersion: z.string().optional(),
-    model: z.string().optional(),
+    appVersion: z.string().max(50),
+    osVersion: z.string().max(50).optional(),
+    model: z.string().max(100).optional(),
     attestation: z
       .object({
         provider: z.enum(['play_integrity', 'app_attest']),
-        token: z.string(),
+        // Room for an App Attest object, which carries a certificate chain.
+        token: z.string().max(20_000),
       })
       .optional()
       .openapi({ description: 'Play Integrity or App Attest token, verified server-side.' }),
@@ -75,17 +76,23 @@ export const TokenPair = z
       'JWT access token (30 minutes) and an opaque refresh token (30 days) that rotates on every use.',
   });
 
+/** Ours is 43 characters (32 random bytes, base64url). */
+const RefreshToken = z.string().max(200);
+
 export const VerifyOtpRequest = z
   .object({
     otpRequestId: Uuid,
     phone: IndianMobile,
     code: z.string().regex(/^\d{6}$/),
     device: DeviceInfo,
-    consents: z.array(ConsentGrant).openapi({
-      description:
-        'New users must grant terms_privacy and account_updates (SH-BRD §4.2); marketing is optional. ' +
-        'Ignored for existing users.',
-    }),
+    consents: z
+      .array(ConsentGrant)
+      .max(ConsentType.options.length)
+      .openapi({
+        description:
+          'New users must grant terms_privacy and account_updates (SH-BRD §4.2); marketing is optional. ' +
+          'Ignored for existing users.',
+      }),
     ageConfirmed: z.literal(true).optional().openapi({
       description:
         'The "I\'m 18 or older" tick (consents.md §9). Required for new users; its wording is part of the terms_privacy notice.',
@@ -130,7 +137,7 @@ export const verifyOtp = createRoute({
 
 export const RefreshRequest = z
   .object({
-    refreshToken: z.string(),
+    refreshToken: RefreshToken,
     deviceId: Uuid,
   })
   .openapi('RefreshRequest');
@@ -151,7 +158,7 @@ export const refreshTokens = createRoute({
 });
 
 export const LogoutRequest = z
-  .object({ refreshToken: z.string().optional() })
+  .object({ refreshToken: RefreshToken.optional() })
   .openapi('LogoutRequest');
 
 export const logout = createRoute({

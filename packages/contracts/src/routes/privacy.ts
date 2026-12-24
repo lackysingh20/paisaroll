@@ -40,7 +40,7 @@ export const getExport = createRoute({
   request: { params: z.object({ id: Uuid }) },
   responses: {
     200: { description: 'The export request.', content: json(ExportRequest) },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 

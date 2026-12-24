@@ -74,3 +74,10 @@ describe('TextField', () => {
     announce.mockRestore();
   });
 });
+
+it.each([false, true])('takes a tap over 48 dp of its height (multiline %s)', async (multiline) => {
+  await renderThemed(<TextField label="Name" testID="name" multiline={multiline} />);
+  expect(screen.getByTestId('name')).toHaveStyle({ minHeight: 48 });
+  // The words of a longer message start where they did: 48 is reached by the space around them.
+  if (multiline) expect(screen.getByTestId('name')).toHaveStyle({ paddingVertical: 14 });
+});

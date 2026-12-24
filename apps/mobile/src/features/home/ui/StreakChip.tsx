@@ -33,11 +33,13 @@ export function StreakChip({
       testID="home-streak-open"
     >
       <Flame />
-      <Crossfade value={streak.current}>
-        <Text variant="callout" style={styles.tabular} testID="home-streak">
-          {days}
-        </Text>
-      </Crossfade>
+      <View style={styles.words}>
+        <Crossfade value={streak.current}>
+          <Text variant="callout" style={styles.tabular} testID="home-streak">
+            {days}
+          </Text>
+        </Crossfade>
+      </View>
       {Array.from({ length: freezesHeld }, (_, i) => (
         <Snowflake key={i} />
       ))}
@@ -55,4 +57,7 @@ export function StreakChip({
   );
 }
 
-const styles = StyleSheet.create({ tabular: { fontVariant: ['tabular-nums'] } });
+const styles = StyleSheet.create({
+  tabular: { fontVariant: ['tabular-nums'] },
+  words: { flexShrink: 1 },
+});

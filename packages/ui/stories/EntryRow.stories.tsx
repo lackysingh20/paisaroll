@@ -61,3 +61,21 @@ export const Rejected: Story = {
     />
   ),
 };
+/**
+ * A 40-character note and the longest amount that keeps to one line at iOS's largest text. From
+ * ₹1,00,000 it breaks in two there: OQ-A.
+ */
+export const LongText: Story = {
+  render: () => (
+    <EntryRow
+      icon={categoryIcons.food}
+      title="Dinner with the whole family at Saravana"
+      subtitle="Eating out · Wednesday 2 December, 11:30 pm"
+      amount={paise(99_999_00)}
+      direction="out"
+      accessibilityLabel="Dinner with the whole family at Saravana, Eating out, ninety-nine thousand nine hundred ninety-nine rupees spent. Waiting to sync"
+      pendingLabel="Waiting to sync"
+      onPress={noop}
+    />
+  ),
+};
