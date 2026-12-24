@@ -245,7 +245,7 @@ Cache-Control: no-store
 ```
 
 - The page takes a phone number and a code, so nothing from another site may run on it or frame it. Keep scripts and styles in files: the policy blocks inline ones.
-- The page reads no answer it can't explain the same way for every number (§5). Check it once it's live: `curl -sI https://paisaroll.com/delete-account`.
+- Show the same words for every number (§5). Once the page is live, check the headers: `curl -sI https://paisaroll.com/delete-account`.
 
 **Caching.**
 - Apple's CDN caches the AASA file and refreshes it on its own schedule (*not verified*: how long). Check what Apple holds with the CDN URL in §9.
