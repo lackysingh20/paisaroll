@@ -1106,3 +1106,10 @@ Gate: Lacky Singh; no `1c76b2a`; turbo lint+typecheck 16/16; api unit 283; api b
 **09:10 IST wake-up.** **Nightly pair dispatched on ad3cfb9:** Android 51502228807, iOS 51502231532. It's the first device run for the home-bar taps, lanes S, A and P, C1–C11, F2, F4, L3 with Income, G1/G2/G4/G7/G9/G12, I1, J7, K1, K3, H2, E38, W-8, the Home pills fixes and the prd-gap/09 fix. Watch list: j04/j07 and older-entry scrolls (windowed list plus L3), J2/J3 (F2 pre-fill), offline flows (C1 banner), quiz step 3 screenshots (G1), Home pills, prd-gap/06 and /09.
 
 **09:12 IST.** Orchestrator confirmed the nightly head ad3cfb9: api integration 1156/1156 on Postgres 17 (privacy-erasure-analytics, admin-bootstrap, goals take-out); 619 commits, all Lacky Singh; gitleaks clean; `1c76b2a` absent. The apps/api/CLAUDE.md entry-list edit is fine (WS2's file).
+
+**09:22 IST.** Merged lane B's `ws6/b3-cycle-map` 3d8810e (B3, row 107), a **contract change** the orchestrator authorised (ruling a).
+- A closed cycle is read with the category map stored on its monthly summary. GET /cycles/{start}/entries gains `bucketCategories` (additive); the summary and /insights/year use each cycle's own map.
+- A past month's See entries filters buckets by that map.
+- Adds new tests and removes no test lines; `query-counts.test` is unchanged.
+
+Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and the mobile and admin `api:generate` reproduce the committed files exactly; contracts 58; turbo lint+typecheck 16/16; mobile 2154/2154; api unit 283; admin 111; sweeps 0 findings; flow-ids 0 unknown; format:check clean. Lane B reports api 1429 on Postgres. It lands after the pair on ad3cfb9 was dispatched, so the next pair covers it.
