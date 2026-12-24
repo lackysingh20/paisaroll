@@ -146,6 +146,20 @@ export const entries = pgTable(
     uniqueIndex('entries_change_seq_key').on(t.changeSeq),
     index('entries_user_change_seq_idx').on(t.userId, t.changeSeq),
     index('entries_user_entry_date_idx').on(t.userId, t.entryDate),
+    // Erasing an account deletes its goals, deposits, bills and statements, and each one looks for
+    // its entries: without these, every deleted row reads the whole table.
+    index('entries_goal_idx')
+      .on(t.goalId)
+      .where(sql`${t.goalId} is not null`),
+    index('entries_goal_deposit_idx')
+      .on(t.goalDepositId)
+      .where(sql`${t.goalDepositId} is not null`),
+    index('entries_bill_idx')
+      .on(t.billId)
+      .where(sql`${t.billId} is not null`),
+    index('entries_statement_idx')
+      .on(t.statementId)
+      .where(sql`${t.statementId} is not null`),
   ],
 );
 
@@ -174,7 +188,11 @@ export const syncEvents = pgTable(
     changeSeq: bigint({ mode: 'number' }),
     receivedAt: createdAt(),
   },
-  (t) => [index('sync_events_received_idx').on(t.receivedAt)],
+  (t) => [
+    index('sync_events_received_idx').on(t.receivedAt),
+    // For erasure, which deletes by user.
+    index('sync_events_user_idx').on(t.userId),
+  ],
 );
 
 /** "No spend today" markers: one per IST day, today only (conflict-log 33; offline-sync.md §5.1). */
@@ -310,7 +328,12 @@ export const bills = pgTable(
     updatedAt: createdAt(),
     deletedAt: timestamp({ withTimezone: true }),
   },
-  (t) => [index('bills_user_idx').on(t.userId)],
+  (t) => [
+    index('bills_user_idx').on(t.userId),
+    index('bills_statement_idx')
+      .on(t.statementId)
+      .where(sql`${t.statementId} is not null`),
+  ],
 );
 
 export const billOccurrenceStatus = pgEnum('bill_occurrence_status', ['unpaid', 'paid', 'skipped']);

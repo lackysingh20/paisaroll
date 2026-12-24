@@ -97,7 +97,11 @@ export const assessments = pgTable(
     internal: jsonb().$type<Record<string, unknown>>().notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index('assessments_user_created_idx').on(t.userId, t.createdAt.desc())],
+  (t) => [
+    index('assessments_user_created_idx').on(t.userId, t.createdAt.desc()),
+    // Deleting a profile version looks for its assessments.
+    index('assessments_profile_idx').on(t.profileId),
+  ],
 );
 
 export const planStatus = pgEnum('plan_status', ['open', 'closed']);
@@ -142,6 +146,8 @@ export const monthlyPlans = pgTable(
   },
   (t) => [
     uniqueIndex('monthly_plans_user_cycle_key').on(t.userId, t.cycleStart),
+    // Deleting an assessment looks for the plans made from it.
+    index('monthly_plans_assessment_idx').on(t.assessmentId),
     index('monthly_plans_open_idx')
       .on(t.cycleEnd)
       .where(sql`${t.status} = 'open'`),
