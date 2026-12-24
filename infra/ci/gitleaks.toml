@@ -4,12 +4,12 @@
 useDefault = true
 
 [[allowlists]]
-description = "Terraform env maps from env-var name to Secret Manager secret ID; 'db-password' is the ID, never the value"
+description = "Terraform env maps from env-var name to Secret Manager secret ID; 'db-password' and 'db-privacy-password' are IDs, never the values"
 condition = "AND"
 targetRules = ["hashicorp-tf-password"]
 paths = ['''(^|/)infra/terraform/envs/(staging|prod)/main\.tf$''']  # relative in git mode, absolute in dir mode
 regexTarget = "secret"
-regexes = ['''^"db-password"$''']  # the captured value includes the quotes
+regexes = ['''^"db-(privacy-)?password"$''']  # the captured value includes the quotes
 
 [[allowlists]]
 description = "Mobile SecureStore entry name under which the generated database key is kept; 'paisaroll.dbkey.v1' is the entry's name, never the key"
