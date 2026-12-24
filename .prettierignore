@@ -8,6 +8,8 @@ packages/db/migrations/
 apps/mobile/ios/
 apps/mobile/android/
 apps/mobile/.rnstorybook/storybook.requires.ts
+# Written by Expo on each start (apps/mobile/.gitignore); Prettier reads only the root .gitignore.
+apps/mobile/expo-env.d.ts
 # Outside art, kept as downloaded: formatting would multiply its size (4 MB art budget).
 apps/mobile/assets/art/lottie/
 *.md
