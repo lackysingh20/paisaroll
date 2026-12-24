@@ -422,7 +422,7 @@ In code this is `TextField variant="code"` (WS3 `packages/ui`), not a separate c
 | Story states | **No quiz**: every ring empty, "Spends money without a clear monthly plan" (`unplanned`) + the "Find your money level" prompt card (D2). **Rookie** 2 · **Grinder** 8 · **Strategist** 12 · **Money Master** 16 · **High Roller** 20 (every ring full). The obstacle is the first applicable real gap in priority order (Bridge §2–3). "Not sure" never triggers a scene (Site `levelquiz.js`). |
 | Variants | One. |
 | States | Ready · level-up · settled (off-screen, unfocused or in the background: last frame, never replayed) · reduced motion. Loading and error: direction-ac.md §3.1. |
-| Tokens | direction-ac.md §3.1: filled `primary`; passed rings `primary.light` at 70%; empty `tint` (dark `surface.raised`); next arc 2 `primary` outline. |
+| Tokens | direction-ac.md §3.1: filled `primary`; passed rings `primary.light`; empty `tint` (dark `surface.raised`); next arc 2 `primary` outline. |
 | Accessibility | One image element with a **words-only** label, e.g. "You're The Grinder. Next: build your emergency fund to one month's salary." (Plan §5.2). Never "12/20", "8 of 20" or "ring 3" (Plan §3 rule 1; Bridge §3: plank counts "are storytelling milestones, not visible financial scores"). The obstacle line is visible text, not only animation. |
 | Motion and haptics | Runs once and rests. Level-up: direction-ac.md §3.4 (heading, arcs ≤ `hero`, ring glow, tick, one success haptic as the tick completes). Reduce Motion: new arcs fade in, already in their last frame. |
 | Research | [Goal-gradient effect][goal-gradient] · [Nunes & Drèze][endowed] (the head start needs a stated reason) · [Apple charting][apple-charts] (accessibility labels) |
