@@ -58,12 +58,12 @@ Rule: **log only fields we chose to log.** Request and response bodies are never
 | Access and refresh tokens | `*.accessToken`, `*.refreshToken` |
 | OTP codes | `*.otp`, `*.code` |
 | Phone numbers, names, emails | `*.phone`, `*.name`, `*.email` |
-| PDF passwords, file names, statement lines | `*.password`, `*.fileName`, `*.description` |
+| PDF passwords, file names, statement lines | `*.password`, `*.fileName`, `*.description`, `*.narration` |
 | User-written text | `*.note`, `*.goalName`, `*.billName` |
 | Push tokens | `*.pushToken` |
-| Amounts (financial behaviour) | `*.amountPaise` and other `*Paise` fields (**Proposed**) |
+| Amounts (financial behaviour) | Every field whose name ends in `Paise`, at any depth, and `*.salary` (`apps/api/src/core/logger.ts`) |
 
-Errors are logged by type, code and stack only, never with the request that caused them. The parser already follows this (`statement-parser.md`: logs never contain bodies, file names, descriptions, amounts or passwords).
+Errors are logged by type, code and stack only, never with the request that caused them. `apps/api/test/integration/log-privacy.test.ts` drives the main paths and every scheduled job, working and failing, and refuses any personal value in a line. The parser already follows this (`statement-parser.md`: logs never contain bodies, file names, descriptions, amounts or passwords).
 
 ### 2.4 Levels and volume
 
