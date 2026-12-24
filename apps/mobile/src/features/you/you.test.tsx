@@ -10,6 +10,7 @@ import { TransportError } from '@/core/api/errors';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { hapticsEnabled } from '@/core/prefs';
 import { track } from '@/core/telemetry';
+import { markIntroSeen } from '@/features/intro/model/introSeen';
 import {
   createMemoryOutbox,
   resetEntriesOutboxForTests,
@@ -653,6 +654,32 @@ describe('P-Delete (PRD §10.7)', () => {
     await waitFor(async () => expect(await createSecureTokenStore().load()).toBeNull());
     expect(writes('POST /privacy/delete')).toEqual([{ otpRequestId: OTP_ID, code: '123456' }]);
     expect(track).toHaveBeenCalledWith('logged_out', { reason: 'deleted' });
+  });
+
+  it('a deleted account leaves nothing of itself, and P-Welcome says until when to come back', async () => {
+    const store = createMMKV({ id: 'paisaroll.you' });
+    store.set(`export.v1.${USER}`, 'an export');
+    serve({
+      'POST /auth/otp/send': () => otpSent(),
+      'POST /privacy/delete': () =>
+        json(202, {
+          id: '0193a1b2-0000-7000-8000-0000000000dd',
+          status: 'scheduled',
+          requestedAt: '2026-12-20T12:00:00+05:30',
+          scheduledFor: '2027-01-19T00:00:00+05:30',
+        }),
+    });
+    markIntroSeen();
+    await renderRouter(APP, { initialUrl: '/you/privacy/delete' });
+    await screen.findByTestId('delete-otp-phone');
+    await passOtp('delete-otp');
+    await user().press(await screen.findByTestId('delete-final-confirm'));
+    expect(await screen.findByTestId('welcome-deleted-banner')).toHaveTextContent(
+      'Your account will be deleted on 19 Jan 2027. Sign in before then to keep it.',
+    );
+    await waitFor(() => expect(store.getAllKeys()).toEqual([]));
+    // The deletion has already ended every session (journeys.md J13).
+    expect(writes('POST /auth/logout')).toEqual([]);
   });
 
   it('Keep my account on the final sheet sends nothing', async () => {
