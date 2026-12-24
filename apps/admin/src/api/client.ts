@@ -28,6 +28,9 @@ export const api = createClient<paths>({
   baseUrl: globalThis.location?.origin ?? '',
   fetch: (request) => globalThis.fetch(request),
   credentials: 'same-origin',
+  // Without this, IAP answers an expired session with a redirect to Google, which `fetch` can't
+  // follow, so the console would say the server can't be reached. With it, IAP answers 401.
+  headers: { 'X-Requested-With': 'XMLHttpRequest' },
 });
 
 interface Envelope {
@@ -48,7 +51,8 @@ export async function unwrap<T>(
     const body = (result.error ?? {}) as Envelope;
     throw new ApiError(
       result.response.status,
-      body.error?.code ?? 'internal_error',
+      // IAP's own 401 has no body of ours.
+      body.error?.code ?? (result.response.status === 401 ? 'unauthorized' : 'internal_error'),
       body.error?.message ?? 'Something went wrong. Please try again.',
       body.error?.requestId,
     );
