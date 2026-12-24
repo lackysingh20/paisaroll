@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { isNotNull, and, eq, inArray, lt, or } from 'drizzle-orm';
+import { isNotNull, and, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../core/deps';
 import { RETENTION_POLICY } from '../../core/policy';
 
@@ -109,7 +109,11 @@ export async function purgeKeptRecords(
     .where(
       and(eq(users.status, 'deleted'), lt(users.deletedAt, before(p.consentsAfterDeletionMs))),
     );
-  const cons = await deps.db.delete(consents).where(inArray(consents.userId, erasedLongAgo));
+  // The ledger is append-only (P2, migration 0007): only the purge role may delete from it.
+  const cons = await deps.db.transaction(async (tx) => {
+    await tx.execute(sql`set local role paisaroll_consent_purge`);
+    return tx.delete(consents).where(inArray(consents.userId, erasedLongAgo));
+  });
   return {
     devices: dev.rowCount ?? 0,
     webhookEvents: hooks.rowCount ?? 0,

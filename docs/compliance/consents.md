@@ -231,7 +231,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 - This needs no new column on `consents`. Phase 2 can do the same for `lender_sharing`.
 
 **Rules:**
-- **Append-only.** The app's database role may only `INSERT` into `consents`.
+- **Append-only.** The app's database role may only `INSERT` into `consents`. Built (P2, migration `0007_consents_append_only`): a row trigger refuses UPDATE and DELETE for every role except the NOLOGIN purge role the retention purge uses (data-model.md).
 - **Kept for** the life of the account plus **3 years** after deletion. **Proposed — counsel to confirm**, so we can prove consent in a dispute (Act s.6(10)).
   - Since pass 2, `consents.user_id` restricts deletes, so the database refuses to delete a user who has consent rows.
   - The deletion job keeps a pseudonymised `users` row with status `deleted` (§12, C6; `retention.md` §7).
@@ -244,7 +244,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 | `terms_privacy` | Routes to account deletion: sessions revoked, account locked | Hard deletion on schedule (`retention.md` §7) | Ledger, minimal audit, logs until their expiry |
 | `account_updates` | Proposed: no non-OTP SMS/WhatsApp | — | Ledger |
 | `reminders` | Reminder jobs skip this user | Push token kept while logged in, for service messages | Ledger |
-| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days) | Ledger |
+| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days). Built: the hourly `privacy-requests` job, with account erasure's PostHog eraser (E38); each withdrawal is erased once and recorded as an `analytics.erased` audit row, retried on failure | Ledger |
 | `parser_improvement` | No more corrections saved | — | Anonymised examples (not personal data) |
 | `statement_processing` (one upload) | — | Proposed: delete that statement's derived entries and bills | Audit row (bank, months, count) until account deletion |
 | `marketing` | Promotional sends skip this user; the DLT preference is updated (**Proposed**) | — | Ledger |
