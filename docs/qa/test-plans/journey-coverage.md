@@ -62,7 +62,7 @@
 | J11 | Cases D, E, F, G | Can't | Need a second phone (D, G), a replayed refresh token (E, covered by the api's tests) or the website (F) |
 | J12 | Steps 1, 4, 6: offline spend, waiting, synced | `j12-offline/` (Android only) | `j12-offline/02-offline-banner.yaml` (**draft 9**, Android only): "You're offline. Showing what was saved." on the four tabs (107 C1). iOS needs a debug network switch |
 | J12 | Step 1: the quiz and the reveal offline | `screen-states/11` (**draft 11**, Android only) | Signed out |
-| J12 | Step 2: what needs the internet says so, and saved content stays | `screen-states/01` to `05`, `08`, `10` (**draft 11**, Android only) | By screen in [screen-states.md](screen-states.md) |
+| J12 | Step 2: what needs the internet says so, and saved content stays | `screen-states/01` to `05`, `08`, `10` (**draft 11**, Android only) | By screen in `docs/qa/test-plans/screen-states.md` |
 | J12 | Step 8: log out with unsynced entries | `j12-log-out-unsynced/` (**draft 6**, Android only) | Conflict-log 106, #12 fixes the word "change" |
 | J12 | Step 8 with two waiting spends: "2 changes" | `j12-log-out-unsynced/02-two-changes.yaml` (**draft 11**, Android only) | |
 | J12 | Steps 4, 6: a waiting spend edited, one deleted, and an app opened offline | `j12-offline/03` to `05` (**draft 11**, Android only) | Lane G's `ws3/outbox-combined` |
