@@ -18,8 +18,8 @@ import {
   type LocalDate,
   type Paise,
 } from '@paisaroll/engine';
-import { and, asc, desc, eq, inArray, max, ne, sql } from 'drizzle-orm';
-import type { z } from 'zod';
+import { and, asc, desc, eq, inArray, lt, max, ne, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
@@ -84,13 +84,22 @@ async function ownGoal(db: DbOrTx, userId: string, id: string): Promise<GoalRow>
   return row;
 }
 
-/** Deposits minus withdrawals per goal (the opening amount is not a deposit). */
-async function netDeposits(db: DbOrTx, goalIds: string[]): Promise<Map<string, number>> {
+/** Deposits minus withdrawals per goal (the opening amount is not a deposit), dated before a day. */
+async function netDeposits(
+  db: DbOrTx,
+  goalIds: string[],
+  before?: LocalDate,
+): Promise<Map<string, number>> {
   if (goalIds.length === 0) return new Map();
   const rows = await db
     .select({ goalId: goalDeposits.goalId, net: sql<string>`sum(${goalDeposits.amountPaise})` })
     .from(goalDeposits)
-    .where(inArray(goalDeposits.goalId, goalIds))
+    .where(
+      and(
+        inArray(goalDeposits.goalId, goalIds),
+        before === undefined ? undefined : lt(goalDeposits.depositDate, before),
+      ),
+    )
     .groupBy(goalDeposits.goalId);
   return new Map(rows.map((r) => [r.goalId, Number(r.net)]));
 }
@@ -161,15 +170,22 @@ async function emergencyMonthly(db: DbOrTx, userId: string): Promise<number> {
   return (a?.result as { plan?: { emergency?: number } } | undefined)?.plan?.emergency ?? 0;
 }
 
-/** PRD §4.10 rule 9: once the emergency-fund goal exists, E is its saved amount. */
-export async function emergencySaved(db: DbOrTx, userId: string): Promise<Paise | null> {
+/**
+ * PRD §4.10 rule 9: once the emergency-fund goal exists, E is its saved amount; with `before`, what
+ * it held when that day began.
+ */
+export async function emergencySaved(
+  db: DbOrTx,
+  userId: string,
+  before?: LocalDate,
+): Promise<Paise | null> {
   const [ef] = await db
     .select()
     .from(goals)
     .where(and(eq(goals.userId, userId), eq(goals.kind, 'emergency'), ne(goals.status, 'deleted')))
     .limit(1);
   if (!ef) return null;
-  return (ef.openingPaise + ((await netDeposits(db, [ef.id])).get(ef.id) ?? 0)) as Paise;
+  return (ef.openingPaise + ((await netDeposits(db, [ef.id], before)).get(ef.id) ?? 0)) as Paise;
 }
 
 /** The next step of the emergency fund above `saved` (policy EMERGENCY_STEPS), or the last. */
@@ -253,15 +269,48 @@ const depositBody = (d: DepositRow): DepositBody => ({
   createdAt: d.createdAt.toISOString(),
 });
 
-/** GET /goals/{id}/deposits, newest first. */
-export async function listDeposits(deps: AppDeps, userId: string, goalId: string) {
+/** Opaque cursor: the last deposit shown. Postgres compares it at full precision. */
+const DepositCursor = z.object({ i: z.uuid() });
+
+/** GET /goals/{id}/deposits, newest first, a page at a time. */
+export async function listDeposits(
+  deps: AppDeps,
+  userId: string,
+  goalId: string,
+  query: { cursor?: string | undefined; limit: number },
+) {
   await ownGoal(deps.db, userId, goalId);
+  let after: string | null = null;
+  if (query.cursor !== undefined) {
+    try {
+      after = DepositCursor.parse(
+        JSON.parse(Buffer.from(query.cursor, 'base64url').toString('utf8')),
+      ).i;
+    } catch {
+      throw errors.invalidRequest();
+    }
+  }
   const rows = await deps.db
     .select()
     .from(goalDeposits)
-    .where(eq(goalDeposits.goalId, goalId))
-    .orderBy(desc(goalDeposits.createdAt), desc(goalDeposits.id));
-  return { deposits: rows.map(depositBody) };
+    .where(
+      and(
+        eq(goalDeposits.goalId, goalId),
+        after === null
+          ? undefined
+          : sql`(${goalDeposits.createdAt}, ${goalDeposits.id}) < (select d.created_at, d.id from goal_deposits d where d.id = ${after} and d.goal_id = ${goalId})`,
+      ),
+    )
+    .orderBy(desc(goalDeposits.createdAt), desc(goalDeposits.id))
+    .limit(query.limit + 1);
+  const page = rows.slice(0, query.limit);
+  return {
+    deposits: page.map(depositBody),
+    nextCursor:
+      rows.length > query.limit
+        ? Buffer.from(JSON.stringify({ i: page.at(-1)!.id })).toString('base64url')
+        : null,
+  };
 }
 
 // ---- writes ----

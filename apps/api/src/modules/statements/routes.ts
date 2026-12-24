@@ -4,10 +4,12 @@ import {
   listStatements as listStatementsRoute,
   uploadStatement as uploadStatementRoute,
 } from '@paisaroll/contracts';
+import type { MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import type { HonoEnv } from '../../core/http';
 import { pageOfList } from '../../core/paging';
 import type { Router } from '../../core/router';
 import { getDevice } from '../devices/device-service';
@@ -15,8 +17,28 @@ import { statementErrors } from './errors';
 import { STATEMENT_POLICY } from './policy';
 import { applyStatement, deleteStatementData, listStatements, uploadStatement } from './service';
 
+/**
+ * One upload at a time per member, on each instance: each holds up to 10 MB here and a process in
+ * the parser until it is answered, and the ones refused before parsing don't count toward the 5 a
+ * day. The app only ever sends one.
+ */
+function oneUploadAtATime(): MiddlewareHandler<HonoEnv> {
+  const uploading = new Set<string>();
+  return async (c, next) => {
+    const { userId } = authOf(c);
+    if (uploading.has(userId)) throw errors.rateLimited(STATEMENT_POLICY.busyRetrySeconds);
+    uploading.add(userId);
+    try {
+      await next();
+    } finally {
+      uploading.delete(userId);
+    }
+  };
+}
+
 /** Statements are online only (offline-sync.md §1). */
 export function registerStatementRoutes(app: Router, deps: AppDeps) {
+  app.on('POST', '/statements', oneUploadAtATime());
   // Stop reading a request that is far too big, before it is held in memory (statement-parser.md).
   app.use(
     '/statements',

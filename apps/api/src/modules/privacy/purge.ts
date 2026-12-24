@@ -1,5 +1,5 @@
 import { schema } from '@paisaroll/db';
-import { isNotNull, and, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { isNotNull, and, eq, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../core/deps';
 import { RETENTION_POLICY } from '../../core/policy';
 
@@ -7,6 +7,7 @@ const {
   auditLog,
   consents,
   devices,
+  fraudMarkers,
   otpRequests,
   otpLockouts,
   privacyRequests,
@@ -132,5 +133,16 @@ export async function purgeLeftStaff(deps: Pick<AppDeps, 'db' | 'clock'>): Promi
   const res = await deps.db
     .delete(staffUsers)
     .where(and(eq(staffUsers.active, false), lt(staffUsers.deactivatedAt, cutoff)));
+  return res.rowCount ?? 0;
+}
+
+/**
+ * Deletes the hashes of erased accounts' numbers and installs once their 12 months are up
+ * (retention.md §7.3). `hasFraudMarker` stops reading them at the same moment.
+ */
+export async function purgeFraudMarkers(deps: Pick<AppDeps, 'db' | 'clock'>): Promise<number> {
+  const res = await deps.db
+    .delete(fraudMarkers)
+    .where(lte(fraudMarkers.expiresAt, deps.clock.now()));
   return res.rowCount ?? 0;
 }

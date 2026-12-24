@@ -7,6 +7,7 @@ import { BackHandler } from 'react-native';
 import { unwrap } from '@/core/api';
 import { errorMessage } from '@/core/auth/AuthFlow';
 import { AUTH } from '@/core/auth/strings';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { loadDraft } from '@/features/quiz/model/draft-store';
@@ -29,6 +30,7 @@ export default function ProfileScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
   const nameField = useRef<FieldRef>(null);
   const emailField = useRef<FieldRef>(null);
 
@@ -117,8 +119,9 @@ export default function ProfileScreen() {
         testID="profile-submit"
         label={t('profile.submit')}
         onPress={submit}
-        disabled={busy}
+        disabled={busy || !online}
       />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
     </Screen>
   );
 }

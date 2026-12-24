@@ -28,7 +28,7 @@ _Lane W, 2026-12-23. Code: `apps/api/src/core/env.ts` (every `process.env` read 
 | migrate (`migrate.ts`) | db | Yes |
 | load-seed (`load-seed.ts`) | as the api | Not deployed by Terraform: load tests only, refused in prod (WS-2 request to WS4) |
 
-The api, admin-api and the jobs also read `PHONE_ENCRYPTION_KEY_PREVIOUS`, optional and not mapped by Terraform. It is needed only to rotate the phone encryption key (`runbooks/secret-rotation.md` §6). For WS4.
+The api, admin-api and the scheduled jobs also read `PHONE_ENCRYPTION_KEY_PREVIOUS`, only while the phone encryption key is being rotated: `phone_encryption_previous_version` in `variables.tf`, null otherwise (`runbooks/secret-rotation.md` §6; `tests/phone_key_rotation.tftest.hcl` in both environments).
 
 ## 2. Set by Terraform but read by nothing
 
@@ -39,4 +39,4 @@ The api, admin-api and the jobs also read `PHONE_ENCRYPTION_KEY_PREVIOUS`, optio
 | `db` settings, `db-password`, `PHONE_HMAC_KEY`, `PHONE_ENCRYPTION_KEY` | worker | The worker connects to no database and reads no phone key today. **W-6, done:** removed, with the worker's access to those secrets (`worker-terraform.test.ts`) |
 | `EXPO_ACCESS_TOKEN` | jobs | **Fixed** (read since this branch) |
 
-The statement parser (Python, WS5) is outside this check. It receives `SENTRY_DSN` and has no Sentry code yet (security.md §3).
+The statement parser (Python, WS5) is outside this check. It gets no secret: `SENTRY_DSN` is removed until it has Sentry code (security.md §3).

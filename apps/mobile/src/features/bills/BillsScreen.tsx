@@ -39,6 +39,7 @@ import { StyleSheet, View } from 'react-native';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt } from '@/features/art/sources';
 import { ApiError, unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
@@ -302,6 +303,7 @@ function MarkPaidForm({
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
+  const online = useOnline();
   const attempt = useRef<{ key: string; amount: number } | null>(null);
   const error = amountError(amount);
   // Conflict-log 107 C11 (categories.md §8.5): a bill named "card" or "credit" asks whether its
@@ -402,9 +404,10 @@ function MarkPaidForm({
       <Button
         label={t('markSheet.confirm')}
         onPress={confirm}
-        disabled={saving || (isCard && oneByOne === null)}
+        disabled={saving || !online || (isCard && oneByOne === null)}
         testID="mark-paid-confirm"
       />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
       <Button variant="text" label={t('markSheet.cancel')} onPress={onClose} />
     </>
   );

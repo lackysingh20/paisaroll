@@ -60,7 +60,7 @@ const percentText = (bps: number) => String(bps / 100);
 export function EmiScreen() {
   const { t } = useTranslation(EMI);
   const outbox = useOutbox();
-  const salary = useSavedSalary();
+  const salary = useSavedSalary().state;
   const [inputs, setInputs] = useState<EmiInputs>(() => initialInputs('home'));
   const [amountText, setAmountText] = useState(() => grouped(inputs.amountPaise));
   const [rateText, setRateText] = useState(() => percentText(inputs.rateBps));

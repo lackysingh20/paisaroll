@@ -1,6 +1,6 @@
 # Journey coverage for end-to-end flows
 
-> **Status:** draft 10, 2026-12-24 (batch 9 at 2d33a26e) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
+> **Status:** draft 11, 2026-12-26 (batch 9 at e30861d7) · Owner: WS9 (brief M1 item 5; batch 3 lane F; batch 5 lane E; batch 8 lane E)
 > **Rule:** one Maestro flow per journey in [journeys.md](../../product/journeys.md), and per branch, that the app can drive (ADR [0900](../../engineering/adr/0900-maestro-e2e.md)). Flows live in `e2e/flows/<journey>/` ([README](../../../e2e/flows/README.md)). Every flow passes `maestro check-syntax` (2.14.0), `flow-ids.mjs` and `flow-order.mjs`. Flows marked **new** were added on `ws9/screens-and-journeys`, and **batch 5** on `ws9/e2e-batch5`; their first device results are in [WS-9.md](../../plans/status/WS-9.md). Flows marked **batch 6**, **batch 7** and **batch 8** were added on `ws9/e2e-batch6`, `ws9/e2e-batch7` (lane K cherry-picks) and `ws9/e2e-batch8`. Flows marked **draft 6** were added on `ws9/e2e-ix-batch8` and `ws9/e2e-coverage-journeys`; all of them passed on Android (51255353292) and on iOS (51323017126); the red checks are in [lane-E-2026-12-23.md](../../plans/status/lane-E-2026-12-23.md) and [lane-E-2026-12-24.md](../../plans/status/lane-E-2026-12-24.md). Flows marked **draft 7** came with batch 9: `prd-gap/` (lane B's screens; 07 to 11 are lane M's) and `home/03-lifestyle-left.yaml`. Flows marked **draft 9** are on `ws9/e2e-day3-main` and `ws9/e2e-day3-aged`; they pass the three checks above. Flows marked **draft 10** are on lane E's day-four branches; device results for drafts 9 and 10 are in [lane-E-2026-12-25.md](../../plans/status/lane-E-2026-12-25.md).
 
 **Can't be automated** means one of: the screen is a placeholder or isn't built; the step happens outside the app (a push, SMS, a store, a website, another phone); or it needs the phone's own date to move. Days the server must have seen are given by the test clock, or by ageing the account (`e2e/fixtures/age-account.mjs`).
@@ -33,6 +33,8 @@
 | J4 | Batch 7: Home's "No spend today" chip (Q35) | `j04-no-spend-chip/` (**batch 7**) | J2's user, the only one with an empty today on both platforms |
 | J4 | Batch 4: "+N pending" on Home's coin pill and on P-Rewards after a no-spend mark offline | `j04-pending-coins/` (**batch 5**, Android only) | Airplane mode is Android only. P-Rewards is opened once online first: it keeps its last copy in memory for offline reads |
 | J4 | Batch 4: P-Rewards and P-CoinHistory show held referral coins as "Pending" | `j04-held-coins/` (**draft 6**, aged account) | Stage `held-referral`: the friend is another account of the run, so no fourth number |
+| J4 | Enter in the note saves the spend | `j04-note-enter/` (**draft 11**) | J1's user |
+| J4 | A spend the api refuses says "Not saved" and why, then goes through (offline-sync §6, §8) | `j04-refused-spend/` (**draft 11**, aged account) | Stage `no-tracker`, then `prd-gap/11` |
 | J4 | Steps 1, 4–7 on a second day ("what changed", No spend today, 9 pm push) | Can't | The phone's date doesn't move with the test clock, and "No spend today" is keyed to the phone's day; a push can't be tapped |
 | J5 | Step 5: Get a freeze → Use 50 coins | `j05-freeze/` (**new**) | J2's user; the sheet is opened by its link |
 | J5 | Steps 4–7: check-in card → cards → Done | `j05-checkin/` (**batch 6**, aged account) | The 7 days before today are seeded; the api closes the streak from them |
@@ -45,6 +47,7 @@
 | J7 | Step 8: a level the salary's own close raised: read → Done → P-LevelUp | `j07-salary-level/` (**draft 10**, aged account) | Stage `level-at-close`; the real salary-credit and cycle-close jobs raise it |
 | J7 | Steps 6–7: monthly read from Home's card | `j07-monthly-read/` (**batch 6**, aged account) | The cycle is closed by the real job. `insights/08-monthly-read-share.yaml` (**draft 9**, aged account): Share on the last card (107 F4) |
 | J7 | Late entries: "Updated with late entries", an investment listed but not counted | `j07-late-entries/` (**batch 6**, aged account) | |
+| J7 | From the 4th salary day: the read with a graded report card, P-Grade, that month's Insights | `j07-fourth-read/` (**draft 11**, aged account) | Stage `four-closes`, closed by the real job. Needs `ws6/report-card-shape`, which is merged |
 | J7 | Steps 1–5, 10: salary added, push | Can't yet | The 9 am push can't be tapped |
 | J8 | Steps 1, 3, 4: outdated balance → P-Balance | `j08-balance-outdated/` (test clock) | Steps 2, 5, 6: push, coins job, monthly read placeholder |
 | J9 | Friend: link → P-Consent invite field → P-Name | `j09-referral/` | |
@@ -58,7 +61,12 @@
 | J11 | Case B: refresh token expired (30 days) | `j11-session-expired/` (**draft 6**, test clock, Android) | A second jump of 31 days, last in the phase |
 | J11 | Cases D, E, F, G | Can't | Need a second phone (D, G), a replayed refresh token (E, covered by the api's tests) or the website (F) |
 | J12 | Steps 1, 4, 6: offline spend, waiting, synced | `j12-offline/` (Android only) | `j12-offline/02-offline-banner.yaml` (**draft 9**, Android only): "You're offline. Showing what was saved." on the four tabs (107 C1). iOS needs a debug network switch |
+| J12 | Step 1: the quiz and the reveal offline | `screen-states/11` (**draft 11**, Android only) | Signed out |
+| J12 | Step 2: what needs the internet says so, and saved content stays | `screen-states/01` to `05`, `08`, `10` (**draft 11**, Android only) | By screen in `docs/qa/test-plans/screen-states.md` |
 | J12 | Step 8: log out with unsynced entries | `j12-log-out-unsynced/` (**draft 6**, Android only) | Conflict-log 106, #12 fixes the word "change" |
+| J12 | Step 8 with two waiting spends: "2 changes" | `j12-log-out-unsynced/02-two-changes.yaml` (**draft 11**, Android only) | |
+| J12 | Steps 4, 6: a waiting spend edited, one deleted, and an app opened offline | `j12-offline/03` to `05` (**draft 11**, Android only) | Lane G's `ws3/outbox-combined` |
+| J12, J13 | The api can't be reached (iOS): a spend waits and syncs; log out and P-Delete warn | `j12-no-server/`, `j13-no-server/` (**draft 11**, iOS only) | The nightly stops the api. J15 step 6, B4 and C7 stay Android only: the docs give no words for this state |
 | J13 | Step 2: unsynced-entries warning on P-Delete | `j13-unsynced-warning/` (**new**, Android only) | |
 | J13 | Required consent → P-Delete; steps 1, 3–5: code, final ConfirmSheet, P-Welcome deleted banner | `j13-delete/` (**new**) | Deletes J9's friend (test number 3), last in the run |
 | J13 | Sign-in within 30 days to keep the account | Can't yet | **Not built in the app.** The api has `POST /privacy/delete/cancel`, but no screen calls it, so a user who signs back in gets errors (PRD §10; conflict-log 62). To be built before launch (conflict-log 107, M21) |
@@ -71,6 +79,7 @@
 | J15 | Step 6: offline saving blocked | `j15-offline-save/` (**draft 6**, Android only) | Since conflict-log 107 L2: Save is off, with "Needs internet" up front. `prd-gap/03-offline-needs-internet.yaml` (**draft 7**, Android only) checks the same on P-Setup, P-Balance and P-StmtUpload |
 | J16 | Steps 1–3: new goal → deposit → 25% milestone | `j16-goals/` | |
 | J16 | Batch 7: Add money on a goal's card (P-Goals, P-Spends) | `j16-card-add-money/` (**batch 7**) | |
+| J16 | Money added to a goal offline waits, then syncs (conflict-log 103) | `screen-states/09` (**draft 11**, Android only) | |
 | J16 | The month slider, the amount chips (GD1, GD2) | `j16-goal-date/` (**draft 6**) | |
 | J16 | Steps 4, 7: take out; goal reached, Goal Achiever | `j16-take-out/` (**draft 6**), `prd-gap/05-achieved-goal.yaml` (**draft 7**) | Test number 3. The second opens the Achieved group: the reached goal carries "Goal Achiever" |
 | J16 | The emergency-fund start card and its suggested target; the chip on a provisional suggestion | `prd-gap/04-goals-start-card.yaml`, `prd-gap/06-provisional-chips.yaml` (**draft 7**) | "Target: one month's salary" on 04. "Reach … → The Strategist" with its chip: `prd-gap/15-start-card-reach.yaml` (**draft 10**, aged account, stage `no-fund`) |
@@ -92,7 +101,7 @@
 
 **Not journeys, also run nightly:** the screen flows below (`insights/`, `rewards/`, `spends/`, `you/`, the last now with the parser-improvement switch in P-Privacy), and `screens/`, the screenshot pass: every screen J1's user can reach, light and dark, on both platforms (artifacts `screens-android`, `screens-ios`).
 
-**Totals (draft 10):** 80 rows, four more than draft 9: 73 with a flow; 2 can't yet (J7's push steps; J13 keep, not built); 5 can't (a push, the website, a second phone, the phone's own date). None is left to the api's integration tests alone.
+**Totals (draft 11):** 89 rows, nine more than draft 10: 82 with a flow; 2 can't yet (J7's push steps; J13 keep, not built); 5 can't (a push, the website, a second phone, the phone's own date). None is left to the api's integration tests alone.
 
 **Order on one device:** see `e2e/flows/config.yaml` and its comment. J1 creates the test user the next flows and `you/` reuse; J11 reinstalls. Test number 4: `j01-otp-errors/` only, which locks it. Test number 2: J20's consent check, J2, then the returning-number, parser-prompt, freeze and salary flows. Test number 3: J9, J14, the batch 5 J4 flows, J3's missing answer and J16's reached goal (no new code), J13 (deletes it, last). The OTP limits (3 sends per number in 10 minutes, 5 a day, a 30-second resend wait; SH §4.2) bound how many flows can sign in with one number: each number stays at 3 or fewer sends a night, number 1 at 3 (J1, J11 and the screenshot pass, which signs in once now), and number 4 at 3 (two from the app, one from the flow's script; a fourth is refused, which is what it checks).
 
@@ -171,6 +180,27 @@ Draft 8 listed nine of these with no flow. All nine have one now.
 
 **A past month's categories (B3)** merged after these flows were written: a closed month's bucket list uses that month's own category map. The unit and api tests cover it. A flow would need an account that changed a category's bucket after a close, which no stage makes today.
 
+## Day four's merges: what a member can see, and its flow
+
+Every branch that merged into batch-9 on 24 Dec was checked for a change to shipped code. The ones below change something a member can see. The rest change tests, docs, the admin console, or api rules with no screen.
+
+| Lane | Branch | What changed | Flow |
+|---|---|---|---|
+| G | `ws3/outbox-combined` | Sync at once when the network is back; an app opened offline syncs by itself; edits and deletes of waiting entries | `j12-offline/03` to `05`, `j12-log-out-unsynced/02` |
+| G | `ws3/outbox-combined` | A refused entry stays, says why, and can be fixed | `j04-refused-spend/` |
+| G | `ws3/outbox-combined` | An entry changed on both sides | Why not: the docs give no words for it, and it needs a second phone. The api and app tests cover it |
+| A | `ws3/a11y-keyboard` | Enter submits from a form's last box | `j04-note-enter/`. The phone and code boxes send a code, and each number has few |
+| A | `ws3/a11y-errors-announced` | "Needs internet" on goals, bills, rewards and themes | `screen-states/01` to `03` |
+| A | `ws3/a11y-largest-text` | Nothing cut off at 200% | `largest-text/` |
+| A | `ws3/a11y-touch-targets` | Bigger touch areas | Why not: a flow taps the middle. `a11y.mjs` checks the size |
+| A | `ws3/testids-day4` | New test IDs | Used on `ws9/e2e-testid-switch`; nothing to see |
+| H | `ws6/referral-rules` | Which referrals are paid | `j09-referral/02-inviter-list.yaml` for the list. The device check needs two real phones |
+| H | goal and cycle results | Tests only on 24 Dec | `j16-goals/`, `j16-goal-coins/`, `j07-monthly-read/`, `j07-fourth-read/` |
+| S | `ws3/storage-clear-matrix` | Copies of a picked statement are deleted | Why not: no screen shows it. The app's tests cover it |
+| S | `ws2/export-complete` | What's in the data export | Why not: the file has no screen. The api's tests cover it |
+| F | `ws5/narration-edges`, `ws5/parser-bad-input` | More statements read; bad files refused | `j10-statement/`, `prd-gap/07`. No new words |
+| Q | | Docs, checks and the admin console | Nothing in the app |
+
 ## Not covered yet, and what each would need
 
 The fixtures lane M built are in the table above. A *stage* is a new entry in `e2e/fixtures/age-account.mjs`.
@@ -180,7 +210,7 @@ The fixtures lane M built are in the table above. A *stage* is a new entry in `e
 | J13: Keep my account | Not built (M21) | None: number 3 after `j13-delete/`, with one more code. That is its fourth send in the run (J9, J14, J13), and the limit is 3 in 10 minutes and 5 a day |
 | A5: the engine's error | No input makes it fail | None sensible: a build switch that breaks the engine would be test-only code in the app. Keep the unit test |
 | J10 to Apply, C3 and C4 on iOS | The nightly can put the PDFs in the simulator's Files app, and the picker lists them, but a tap doesn't choose one (tried from Safari) | One iOS nightly on `ws9/e2e-ios-files`, to see whether PaisaRoll's own picker takes the tap |
-| J12, J13 warning, J15 step 6, B4, C7 on iOS | Airplane mode is Android only | A way to cut the simulator's network, for example stopping the local api. That gives "can't reach the server", not "offline", so it checks other words |
+| J15 step 6, B4, C7 on iOS | The iOS nightly can now stop the api, but the docs give no words for a phone that is online with a server it can't reach | The owner's words for that state (lane-E-2026-12-26.md, question 6) |
 | Pushes (J4–J8, J14, J17, J18) | A push can't be tapped on either platform, and none is sent without Firebase and APNs accounts | Real devices and the store accounts. The links the pushes carry are covered (`links/`) |
 | Voice (J19) | Simulators have no microphone | A real device |
 | J11 D–G, J13 web, J9's store install | A second phone, a replayed token, the website, a store | Real devices; W-01 when it exists |

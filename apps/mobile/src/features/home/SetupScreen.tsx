@@ -31,6 +31,7 @@ import {
   useErrorShown,
   type ErrorShown,
 } from '@/core/telemetry/screens';
+import { suggestOnboardingGoal } from '@/features/goals/model/onboarding-goal';
 import { useRemote } from '@/features/spends/data/remote';
 
 import { markPromptDue } from './model/prompts';
@@ -123,6 +124,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
         markPromptDue(userId, 'analyticsCard');
         markPromptDue(userId, 'firstSpend');
       }
+      suggestOnboardingGoal();
       router.replace('/goals/new?suggested=emergency');
     } catch (e) {
       setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));

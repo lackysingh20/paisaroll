@@ -63,6 +63,42 @@ export function useFocusOnShow<T extends HTMLElement>(when: unknown = true) {
   return ref;
 }
 
+/** Nothing has the keyboard: what it was on has been switched off or taken away. */
+const focusLost = () => document.activeElement === document.body;
+
+/**
+ * For a button switched off while it works, which makes it lose focus. Once done it takes focus
+ * back, so a refused form can be sent again at once. If the form was emptied for the next entry,
+ * its first field takes focus instead.
+ */
+export function useKeepFocus(busy: boolean) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    const button = ref.current;
+    if (wasBusy.current && !busy && button && focusLost()) {
+      if (button.disabled)
+        button.form?.querySelector<HTMLElement>('input, select, textarea')?.focus();
+      else button.focus();
+    }
+    wasBusy.current = busy;
+  }, [busy]);
+  return ref;
+}
+
+/**
+ * For when an action takes away the row or button it was started from. Once something was done
+ * (`notice`), this element takes the focus that went with it; `updatedAt` is when the page's data
+ * was last loaded.
+ */
+export function useCatchFocus<T extends HTMLElement>(notice: string, updatedAt: number) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (notice && focusLost()) ref.current?.focus();
+  }, [notice, updatedAt]);
+  return ref;
+}
+
 /**
  * A modal on the native `<dialog>`: focus moves in and is trapped, Escape closes it, and focus
  * returns to the opener. Children mount only while open, so each opening starts fresh.
@@ -155,10 +191,21 @@ export function ReasonField({
   );
 }
 
-export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  headingRef,
+  children,
+}: {
+  title: string;
+  /** For a screen that moves focus to its heading. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="page-header">
-      <h1>{title}</h1>
+      <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+        {title}
+      </h1>
       {children}
     </div>
   );

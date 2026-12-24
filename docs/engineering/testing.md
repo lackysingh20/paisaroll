@@ -74,11 +74,11 @@ External services are replaced by **test adapters** (OTP, push, attestation, bil
 | Storybook | Every `packages/ui` component in light and dark (gate G1) | plan §10 WS3 |
 | Device checks | Each UI PR shows screenshots from an Android emulator and an iOS simulator, light and dark | CLAUDE.md §7 |
 | Accessibility audit | TalkBack and VoiceOver; 200% text | plan §11 |
-| Accessibility in code (Jest, on every PR that touches the app) | In `apps/mobile/src/features`, over every screen of screens.md (`testing/every-screen.tsx`): `touch-targets` (48 × 48 dp), `largest-text` (Android 200%, iOS 312%), `still-screens` (Reduce Motion), `contrast` (both themes), `reading-order` and `keyboard` (the busiest screens), `errors-announced` (one test per message). `every-screen.test.tsx` fails when a screen is added to screens.md and not to the list. In `packages/ui/test`: `story-states`, `reduced-motion`, `pairs`. By hand, on the nightlies' screenshots: `e2e/sweeps/contrast.mjs` | [accessibility.md](../design/accessibility.md) §6–§11 |
+| Accessibility in code (Jest, on every PR that touches the app) | In `apps/mobile/src/features`, over every screen of screens.md (`testing/every-screen.tsx`): `touch-targets` (48 × 48 dp), `largest-text` (Android 200%, iOS 312%), `still-screens` (Reduce Motion), `contrast` (both themes), `reading-order` and `keyboard` (the busiest screens), `errors-announced` (one test per message), `focus-after-actions`. Against the columns of screens.md: `screen-states`, `screen-exits` and `screen-exits-extra`, `screen-links`, `android-back`. `every-screen.test.tsx` fails when a screen is added to screens.md and not to the list. In `packages/ui/test`: `story-states`, `reduced-motion`, `pairs`. By hand, on the nightlies' screenshots: `e2e/sweeps/contrast.mjs` | [accessibility.md](../design/accessibility.md) §6–§11 |
 | Performance | Cold start under 2 s on a mid-range Android; screens under 1 s | SH §18.3; plan §11 |
 | Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). `e2e/sweeps/bundle-growth.mjs` fails a platform's JS more than 2% over `apps/mobile/bundle-baseline.json`, which says how to raise it on purpose. The nightly Android run prints the APK's size (one processor type, an emulator build) and fails on nothing. A check of the store build's full size is **planned** | SH §18.3; plan §8 risks |
 
-**Proposed:** no large snapshot tests; assert on what the user sees and can do.
+**Proposed:** no large snapshot tests; assert on what the user sees and can do. One exception, for review only: `apps/mobile/src/features/screen-snapshots-*.test.tsx` keeps an outline of every screen (test IDs, controls and words, no styles), so a change to a screen shows in its pull request. If the change is meant, run the file with `-u` and commit the `.snap` file.
 
 ### 2.4 End-to-end (Maestro)
 
@@ -174,7 +174,7 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 | Parser tests (`uv run pytest`); the benchmark export matches the workbook | `ci.yml` | Every PR and push to `main` |
 | Docker builds of all three images; Trivy; gitleaks | `ci.yml` | Every PR and push to `main` |
 | Dependency review: a new dependency with a known vulnerability fails | `ci.yml` | Every PR |
-| Sweeps (`e2e/sweeps/`, each with its `*.test.mjs`): `no-score.mjs` (no score shown), `copy-words.mjs` (banned copy words), `flow-ids.mjs` (every Maestro flow `id:` exists in the app), `flow-order.mjs` (every ordered flow is one its config picks up), `flow-text-selectors.mjs` (every selector by words has a reason it uses no testID), `a11y.mjs` (touchables have a role, a label and a 48 target), `doc-links.mjs` (every relative link and anchor in the docs resolves), `env-docs.mjs` (environments.md lists exactly the variables the apps read); `user-text.mjs` is the shared text reader. Elsewhere: `bundle-size.mjs`, `bundle-growth.mjs` and `bundle-modules.mjs` (Sentry's web replay and feedback stay out of the bundle) run in the `apps/mobile` build, `android-manifest.mjs` and `ios-info-plist.mjs` in the nightly e2e jobs. By hand: `contrast.mjs` (words against their background on the nightlies' screenshots) | `ci.yml` | Every PR and push to `main` |
+| Sweeps (`e2e/sweeps/`, each with its `*.test.mjs`): `no-score.mjs` (no score shown), `copy-words.mjs` (banned copy words), `copy-match.mjs` (the words screens.md and the PRD quote are the words the app shows; differences already looked at are in `copy-match-known.mjs`), `flow-ids.mjs` (every Maestro flow `id:` exists in the app), `flow-order.mjs` (every ordered flow is one its config picks up), `flow-text-selectors.mjs` (every selector by words has a reason it uses no testID), `a11y.mjs` (touchables have a role, a label and a 48 target), `doc-links.mjs` (every relative link and anchor in the docs resolves), `env-docs.mjs` (environments.md lists exactly the variables the apps read), `test-data.mjs` (no real-looking personal data in flows and fixtures), `components-doc.mjs` (components.md §0.7 lists each component's props, variants and defaults as built), `screens-tested.mjs` (every screen of screens.md is in `every-screen.tsx` and has its states and exits tests); `user-text.mjs` is the shared text reader. Elsewhere: `bundle-size.mjs`, `bundle-growth.mjs` and `bundle-modules.mjs` (Sentry's web replay and feedback stay out of the bundle) run in the `apps/mobile` build, `android-manifest.mjs` and `ios-info-plist.mjs` in the nightly e2e jobs. By hand, with only their own tests in CI: `contrast.mjs` (words against their background on the nightlies' screenshots), `licences.mjs` (every production dependency's licence), `alert-runbooks.mjs` (every alert has its runbook section), `glossary.mjs` (every ID has a row) and `native-libs.mjs` (known vulnerabilities in the native libraries a build uses) | `ci.yml` | Every PR and push to `main` |
 | Maestro flows on an Android emulator against the local Compose stack (ADR 0900) | `e2e-nightly.yml` | Nightly, 03:10 IST; by hand |
 | Maestro flows on an iOS simulator against the same services, run without Docker | `e2e-nightly-ios.yml` | Nightly, 03:40 IST; by hand |
 | App bundle: both platforms export, and each stays under its size budget and within 2% of its baseline | `apps/mobile` `build` through turbo in `ci.yml` | PRs that touch the app; every push to `main` |
@@ -185,14 +185,13 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 
 ### 5.1 What CI does not do yet
 
-_Checked 2026-12-26: every step this page and master plan §7 claim, against `.github/workflows/`._
+_Checked 2026-12-26 and again 2026-12-27: every step this page and master plan §7 claim, against `.github/workflows/`._
 
 | Claimed in | Step | State |
 |---|---|---|
 | Master plan §7; §2.8 | OpenAPI breaking-change diff | **Planned.** No tool chosen; [infra/cicd §10](../infra/cicd.md#10-open-points) |
 | Master plan §7 | Renovate | **Planned.** ADR 0401 makes updates by hand; still an open point there |
 | §2.3 | A limit on the store build's full size (30 MB) | **Planned.** CI limits the JS bundle and assets only |
-| §2.2 | A recorder that checks every api answer for score-like names | **Planned** (Proposed). Today the contract test and strict response checks do this |
 | §3 | A test run in another time zone | **Planned** (Proposed) |
 | §3 | A content check for named securities, funds, insurers and policies | **Planned** (Proposed). `copy-words.mjs` looks for banned words, not product names |
 | §4 | Coverage limits outside three engine files | **Planned** (Proposed) |
