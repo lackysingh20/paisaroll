@@ -24,7 +24,7 @@ import { SubScreen, useWriteError } from './ui/SubScreen';
 
 export function DeleteScreen() {
   const { t } = useTranslation(YOU);
-  const { api, signOut } = useSession();
+  const { api, signOutDeletedAccount } = useSession();
   const outbox = useOutbox();
   const writeError = useWriteError();
   const me = useMe();
@@ -40,10 +40,10 @@ export function DeleteScreen() {
     setProof(null);
     setProblem(null);
     try {
-      await unwrap(api.POST('/privacy/delete', { body: proof }));
+      const { scheduledFor } = await unwrap(api.POST('/privacy/delete', { body: proof }));
       otp.verified();
       track('logged_out', { reason: 'deleted' });
-      await signOut();
+      await signOutDeletedAccount(scheduledFor);
     } catch (e) {
       otp.failed(e);
       setProblem(writeError(e));
