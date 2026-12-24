@@ -283,7 +283,7 @@ function Form({
       {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
       <ConfirmSheet
         destructive
-        visible={confirmDelete}
+        visible={online && confirmDelete}
         title={t('edit.deleteTitle')}
         body={t('edit.deleteBody')}
         cancelLabel={t('edit.deleteCancel')}

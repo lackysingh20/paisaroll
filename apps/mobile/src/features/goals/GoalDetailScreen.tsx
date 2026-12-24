@@ -200,7 +200,7 @@ function Detail({
       <History goalId={goal.id} queued={queued.filter((d) => d.goalId === goal.id)} today={today} />
       <ConfirmSheet
         destructive
-        visible={confirmDelete}
+        visible={confirmDelete && !offline}
         title={t('detail.deleteTitle')}
         body={
           coinsMayBeTakenBack(goal)

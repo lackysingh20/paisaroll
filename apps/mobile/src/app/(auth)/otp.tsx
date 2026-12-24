@@ -36,6 +36,8 @@ export default function OtpScreen() {
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
   const online = useOnline();
+  /** A code typed with no connection: checked when it is back. */
+  const waiting = useRef<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const announced = useRef(false);
 
@@ -56,6 +58,10 @@ export default function OtpScreen() {
   const submit = useCallback(
     async (entered: string) => {
       if (entered.length !== 6 || busy) return;
+      if (!online) {
+        waiting.current = entered;
+        return;
+      }
       setBusy(true);
       setError(undefined);
       setFailure(null);
@@ -74,8 +80,14 @@ export default function OtpScreen() {
         setBusy(false);
       }
     },
-    [busy, flow, t],
+    [busy, flow, online, t],
   );
+  useEffect(() => {
+    const entered = waiting.current;
+    if (!online || !entered) return;
+    waiting.current = null;
+    void submit(entered);
+  }, [online, submit]);
 
   // Android SMS Retriever fills the code; iOS offers it above the keyboard (oneTimeCode).
   useEffect(
@@ -113,6 +125,7 @@ export default function OtpScreen() {
         value={code}
         onChangeText={(next) => {
           const digits = cleanCodeInput(next);
+          waiting.current = null;
           setCode(digits);
           if (digits.length === 6) void submit(digits);
         }}

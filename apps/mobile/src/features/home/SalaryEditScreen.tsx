@@ -204,7 +204,7 @@ function Form({ saved }: { saved: Saved }) {
         <StatusText variant="footnote" color="text.3" text={t('setup.needsInternet')} />
       )}
       <ConfirmSheet
-        visible={confirming}
+        visible={confirming && online}
         title={t('salaryEdit.confirmTitle')}
         body={t('salaryEdit.confirmBody')}
         cancelLabel={t('salaryEdit.keep')}

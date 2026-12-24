@@ -203,10 +203,13 @@ export function ThemesScreen() {
             {problem ? <StatusText tone="error" text={problem} /> : null}
             <Button
               label={t('themes.confirm', { count: buying.priceCoins })}
-              disabled={busy}
+              disabled={busy || offline}
               onPress={() => void buy(buying)}
               testID="rewards-theme-confirm"
             />
+            {offline ? (
+              <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
+            ) : null}
             <Button
               variant="text"
               label={t('themes.cancel')}

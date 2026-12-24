@@ -159,7 +159,7 @@ export function CategoryMapScreen() {
         </Loaded>
       </Screen>
       <ConfirmSheet
-        visible={confirming !== null}
+        visible={confirming !== null && online}
         title={confirming ? t('map.moveTitle', { category: l.category(confirming.category) }) : ''}
         body={
           confirming
@@ -181,7 +181,7 @@ export function CategoryMapScreen() {
         testID="category-map-confirm"
       />
       <ConfirmSheet
-        visible={resetting}
+        visible={resetting && online}
         title={t('map.resetTitle')}
         body={t('map.resetBody')}
         cancelLabel={t('map.keep')}
