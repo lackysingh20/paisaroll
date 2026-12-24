@@ -1165,3 +1165,13 @@ Gate: Lacky Singh; no `1c76b2a`; frozen install Done; turbo lint+typecheck 16/16
 - Lane A `ws3/a11y-rings-contrast` 915548b (M12) and `ws3/a11y-consent-hint` 0c80388 (M19). Each changes an existing assertion to what the decision prescribes (rings at 1, not 0.7; the hint naming the three ticks). M12 and M19 aren't on the approved test-change list, so they're with the orchestrator.
 - Lane E `ws9/e2e-day3-main` c14deb5 (6 new flows; edits j02, j07, j12 and the configs), `ws9/e2e-day3-aged` c7cdc16 (5 new flows, an `a-grade` stage, both nightlies) and `ws9/e2e-aged-evidence` 270a377 (workflows). They need check-syntax, and the edits to existing flows need clearance.
 - Builder W-6 `ws4/worker-env-trim`, now e3ad4b6, waits for lane S's terraform validate.
+
+**10:25 IST.** The orchestrator cleared these, and I merged them:
+- Lane A `ws3/a11y-rings-contrast` 915548b (M12) and `ws3/a11y-consent-hint` 0c80388 (M19). M12 and M19 join the approved test changes.
+- Lane E `ws9/e2e-day3-main` c14deb5, with 6 new flows covering C1, C9, C11, F2, G1, K1 and F4 level-up. Existing flows: j02 gains an F2 check, j07 gains F4 Share, j12 changes only a comment.
+- Lane E `ws9/e2e-day3-aged` c7cdc16, with 5 aged flows (C4, C5, C6, F4 monthly read, L3), the `a-grade` stage with 5 integration tests, and both nightlies.
+- Lane E `ws9/e2e-aged-evidence` 270a377: a failed aged flow is explained in the job log.
+
+Each was check-syntax clean alone. No flow assertion was removed.
+
+Gate on the combined head: Lacky Singh; no `1c76b2a`; both nightly workflows parse, iOS timeout still 240; flow-ids 129 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; sweep self-tests 91/91; turbo lint+typecheck 16/16; mobile 2220; ui 595; api unit 283; format:check clean. Sent to the orchestrator for check-syntax and actionlint on the combined workflows.
