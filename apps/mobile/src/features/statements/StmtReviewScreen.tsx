@@ -79,6 +79,20 @@ export function StmtReviewScreen({ now = Date.now }: { now?: () => number }) {
     today: istToday(now()) as LocalDate,
   };
 
+  const retry = failed && (
+    <View style={styles.body}>
+      <StatusText text={t(failed)} />
+      <Button
+        variant="secondary"
+        label={t('retry')}
+        onPress={() => {
+          refreshTracker();
+          refreshSalary();
+        }}
+      />
+    </View>
+  );
+
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
@@ -93,20 +107,8 @@ export function StmtReviewScreen({ now = Date.now }: { now?: () => number }) {
             <Text variant="body">{t('gone')}</Text>
             <Button label={t('upload.title')} onPress={() => router.replace('/statement/upload')} />
           </View>
-        ) : failed ? (
-          <View style={styles.body}>
-            <StatusText text={t(failed)} />
-            <Button
-              variant="secondary"
-              label={t('retry')}
-              onPress={() => {
-                refreshTracker();
-                refreshSalary();
-              }}
-            />
-          </View>
         ) : (
-          <Review preview={preview} ctx={ctx} />
+          (retry ?? <Review preview={preview} ctx={ctx} />)
         )}
       </Loaded>
     </Screen>
