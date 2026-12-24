@@ -8652,6 +8652,31 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
+            },
+            "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Goals.",
@@ -8665,11 +8690,31 @@
                       "items": {
                         "$ref": "#/components/schemas/Goal"
                       }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "description": "Opaque cursor from the previous page. Never parse it."
                     }
                   },
                   "required": [
-                    "goals"
+                    "goals",
+                    "nextCursor"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9240,6 +9285,31 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
+            },
+            "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Bills.",
@@ -9253,11 +9323,31 @@
                       "items": {
                         "$ref": "#/components/schemas/Bill"
                       }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "description": "Opaque cursor from the previous page. Never parse it."
                     }
                   },
                   "required": [
-                    "bills"
+                    "bills",
+                    "nextCursor"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

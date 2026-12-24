@@ -143,13 +143,13 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. The 
 | `GET /entries` | Bearer | 200 | 400, 401, 403, 410 | 410 `cursor_expired` |
 | `GET /cycles/{start}/entries` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /parser/corrections` | Bearer | 202 | 400, 401, 403 | 403 `consent_required` |
-| `GET /goals` | Bearer | 200 | 401, 403 | — |
+| `GET /goals` | Bearer | 200 | 400, 401, 403 | — |
 | `POST /goals` | Bearer | 201 | 400, 401, 403, 404, 409 | 404 `quiz_not_taken`; 409 `goal_limit_reached`, `emergency_goal_exists` |
 | `PATCH /goals/{id}` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `goal_not_active` |
 | `DELETE /goals/{id}` | Bearer | 204 | 401, 403, 404 | 404 `not_found` |
 | `GET /goals/{id}/deposits` | Bearer | 200 | 401, 403, 404 | 404 `not_found` |
 | `POST /goals/{id}/deposits` | Bearer | 201 | 400, 401, 403, 404, 409, 422 | 404 `not_found`; 409 `idempotency_key_reused`, `goal_not_active`, `cycle_closed`; 422 `withdrawal_exceeds_saved` |
-| `GET /bills` | Bearer | 200 | 401, 403 | — |
+| `GET /bills` | Bearer | 200 | 400, 401, 403 | — |
 | `POST /bills` | Bearer | 201 | 400, 401, 403 | — |
 | `PATCH /bills/{id}` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `DELETE /bills/{id}` | Bearer | 204 | 401, 403, 404 | 404 `not_found` |

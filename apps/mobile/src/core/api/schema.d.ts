@@ -5892,7 +5892,11 @@ export interface operations {
   };
   listGoals: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
+        cursor?: string;
+        limit?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -5907,7 +5911,18 @@ export interface operations {
         content: {
           'application/json': {
             goals: components['schemas']['Goal'][];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string | null;
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -6284,7 +6299,11 @@ export interface operations {
   };
   listBills: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
+        cursor?: string;
+        limit?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -6299,7 +6318,18 @@ export interface operations {
         content: {
           'application/json': {
             bills: components['schemas']['Bill'][];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string | null;
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */

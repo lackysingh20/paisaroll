@@ -153,6 +153,57 @@ const CASES: Record<string, () => Promise<Case>> = {
       },
     };
   },
+  listGoals: async () => {
+    const u = await newUser(h);
+    const add = (n: number, time: (i: number) => Date) =>
+      h.db.insert(schema.goals).values(
+        many(n, (i) => ({
+          userId: u.id,
+          kind: 'custom' as const,
+          tile: 'trip' as const,
+          name: 'Goa trip',
+          targetPaise: rs(20_000),
+          targetDate: '2027-06-06',
+          status: 'achieved' as const, // these have no limit; active ones stop at 5
+          createdAt: time(i),
+        })),
+      );
+    await add(SEEDED, pairTime);
+    return {
+      read: asUser(u, '/goals'),
+      field: 'goals',
+      key: byId,
+      // Oldest first, so new goals are at the end and are read too.
+      arrive: async (n) => n <= 3 && add(2, () => newTime(n)),
+    };
+  },
+  listBills: async () => {
+    const u = await newUser(h);
+    const add = (n: number, dueDay: number) =>
+      h.db.insert(schema.bills).values(
+        many(n, () => ({
+          userId: u.id,
+          name: 'Rent',
+          amountPaise: rs(100),
+          dueDay,
+          category: 'bills' as const,
+          createdAt: pairTime(0),
+        })),
+      );
+    await add(4, 10);
+    await add(3, 20);
+    return {
+      read: asUser(u, '/bills'),
+      field: 'bills',
+      key: byId,
+      // By due date: one new bill before every page, one after.
+      arrive: async (n) => {
+        if (n > 3) return;
+        await add(1, 7);
+        await add(1, 25);
+      },
+    };
+  },
   listCoinHistory: async () => {
     const u = await newUser(h);
     await coinRows(u.id, SEEDED, pairTime);
