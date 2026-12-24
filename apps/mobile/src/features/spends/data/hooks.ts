@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 
-import type { TrackerSummary } from '../model/summary';
+import { onPhoneClock, type TrackerSummary } from '../model/summary';
 import type { Outbox } from '@/core/outbox';
 import { errorShownOf, type ErrorShown } from '@/core/telemetry/screens';
 import { closeActionToast } from '@paisaroll/ui';
@@ -89,9 +89,11 @@ export function useTrackerSummary(outbox: Outbox | null): {
     if (!outbox) return;
     const call = ++latest.current;
     const setState = (next: SummaryState) => setHeld({ userId, state: next });
+    const askedAt = Date.now();
     unwrap(api.GET('/tracker/summary')).then(
-      (summary) => {
+      (answer) => {
         if (call !== latest.current) return;
+        const summary = onPhoneClock(answer, askedAt);
         outbox.saveSnapshot('tracker', summary);
         setState({ kind: 'ready', summary, offline: false });
       },

@@ -31,6 +31,27 @@ export interface LocalSummary {
   updateBalance: boolean;
 }
 
+/** Below this, a difference with the server's clock is taken for the request's own time. */
+const CLOCK_MARGIN_MS = 2 * 60_000;
+
+/**
+ * The server's summary with its times on this phone's clock (offline-sync §9: device clocks can be
+ * wrong). Entries carry the phone's save time, so against the server's `asOf` a phone that is fast
+ * would count a synced spend twice, and one that is slow would leave a waiting spend out.
+ * `askedAt` is the phone's time when it asked.
+ */
+export function onPhoneClock(summary: TrackerSummary, askedAt: number): TrackerSummary {
+  const skew = askedAt - Date.parse(summary.asOf);
+  const wrong = Math.abs(skew) > CLOCK_MARGIN_MS;
+  if (!wrong) return summary;
+  const moved = (at: string) => new Date(Date.parse(at) + skew).toISOString();
+  return {
+    ...summary,
+    asOf: moved(summary.asOf),
+    balanceUpdatedAt: moved(summary.balanceUpdatedAt),
+  };
+}
+
 export function localSummary(
   summary: TrackerSummary,
   entries: readonly LocalEntry[],
@@ -75,7 +96,8 @@ export function localSummary(
     }
   }
   const left = summary.leftUntilSalaryPaise + delta;
-  const daysToSalary = daysBetween(today, localDate(summary.cycle.nextSalaryDate));
+  // Offline, this copy can be from a cycle that has ended: never divide by 0 or fewer days.
+  const daysToSalary = Math.max(1, daysBetween(today, localDate(summary.cycle.nextSalaryDate)));
   return {
     balancePaise: summary.balancePaise + delta - invested,
     leftPaise: left,

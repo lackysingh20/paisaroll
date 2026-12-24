@@ -25,7 +25,7 @@ import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 
 import { useOutbox } from '@/core/outbox';
-import type { TrackerSummary } from './model/summary';
+import { onPhoneClock, type TrackerSummary } from './model/summary';
 import { SPENDS } from './strings';
 
 /** ₹50,00,000 (PRD §6.3, §6.10). */
@@ -58,9 +58,10 @@ export function BalanceScreen() {
     setProblem(null);
     try {
       const wasOutdated = !!outbox?.snapshot<TrackerSummary>('tracker')?.value.outdated;
+      const askedAt = Date.now();
       const summary = await unwrap(api.PUT('/tracker/balance', { body: { amountPaise: amount } }));
       track('balance_updated', { was_outdated: wasOutdated, source: 'manual' });
-      outbox?.saveSnapshot('tracker', summary);
+      outbox?.saveSnapshot('tracker', onPhoneClock(summary, askedAt));
       haptic('spendSaved');
       showToast(t('balance.saved'));
       router.back();
