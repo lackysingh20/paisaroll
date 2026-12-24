@@ -92,8 +92,10 @@ jobs:
           "$pg/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust > /dev/null
           "$pg/pg_ctl" -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
             -o "-p $PGPORT -k $RUNNER_TEMP" start
+          # A superuser, as the Compose file's POSTGRES_USER is: migrations 0007 and 0009 make and
+          # grant roles, and 0009 stops any other user with no `paisaroll_privacy` login.
           "$pg/psql" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE paisaroll LOGIN PASSWORD 'local-only'" \
+            -c "CREATE ROLE paisaroll LOGIN SUPERUSER PASSWORD 'local-only'" \
             -c "CREATE DATABASE paisaroll OWNER paisaroll"
 
       - name: Statement parser
