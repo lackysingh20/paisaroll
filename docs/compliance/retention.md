@@ -149,7 +149,7 @@ The `privacy-requests` job runs hourly (WS4, **Proposed**). It picks up deletion
 | `users` | Pseudonymise:<br>- `name`, `email` → null<br>- `phone_enc` → ciphertext of a random value<br>- `phone_hmac` → HMAC of a random UUID, which frees the number for a new sign-up (`prd-v1.md` PQ-51)<br>- `referral_code` → random<br>- `status = deleted`, `deleted_at = now()` |
 | Domain tables (§3.2) | Delete every row for the user, except the referral handling in §3.2 |
 | `devices`, `sessions`, `entitlements` | Delete |
-| Fraud markers | Before the phone HMAC is replaced, write its old value and the user's install IDs to a fraud-marker store, kept 12 months (**Proposed**; `dpdp.md` L8; journeys J9). Referral checks read it, so a re-registered number earns no referral reward. No such table exists yet (C2) |
+| Fraud markers | Before the phone HMAC is replaced, write its old value and the user's install IDs to a fraud-marker store, kept 12 months (**Proposed**; `dpdp.md` L8; journeys J9). Referral checks read it, so a re-registered number earns no referral reward. The store is `fraud_markers`; the hourly `privacy-requests` job deletes each row when its 12 months are up (`purgeFraudMarkers`) |
 | `consents`, `audit_log`, `privacy_requests` | Keep for their periods (§3.1) |
 | Processors | §7.4 |
 | Evidence | Log `privacy_deletion_completed`; set the request to `completed`; count `deletion_completed` in first-party aggregates (`events.md`) |
@@ -253,6 +253,7 @@ Every item the app stores, with what is left after each way a session ends, is i
 | Erasure run: after it, no row in any domain table refers to the user; `users` has null name and email and random phone fields; `consents` and `audit_log` rows remain | Integration (Testcontainers) | WS2 / WS6 |
 | A new sign-up with the deleted number succeeds after erasure and is refused a referral reward | Integration | WS2 |
 | Erasure completes on day 30 after the request, even after one failed run of the hourly job | Integration with a fake clock | WS2 |
+| During the 30 days no job changes the account's data or sends anything but N05; cancelling on day 29 leaves it as it was. After the erasure only `users` (pseudonymised), `consents`, `audit_log` and `privacy_requests` name the account, and each goes on its date. **Built** (`deletion-timeline.test.ts`) | Integration with a fake clock | WS2 / WS6 |
 | Export excludes every score-like field (same walker as the API contract test) and includes the consent history | Contract test | WS2 |
 | Export file is unreachable after 7 days; the bucket lifecycle rule exists | Integration; Terraform check | WS2 / WS4 |
 | statement-parser leaves no temporary file; logs contain no file name, amount or password | Existing parser tests | WS5 |
@@ -266,7 +267,7 @@ Every item the app stores, with what is left after each way a session ends, is i
 | # | Item | Proposal | Who decides |
 |---|---|---|---|
 | C1 | Schema v0 cascades `consents` (and `devices`, `sessions`, `entitlements`) when a `users` row is deleted. Consent records must outlive the account | Keep a pseudonymised `users` tombstone (§7.3) | Orchestrator (`consents.md` §12 C6) |
-| C2 | No store yet for referral fraud markers after deletion | A small table in schema pass 2 (`phone_hmac`, install IDs, `expires_at`) | Orchestrator; counsel (`dpdp.md` L8) |
+| C2 | Referral fraud markers after deletion | Built: `fraud_markers` holds the two keyed hashes and `expires_at`, and is purged when it passes (`deletion-timeline.test.ts`). Still open: whether counsel accepts keeping them | Counsel (`dpdp.md` L8) |
 | C3 | Cancel window decided (conflict log row 62); the restricted session is decided (conflict log 76, §7.5). Still open: `scheduledFor` timing | `scheduledFor` = 00:00 IST on day 30 | WS2; orchestrator |
 | C4 | Storing raw statement transactions (SH §11.6) vs storing only what the user applies | **Decided** (owner, 2026-12-12; conflict log 47): only applied items and the pattern summary, with an optional current-cycle import (§5) | — |
 | C5 | `statement-parse` queue could store the PDF in a task payload | Direct api → parser request | Fixed on `ws4/infra` (96c7fc5, queue dropped); lands with WS4's PR |
