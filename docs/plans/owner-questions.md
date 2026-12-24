@@ -1,9 +1,9 @@
-# Open owner questions, days 3 to 6
+# Open owner questions, days 3 to 6 and the night of 25 December
 
-Every question the lanes have asked the owner that is still open, taken from their status files for 24 to 27 December 2026. Each is listed once, with the recommendation first. **Nothing here is decided** unless its row says so. Checked against `ws9/batch-9` at 315dfc34, on 25 December.
+Every question the lanes have asked the owner that is still open, taken from their status files for 24 to 28 December 2026 (the 28th is the overnight run). Each is listed once, with the recommendation first. **Nothing here is decided** unless its row says so. Checked against `ws9/batch-9` at 6a6c0ad4, on 25 December.
 
-- **IDs** (`OD-1`…) belong to this page only, and don't change when a row moves. OD-121 on are new since the first version.
-- **Asked by** gives the lane, the day of its file and its question number: `S24.8` is question 8 in lane S's file of 24 December. Files are in [status](status/); some are still on their lane's branch.
+- **IDs** (`OD-1`…) belong to this page only, and don't change when a row moves. OD-121 to OD-146 were added on day six, OD-147 on during the night of 25 December.
+- **Asked by** gives the lane, the day of its file and its question number: `S24.8` is question 8 in lane S's file of 24 December. Files are in [status](status/); some are still on their lane's branch. **R** is lane R, the release-candidate check. A branch marked *not pushed* is only on its lane's computer: batch-9's red gate holds it back (OD-147).
 - **Blocks** says what waits. "Nothing" means today's behaviour simply stays.
 - **Answered** questions leave the lists and go to [§10](#10-no-longer-open), with where the answer is.
 - The orchestrator's own `N` list isn't in the repo, so a question may have been answered there. If so, its row can go.
@@ -11,17 +11,17 @@ Every question the lanes have asked the owner that is still open, taken from the
 
 ## 1. Answer these 10 first
 
-In this order. The first five are wrong for a member today or hold finished work; the rest hold the launch.
+In this order. The first six hold finished work or are wrong for a member today; the rest hold the launch.
 
 | ID | Question and recommendation | Asked by | Blocks |
 |---|---|---|---|
-| OD-2 | **The api stops when the database closes an idle connection.** Merge `proposal/db-idle-error` | Q26.1, P26 | Launch: every database restart takes the api down |
-| OD-1 | **Putting money in a goal raises "left until salary".** Follow PRD §6.18 rule 2, so it stays the same: a ₹2,000 deposit moves it from ₹31,000 to ₹33,000 today. Conflict-log 39 | H25.2, Q27 | A money figure shown on Home; an engine change |
-| OD-121 | **A cycle close missed for a day is never made up.** Let lane E's `age-account-four-closes.test.ts` change: it expects only the newest of three unclosed months to close, and catching up closes all three (`closed: 1, caughtUp: 2`) | H27.1 | Lane H's catch-up branch. Until then a month missed by one night's run is never closed |
-| OD-3 | **Admin-only approval of held referrals: may four tests change?** Yes. The rule is decided (J5); two api tests and two console tests still approve as support. Merge both branches together, or support sees a button that answers "no access" | S27.1, Q28.1 | `ws2/referral-approve-role` (not pushed yet), `proposal/approve-admins-only` |
+| OD-147 | **batch-9's gate is red: may two test lines change?** Yes. Two pairs of merged branches disagree, and the merged behaviour is right in both. Merge `proposal/batch-9-green`, which has both edits. `proposal/declared-503` and `proposal/statement-upload-overlap` are the same two, one each: take the first or the pair, not all three | H28.1, R28.1, S28.1 | **Everything.** No lane can gate green, and finished branches wait unpushed |
+| OD-1 | **Putting money in a goal raises "left until salary".** Follow PRD §6.18 rule 2, so it stays the same: a ₹2,000 deposit moves it from ₹31,000 to ₹33,000 today. The same goes for investments. Conflict-log 39 | H25.2, Q27, F28.2, R28.2 | A money figure shown on Home. Lane F has built it: `proposal/goal-deposit-balance`, *not pushed* |
+| OD-121 | **A cycle close missed for a day is never made up.** Let lane E's `age-account-four-closes.test.ts` change: it expects only the newest of three unclosed months to close, and catching up closes all three (`closed: 1, caughtUp: 2`) | H27.1, H28.2 | `proposal/cycle-close-catch-up`. Until then a month missed by one night's run is never closed |
+| OD-3 | **Admin-only approval of held referrals: may four tests change?** Yes. The rule is decided (J5); two api tests and two console tests still approve as support. Merge both branches together, or support sees a button that answers "no access" | S27.1, S28.3, Q28.1 | `proposal/referral-approve-role` (*not pushed*), `proposal/approve-admins-only` |
 | OD-146 | **Do the paging changes go in before the first store build?** Yes. Lists that send everything today would send one page, so an installed app that doesn't follow the cursor would lose rows | Q28.2 | `proposal/paging-goals`, `-history`, `-account` and `-admin`, each with its app or console half |
 | OD-57 | **May N03, the new-phone alert, be sent in quiet hours?** Yes, it is a security alert. Answer OD-58 and OD-59 with it: together they settle who gets a push | H24.9, H25.4 | Launch; push going live |
-| OD-70 | **A separate database login for migrations.** Yes, before launch. The privacy job already has its own | S25.14 | Launch |
+| OD-70 | **A separate database login for migrations.** Yes, before the first deploy. It needs one command by hand in each environment | S25.14, S28.4 | Launch; `proposal/migration-login`, *not pushed* |
 | OD-87 | **Who publishes the web deletion page, and when?** Needs a name and a date from you | Q27 | Google's form needs its address, so the Play submission |
 | OD-78 | **Ten tables have no retention row.** Take the draft in [§11](#11-draft-retention-rows-for-the-owner-and-counsel) to counsel, with OD-86, OD-129 and OD-130 | Q27 | retention.md; release gate on retention; `sync_events` deletion |
 | OD-8 | **Accept the 13 listed security advisories until 6 March 2027?** Yes | S24.7 | `proposal/dependency-audit`; `security.yml` stays red |
@@ -43,15 +43,21 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-20 | **A category moved between 00:00 and 00:10 on salary day changes the month just ended.** Accept it | H26.5 | Nothing |
 | OD-21 | **Comeback Kid.** Wait for 3 full past cycles (today 1), and compare exact amounts, so 14.996% isn't 15% | F24.2, F24.3, F26.7 | Two engine fixes |
 | OD-22 | **Bridge obstacle within a rupee of a plan line.** Round the plan to the rupee for these two checks, as the site does | F26.6 | The parity test can fail a gate now and then |
-| OD-23 | **Six roundings have no spec line.** Add them as the code is today, except Comeback Kid's | F26.7 | A doc change |
+| OD-23 | **Six roundings have no spec line.** Add them as the code is today, except Comeback Kid's | F26.7, F28.9 | `docs/engine-rounding-lines` |
 | OD-24 | **Two equal payments on one day are both marked as likely duplicates.** Keep it | F26.3 | A doc line |
 | OD-25 | **An inviter who keeps their account isn't paid later for a friend who joined meanwhile.** Keep it | H25.6 | Nothing |
 | OD-26 | **The invite screen promises coins that never come (E-AC8).** It says friends who join after the monthly limit count from the 1st, but they are never paid. Change the words, not the rule | Q27 | Copy |
 | OD-4 | **"Not sure" about an expense can raise the level.** Never let it do better than the known answers allow. This ends exact parity with paisaroll.com's scoring | F24.1 | An engine rule and its spec |
-| OD-5 | **Amounts misread in typed entries** (spec items D-18 and D-16, then D-15): "2 hazaar" is read as ₹2, "Lunch 250,80 auto" as ₹25,080. Settle these first of the nine places where code and spec differ | F26.5 | Engine fixes; 15 tests marked as expected failures. **Lane F started D-18 and D-16 on 25 December** |
-| OD-122 | **How far back the catch-up looks.** 3 cycles (PROPOSED): it covers a missed run, a long outage and the 30-day deletion wait | H27.2 | With OD-121 |
+| OD-5 | **Amounts misread in typed entries:** "2 hazaar" is read as ₹2, "Lunch 250,80 auto" as ₹25,080. Accept lane F's fixes with their test edits: the tests asserted the old answers. One side effect, as the spec has it: "500 petrol 2 litre" reads ₹2, marked for checking | F26.5, F28.1 | `proposal/amount-words`, and `proposal/spec-diffs` (*not pushed*). Spec differences D-2, D-6, D-7, D-8 and D-23 are still open |
+| OD-122 | **How far back the catch-up looks.** 3 cycles (PROPOSED): it covers a missed run, a long outage and the 30-day deletion wait | H27.2, H28.3 | With OD-121 |
 | OD-123 | **A month closed late sends no salary-day push** (N09, N10). Keep it so | H27.3 | Nothing |
 | OD-128 | **A Sunday check-in that doesn't run is lost,** and a first check-in on a Saturday is followed by the weekly one on Sunday: 10 coins two days running. Leave both | H27.8 | Nothing |
+| OD-148 | **A better answer should never lower the level.** Agree the rule. Today, finishing the emergency fund can move a member from The Money Master to The Strategist, and a raise or a lower rent can cost a level too: investing is scored against the plan's amount, and that amount changes. Goes with OD-4 | F28.3 | An engine rule and its spec |
+| OD-150 | **Three rules for typed amounts.** Add up "1 hazaar 5 sau" (today it is marked for checking); leave "lakh" unread in V1, as the spec says; keep "&" inside a name, so "H&M 500" is one item | F28.5, F28.6, F28.7 | An engine-spec line |
+| OD-151 | **"Salary 500" typed in the add bar is saved as a spend.** Hold income and investment words back, or at least ask first. Also add "fees" to Family, or change the doc | F28.8 | An engine change |
+| OD-160 | **A salary changed between 00:00 and 00:10 on salary day,** after the app opened the new month, leaves that month's plan on the old salary. Accept it: ten minutes a month | H28.6 | Nothing |
+| OD-163 | **When do the 7th day's coins and badge arrive?** With that day's first entry, as journey J5 says. Today they come after midnight, when the day closes. If midnight is wanted, J5 changes instead | R28.3 | Test on `ws9/rc-repro-seventh-day` |
+| OD-164 | **A balance that began the day outdated and is updated the same day still earns the 20 "fresh balance" coins.** Don't pay, or say in J8 step 5 that it is forgiven | R28.4 | Test on `ws9/rc-repro-balance-fresh` |
 
 ## 3. What people see in the app
 
@@ -86,15 +92,20 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-53 | **Wi-Fi with no internet.** Keep actions open and explain a failure | G24.6 | Nothing |
 | OD-54 | **A deposit that times out.** Save it to the outbox, as with no network | G24.7 | Nothing |
 | OD-55 | **Lost database key.** Show a one-time notice; the outbox already reports it | G24.8 | Copy |
-| OD-56 | **What works offline after a restart.** Save the plan first. screens.md promises P-Plan, P-CoinHistory and goal deposits, and nothing saves them | G26.3 | screens.md is wrong until then |
-| OD-131 | **What the app says after a server fault.** Use copy-style's "Something went wrong on our side. Try again in a moment." The server says "Please try again." | H27.11, A27.B1 | One line in the api; `deposit-times.test.tsx` changes with it |
-| OD-132 | **"Not found." and "Some details are missing or not valid."** Say what to do next, as copy-style §9.2 rule 1 asks. Needs your words | H27.12, A27.B2 | Copy |
+| OD-56 | **What works offline after a restart.** `ws3/offline-persist` saves the plan. For coin history and goal deposits, which screens.md also promises, merge `proposal/offline-persist`: it changes a day-five test that says these two keep no copy | G26.3, G28.1 | `proposal/offline-persist`; screens.md is wrong until then |
+| OD-131 | **What the app says after a server fault.** Use copy-style's "Something went wrong on our side. Try again in a moment." The server says "Please try again." | H27.11, H28 error words 1, A27.B1 | One line in the api; `deposit-times.test.tsx` changes with it |
+| OD-132 | **"Not found." and "Some details are missing or not valid."** Say what to do next, as copy-style §9.2 rule 1 asks. About ten messages have this gap (`docs/api-error-words`). Add a next step only where there is one | H27.12, H28 error words 3, A27.B2 | Copy |
 | OD-133 | **P-FreezeSheet can say "You need 50 coins. You have 120."** when the phone's balance is out of date. Show the server's words then | A27.B3 | `rewards.test.tsx` |
 | OD-134 | **P-Balance before setup** shows the generic error. Show the server's words, which say to set up first | A27.B4 | Nothing |
 | OD-135 | **Screens that work from saved data but have no offline entry in screens.md.** Add "O (cached)" to P-Level, P-CyclePicker, P-MoneyType, P-MoneyTypeReveal and P-Grade | A27.B5 | screens.md |
 | OD-136 | **Screens that can fail to load but have no error entry in screens.md.** Add it to P-Level, P-MoneyType, P-Grade, P-CyclePicker, P-Insights, P-DayMap, P-Bucket and P-CategoryMap. All show Try again already | A27.B6 | screens.md |
 | OD-137 | **P-Share's money type, when it can't load,** says "This card isn’t ready yet." Show the usual error with Try again | A27.B7 | Nothing |
 | OD-138 | **Coins of 1,000 or more have no comma.** Group them like rupees, and say so in copy-style §8 | A27.B8 | Copy |
+| OD-152 | **What a full phone says.** PROPOSED copy: "Your phone is full. Free up some space and try again." For now the branch uses "We couldn't save that. Please try again." | G28.2 | Copy |
+| OD-154 | **A phone whose clock is a day fast.** Let the app take today's date from the server once it has heard it. Today every entry with the offered date is refused until the member changes it on each | G28.4 | offline-sync §9 |
+| OD-155 | **Home's money card offline, once the month has ended.** Say that these are last month's amounts. Today it shows them with "1 day to salary" | G28.5 | Copy |
+| OD-162 | **Four wording choices.** Wrong code: keep "That code didn't match. {n} tries left." Empty statement: "We couldn't find any spends in this statement. Try another month's PDF." Date outside the month: "Pick a date since your last salary day." And let copy-style.md link to the full list of server messages | H28 error words 2, 4, 5, 6 | Copy |
+| OD-175 | **When is the code offered on WhatsApp?** After the second send. The app waits for the third, following the PRD's text; the PRD's acceptance line B-AC3 and the server say earlier or allow it | Q28.3 | `sign-in.test.tsx` changes with it (lanes A and H) |
 
 ## 4. Notifications
 
@@ -103,9 +114,11 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-58 | **Do bill reminders need the `reminders` consent?** No; counsel confirms | H24.9, H25.4 | Launch |
 | OD-59 | **Push tokens need both the phone's permission and `reminders`,** so without it nobody gets service messages by push. Keep it, and decide before push goes live | G26.1 | Push going live |
 | OD-60 | **Privacy texts once push is on.** Update them in the release that adds the EAS project ID | G26.2 | Push going live |
-| OD-61 | **The deletion notice SMS.** Protect it like pushes: lost rather than sent twice if a job dies | P24.1 | Nothing |
+| OD-61 | **The deletion notice SMS (N05) can go twice if the job dies between sending and saving.** Two lanes disagree. Recommended: keep it so, since a lost deletion notice is worse than a repeated one (lane H). Lane P would protect it like pushes: lost rather than sent twice | P24.1, H28.4 | Nothing |
 | OD-127 | **N14 is dropped once the check-in is finished, not once it is opened.** Leave it: "opened" needs a new column | H27.7 | Nothing |
 | OD-141 | **50 pushes at a time.** Yes. The reminder for 100,000 members takes about 14 minutes | P26.3 | Nothing |
+| OD-159 | **"Your data is ready" (N04) is lost if the job dies just after the export is ready.** Accept it for now: the export is in the app, and the notice is never sent twice | H28.5 | Nothing |
+| OD-161 | **Easing off after 5 ignored reminders (G11) is Proposed and not built.** Decide before the beta. Until then a member who leaves on day one gets a reminder every day | H28.7 | The beta |
 
 ## 5. Security and sign-in
 
@@ -125,10 +138,17 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-74 | **A sign-in code and a deletion code can both be live.** Keep it and correct auth-sessions.md | S26.21 | A doc line |
 | OD-75 | **Threshold for "codes the provider refuses".** Keep 20% over 5 minutes for the beta | S26.26 | Nothing |
 | OD-76 | **Allowed licences.** Confirm the list with counsel | S26.25 | `proposal/licence-check` |
-| OD-77 | **Quick switches for an OTP outage.** The runbook names five that don't exist. Decide before launch which to build | Q26.17 | The OTP-outage runbook |
+| OD-77 | **Switches for an OTP outage.** Build the two in lane H's design (`docs/otp-outage`) before launch: send codes by WhatsApp first, and put new codes on hold. Admins only, with two people holding the role. Also approve "We sent it to {{phone}} on WhatsApp." and "Codes are delayed right now. Please try again in a little while." | Q26.17, H28 OTP 1–5 | Without the first, a full SMS outage stops every sign-in even while WhatsApp works |
 | OD-144 | **A way to end everyone's sessions at once.** Yes, before launch. Today support ends one member's at a time, and a leaked signing key means changing the key | S27.4 | Launch, if you agree |
 | OD-142 | **One statement upload at a time per member,** with "try again in 30 seconds". Yes, as built. It is counted per api instance | S27.2 | Nothing |
 | OD-143 | **A statement with a script or an attachment inside.** Don't refuse it: neither is run or stored, and real bank files may have them | S27.3 | Nothing |
+| OD-153 | **A random wait on top of the server's "try again after".** Merge it, so phones turned away together don't all return together. Six existing tests expect the exact time and were edited | G28.3 | `proposal/retry-after-jitter` |
+| OD-157 | **Limits lane G chose.** A "try again after" counts for at most 24 hours, and a clock difference counts from 2 minutes. Accept both | G28.7 | Nothing |
+| OD-167 | **A lost answer to a session renewal signs the member out.** Accept the fix, with four test edits. Cost: someone who copied both the old token and the device ID could use it for up to 30 days instead of 60 seconds, but only if the answer really was lost | S28.2 | `proposal/refresh-grace`, *not pushed* |
+| OD-169 | **Check the app's build for secrets.** Yes | S28.6 | `proposal/bundle-secrets-sweep` |
+| OD-171 | **Should an export link stop after its first download?** No: a download that breaks off would mean asking again | S28.8 | Nothing |
+| OD-173 | **Leave Expo's WebView out of the native builds.** Yes, tried on a nightly first: Expo's development error screen may use it | S28.10 | Nothing |
+| OD-174 | **A daily limit on uploads that aren't PDFs.** Yes, 20 a day per member. Today only the edge limit holds them | S28.11 | Nothing |
 
 ## 6. Privacy, retention and counsel
 
@@ -141,10 +161,13 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-80 | **Former staff emails on records they made.** Replace with the staff ID after 3 years | S24.4 | Nothing |
 | OD-81 | **Phone numbers and emails typed into admin notes.** Have the api refuse them | S26.22 | An api change |
 | OD-82 | **Withdrawn consents after a restore.** Add the member ID to the log line; counsel agrees first | S26.24 | Restores lose them |
-| OD-83 | **Deletion requests after a restore.** Keep a copy outside the database; accept that some members sign in again | Q26.18 | Restores lose them |
+| OD-83 | **Deletion requests after a restore.** Use the server log as the copy, with an hourly line and a script (`docs/deletion-durability`), built before launch. Add the cancelled-deletion warning to the restore runbook now, and send no second notice. Counsel: may the member ID stay in the log for 400 days after erasure? | Q26.18, H28 deletion 1–4 | Restores lose them |
 | OD-84 | **Raising the sync epoch after a restore.** A small reviewed SQL script, before the first drill on staging | Q24.7 | A restore step with no tool in the console |
 | OD-85 | **Store privacy forms.** Answer from the exact build submitted; declare the step counts before sign-up as required | Q27 | Store submission |
 | OD-86 | **For counsel:** is "cover held" health data, must a network address be declared, and what is the basis for crash reports before sign-up? | Q27 | Store submission, gate G-5 |
+| OD-156 | **The saved analytics answer stays on the phone after a sign-out,** with the member's ID. Delete it at sign-out; two cells of a day-five test change | G28.6 | Nothing |
+| OD-158 | **Delete sent changes from the phone after 7 days** (offline-sync §3, not built). Build it before launch | G28.8 | Launch, if you agree |
+| OD-170 | **Remember a number the member gave up,** as a keyed hash for 12 months, so it can't earn a second referral reward. Yes, once counsel agrees (dpdp.md L8) | S28.7 | `proposal/referral-number-change` |
 
 ## 7. Admin console
 
@@ -163,6 +186,7 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-97 | **The staff-ID filter needs the full ID, but the list shows 8 characters.** Let it accept the 8 | Q27 | A contract change |
 | OD-126 | **Admin lists send 25 rows when not asked for a number; api.md rule 9 says 50.** Keep 25 and write it in api.md | H27.6 | A doc line |
 | OD-140 | **How many staff will use the console?** Confirm 5. The load test uses ten times that | P26.2 | Nothing |
+| OD-176 | **When a page has loaded and a later refresh fails, the error replaces the data.** Keep the data, with the error above it | Q28.4 | Nothing |
 
 ## 8. Statement parser
 
@@ -175,6 +199,7 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-102 | **"LIC" and "LIC Housing Finance".** Keep both; they are different payees | Q26.7 | Nothing |
 | OD-103 | **Faster bill detection.** Yes, as a small task with the same results. The upload test of day five makes it more pressing | P25.3, P26.4 | Two very long statements at once can be refused |
 | OD-104 | **A spreadsheet export for members.** Keep the one JSON file (ADR 0202) | F26.4 | Nothing |
+| OD-149 | **Rows dated outside the printed period.** Leave them out, with a warning, when they alone make the statement longer than 6 months | F28.4 | A PROPOSED rule in statement-parser.md |
 
 ## 9. Tests, devices, tools and hosting
 
@@ -187,19 +212,23 @@ In this order. The first five are wrong for a member today or hold finished work
 | OD-109 | **The quiz's Next on iOS.** Use the home-bar step, about 9 minutes less a run | E25.3 | An existing flow step |
 | OD-110 | **ADR 0902, Playwright for the console.** Accept: nightly and release candidates, Chromium only | E26.9 | Console tests in a browser |
 | OD-111 | **ADR 0502, ruff and mypy for the parser.** Accept | F26.8 | Those checks |
-| OD-112 | **The engine test that times out on a busy machine.** Give `invariants.test.ts` 30 seconds | F26.1, Q26.10 | An existing test |
+| OD-112 | **The engine test that times out on a busy machine.** Give `invariants.test.ts` 30 seconds | F26.1, F28.10, Q26.10, R28 | An existing test. Lane R followed the onboarding page and never got a green gate because of it |
 | OD-113 | **A person with one Android phone and one iPhone.** Run accessibility checklist §3 before the release candidate | A24.OQ-E | Accessibility sign-off |
 | OD-114 | **`inlineRequires`.** Turn it on after one nightly pass on each platform: 1,164 modules at launch, not 2,671 | P25.1 | `proposal/inline-requires` |
 | OD-115 | **Prod's api size.** Use staging's (6 instances, 20 requests, 10 connections) once staging confirms it | P25.2 | The master plan's figure of 30 |
 | OD-116 | **50 to 150 entries a member each month.** Confirm it | P25.4 | The load test's numbers |
 | OD-117 | **Breaking-change check on the OpenAPI file.** Build it before the first store release | Q24.2 | testing.md says it exists |
-| OD-118 | **Packages with no ADR.** One short ADR for all; sign off 0801 and 0802 | Q26.14 | Nothing |
+| OD-118 | **Packages with no ADR.** One short ADR for all; sign off 0801 and 0802, whose code is already on `main` | Q26.14 | Nothing |
 | OD-119 | **CI fails when a new ID has no glossary line.** Yes, and tell every lane | Q26.15 | Nothing |
 | OD-120 | **Where the 18 colour pairs live.** Move them into `packages/design-tokens` | A24.OQ-H | Nothing |
-| OD-124 | **May `error-shape.test.ts` follow two contract changes?** Yes. It lists every declared failure, so a new one needs its line: a 409 on `POST /goals` and `POST /bills`, and a 400 on two routes for a body over 256 KB | H27.4 | `proposal/idempotent-creates` and `proposal/error-conformance`, neither pushed yet |
+| OD-124 | **May `error-shape.test.ts` follow two contract changes?** Yes. It lists every declared failure, so a new one needs its line: a 409 on `POST /goals` and `POST /bills`, and a 400 on two routes for a body over 256 KB | H27.4, H28.2 | `proposal/idempotent-creates` and `proposal/error-conformance`, both pushed now |
 | OD-125 | **Leave `GET /insights/monthly-reads` and `GET /coins/pending` without paging?** Yes. They are short, and existing tests assert the whole answer | H27.5 | Nothing |
 | OD-139 | **May the coin-history test change?** Yes, to "no more than the new page". A member with 750 rows then holds 388 nodes instead of 9,927 | P26.1 | `proposal/coin-history-list` |
 | OD-145 | **May `ws9/e2e-testid-switch-2` merge?** Yes. It changes nine selectors in three existing flows from words to IDs | E26.8 | That branch |
+| OD-165 | **Two fields the api never fills in.** `GET /me` always says the quiz and tracker aren't done, and a salary taken from a statement is recorded as an ordinary change. Fill both in. The second is fixed on `proposal/lane-h-held` | R28.5 | Nothing: the app doesn't read them yet |
+| OD-166 | **CLAUDE.md §10's "one package, one pattern" command** doesn't do what it says. Change it to `pnpm --filter @paisaroll/engine exec vitest run allocation` | R28.6 | CLAUDE.md is yours to change |
+| OD-168 | **Job alerts: email after one failed run, even for the job that runs every 5 minutes?** Yes to start, then 3 failures in 15 minutes if it is noisy | S28.5 | Nothing |
+| OD-172 | **Server errors in Google Error Reporting, not Sentry (ADR 0203).** Yes: free, no new processor, and it reads the logs already kept in Mumbai. It changes the plan's "Sentry (app + API)" | S28.9 | ADR 0203 |
 
 ## 10. No longer open
 
@@ -207,8 +236,9 @@ Asked in those files and since settled, so left out above.
 
 | Question | How it was settled |
 |---|---|
+| OD-2 (Q26.1, P26) | Fixed on batch-9 (`ws2/db-idle-error`): the api keeps running when the database closes a connection |
 | H24.1–16 | Approved on 24 December (lane H's 25 December file). What is left of 3, 6 and 9 is OD-91, OD-92, OD-57 and OD-58 |
-| OD-27 (E26.7) | Yes: offline, Save on P-GoalEdit, P-BillEdit, P-CategoryMap and P-ProfileEdit, and Send code on P-Delete, are turned off with a reason (conflict-log 108, O1; on `docs/owner-decisions-o1-o5`). The app and its flows still have to change |
+| OD-27 (E26.7) | Yes: offline, Save on P-GoalEdit, P-BillEdit, P-CategoryMap and P-ProfileEdit, and Send code on P-Delete, are turned off with a reason (conflict-log 108, O1). The app and its flows still have to change |
 | OD-3 (Q26.5), the rule | Admin only, for every held referral (J5, confirmed in lane Q's and lane S's briefs). Only the four tests are still a question |
 | E26.8, as first asked | `ws9/e2e-screens-faster` is merged. OD-145 took its number |
 | Q26.17 (OD-77), the runbook half | `docs/otp-runbook-truth` marks what isn't built. Which switches to build is still open |
