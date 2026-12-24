@@ -54,6 +54,8 @@ locals {
     whatsapp_phone_number_id = ""
     whatsapp_template_name   = ""
     apple_team_id            = ""
+    # PostHog Cloud EU project ID, for deleting a member's analytics at erasure (CL 107 E38).
+    posthog_project_id = ""
   }
 
   # PROPOSED: about US$450 (master plan section 7). Currency must match the

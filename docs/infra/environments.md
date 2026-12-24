@@ -70,6 +70,7 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | `MSG91_TEMPLATE_ID`, `SMS_APP_HASH` | api | The DLT-registered OTP template ID and the Android SMS Retriever hash of the release signing key. From `local.sms` in each env's `env.tf`; empty until the owner has them |
 | `MSG91_TEMPLATE_N05` | api, jobs | The DLT template ID of N05, the deletion notice (notifications.md §2.1). Same source |
 | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `APPLE_TEAM_ID` | api | The WhatsApp Cloud API sending number's ID and approved OTP template name; the Apple developer team ID (App Attest). From `local.provider_ids` in each env's `env.tf`; empty until the owner has them |
+| `POSTHOG_PROJECT_ID` | jobs | PostHog Cloud EU project ID, from `local.provider_ids`; with the `posthog-personal-api-key` secret it turns on analytics deletion at erasure (CL 107 E38). `POSTHOG_HOST` defaults to `https://eu.posthog.com` |
 | `IAP_AUDIENCE` | admin-api | `/projects/<number>/global/backendServices/<id>` ([auth-sessions §8](../engineering/auth-sessions.md#8-admin-sign-in-iap)) |
 | `PORT` | All HTTP services | Set by Cloud Run (8080) |
 
@@ -89,6 +90,7 @@ Configuration reaches services as environment variables set by Terraform (WS4 **
 | `expo-access-token` → `EXPO_ACCESS_TOKEN` (jobs send it to Expo; the worker gets it but sends no push yet) | Not used | Owner adds | Owner adds |
 | `sentry-dsn` → `SENTRY_DSN` | Empty (Sentry off) | Owner adds | Owner adds |
 | `revenuecat-webhook-secret` | Not used | Owner adds | Owner adds |
+| `posthog-personal-api-key` → `POSTHOG_PERSONAL_API_KEY` (jobs) | Not used | Owner adds (`person:write`) | Owner adds |
 | `otp-hmac-key` | Fixed dev value | Generated | Generated |
 
 - Owner-added secrets start as the placeholder `UNSET` after the first apply; real values are added as new versions with `gcloud secrets versions add`, and Terraform never reads them (WS4).

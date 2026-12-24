@@ -125,6 +125,8 @@ module "secrets" {
     "expo-access-token"         = { accessors = [local.sa["run-worker"], local.sa["run-jobs"]] }
     "sentry-dsn"                = { accessors = [local.sa["run-api"], local.sa["run-admin-api"], local.sa["run-worker"], local.sa["run-jobs"], local.sa["run-statement-parser"]] }
     "revenuecat-webhook-secret" = { accessors = [local.sa["run-api"]] }
+    # PostHog personal API key with person:write: erasure deletes the member's analytics (CL 107 E38).
+    "posthog-personal-api-key" = { accessors = [local.sa["run-jobs"]] }
   }
 
   depends_on = [module.services]
@@ -170,6 +172,11 @@ locals {
   # refuses to start without them (checkProductionSettings in apps/api/src/core/env.ts).
   n05_env = {
     MSG91_TEMPLATE_N05 = local.sms.msg91_template_n05
+  }
+
+  # PostHog project for erasure (env.tf `provider_ids`); deletion stays off until it and the key exist.
+  posthog_env = {
+    POSTHOG_PROJECT_ID = local.provider_ids.posthog_project_id
   }
   otp_sms_env = {
     MSG91_TEMPLATE_ID = local.sms.msg91_template_id
@@ -222,12 +229,13 @@ locals {
       SENTRY_DSN           = "sentry-dsn"
     }
     jobs = {
-      DB_PASSWORD          = "db-password"
-      PHONE_HMAC_KEY       = "phone-hmac-key"
-      PHONE_ENCRYPTION_KEY = "phone-encryption-key"
-      EXPO_ACCESS_TOKEN    = "expo-access-token"
-      MSG91_AUTH_KEY       = "msg91-auth-key"
-      SENTRY_DSN           = "sentry-dsn"
+      DB_PASSWORD              = "db-password"
+      PHONE_HMAC_KEY           = "phone-hmac-key"
+      PHONE_ENCRYPTION_KEY     = "phone-encryption-key"
+      EXPO_ACCESS_TOKEN        = "expo-access-token"
+      MSG91_AUTH_KEY           = "msg91-auth-key"
+      POSTHOG_PERSONAL_API_KEY = "posthog-personal-api-key"
+      SENTRY_DSN               = "sentry-dsn"
     }
   }
 }
@@ -480,7 +488,7 @@ module "jobs" {
   service_account_email = module.iam.emails["run-jobs"]
   invoker_members       = [local.sa["scheduler-invoker"]]
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, { DB_POOL_MAX = tostring(local.job_db_pool) })
   secret_env            = local.secret_env.jobs
   secret_versions       = local.secret_versions
   labels                = local.labels
