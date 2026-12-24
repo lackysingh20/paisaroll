@@ -276,6 +276,11 @@ jobs:
           flows deposit-level-up prd-gap/09-deposit-level-up.yaml
           age emis-answered
           flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
+          # A close that raises the level by itself (J7 step 8).
+          age level-at-close
+          $compose run --rm --no-deps api dist/jobs.js salary-credit
+          $compose run --rm --no-deps api dist/jobs.js cycle-close
+          flows salary-level j07-salary-level
           # The A Grade badge, awarded at the close (conflict-log 107 C6).
           age a-grade
           $compose run --rm --no-deps api dist/jobs.js salary-credit
