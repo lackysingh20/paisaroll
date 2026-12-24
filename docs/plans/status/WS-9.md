@@ -1238,3 +1238,30 @@ The 2 expected-fail engine tests (`invariants.test.ts`, `it.fails`) record code-
 - `docs/prd-row-87` b175b70.
 
 Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done; forced turbo lint+typecheck 16/16; mobile 2336; admin 211; api unit 394; doc-links, env-docs, no-score and flow-ids 0; format:check clean. Item 2 (contract statuses) will come from the orchestrator under a normal name, with the client regeneration.
+
+**13:20 IST.** Merged lanes A and S's day-four hand-offs, 24 branches in the orchestrator's order, all cleared:
+- **Lane A:** `ws3/testids-day4` fd07b8d (first), `a11y-touch-targets`, `a11y-largest-text`, `a11y-reduce-motion`, `a11y-reading-order`, `a11y-dark-contrast`, `a11y-errors-announced`, `a11y-keyboard`, `storybook-states`, then `docs/a11y-day4` last.
+- **Lane S:**
+  - `ws2/authz-matrix` and `ws4/purge-login`, which carry gitleaks.toml exceptions;
+  - `ws2/masvs-crypto-1`; `ws2/masvs-crypto-2` (phone-key rotation and a `rekey-phones` job);
+  - `ws2/log-redaction`;
+  - `ws2/purge-login-migration` 0f9f68d (= proposal/purge-login, **migration 0009**);
+  - `ws2/contract-limits` 536df72 (= proposal/contract-limits, with regenerated clients);
+  - `ws2/body-limits`, `rate-limit-tests`, `admin-csp`, `ws2/threat-tests`, `ws3/storage-clear-matrix`, `docs/threat-tests`, then `docs/lane-s-day-four` last.
+  - The two proposals came as normal-name copies with identical SHAs; the proposal/* originals were never merged.
+
+Conflicts I resolved, keeping both sides:
+- `testing.md`: HEAD's sweep row, plus lane A's hand-run `contrast.mjs`.
+- `environments.md`, against purge-login: HEAD's new tables, plus the privacy job's `paisaroll_privacy` login and `run-privacy` as an exports writer (checked in Terraform).
+- `secret-rotation.md`, against purge-login and crypto-2: HEAD's rows, plus `db-privacy-password` and crypto-2's split phone-key rows (without `worker`, after W-6) and its new §6.
+- Added the orchestrator's `PHONE_ENCRYPTION_KEY_PREVIOUS` row to environments.md §4.3.
+- `apps/api/src/admin/routes.ts`, against body-limits: an import line. I kept both `istDate`, from the builder's audit-date fix, and `limitBody`. The orchestrator's trial predates that fix.
+
+Gate: Lacky Singh; no `1c76b2a`; no removed test lines; frozen install Done.
+- The journal is linear to 0009; `db:generate` reports no schema changes and `drizzle-kit check` passes.
+- All three API generators leave no diff.
+- Forced turbo lint, typecheck and build 19/19.
+- Mobile 3342/3342, events match (87); ui 698; engine 664 + 2 expected fail + 1 skipped; api unit 500; admin 212; contracts 62; db 8; design-tokens 107.
+- All seven sweeps 0, with env-docs at 56 variables, 0 problems; self-tests 121/121; format:check clean.
+
+Migration 0009 refuses to run as a non-superuser until the `paisaroll_privacy` login exists, so Terraform must be applied first, as the first-staging-deploy runbook says. The orchestrator should re-run Postgres on this head, which includes the admin routes resolution.
