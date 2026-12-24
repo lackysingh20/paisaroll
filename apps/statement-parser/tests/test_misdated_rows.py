@@ -2,7 +2,7 @@
 whole statement with only `trimmed_to_6_months`. The rows dated outside the statement's own period are
 left out, with `rows_skipped`."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -39,3 +39,18 @@ def test_with_no_period_printed_a_row_dated_after_today_is_left_out(position):
     result, printed = parse("HDFC", position, 2027, no_period=True)
     assert len(result["transactions"]) == printed - 1
     assert "rows_skipped" in result["warnings"]
+
+
+@pytest.mark.parametrize("days", [18, 60])
+def test_rows_a_little_outside_the_printed_period_all_stay(days):
+    """The period line can be out of date. Only a row far from it, as a wrong year is, was misdated."""
+    statement = build(3, bank="HDFC", months=6, password=False)
+    last = max(e.date for e in statement.entries)
+    fmt = statement.layout.date_format
+    pages = textlayer.read(statement)
+    line = next(c for c in pages[0] if c.text.startswith("Statement period"))
+    start = last - timedelta(days=175 + days)
+    line.text = f"Statement period: {start.strftime(fmt)} to {(last - timedelta(days=days)).strftime(fmt)}"
+    result = parse_document(textlayer.write(pages), None, TODAY)
+    assert "rows_skipped" not in result["warnings"]
+    assert result["transactions"][-1]["date"] == last.isoformat()
