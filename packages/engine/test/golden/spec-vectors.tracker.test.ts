@@ -872,8 +872,11 @@ describe('§17.14 parser', () => {
     });
   });
 
-  it('P-12: "Lunch 250,80 auto": WS1 reads one item of ₹25,080 (D-16)', () => {
-    expect(parsed('Lunch 250,80 auto').items.map((i) => i.amount)).toEqual([R(25_080)]);
+  it('P-12: "Lunch 250,80 auto": lunch ₹250 and auto ₹80 (D-16)', () => {
+    expect(parsed('Lunch 250,80 auto')).toEqual({
+      items: [item('lunch', 250, 'food'), item('auto', 80, 'travel')],
+      unparsed: [],
+    });
   });
 
   it('P-14: "zomato 450, kirana 600": Eating out ₹450, Food ₹600 (CL 61)', () => {
@@ -883,18 +886,18 @@ describe('§17.14 parser', () => {
     });
   });
 
-  it('P-16: Hindi multipliers: WS1 reads unparsed / ₹5 / unparsed (D-18)', () => {
-    expect(parsed('dedh hazaar rent')).toEqual({ items: [], unparsed: ['dedh hazaar rent'] });
-    expect(parsed('5 sau doodh').items.map((i) => i.amount)).toEqual([R(5)]);
-    expect(parsed('dhai sau chai')).toEqual({ items: [], unparsed: ['dhai sau chai'] });
+  it('P-16: Hindi multipliers: ₹1,500 Rent / ₹500 Food / ₹250 (D-18)', () => {
+    expect(parsed('dedh hazaar rent').items).toEqual([item('rent', 1_500, 'rent')]);
+    expect(parsed('5 sau doodh').items).toEqual([item('doodh', 500, 'food')]);
+    expect(parsed('dhai sau chai').items.map((i) => i.amount)).toEqual([R(250)]);
   });
 
-  it('P-17: "+" and "&" don’t split: WS1 reads one ₹250 item, flagged ambiguous (D-18)', () => {
-    for (const text of ['lunch 250 + auto 80', 'lunch 250 & auto 80']) {
-      const r = parsed(text);
-      expect(r.items).toHaveLength(1);
-      expect(r.items[0]).toMatchObject({ amount: R(250), ambiguous: true });
-    }
+  it('P-17: "+" and "&" split: two items each (D-18)', () => {
+    for (const text of ['lunch 250 + auto 80', 'lunch 250 & auto 80'])
+      expect(parsed(text)).toEqual({
+        items: [item('lunch', 250, 'food'), item('auto', 80, 'travel')],
+        unparsed: [],
+      });
   });
 });
 
