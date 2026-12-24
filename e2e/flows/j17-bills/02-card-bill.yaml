@@ -2,8 +2,7 @@
 # asks "Did you add these card spends one by one?" before Mark paid can be tapped. No asks for a
 # category; Yes doesn't, and keeps a record that isn't counted as a spend. Saved with Yes, so J1's
 # spends don't change. Straight after J17, whose Rent bill is paid: this one is then the only bill with
-# a Mark paid button, and paying it leaves Upcoming empty for "Spends goal card and bills". The
-# question's chips have no testID, so they are picked by their labels.
+# a Mark paid button, and paying it leaves Upcoming empty for "Spends goal card and bills".
 appId: com.paisaroll.app
 name: J17 credit card bill
 tags:
@@ -75,12 +74,14 @@ tags:
 - assertVisible:
     id: mark-paid-confirm
     enabled: false
-- tapOn: 'No'
+- tapOn:
+    id: mark-paid-one-by-one-no
 - extendedWaitUntil:
     visible:
       id: category-shopping
     timeout: 5000
-- tapOn: 'Yes'
+- tapOn:
+    id: mark-paid-one-by-one-yes
 - extendedWaitUntil:
     notVisible:
       id: category-shopping

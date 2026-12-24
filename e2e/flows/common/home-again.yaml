@@ -1,0 +1,11 @@
+# Screenshot pass: restarts the app on Home, so the next link opens from Home rather than on top of a
+# modal, a sheet or a screen that blocks screenshots. As relaunch.yaml, without its look for the
+# analytics card and P-NotifPrime: the pass's first flow has closed the one, J1's user has answered
+# the other, and looking for the card took 7 s each time.
+appId: com.paisaroll.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-greeting
+    timeout: 20000
