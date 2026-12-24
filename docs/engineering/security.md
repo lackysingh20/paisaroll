@@ -179,7 +179,7 @@ Rules:
 
 ### 8.1 Threat model: admin and retention
 
-Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 and A14 added at `f02ed9c`. Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given.
+Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 to A15 added at `6201b6f`. Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given.
 
 | # | Threat | Controls | Verified by | Left over |
 |---|---|---|---|---|
@@ -196,7 +196,8 @@ Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 and A1
 | A11 | A support account is used to collect phone numbers | Each reveal needs a reason and writes an audit row. At most 30 an hour per staff member, counted before the reveal (conflict-log 107, H2) | `admin-users.test.ts`, `admin-reveal-field.test.ts`, `admin-reveal-limit.test.ts` | 30 an hour is still up to 720 a day. The audit log is what shows a slow collector |
 | A12 | A stranger finds out whether a number has an account, through the public web deletion page | The same answer and limits for every number | `privacy-deletion.test.ts` | The time taken can still differ, because only a number with an account waits for the SMS provider |
 | A13 | Someone uses the first-admin job to make themselves an admin | It refuses once an active admin exists, and the last active admin can't be removed (A5), so it works once per environment. It isn't a route. It needs a run of the `migrate` job with other settings, which only the deploy account's role allows (§4). It writes an audit row | `admin-bootstrap.test.ts` | Until the first run, whoever can deploy can choose the admin. The email is typed into the run's settings, so Google Cloud keeps it in the run's record |
-| A14 | A deleted account's analytics stay at PostHog | Erasure asks PostHog to delete the person, events and recordings first. If that fails, nothing is erased and the next hourly run tries again | `privacy-erasure-analytics.test.ts` | **Gap.** Withdrawing analytics consent deletes nothing there yet. Nothing has been sent so far: PostHog isn't set up |
+| A14 | Analytics stay at PostHog after an account is deleted or the consent withdrawn | Erasure asks PostHog to delete the person, events and recordings first. If that fails, nothing is erased and the next hourly run tries again. The same job handles withdrawals, once each, and retries failures | `privacy-erasure-analytics.test.ts`, `privacy-analytics-withdrawal.test.ts` | Someone who withdraws and agrees again before the next hourly run keeps their earlier data there. Not tried on a real PostHog project |
+| A15 | Consent history is changed or deleted, so consent can't be proved | A database trigger refuses updates always, and deletes except by the purge role (migration `0007`) | `consents-append-only.test.ts` | It stops mistakes, not a stolen password: the services' database user may switch to the purge role, and it owns the table. The separate user proposed in A6 would close both |
 
 ### 8.2 Threat model: batch 9's new screens
 
