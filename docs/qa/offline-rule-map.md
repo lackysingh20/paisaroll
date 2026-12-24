@@ -104,7 +104,7 @@ _24 Dec 2026, read against `ws9/batch-9` b549ff82. Lane G writes this file. Rule
 | 5.4 | Entry dates: this cycle, or the last one for 7 days | `api sync`: "takes the cycle that just closed…"; engine `tracker` | Refused on the phone: `dates` |
 | 5.5 | "No spend today" only for its own day, once | `api streaks`: "counts as the day, pays 5 coins once…" | Synced after midnight: `dates`. The refused mark has no words on a screen: owner question |
 | 5.6 | Backdating never repairs a streak | `api streaks`: scenario 11 | |
-| 5.7 | IST days on a phone in another time zone (scenario 9) | `features/spends/model` date tests | `dates` |
+| 5.7 | IST days on a phone in another time zone (scenario 9) | `features/spends/model` date tests | One other zone, UTC: `dates`, "it is still the evening before in UTC: the IST day counts" |
 | 5.8 | The phone's clock is put right while a retry waits | No rule and no test. **Found:** sync waits until the old time comes round | **Fixed:** `dates` |
 
 ## 6. What the user sees (§10, §12, J12, J13)
@@ -124,4 +124,4 @@ _24 Dec 2026, read against `ws9/batch-9` b549ff82. Lane G writes this file. Rule
 
 ## 7. §16 scenarios with no test on the phone before lane G
 
-3.8 (400), 5.7 (another time zone, in the outbox) and 21 (an upgrade with events waiting): all three now have one. The network-fault proxy (Toxiproxy, **Proposed** in §16) isn't built.
+3.8 (400), 5.7 (another time zone, in the outbox; now UTC only) and 21 (an upgrade with events waiting): all three now have one. The network-fault proxy (Toxiproxy, **Proposed** in §16) isn't built.
