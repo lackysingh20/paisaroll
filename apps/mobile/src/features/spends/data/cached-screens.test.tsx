@@ -36,6 +36,7 @@ type Shown = { kind: string; offline?: boolean };
 const READS: [screen: string, use: () => Shown][] = [
   ['P-Home and P-Spends, the money card', () => useTrackerSummary(mockOutbox).state],
   ['P-Goals and P-GoalDetail', () => useGoals().state],
+  ['P-GoalDetail, the deposits', () => useGoalDeposits('goal').state],
   ['P-Bills', () => useBills().state],
   ['P-Insights', () => insights.useInsightsSummary().state],
   ['P-Bucket, the last cycles', () => insights.useLastCycles().state],
@@ -46,6 +47,7 @@ const READS: [screen: string, use: () => Shown][] = [
   ['P-CategoryMap', () => insights.useCategoryMap().state],
   ['P-MonthlyRead', () => insights.useMonthlyRead(mockSession.userId, 'latest').state],
   ['P-Rewards', () => useRewards().state],
+  ['P-CoinHistory', () => useCoinHistory().state],
   ['P-Themes', () => useThemes().state],
   ['P-Referral', () => you.useReferrals().state],
   ['P-You', () => you.useMe().state],
@@ -144,18 +146,4 @@ describe.each(READS)('%s', (_, use) => {
     await settle();
     expect(again.result.current.kind).toBe('offline');
   });
-});
-
-// screens.md also marks these O. Nothing keeps a copy of them yet (reported to the owner).
-it.each<[string, () => Shown]>([
-  ['P-CoinHistory', () => useCoinHistory().state],
-  ['P-GoalDetail, the deposits', () => useGoalDeposits('goal').state],
-])('%s has no copy: offline, it says so', async (_, use) => {
-  const first = await renderHook(use);
-  await settle();
-  await first.unmount();
-  online = false;
-  const { result } = await renderHook(use);
-  await settle();
-  expect(result.current.kind).toBe('offline');
 });
