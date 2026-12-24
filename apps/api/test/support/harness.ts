@@ -14,6 +14,7 @@ import {
   type AttestationVerifier,
 } from '../../src/modules/devices/attestation';
 import { FakeClock, logCapture, testConfig } from './config';
+import { watchResponses } from './no-score';
 
 export const DOC_VERSION = '2026-12-01';
 export const REQUIRED_CONSENTS = [
@@ -55,6 +56,7 @@ export function useHarness(
     ...(options.deletionNotice ? { deletionNotice: options.deletionNotice } : {}),
   });
   const app = createApp(deps);
+  watchResponses(app, 'openapi.json', inject('routeLog'));
 
   beforeEach(async () => {
     const { rows } = await pool.query<{ tablename: string }>(
