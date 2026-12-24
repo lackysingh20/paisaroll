@@ -116,7 +116,7 @@ export async function creditSalary(
 }
 
 /** Job `salary-credit` (00:05 IST): every user whose salary date is today, one transaction each. */
-export async function creditSalaries(deps: JobRunDeps) {
+export async function creditSalaries(deps: JobRunDeps, atOnce = 1) {
   const today = istToday(deps.clock);
   const out = { credited: 0, skipped: 0, notDue: 0 };
   const failed = await eachUser(
@@ -132,6 +132,7 @@ export async function creditSalaries(deps: JobRunDeps) {
       else if (r === 'skipped') out.skipped += 1;
       else out.notDue += 1;
     },
+    atOnce,
   );
   return { ...out, ...failed };
 }

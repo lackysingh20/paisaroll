@@ -260,9 +260,36 @@ Day four, on the seed of 100,000 members with 12 closed cycles each (`apps/api/t
 | `coins`, closing the streaks | 99,999 | 402 s | 51% | 269 MB |
 
 - 13,500 members had been closed in the runs above. At 16 ms each, all 32,251 take about 9 minutes, 11 with the pushes. If all 100,000 were paid on one day it would be about 33 minutes with the pushes: just over the limit, and the job's retry would finish it.
-- **`salary-credit` still takes one at a time:** 573 s for the same members and network. That is inside its limit, and `cycle-close` does the salary step itself for anyone it reaches first.
-- **8 is the point where one core is full.** More at once would only add connections. The two jobs start 50 minutes apart; both counted in full, production uses 90 of its 100 connections.
+- **`salary-credit`** took one at a time that day: 573 s for the same members and network. It takes 2 now ([below](#the-other-jobs-at-100000-members)).
+- **8 is the point where one core is full.** More at once would only add connections. The two jobs start 50 minutes apart; both counted in full, production used 90 of its 100 connections that day (94 now).
 - **The result is the same as one at a time:** `cycle-close-batch.test.ts` compares every row.
+
+### The other jobs at 100,000 members
+
+Day five, the same kind of database with 4 closed cycles for each member, nothing else running, and about 1.3 ms added to every answer. The push service and PostHog are stand-ins that take 150 ms. "Before" is one member at a time, worked out from a 25-second sample (for `coin-expiry`, from the time of its parts).
+
+| Job | Its time | Before | Now | Connections | Memory |
+|---|---|---|---|---|---|
+| `notifications-dispatch`, everybody's 21:00 reminder | by 22:00, when quiet hours start | **5.2 hours** | about 14 min | 4, with 50 members under way | 271 MB |
+| `weekly-checkin`, with its pushes | 30 min, Sunday 19:00 | **2.4 hours** | **24.6 min** | 8 | 417 MB |
+| `coin-expiry`, with its pushes | 30 min, 02:00 | **about 30 min** | about 15 min | 2 | 507 MB |
+| `nudges`, everybody at 21:00 | 15 min, its next run | **23 min** | about 6 min | 4 | 276 MB |
+| `bill-reminders`, 69,150 members with bills | 30 min, 10:00 | about 16 min | 7.9 min | 2 | 326 MB |
+| `salary-credit`, 32,250 paid on the 1st | 30 min, 00:05 | about 11 min | about 6 min | 2 | 327 MB |
+| `privacy-requests`: 100 erasures, 100 exports, 200 analytics withdrawals and the purges | 1 hour | 80 s | not changed | 1 of its 2 | 264 MB |
+
+`weekly-checkin`, `bill-reminders` and `privacy-requests` ran in full. `coin-expiry` ran in full for 39,000 of a Monday's 67,000 members, and the rest is added at its sampled rate. The others are 25-second samples of the full database.
+
+- **The reminder was the worst.** The dispatcher waited for the push service's answer for one member before it took the next, so by 22:00 about 19,000 of 100,000 would have had their reminder. It now has 50 under way (**PROPOSED**; Expo allows 600 a second for a project). It holds no database connection while it waits.
+- **A run no longer sends after 22:00.** It checked the time once, at its start, so a run that began at 21:55 could go on sending into quiet hours. It now checks for each member.
+- **Two queries read too much, fixed without an index:**
+  - Finding a member's due messages read everybody's, because Postgres' row counts are out of date just after the nudges are planned.
+  - `coin-expiry` took everybody who had ever had coins pass their date. After a year that is every member, every night. It now takes only those with something left to expire: 39,000 instead of 100,000 in the full run.
+- **`weekly-checkin` is the tightest.** Each check-in takes 43 queries, 13 of them repeats, so nearly all of its time is waiting for answers. 16 connections gave little more here. Past about 120,000 members the repeats should go first. If it does run out of time, its retry finishes the rest.
+- **Memory:** each job has 512 MB. `coin-expiry` took 507 MB on this box, which has more to give. With the smaller heap that Node sets itself in a 512 MB container, 40 seconds into the run it was at 271 MB.
+- **A reminder time of 21:45**, the latest a member can choose, leaves 15 minutes before quiet hours: not quite enough if all 100,000 chose it. Any left over wait for 8 am, when the dispatcher checks them again.
+- **The results are the same as one at a time:** `jobs-at-once.test.ts` compares every row.
+- **Not checked:** Cloud SQL's real network time and disk, and Expo's own answer time.
 
 ### The purges
 
