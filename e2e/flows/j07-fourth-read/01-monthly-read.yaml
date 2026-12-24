@@ -1,0 +1,50 @@
+# J7 from the 4th salary day (PRD §8.9; conflict-log 32): the closed month's read has its first graded
+# report card, not "Building your baseline". Aged-account phase, after age-account.mjs `four-closes`
+# and the real salary-credit and cycle-close jobs: Food ₹2,000 as usual, Shopping ₹1,400 against
+# ₹1,000, so B overall with Shopping to fix. The nightly passes CYCLE, that month's first day.
+appId: com.paisaroll.app
+name: J7 fourth monthly read
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read/${CYCLE}
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- assertNotVisible: 'So far this month'
+- scrollUntilVisible:
+    element:
+      id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
+- tapOn:
+    id: monthly-read-next
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-numbers
+    timeout: 5000
+- assertVisible: 'Spent, three thousand four hundred rupees'
+- scrollUntilVisible:
+    element:
+      id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
+- tapOn:
+    id: monthly-read-next
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-report_card
+    timeout: 5000
+- assertVisible: 'Overall grade: B'
+- assertVisible: 'Fix one thing: Shopping'
+- waitForAnimationToEnd
+- takeScreenshot: fourth-monthly-read-report-card

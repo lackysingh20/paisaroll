@@ -304,6 +304,11 @@ jobs:
           flows goal-coins j16-goal-coins
           age no-tracker
           flows set-up prd-gap/11-spends-set-up.yaml
+          # The 4th month to close: the first read with a graded report card (J7).
+          age four-closes
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows fourth-read j07-fourth-read -e CYCLE="$cycle"
           # Last: it switches J2's account off.
           flows under-18 j20-account-under-18
           exit "$rc"

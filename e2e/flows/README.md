@@ -17,6 +17,7 @@ One folder per journey in [journeys.md](../../docs/product/journeys.md). The too
 | `j05-checkin/` | J5 steps 4–7: Home's card → the week's strip (CI1) → the Lifestyle bar → Try next's button opens the plan inputs on health cover, then the check-in again by its link (CI2) → every card → freeze intro → Done → finished. Tag `aged` | local stack, aged account |
 | `j07-monthly-read/` | J7 steps 6–9: Home's card → the closed cycle's read → Done → the invite sheet → Home. Tag `aged` | local stack, aged account |
 | `j07-late-entries/` | J7, late entries: an investment dated yesterday → "Updated with late entries", listed but not in Spent. Tag `aged` | local stack, aged account |
+| `j07-fourth-read/` | J7 from the 4th salary day: the closed month's read with its first graded report card, P-Grade graded so far, and that month's own Insights. Stage `four-closes`, then the jobs. Tag `aged` | local stack, aged account |
 | `j07-salary-level/` | J7 step 8 by salary day itself: Done on the closed month's read → P-LevelUp, The Grinder. Stage `level-at-close`, then the jobs. Tag `aged` | local stack, aged account |
 | `j09-referral/` | J9 friend side: an invite link (`paisaroll://r/ASHA2345`) → intro → sign in → P-Consent shows the invite field open → P-Name. Uses test number 3 | local Compose stack |
 | `j09-referral/02-inviter-list.yaml` | J9 step 3: P-Referral counts one friend joined and rewarded. Stage `paid-referral`, after J4 held referral coins. Tag `aged` | local stack, aged account |
