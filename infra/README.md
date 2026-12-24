@@ -10,6 +10,7 @@ Everything PaisaRoll runs on, as code: GCP in Mumbai (`asia-south1`) through Ter
 infra/
   scripts/images.sh           every pinned tool image (tag + digest), shared with the workflows
   scripts/check.sh            fmt, validate, test, tflint, checkov, actionlint
+  scripts/restore-drill.mjs   dump, drop and restore a throwaway local database (database-restore.md §7)
   scripts/tf.sh               Terraform for one env, in the pinned image (CI; refuses apply elsewhere)
   docker/compose.yml          local stack (below)
   docker/admin-web/nginx.conf admin-web's nginx config

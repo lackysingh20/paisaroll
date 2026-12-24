@@ -8,7 +8,7 @@
  * While PostHog isn't configured nothing is recorded, so the backlog is caught up once it is.
  */
 import { schema } from '@paisaroll/db';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { errorFields } from '../../core/logger';
 import type { JobDeps } from '../../core/deps';
 
@@ -44,16 +44,45 @@ export async function eraseWithdrawnAnalytics(
   let failed = 0;
   for (const row of due.rows) {
     try {
-      await eraser(row.user_id);
+      if (await eraseOnce(deps, eraser, row)) erased += 1;
     } catch (err) {
       failed += 1;
       deps.logger.warn(
         { code: 'analytics_erase_failed', user_id: row.user_id, ...errorFields(err) },
         'analytics erase failed; retried next run',
       );
-      continue;
     }
-    await deps.db.insert(auditLog).values({
+  }
+  return { erased, failed };
+}
+
+/**
+ * One withdrawal, claimed for as long as it takes, so an overlapping run passes it over. False when
+ * another run has it or has just finished it. The member's own requests don't wait for the claim.
+ */
+async function eraseOnce(
+  deps: Pick<JobDeps, 'db' | 'clock'>,
+  eraser: NonNullable<JobDeps['analyticsEraser']>,
+  row: { consent_id: string; user_id: string },
+) {
+  return deps.db.transaction(async (tx) => {
+    const claim = await tx.execute<{ mine: boolean }>(
+      sql`select pg_try_advisory_xact_lock(hashtextextended(${row.consent_id}, 8)) as mine`,
+    );
+    if (!claim.rows[0]!.mine) return false;
+    const [done] = await tx
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.action, 'analytics.erased'),
+          eq(sql`${auditLog.details} ->> 'consentId'`, row.consent_id),
+        ),
+      )
+      .limit(1);
+    if (done) return false;
+    await eraser(row.user_id);
+    await tx.insert(auditLog).values({
       at: deps.clock.now(),
       actorType: 'system',
       actor: 'jobs',
@@ -61,7 +90,6 @@ export async function eraseWithdrawnAnalytics(
       targetUserId: row.user_id,
       details: { consentId: row.consent_id },
     });
-    erased += 1;
-  }
-  return { erased, failed };
+    return true;
+  });
 }

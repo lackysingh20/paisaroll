@@ -16,6 +16,17 @@
 
 ## 2. Detect
 
+**Alert:** `One-time codes failing to send`
+
+It fires on the first row below, from the api's `otp_sent` and `otp_send_failed` log codes. With few sign-ins, one failed send can be enough to fire it, so check how many there were:
+
+```bash
+gcloud logging read 'resource.type=cloud_run_revision AND jsonPayload.code=("otp_sent" OR "otp_send_failed")' \
+  --project=$P --freshness=15m --format='value(timestamp,jsonPayload.code,jsonPayload.channel)'
+```
+
+**Alert wanted:** slow delivery and falling conversion (the next two rows). Neither can be built yet: the api receives no delivery reports, and it doesn't count verified codes as a metric. Until then, support's messages are the only sign that codes are accepted but don't arrive.
+
 | Signal | Threshold (**Proposed**) | Source |
 |---|---|---|
 | Send errors from the provider | Above 20% of sends for 5 minutes | `otp_send_total{result}` ([observability §3.3](../observability.md#33-application-metrics-proposed)) |
@@ -47,6 +58,14 @@
 **Rate limits during an outage.** Failed sends count against the per-number limits ([auth-sessions §2.2](../auth-sessions.md#22-send)), so users can get locked out by retrying. **Proposed:** while an outage flag is on, sends that the provider rejected do not count towards the 3-in-10-minutes and 5-a-day limits. Never relax the 3-wrong-codes lock: it protects accounts, not delivery.
 
 ## 5. SMS pumping or abuse
+
+**Alert:** `One-time codes surging`
+
+**Proposed, and switched off.** It fires when the api sends more codes in an hour than `otp_sends_per_hour` (`infra/terraform/envs/<env>/main.tf`), which is empty until the owner sets it from two weeks of beta traffic. When it fires:
+
+1. Count the last hour's sends by channel, with the command in §2 and `--freshness=1h`.
+2. **Compare with sign-ins.** Codes far above `signed_in` log entries mean nobody is typing them in, which is pumping. A launch, a campaign or a database restore raises both together: that isn't abuse. Check the SMS balance and close the alert.
+3. If it is abuse, go through the table below.
 
 Signs: sends far above normal, many numbers from few IPs or devices, low verify rate, delivery to unusual number ranges.
 

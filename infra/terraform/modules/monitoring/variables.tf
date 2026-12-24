@@ -32,9 +32,29 @@ variable "job_failure_alerts" {
   type = map(object({
     failures = number
     window   = string
-    runbook  = string
+    runbook  = string # a section: docs/….md#anchor (e2e/sweeps/alert-runbooks.mjs)
   }))
   default = {}
+}
+
+variable "otp_send_failures" {
+  description = "Alert when more than this share of one-time-code sends fail over 5 minutes, from the named service's logs; null = none."
+  type = object({
+    service = string
+    ratio   = number
+  })
+  default = null
+}
+
+variable "otp_sends_per_hour" {
+  description = "Alert when the service in otp_send_failures sends more one-time codes than this in an hour; null = none."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.otp_sends_per_hour == null || var.otp_send_failures != null
+    error_message = "The surge alert counts the metric that otp_send_failures creates: set both."
+  }
 }
 
 variable "cloudsql_instance" {

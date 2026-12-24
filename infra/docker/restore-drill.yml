@@ -1,0 +1,8 @@
+# On top of compose.yml, for infra/scripts/restore-drill.mjs only: its own ports, so the drill runs
+# beside a local stack, and no database port at all.
+services:
+  postgres:
+    ports: !reset []
+  api:
+    ports: !override
+      - '127.0.0.1:${DRILL_API_PORT:-18080}:8080'

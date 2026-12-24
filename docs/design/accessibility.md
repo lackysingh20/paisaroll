@@ -156,6 +156,8 @@ Prefer a visible element with a live region on Android over one-off announcement
 | Story card changes | The new card's heading |
 | Toast appears | Focus doesn't move |
 
+After an action it is the same: a save closes the sheet, so focus is back on what opened it, and data that arrives from a sync or a refresh moves nothing. `apps/mobile/src/features/focus-after-actions.test.tsx` checks this and the first field in error; `apps/mobile/src/core/shell/return-focus.test.tsx` checks closing without saving. A control that opens a sheet stays rendered under it, or there is nothing to go back to.
+
 ### 3.5 TalkBack specifics
 
 - Test with the TalkBack version on each test device; navigate by headings and by controls.

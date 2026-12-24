@@ -1,6 +1,6 @@
 /**
  * The system document picker copies the chosen PDF to `<cache>/DocumentPicker` on both platforms
- * (ADR 0800). An upload deletes its own copy (`upload.ts`); this deletes the ones never sent, because
+ * (ADR 0800). An upload that is read deletes its own copy (`upload.ts`); this deletes the ones refused or never sent, because
  * a bank statement must not stay on the phone in the clear.
  */
 import { Directory, Paths } from 'expo-file-system';

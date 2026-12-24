@@ -6,6 +6,8 @@ import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
+import { platformFetch } from '@/core/api/platform-fetch';
+
 import type { Goal } from './goals/model/goals';
 import { homeRoutes, NOW, serve, signIn, signOut } from './home/testing/signed-in-home';
 import {
@@ -157,6 +159,8 @@ it.each([
   ['P-CheckIn', '/check-in', 'check-in-close', 'Close'],
   ['P-Bucket', '/insights/bucket/daily_needs', 'bucket-back', 'Back'],
   ['P-DayMap', '/insights/daymap', 'daymap-back', 'Back'],
+  ['P-GoalDetail', `/goals/${ACHIEVED.id}`, 'goal-detail-close', 'Close'],
+  ['P-Bills', '/bills', 'bills-close', 'Close'],
 ])('leaving %s', async (_, url, id, label) => {
   const app = await open('/home');
   await screen.findByTestId('home-greeting');
@@ -165,4 +169,39 @@ it.each([
   expect(button).toHaveTextContent(label);
   await user().press(button);
   await waitFor(() => expect(app.getPathname()).not.toBe(url));
+});
+
+it('Delete on P-GoalDetail', async () => {
+  await open(`/goals/${ACHIEVED.id}`);
+  const button = await screen.findByTestId('goal-detail-delete');
+  expect(button).toHaveTextContent('Delete');
+  await user().press(button);
+  expect(await screen.findByTestId('delete-goal-confirm')).toBeOnTheScreen();
+});
+
+it('Resend code on P-OTP', async () => {
+  await signOut();
+  serve({
+    'POST /auth/otp/send': {
+      status: 202,
+      body: {
+        otpRequestId: ACHIEVED.id,
+        channel: 'sms',
+        expiresInSeconds: 300,
+        resendAfterSeconds: 0,
+      },
+    },
+  });
+  const sends = () =>
+    jest
+      .mocked(platformFetch)
+      .mock.calls.filter(([req]) => new URL((req as Request).url).pathname === '/auth/otp/send');
+  await open('/phone');
+  await user().type(await screen.findByTestId('phone-input'), '9876543210');
+  await user().press(screen.getByRole('button', { name: 'Send code' }));
+  const button = await screen.findByTestId('otp-resend');
+  expect(button).toHaveTextContent('Resend code');
+  const before = sends().length;
+  await user().press(button);
+  await waitFor(() => expect(sends()).toHaveLength(before + 1));
 });
