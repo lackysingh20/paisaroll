@@ -438,11 +438,31 @@ Day five, the same kind of database with 4 closed cycles for each member, nothin
 - **Two queries read too much, fixed without an index:**
   - Finding a member's due messages read everybody's, because Postgres' row counts are out of date just after the nudges are planned.
   - `coin-expiry` took everybody who had ever had coins pass their date. After a year that is every member, every night. It now takes only those with something left to expire: 39,000 instead of 100,000 in the full run.
-- **`weekly-checkin` is the tightest.** Each check-in takes 43 queries, 13 of them repeats, so nearly all of its time is waiting for answers. 16 connections gave little more here. Past about 120,000 members the repeats should go first. If it does run out of time, its retry finishes the rest.
+- **`weekly-checkin` was the tightest.** It now takes half the time ([below](#weekly-check-in-in-half-the-time)).
 - **Memory:** each job has 512 MB. `coin-expiry` took 507 MB on this box, which has more to give. With the smaller heap that Node sets itself in a 512 MB container, 40 seconds into the run it was at 271 MB.
 - **A reminder time of 21:45**, the latest a member can choose, leaves 15 minutes before quiet hours: not quite enough if all 100,000 chose it. Any left over wait for 8 am, when the dispatcher checks them again.
 - **The results are the same as one at a time:** `jobs-at-once.test.ts` compares every row.
 - **Not checked:** Cloud SQL's real network time and disk, and Expo's own answer time.
+
+### Weekly check-in in half the time
+
+2026-12-25, on a heavier database than day five's: 100,000 members with **12** closed cycles, not 4, their rows spread over the disk as real ones would be, and about 2 ms added to every answer, not 1.3. The database's memory held a quarter of the data. 8 at once, on 8 connections.
+
+| | Before | Now |
+|---|---|---|
+| All 100,000 members, with their pushes | about 48 min, from two samples of 2,000 | **19.7 min**, a full run |
+| Queries for each check-in | 41 to 43 | 26 to 28 |
+| 2,000 members not read before | 57 and 59 s | 29 and 30 s |
+| Memory | 339 MB (2,000 members) | 483 MB (all) |
+
+The job has 30 minutes. On this database the old code would have been killed before it finished.
+
+- **One query took 40% of the time.** "What did the member log in the last days?" read every entry the member ever made, because `received_at` has no index: 86 ms each when it wasn't in memory. It now starts from the member's last change before that day, which an existing index finds, and takes 4.6 ms (`receivedSince` in `entries/store.ts`). No migration.
+- **The phone gains too.** Every read of the streak or the coins asks the same, and `GET /tracker/summary` asked it in another form: 312 pages now instead of 3,410 for the heaviest member ([query-plans.md](query-plans.md#to-watch)). It no longer grows with each year of history. So do the nudges and the reminders.
+- **The rest is fewer questions:** the bills, the month's plan and the latest assessment are read once for each check-in, and the pushes of 1,000 members are written together. If a group of 1,000 fails, its members are planned one at a time, so one can't stop the others.
+- **The cards are the same.** For 4,000 members, old and new code wrote identical cards and pushes.
+- **What is left:** a year of streak days is read again for each member (12 ms), and each check-in still waits for about 28 answers.
+- **Guards:** `checkin-queries.test.ts` allows 28 queries, and `recent-entries.test.ts` fails if either read goes through the whole history again.
 
 ### The purges
 

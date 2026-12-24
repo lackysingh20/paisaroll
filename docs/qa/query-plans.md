@@ -62,7 +62,7 @@ The erasure's slow deletes:
 
 ## To watch
 
-- **Q9, `GET /tracker/summary`, reads all of a member's entries and keeps the current cycle's.** For the heaviest member that is 3,400 pages after a year: 58 ms cold, about 2 ms warm. It grows with every year of history. No index fixes it as written, because it asks for "dated in this cycle, or received since". Look again when members have two years of history.
+- **Q9, `GET /tracker/summary`, read all of a member's entries and kept the current cycle's. Fixed on 2026-12-25:** for the heaviest member it reads 312 pages instead of 3,410, 3 ms instead of 257 with most of it not in memory. "Received since" now starts from the member's last change before that day, which `entries_user_change_seq_idx` finds. The plan further down is the old one.
 - **Q112, the sign-in purge, reads all 6 million sessions every hour** in 0.9 s. That is fine for a background job, and an index would slow every sign-in instead.
 
 Small tables such as `app_config`, `category_remaps` and `user_themes` show as `Seq Scan` below because they are nearly empty in the seed. Each has an index on the member for when it fills up, except `app_config`, which holds a few rows.
