@@ -46,6 +46,7 @@ export function AddSheet({
 }: AddSheetProps) {
   const { t } = useTranslation(SPENDS);
   const { colors } = useTheme();
+  const pressedFill = usePressedFill();
   const [picking, setPicking] = useState(false);
   const canAddToGoal = onChooseGoal !== undefined && goals.length > 0;
   const close = () => {
@@ -132,7 +133,7 @@ export function AddSheet({
                   styles.row,
                   {
                     borderBottomColor: colors['border.subtle'],
-                    backgroundColor: pressed ? colors.tint : 'transparent',
+                    backgroundColor: pressed ? pressedFill : 'transparent',
                   },
                 ]}
                 testID={`goal-pick-${goal.id}`}
@@ -176,6 +177,12 @@ export function AddSheet({
   );
 }
 
+/** Pressed, on a sheet: in the dark theme the sheet itself is `tint`. */
+function usePressedFill() {
+  const { colors, scheme } = useTheme();
+  return colors[scheme === 'dark' ? 'tint.pressed' : 'tint'];
+}
+
 function ActionRow(props: {
   title: string;
   hint: string;
@@ -184,6 +191,7 @@ function ActionRow(props: {
   testID: string;
 }) {
   const { colors } = useTheme();
+  const pressedFill = usePressedFill();
   return (
     <Pressable
       accessibilityRole="button"
@@ -195,7 +203,7 @@ function ActionRow(props: {
         styles.row,
         {
           borderBottomColor: colors['border.subtle'],
-          backgroundColor: pressed ? colors.tint : 'transparent',
+          backgroundColor: pressed ? pressedFill : 'transparent',
         },
       ]}
       testID={props.testID}

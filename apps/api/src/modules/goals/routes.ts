@@ -47,7 +47,8 @@ export function registerGoalRoutes(app: Router, deps: AppDeps) {
   });
 
   app.openapi(listGoalDeposits, async (c) => {
-    return c.json(await listDeposits(deps, authOf(c).userId, c.req.valid('param').id), 200);
+    const { id } = c.req.valid('param');
+    return c.json(await listDeposits(deps, authOf(c).userId, id, c.req.valid('query')), 200);
   });
 
   app.openapi(createGoalDeposit, async (c) => {

@@ -1,0 +1,54 @@
+# Empty states of the money screens for a user with a tracker and nothing logged (screens.md; copy-style.md
+# §9.3): P-Spends, P-EntryList, P-CyclePicker and P-Bills say what will show there. The empty screens' words
+# have no testID, so they are selected by text. Saves nothing. Test number 3, straight after J14 data export.
+appId: com.paisaroll.app
+name: Empty money screens
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: spends-header
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'No spends yet'
+- scrollUntilVisible:
+    element:
+      text: 'Add what you spent today\. Log for 7 days in a row to earn 20 coins\.'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries
+- extendedWaitUntil:
+    visible:
+      id: entry-list-title
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'No spends here this cycle\.'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://cycles
+- extendedWaitUntil:
+    visible:
+      id: 'cycle-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+    timeout: 15000
+- assertVisible: 'Your first cycle is still going\.'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills
+- extendedWaitUntil:
+    visible:
+      id: bills-title
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'No bills yet'

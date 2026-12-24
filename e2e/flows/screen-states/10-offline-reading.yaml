@@ -1,0 +1,112 @@
+# Screens that keep working with no internet (screens.md; PRD §3.2): P-Plan, P-Level and the month's read from
+# what was saved, P-VoiceText's reading of a typed line, P-Help, P-FAQ and P-Licences, and the EMI calculator,
+# which works it out on the phone (PRD §11). Saves nothing. J1's user, after Offline deposit waits to sync.
+# Android only (airplane mode).
+appId: com.paisaroll.app
+name: Offline reading and tools
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan-update
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://level
+- extendedWaitUntil:
+    visible:
+      id: level-identity
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- setAirplaneMode: enabled
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://plan
+- extendedWaitUntil:
+    visible:
+      id: plan-update
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://level
+- extendedWaitUntil:
+    visible:
+      id: level-identity
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://voice
+- extendedWaitUntil:
+    visible:
+      id: voice-text
+    timeout: 15000
+- tapOn:
+    id: voice-text
+- inputText: 'Lunch 250'
+- extendedWaitUntil:
+    visible:
+      id: item-1-category
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/help
+- extendedWaitUntil:
+    visible:
+      id: help-screen
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/help/coins
+- extendedWaitUntil:
+    visible:
+      id: faq-answer
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/licences
+- extendedWaitUntil:
+    visible:
+      id: licences-screen
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://tools/emi
+- extendedWaitUntil:
+    visible:
+      id: emi-amount-box
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: emi-totals

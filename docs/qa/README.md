@@ -18,9 +18,11 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 | [release-checklist.md](release-checklist.md) | Draft | Play internal → closed testing → production and TestFlight → App Store, with the business release gates and owners |
 | [accessibility-audit-plan.md](accessibility-audit-plan.md) | Plan | G3 per-screen and per-flow checklist to run on devices |
 | [conformance/admin.md](conformance/admin.md) | Done (lane W, 2026-12-23) | Admin console: every A-screen and admin route, spec → built → tests, role and audit checks, masking, security, SPA states and accessibility |
+| [conformance/numbers-shown.md](conformance/numbers-shown.md) | Done in Jest (lane A, 2026-12-27) | Every place the app shows rupees, coins or days, and whether it uses the shared formatter |
 | [accessibility-audit.md](accessibility-audit.md) | Draft | G3 results, code level so far: contrast in both themes. On devices, still to come: TalkBack, VoiceOver, 200% text, Reduce Motion, haptics off, landscape |
 | [start-time.md](start-time.md) | Done in Node; a phone is still to come | What the app loads before its first screen, and the five biggest costs |
 | [accessibility-device-checklist.md](accessibility-device-checklist.md) | Draft, not run | What to do on a phone for each screen: screen reader, 200% text, switch or keyboard |
+| [accessibility-device-checklist-print.md](accessibility-device-checklist-print.md) | Draft, not run | Its §3 on one page, to print for testers |
 | [accessibility-admin-checklist.md](accessibility-admin-checklist.md) | Draft, not run | The admin console with NVDA or VoiceOver, step by step |
 | [`device-matrix.md`](device-matrix.md) | Started (size, emulator cold start) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
 | [query-plans.md](query-plans.md) | Done (lane P, 2026-12-24) | The Postgres plan of every query behind Home, the entry list, insights, cycle close, the purges and the export, at 100,000 members |

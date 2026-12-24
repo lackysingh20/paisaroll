@@ -159,10 +159,12 @@ async function versionOf(tx: Tx, key: string, locale: Locale, version: number) {
 
 /** The live version stops being live: it is retired, never deleted. */
 async function retireLive(tx: Tx, key: string, locale: Locale) {
-  await tx
+  const [live] = await tx
     .update(content)
     .set({ status: 'retired' })
-    .where(and(eq(content.key, key), eq(content.locale, locale), eq(content.status, 'published')));
+    .where(and(eq(content.key, key), eq(content.locale, locale), eq(content.status, 'published')))
+    .returning();
+  return live;
 }
 
 /**
@@ -217,8 +219,8 @@ export async function publishContent(
 /**
  * A-09 roll back (admin): republishes an older version as a new version, with its legal sign-off
  * day, and retires the live one. PROPOSED (WS-10 open question 11): only a version that was live
- * before (`retired`) can be rolled back to; a draft that never went live, or the live version
- * itself, is 409. One audit row.
+ * before (`retired`) can be rolled back to; a draft that never went live, the live version itself,
+ * or one with the live version's text, is 409. One audit row.
  */
 export async function rollbackContent(
   deps: AdminDeps,
@@ -233,7 +235,11 @@ export async function rollbackContent(
       const target = await versionOf(tx, key, input.locale, input.toVersion);
       if (target.status !== 'retired') throw adminErrors.versionConflict();
       const now = deps.clock.now();
-      await retireLive(tx, key, input.locale);
+      const live = await retireLive(tx, key, input.locale);
+      // Its text is live already: a request sent again, whose first try got through.
+      if (live && live.body === target.body && live.kind === target.kind) {
+        throw adminErrors.versionConflict();
+      }
       const [row] = await tx
         .insert(content)
         .values({

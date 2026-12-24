@@ -12,6 +12,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError, getDeviceId, unwrap, type components } from '@/core/api';
 import { useHideCode } from '@/core/auth/hide-code';
 import { cleanCodeInput, cleanPhoneInput, toIndianMobile } from '@/core/auth/phone';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { YOU } from '../strings';
@@ -48,6 +49,7 @@ export function OtpForm(props: OtpFormProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const online = useOnline();
 
   const waitMs = sent ? sent.resendAt - now : 0;
   useEffect(() => {
@@ -151,7 +153,7 @@ export function OtpForm(props: OtpFormProps) {
           <Button
             label={props.submitLabel}
             onPress={submit}
-            disabled={busy || props.disabled || code.length !== 6}
+            disabled={busy || props.disabled || !online || code.length !== 6}
             testID={`${props.testID}-submit`}
           />
           <Button
@@ -159,7 +161,7 @@ export function OtpForm(props: OtpFormProps) {
             label={waitMs > 0 ? t('otp.resendIn', { time: countdown }) : t('otp.resend')}
             accessibilityLabel={waitMs > 0 ? t('otp.resendInA11y', { count: seconds }) : undefined}
             onPress={() => void send(sent.phone)}
-            disabled={busy || waitMs > 0}
+            disabled={busy || !online || waitMs > 0}
             testID={`${props.testID}-resend`}
           />
         </>
@@ -169,11 +171,12 @@ export function OtpForm(props: OtpFormProps) {
           <Button
             label={t('phone.sendCode')}
             onPress={sendFirst}
-            disabled={busy || props.disabled || digits.length !== 10}
+            disabled={busy || props.disabled || !online || digits.length !== 10}
             testID={`${props.testID}-send-code`}
           />
         </>
       )}
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
     </View>
   );
 }

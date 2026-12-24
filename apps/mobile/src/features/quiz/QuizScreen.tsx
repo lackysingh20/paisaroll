@@ -13,7 +13,7 @@ import {
   StepProgress,
   useStepMotion,
 } from '@paisaroll/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -187,15 +187,18 @@ export function QuizScreen() {
     else leave();
   };
 
-  // Android back goes to the previous step, keeping answers (plan §5.1 rule 1).
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (blocked || step === 1) return false;
-      update({ step: (step - 1) as QuizStep });
-      return true;
-    });
-    return () => sub.remove();
-  }, [step, blocked, update]);
+  // Android back goes to the previous step, keeping answers (plan §5.1 rule 1). Only while this
+  // screen is in front, so P-Phone opened from "Do it later" keeps its own back.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (blocked || step === 1) return false;
+        update({ step: (step - 1) as QuizStep });
+        return true;
+      });
+      return () => sub.remove();
+    }, [step, blocked, update]),
+  );
 
   const doItLater = () => {
     count('quiz_skipped');

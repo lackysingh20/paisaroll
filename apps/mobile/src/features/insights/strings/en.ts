@@ -11,6 +11,7 @@ export const insightsEn = {
     insights: 'Insights',
   },
   retry: 'Try again',
+  needsInternet: 'Needs internet', // PRD §3.2
   close: 'Close',
   back: 'Back',
   // copy-style §9.2.

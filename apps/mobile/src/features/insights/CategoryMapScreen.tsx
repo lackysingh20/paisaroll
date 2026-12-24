@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorCode } from '@/features/spends/data/remote';
 
@@ -38,13 +39,14 @@ export function CategoryMapScreen() {
   const { t } = useTranslation(INSIGHTS);
   const l = useInsightLabels();
   const { api } = useSession();
-  const { state, set } = useCategoryMap();
+  const { state, set, refresh } = useCategoryMap();
   const [draft, setDraft] = useState<Partial<Map>>({});
   const [open, setOpen] = useState<Category | null>(null);
   const [confirming, setConfirming] = useState<{ category: Category; to: Bucket } | null>(null);
   const [resetting, setResetting] = useState(false);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
 
   const saved: Partial<Map> =
     state.kind === 'ready'
@@ -92,7 +94,15 @@ export function CategoryMapScreen() {
         </Text>
         <Loaded skeleton={state.kind === 'loading' ? <SkeletonBlock height={320} /> : null}>
           {state.kind === 'offline' || state.kind === 'error' ? (
-            <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
+            <>
+              <StatusText text={t(state.kind === 'offline' ? 'offline' : 'error')} />
+              <Button
+                variant="secondary"
+                label={t('retry')}
+                onPress={refresh}
+                testID="category-map-retry"
+              />
+            </>
           ) : null}
           {state.kind === 'ready'
             ? CATEGORIES.map((c) => {
@@ -138,23 +148,26 @@ export function CategoryMapScreen() {
             <>
               <Button
                 label={t('map.save')}
-                disabled={changed.length === 0 || busy}
+                disabled={changed.length === 0 || busy || !online}
                 onPress={save}
                 testID="category-map-save"
               />
               <Button
                 variant="text"
                 label={t('map.reset')}
-                disabled={busy}
+                disabled={busy || !online}
                 onPress={() => setResetting(true)}
                 testID="category-map-reset"
               />
+              {online ? null : (
+                <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
+              )}
             </>
           ) : null}
         </Loaded>
       </Screen>
       <ConfirmSheet
-        visible={confirming !== null}
+        visible={confirming !== null && online}
         title={confirming ? t('map.moveTitle', { category: l.category(confirming.category) }) : ''}
         body={
           confirming
@@ -176,7 +189,7 @@ export function CategoryMapScreen() {
         testID="category-map-confirm"
       />
       <ConfirmSheet
-        visible={resetting}
+        visible={resetting && online}
         title={t('map.resetTitle')}
         body={t('map.resetBody')}
         cancelLabel={t('map.keep')}

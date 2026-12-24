@@ -42,7 +42,7 @@ Tick a screen's box only when all of these hold as well as its own line in §4.
 
 ## 3. Check these first
 
-They are new, or a test can't settle them. Allow about 30 minutes for both phones. This is the list for the release candidate (OQ-E); the owner decides when it is run.
+They are new, or a test can't settle them. Allow about 30 minutes for both phones. This is the list for the release candidate (OQ-E); the owner decides when it is run. A [one-page version](accessibility-device-checklist-print.md) is there to print.
 
 ### 3.1 Before you start
 
@@ -69,6 +69,7 @@ For F1 to F5, after the last step wait two seconds without touching the phone, t
 1. On Spends, press "+", then "Add a spend".
 2. On "Add a spend", press Close beside the title.
 3. **Right:** once the screen has gone, the outline is on "+". **Wrong:** as F1.
+4. Do the same from the "+" on Home, which lost its place until day five.
 
 **F3. A badge**
 

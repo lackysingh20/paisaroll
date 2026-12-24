@@ -174,9 +174,12 @@ export const listGoalDeposits = createRoute({
   tags: ['goals'],
   summary: 'Deposits and withdrawals, newest first',
   security: bearerAuth,
-  request: { params: z.object({ id: Uuid }) },
+  request: { params: z.object({ id: Uuid }), query: PageQuery },
   responses: {
-    200: { description: 'Deposits.', content: json(z.object({ deposits: z.array(GoalDeposit) })) },
+    200: {
+      description: 'A page of deposits.',
+      content: json(z.object({ deposits: z.array(GoalDeposit), nextCursor: Cursor.nullable() })),
+    },
     ...errors(400, 401, 403, 404),
   },
 });

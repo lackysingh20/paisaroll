@@ -16,6 +16,15 @@ export const WithAction: Story = {
 export const TextOnly: Story = {
   render: () => <EmptyState title="Nothing here yet" body="Your spends will show here." />,
 };
+export const Offline: Story = {
+  render: () => (
+    <EmptyState
+      icon="cloud_off"
+      title="No internet"
+      body="You’re offline. Connect to the internet to see your bills."
+    />
+  ),
+};
 export const LongText: Story = {
   render: () => (
     <EmptyState

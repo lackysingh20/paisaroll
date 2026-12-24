@@ -5,7 +5,12 @@ import { createLogger } from '../core/logger';
 import { eraseWithdrawnAnalytics } from '../modules/privacy/analytics-withdrawal';
 import { eraseDueAccounts } from '../modules/privacy/erasure';
 import { runExports } from '../modules/privacy/export-service';
-import { purgeExpired, purgeKeptRecords, purgeLeftStaff } from '../modules/privacy/purge';
+import {
+  purgeExpired,
+  purgeFraudMarkers,
+  purgeKeptRecords,
+  purgeLeftStaff,
+} from '../modules/privacy/purge';
 
 /**
  * Hourly (WS4, PROPOSED): erases accounts whose 30-day deletion wait has ended, then builds queued
@@ -32,6 +37,7 @@ export async function privacyRequestsJob() {
     const purged = await purgeExpired(deps);
     const kept = await purgeKeptRecords(deps);
     const staff = await purgeLeftStaff(deps);
+    const markers = await purgeFraudMarkers(deps);
     logger.info(
       {
         code: 'privacy_requests_run',
@@ -51,6 +57,7 @@ export async function privacyRequestsJob() {
         purged_audit_rows: kept.auditLog,
         purged_consents: kept.consents,
         purged_staff: staff,
+        purged_fraud_markers: markers,
       },
       'privacy requests run finished',
     );

@@ -17,6 +17,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { lastExportId, rememberExport, useMe, type ExportRequest } from './data/account';
@@ -40,6 +41,7 @@ export function ExportScreen() {
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const online = useOnline();
 
   const load = useCallback(() => {
     const id = userId ? lastExportId(userId) : null;
@@ -116,11 +118,17 @@ export function ExportScreen() {
           <StatusText text={t('export.expired')} testID="export-status" />
         ) : null}
         {canRequest && !asking ? (
-          <Button
-            label={current ? t('export.requestAgain') : t('export.request')}
-            onPress={() => setAsking(true)}
-            testID="export-request"
-          />
+          <>
+            <Button
+              label={current ? t('export.requestAgain') : t('export.request')}
+              onPress={() => setAsking(true)}
+              disabled={!online}
+              testID="export-request"
+            />
+            {online ? null : (
+              <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
+            )}
+          </>
         ) : null}
         {canRequest && asking ? (
           <OtpForm

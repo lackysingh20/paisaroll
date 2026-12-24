@@ -1,4 +1,5 @@
 import type { RouteConfig } from '@hono/zod-openapi';
+import { appRoutes } from '@paisaroll/contracts';
 import { createDb, schema } from '@paisaroll/db';
 import { sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +15,7 @@ import {
   type AttestationVerifier,
 } from '../../src/modules/devices/attestation';
 import { FakeClock, logCapture, testConfig } from './config';
+import { watchErrors } from './declared-errors';
 import { watchResponses } from './no-score';
 
 export const DOC_VERSION = '2026-12-01';
@@ -60,6 +62,7 @@ export function useHarness(
   });
   const app = createApp(deps);
   watchResponses(app, 'openapi.json', inject('routeLog'));
+  watchErrors(app, appRoutes);
 
   beforeEach(async () => {
     const { rows } = await pool.query<{ tablename: string }>(

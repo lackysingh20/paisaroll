@@ -1,0 +1,86 @@
+# J13 step 2 on iOS (offline-sync.md §12), with the api stopped instead of the network: with a spend
+# waiting to sync, P-Delete warns that it would be lost; once the server is back it syncs and P-Delete,
+# opened again, has no warning. Android runs j13-unsynced-warning/ in airplane mode. J1's user, after
+# "J12 log out, server unreachable".
+appId: com.paisaroll.app
+name: J13 unsynced warning, server unreachable
+tags:
+  - nightly-ios
+onFlowComplete:
+  - runScript:
+      file: ../common/server.js
+      env:
+        SERVER: start
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- runScript:
+    file: ../common/server.js
+    env:
+      SERVER: stop
+- runFlow:
+    file: ../common/spends-add.yaml
+    env:
+      CHOICE: spend
+- extendedWaitUntil:
+    visible:
+      id: entry-amount
+    timeout: 10000
+- tapOn:
+    id: entry-amount
+- inputText: '90'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: category-food
+- scrollUntilVisible:
+    element:
+      id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
+- tapOn:
+    id: entry-save
+- scrollUntilVisible:
+    element:
+      id: waiting-to-sync
+    timeout: 10000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/delete
+- extendedWaitUntil:
+    visible:
+      id: delete-unsynced-warning
+    timeout: 10000
+- runFlow: ../common/server-back.yaml
+# P-Delete reads the count when it opens, so the sync is checked on Spends (as j13-unsynced-warning/).
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: waiting-to-sync
+    timeout: 30000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://you/privacy/delete
+- extendedWaitUntil:
+    visible:
+      id: delete-screen
+    timeout: 10000
+- assertNotVisible:
+    id: delete-unsynced-warning

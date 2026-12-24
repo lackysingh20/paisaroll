@@ -214,6 +214,38 @@ const CASES: Record<string, () => Promise<Case>> = {
       arrive: (n) => coinRows(u.id, 2, () => newTime(n)),
     };
   },
+  listGoalDeposits: async () => {
+    const u = await newUser(h);
+    const [goal] = await h.db
+      .insert(schema.goals)
+      .values({
+        userId: u.id,
+        kind: 'custom',
+        tile: 'trip',
+        name: 'Goa trip',
+        targetPaise: rs(20_000),
+        targetDate: '2027-06-06',
+      })
+      .returning({ id: schema.goals.id });
+    const add = (n: number, time: (i: number) => Date) =>
+      h.db.insert(schema.goalDeposits).values(
+        many(n, (i) => ({
+          userId: u.id,
+          goalId: goal!.id,
+          amountPaise: rs(100),
+          depositDate: '2026-12-01',
+          idempotencyKey: uuid(),
+          createdAt: time(i),
+        })),
+      );
+    await add(SEEDED, pairTime);
+    return {
+      read: asUser(u, `/goals/${goal!.id}/deposits`),
+      field: 'deposits',
+      key: byId,
+      arrive: (n) => add(2, () => newTime(n)),
+    };
+  },
   adminListUserCoins: async () => {
     const u = await newUser(h);
     await coinRows(u.id, SEEDED, pairTime);

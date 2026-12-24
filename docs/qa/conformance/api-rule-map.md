@@ -58,6 +58,9 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | S15 | Freezes are never sold for money | api (contract) | unit/coins-no-cash.conformance.test.ts "no route sells coins, freezes or themes" |
 | S16 | The best streak is kept after a break | api | streaks.test.ts "S-9" |
 | S17 | Statement imports and salary credits don't count as logging | api | streak-rules.test.ts "statement spends and the salary credit do not" |
+| S18 | The day turns at midnight in India whatever zone the phone is set to; flying out and back keeps the streak | api | streak-days.test.ts "a phone in another time zone" |
+| S19 | A phone clock more than 10 minutes out: the save counts on the day received | api | streak-days.test.ts "a phone whose clock is wrong" |
+| S20 | "No spend today" tapped offline counts if it arrives within 48 hours, and is refused after | api | streak-days.test.ts "tapped offline" |
 
 ## Goals (PRD §7.4–7.7)
 
@@ -201,6 +204,8 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | K1 | The first at a 7-day streak, then Sundays at 7 pm, until the next | api | checkins.test.ts "none before a 7-day streak", "Sundays at 7 pm only" |
 | K2 | Cards only with data; the week's 7 days | api | checkins.test.ts "carries the week day by day", "a later week" |
 | K3 | Done pays 10 coins once a week | api | checkins.test.ts "Done pays 10 coins once" |
+| K4 | A check-in can be opened and finished until the next Sunday 7 pm, and not after | api | streak-days.test.ts "stays to the last moment" |
+| K5 | After the first, one comes every Sunday even if the streak breaks | api | streak-days.test.ts "keeps coming each Sunday" |
 
 ## Statements (PRD §6.13–6.15)
 
@@ -217,6 +222,13 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | M9 | Statements are trimmed to the latest 6 months; under 3 is refused | parser | `apps/statement-parser`; the api passes the error on: "passes the parser's errors on" |
 | M10 | Apply is all or nothing, and once | api | statement-lifecycle.test.ts "an apply refused", "a second tap at the same moment" |
 
+## A whole year (PRD §6.18, §7.6, §8.9, §9.4–9.9)
+
+| # | Rule | Proof | Test |
+|---|---|---|---|
+| Y1 | 13 months of one member through the api and the nightly jobs: every monthly read, plan, coin row, level and streak equals figures worked out from the PRD, with no shared code | api | domain/year-in-the-life.test.ts |
+| Y2 | Money saved to the emergency fund during a cycle changes the plan from the next one (engine-spec §5.2) | api | domain/plan-fund.test.ts |
+
 ## Privacy (PRD §10.3, §10.5–10.7)
 
 | # | Rule | Proof | Test |
@@ -232,6 +244,15 @@ Proof: **api** = proved through the api or its job; **engine** = the pure rule i
 | V9 | Everything is erased, or kept for its period | api | integration/privacy-erasure.test.ts "covers every table that links to users"; integration/erasure-complete.test.ts |
 | V10 | The new number gets the code, and can't belong to another account | api | integration/account.test.ts "changes the number with a fresh code", "refuses a number that belongs to another account" |
 | V11 | Name 2–50 letters and spaces; email checked | api | integration/account.test.ts "rejects names outside 2–50 letters" |
+
+## Money stays exact (engine-spec §1.3)
+
+| # | Rule | Proof | Test |
+|---|---|---|---|
+| X1 | Every division, rounding and fractional factor in the api is listed with how it rounds; a new one fails | api | unit/paise-exact.test.ts "no division or rounding that is not explained" |
+| X2 | A sum of money keeps its full size when it is read from the database | api | unit/paise-exact.test.ts "never squeezes an amount"; domain/largest-amounts.test.ts |
+| X3 | Shares, changes and goal targets equal exact whole-number arithmetic up to ₹10 crore | engine | unit/paise-exact.test.ts "the engine at the largest amounts" |
+| X4 | With every amount at the contract's maximum, each route that shows money answers with the exact paise, before and after the close | api | domain/largest-amounts.test.ts |
 
 ## What has no test
 

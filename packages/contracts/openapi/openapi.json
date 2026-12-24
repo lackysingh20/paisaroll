@@ -9017,11 +9017,34 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Opaque cursor from the previous page. Never parse it."
+            },
+            "required": false,
+            "description": "Opaque cursor from the previous page. Never parse it.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Deposits.",
+            "description": "A page of deposits.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9032,10 +9055,20 @@
                       "items": {
                         "$ref": "#/components/schemas/GoalDeposit"
                       }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "description": "Opaque cursor from the previous page. Never parse it."
                     }
                   },
                   "required": [
-                    "deposits"
+                    "deposits",
+                    "nextCursor"
                   ]
                 }
               }
