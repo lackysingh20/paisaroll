@@ -14,12 +14,13 @@ An app update must read what the last version saved. This lists every store and 
 |---|---|---|
 | `0000_freezing_kronos` | 12 Dec (306f0ce2) | `entries`, `outbox`, `sync_meta`, `snapshots`. The only migration so far |
 
-The columns are the same since, but two values inside them changed:
+The columns are the same since, but three values inside them changed:
 
 | Where | Since | Change | Reading the old shape |
 |---|---|---|---|
 | `outbox.op` | 22 Dec (265b3fcd) | `goal.deposit` added | Older rows don't have it. A version from before 22 Dec would not send one, so don't downgrade |
 | `snapshots` `coins` | 20 Dec (20597ec3) | `pendingCoins` added, optional | Missing counts as none held |
+| `snapshots` `plan` | 25 Dec | First written: `data` holds what P-Plan loads (assessment, plan, quiz answers; `null` without a quiz). `{}` once the answers or the tracker were saved and the plan was not read again | No older shape |
 
 A snapshot is a server answer (`streak`, `coins`, `referrals`, `tracker`, `plan`, `goals`, `bills`) and is fetched again as soon as there is internet. Offline after an update, a screen can get the old shape. So a new field in one of those answers has to be optional for the app.
 

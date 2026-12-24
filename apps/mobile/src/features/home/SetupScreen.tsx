@@ -31,6 +31,7 @@ import {
   useErrorShown,
   type ErrorShown,
 } from '@/core/telemetry/screens';
+import { useForgetPlanCopy } from '@/features/bridge/plan-data';
 import { useRemote } from '@/features/spends/data/remote';
 
 import { markPromptDue } from './model/prompts';
@@ -78,6 +79,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
   const [day, setDay] = useState(DEFAULT_SALARY_DAY);
   const salaryField = useRef<FieldRef>(null);
   const balanceField = useRef<FieldRef>(null);
+  const forgetPlanCopy = useForgetPlanCopy();
   const [picking, setPicking] = useState(false);
   const [balance, setBalance] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -118,6 +120,7 @@ function Setup({ state, refresh }: Omit<ReturnType<typeof useSavedAnswers>, 'set
           },
         }),
       );
+      forgetPlanCopy();
       haptic('spendSaved');
       if (userId) {
         markPromptDue(userId, 'analyticsCard');

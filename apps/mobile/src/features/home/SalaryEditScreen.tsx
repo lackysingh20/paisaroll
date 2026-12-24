@@ -29,6 +29,7 @@ import {
   useErrorShown,
   type ErrorShown,
 } from '@/core/telemetry/screens';
+import { useForgetPlanCopy } from '@/features/bridge/plan-data';
 import { useRemote, type RemoteState } from '@/features/spends/data/remote';
 
 import { isOffline } from './model/save-plan';
@@ -92,6 +93,7 @@ function Form({ saved }: { saved: Saved }) {
   const [salary, setSalary] = useState(saved.salary);
   const [day, setDay] = useState(saved.nextSalaryDay ?? saved.salaryDay);
   const salaryField = useRef<FieldRef>(null);
+  const forgetPlanCopy = useForgetPlanCopy();
   const [picking, setPicking] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -125,6 +127,7 @@ function Form({ saved }: { saved: Saved }) {
           body: { salaryDay: day, ...(edit.changed ? { salaryPaise: salary! } : {}) },
         }),
       );
+      forgetPlanCopy();
       haptic('spendSaved');
       router.back();
     } catch (e) {

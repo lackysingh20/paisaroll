@@ -45,6 +45,7 @@ import {
   type ErrorShown,
 } from '@/core/telemetry/screens';
 import { fromApi, loadAssessment } from '@/features/bridge/assessment';
+import { useForgetPlanCopy } from '@/features/bridge/plan-data';
 import { useGoals } from '@/features/goals/data/goals';
 import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
@@ -104,6 +105,7 @@ const IDLE: PlanSave = { kind: 'idle' };
 function usePendingPlan(onSaved: () => void) {
   const { status, api } = useSession();
   const [state, setState] = useState<PlanSave>(IDLE);
+  const forgetPlanCopy = useForgetPlanCopy();
   const running = useRef(false);
   const saved = useRef(onSaved);
   useEffect(() => {
@@ -119,7 +121,10 @@ function usePendingPlan(onSaved: () => void) {
         if (outcome.kind === 'confirm') setState(outcome);
         else {
           setState(IDLE);
-          if (outcome.kind === 'saved') saved.current();
+          if (outcome.kind === 'saved') {
+            forgetPlanCopy();
+            saved.current();
+          }
         }
       } catch (e) {
         const offline = isOffline(e);
@@ -128,7 +133,7 @@ function usePendingPlan(onSaved: () => void) {
         running.current = false;
       }
     },
-    [status, api],
+    [status, api, forgetPlanCopy],
   );
 
   useFocusEffect(
