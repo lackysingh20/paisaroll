@@ -151,6 +151,7 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/support/statements.py` `build(seed)` makes one reproducible statement. A failing seed is replayed with `build(seed)`.
 - `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
+- `tests/test_duplicate_statements.py`: the same statement twice gives the same answer, and a row in two overlapping statements comes out the same in both. The parser never drops a row as a duplicate; the api marks likely ones (`apps/api/test/integration/domain/statements.test.ts`).
 - `tests/test_bad_inputs.py`: each kind of bad file, wrong password and malformed request gives its documented code through the endpoint, never a 500.
 - `tests/test_date_formats.py`: every date format, with and without day names, on statements that run from December into January.
 - `tests/test_hardening.py`: limits, bombs, timeouts, passwords, temporary files and error bodies.
