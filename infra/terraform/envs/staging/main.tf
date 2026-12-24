@@ -309,6 +309,7 @@ module "api" {
   max_instances         = local.run.api.max
   concurrency           = local.run.api.concurrency
   memory                = local.run.api.memory
+  request_timeout       = "120s" # a statement upload: sending 10 MB, then up to 60 s for the parser
   vpc_subnet_id         = module.network.serverless_subnet_id
   env = merge(local.common_env, local.db_env, local.tasks_env, local.exports_env, local.otp_sms_env, local.n05_env, local.provider_ids_env, {
     DB_POOL_MAX          = tostring(local.run.api.db_pool)
