@@ -61,7 +61,7 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
     },
     subscribeOnline: (callback) => {
       const subscription = addNetworkStateListener((state) =>
-        callback(Boolean(state.isInternetReachable ?? state.isConnected)),
+        callback(Boolean(state.isInternetReachable ?? state.isConnected), state.type),
       );
       return () => subscription.remove();
     },

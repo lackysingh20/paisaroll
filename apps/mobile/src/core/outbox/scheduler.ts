@@ -14,8 +14,8 @@ export interface SchedulerDeps {
    * an app started in the background).
    */
   subscribeAppState: (callback: (active: boolean) => void) => () => void;
-  /** Calls back with whether the internet is reachable. */
-  subscribeOnline: (callback: (online: boolean) => void) => () => void;
+  /** Calls back with whether the internet is reachable, and through what (Wi-Fi, mobile data). */
+  subscribeOnline: (callback: (online: boolean, network?: string) => void) => () => void;
   /** Sync can't continue without a new sign-in (401 after a refresh, or 403). */
   onStopped?: (reason: string) => void;
 }
@@ -40,6 +40,7 @@ export function startScheduler(deps: SchedulerDeps): Scheduler {
   let retry: ReturnType<typeof setTimeout> | undefined;
   let interval: ReturnType<typeof setInterval> | undefined;
   let wasOnline: boolean | undefined;
+  let network: string | undefined;
   let waiting = false;
   let active = true;
 
@@ -81,11 +82,14 @@ export function startScheduler(deps: SchedulerDeps): Scheduler {
     trigger(true); // the phone may have changed networks meanwhile
     everyInterval();
   });
-  const unsubscribeOnline = deps.subscribeOnline((online) => {
+  const unsubscribeOnline = deps.subscribeOnline((online, on) => {
+    // Wi-Fi to mobile data never says offline. The same network again is only news of its signal.
+    const moved = online && on !== undefined && network !== undefined && on !== network;
+    if (online) network = on;
     // An app opened offline never hears `false`: it only knows that its sync is waiting.
-    if (active && online && (wasOnline === false || (wasOnline === undefined && waiting)))
-      trigger(true);
+    const back = online && (wasOnline === false || (wasOnline === undefined && waiting));
     wasOnline = online;
+    if (active && (back || (moved && waiting))) trigger(true);
   });
   trigger();
 
