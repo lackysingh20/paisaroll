@@ -268,7 +268,7 @@ Server side (**Proposed**):
 
 **One loop at a time.** A mutex allows one sync loop per app; it pushes, then pulls until `hasMore` is false.
 
-**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins. Reset after a success. Request timeout 15 s (**Proposed** values).
+**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins. Reset after a success. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values).
 
 **Ordering.** Events leave in `seq` order; the server applies them in array order; events for one entity never overtake each other.
 

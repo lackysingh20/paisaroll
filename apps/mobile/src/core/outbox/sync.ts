@@ -136,6 +136,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   /** Consecutive 5xx answers to the current goal deposit. */
   let depositErrors = 0;
   let retryAt = 0;
+  /** When the wait began: a clock before it was put back, so `retryAt` no longer means anything. */
+  let waitFrom = 0;
   let running: Promise<SyncOutcome> | null = null;
   let again = false;
 
@@ -143,7 +145,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     failures += 1;
     const delay =
       after ?? Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** failures));
-    retryAt = now() + delay;
+    waitFrom = now();
+    retryAt = waitFrom + delay;
     return { state: 'waiting', retryAt };
   }
 
@@ -592,7 +595,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   }
 
   async function run(): Promise<SyncOutcome> {
-    if (now() < retryAt) return { state: 'waiting', retryAt };
+    if (now() >= waitFrom && now() < retryAt) return { state: 'waiting', retryAt };
     // One loop at a time, so these are from a run that failed on the phone, e.g. a full disk.
     db.update(outbox).set({ status: 'queued' }).where(eq(outbox.status, 'inflight')).run();
     const pushed = await push();
