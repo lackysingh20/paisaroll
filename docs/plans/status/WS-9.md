@@ -1040,3 +1040,5 @@ Not fixed, per lane E: opened offline from a cold start, Home still has no pills
 Gate: Lacky Singh; no `1c76b2a`; mobile 2150/2150, events match (87); tsc and eslint clean; sweeps 0 findings; flow-ids 0 unknown; format:check clean; lane status files have even fence counts.
 
 **08:40 IST.** Merged lane M's `ws5/lane-m-final` fc43353 (status only). Lacky Singh; no `1c76b2a`; format clean. Lane M stopped at 07:00 without the prd-gap/09 fix. Its final report to the orchestrator has the one-step change (wait for text 'Add money, Emergency fund' instead of `new-goal`), and the orchestrator decides who makes it.
+
+**08:45 IST.** Merged the orchestrator's `ws5/prd-gap-09-ef-only` b0f4783 (its check-syntax: 115 files, 0 errors). `prd-gap/09` waits for text 'Add money, Emergency fund' instead of `new-goal`, which GL2 hides when only the EF goal exists. One step plus a comment; no assertion removed; the flow is new today and has never passed. Lacky Singh; no `1c76b2a`; flow-ids 0 unknown; flow-order 0 problems; prettier clean. Lane M's `ws5/lane-m-final` was already merged at 08:40.
