@@ -23,12 +23,19 @@ tags:
       id: quiz-next
 - assertVisible:
     id: quiz-premium-box
+# Centred: stopping as soon as the chip shows left it under iOS's status bar, where the tap was
+# lost and Yes stayed (iOS RC run 51562843468).
 - scrollUntilVisible:
     element:
       id: quiz-selfHealth-no
     direction: UP
+    centerElement: true
 - tapOn:
     id: quiz-selfHealth-no
+# The answer really changed, so a lost tap fails here rather than as "the field is still there".
+- assertVisible:
+    id: quiz-selfHealth-no
+    checked: true
 - scrollUntilVisible:
     element:
       id: quiz-next
