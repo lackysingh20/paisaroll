@@ -141,7 +141,7 @@ describe('bills kept on the phone (bills snapshot)', () => {
 
     const first = await renderRouter(APP, { initialUrl: '/bills' });
     expect(await screen.findByTestId(`bill-row-${RENT.id}`)).toBeOnTheScreen();
-    expect(screen.getByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(screen.getByText('You’re offline. Showing what was saved.')).toBeOnTheScreen();
     await first.unmount();
 
     await renderRouter(APP, { initialUrl: '/spends' });

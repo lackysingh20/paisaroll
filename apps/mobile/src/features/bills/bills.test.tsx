@@ -269,7 +269,7 @@ describe('P-Bills (PRD §6.16)', () => {
     await first.unmount();
     serve({ 'GET /bills': () => 'network' });
     await renderRouter(APP, { initialUrl: '/bills' });
-    expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(await screen.findByText('You’re offline. Showing what was saved.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Mark paid' })).toBeDisabled();
     expect(screen.getByText('Needs internet')).toBeOnTheScreen();
   });

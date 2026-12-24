@@ -199,7 +199,7 @@ describe('P-Goals: Add money on the card (GL1)', () => {
     outbox.saveSnapshot('goals', [EF, PHONE]);
     serve({ 'GET /goals': () => 'network' });
     await renderRouter(APP, { initialUrl: '/goals' });
-    await screen.findByText('You’re offline. Showing what we had saved.');
+    await screen.findByText('You’re offline. Showing what was saved.');
     const add = screen.getByTestId(`goal-add-${PHONE.id}`);
     expect(add).toBeEnabled();
     expect(add).toHaveTextContent('Add money');

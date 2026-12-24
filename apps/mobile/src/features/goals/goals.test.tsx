@@ -300,7 +300,7 @@ describe('P-Goals (PRD §7.2)', () => {
     outbox.saveSnapshot('goals', [EF]);
     serve({ 'GET /goals': () => 'network' });
     await renderRouter(APP, { initialUrl: '/goals' });
-    expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(await screen.findByText('You’re offline. Showing what was saved.')).toBeOnTheScreen();
     expect(screen.queryByTestId(/^goal-start-/)).toBeNull();
   });
 
@@ -346,7 +346,7 @@ describe('P-Goals (PRD §7.2)', () => {
     outbox.saveSnapshot('goals', [EF, PHONE]);
     serve({ 'GET /goals': () => 'network' });
     await renderRouter(APP, { initialUrl: '/goals' });
-    expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(await screen.findByText('You’re offline. Showing what was saved.')).toBeOnTheScreen();
     expect(screen.getByTestId(`goal-${PHONE.id}`)).toBeOnTheScreen();
     expect(screen.getByTestId('new-goal')).toBeDisabled();
     expect(screen.getByText('Needs internet')).toBeOnTheScreen();

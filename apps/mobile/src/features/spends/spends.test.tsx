@@ -205,7 +205,7 @@ describe('P-Spends', () => {
     serve({ 'GET /tracker/summary': 'network' });
     outbox.saveSnapshot('tracker', SUMMARY);
     const card = await openSpends();
-    expect(within(card).getByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(within(card).getByText('You’re offline. Showing what was saved.')).toBeOnTheScreen();
     await user().press(screen.getByTestId('add-button'));
     const balanceRow = await screen.findByTestId('add-balance');
     expect(balanceRow).toBeDisabled();
@@ -215,7 +215,7 @@ describe('P-Spends', () => {
   it('offline with nothing saved: says so, with Try again', async () => {
     serve({ 'GET /tracker/summary': 'network' });
     await renderRouter(APP, { initialUrl: '/spends' });
-    expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(await screen.findByText('You’re offline. Showing what was saved.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
   });
 });

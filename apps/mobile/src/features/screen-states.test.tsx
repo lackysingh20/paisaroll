@@ -149,7 +149,7 @@ const offNamed = (...names: string[]) =>
     screen.getAllByRole('button', { name }).forEach((el) => expect(el).toBeDisabled()),
   );
 
-const SAVED_COPY = /^You’re offline\. Showing what we had saved\./;
+const SAVED_COPY = /^You’re offline\. Showing what was saved\./;
 const ERROR = /^Something went wrong on our side\. Try again in a moment\.$/;
 
 // ------------------------------------------------------------- the usual states

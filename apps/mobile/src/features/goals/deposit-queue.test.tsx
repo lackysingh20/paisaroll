@@ -176,7 +176,7 @@ const WAITING = '+₹500 · Waiting to sync';
 /** P-Goals offline → Add money → ₹500 → Save. */
 async function saveOffline() {
   await renderRouter(APP, { initialUrl: '/goals' });
-  await screen.findByText('You’re offline. Showing what we had saved.');
+  await screen.findByText('You’re offline. Showing what was saved.');
   await user().press(screen.getByTestId(`goal-add-${PHONE.id}`));
   await user().type(await screen.findByTestId('deposit-amount'), '500');
   await user().press(screen.getByTestId('deposit-save'));

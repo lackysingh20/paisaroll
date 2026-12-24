@@ -635,7 +635,7 @@ describe('P-MonthlyRead: states and events', () => {
     await first.unmount();
     await open();
     expect(await screen.findByTestId('monthly-read-card-headline')).toBeOnTheScreen();
-    expect(await screen.findByText('You’re offline. Showing what we had saved.')).toBeOnTheScreen();
+    expect(await screen.findByText('You’re offline. Showing what was saved.')).toBeOnTheScreen();
   });
 
   it('opened, each card once, and completed on the last card', async () => {
