@@ -244,7 +244,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 | `terms_privacy` | Routes to account deletion: sessions revoked, account locked | Hard deletion on schedule (`retention.md` §7) | Ledger, minimal audit, logs until their expiry |
 | `account_updates` | Proposed: no non-OTP SMS/WhatsApp | — | Ledger |
 | `reminders` | Reminder jobs skip this user | Push token kept while logged in, for service messages | Ledger |
-| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days). Built: the hourly `privacy-requests` job, with account erasure's PostHog eraser (E38); each withdrawal is erased once and recorded as an `analytics.erased` audit row, retried on failure | Ledger |
+| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days). Built: the hourly `privacy-requests` job, with account erasure's PostHog eraser (E38); each withdrawal is erased once and recorded as an `analytics.erased` audit row, retried on failure, and claimed so that two overlapping runs don't both do it | Ledger |
 | `parser_improvement` | No more corrections saved | — | Anonymised examples (not personal data) |
 | `statement_processing` (one upload) | — | Proposed: delete that statement's derived entries and bills | Audit row (bank, months, count) until account deletion |
 | `marketing` | Promotional sends skip this user; the DLT preference is updated (**Proposed**) | — | Ledger |
@@ -292,6 +292,7 @@ Effect on KPIs: PostHog funnels cover only users who opt in, so read them as a s
 | Statement upload is blocked without its tick; the `statements` row stores the grant's `consents.id` | Integration | WS2 / WS8 |
 | Skip path can't create an account without the 18+ tick; age 17 → block | Maestro | WS7 / WS9 |
 | MAJOR notice bump → re-consent screen at next open | Maestro | WS9 |
+| Withdrawing each type stops only what §7 lists, from the app and from support; a new type fails until it has a row | Integration: `domain/consent-matrix.test.ts` | WS2 |
 
 ## 12. Differences from the contract and other docs (for the orchestrator)
 

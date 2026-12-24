@@ -502,7 +502,7 @@ module "jobs" {
   service_account_email = each.key == local.privacy_job ? module.iam.emails["run-privacy"] : module.iam.emails["run-jobs"]
   invoker_members       = [local.sa["scheduler-invoker"]]
   vpc_subnet_id         = module.network.serverless_subnet_id
-  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, each.key == local.privacy_job ? { DB_USER = module.db.privacy_user_name } : {}, { DB_POOL_MAX = tostring(local.job_db_pool) })
+  env                   = merge(local.common_env, local.db_env, local.exports_env, local.n05_env, local.posthog_env, each.key == local.privacy_job ? { DB_USER = module.db.privacy_user_name } : {}, { DB_POOL_MAX = tostring(lookup(local.job_db_pools, each.key, local.job_db_pool)) })
   secret_env            = each.key == local.privacy_job ? local.secret_env.privacy : local.secret_env.jobs
   secret_versions       = local.secret_versions
   labels                = local.labels
@@ -590,8 +590,13 @@ module "monitoring" {
 
   # Erasure is due by day 30, so three failed hourly runs in a row alert (retention.md section 7.3).
   job_failure_alerts = {
-    (module.jobs["privacy-requests"].name) = { failures = 3, window = "10800s", runbook = "docs/infra/runbooks/rerun-scheduled-job.md" }
+    (module.jobs["privacy-requests"].name) = { failures = 3, window = "10800s", runbook = "docs/infra/runbooks/rerun-scheduled-job.md#4-if-it-fails-again" }
   }
+
+  # PROPOSED threshold (otp-provider-outage.md section 2).
+  otp_send_failures = { service = "api", ratio = 0.2 }
+  # PROPOSED surge alert: off until the owner picks a number, after two weeks of beta traffic.
+  otp_sends_per_hour = null
 
   depends_on = [module.services]
 }

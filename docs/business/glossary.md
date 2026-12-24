@@ -1,6 +1,6 @@
 # Glossary
 
-Shared words for the business, product, design and engineering teams. Use these terms in code, copy and docs.
+Shared words for the business, product, design and engineering teams. Use these terms in code, copy and docs. For IDs such as P-Home, D5 or N12, see [the glossary of IDs](../glossary.md).
 
 ## Product terms
 
