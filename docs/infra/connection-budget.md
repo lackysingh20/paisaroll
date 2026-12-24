@@ -1,14 +1,14 @@
 # Database connection budget
 
-How many Postgres connections each service can open, and what Cloud SQL allows. Written on 2026-12-24 (lane P) from `infra/terraform/envs/*/env.tf`, with the changes on `ws4/run-sizing` (the staging api) and `ws6/cycle-close-scale` (8 connections for two jobs) included. Change this page in the same pull request as a pool, a maximum or a database tier.
+How many Postgres connections each service can open, and what Cloud SQL allows. Written on 2026-12-24 (lane P) from `infra/terraform/envs/*/env.tf`, with the changes on `ws4/run-sizing` (the staging api) and `ws6/jobs-at-scale` (more connections for five jobs) included. Change this page in the same pull request as a pool, a maximum or a database tier.
 
 **In short:**
 
 | | Most in use | During a deployment | The database allows |
 |---|---|---|---|
-| staging | 70 | **114** | 100 |
-| prod today | 92 | 158 | 400 |
-| prod **PROPOSED** | 92 | 158 | 400 |
+| staging | 74 | **118** | 100 |
+| prod today | 96 | 162 | 400 |
+| prod **PROPOSED** | 96 | 162 | 400 |
 
 - **Staging can go over its limit** if a deployment overlaps a full load test at about 01:00. Ordinary use can't: the api needs one instance there. Don't deploy during a load test.
 - **Prod's limit is 400, not 100.** The "max instances × pool ≤ 100" in the master plan (§6) is our own rule. Cloud SQL's limit follows the memory, and prod has 8 GB.
@@ -51,26 +51,28 @@ The same in both environments. A job runs as one task with one pool.
 | `coins` | 01:00 | 8 |
 | `coin-expiry` | 02:00 | 2 |
 | `bill-reminders` | 10:00 | 2 |
-| `weekly-checkin` | Sunday 19:00 | 2 |
+| `weekly-checkin` | Sunday 19:00 | 8 |
 | `privacy-requests` | hourly | 2 |
-| `nudges` | every 15 minutes | 2 |
-| `notifications-dispatch` | every 5 minutes | 2 |
+| `nudges` | every 15 minutes | 4 |
+| `notifications-dispatch` | every 5 minutes | 4 |
 | `migrate` | in a deployment | 2 |
 
-**The most at once is 24, at 01:00:** `coins` (8), `privacy-requests`, `nudges` and `notifications-dispatch` (2 each), and `cycle-close` (8) and `salary-credit` (2) if both are in their second try. A task may run 30 minutes and is tried twice, so each can last an hour. Terraform's own note counts 22, because it leaves out that second try of `salary-credit`. On a normal night `cycle-close` is long finished, and the most is 14.
+**The most at once is 28, at 01:00:** `coins` (8), `nudges` and `notifications-dispatch` (4 each), `privacy-requests` (2), and `cycle-close` (8) and `salary-credit` (2) if both are in their second try. A task may run 30 minutes and is tried twice, so each can last an hour. Terraform's own note counts 26, because it leaves out that second try of `salary-credit`. On a normal night `cycle-close` is long finished, and the most is 18.
 
-**If a frequent job hangs,** the next one starts beside it. In an hour `notifications-dispatch` could add up to 22 more and `nudges` 6. Prod has room for that. Staging would not in a full load test.
+**In the evening it is 26 at most:** at 100,000 members the reminders for 21:00 keep `notifications-dispatch` busy for about 14 minutes, so three of its runs overlap (12), beside `nudges` (4) and `privacy-requests` (2). On a Sunday `weekly-checkin` (8) starts at 19:00.
+
+**If a frequent job hangs,** the next one starts beside it. In an hour `notifications-dispatch` could add up to 44 more and `nudges` 12. Prod's database has room for that. Staging's would not in a full load test.
 
 ## Totals
 
 | | staging | prod today | prod **PROPOSED** |
 |---|---|---|---|
 | Services | 44 | 66 | 66 |
-| Jobs at their busiest | 24 | 24 | 24 |
+| Jobs at their busiest | 28 | 28 | 28 |
 | `migrate` | 2 | 2 | 2 |
-| **Most in use** | **70** | **92** | **92** |
+| **Most in use** | **74** | **96** | **96** |
 | The old revisions' services as well | 44 | 66 | 66 |
-| **During a deployment** | **114** | **158** | **158** |
+| **During a deployment** | **118** | **162** | **162** |
 
 **Why a deployment counts the services twice:** the maximum is set on each Cloud Run revision, and both serve while traffic moves. In prod that isn't a moment: the new api revision gets 10% of the traffic and is watched before it gets the rest ([cicd.md](cicd.md)). Both revisions reach their maximum only if the traffic would fill twice the instances, so this is a ceiling, not an expectation.
 
