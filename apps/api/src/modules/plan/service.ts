@@ -1,6 +1,12 @@
 import type { MonthlyPlan as MonthlyPlanSchema } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
-import { attributeCycle, type AssessmentResult, type Paise } from '@paisaroll/engine';
+import {
+  allocate,
+  attributeCycle,
+  type AssessmentResult,
+  type LocalDate,
+  type Paise,
+} from '@paisaroll/engine';
 import { and, asc, desc, eq, gt, lt } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
@@ -10,6 +16,7 @@ import { latestAssessmentRow, latestProfile, type FinancialAnswers } from '../as
 import { assessmentErrors } from '../assessment/errors';
 import { getRemaps } from '../categories';
 import { cycleTotals } from '../entries/store';
+import { emergencySaved } from '../goals';
 import { cycleAt, getTrackerRow, requireTracker } from '../tracker';
 import { istToday } from '../tracker/dates';
 
@@ -158,9 +165,43 @@ export function planLines(result: AssessmentResult) {
   };
 }
 
-/** The emergency balance the plan starts from: the Step 4 answer (PRD §4.10 rule 9; goal in M2). */
-function emergencyOpening(answers: FinancialAnswers | undefined): number {
+/** The emergency balance a cycle starts from: the goal's, or the Step 4 answer (PRD §4.10 rule 9). */
+async function emergencyOpening(db: DbOrTx, userId: string, start: LocalDate): Promise<number> {
+  const saved = await emergencySaved(db, userId, start);
+  if (saved !== null) return saved;
+  const answers = (await latestProfile(db, userId))?.answers as FinancialAnswers | undefined;
   return answers?.emergencyFund.status === 'known' ? answers.emergencyFund.value : 0;
+}
+
+/**
+ * A cycle's lines, from an assessment run at any moment of it. With an emergency-fund goal the fund
+ * counts as it stood when the cycle began: what is saved during it, even the last rupee of the
+ * target, changes the plan from the next cycle (engine-spec §4.1, §5.2 rules 1–2).
+ */
+async function linesOfCycle(
+  db: DbOrTx,
+  plan: Pick<PlanRow, 'userId' | 'emergencyOpeningPaise' | 'rollOpeningPaise'>,
+  result: AssessmentResult,
+) {
+  const lines = planLines(result);
+  const salary = result.plan.rollCap; // 1 × S (engine-spec §4.2); ₹0 without a salary
+  if (salary === 0 || (await emergencySaved(db, plan.userId)) === null) return lines;
+  const start = allocate({
+    salary,
+    mandatory: result.plan.essentials,
+    emergencyOpening: plan.emergencyOpeningPaise as Paise,
+    rollOpening: plan.rollOpeningPaise as Paise,
+  });
+  return {
+    ...lines,
+    emergencyPaise: start.emergency,
+    emergencyContributionPaise: start.emergency,
+    emergencyComplete: start.emergencyComplete,
+    lifestylePaise: start.lifestyle,
+    rollPaise: start.roll,
+    rollContributionPaise: start.roll,
+    investmentPaise: start.investment,
+  };
 }
 
 /**
@@ -174,17 +215,19 @@ export async function ensureCurrentPlan(tx: Tx, deps: Pick<AppDeps, 'clock'>, us
   const cycle = cycleAt(tracker, istToday(deps.clock));
   const existing = await planRowForCycle(tx, userId, cycle.start);
   if (existing) return existing;
-  const profile = await latestProfile(tx, userId);
+  const opening = {
+    userId,
+    rollOpeningPaise: await openingRollFor(tx, userId, cycle.start),
+    emergencyOpeningPaise: await emergencyOpening(tx, userId, cycle.start),
+  };
   const [row] = await tx
     .insert(monthlyPlans)
     .values({
-      userId,
+      ...opening,
       cycleStart: cycle.start,
       cycleEnd: cycle.end,
       assessmentId: assessment.id,
-      ...planLines(assessment.result as unknown as AssessmentResult),
-      rollOpeningPaise: await openingRollFor(tx, userId, cycle.start),
-      emergencyOpeningPaise: emergencyOpening(profile?.answers as FinancialAnswers | undefined),
+      ...(await linesOfCycle(tx, opening, assessment.result as unknown as AssessmentResult)),
       createdAt: deps.clock.now(),
     })
     .onConflictDoNothing()
@@ -229,7 +272,7 @@ export async function syncCurrentPlan(tx: Tx, deps: Pick<AppDeps, 'clock'>, user
     .update(monthlyPlans)
     .set({
       assessmentId: assessment.id,
-      ...planLines(assessment.result as unknown as AssessmentResult),
+      ...(await linesOfCycle(tx, existing, assessment.result as unknown as AssessmentResult)),
     })
     .where(eq(monthlyPlans.id, existing.id));
 }
