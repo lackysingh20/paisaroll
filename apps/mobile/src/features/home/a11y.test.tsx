@@ -381,6 +381,16 @@ describe('reading order (§6)', () => {
   });
 });
 
+// A screen reader meets the reason before the disabled button (§6; conflict-log 107, M19).
+it('P-Consent says what is missing before Continue', async () => {
+  serve(ROUTES());
+  await signOut();
+  await renderRouter(APP, { initialUrl: '/consents' });
+  const order = ['consents-marketing', 'consents-hint', 'consents-submit'];
+  await screen.findByTestId('consents-submit');
+  expect(readingOrder(order)).toEqual(order);
+});
+
 it('a focus ring shows on Home’s pills for a keyboard or switch (2.4.7)', async () => {
   serve(ROUTES());
   await renderRouter(APP, { initialUrl: '/' });
