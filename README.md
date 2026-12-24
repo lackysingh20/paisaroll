@@ -5,7 +5,7 @@ PaisaRoll is a money-habits coach for salaried Indians; its earlier name was Shu
 - A five-step quiz turns a monthly salary into a plan and a money identity.
 - Daily tracking, goals, streaks and coins turn that plan into a habit.
 
-This private monorepo holds:
+This monorepo holds:
 - the Android + iOS app
 - the API and scheduled jobs
 - the bank-statement parser
@@ -13,7 +13,7 @@ This private monorepo holds:
 - the infrastructure as code
 - every product, design, engineering and compliance doc
 
-> **Status:** Phase 0 (foundation) is in progress.
+> **Status:** the V1 app, api, parser and admin console are built and being tested. Nothing is deployed yet.
 > - Source of truth: [`docs/plans/master-plan.md`](docs/plans/master-plan.md)
 > - Progress: [`docs/plans/STATUS.md`](docs/plans/STATUS.md)
 > - Rules for everyone working here: [`CLAUDE.md`](CLAUDE.md)
@@ -84,19 +84,18 @@ infra/               Terraform (GCP) and Docker Compose
 docs/                Business, product, design, engineering, infra, compliance, plans
 ```
 
-Some of these folders arrive during Phase 0 and Wave 1.
-
 ## Prerequisites
 
 | Tool | Version | Notes |
 |---|---|---|
 | Node.js | 24 LTS (`.nvmrc`) | Node 26 works locally; CI and containers use 24 |
-| pnpm | 12 | `npm install -g pnpm@12` |
+| pnpm | 12 | `npm install -g pnpm@12`. In this repo it switches itself to the version in `package.json` |
 | Python | ≥ 3.13 | Statement parser. Its container runs 3.13 |
 | uv | latest | Python environments and dependencies |
-| Docker | Desktop or Engine | Images and the local Compose stack |
+| Docker | Desktop or Engine, running, with Compose | The api's integration tests, the local Compose stack and `infra/scripts/check.sh` |
+| JDK 17 and the Android SDK, or Xcode | | Only to build the app for an emulator or simulator ([`apps/mobile/README.md`](apps/mobile/README.md)) |
 | Expo / EAS CLI | via `npx` | Mobile development and builds |
-| Terraform, tflint | 1.x | Infra checks. Apply runs only in CI |
+| Terraform, tflint | None needed | `infra/scripts/check.sh` runs pinned Docker images. Apply runs only in CI |
 | gcloud | latest | Once the GCP account exists |
 
 ## Quick start
@@ -105,30 +104,77 @@ Some of these folders arrive during Phase 0 and Wave 1.
 pnpm install
 ```
 
+With Docker running (the api's tests start a Postgres):
+
 ```bash
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
-```bash
-pnpm dev:mobile
-```
+### The local stack
 
-The local stack (Postgres, api, admin, parser) arrives with WS4. Start it with:
+Builds and starts Postgres, the api, admin-api, admin-web and the parser, and applies the migrations:
 
 ```bash
-docker compose -f infra/docker/compose.yml up
+docker compose -f infra/docker/compose.yml up -d --build --wait
 ```
+
+| Service | Address |
+|---|---|
+| api | `http://localhost:8080` (try `/health`) |
+| admin-api | `http://localhost:8081`. Every `/admin/*` call answers 401: there is no Google sign-in locally |
+| admin-web | `http://localhost:8082` |
+| statement-parser | `http://localhost:8083` |
+| Postgres | `localhost:54320` |
+
+To sign in to the app, use `+91 90000 00001`, `…002` or `…003` with the code `246810`. No SMS is sent. To stop the stack (add `-v` to drop the database too):
+
+```bash
+docker compose -f infra/docker/compose.yml down
+```
+
+### The app
+
+The app needs a development build, not Expo Go. Build it once, as [`apps/mobile/README.md`](apps/mobile/README.md) describes, then start Metro:
+
+```bash
+EXPO_PUBLIC_API_URL=http://localhost:8080 pnpm dev:mobile
+```
+
+On the Android emulator the address is `http://10.0.2.2:8080`. While the local stack is up, admin-api holds Metro's usual port (8081), so Metro uses another one.
+
+### The api with live reload
+
+`pnpm dev:api` reads its settings from the environment and stops at once without them, naming what is missing. To run it on the stack's database, in place of the stack's api:
+
+```bash
+docker compose -f infra/docker/compose.yml stop api
+```
+
+```bash
+APP_ENV=local DB_HOST=localhost DB_PORT=54320 DB_NAME=paisaroll DB_USER=paisaroll \
+  DB_PASSWORD=local-only DB_SSL=disable \
+  JWT_SIGNING_KEY=local-only-not-a-secret-jwt-signing-00000000000000000000000000000 \
+  PHONE_HMAC_KEY=local-only-not-a-secret-phone-hmac-000000000000000000000000000000 \
+  PHONE_ENCRYPTION_KEY=local-only-not-a-secret-phone-encryption-0000000000000000000000000 \
+  OTP_HMAC_KEY=local-only-not-a-secret-otp-hmac-00000000000000000000000000000000 \
+  OTP_TEST_NUMBERS=+919000000001,+919000000002,+919000000003 OTP_TEST_CODE=246810 \
+  STATEMENT_PARSER_URL=http://localhost:8083 pnpm dev:api
+```
+
+These are the throwaway values in `infra/docker/compose.yml`. Every setting is described in [`docs/infra/environments.md`](docs/infra/environments.md).
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | All workspaces through Turborepo |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | All workspaces through Turborepo. `test` needs Docker |
 | `pnpm turbo run test --filter=@paisaroll/engine` | One package |
 | `pnpm format` / `pnpm format:check` | Prettier write / check (CI runs the check) |
 | `pnpm openapi` | Regenerate `packages/contracts/openapi/openapi.json` |
 | `pnpm db:generate` | Generate a Drizzle migration from `packages/db` |
-| `pnpm dev:api` / `pnpm dev:admin` / `pnpm dev:mobile` | Local dev servers |
+| `pnpm dev:api` | The api on port 8080. Needs settings: see [the quick start](#the-api-with-live-reload) |
+| `pnpm dev:admin` | The admin console on port 5173. Sends `/admin` calls to the stack's admin-api |
+| `pnpm dev:mobile` | Metro, for the app's development build |
 | `cd apps/statement-parser && uv run pytest` | Parser tests |
 
 ## Environments
@@ -147,11 +193,12 @@ GitHub Actions workflows:
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `ci.yml` | PRs | Lint, types, tests, parser tests, OpenAPI diff, image builds and security scans |
-| `infra.yml` | Changes under `infra/` | Terraform checks, plan, then apply |
-| `deploy-services.yml` | Merges to `main` | Builds, migrates and deploys to staging, then prod |
-| `mobile.yml` | Tags, manual runs, JS-only merges | EAS Build, Submit and over-the-air Update |
-| `security.yml` | Weekly | Dependency review and Terraform drift check |
+| `ci.yml` | PRs, pushes to `main` | Lint, types, tests, sweeps, parser tests, image builds and security scans |
+| `infra.yml` | Changes under `infra/`, manual runs | Terraform checks, plan, then apply |
+| `deploy-services.yml` | Merges to `main`, manual runs | Builds, migrates and deploys to staging. Prod is a manual run |
+| `mobile.yml` | Merges to `main` that touch the app, `mobile-v*` tags, manual runs | EAS Build, Submit and over-the-air Update |
+| `security.yml` | Weekly, PRs that change a lockfile | Known vulnerabilities in the lockfiles; Terraform drift check |
+| `e2e-nightly.yml`, `e2e-nightly-ios.yml` | Every night, by hand | The Maestro flows on an Android emulator and an iOS simulator |
 
 The mobile app is a store binary, built on EAS.
 
