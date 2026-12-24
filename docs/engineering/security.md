@@ -179,7 +179,7 @@ Rules:
 
 ### 8.1 Threat model: admin and retention
 
-Read on `ws9/batch-9` at `8cbda8d`. Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given. `admin-access-end.test.ts` is on `ws2/sec-admin-authz`.
+Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 and A14 added at `f02ed9c`. Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given.
 
 | # | Threat | Controls | Verified by | Left over |
 |---|---|---|---|---|
@@ -193,8 +193,25 @@ Read on `ws9/batch-9` at `8cbda8d`. Sign-in threats, a forged IAP header include
 | A8 | A purge deletes too much, for example a live device or an active member's consents | Each purge checks the state as well as the age: switched off, deleted, or the request's kind | `retention-records.test.ts`, `retention-purge.test.ts`, `staff-deactivated-at.test.ts` | The periods are **Proposed** until counsel signs them off. A deleted row comes back only from a backup (30 days) |
 | A9 | Someone waits for a purge so that a phone looks new | Referral rewards check that the phone has had no other account | None: a run on 2026-12-24 showed the gap | **Gap.** 91 days after sign-out the device row is gone, and the same phone, with a passing attestation, earned its inviter a reward ([retention.md](../compliance/retention.md) §13, C8). Until attestation is built, every referral is held for review, which limits it |
 | A10 | Support uses a retry to get a user's export | A retry only rebuilds the file for the user. Admin responses carry no object name or link; the link is signed only for the user who asked | `admin-export-wiring.test.ts`, `privacy-export.test.ts` | — |
-| A11 | A support account is used to collect phone numbers | Each reveal needs a reason and writes an audit row | `admin-users.test.ts`, `admin-reveal-field.test.ts` | No limit on reveals yet. Decided: 30 an hour per staff member (conflict-log 107, H2) |
-| A12 | A stranger finds out whether a number has an account, through the public web deletion page | The same answer and limits for every number | `privacy-deletion.test.ts` | An SMS failure gave it away (`503`); fixed on `ws2/sec-web-delete-same-answer`. The time taken can still differ, because only a number with an account waits for the SMS provider |
+| A11 | A support account is used to collect phone numbers | Each reveal needs a reason and writes an audit row. At most 30 an hour per staff member, counted before the reveal (conflict-log 107, H2) | `admin-users.test.ts`, `admin-reveal-field.test.ts`, `admin-reveal-limit.test.ts` | 30 an hour is still up to 720 a day. The audit log is what shows a slow collector |
+| A12 | A stranger finds out whether a number has an account, through the public web deletion page | The same answer and limits for every number | `privacy-deletion.test.ts` | The time taken can still differ, because only a number with an account waits for the SMS provider |
+| A13 | Someone uses the first-admin job to make themselves an admin | It refuses once an active admin exists, and the last active admin can't be removed (A5), so it works once per environment. It isn't a route. It needs a run of the `migrate` job with other settings, which only the deploy account's role allows (§4). It writes an audit row | `admin-bootstrap.test.ts` | Until the first run, whoever can deploy can choose the admin. The email is typed into the run's settings, so Google Cloud keeps it in the run's record |
+| A14 | A deleted account's analytics stay at PostHog | Erasure asks PostHog to delete the person, events and recordings first. If that fails, nothing is erased and the next hourly run tries again | `privacy-erasure-analytics.test.ts` | **Gap.** Withdrawing analytics consent deletes nothing there yet. Nothing has been sent so far: PostHog isn't set up |
+
+### 8.2 Threat model: batch 9's new screens
+
+Read on `ws9/batch-9` at `bb47b12`, S4 again at `f02ed9c`. Tests are in `apps/mobile/src` unless a path is given.
+
+| # | Threat | Controls | Verified by | Left over |
+|---|---|---|---|---|
+| S1 | A shared card or its text gives away money or a score (Share on P-Reveal, P-LevelUp and P-MonthlyRead) | The card has the identity, its tagline, the next level's name and the disclaimer, and nothing else. It goes out as text, so there is no image file or photo access | `features/reveal/share-identity.test.tsx`, `features/bridge/level-up-share.test.tsx`: no ₹ and no digit | — |
+| S2 | A link makes the app share something, or picks what the card reads | A link can open the card, but `from` isn't on the list, so it is dropped. Nothing is sent until the user taps Share and picks where | `core/links/incoming.test.tsx`: unlisted parameters are left behind | — |
+| S3 | The quiz pre-fill shows one member's answers to another person | Answers are fetched only when signed in, for the token's own user. Signed out, nothing is fetched | `features/quiz/prefill.test.tsx` | **Gap, fixed on `ws3/sec-forget-on-sign-out`.** The pre-filled answers were saved in the quiz draft, which stayed after sign-out, and P-Quiz opens without signing in |
+| S4 | A past month shows another member's figures | Every read is scoped by the token's user. The month's own category map, sent with its entries, is read the same way. A month before tracking started is `404`, a bad date `400` | `apps/api/test/integration/domain/insights.test.ts`, `insights-summary.test.ts` | — |
+| S5 | A past month, Insights or P-You shows the last user's figures to the next one on the same phone | The local database is one encrypted file per user | — | **Gap, fixed on `ws3/sec-forget-on-sign-out`.** Copies in memory weren't tied to a user and lasted until the app closed |
+| S6 | "Read-only" on a past month is only the screen, and a changed app edits a closed month | The api refuses a change to a cycle closed more than 7 days ago (`cycle_closed`), and an entry date in the future | `apps/api/src/modules/entries/sync.ts` (read) | Within 7 days it is allowed on purpose, for phones that were offline |
+| S7 | Someone who opens the phone reads the coins and streak kept for offline | They are in the user's encrypted database, and go with it at sign-out | `features/home/pills.test.tsx`; `core/outbox/OutboxProvider.test.tsx` | — |
+| S8 | A phone's or browser's HTTP cache keeps a copy of an answer, such as a month's income | Nothing on `bb47b12` | — | **Gap, fixed on `ws2/sec-admin-session`:** every answer but `GET /config` says `no-store` |
 
 ## 9. OWASP MASVS mapping
 

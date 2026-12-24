@@ -114,7 +114,7 @@ Counters live in Postgres (`rate_limits`), incremented atomically with `INSERT �
 | Per number: wrong codes | 3 → 15-minute lock | api | SH §4.2 |
 | Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`) | WS4 `lb-armor` (**Proposed** value) |
 | Per IP: everything | 1,200 requests / 60 s, then `429`. Generous because mobile carriers put many users behind one IP (CGNAT) | Cloud Armor | WS4 `lb-armor` (**Proposed** value) |
-| Per device: sends | 10 / IST day, at most 3 different numbers | api | **Proposed** |
+| Per device: sends | 10 / IST day, to any numbers | api | Owner, conflict-log 107 M25 |
 | Device without a passing attestation | 3 sends / IST day, 1 number. Needs an attestation token on `/auth/otp/send`, which the contract doesn't carry yet (§13) | api | **Proposed** |
 | Whole service | Alert when hourly sends exceed 3× the trailing 7-day average for that hour; operators can then require attestation for every send | api metric + alert | **Proposed** |
 | Verify per request | Counts towards the number's 3 wrong codes | api | SH §4.2 |
@@ -295,7 +295,7 @@ Staff browser          HTTPS LB (admin.paisaroll.com)       IAP                 
 | Time | `exp` and `iat` checked with Google's suggested 30 s skew | same |
 | Identity | Use `sub` (stable Google account ID). `email` is for display and first-time binding only. Never trust the unsigned `x-goog-authenticated-user-*` headers | same |
 
-**Roles** come from `staff_users` (plan §6), looked up by `sub` (`staff_users` has no `sub` column yet, §13). The contract defines three: `viewer`, `support` and `admin` (`packages/contracts` `StaffRole`; `api.md`). A new staff row is created by an admin with the person's email (unique regardless of case, `data-model.md`); their `sub` is bound at first sign-in (**Proposed**). **Proposed** split (WS10 owns the final mapping):
+**Roles** come from `staff_users` (plan §6), looked up by `sub`. The contract defines three: `viewer`, `support` and `admin` (`packages/contracts` `StaffRole`; `api.md`). A new staff row is created by an admin with the person's email (unique regardless of case, `data-model.md`); their `sub` is bound at first sign-in (**Proposed**). **Proposed** split (WS10 owns the final mapping):
 
 | Role | Can |
 |---|---|
@@ -386,8 +386,7 @@ All in the API's Testcontainers suite unless noted ([testing §2.2](testing.md#2
 | Sliding vs absolute refresh lifetime (§4.2) | Product |
 | Attestation token on `/auth/otp/send` for tighter limits on unattested devices (§2.5, §3.3); today the contract carries attestation only on verify | Orchestrator (contract), WS2 |
 | `503 otp_send_failed` for provider errors is not in the send route's error list (§2.2) | Orchestrator (contract), WS2 |
-| JWT algorithm, key format and rotation (§4): WS2 proposes; the two-pinned-versions mapping needs WS4 | WS2, WS4 |
-| `contract-change` (packages/db): `staff_users` needs a Google `sub` column (§8) | Orchestrator, WS10 |
+| JWT algorithm, key format and rotation (§4): WS2 proposes; WS4 maps the previous version during a rotation ([secret-rotation §2](../infra/runbooks/secret-rotation.md), on `ws4/jwt-previous-key`) | WS2, WS4 |
 | `contract-change` (packages/db): `devices` needs the App Attest key ID, public key and counter (§3) | Orchestrator, WS2 |
 
 ## 14. Sources
