@@ -128,6 +128,15 @@ describe.each(CASES)('$day at $time IST', ({ day, time, closes, due, dueIn2, sun
 
   it('salary-credit and cycle-close take the salary days due, and the cycle just ended', async () => {
     const byDay = await members(day);
+    // Every night since they joined, so only the cycle that has just ended is still open.
+    for (let n = -69; n < 0; n += 1) {
+      h.clock.set(ist(plus(day, n), '00:10:00').toISOString());
+      await closeCycles(h.deps);
+    }
+    const summaries = () => h.db.select().from(schema.monthlySummaries);
+    const salaryEntries = () =>
+      h.db.select().from(schema.entries).where(eq(schema.entries.type, 'salary'));
+    const before = new Set([...(await summaries()), ...(await salaryEntries())].map((r) => r.id));
     run();
     const dueDays = Object.keys(closes).map(Number);
     expect(await creditSalaries(h.deps)).toEqual({
@@ -139,14 +148,11 @@ describe.each(CASES)('$day at $time IST', ({ day, time, closes, due, dueIn2, sun
     await scheduleSalaryDayPushes(h.deps);
 
     const dayOf = (id: string) => [...byDay].find(([, userId]) => userId === id)![0];
-    const salaries = await h.db
-      .select()
-      .from(schema.entries)
-      .where(eq(schema.entries.type, 'salary'));
+    const salaries = (await salaryEntries()).filter((s) => !before.has(s.id));
     expect(salaries.map((s) => [dayOf(s.userId), s.entryDate]).toSorted()).toEqual(
       dueDays.map((d) => [d, day]),
     );
-    const closed = await h.db.select().from(schema.monthlySummaries);
+    const closed = (await summaries()).filter((c) => !before.has(c.id));
     expect(closed.map((c) => [dayOf(c.userId), c.cycleStart, c.cycleEnd]).toSorted()).toEqual(
       dueDays.map((d) => [d, closes[d], plus(day, -1)]),
     );
