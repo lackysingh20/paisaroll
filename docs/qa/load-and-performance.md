@@ -14,6 +14,7 @@ The WS9 M2 runs of 2026-12-23 and 2026-12-24 (brief items 6–9; [testing.md](..
 - `ws9/batch-9` is as fast as day one's build.
 - **Two indexes for the purges** are in migration `0008`: without them, deleting a device or an old consent reads a whole table each time ([below](#the-purges)).
 - The full entry list draws 431 nodes instead of 5,586.
+- **The memory that kept rising is not a leak** (day five): two hours with heap snapshots, level live memory, and the process gave the rest back once the load ended ([below](#two-hours-with-heap-snapshots-day-five)).
 
 These figures compare one build with another. They don't predict production.
 
@@ -177,6 +178,30 @@ One process with a pool of 10, warmed up first, `scenarios/soak.js`. The api was
 | 58 | 21.3 | 272 | 10 | 68 | 11.0 | 14.8 |
 | 59 | 21.4 | 272 | 7 | 67 | 11.0 | 13.7 |
 | 60 | 21.4 | 272 | 10 | 67 | 11.0 | 13.9 |
+
+### Two hours, with heap snapshots (day five)
+
+**Not a leak.** Day four's soak saw process memory rise 17 MB in an hour and not stop. Over two hours live memory stayed level, process memory stopped rising after about half an hour, and it went back when the load ended. No code was changed for it.
+
+2026-12-24: two api processes side by side from the same build (batch-9 with day four's branches), each with a pool of 10 and about 90 requests a second for 122 minutes. One had a clean-up forced every minute and heap snapshots taken at minutes 1, 60 and 120. The other was left alone, as in production. 1.29 million requests, none failed.
+
+| Minute | Live memory, MB (forced clean-up) | Process memory, MB (left alone) | Outside JavaScript's heap, MB (left alone) |
+|---|---|---|---|
+| 1 | 21.8 | 284 | 19 |
+| 5 | 20.4 | 321 | 91 |
+| 30 | 24.2 | 344 | 58 |
+| 60 | 21.8 | 343 | 104 |
+| 70 | 20.9 | 334 | 49 |
+| 90 | 21.7 | 319 | 70 |
+| 120 | 24.4 | 327 | 81 |
+| 124, no load | **18.4** | **91** | 41 |
+
+- **What the snapshots hold:** 29.0 MB, 28.9 MB and 32.1 MB. Between minutes 1 and 60 the only growth was 0.6 MB of compiled code and V8's own lists. The 3 MB more at minute 120 is 94 requests that were being answered at that moment (1 at minute 60), with their promises and strings. With no load, live memory fell to 18.4 MB in both processes.
+- **Nothing is added for each request:** listeners on the process, open sockets and timers were level at minutes 1, 60 and 120. The api keeps no cache that grows; the only ones hold one token each.
+- **What the rise is:** V8 keeps space for new objects (about 110 MB here) and frees old ones only when it needs to. The process keeps what it once used, until it's idle.
+- **For sizing:** at most 345 MB left alone, and 431 MB in the process that was measured. The api has 1 GB.
+- **Don't read the times from this run.** Other work was running on the box, so 170,000 requests couldn't be started and p95 was 2.6 to 3.0 s. That makes the memory result stricter, because more requests were open at once, but it says nothing about speed. Day four's soak has the times.
+- **Not checked:** more than two hours, and Google Cloud. Watch an instance's memory for a day on staging.
 
 ### What causes the slow spells (day three)
 
