@@ -1288,3 +1288,5 @@ Migration 0009 refuses to run as a non-superuser until the `paisaroll_privacy` l
 Gate: Lacky Singh; no `1c76b2a`; the only removed flow line is that config comment; both nightly workflows parse, with the iOS timeout still 240; flow-ids 136 files, 0 unknown; flow-order 0 problems; sweeps 0 findings; sweep self-tests 122/122; forced turbo lint+typecheck 16/16; api unit 500; format:check clean.
 
 **Held for the owner** (edits to existing flows; the orchestrator is asking): `ws9/e2e-j20-untick`, `ws9/e2e-screens-faster`, `ws9/e2e-testid-switch`, `ws9/e2e-text-selector-sweep`, and `docs/lane-e-day-four`, which merges last.
+
+**15:27 IST.** iOS 51557598525 attempt 1 on adb4cb0 was never picked up by a runner ("not acquired by Runner of type hosted", the macOS arm64 capacity problem, a third time). I re-ran the failed job; attempt 2 is running on the same SHA, adb4cb0. Android 51557595169 is running.
