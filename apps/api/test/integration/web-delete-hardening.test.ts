@@ -1,6 +1,7 @@
 import { schema } from '@paisaroll/db';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as wait } from 'node:timers/promises';
+import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useHarness, uuid } from '../support/harness';
 
@@ -128,6 +129,52 @@ describe('no answer says whether a number has an account', () => {
       202, 429, 410, 400, 400, 423, 423, 423,
     ]);
     expect(unknown).toEqual(known);
+  });
+
+  // An account that isn't in the ordinary state must look like any other number too.
+  it('also while an account waits to be erased, and for a code that ran out', async () => {
+    const me = await account();
+    await h.db
+      .update(schema.users)
+      .set({ status: 'deletion_scheduled' })
+      .where(eq(schema.users.id, me.user.id));
+    h.clock.set('2026-12-07T04:30:00.000Z');
+    const steps = async (phone: string) => {
+      const sent = await post(SEND, { phone });
+      const { otpRequestId } = (await sent.json()) as { otpRequestId: string };
+      h.clock.advance(6 * 60_000);
+      const late = await post(DELETE, {
+        phone,
+        otpRequestId,
+        code: h.sender.lastCodeFor(phone) ?? '000000',
+      });
+      const { error } = (await late.json()) as { error: Record<string, unknown> };
+      delete error.requestId;
+      return [sent.status, late.status, error];
+    };
+    const known = await steps(PHONE);
+    h.clock.set('2026-12-07T04:30:00.000Z');
+    expect(known.slice(0, 2)).toEqual([202, 410]);
+    expect(await steps(OTHER)).toEqual(known);
+  });
+
+  it('at the per-address limit: both routes refuse both numbers with the same answer', async () => {
+    await account();
+    const ip = '198.51.100.7';
+    const from = async (path: (typeof paths)[number], phone: string) => {
+      const res = await h.call('POST', path, { body: { ...bodies[path], phone }, ip });
+      const { requestId: _id, ...error } = res.body.error ?? {};
+      return [res.status, res.headers.get('retry-after'), error];
+    };
+    for (const [path, limit] of [
+      [SEND, 60],
+      [DELETE, 100],
+    ] as const) {
+      for (let i = 0; i < limit; i++) await from(path, `+91970000${String(i).padStart(4, '0')}`);
+      const known = await from(path, PHONE);
+      expect([known[0], (known[2] as { code: string }).code]).toEqual([429, 'rate_limited']);
+      expect(await from(path, OTHER)).toEqual(known);
+    }
   });
 
   describe('in how long the code request takes', () => {
