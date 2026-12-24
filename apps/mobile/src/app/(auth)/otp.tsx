@@ -146,10 +146,16 @@ export default function OtpScreen() {
           variant="text"
           onPress={() => resend('whatsapp')}
           disabled={!online}
+          testID="otp-whatsapp"
         />
       )}
       {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
-      <Button label={t('otp.changeNumber')} variant="text" onPress={() => router.back()} />
+      <Button
+        label={t('otp.changeNumber')}
+        variant="text"
+        onPress={() => router.back()}
+        testID="otp-change-number"
+      />
     </Screen>
   );
 }

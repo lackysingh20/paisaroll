@@ -186,6 +186,7 @@ function Detail({
             label={t('detail.edit')}
             disabled={offline}
             onPress={() => router.push(`/goals/${goal.id}/edit`)}
+            testID="goal-detail-edit"
           />
         ) : null}
         <Button

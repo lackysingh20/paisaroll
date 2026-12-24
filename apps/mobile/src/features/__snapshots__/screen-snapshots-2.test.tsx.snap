@@ -1134,7 +1134,7 @@ header "Enter the code"
 #otp-input (One-time code, 6 digits) = ""
 #otp-resend button
   "Resend code"
-button
+#otp-change-number button
   "Change number"
 
 light, largest text: the same
