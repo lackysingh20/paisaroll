@@ -1076,3 +1076,10 @@ Gate: Lacky Singh; no `1c76b2a`; `pnpm openapi` and `api:generate` reproduce the
 - Adds two new integration tests and removes no test lines.
 
 Gate: Lacky Singh; no `1c76b2a`; `pnpm db:generate` reports no schema changes (the migration matches the schema); db 6; turbo lint+typecheck 16/16; api unit 278; mobile 2153; admin 111; format:check clean. Lane B reports api 1424 on Postgres. The orchestrator should confirm the migration with integration on this head.
+
+**08:58 IST.** Merged `ws1/conf-plurals` fa2d229 (G12; lane B rebuilt it for lane R).
+- 52 plurals of §9.1 English count nouns go into categories.json; no brand names, Hinglish words or mass nouns.
+- Lane M's corpus pins move as G12 asked: the snacks narration goes from DICTIONARY_GAPS (now empty, hence parser's 1 skip) to Food. Every other pin keeps its answer.
+- `categories.md` §9.1 conflicted with didi's edit to the same sentence. I resolved it by keeping batch-9's text and appending the plurals sentence; both facts are kept.
+
+Gate: Lacky Singh; no `1c76b2a`; categories.json parses and still has didi; engine 561 passed + 1 skipped; parser 800 + 1 skipped; mobile 2153; turbo lint+typecheck 16/16; no-score 0 findings; format:check clean.
