@@ -1,0 +1,73 @@
+# P-Deposit offline (screens.md; conflict-log 103): money added to a goal with no internet is saved on the
+# phone, says "Saved. Waiting to sync", waits on P-GoalDetail, and goes through once the network is back.
+# ₹20 crosses no milestone. J1's user (J16's Trip goal), after Offline goal and bill forms. Android only
+# (airplane mode).
+appId: com.paisaroll.app
+name: Offline deposit waits to sync
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://goals
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'Add money, Trip'
+- setAirplaneMode: enabled
+- tapOn:
+    id: 'goal-add-[0-9a-f]{8}-[0-9a-f-]+'
+    text: 'Add money, Trip'
+- extendedWaitUntil:
+    visible:
+      id: deposit-amount
+    timeout: 10000
+- tapOn:
+    id: deposit-amount
+- inputText: '20'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: deposit-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: deposit-save
+- tapOn:
+    id: deposit-save
+- extendedWaitUntil:
+    visible:
+      id: toast
+      text: '.*Saved\. Waiting to sync.*'
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: new-goal
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+      text: '.*Trip.*'
+- tapOn:
+    id: 'goal-[0-9a-f]{8}-[0-9a-f-]+'
+    text: '.*Trip.*'
+- extendedWaitUntil:
+    visible:
+      id: goal-progress
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: queued-deposit
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: queued-deposit
+    timeout: 30000

@@ -6,6 +6,7 @@ flows:
   - 'home/*'
   - 'insights/*'
   - 'links/*'
+  - 'screen-states/*'
   - 'plan/*'
   - 'rewards/*'
   - 'spends/*'
@@ -21,7 +22,8 @@ flows:
 # no new code, and J13 deletes it, last. Test number 4: the wrong and expired codes only, which lock it. No number gets more than 3 code sends in 10 minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
 # config-ios.yaml is the same list without the android-only flows (J10 statement data delete, the seven
 # J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1 phone number offline, J4 pending
-# coins offline, PRD gap statement read by hand and salary confirm): keep the two in step.
+# coins offline, PRD gap statement read by hand and salary confirm,
+# screen-states/ 01 to 05 and 08 to 11): keep the two in step.
 # A failure doesn't stop the run, so one nightly report shows every broken flow.
 executionOrder:
   continueOnFailure: true
@@ -60,8 +62,18 @@ executionOrder:
     - J17 credit card bill
     - Spends goal card and bills
     - J16 add money from a goal card
+    - Goal and bill form errors
+    - Offline goals
+    - Offline add sheet, bills and cycles
+    - Offline rewards and invite
+    - Offline insights
+    - Offline You
+    - Offline goal and bill forms
+    - Offline deposit waits to sync
+    - Offline reading and tools
     - J19 voice or text entry
     - J19 examples and a missing amount
+    - J4 Enter saves a spend
     - You tab
     - You profile edit
     - You reminders
@@ -75,6 +87,7 @@ executionOrder:
     - J20 consent without the 18+ tick
     - J3 provisional result
     - J3 other city
+    - Offline quiz and reveal
     - J1 quiz branches
     - PRD gap reveal share and phone titles
     - PRD gap premium field
@@ -91,6 +104,8 @@ executionOrder:
     - J15 salary change
     - J9 referral (friend)
     - J14 data export
+    - Empty money screens
+    - Empty insights screens
     - J4 pending coins offline
     - J4 preselected category
     - J4 investment from Spends
