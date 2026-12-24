@@ -23,3 +23,23 @@ _Lane Q, 2026-12-24._ Every command, path, secret, job, workflow input and Terra
 | Re-run a job | §1 the log filters; §2 both ways to start a run; §4 the "Job failing" alert opening, emailing and closing |
 | Database restore | All of §4 and §5, above all the cut-over PR (`removed` and `import` blocks), which nobody has written or rehearsed; how long a clone takes |
 | Deploy and roll back | §4 the canary, §5 the CI rollback and the break-glass commands, §7 EAS rollbacks |
+
+## Run on the local stack
+
+_Lane Q, 2026-12-26._ Every step that needs no Google Cloud was run against `infra/docker/compose.yml`, with the images built from the repo's Dockerfiles and made-up members. `docker compose run --rm api <entry file>` stood in for `gcloud run jobs execute`.
+
+| Runbook | Run | Result |
+|---|---|---|
+| First staging deploy §6 | Migrations as a login that isn't a superuser, as on Cloud SQL | Stops at `0009_purge_login` with "apply Terraform first" until `paisaroll_privacy` exists, then all 10 apply. A second run changes nothing |
+| First staging deploy §7 | `/health` on the api, admin-api, admin-web and parser | 200 each. admin-api without IAP: 401 |
+| First staging deploy §7 | `bootstrap-admin` with no email, with one, and again | Exit 1 naming the setting; added; "admin_exists", exit 0. One `staff.bootstrap` audit row |
+| Re-run a job §2 | All nine jobs, twice each | Exit 0; the second run planned and sent nothing new. An unknown name exits 2 |
+| Re-run a job §1 | A job with bad keys, and with a wrong database password | A CRITICAL line naming the settings, exit 1; `job_failed` with `err_cause_code` `28P01`, exit 1 |
+| Re-run a job §3 | The daily jobs on a salary day, a day late and a month late (test clock) | **Fixed:** the runbook now says what is never caught up |
+| Secret rotation §2 | `jwt-signing-key` planned and leaked | With the old key as `_PREVIOUS`, an old token still works; without it, 401 |
+| Secret rotation §3 | Database password changed under a running api | Open connections carry on; a new connection fails with `28P01`; the new password works. **Fixed:** the field is `err_cause_code`, not `err_code` |
+| Secret rotation §6 | Both rolls, the re-key job twice, then with wrong keys | 8 re-keyed, then 0; wrong keys report `unreadable: 8`, exit 1. Members stay signed in throughout |
+| Database restore | [§8 there](../../engineering/runbooks/database-restore.md#8-rehearsed-on-the-local-stack) | **Fixed:** the epoch script's path, what happens to erased accounts, who must sign in again |
+| All | The options on every `gcloud` command, against `gcloud --help` | All exist |
+
+**Found on the way, not fixed here:** when the database closes an idle connection (a restart, failover or maintenance), the api process stops with an unhandled `error` event, because the connection pool in `packages/db` has no error handler. Cloud Run starts a new instance, but requests in flight fail.
