@@ -32,6 +32,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { OfflineBanner } from '@/core/shell/OfflineBanner';
+import { useTabSelected } from '@/core/shell/useTabSelected';
 import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
@@ -160,9 +161,10 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   // this one, so it closes for good; Home's own prompts below come back instead.
   useFocusEffect(useCallback(() => () => setAdding(false), []));
   const goals = useGoals().state;
-  // The tabs stay mounted: the money card and add bar render only while Home is on screen, so
-  // P-Spends' copy of the card is the only one there.
   const focused = useIsFocused();
+  // The tabs stay mounted: the money card and add bar render only while Home is the tab, so P-Spends'
+  // copy of the card is the only one there. Under a sheet they stay: focus goes back to them.
+  const selected = useTabSelected('index');
 
   const me = useMe().state;
   // The pills keep the last values when a refresh fails (PRD §3.2 "Cached content").
@@ -282,7 +284,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     t('firstSpend.saved'),
   );
   const reminders = useRemindersPrime(userId, seen);
-  const coach = firstSpend.due && setUp && focused && !analytics.open;
+  const coach = firstSpend.due && setUp && selected && !analytics.open;
 
   const reads = useRemote('home:reads', (c) => unwrap(c.GET('/insights/monthly-reads'))).state;
   const checkin = useRemote('home:checkin', (c) => unwrap(c.GET('/checkins/current'))).state;
@@ -396,7 +398,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             <Text variant="title3">{t('home.notSetUpTitle')}</Text>
             <Button label={t('home.setUp')} onPress={() => router.push('/setup')} />
           </Card>
-        ) : focused ? (
+        ) : selected ? (
           <MoneyCard
             state={summary}
             entries={entries}
@@ -428,7 +430,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             />
           </Card>
         ) : null}
-        {setUp && focused ? (
+        {setUp && selected ? (
           <VoiceInputBar
             label={ts('addBar.label')}
             placeholder={ts('addBar.placeholder')}
@@ -437,7 +439,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             onAdd={() => setAdding(true)}
           />
         ) : null}
-        {setUp && focused && todayEmpty ? <NoSpendChip onPress={() => choose('noSpend')} /> : null}
+        {setUp && selected && todayEmpty ? <NoSpendChip onPress={() => choose('noSpend')} /> : null}
 
         {bridge ? (
           <LevelCard card={bridge} paused={!focused} onOpen={() => router.push('/level')} />

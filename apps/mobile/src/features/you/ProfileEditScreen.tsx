@@ -10,9 +10,10 @@ import {
   TextField,
   showToast,
   StatusText,
+  type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { unwrap } from '@/core/api';
@@ -59,6 +60,9 @@ function ProfileForm({ me }: { me: Me }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const online = useOnline();
+  // The first field in error gets focus (accessibility.md §3.4).
+  const nameField = useRef<FieldRef>(null);
+  const emailField = useRef<FieldRef>(null);
 
   async function save() {
     const next = {
@@ -67,6 +71,7 @@ function ProfileForm({ me }: { me: Me }) {
     };
     setErrors(next);
     if (next.name || next.email) {
+      (next.name ? nameField : emailField).current?.focus();
       haptic('error');
       return;
     }
@@ -91,6 +96,7 @@ function ProfileForm({ me }: { me: Me }) {
   return (
     <>
       <TextField
+        ref={nameField}
         label={t('profile.name')}
         value={name}
         onChangeText={setName}
@@ -102,6 +108,7 @@ function ProfileForm({ me }: { me: Me }) {
         testID="profile-name"
       />
       <TextField
+        ref={emailField}
         label={t('profile.email')}
         optionalText={t('profile.optional')}
         value={email}

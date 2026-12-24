@@ -18,9 +18,10 @@ import {
   showToast,
   categoryIcons,
   StatusText,
+  type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -108,6 +109,9 @@ function Form({
   );
   const [remind, setRemind] = useState(existing?.remind ?? true);
   const [submitted, setSubmitted] = useState(false);
+  // The first field in error gets focus (accessibility.md §3.4).
+  const nameField = useRef<FieldRef>(null);
+  const amountField = useRef<FieldRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
@@ -136,6 +140,7 @@ function Form({
   async function save() {
     setSubmitted(true);
     if (errors.name || errors.amount || errors.dueDay || amount === null || dueDay === null) {
+      (errors.name ? nameField : errors.amount ? amountField : null)?.current?.focus();
       haptic('error');
       return;
     }
@@ -188,6 +193,7 @@ function Form({
   return (
     <View style={styles.section}>
       <TextField
+        ref={nameField}
         label={t('edit.name')}
         helper={t('edit.nameHelper')}
         value={name}
@@ -201,6 +207,7 @@ function Form({
         testID="bill-name"
       />
       <AmountInput
+        ref={amountField}
         label={t('edit.amount')}
         value={amount}
         onChange={setAmount}
