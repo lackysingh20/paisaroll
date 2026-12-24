@@ -386,7 +386,7 @@ const MEMBER: Record<string, Case> = {
     ready: mine('POST', '/goals', () => TRIP),
     first: 201,
     again: 201,
-    adds: { goals: 'NOT SAFE: the contract has no key; proposal/idempotent-creates adds one' },
+    adds: { goals: 'sent without the optional key; idempotent-creates.test.ts sends it' },
   },
   'PATCH /goals/{id}': {
     ready: onOwn('/goals', 'PATCH', '', () => ({ targetPaise: rs(15_000) })),
@@ -409,7 +409,7 @@ const MEMBER: Record<string, Case> = {
     ready: mine('POST', '/bills', () => RENT),
     first: 201,
     again: 201,
-    adds: { bills: 'NOT SAFE: the contract has no key; proposal/idempotent-creates adds one' },
+    adds: { bills: 'sent without the optional key; idempotent-creates.test.ts sends it' },
   },
   'PATCH /bills/{id}': {
     ready: onOwn('/bills', 'PATCH', '', () => ({ amountPaise: rs(950) })),
