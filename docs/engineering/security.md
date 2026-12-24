@@ -215,6 +215,24 @@ Read on `ws9/batch-9` at `bb47b12`, S4 again at `f02ed9c`. Tests are in `apps/mo
 | S7 | Someone who opens the phone reads the coins and streak kept for offline | They are in the user's encrypted database, and go with it at sign-out | `features/home/pills.test.tsx`; `core/outbox/OutboxProvider.test.tsx` | — |
 | S8 | A phone's or browser's HTTP cache keeps a copy of an answer, such as a month's income | Nothing on `bb47b12` | — | **Gap, fixed on `ws2/sec-admin-session`:** every answer but `GET /config` says `no-store` |
 
+### 8.3 Rate limits by write route
+
+`rate-limit-routes.test.ts` holds the whole table: a new write route in either OpenAPI spec fails it until someone gives it a limit or says it has none. For each counted route it checks that the last allowed request passes and the next gets `429 rate_limited` with `Retry-After`. The per-number OTP rules are in `otp.test.ts` and `otp-limits-shared.test.ts`.
+
+| Route | Limit | Status |
+|---|---|---|
+| `POST /auth/otp/send` | 10 an IST day per device; 60 an hour per IP; and 3 per 10 minutes and 5 a day per number | Number: SH-BRD §4.2. Others **Proposed** |
+| `POST /web/privacy/delete/otp` | The same per-number and per-IP limits, shared with sign-in | As above |
+| `POST /auth/otp/verify` | 10 per 10 minutes per device; 100 per 10 minutes per IP; 3 wrong codes lock the number | Lock: SH-BRD §4.2. Others **Proposed** |
+| `POST /web/privacy/delete` | 100 per 10 minutes per IP, shared with verify; the same lock | As above |
+| `POST /me/phone`, `POST /privacy/export`, `POST /privacy/delete` | A one-time code each time, under the same lock and send limits | SH-BRD §4.2 |
+| `POST /auth/refresh` | 20 per 10 minutes per device; 600 per 10 minutes per IP | **Proposed** |
+| `POST /metrics/funnel` | 300 per 10 minutes per IP | **Proposed** |
+| `POST /entries` | 60 a minute per member | **Proposed** |
+| `POST /statements` | 5 an IST day per member | SH §18.2 |
+| `POST /admin/users/{id}/reveal` | 30 an hour per staff member | Owner, conflict log 107 H2 |
+| Every other write route | None of its own; Cloud Armor's 1,200 a minute per IP | Member routes: owner question. Admin routes: owner, conflict log 107 H2 |
+
 ## 9. OWASP MASVS mapping
 
 Plan §8 sets "OWASP MASVS L1". MASVS v2 no longer contains levels; the OWASP MAS project now expresses L1, L2 and R as testing profiles in the MASTG. We target the **L1 profile** and add the privacy controls. WS9 keeps the evidence checklist in `docs/qa/`.
