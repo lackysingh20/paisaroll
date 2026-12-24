@@ -232,6 +232,26 @@ describe('categories v1 (D4, master plan §2.3)', () => {
     for (const [w] of typed) expect(statementWords, w).not.toContain(w);
   });
 
+  it('conflict-log 107 G12: the dictionary lists plurals, so a plural matches as its word does', () => {
+    const plurals: [string, string][] = [
+      ['snacks', 'food'],
+      ['dinners', 'food'],
+      ['restaurants', 'eating_out'],
+      ['pizzas', 'eating_out'],
+      ['cabs', 'travel'],
+      ['flights', 'travel'],
+      ['shirts', 'shopping'],
+      ['recharges', 'bills'],
+      ['hostels', 'rent'],
+      ['loans', 'emis'],
+      ['hospitals', 'health'],
+      ['doctors', 'health'],
+      ['movies', 'fun'],
+      ['trips', 'fun'],
+    ];
+    for (const [w, category] of plurals) expect(categorize([w]), w).toBe(category);
+  });
+
   it('a two-word keyword matches two words in a row, and only together', () => {
     expect(categorize(['paid', 'school', 'fees'])).toBe('family');
     expect(categorize(['school'])).toBe('other');

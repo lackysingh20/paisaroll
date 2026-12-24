@@ -7,7 +7,8 @@
     "WS5 statement parser (health, bills, EMIs, fun and food words)",
     "WS1 M3 Hinglish seed words (khana, sabzi, doodh, dawai, kiraya, bijli)",
     "Conflict log 61 (owner, 2026-12-06): Eating out in Lifestyle; swiggy, zomato and restaurant move from Food",
-    "Conflict log 107 (owner, 2026-12-24): coffee is Food (L4); keywords_typed_only holds words for typed entries only, never bank statements (J7)"
+    "Conflict log 107 (owner, 2026-12-24): coffee is Food (L4); keywords_typed_only holds words for typed entries only, never bank statements (J7)",
+    "Conflict log 107 (owner, 2026-12-24): plurals of the §9.1 words (G12)"
   ],
   "owner": "WS1 curates; WS5 and the app read",
   "fallback_category": "other",
@@ -69,7 +70,13 @@
         "instamart",
         "bigbasket",
         "dmart",
-        "coffee"
+        "coffee",
+        "lunches",
+        "dinners",
+        "breakfasts",
+        "snacks",
+        "tiffins",
+        "coffees"
       ],
       "keywords_typed_only": ["food"]
     },
@@ -90,7 +97,15 @@
         "takeaway",
         "dine",
         "eat out",
-        "eating out"
+        "eating out",
+        "restaurants",
+        "cafes",
+        "cafés",
+        "dhabas",
+        "pizzas",
+        "burgers",
+        "biryanis",
+        "takeaways"
       ]
     },
     {
@@ -116,7 +131,15 @@
         "cng",
         "toll",
         "fastag",
-        "flight"
+        "flight",
+        "autos",
+        "cabs",
+        "taxis",
+        "buses",
+        "trains",
+        "flights",
+        "tolls",
+        "rickshaws"
       ]
     },
     {
@@ -140,7 +163,10 @@
         "mall",
         "gadget",
         "electronics",
-        "headphones"
+        "headphones",
+        "shirts",
+        "gadgets",
+        "malls"
       ]
     },
     {
@@ -165,14 +191,27 @@
         "postpaid",
         "mobile bill",
         "society",
-        "premium"
+        "premium",
+        "recharges",
+        "cylinders",
+        "premiums"
       ]
     },
     {
       "id": "rent",
       "label": "Rent",
       "bucket": "home_bills",
-      "keywords": ["rent", "kiraya", "pg", "hostel", "room rent", "flat rent", "landlord"]
+      "keywords": [
+        "rent",
+        "kiraya",
+        "pg",
+        "hostel",
+        "room rent",
+        "flat rent",
+        "landlord",
+        "hostels",
+        "landlords"
+      ]
     },
     {
       "id": "family",
@@ -185,7 +224,8 @@
         "ghar bheja",
         "sent home",
         "parents",
-        "family"
+        "family",
+        "tuitions"
       ],
       "keywords_typed_only": ["bhai", "maa", "papa", "behen", "ghar", "kids"]
     },
@@ -203,7 +243,10 @@
         "phone emi",
         "home loan",
         "personal loan",
-        "card emi"
+        "card emi",
+        "emis",
+        "loans",
+        "installments"
       ]
     },
     {
@@ -222,7 +265,14 @@
         "medicines",
         "chemist",
         "medicine",
-        "checkup"
+        "checkup",
+        "hospitals",
+        "clinics",
+        "pharmacies",
+        "doctors",
+        "chemists",
+        "checkups",
+        "diagnostics"
       ]
     },
     {
@@ -245,7 +295,18 @@
         "concert",
         "trip",
         "holiday",
-        "vacation"
+        "vacation",
+        "movies",
+        "cinemas",
+        "pubs",
+        "parties",
+        "films",
+        "concerts",
+        "trips",
+        "holidays",
+        "vacations",
+        "outings",
+        "beers"
       ]
     },
     {
