@@ -38,6 +38,7 @@ import {
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
 import { HOUR_MS, istDate } from '../core/clock';
+import { limitBody } from '../core/http';
 import { ADMIN_LIMITS } from '../core/policy';
 import { enforceLimit } from '../core/rate-limit';
 import { honoPath } from '../core/router';
@@ -66,6 +67,7 @@ export function createAdminRoutes(deps: AdminDeps) {
   const app = createAdminRouter();
   app.use('/admin/*', authenticateStaff(deps));
   app.use('/admin/*', refuseCrossSiteWrites());
+  app.use('/admin/*', limitBody());
   for (const route of adminRoutes as readonly RouteConfig[]) {
     if (!route.security?.length) continue;
     app.on(route.method.toUpperCase(), honoPath(route.path), requireRole(minRoleFor(route)));
