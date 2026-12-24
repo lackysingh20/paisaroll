@@ -9,6 +9,21 @@ const dist = `${root}dist`;
 
 rmSync(dist, { recursive: true, force: true });
 
+/**
+ * Zod exports its messages in 64 languages from its main entry, so a bundler can't drop them: 341 KB
+ * that every start compiled. We use none but the English ones it sets by default.
+ */
+let languagesFound = false;
+const englishZodOnly = {
+  name: 'english-zod-only',
+  setup(b) {
+    b.onLoad({ filter: /[\\/]zod[\\/]v4[\\/]locales[\\/]index\.js$/ }, () => {
+      languagesFound = true;
+      return { contents: "export { default as en } from './en.js';" };
+    });
+  },
+};
+
 await build({
   entryPoints: [
     'server',
@@ -32,12 +47,14 @@ await build({
   legalComments: 'external',
   // pg loads pg-native only when asked to; it is not installed.
   external: ['pg-native'],
+  plugins: [englishZodOnly],
   // CommonJS dependencies (pg) call require() for Node built-ins; ESM output needs a real one.
   banner: {
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
   },
   logLevel: 'warning',
 });
+if (!languagesFound) throw new Error('Zod moved its languages: update englishZodOnly');
 
 cpSync(
   fileURLToPath(new URL('../../../packages/db/migrations', import.meta.url)),
