@@ -111,7 +111,7 @@ Details:
 
 The whole workflow is skipped (with a notice) until the `EXPO_TOKEN` secret is set and `apps/mobile/eas.json` exists. WS3 owns the app config: `eas.json`, `expo-updates` and `runtimeVersion: { policy: "fingerprint" }` (request in `status/WS-4.md`).
 
-Not in the workflow yet (**Proposed**): Sentry source maps for every build and update ([observability §5](../engineering/observability.md#5-errors-sentry)); the 30 MB app-size budget (SH §18.3; WS9 chooses the measure); nightly Maestro E2E ([testing §2.4](../engineering/testing.md#24-end-to-end-maestro)).
+Not in the workflow yet (**Proposed**): Sentry source maps for every build and update ([observability §5](../engineering/observability.md#5-errors-sentry)); a limit on the store build's full size (30 MB, SH §18.3; `ci.yml` limits only the JS bundle and assets). Maestro runs in its own nightly workflows ([testing §2.4](../engineering/testing.md#24-end-to-end-maestro)).
 
 **Credentials.** GitHub holds only `EXPO_TOKEN`. Signing keys, APNs and FCM credentials, the Play publishing credential and the App Store Connect API key live in EAS (plan §6). Two of those are Google service-account keys (FCM v1 for push, Play Console API for Submit). That conflicts with "no service-account keys anywhere" (`infra/CLAUDE.md`) unless the owner accepts them as a scoped exception (open question Q14; [security §3](../engineering/security.md#3-secrets)).
 
@@ -177,6 +177,5 @@ What public means for CI: logs, step summaries, PR comments and artifacts are re
 | Branch protection and required checks on `main` | Owner |
 | Renovate or Dependabot (plan §7) vs manual pin bumps (ADR 0401) | Orchestrator, WS4 |
 | Google service-account keys held by EAS for FCM and Play Submit (§6) | Owner |
-| Where Maestro runs: GitHub runners or EAS Workflows (§6) | WS9 |
 | OpenAPI breaking-change diff in `ci.yml` (§3) | Owner, WS4 |
 | Cloud Run revision tags accumulate (one `sha-…` tag per deploy); prune old ones before they reach Cloud Run's limit | WS4 |

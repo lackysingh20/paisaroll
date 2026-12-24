@@ -76,7 +76,7 @@ External services are replaced by **test adapters** (OTP, push, attestation, bil
 | Accessibility audit | TalkBack and VoiceOver; 200% text | plan §11 |
 | Accessibility in code (Jest, on every PR that touches the app) | In `apps/mobile/src/features`, over every screen of screens.md (`testing/every-screen.tsx`): `touch-targets` (48 × 48 dp), `largest-text` (Android 200%, iOS 312%), `still-screens` (Reduce Motion), `contrast` (both themes), `reading-order` and `keyboard` (the busiest screens), `errors-announced` (one test per message). `every-screen.test.tsx` fails when a screen is added to screens.md and not to the list. In `packages/ui/test`: `story-states`, `reduced-motion`, `pairs`. By hand, on the nightlies' screenshots: `e2e/sweeps/contrast.mjs` | [accessibility.md](../design/accessibility.md) §6–§11 |
 | Performance | Cold start under 2 s on a mid-range Android; screens under 1 s | SH §18.3; plan §11 |
-| Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). The store build's full size: WS4's nightly job | SH §18.3; plan §8 risks |
+| Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). The nightly Android run prints the APK's size (one processor type, an emulator build) and fails on nothing. A check of the store build's full size is **planned** | SH §18.3; plan §8 risks |
 
 **Proposed:** no large snapshot tests; assert on what the user sees and can do.
 
@@ -91,7 +91,7 @@ The plan §11 flow runs on an Android emulator and an iOS simulator:
 | Backend | The local Compose stack or staging, with the OTP test adapter accepting a fixed code for listed test numbers only (§6) |
 | Selectors | Stable `testID` props, never visible text (copy changes would break tests) (**Proposed**) |
 | Offline step | Where Maestro can't switch the network on a platform, a debug-build-only switch in the API client simulates offline (**Proposed**) |
-| Where it runs | **Proposed:** nightly on `main` and on every release candidate, not on each PR, because simulator runs are slow. The repo is public (master plan C9; conflict log 68), so GitHub-hosted runners, macOS included, cost no Actions minutes. Maestro on EAS Workflows is the alternative (labelled alpha by Expo; $0.05 per test, research §9). WS9 decides with an ADR |
+| Where it runs | Nightly on `main` (`e2e-nightly.yml`, `e2e-nightly-ios.yml`; ADR 0900), not on each PR, because simulator runs are slow. The repo is public (master plan C9; conflict log 68), so GitHub-hosted runners, macOS included, cost no Actions minutes. On a release candidate, someone starts both by hand; nothing starts them by itself |
 
 ### 2.5 Load (k6)
 
@@ -121,7 +121,7 @@ The SPA uses Vitest with Testing Library for components and route guards. admin-
 |---|---|
 | Generated OpenAPI files match the committed ones (contracts test `matches the committed file`) | `api.md` |
 | Every `…paise` property is an integer; every route except the listed public ones requires auth | `api.md` |
-| OpenAPI breaking-change diff against `main` | plan §7 `ci.yml` |
+| **Planned**, not in CI yet: OpenAPI breaking-change diff against `main` | plan §7 `ci.yml` |
 | Light and dark token pairs meet WCAG AA contrast | plan §7, §10; SH §18.3 |
 
 ### 2.9 Infrastructure
@@ -129,9 +129,9 @@ The SPA uses Vitest with Testing Library for components and route guards. admin-
 | Check | When | Source |
 |---|---|---|
 | `infra/scripts/check.sh all`: fmt, validate, test, tflint, checkov, actionlint | Every PR touching `infra/**` or workflows | ADR 0400, 0401 |
-| Read-only plan for staging and prod posted on the PR | Same (after bootstrap) | `infra.yml` |
-| Drift plan | Weekly | `security.yml` |
-| Smoke test of each deploy | Every deploy | [infra/cicd §5](../infra/cicd.md#5-deploy-servicesyml) |
+| Read-only plan for staging and prod, its change counts posted on the PR | Same (skipped until bootstrap) | `infra.yml` |
+| Drift plan | Weekly (skipped until bootstrap) | `security.yml` |
+| Smoke test of each deploy | Every deploy (skipped until bootstrap) | [infra/cicd §5](../infra/cicd.md#5-deploy-servicesyml) |
 | Rollback drill | Before beta | plan §11; [deploy-and-rollback](runbooks/deploy-and-rollback.md) |
 | Database restore drill | Before beta, then quarterly (**Proposed**) | plan §11; [database-restore](runbooks/database-restore.md) |
 | Signed-in users (**Proposed**) | The api's `load-seed` entry creates or reuses synthetic users (`+915…` numbers, which no Indian mobile has) and issues sessions directly, because staging refuses the OTP test adapter. Refused in prod. See `load/README.md` |
@@ -167,19 +167,37 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 
 | Check | Workflow | Trigger |
 |---|---|---|
-| Lint, typecheck, unit tests (Turborepo, affected) | `ci.yml` | Every PR |
+| Prettier; lint, typecheck, unit tests and build (Turborepo, affected packages on a PR, all on `main`) | `ci.yml` | Every PR and push to `main` |
+| Generated migrations match the schema | `ci.yml` | Every PR and push to `main` |
 | Engine golden tests and coverage thresholds | `ci.yml` (part of `pnpm test`) | Every PR touching the engine |
-| Token contrast; OpenAPI breaking-change diff | `ci.yml` | Every PR |
-| Parser tests (`uv run pytest`) | `ci.yml` | PRs touching the parser |
-| Docker builds of changed images; Trivy; gitleaks | `ci.yml` | Every PR |
+| Token contrast | `ci.yml` (part of `pnpm test`) | PRs touching the tokens; every push to `main` |
+| Parser tests (`uv run pytest`); the benchmark export matches the workbook | `ci.yml` | Every PR and push to `main` |
+| Docker builds of all three images; Trivy; gitleaks | `ci.yml` | Every PR and push to `main` |
+| Dependency review: a new dependency with a known vulnerability fails | `ci.yml` | Every PR |
 | Sweeps (`e2e/sweeps/`, each with its `*.test.mjs`): `no-score.mjs` (no score shown), `copy-words.mjs` (banned copy words), `flow-ids.mjs` (every Maestro flow `id:` exists in the app), `flow-order.mjs` (every ordered flow is one its config picks up), `a11y.mjs` (touchables have a role, a label and a 48 target), `doc-links.mjs` (every relative link and anchor in the docs resolves), `env-docs.mjs` (environments.md lists exactly the variables the apps read); `user-text.mjs` is the shared text reader. Elsewhere: `bundle-size.mjs` and `bundle-modules.mjs` (Sentry's web replay and feedback stay out of the bundle) run in the `apps/mobile` build, `android-manifest.mjs` and `ios-info-plist.mjs` in the nightly e2e jobs. By hand: `contrast.mjs` (words against their background on the nightlies' screenshots) | `ci.yml` | Every PR and push to `main` |
 | Maestro flows on an Android emulator against the local Compose stack (ADR 0900) | `e2e-nightly.yml` | Nightly, 03:10 IST; by hand |
+| Maestro flows on an iOS simulator against the same services, run without Docker | `e2e-nightly-ios.yml` | Nightly, 03:40 IST; by hand |
 | App bundle: both platforms export, and each stays under its size budget | `apps/mobile` `build` through turbo in `ci.yml` | PRs that touch the app; every push to `main` |
 | Semgrep CE; CodeQL (job `codeql`) | `ci.yml` | Every PR and push to `main` (ADR 0401, ADR 0403) |
 | Lockfile vulnerabilities (OSV-Scanner) | `security.yml` | PRs changing a lockfile; weekly |
-| Terraform and workflow static checks; plans | `infra.yml` | PRs touching `infra/**` or workflows |
-| Maestro E2E | `mobile.yml` or a nightly workflow (**Proposed**, §2.4) | Nightly; release candidates |
+| Terraform and workflow static checks; plans (the plans are skipped until bootstrap) | `infra.yml` | PRs touching `infra/**` or workflows |
 | k6, restore drill, MASVS checklist, accessibility audit | Manual | Before beta and before public launch |
+
+### 5.1 What CI does not do yet
+
+_Checked 2026-12-26: every step this page and master plan §7 claim, against `.github/workflows/`._
+
+| Claimed in | Step | State |
+|---|---|---|
+| Master plan §7; §2.8 | OpenAPI breaking-change diff | **Planned.** No tool chosen; [infra/cicd §10](../infra/cicd.md#10-open-points) |
+| Master plan §7 | Renovate | **Planned.** ADR 0401 makes updates by hand; still an open point there |
+| §2.3 | A limit on the store build's full size (30 MB) | **Planned.** CI limits the JS bundle and assets only |
+| §2.2 | A recorder that checks every api answer for score-like names | **Planned** (Proposed). Today the contract test and strict response checks do this |
+| §3 | A test run in another time zone | **Planned** (Proposed) |
+| §3 | A content check for named securities, funds, insurers and policies | **Planned** (Proposed). `copy-words.mjs` looks for banned words, not product names |
+| §4 | Coverage limits outside three engine files | **Planned** (Proposed) |
+| Master plan §7; §2.9 | Terraform plan, apply and drift; service deploys and smoke tests | Written. Skipped until `GCP_WIF_PROVIDER` is set |
+| Master plan §7 | EAS builds, submits and updates | Written. Skipped until `EXPO_TOKEN` is set |
 
 ## 6. Test data rules
 

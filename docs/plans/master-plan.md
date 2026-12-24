@@ -512,11 +512,13 @@ The mobile app is a store binary, not a container. Its pipeline is GitHub Action
 
 | Workflow | Trigger | Steps |
 |---|---|---|
-| `ci.yml` | PR | Cached pnpm install → lint, typecheck, unit tests (Turborepo affected) → engine golden tests → token contrast tests → OpenAPI breaking-change diff → Docker build for changed images → Trivy → gitleaks → CodeQL |
+| `ci.yml` | PR | Cached pnpm install → lint, typecheck, unit tests (Turborepo affected) → engine golden tests → token contrast tests → OpenAPI breaking-change diff (**planned**, not in CI yet) → Docker build (all three images, on every PR) → Trivy → gitleaks → CodeQL |
 | `infra.yml` | PR / merge on `infra/**` | fmt, validate, tflint, checkov → `plan` posted as a PR comment → apply to staging on merge; prod needs an approval |
 | `deploy-services.yml` | Merge to `main` | Build + push → migrate job → no-traffic revision → smoke test → staging traffic. Prod: approval → canary 10% → 100%. Rollback = traffic back to the previous revision |
 | `mobile.yml` | Tag / manual / JS-only merge | EAS Build (Android + iOS) → EAS Submit (Play internal / TestFlight). **EAS Update** OTA to `preview` / `production` channels |
-| `security.yml` | Weekly | Dependency review, Renovate, `terraform plan` drift check |
+| `security.yml` | Weekly | Dependency check (OSV-Scanner; also on PRs that change a lockfile), Renovate (**planned**, not set up), `terraform plan` drift check. GitHub's dependency review runs on PRs, in `ci.yml` |
+
+_Checked against `.github/workflows/`, 2026-12-26._ Every other step above exists. The steps that reach Google Cloud (plans, applies, deploys, drift) are skipped until the GCP account is set up, and `mobile.yml` until its Expo token is. What is planned and what is waiting is listed in [testing §5.1](../engineering/testing.md#51-what-ci-does-not-do-yet).
 
 **GitHub plan check.** Private repos on GitHub Free have **no branch protection and no deployment approvals**. The token can't read the plan tier, so Phase 0 tests the API. If the account is on Free, I'll tell you and you choose: GitHub Pro (~US$4/month, which also raises Actions minutes from 2,000 to 3,000) or CI checks plus my review only.
 
