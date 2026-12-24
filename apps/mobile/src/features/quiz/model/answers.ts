@@ -92,6 +92,15 @@ const STEP_AMOUNTS: Record<QuizStep, readonly AmountField[]> = {
   5: ['monthlyInvestments'],
 };
 
+/** Every question on a step, optional ones too. */
+export const STEP_ANSWERS: Record<QuizStep, readonly (keyof QuizDraftAnswers)[]> = {
+  1: ['age', 'city', 'salary', 'extraIncome'],
+  2: EXPENSE_FIELDS,
+  3: ['selfHealth', 'familyHealth', 'term', 'premium'],
+  4: ['emergencyFund'],
+  5: ['monthlyInvestments'],
+};
+
 const rupeesToPaise = (r: number) => r * 100;
 
 /** Accepted typed range per amount field, in paise (SH §10.1; PRD §4.3). */

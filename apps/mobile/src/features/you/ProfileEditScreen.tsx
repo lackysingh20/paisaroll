@@ -65,6 +65,7 @@ function ProfileForm({ me }: { me: Me }) {
   const emailField = useRef<FieldRef>(null);
 
   async function save() {
+    if (saving || !online) return; // Enter in the box isn't stopped by a disabled button
     const next = {
       name: nameError(name) ? t('profile.nameError') : undefined,
       email: emailError(email) ? t('profile.emailError') : undefined,
@@ -118,6 +119,7 @@ function ProfileForm({ me }: { me: Me }) {
         keyboardType="email-address"
         autoCapitalize="none"
         error={errors.email}
+        onSubmitEditing={save}
         testID="profile-email"
       />
       <NavRow

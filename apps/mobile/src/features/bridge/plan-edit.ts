@@ -73,3 +73,17 @@ export function hasNotSure(step: QuizStep, d: QuizDraftAnswers): boolean {
 export function isChanged(e: PlanEdit): boolean {
   return JSON.stringify(e.answers) !== JSON.stringify(e.saved);
 }
+
+const isUnknown = (v: unknown) =>
+  v === 'unknown' || (typeof v === 'object' && v !== null && 'kind' in v && v.kind === 'unknown');
+
+/** events.md §4.2 `plan_inputs_saved`: which answers changed, never what they are. */
+export function whatChanged({ saved, answers }: PlanEdit) {
+  const changed = Object.values(STEP_FIELDS)
+    .flat()
+    .filter((k) => JSON.stringify(answers[k]) !== JSON.stringify(saved[k]));
+  return {
+    fields_changed: changed.map((k) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)),
+    unknowns_resolved: changed.filter((k) => isUnknown(saved[k]) && !isUnknown(answers[k])).length,
+  };
+}

@@ -37,7 +37,7 @@ import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
-import { track, useTelemetry } from '@/core/telemetry';
+import { setCommonProperties, track, useTelemetry } from '@/core/telemetry';
 import {
   NETWORK_ERROR,
   errorShownOf,
@@ -55,7 +55,7 @@ import { memoryCache, useRemote, type RemoteCache } from '@/features/spends/data
 import { statementsPage, useMe } from '@/features/you/data/account';
 import { usePendingCoins, usePendingStreak } from '@/features/rewards/data/pending';
 import type { CoinBalance, Streak } from '@/features/rewards/model/rewards';
-import { istToday } from '@/features/spends/model/dates';
+import { dayOfCycle, istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
 import { MoneyCard } from '@/features/spends/ui/MoneyCard';
@@ -217,6 +217,8 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   const cycle = summary.kind === 'ready' ? summary.summary.cycle : null;
   const from: LocalDate = cycle ? localDate(cycle.start) : today;
   const entries = outbox?.listEntries({ from, to: today }) ?? [];
+  const cycleDay = cycle ? dayOfCycle(from, today) : null;
+  useEffect(() => setCommonProperties({ cycle_day: cycleDay }), [cycleDay]);
   const setUp = summary.kind === 'ready' || summary.kind === 'offline' || summary.kind === 'error';
   const offline = summary.kind === 'offline' || (summary.kind === 'ready' && summary.offline);
   const todayEmpty =
