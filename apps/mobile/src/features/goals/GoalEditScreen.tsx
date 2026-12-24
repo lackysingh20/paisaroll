@@ -30,7 +30,7 @@ import {
   StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -54,6 +54,7 @@ import {
   type Goal,
   type GoalTile,
 } from './model/goals';
+import { clearOnboardingGoal, isOnboardingGoal } from './model/onboarding-goal';
 import { GOALS } from './strings';
 import { useGoalLabels } from './ui/labels';
 import { SuggestionChip } from './ui/SuggestionChip';
@@ -145,6 +146,8 @@ function Form({
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
+  const [onboarding] = useState(isOnboardingGoal);
+  useEffect(clearOnboardingGoal, []);
 
   const emergency = tile === 'emergency_fund';
   const by: LocalDate =
@@ -236,7 +239,8 @@ function Form({
   function created(goal: Goal) {
     haptic('spendSaved');
     showToast(t('edit.created'));
-    router.replace(`/goals/${goal.id}`);
+    if (onboarding) router.dismissTo('/');
+    else router.replace(`/goals/${goal.id}`);
   }
 
   async function startEmergency() {
