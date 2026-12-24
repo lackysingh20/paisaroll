@@ -21,6 +21,8 @@ They need Docker and Node 24. J10 also needs `uv`, to make its statement PDF.
 - **`WRONG`** is a response that breaks the contract or a number that isn't the journey's. The script exits 1.
 - **`known`** is a fault that is already reported, with its number. It is printed and doesn't fail the journey. When the api is put right, the journey fails until the `known(…)` line becomes `equal(…)`.
 
+The numbers are the findings in the lane's status file, `docs/plans/status/lane-R-2026-12-28.md`.
+
 | Known | The api today | Failing test |
 |---|---|---|
 | R1 | A goal deposit doesn't leave the spending balance (PRD §6.18 rule 2) | `ws9/rc-repro-goal-balance` |
