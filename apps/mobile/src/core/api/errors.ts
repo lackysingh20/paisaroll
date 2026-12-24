@@ -38,7 +38,7 @@ export class TransportError extends Error {
   }
 }
 
-function isErrorBody(body: unknown): body is ErrorBody {
+export function isErrorBody(body: unknown): body is ErrorBody {
   const error = (body as ErrorBody | undefined)?.error;
   return typeof error?.code === 'string' && typeof error.message === 'string';
 }
