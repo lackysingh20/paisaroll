@@ -12,6 +12,7 @@ import {
   reasonText,
   type ReasonValue,
   useFocusOnShow,
+  useKeepFocus,
 } from '../components/ui';
 import { formatCount, formatDateTime } from '../format';
 
@@ -387,6 +388,7 @@ function Editor({
     },
   });
 
+  const submit = useKeepFocus(publish.isPending);
   if (confirming) {
     return (
       <form
@@ -429,7 +431,12 @@ function Editor({
           <button type="button" onClick={() => setConfirming(false)}>
             Back to editing
           </button>
-          <button type="submit" className="primary" disabled={!text || publish.isPending}>
+          <button
+            ref={submit}
+            type="submit"
+            className="primary"
+            disabled={!text || publish.isPending}
+          >
             {publish.isPending ? 'Publishing…' : `Publish version ${live.version + 1}`}
           </button>
         </div>

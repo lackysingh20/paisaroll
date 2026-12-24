@@ -53,6 +53,7 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
     },
     now: Date.now,
     subscribeAppState: (callback) => {
+      if (AppState.currentState === 'background') callback(false);
       const subscription = AppState.addEventListener('change', (state) =>
         callback(state === 'active'),
       );

@@ -6,6 +6,8 @@ export const STATEMENT_POLICY = {
   maxRequestBytes: 10 * 1024 * 1024 + 64 * 1024,
   /** Every parse attempt counts, failures included (owner 2026-12-12). */
   uploadsPerDay: 5,
+  /** PROPOSED: `Retry-After` while the member's last upload is still being read (at most 30 s). */
+  busyRetrySeconds: 30,
   /** PROPOSED: a logged spend of the same amount within a day is "Looks like you already added this". */
   duplicateWithinDays: 1,
 } as const;

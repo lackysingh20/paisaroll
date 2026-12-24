@@ -36,7 +36,7 @@ Checked on 2026-12-10 against Postgres 17 with TLS, a test CA and a server certi
 
 **For WS4:** pin both secrets to explicit versions in `modules/cloud-run-service` and `modules/cloud-run-job` (today `version = "latest"`) until a re-key job exists. Rotating them is then a planned change: deploy the re-key job, then bump the pinned version (security §3).
 
-**Re-key job (2026-12-24):** `dist/rekey-phones.js` covers the encryption key; the procedure is in `docs/infra/runbooks/secret-rotation.md` §6. The HMAC key still has none: it needs a decision on the fraud markers of erased accounts, which can't be worked out again from a new key.
+**Re-key job (2026-12-24):** `dist/rekey-phones.js` covers the encryption key; the procedure is in `docs/infra/runbooks/secret-rotation.md` §6. Terraform maps the second key only during a rotation (`phone_encryption_previous_version`). The HMAC key still has none: it needs a decision on the fraud markers of erased accounts, which can't be worked out again from a new key.
 
 **Consequences:**
 - The env contract changes for WS4 (requests in `docs/plans/status/WS-2.md`).
