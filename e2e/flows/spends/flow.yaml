@@ -29,7 +29,8 @@ tags:
     visible:
       id: goal-progress
     timeout: 10000
-- tapOn: 'Close'
+- tapOn:
+    id: goal-detail-close
 - extendedWaitUntil:
     visible:
       id: spends-goal-card
@@ -51,9 +52,10 @@ tags:
     id: upcoming-bills-see-all
 - extendedWaitUntil:
     visible:
-      text: 'Bills & EMIs'
+      id: bills-title
     timeout: 10000
-- tapOn: 'Close'
+- tapOn:
+    id: bills-close
 - extendedWaitUntil:
     visible:
       id: upcoming-bills
