@@ -65,7 +65,8 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
     expect(parseEntries('spent 1200 on myntra').items[0]).toEqual(
       item('myntra', 1_200, 'shopping'),
     );
-    expect(parseEntries('gift for didi 2000').items[0]).toEqual(item('gift didi', 2_000, 'other'));
+    // Conflict-log 107 J7 (approved): "didi" is a typed-only Family word, so a gift to didi is Family.
+    expect(parseEntries('gift for didi 2000').items[0]).toEqual(item('gift didi', 2_000, 'family'));
   });
 
   it('Hinglish words find their category', () => {

@@ -215,11 +215,12 @@ describe('categories v1 (D4, master plan §2.3)', () => {
     expect(categorize(['coffee'])).toBe('food');
   });
 
-  // "didi" waits: parser.test.ts expects "gift didi" to stay Other (categories.md: gift → Other).
   it('conflict-log 107 J7: typed-only words count for typed entries, never as statement keywords', () => {
     const typed: [string, string][] = [
       ['bhai', 'family'],
       ['maa', 'family'],
+      // Approved under J7 (orchestrator, 2026-12-24 04:45).
+      ['didi', 'family'],
       ['papa', 'family'],
       ['behen', 'family'],
       ['ghar', 'family'],
