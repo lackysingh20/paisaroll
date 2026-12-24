@@ -174,7 +174,7 @@ export const getUser = createRoute({
   request: { params: UserIdParam },
   responses: {
     200: { description: 'The user.', content: json(UserDetail) },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -904,7 +904,7 @@ export const listPrivacyNotes = createRoute({
   request: { params: PrivacyRequestIdParam },
   responses: {
     200: { description: 'Notes.', content: json(z.object({ items: z.array(PrivacyNote) })) },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -999,7 +999,7 @@ export const getUserTracker = createRoute({
   request: { params: UserIdParam },
   responses: {
     200: { description: 'Tracker.', content: json(UserTracker) },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
@@ -1050,7 +1050,7 @@ export const listUserReferrals = createRoute({
   request: { params: UserIdParam },
   responses: {
     200: { description: 'Referrals.', content: json(z.object({ items: z.array(UserReferral) })) },
-    ...errors(401, 403, 404),
+    ...errors(400, 401, 403, 404),
   },
 });
 
