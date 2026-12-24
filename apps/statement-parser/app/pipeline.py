@@ -21,7 +21,7 @@ from app.detect import (
 from app.errors import ParseError
 from app.extract import Extraction, read_rows
 from app.mask import mask_description
-from app.models import Period, Txn
+from app.models import Period, Row, Txn
 from app.pdfio import readable_pdf
 
 MAX_MONTHS = 6
@@ -50,13 +50,30 @@ def statement_period(text: str) -> Period | None:
     return None
 
 
+def _covering(period: Period, rows: list[Row]) -> Period:
+    dates = [r.date for r in rows]
+    return Period(min(period.start, *dates), max(period.end, *dates))
+
+
+def _without_misdated(rows: list[Row], printed: Period | None, today: date) -> list[Row]:
+    """One wrong year on a row would move the 6-month window and lose the rest. So where only the rows dated outside the statement's period (or after today) make it longer than 6 months,
+    they are left out. If they are half the rows or more, it's the period that was misread."""
+    period = printed or Period(min(today, *(r.date for r in rows)), today)
+    if months_covered(_covering(period, rows)) <= MAX_MONTHS or months_covered(period) > MAX_MONTHS:
+        return rows
+    dated = [r for r in rows if period.start <= r.date <= period.end]
+    return dated if 2 * len(dated) > len(rows) else rows
+
+
 def analyse(extraction: Extraction, bank: str, today: date) -> dict:
-    rows = extraction.rows
-    if not rows:
+    if not extraction.rows:
         raise ParseError("no_transactions")
     warnings = list(extraction.warnings)
-    period = statement_period(extraction.preamble) or Period(rows[0].date, rows[-1].date)
-    period = Period(min(period.start, rows[0].date), max(period.end, rows[-1].date))
+    printed = statement_period(extraction.preamble)
+    rows = _without_misdated(extraction.rows, printed, today)
+    if len(rows) < len(extraction.rows) and "rows_skipped" not in warnings:
+        warnings.append("rows_skipped")
+    period = _covering(printed or Period(rows[0].date, rows[-1].date), rows)
 
     cat = categoriser()
     txns = []

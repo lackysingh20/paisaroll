@@ -53,7 +53,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 | `pattern.average_by_category[]` | `{category, amount_paise}`: the monthly average per category, **rounded up to ₹500**. This is Shugyo's "suggested budgets". Sorted high to low; categories with no spend are left out. WS6 decides how the app uses it alongside the plan. |
 | `pattern.top_categories[]` | Up to 4 `{category, amount_paise, percent}`. The amount is the monthly average to the paisa; `percent` is the share of all spend, rounded (it may not add up to 100). |
 | `closing_balance_paise` | The last row's balance, **only if** the statement ends 0–7 days before `today`; else `null` (the app then asks "What's your balance today?"). |
-| `warnings[]` | `trimmed_to_6_months`, `balance_mismatch` (rows don't add up to the running balance: check the rows), `rows_skipped` (a row's direction couldn't be worked out). |
+| `warnings[]` | `trimmed_to_6_months`, `balance_mismatch` (rows don't add up to the running balance: check the rows), `rows_skipped` (a row's direction or amount couldn't be worked out, or its date is outside the statement: see Rules). |
 
 **Errors** return `{code, message}`. `message` is plain, user-facing text and can be shown as is.
 
@@ -75,8 +75,10 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *owner*).
 
 - **Length.** 3–6 months. Under 3 → `too_short`. Over 6 → only the latest 6 months are kept, for everything, with the warning `trimmed_to_6_months` (*owner*).
+- **Misdated rows** (**PROPOSED**). One row with a wrong year would move the 6-month window and lose the rest. So when only rows dated outside the statement's printed period (or after `today`, if it prints none) make it longer than 6 months, those rows are left out, with `rows_skipped`. If they are half the rows or more, the period is what was misread and every row counts.
 - **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`), with or without the decimals, is parsed straight into integer paise, never through floats. A line whose amount is zero, printed as `0.00` or left blank, is not a transaction and is left out without a warning. If a row's direction is unknown, it comes from the change in balance; if there is no earlier balance (the first row) and the statement marks only its debits (a minus, brackets or `Dr`), an unmarked row is a credit.
 - **Running balance.** Each printed balance must equal the last printed balance plus or minus every row since, to the paisa. A row that prints no balance is carried to the next one that does. A dated line with a balance but no amount that can be read (an opening balance, a zero-amount line, a damaged amount) isn't a transaction, but its balance is checked too. Any break gives `balance_mismatch`; the rows are still returned.
+- **Unreadable amounts.** A dated row with money that can't be read, or with an amount under both debit and credit, is never guessed. The running balance shows the gap; where no balance can (none is printed on the row, or before it), the result carries `rows_skipped`.
 - **Category.** Applied in order:
   1. Non-spend kinds (*owner*).
   2. Statement merchant names: UPI merchants, billers, apps.
@@ -150,16 +152,22 @@ HDFC, SBI, ICICI, Axis and Kotak have templates (`app/banks.py`). All five are *
 - A damaged file that loses its **last** pages, with the page tree rebuilt consistently, gives a short result with no warning, unless the statement prints its closing balance above the table. No later row shows the gap. This happens in about 2 of 600 fuzzed files (`tests/test_malformed_inputs.py`; owner question M-Q2).
 - A word split by wrapping is rejoined with a space (`Paym ent`), except inside numbers and UPI handles, where masking needs the whole token.
 
+- A lost row shows only against something printed. If the last rows are lost and no closing balance is printed, or the first and no opening balance, the result is short with no warning.
+- A row in the wrong month but inside the statement's period keeps that date. Totals are right; the month's spend isn't.
+- With no period printed, a row dated years too early still stretches the statement: that row is left out with only `trimmed_to_6_months`.
+
 ### Testing
 
 ```bash
 cd apps/statement-parser && uv run pytest        # everything, about a minute
 PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthetic_statements.py tests/test_malformed_inputs.py
+PARSER_TEXT_FUZZ_CASES=80 uv run pytest tests/test_text_layer_fuzz.py
 ```
 
 - `tests/support/statements.py` `build(seed)` makes one reproducible statement. A failing seed is replayed with `build(seed)`.
 - `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
+- `tests/test_text_layer_fuzz.py`: rows lost, columns swapped, odd spacing, broken dates and amounts, made in the PDF's own text. The parser refuses, or its totals are right, or it carries a warning.
 - `tests/test_duplicate_statements.py`: the same statement twice gives the same answer, and a row in two overlapping statements comes out the same in both. The parser never drops a row as a duplicate; the api marks likely ones (`apps/api/test/integration/domain/statements.test.ts`).
 - `tests/test_bad_inputs.py`: each kind of bad file, wrong password and malformed request gives its documented code through the endpoint, never a 500.
 - `tests/test_date_formats.py`: every date format, with and without day names, on statements that run from December into January.
