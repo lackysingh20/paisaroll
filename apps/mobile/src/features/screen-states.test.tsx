@@ -579,13 +579,14 @@ const STATES: Record<string, Record<string, Case>> = {
       await press('entry-save');
       await says('Enter an amount');
     },
-    'O (saves to outbox, "Waiting to sync")': async () => {
-      await open('P-Entry', 'spend');
-      await goesOffline();
-      await type('entry-amount', '250');
-      await press('entry-save');
-      await says('Saved. Waiting to sync');
-    },
+    'O (saves to outbox; the row reads "Saved on this phone, waiting to sync", conflict-log 108)':
+      async () => {
+        await open('P-Entry', 'spend');
+        await goesOffline();
+        await type('entry-amount', '250');
+        await press('entry-save');
+        await says('Saved. Waiting to sync');
+      },
   },
   'P-VoiceText': {
     'L (listening, parsing)': {
