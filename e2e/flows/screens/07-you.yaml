@@ -1,11 +1,14 @@
 # Screenshot pass: You, help, legal and tools (screens.md §9). Screens are only opened: P-Export,
 # P-Delete and P-PhoneChange send no code until a number is entered.
+# All three block screenshots on Android, on purpose, so their own pictures are black there. They do
+# so even under another screen, which blacked out every picture after P-PhoneChange: a restart follows
+# it, and P-Delete.
 appId: com.paisaroll.app
 name: Screens you
 tags:
   - screens
 ---
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
@@ -24,6 +27,7 @@ tags:
       LINK: paisaroll://you/phone
       WAIT: 'phone-screen'
       NAME: 82-P-PhoneChange
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
@@ -48,6 +52,7 @@ tags:
       LINK: paisaroll://you/privacy/delete
       WAIT: 'delete-screen'
       NAME: 86-P-Delete
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
