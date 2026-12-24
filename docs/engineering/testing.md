@@ -74,7 +74,7 @@ External services are replaced by **test adapters** (OTP, push, attestation, bil
 | Device checks | Each UI PR shows screenshots from an Android emulator and an iOS simulator, light and dark | CLAUDE.md §7 |
 | Accessibility audit | TalkBack and VoiceOver; 200% text | plan §11 |
 | Performance | Cold start under 2 s on a mid-range Android; screens under 1 s | SH §18.3; plan §11 |
-| Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). The store build's full size: WS4's nightly job | SH §18.3; plan §8 risks |
+| Size budget | App under 30 MB, checked in CI. Each PR that touches the app: `apps/mobile` `build` exports both platforms (`expo export`) and `e2e/sweeps/bundle-size.mjs` fails a platform's JS bundle plus assets over 10 MB (**PROPOSED**). `e2e/sweeps/bundle-growth.mjs` fails a platform's JS more than 2% over `apps/mobile/bundle-baseline.json`, which says how to raise it on purpose. The store build's full size: WS4's nightly job | SH §18.3; plan §8 risks |
 
 **Proposed:** no large snapshot tests; assert on what the user sees and can do.
 
@@ -170,9 +170,9 @@ The repo is public (master plan C9; conflict log 68) and on GitHub Free. Public 
 | Token contrast; OpenAPI breaking-change diff | `ci.yml` | Every PR |
 | Parser tests (`uv run pytest`) | `ci.yml` | PRs touching the parser |
 | Docker builds of changed images; Trivy; gitleaks | `ci.yml` | Every PR |
-| Sweeps (`e2e/sweeps/`, each with its `*.test.mjs`): `no-score.mjs` (no score shown), `copy-words.mjs` (banned copy words), `flow-ids.mjs` (every Maestro flow `id:` exists in the app), `flow-order.mjs` (every ordered flow is one its config picks up), `a11y.mjs` (touchables have a role, a label and a 48 target); `user-text.mjs` is the shared text reader. Elsewhere: `bundle-size.mjs` and `bundle-modules.mjs` (Sentry's web replay and feedback stay out of the bundle) run in the `apps/mobile` build, `android-manifest.mjs` and `ios-info-plist.mjs` in the nightly e2e jobs | `ci.yml` | Every PR and push to `main` |
+| Sweeps (`e2e/sweeps/`, each with its `*.test.mjs`): `no-score.mjs` (no score shown), `copy-words.mjs` (banned copy words), `flow-ids.mjs` (every Maestro flow `id:` exists in the app), `flow-order.mjs` (every ordered flow is one its config picks up), `a11y.mjs` (touchables have a role, a label and a 48 target); `user-text.mjs` is the shared text reader. Elsewhere: `bundle-size.mjs`, `bundle-growth.mjs` and `bundle-modules.mjs` (Sentry's web replay and feedback stay out of the bundle) run in the `apps/mobile` build, `android-manifest.mjs` and `ios-info-plist.mjs` in the nightly e2e jobs | `ci.yml` | Every PR and push to `main` |
 | Maestro flows on an Android emulator against the local Compose stack (ADR 0900) | `e2e-nightly.yml` | Nightly, 03:10 IST; by hand |
-| App bundle: both platforms export, and each stays under its size budget | `apps/mobile` `build` through turbo in `ci.yml` | PRs that touch the app; every push to `main` |
+| App bundle: both platforms export, and each stays under its size budget and within 2% of its baseline | `apps/mobile` `build` through turbo in `ci.yml` | PRs that touch the app; every push to `main` |
 | Semgrep CE; CodeQL (job `codeql`) | `ci.yml` | Every PR and push to `main` (ADR 0401, ADR 0403) |
 | Lockfile vulnerabilities (OSV-Scanner) | `security.yml` | PRs changing a lockfile; weekly |
 | Terraform and workflow static checks; plans | `infra.yml` | PRs touching `infra/**` or workflows |
