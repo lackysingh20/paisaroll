@@ -28,7 +28,7 @@ async function age(stage: string, u: User) {
 
 /** The two jobs, as the nightly runs them: some time after the stage, so the clock moves on first. */
 async function closeCycle() {
-  h.clock.set(new Date().toISOString());
+  h.clock.advance(60_000);
   await creditSalaries(h.deps);
   return closeCycles(h.deps);
 }
