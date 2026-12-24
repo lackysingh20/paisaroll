@@ -141,7 +141,7 @@ ListRow, Header, PlanBar, BarChart, Ladder, GoalProgress, Heatmap, RevealCheckli
 | `Text` | §0.5 W10 | `variant?` (default `body`), `color?` (default `ink`), + `RNTextProps` |
 | `AmountText` | §0.1 rule 4 | `paise`, `variant?` (default `amountM`), + `Omit<TextProps, 'variant' \| 'children' \| 'accessibilityLabel' \| 'aria-label'>` |
 | `Icon` | §0.5 W11 | `name`, `size?` (`16` · `20` · `24` · `48`; default `24`), `filled?` (default `false`), `color?` (default `ink`), `accessibilityLabel?`, `testID?` |
-| `Screen` | §0.5 W10 | `children`, `scroll?` (default `true`), `edges?` (default `[top, left, right]`), `contentStyle?`, `testID?` |
+| `Screen` | §0.5 W10 | `children`, `scroll?` (default `true`), `edges?` (default `[top, left, right]`), `contentStyle?`, `testID?`, `onNearEnd?` |
 | `Pressable` | §0.1 rule 3, and the focus ring | + `PressableProps` |
 | `Button` | §1 | `label`, `variant?` (`primary` · `secondary` · `text` · `destructive` · `destructiveText`; default `primary`), `style?`, + `Omit<PressableProps, 'children' \| 'style'>` |
 | `IconButton` | §2 | `icon`, `label`, `variant?` (`standard` · `tonal` · `filled`; default `standard`), + `Omit<PressableProps, 'children' \| 'style'>` |
