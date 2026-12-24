@@ -163,7 +163,8 @@ describe('no answer says whether a number has an account', () => {
     const ip = '198.51.100.7';
     const from = async (path: (typeof paths)[number], phone: string) => {
       const res = await h.call('POST', path, { body: { ...bodies[path], phone }, ip });
-      const { requestId: _id, ...error } = res.body.error ?? {};
+      const error = { ...res.body.error };
+      delete error.requestId;
       return [res.status, res.headers.get('retry-after'), error];
     };
     for (const [path, limit] of [
