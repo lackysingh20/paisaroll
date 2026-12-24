@@ -260,6 +260,7 @@ The other quiz steps follow P-Quiz2's order. `apps/mobile/src/features/reading-o
 ## 9. Colour and contrast
 
 - Only declared token pairs are used; each pair is tested in both themes in CI (`packages/design-tokens/src/pairs.ts`, WS3; brand-and-tokens.md §3.5–3.6). The destructive-button pairs (`onError` on `error` and `error.strong`) were added in contracts pass 2 (components.md §0.5 W12).
+- Real screens are checked too: `apps/mobile/src/features/contrast.test.tsx` reads the colours of every screen's words in both themes, and `e2e/sweeps/contrast.mjs` measures them on the nightlies' screenshots (run by hand on the unzipped `screens-android` and `screens-ios` artifacts).
 - Banned for small text: violet on lavender (3.5:1) and white on `primary.light` (4.05:1) (Plan §5.3; WS3 negative tests).
 - Pastels are surfaces only; text on them is `ink` or `text.2` (Plan §5.3).
 - Colour is never alone (§2.1, 1.4.1): checks on selected chips, icon + words for errors and status, heatmap patterns, "You're here" on the ladder, "Locked" on badges, plan bars with printed values.
