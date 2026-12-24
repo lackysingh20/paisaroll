@@ -52,10 +52,11 @@ From plan §8 and SH §18.2:
 | Secret | Written by | Read by | Notes |
 |---|---|---|---|
 | `db-password` | Terraform, write-only (never in state) | `run-api`, `run-admin-api`, `run-jobs` (not the worker, W-6) | Rotate by bumping `password_version` |
+| `db-privacy-password` | Terraform, write-only | `run-privacy` | The `privacy-requests` job's own database login (§8.1, A6). Rotate by bumping `privacy_password_version` |
 | `jwt-signing-key` | Terraform, generated | `run-api` | Access-token signing ([auth-sessions §4.1](auth-sessions.md#41-access-token)) |
-| `phone-hmac-key` | Terraform, generated | api, admin-api, jobs | Phone lookup HMAC (§6) |
-| `phone-encryption-key` | Terraform, generated | api, admin-api, jobs | Phone encryption (§6) |
-| `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api`, `run-jobs` | SMS OTP (api); N05, the deletion notice, sent later by the jobs |
+| `phone-hmac-key` | Terraform, generated | api, admin-api, jobs, `run-privacy` | Phone lookup HMAC (§6) |
+| `phone-encryption-key` | Terraform, generated | api, admin-api, jobs, `run-privacy` | Phone encryption (§6) |
+| `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api`, `run-jobs`, `run-privacy` | SMS OTP (api); N05, the deletion notice, sent later by the jobs |
 | `whatsapp-token` | Owner, by hand | `run-api` | WhatsApp OTP fallback |
 | `expo-access-token` | Owner, by hand | `run-jobs` | Expo push with access-token security on (plan §6) |
 | `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, statement-parser | The parser receives it but has no Sentry code yet; adopting Sentry there is WS5's call, with an ADR |
@@ -66,7 +67,7 @@ Rules:
 
 1. Generated secrets use Terraform's ephemeral, write-only values, so they never enter Terraform state and the read-only plan account needs no secret access (ADR 0400).
 2. Services receive secrets as environment variables mapped from Secret Manager by Cloud Run (WS4 `secret_env`); code never fetches secrets by name at runtime (**Proposed**, keeps IAM the single gate).
-3. **Rotation (Proposed):** third-party keys yearly and on any suspicion; `jwt-signing-key` yearly with a dual-key window (two pinned versions as two env vars, since rule 2 rules out runtime fetches; WS2 proposes, [auth-sessions §4](auth-sessions.md#4-tokens)); `db-password` yearly. The phone HMAC and encryption keys need a re-key job (every row recomputed) before rotation, so they rotate only after a suspected compromise. WS2 writes that job before launch.
+3. **Rotation (Proposed):** third-party keys yearly and on any suspicion; `jwt-signing-key` yearly with a dual-key window (two pinned versions as two env vars, since rule 2 rules out runtime fetches; WS2 proposes, [auth-sessions §4](auth-sessions.md#4-tokens)); `db-password` yearly. The phone encryption key has its re-key job (`rekey-phones`, [secret-rotation §6](../infra/runbooks/secret-rotation.md)). The phone HMAC key has none yet: numbers of erased accounts are kept only as that HMAC, for the fraud check, so they can't be recomputed (owner question). Both rotate only after a suspected compromise.
 4. **Never in git:** `.env*`, `*.tfvars` with real values, state and keys are gitignored and denied in `.claude/settings.json` (plan §9; `infra/CLAUDE.md`). gitleaks runs in `ci.yml` (plan §7).
 5. **GitHub holds identifiers, not keys** ([infra/cicd §8](../infra/cicd.md#8-secrets-and-variables-inventory)). The only GCP-related GitHub secret is `IAP_OAUTH2_CLIENT_SECRET`, needed only in the Gmail admin mode (WS4).
 6. **Mobile build credentials** (Android upload key, Apple certificates, FCM and APNs credentials) live in EAS, not in the repo (plan §6). Two of these are Google service-account keys: the FCM v1 credential for push and the Play publishing credential that EAS Submit uses. Both are exceptions to "no service-account keys" that the owner must accept, each scoped to its one permission (open question Q14; [infra/cicd §6](../infra/cicd.md#6-mobileyml)).
@@ -83,6 +84,7 @@ Rules:
 | `run-admin-web` | admin-web | None (static files) |
 | `run-statement-parser` | statement-parser | `sentry-dsn` only (not used yet) |
 | `run-jobs` | scheduled jobs and `migrate` | Its secrets |
+| `run-privacy` | the `privacy-requests` job | Its secrets; write to the exports bucket. Its database login is the only one that may purge `consents` and `audit_log` |
 | `scheduler-invoker` | Cloud Scheduler | Run the scheduled jobs |
 | `tasks-invoker` | Cloud Tasks OIDC identity | Invoke `worker` |
 
