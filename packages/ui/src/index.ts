@@ -24,6 +24,7 @@ export { Pressable } from './Pressable';
 export { spokenMoney } from './spokenMoney';
 export { ScreenInFront, useAnnounce, useSettled } from './useAnnounce';
 export { useFocusRing } from './useFocusRing';
+export { CurrentRoute, useReturnFocus } from './returnFocus';
 export { useLargeText, useReflow } from './useLargeText';
 export { StatusText, type StatusTextProps } from './StatusText';
 export { TextField, type FieldRef, type TextFieldProps } from './TextField';
@@ -56,7 +57,12 @@ export { Heading, type HeadingProps, type HeadingRef } from './Heading';
 export { BottomSheet, SCRIM_OPACITY, type BottomSheetProps } from './BottomSheet';
 export { ConfirmSheet, type ConfirmSheetProps } from './ConfirmSheet';
 export { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
-export { AnimatedRows, type AnimatedRowsProps } from './AnimatedRows';
+export {
+  AnimatedList,
+  AnimatedRows,
+  type AnimatedListProps,
+  type AnimatedRowsProps,
+} from './AnimatedRows';
 export { Crossfade, type CrossfadeProps } from './Crossfade';
 export { ProgressFill } from './ProgressFill';
 export { FieldErrorMessage } from './FieldError';

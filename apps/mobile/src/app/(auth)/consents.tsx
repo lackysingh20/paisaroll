@@ -9,7 +9,6 @@ import {
   useTheme,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +16,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
 import { CONSENT_DOCUMENT_URLS, consentGrants, type Locale } from '@/core/auth/consents';
+import { useHideCode } from '@/core/auth/hide-code';
 import {
   cleanReferralInput,
   getPendingReferral,
@@ -45,7 +45,7 @@ const PROCESSORS = ['codes', 'notifications', 'crashes'] as const;
  * code, which creates the account.
  */
 export default function ConsentsScreen() {
-  usePreventScreenCapture('consents'); // The code is still in play on this step.
+  useHideCode('consents'); // The code is still in play on this step.
   const { t, i18n } = useTranslation(AUTH);
   const { colors } = useTheme();
   const flow = useAuthFlow();
@@ -229,18 +229,18 @@ export default function ConsentsScreen() {
       )}
 
       {error ? <StatusText tone="error" text={error} testID="consents-error" /> : null}
+      {ready ? null : (
+        <Text variant="footnote" color="text.2" testID="consents-hint">
+          {/* Took the 18+ tick away: say who the app is for (consents.md §9). */}
+          {t(ageUnticked ? 'consents.adultsOnly' : 'consents.hint')}
+        </Text>
+      )}
       <Button
         testID="consents-submit"
         label={t('consents.submit')}
         onPress={submit}
         disabled={busy || !ready}
       />
-      {ready ? null : (
-        <Text variant="footnote" color="text.2">
-          {/* Took the 18+ tick away: say who the app is for (consents.md §9). */}
-          {t(ageUnticked ? 'consents.adultsOnly' : 'consents.hint')}
-        </Text>
-      )}
     </Screen>
   );
 }

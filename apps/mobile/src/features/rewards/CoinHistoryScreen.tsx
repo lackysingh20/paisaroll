@@ -140,10 +140,11 @@ function EntryRow({ entry, today }: { entry: CoinEntry; today: string }) {
       ? t('plusCoins', { count: entry.coins })
       : t('minusCoins', { count: -entry.coins });
   const date = labels.date(entry.on);
+  const spoken = labels.date(entry.on, true);
   return (
     <View
       accessible
-      accessibilityLabel={t('history.rowA11y', { type, reason, coins, date })}
+      accessibilityLabel={t('history.rowA11y', { type, reason, coins, date: spoken })}
       style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
       testID={`rewards-history-${entry.id}`}
     >
@@ -172,10 +173,11 @@ function PendingRow({ item, today }: { item: PendingCoin; today: string }) {
   const reason = t(`earn.reasons.${item.reason}`);
   const coins = t('plusCoins', { count: item.coins });
   const date = t('history.expected', { date: labels.date(item.expectedOn) });
+  const spoken = t('history.expected', { date: labels.date(item.expectedOn, true) });
   return (
     <View
       accessible
-      accessibilityLabel={t('history.rowA11y', { type, reason, coins, date })}
+      accessibilityLabel={t('history.rowA11y', { type, reason, coins, date: spoken })}
       style={[styles.row, reflow.row, { borderBottomColor: colors['border.subtle'] }]}
       testID={`rewards-history-pending-${item.id}`}
     >

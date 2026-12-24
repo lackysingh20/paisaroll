@@ -2,7 +2,7 @@
 
 > Status: V1 product spec. The master list of every V1 screen, sheet and full-screen flow. Behaviour, elements and acceptance criteria for each screen are in `prd-v1.md` (section given in the "PRD" column). Components are the ones in `docs/design/components.md` §0.4. Shugyo IDs (`S-…`) refer to the Shugyo BRD §3.3 and the Shugyo App Journeys (SJ, page number).
 >
-> **Routes** are the Expo Router paths in `apps/mobile/src/app` (screen-view names: `apps/mobile/src/core/telemetry/screens.ts`). Where a built path differs from the logical one, the Route cell gives the built path. `(tabs)` is the native tab group (Home · Spends · Goals · You, plan §4 navigation). "Modal" = full-screen modal; "sheet" = form sheet / BottomSheet. Deep links use the `paisaroll://` scheme with the same paths (**Proposed**: the scheme and the universal-link paths are agreed with the website owner, plan D17).
+> **Routes** are the Expo Router paths in `apps/mobile/src/app` (screen-view names: `apps/mobile/src/core/telemetry/screens.ts`). Where a built path differs from the logical one, the Route cell gives the built path. `(tabs)` is the native tab group (Home · Spends · Goals · You, plan §4 navigation). "Modal" = full-screen modal; "sheet" = form sheet / BottomSheet. Deep links use the `paisaroll://` scheme with the same paths, except the few routes no link opens (`security.md` §7) (**Proposed**: the scheme and the universal-link paths are agreed with the website owner, plan D17).
 >
 > **Counts:** 72 app screens · 11 admin screens · 3 web pages = **86**.
 
@@ -13,7 +13,7 @@
 | E | Empty: explains what will appear + one action (plan §5.2 "Home") |
 | L | Loading: skeleton on first load; never a blank screen (plan §5.2) |
 | Er | Error: inline message + retry, input kept (copy-style §9.2) |
-| O | Offline: cached content + offline banner; actions that need the server are disabled with a reason (SH §18.3). What works offline follows `docs/engineering/offline-sync.md` §1: entries (spends, income), quiz and reveal, and cached reads |
+| O | Offline: cached content + offline banner (on the four tabs: "You're offline. Showing what was saved.", conflict-log 107, C1); actions that need the server are disabled with a reason (SH §18.3). What works offline follows `docs/engineering/offline-sync.md` §1: entries (spends, income), quiz and reveal, and cached reads |
 | P | Provisional: result built with "Not sure" answers, shows the provisional chip + DIS-5 (plan §3 rule 2) |
 | D | Dark theme: follows the phone (plan D8). **Every screen supports D**; it's listed once here and not repeated |
 | — | Not applicable |
@@ -28,7 +28,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 |---|---|---|---|---|---|---|---|---|
 | P-Splash | Splash and bootstrap | launch gate in `/(tabs)` index (`features/home/launch.ts`) | S-Splash (logo only) | App launch | P-SystemGate · P-Intro (first launch) · P-Welcome (no session) · P-Home (session) · resumes an unfinished quiz/setup | L, Er (config fetch failed → use cached config; no cache → retry) | Native splash, Skeleton | §12.1 |
 | P-SystemGate | Update needed / service paused | none: `SystemGateBoundary` in the root layout stands in for every route (not dismissible) | — | Bootstrap when app version < `min_supported_version` or `maintenance_mode` is on (remote config) | Store page · retry | Er | EmptyState, Button | §12.1 |
-| P-RootWarning | Rooted/jailbroken device warning | `/root-warning` (sheet) | — | Bootstrap on a rooted/jailbroken device, once per install (plan §8: warn only) | Continue | — | BottomSheet, Button | §12.1 |
+| P-RootWarning | Rooted phone warning (Android only) | `/root-warning` (sheet) | — | Bootstrap on an Android phone that Play Integrity reports as rooted, once per install (plan §8: warn only). **Not built yet**: it needs device attestation (conflict-log 107, C12, C13 and E16) | Continue | — | BottomSheet, Button | §12.1 |
 
 ## 2. Intro and account
 
@@ -52,7 +52,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-Quiz5 | Investments | `/quiz` (step 5) | — (site step 5) | P-Quiz4 | P-Reveal ("See my money identity") · back | Er | AmountInput (Quiz) + "Nothing yet", Button | §4.3 |
 | P-Reveal | Your money identity (staged checks → result) | `/reveal` (modal) | — (site result) | P-Quiz5 | P-Phone ("Save my plan") · P-Share · P-Quiz1 ("Change my numbers") · P-Quiz1 cleared ("Start again") · P-Home ("Done", signed in) · P-HowCalc | L (staged checks ≤ 2 s), P, Er (engine failure → retry) | RevealChecklist, Ladder, PlanBar, Card (dark "What you might be missing"), ListRow (next steps), Button, Disclaimer (DIS-1, DIS-5) | §4.4 |
 | P-HowCalc | How we calculated this | sheet (no route): inside P-Reveal, and on the saved assessment from P-Plan and P-Level | — | P-Reveal · P-Plan · P-Level ("How we calculated this") | Back | P | BottomSheet, Disclaimer (DIS-2, DIS-3, DIS-6/7) | §4.5 |
-| P-Plan | Your monthly plan | `/plan` | — | P-Level · P-Insights header · P-You · Home money card "See plan" | P-PlanInputs · P-HowCalc · P-Bucket | L, P, E (no quiz → "Find your money level"), O (cached) | PlanBar, Card (Roll), Button, Disclaimer | §4.6 |
+| P-Plan | Your monthly plan | `/plan` | — | P-Level ("See your plan") · after a P-PlanInputs save. You has no "Your plan" row in V1 (conflict-log 107, E14) | P-PlanInputs · P-HowCalc · P-Quiz1 (no quiz) · P-Setup | L, P, E (no quiz → "Find your money level"), O (cached) | PlanBar, Card (Roll), Button, Disclaimer | §4.6 |
 | P-PlanInputs | Plan inputs (edit quiz answers) | `/plan/inputs` → `/plan/inputs/[step]` | — | P-You · P-Plan · P-Level · bucket "Update your plan" · provisional chip | Save → recalculation summary sheet → P-Plan or P-LevelUp | L, Er, O (blocked: saving needs internet) | ListRow, quiz step components (pre-filled), BottomSheet (summary) | §4.7 |
 | P-Level | Your level (money rings + ladder) | `/level` | — | Home level card · P-You | P-Plan · P-PlanInputs · P-GoalEdit (EF suggestion) · P-Quiz1 (no quiz) | L, P, E (no quiz state) | MoneyRings (lg), Ladder, Card, Button, Disclaimer | §4.8 |
 | P-LevelUp | Level-up moment | `/level-up` (modal) | — | After P-MonthlyRead · after P-PlanInputs save · after an EF deposit · N20 push | P-Level · P-Referral prompt (once, I09) · Home | — (Reduce Motion: fade) | MoneyRings (lg; new arcs fill, tick), Button | §4.9 |
@@ -78,19 +78,19 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-Balance | Update bank balance | `/balance` (sheet) | Balance edit sheet (SH §10.3) | Balance card "Edit" · outdated card · N10 · P-AddSheet | Save → back | Er, O (blocked: balance updates need internet, offline-sync §1) | AmountInput (Keypad), Button | §6.10 |
 | P-EntryList | All entries | `/entries?cycle=&category=&bucket=&day=` (each optional; `bucket` keeps that bucket's spends by the user's category map, from P-Bucket's See entries) | S-Expenses "See all" | P-Spends "See all" · insight tiles (filtered) · P-Bucket category | P-Entry (edit) | L, E (no entries for the filter), O | Header, Chip (filters), ListRow (grouped by day) | §6.11 |
 | P-CyclePicker | Salary cycles | `/cycles` (sheet) | Cycle chip (SH §10.3) | Cycle chip on Spends/Insights | Selects a past cycle (read-only views) | L, E (first cycle) | BottomSheet, ListRow | §6.12 |
-| P-StmtUpload | Upload bank statement | `/statement/upload` | S-StmtUpload (SJ p.14) | P-AddSheet · I05 suggestion card · P-Setup ("Set up from a statement") | P-StmtPattern · back | L (reading, ≤ 30 s target), Er (wrong password, too short, not PDF, too large, unreadable, rate limited), O (blocked) | Card (file), TextField (password), Checkbox (statement consent), Button, Disclaimer (DIS-9) | §6.13 |
+| P-StmtUpload | Upload bank statement | `/statement/upload` | S-StmtUpload (SJ p.14) | P-AddSheet · I05 suggestion card · P-Setup ("Set up from a statement") | P-StmtPattern · P-Entry ("Add your spends by hand", when the statement can't be read) · back | L (reading, ≤ 30 s target), Er (wrong password, too short, not PDF, too large, unreadable, rate limited), O (blocked) | Card (file), TextField (password), Checkbox (statement consent), Button, Disclaimer (DIS-9) | §6.13 |
 | P-StmtPattern | Your spending pattern | `/statement/[id]/pattern` | S-StmtPattern (SJ p.14) | P-StmtUpload | P-StmtReview ("Use this to set up my tracker") · close | L, Er | BarChart (6 months), ListRow (where it goes, we found), Button | §6.14 |
-| P-StmtReview | Check what we found | `/statement/[id]/review` | — (adds the correction step, plan §8 risks) | P-StmtPattern | Apply → P-Spends with Toast · back | Er, O (blocked) | ListRow + Switch per item, AmountInput, Button | §6.15 |
-| P-Bills | Bills & EMIs | `/bills` | Upcoming bills (SJ p.13) | P-Spends section · P-You · N07/N08 | P-BillEdit · Mark paid → P-Entry/auto entry | L, E (no bills; quiz EMIs prompt), O | ListRow, Button, EmptyState | §6.16 |
+| P-StmtReview | Check what we found | `/statement/[id]/review` | — (adds the correction step, plan §8 risks) | P-StmtPattern | Apply → P-Spends with Toast · back | Er, O (blocked) | ListRow + Switch per item, AmountInput, Button, ConfirmSheet (salary change) | §6.15 |
+| P-Bills | Bills & EMIs | `/bills` | Upcoming bills (SJ p.13) | P-Spends section · P-You · N07/N08 | P-BillEdit · Mark paid → P-Entry/auto entry | L, E (no bills), quiz EMIs line (quiz EMIs above ₹0 and no EMI bill; above the list or the empty state), O | ListRow, Button, EmptyState | §6.16 |
 | P-BillEdit | Add / edit bill or EMI | `/bills/new` · `/bills/[id]` (sheet) | Bill (SH §11.4) | P-Bills · P-EMI "Add as an EMI reminder" · P-StmtReview | Save · Delete (ConfirmSheet) | Er, O (blocked: bills need internet, offline-sync §1) | TextField, AmountInput (Keypad), day picker, Chip (category), Switch (repeat), Button | §6.17 |
 
 ## 6. Goals (WS8)
 
 | ID | Name | Route | Shugyo | Entry points | Exits | States | Key components | PRD |
 |---|---|---|---|---|---|---|---|---|
-| P-Goals | Goals | `/(tabs)/goals` | S-Goal list (SJ p.11) | Tab · N15 | P-GoalDetail · P-GoalEdit (new, suggested EF) · P-Deposit | L, E (no goals), O, limit reached | Header, Card (EF), GoalProgress, ListRow, Button, EmptyState | §7.2 |
+| P-Goals | Goals | `/(tabs)/goals` | S-Goal list (SJ p.11) | Tab · N15 | P-GoalDetail · P-GoalEdit (new, suggested EF) · P-Deposit | L, E (no goals), O, P (emergency-fund suggestion chip), limit reached, achieved group (Goal Achiever caption) | Header, Card (EF), GoalProgress, ListRow, Button, EmptyState | §7.2 |
 | P-GoalDetail | Goal detail | `/goals/[id]` | S-Goal (edit / add money) | P-Goals · goal milestone toast | P-Deposit (add / take out) · P-GoalEdit · Delete (ConfirmSheet) | L, O, achieved | GoalProgress (25/50/75/100 markers), ListRow (deposits), Button | §7.3 |
-| P-GoalEdit | New goal / edit goal / suggested first goal | `/goals/new?suggested=` · `/goals/new?tile=` · `/goals/[id]/edit` | S-Goal (SJ p.11) | After P-Setup (suggested) · P-Goals · P-Level · goal tip | Start my goal → P-Home (onboarding) or P-GoalDetail · "Later" | Er, O (blocked: goals need internet to create), limit reached | Chip (tile variant), AmountInput (Keypad), SegmentedControl (3/6/12 months; no date picker in V1, conflict-log 106), Card ("Save every month"), Button | §7.4 |
+| P-GoalEdit | New goal / edit goal / suggested first goal | `/goals/new?suggested=` · `/goals/new?tile=` · `/goals/[id]/edit` | S-Goal (SJ p.11) | After P-Setup (suggested) · P-Goals · P-Level · goal tip | Start my goal → P-Home (onboarding) or P-GoalDetail · "Later" | Er, O (blocked: goals need internet to create), P (suggested emergency fund chip), limit reached | Chip (tile variant), AmountInput (Keypad), SegmentedControl (3/6/12 months; no date picker in V1, conflict-log 106), Card ("Save every month"), Button | §7.4 |
 | P-Deposit | Add money / take money out | `/goals/[id]/deposit?mode=` (sheet) | S-Goal "add money" | P-GoalDetail · EF card · P-AddSheet | Save → back with Toast or milestone sheet → maybe P-LevelUp (EF) | Er, O (a deposit waits to sync, conflict-log 103; taking money out is blocked: it needs internet, offline-sync §1) | AmountInput (Keypad), date, Button | §7.5 |
 
 ## 7. Insights, check-in and the monthly read (WS8)
@@ -102,10 +102,10 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-CategoryMap | Categories and buckets | `/categories` (or sheet for one category) | "Wrong bucket?" (SH §12.4) | P-Bucket · P-You "Categories" | Save · reset | O (blocked: mapping is a profile setting, online-only) | ListRow, Chip (bucket picker), ConfirmSheet | §8.4 |
 | P-DayMap | Day by day | `/insights/daymap` | S-DayMap (SJ p.16) | P-Insights | Day → P-EntryList (that day) | L, E, O | Heatmap, BarChart (weekday averages), ListRow (facts) | §8.5 |
 | P-MoneyType | Your money type | `/insights/money-type` (sheet) | S-Analytics money type sheet | P-Insights card | Back | L, locked (not enough data), "so far this month" | BottomSheet, ListRow (last 6 months) | §8.6 |
-| P-MoneyTypeReveal | Meet your money type | `/insights/money-type/reveal` (modal) | — | First unlock (plan §4 stage 8) · N16 | P-Share · P-Insights | — | StoryCard, ShareCard, Button | §8.7 |
+| P-MoneyTypeReveal | Meet your money type | `/insights/money-type/reveal` (modal) | — | The first Insights visit after the unlock (plan §4 stage 8; conflict-log 107, C4) · N16 | P-Share · P-Insights | — | StoryCard, ShareCard, Button | §8.7 |
 | P-Grade | Report card | `/insights/grade` | S-Analytics grade · Wrap report card | P-Insights | P-EntryList (fix one thing) | L, building baseline (before the 4th salary day, conflict-log 32) | Card, ListRow (category grades) | §8.8 |
-| P-MonthlyRead | Your month (monthly read) | `/monthly-read?cycle=` (full-screen flow; `/monthly-read/[cycleId]` redirects, N11) | S-Wrap (SJ p.16) | N09/N11 merged push · Home card · P-Insights | P-Share · P-LevelUp (if level changed) · Done → Home | L, short read (too little data), O (cached once loaded) | StoryCard (5), ShareCard, Button | §8.9 |
-| P-Share | Share preview | `/share/[kind]` (sheet) | Wrap share (SH §12.9) | P-Reveal · P-MonthlyRead · P-MoneyTypeReveal · P-LevelUp | WhatsApp / system share · close | — | ShareCard, Button | §8.10 |
+| P-MonthlyRead | Your month (monthly read) | `/monthly-read?cycle=` (full-screen flow; `/monthly-read/[cycleId]` redirects, N11) | S-Wrap (SJ p.16) | N09/N11 merged push · Home card · P-Insights | P-Share (not built yet) · P-LevelUp (if level changed) · Done → Home | L, short read (too little data), O (cached once loaded) | StoryCard (5), ShareCard, Button | §8.9 |
+| P-Share | Share preview | `/share/[kind]` (sheet; `identity`, `money-type`) | Wrap share (SH §12.9) | P-Reveal · P-MoneyTypeReveal · P-MonthlyRead (not built yet) · P-LevelUp (not built yet; owner, conflict-log 107) | System share sheet (text) · close | — | ShareCard, Button | §8.10 |
 | P-CheckIn | Weekly check-in | `/check-in` (full-screen flow; `/check-in/[weekId]` redirects to the current check-in, N14) | — | N14 · Home card · day-7 streak | Done → coins Toast → Home · P-FreezeSheet (day 7) | L, O (cached once generated) | StoryCard (≤ 5), Button | §9.6 |
 
 ## 8. Rewards and referrals (WS8)
@@ -137,7 +137,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | P-Licences | Licences | `/you/licences` | — | P-Legal | Back | O | ListRow | §10.9 |
 | P-EMI | EMI calculator | `/tools/emi` | S-EMI (SJ p.5) | P-You "Tools" · P-BillEdit (category EMIs) | P-BillEdit ("Add as an EMI reminder") | — (fully on device) | SegmentedControl (loan type), AmountInput (slider + box), Chip (tenure), Card (result), Disclaimer (DIS-11) | §11 |
 
-## 10. Plus (built, hidden while `plus_enabled = false`, plan C5) (WS8)
+## 10. Plus (not built in the app; api only: RevenueCat, conflict-log 107, E15; hidden while `plus_enabled = false`, plan C5) (WS8)
 
 | ID | Name | Route | Shugyo | Entry points | Exits | States | Key components | PRD |
 |---|---|---|---|---|---|---|---|---|
@@ -155,7 +155,7 @@ Tab bar: hidden on every full-screen flow (intro, auth, quiz, reveal, level-up, 
 | A-05 | Privacy request queue | `/privacy-requests` | Nav | Request detail | E, L, Er | Export/delete requests, SLA timers (72 h / 30 days), status, retry | §13.5 |
 | A-06 | Coin adjustment | dialog on A-02 | A-02 coins tab | — | Er | Amount (+/−), reason code, note, confirm with ledger preview | §13.6 |
 | A-07 | Referral review | `/referrals/review` | Nav · A-02 | Approve / reject | E, L | Flagged referrals with signals, decision + reason | §13.7 |
-| A-08 | Flags and config | `/config` | Nav (admin) | Diff confirm | L, Er | Key/value editor with types, defaults, change history | §13.8 |
+| A-08 | Flags and config | `/config` | Nav | Diff confirm | L, Er | Key/value editor with types, defaults, change history | §13.8 |
 | A-09 | Content | `/content` | Nav | Preview · publish · roll back | L, Er | FAQ, insight copy, notification variants, reason/next-step templates, disclaimers; versioned | §13.9 |
 | A-10 | Audit log | `/audit` | Nav · A-02 | — | E, L | Filterable log of staff and system actions | §13.10 |
 | A-11 | Staff and roles | `/staff` | Nav (admin only) | — | L, Er | Allow-list entries with role viewer / support / admin | §13.11 |

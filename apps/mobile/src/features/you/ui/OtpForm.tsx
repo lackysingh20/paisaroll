@@ -5,12 +5,12 @@
  * The code is handed to the screen, which sends it with its own request and reports any error.
  */
 import { Button, haptic, TextField, StatusText } from '@paisaroll/ui';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError, getDeviceId, unwrap, type components } from '@/core/api';
+import { useHideCode } from '@/core/auth/hide-code';
 import { cleanCodeInput, cleanPhoneInput, toIndianMobile } from '@/core/auth/phone';
 import { useSession } from '@/core/session/SessionProvider';
 
@@ -37,7 +37,7 @@ export interface OtpFormProps {
 }
 
 export function OtpForm(props: OtpFormProps) {
-  usePreventScreenCapture(props.testID); // codes on screen: FLAG_SECURE on Android (Plan §8), as P-OTP does
+  useHideCode(props.testID); // codes on screen (Plan §8), as P-OTP does
   const { t } = useTranslation(YOU);
   const { api } = useSession();
   const writeError = useWriteError();

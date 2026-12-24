@@ -23,6 +23,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt, goalArt } from '@/features/art/sources';
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { istToday } from '@/features/spends/model/dates';
 
@@ -62,6 +63,7 @@ export function GoalsScreen({ now = Date.now }: { now?: () => number }) {
   return (
     <View style={styles.fill}>
       <Screen>
+        <OfflineBanner tab="goals" />
         <Text variant="title1" accessibilityRole="header">
           {t('title')}
         </Text>
@@ -127,6 +129,7 @@ function Ready({
             accessibilityLabel={offline ? `${t('list.efStart')}, ${t('needsInternet')}` : undefined}
             disabled={offline}
             onPress={() => router.push('/goals/new?suggested=emergency')}
+            testID="goals-ef-start"
           />
         </Card>
       )}
@@ -142,9 +145,7 @@ function Ready({
             testID="new-goal"
           />
           {offline ? (
-            <Text variant="footnote" color="text.3">
-              {t('needsInternet')}
-            </Text>
+            <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
           ) : !canAdd ? (
             <Text variant="footnote" color="text.2">
               {t('list.limit')}
@@ -159,6 +160,7 @@ function Ready({
             label={`${t('list.achieved')} (${achieved.length})`}
             accessibilityState={{ expanded: showAchieved }}
             onPress={onToggleAchieved}
+            testID="goals-achieved-toggle"
           />
           {showAchieved
             ? achieved.map((g) => (
@@ -239,12 +241,15 @@ function SuggestedTarget() {
     );
   }
   const reach = reachLine(t, labels, state.data);
-  return reach ? (
+  return (
     <>
-      <Text variant="headline" accessibilityLabel={reach.a11y}>
-        {reach.text}
-      </Text>
+      {reach ? (
+        <Text variant="headline" accessibilityLabel={reach.a11y}>
+          {reach.text}
+        </Text>
+      ) : null}
+      {/* D4 (PRD §7.7): on any provisional result, with or without a target line. */}
       {state.data.provisional ? <SuggestionChip testID="goals-ef-provisional" /> : null}
     </>
-  ) : null;
+  );
 }

@@ -1,9 +1,19 @@
 /**
  * P-DayMap (PRD §8.5; components.md §22): the cycle as a calendar heatmap with a worded legend,
  * facts as text (no-spend days vs last cycle, biggest day, biggest weekday average), weekday
- * average bars, and a list view with the same days. A day with spends opens that day's entries.
+ * average bars, and a list view with the same days, which large text opens (conflict-log 107, M11).
+ * A day with spends opens that day's entries.
  */
-import { Loaded, Button, Screen, SkeletonBlock, Text, StatusText, useReflow } from '@paisaroll/ui';
+import {
+  Loaded,
+  Button,
+  Screen,
+  SkeletonBlock,
+  Text,
+  StatusText,
+  useLargeText,
+  useReflow,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +40,10 @@ const SPEND_BANDS: readonly Band[] = ['light', 'medium', 'dark'];
 export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(INSIGHTS);
   const { state, refresh } = useDayMap();
-  const [list, setList] = useState(false);
+  // Large text opens the list (accessibility.md §7) until the user picks a view.
+  const large = useLargeText();
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const list = picked ?? large;
   const today = istToday(now());
 
   return (
@@ -39,7 +52,12 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {t('dayMap.title')}
         </Text>
-        <Button variant="text" label={t('back')} onPress={() => router.back()} />
+        <Button
+          variant="text"
+          label={t('back')}
+          onPress={() => router.back()}
+          testID="daymap-back"
+        />
       </View>
       <Loaded
         skeleton={
@@ -61,7 +79,7 @@ export function DayMapScreen({ now = Date.now }: { now?: () => number }) {
             <Button
               variant="secondary"
               label={t(list ? 'dayMap.calendarView' : 'dayMap.listView')}
-              onPress={() => setList((v) => !v)}
+              onPress={() => setPicked(!list)}
               testID="daymap-list-toggle"
             />
             <Ready map={state.data} today={today} list={list} />
@@ -252,7 +270,9 @@ function LegendItem({ band, label }: { band: Band; label: string }) {
   return (
     <View style={styles.legendItem}>
       <Swatch band={band} />
-      <Text variant="footnote">{label}</Text>
+      <Text variant="footnote" style={styles.shrink}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -269,6 +289,7 @@ const GAP = 4;
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
   section: { gap: 8 },
   grid: { gap: GAP, alignSelf: 'center', width: 7 * heatmapCell + 6 * GAP },
   week: { flexDirection: 'row', gap: GAP },

@@ -1,12 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useId, useState } from 'react';
-import { api, unwrap } from '../api/client';
+import { useId, useRef, useState } from 'react';
+import { api, ApiError, unwrap } from '../api/client';
 import { IfRole } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
 import { Empty, ErrorView, Loading, PageHeader } from '../components/ui';
 import { formatDateTime } from '../format';
-import { AUDIT_ACTION_LABEL } from './labels';
+import { AUDIT_ACTION_LABEL, UNNAMED_ACTIONS } from './labels';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A calendar day in IST, as `<input type="date">` gives it. */
@@ -41,7 +41,7 @@ function queryOf(search: AuditSearch) {
 
 /** Downloads the filtered log as CSV (admin only; admin-api refuses anyone else). */
 function ExportButton({ search }: { search: AuditSearch }) {
-  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'busy' | 'failed' | 'signed-out'>('idle');
   return (
     <>
       <button
@@ -49,17 +49,21 @@ function ExportButton({ search }: { search: AuditSearch }) {
         disabled={state === 'busy'}
         onClick={async () => {
           setState('busy');
-          const { data, response } = await api.GET('/admin/audit/export', {
-            params: { query: queryOf(search) },
-            parseAs: 'blob',
-          });
-          if (!response.ok || !data) {
-            setState('failed');
+          const result = await api
+            .GET('/admin/audit/export', {
+              params: { query: queryOf(search) },
+              parseAs: 'blob',
+            })
+            .catch(() => null); // the server can't be reached
+          const data = result?.data;
+          if (!result?.response.ok || !data) {
+            setState(result?.response.status === 401 ? 'signed-out' : 'failed');
             return;
           }
           const name =
-            /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ??
-            'paisaroll-audit.csv';
+            /filename="([^"]+)"/.exec(
+              result.response.headers.get('content-disposition') ?? '',
+            )?.[1] ?? 'paisaroll-audit.csv';
           const url = URL.createObjectURL(data);
           const a = document.createElement('a');
           a.href = url;
@@ -75,6 +79,8 @@ function ExportButton({ search }: { search: AuditSearch }) {
         <p role="alert" className="field-error">
           The export didn&apos;t work. Please try again.
         </p>
+      ) : state === 'signed-out' ? (
+        <ErrorView error={new ApiError(401, 'unauthorized', '')} />
       ) : null}
     </>
   );
@@ -95,6 +101,8 @@ export function AuditLog({ search }: { search: AuditSearch }) {
   const userInvalid = user.trim() !== '' && !UUID.test(user.trim());
   const rangeInvalid = from !== '' && to !== '' && to < from;
   const query = queryOf(search);
+  const userField = useRef<HTMLInputElement>(null);
+  const toField = useRef<HTMLInputElement>(null);
 
   const list = useInfiniteQuery({
     queryKey: ['audit', query],
@@ -116,7 +124,9 @@ export function AuditLog({ search }: { search: AuditSearch }) {
         className="filters"
         onSubmit={(e) => {
           e.preventDefault();
-          if (userInvalid || rangeInvalid) return;
+          // The field in error takes focus, so its message is read out.
+          if (userInvalid) return userField.current?.focus();
+          if (rangeInvalid) return toField.current?.focus();
           void navigate({
             to: '/audit',
             search: {
@@ -131,9 +141,11 @@ export function AuditLog({ search }: { search: AuditSearch }) {
       >
         <label htmlFor={`${id}-user`}>User ID</label>
         <input
+          ref={userField}
           id={`${id}-user`}
           value={user}
           aria-invalid={userInvalid}
+          aria-describedby={userInvalid ? `${id}-user-error` : undefined}
           onChange={(e) => setUser(e.target.value)}
         />
         <label htmlFor={`${id}-actor`}>Staff ID</label>
@@ -146,6 +158,9 @@ export function AuditLog({ search }: { search: AuditSearch }) {
               {label}
             </option>
           ))}
+          {UNNAMED_ACTIONS.map((value) => (
+            <option key={value}>{value}</option>
+          ))}
         </select>
         <label htmlFor={`${id}-from`}>From (IST)</label>
         <input
@@ -156,24 +171,32 @@ export function AuditLog({ search }: { search: AuditSearch }) {
         />
         <label htmlFor={`${id}-to`}>To (IST)</label>
         <input
+          ref={toField}
           id={`${id}-to`}
           type="date"
           value={to}
           aria-invalid={rangeInvalid}
+          aria-describedby={rangeInvalid ? `${id}-to-error` : undefined}
           onChange={(e) => setTo(e.target.value)}
         />
         <button type="submit">Filter</button>
         <IfRole role="admin">
           <ExportButton search={search} />
         </IfRole>
-        {userInvalid ? <p className="field-error">A user ID looks like 0193a1b2-…</p> : null}
+        {userInvalid ? (
+          <p id={`${id}-user-error`} className="field-error">
+            A user ID looks like 0193a1b2-…
+          </p>
+        ) : null}
         {rangeInvalid ? (
-          <p className="field-error">The end date is before the start date.</p>
+          <p id={`${id}-to-error`} className="field-error">
+            The end date is before the start date.
+          </p>
         ) : null}
       </form>
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.isError && !list.isFetchNextPageError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
       ) : items.length === 0 ? (
         <Empty>No entries.</Empty>

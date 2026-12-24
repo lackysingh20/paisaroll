@@ -62,6 +62,13 @@ export const METRICS_POLICY = {
 } as const;
 
 /**
+ * PROPOSED (security.md §8): the web deletion page's code request answers after this long, whether or
+ * not a message is being sent, so its timing can't say which numbers have an account. Longer than the
+ * SMS provider usually takes; a slower one finishes after the answer.
+ */
+export const WEB_CODE_POLICY = { answerMs: 1000 } as const;
+
+/**
  * Account deletion (retention.md §7.5). The 30-day wait is the owner's decision (conflict log 62);
  * erasure falling due at 00:00 IST on day 30 is PROPOSED (C3), so the hourly run ends inside 30 days.
  */
@@ -124,3 +131,6 @@ export const RETENTION_POLICY = {
  * with the held coins (GET /coins/pending). Today once that day has passed.
  */
 export const REFERRAL_POLICY = { reviewDays: 7 } as const;
+
+/** Owner, conflict log 107 H2: revealing a member's personal data, per staff member. */
+export const ADMIN_LIMITS = { revealsPerStaffPerHour: 30 } as const;

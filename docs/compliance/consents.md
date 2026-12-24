@@ -103,7 +103,7 @@ Plain language, short sentences. "We" means the company named in the Terms. Plac
 
 Notes:
 - **Fill-ins:** `<Company legal name>` comes from `docs/plans/accounts-checklist.md` item 1, and the Grievance Officer's name from item 17. The mailbox `grievance@paisaroll.com` is a Proposed role address (item 2).
-- The OTP is sent **before** this screen, when the user taps "Get OTP" on the number they typed. That rests on the user's own request (`dpdp.md` D9). The ticks cover everything after.
+- The OTP is sent **before** this screen, when the user taps "Send code" on the number they typed. That rests on the user's own request (`dpdp.md` D9). The ticks cover everything after.
 - **Contract v0:** the ticks travel inside `POST /auth/otp/verify` (`VerifyOtpRequest.consents`, an array of `{type, documentVersion}`), so the screen must be filled in before the code is verified. That clashes with product's order (code verified → P-Consent, `prd-v1.md` §5.4) for new numbers. See §12, C3.
 - The 18+ tick is a declaration, not a consent purpose, so it has no ledger type. See §9 and §12, C5.
 - "Loan updates" in SH §4.2 is **removed** from tick 3. Loans are Phase 2 (plan C6), and Phase 2 sharing has its own consents.
@@ -231,7 +231,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 - This needs no new column on `consents`. Phase 2 can do the same for `lender_sharing`.
 
 **Rules:**
-- **Append-only.** The app's database role may only `INSERT` into `consents`.
+- **Append-only.** The app's database role may only `INSERT` into `consents`. Built (P2, migration `0007_consents_append_only`): a row trigger refuses UPDATE and DELETE for every role except the NOLOGIN purge role the retention purge uses (data-model.md).
 - **Kept for** the life of the account plus **3 years** after deletion. **Proposed — counsel to confirm**, so we can prove consent in a dispute (Act s.6(10)).
   - Since pass 2, `consents.user_id` restricts deletes, so the database refuses to delete a user who has consent rows.
   - The deletion job keeps a pseudonymised `users` row with status `deleted` (§12, C6; `retention.md` §7).
@@ -244,7 +244,7 @@ The ledger is the `consents` table (`docs/engineering/data-model.md`; `packages/
 | `terms_privacy` | Routes to account deletion: sessions revoked, account locked | Hard deletion on schedule (`retention.md` §7) | Ledger, minimal audit, logs until their expiry |
 | `account_updates` | Proposed: no non-OTP SMS/WhatsApp | — | Ledger |
 | `reminders` | Reminder jobs skip this user | Push token kept while logged in, for service messages | Ledger |
-| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days) | Ledger |
+| `analytics` | `posthog.optOut()`; no more events | Job calls PostHog's person and event deletion (Proposed ≤ 30 days). Built: the hourly `privacy-requests` job, with account erasure's PostHog eraser (E38); each withdrawal is erased once and recorded as an `analytics.erased` audit row, retried on failure, and claimed so that two overlapping runs don't both do it | Ledger |
 | `parser_improvement` | No more corrections saved | — | Anonymised examples (not personal data) |
 | `statement_processing` (one upload) | — | Proposed: delete that statement's derived entries and bills | Audit row (bank, months, count) until account deletion |
 | `marketing` | Promotional sends skip this user; the DLT preference is updated (**Proposed**) | — | Ledger |
@@ -292,6 +292,7 @@ Effect on KPIs: PostHog funnels cover only users who opt in, so read them as a s
 | Statement upload is blocked without its tick; the `statements` row stores the grant's `consents.id` | Integration | WS2 / WS8 |
 | Skip path can't create an account without the 18+ tick; age 17 → block | Maestro | WS7 / WS9 |
 | MAJOR notice bump → re-consent screen at next open | Maestro | WS9 |
+| Withdrawing each type stops only what §7 lists, from the app and from support; a new type fails until it has a row | Integration: `domain/consent-matrix.test.ts` | WS2 |
 
 ## 12. Differences from the contract and other docs (for the orchestrator)
 

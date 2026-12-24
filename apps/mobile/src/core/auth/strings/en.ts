@@ -106,7 +106,8 @@ export const authEn = {
     /** consents.md §4.6 (Proposed copy). */
     marketing:
       'Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time.',
-    hint: 'Tick all three to continue.',
+    /** PROPOSED copy: names the three required ticks (conflict-log 107, M19). */
+    hint: "Tick all three to continue: I'm 18 or older, the Terms of Use, and account messages.",
     /** consents.md §9, item 2: shown when the 18+ tick is taken away. */
     adultsOnly: 'PaisaRoll is for people 18 and over.',
     inviteToggle: 'Have an invite code?',
@@ -122,6 +123,6 @@ export const authEn = {
     nameInvalid: 'Use 2 to 50 letters and spaces',
     emailLabel: 'Email',
     emailInvalid: 'Enter a valid email, or leave it empty',
-    submit: 'Save',
+    submit: 'Continue', // PRD §5.5; conflict-log 107 K3
   },
 } as const;

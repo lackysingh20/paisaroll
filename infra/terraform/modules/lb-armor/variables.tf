@@ -84,7 +84,7 @@ variable "general_rate_limit" {
 variable "sensitive_path_prefixes" {
   description = "PROPOSED path prefixes that get the tighter per-IP limit; confirm against packages/contracts once published."
   type        = list(string)
-  default     = ["/auth/otp/", "/v1/auth/otp/"]
+  default     = ["/auth/otp/", "/v1/auth/otp/", "/web/privacy/delete"]
 }
 
 variable "sensitive_rate_limit" {

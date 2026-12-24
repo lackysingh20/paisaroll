@@ -102,10 +102,10 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
   const words = (p: number) => amountToWords(paise(p));
   const set = (patch: Partial<ReviewState>) => setState((s) => ({ ...s, ...patch }));
   const recent = balanceIsRecent(preview, ctx.today);
-  const date = (d: string) =>
+  const date = (d: string, months: 'months' | 'monthsFull' = 'months') =>
     ts('date.dayMonth', {
       day: +d.slice(8, 10),
-      month: ts(`date.months.${`m${+d.slice(5, 7)}` as MonthKey}`),
+      month: ts(`date.${months}.${`m${+d.slice(5, 7)}` as MonthKey}`),
     });
 
   async function apply() {
@@ -165,6 +165,7 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
             onChange={(salaryOn) =>
               salaryOn && salaryDiffers ? setConfirmSalary(true) : set({ salaryOn })
             }
+            testID="review-salary"
           />
           {salaryDiffers ? (
             <Text variant="footnote" color="text.2">
@@ -221,6 +222,11 @@ function Review({ preview, ctx }: { preview: StatementPreview; ctx: ReviewContex
                   note: d.description,
                   amount: inr(d.amountPaise),
                   date: date(d.date),
+                })}
+                a11yLabel={t('review.spend', {
+                  note: d.description,
+                  amount: words(d.amountPaise),
+                  date: date(d.date, 'monthsFull'),
                 })}
                 value={state.spends[i] ?? false}
                 onChange={(on) => set({ spends: state.spends.map((v, j) => (j === i ? on : v)) })}

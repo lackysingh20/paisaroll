@@ -1,0 +1,31 @@
+# The closed month's own Insights (PRD §6.12; conflict-log 107 L3) once its report card has grades: it
+# loads, with that month's buckets. Aged-account phase, after age-account.mjs `four-closes` and the
+# jobs. The nightly passes CYCLE, the closed month's first day.
+appId: com.paisaroll.app
+name: J7 fourth month summary
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://entries?cycle=${CYCLE}
+- extendedWaitUntil:
+    visible:
+      id: past-cycle-spent
+      text: 'Spent, three thousand four hundred rupees'
+    timeout: 15000
+- tapOn:
+    id: past-cycle-segment-insights
+- extendedWaitUntil:
+    visible:
+      id: insights-bucket-daily_needs
+      text: '.*two thousand rupees.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: insights-bucket-lifestyle
+      text: '.*one thousand four hundred rupees.*'
+- waitForAnimationToEnd
+- takeScreenshot: fourth-month-summary

@@ -38,6 +38,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: voice-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: voice-save
 - tapOn:
     id: voice-save
 - extendedWaitUntil:

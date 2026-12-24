@@ -56,9 +56,18 @@ Rules:
 | [0302](0302-mobile-test-and-lint-tooling.md) | Mobile and UI test, lint and haptics tooling | Accepted | WS3 |
 | [0303](0303-mobile-api-client-and-device-storage.md) | Mobile API client, token storage and device id | Accepted | WS3 |
 | [0304](0304-sign-in-native-modules.md) | Sign-in native pieces: local SMS Retriever module, expo-screen-capture, expo-application | Accepted (owner chose the local module), 2026-12-06 | WS3 |
+| [0305](0305-in-app-browser-expo-web-browser.md) | In-app browser for legal documents: expo-web-browser | Accepted | WS3 |
+| [0306](0306-local-database-expo-sqlite-sqlcipher-drizzle.md) | Local database: expo-sqlite with SQLCipher, and Drizzle | Accepted | WS3 |
+| [0307](0307-connection-events-expo-network.md) | Connection events: expo-network | Accepted | WS3 |
+| [0308](0308-crash-reporting-sentry-react-native.md) | Crash reporting: @sentry/react-native | Accepted | WS3 |
+| [0309](0309-product-analytics-posthog-react-native.md) | Product analytics SDK: posthog-react-native | Accepted | WS3 |
+| [0310](0310-storybook-react-native.md) | Storybook for React Native for the on-device component catalogue (gate G1) | Accepted — 2026-12-20 | WS3 |
 | [0311](0311-material-symbols-rounded-icon-fonts.md) | Icons from two small Material Symbols Rounded fonts, embedded at build time | Accepted (owner), 2026-12-22 | WS3 |
 | [0312](0312-react-native-svg.md) | Art drawn in code: react-native-svg | Accepted (owner, conflict-log 97) | WS3 |
 | [0313](0313-lottie-react-native.md) | Short vector animations: lottie-react-native | Accepted (owner, conflict-log 97) | WS3 |
+| [0314](0314-certificate-pinning-native-config.md) | Certificate pinning with native configuration, no library | Accepted, 2026-12-24 (conflict-log 107) | WS3 |
+| [0315](0315-root-warning-signal.md) | Where the root warning's signal comes from | Proposed | WS3 |
+| [0316](0316-device-attestation-in-the-app.md) | Device attestation in the app (Play Integrity and App Attest) | Proposed (design note, conflict-log 107 C13) | WS3 |
 | [0400](0400-terraform-toolchain.md) | Terraform toolchain, pins and accepted check exceptions | Accepted (WS4), 2026-12-05 | WS4 |
 | [0401](0401-github-actions-conventions.md) | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; revised 2026-12-14 for the public repo (owner) | WS4 |
 | [0402](0402-container-images.md) | Container images and the local stack | Accepted (WS4), 2026-12-06 | WS4 |
@@ -68,10 +77,29 @@ Rules:
 | [0800](0800-document-picker.md) | Statement upload: expo-document-picker and expo-file-system | Accepted (owner), 2026-12-15 | WS8 |
 | [0801](0801-expo-clipboard.md) | Copy code: expo-clipboard | Proposed, 2026-12-20 | WS8 |
 | [0802](0802-bundled-licence-list.md) | Open-source licences: a list made from the build's source maps | Proposed, 2026-12-20 | WS8 |
+| [0803](0803-voice-speech-recognition.md) | Speech recognition for the voice mic | Proposed (design note, conflict-log 107 C14) | WS8 |
 | [0900](0900-maestro-e2e.md) | Maestro for end-to-end flows, nightly on GitHub-hosted runners | Accepted, 2026-12-16 | WS9 |
 | [0901](0901-k6-load-tests.md) | k6 for load tests, run as a standalone tool | Accepted, 2026-12-16 | WS9 |
+| [0902](0902-admin-browser-tests.md) | PROPOSED: browser end-to-end tests for the admin console | Proposed, 2026-12-26 | WS9 |
 | [1000](1000-admin-api-auth-and-audit.md) | admin-api sign-in, roles and audit | Proposed (WS10), 2026-12-10; awaiting orchestrator review | WS10 |
 | [1001](1001-admin-spa.md) | Admin console SPA | Proposed (WS10), 2026-12-11; awaiting orchestrator review | WS10 |
+
+## Dependencies without an ADR
+
+_Checked 2026-12-26 against the history of every `package.json` and the parser's `pyproject.toml`: 88 npm packages have been added, and 84 are still in use._ Most are named in an ADR. The rest came in with the first scaffolds (2026-12-05 to 2026-12-11):
+
+| Packages | Where | What covers them |
+|---|---|---|
+| `expo-constants`, `expo-image`, `expo-linking`, `expo-splash-screen`, `expo-status-bar`, `expo-system-ui`, `react-native-gesture-handler`, `react-native-safe-area-context`, `react-native-screens`, `react-native-worklets` | mobile, ui | **No ADR names them.** They came with the Expo SDK 58 app template ([0002](0002-expo-react-native.md) chooses the SDK) |
+| `prettier` | root | **No ADR.** `CLAUDE.md` §10 has its command |
+| `fastapi`, `uvicorn`, `httpx`, `pytest` | statement parser | **No ADR chooses them.** [0003](0003-hono-zod-openapi-contracts.md) and [0500](0500-python-multipart.md) take FastAPI as given |
+| `react-native`, `react-native-reanimated` | mobile, ui | [0002](0002-expo-react-native.md), by product name |
+| `@tanstack/react-query`, `@tanstack/react-router` | admin | Master plan §6; [1001](1001-admin-spa.md), by product name |
+| `typescript`, `eslint`, `@eslint/js`, `globals`, `vitest` | everywhere | [0101](0101-engine-dev-tooling.md), by product name, for the engine |
+| `jest`, `@testing-library/react-native`, `@types/jest` | mobile, ui | [0302](0302-mobile-test-and-lint-tooling.md), by product name |
+| `@types/react`, `@types/react-dom` | mobile, ui, admin | Types for React ([0020](0020-scaffold-dependencies.md)) |
+
+Four have since been removed: `@expo/ui`, `expo-glass-effect` and `react-native-web` (from the template, no ADR), and `expo-device`. `expo-clipboard` is in the app while its ADR ([0801](0801-expo-clipboard.md)) is still Proposed, "needs sign-off".
 
 ## Template
 

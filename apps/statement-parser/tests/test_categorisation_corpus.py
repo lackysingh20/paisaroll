@@ -40,5 +40,32 @@ def test_ambiguous_narrations_stay_out_of_the_measured_corpus():
 
 @pytest.mark.parametrize("description, today", PAYMENT_GATEWAY_PG, ids=lambda v: str(v)[:40])
 def test_payment_gateway_pg_narrations_keep_todays_answer(cat, description, today):
-    # Pinned, not endorsed: the owner decides how "<gateway> PG" lines are categorised (M-Q7).
+    # The owner's answer to M-Q7 (conflict-log 107, J2): see PAYMENT_GATEWAY_PG.
     assert cat.classify(description, "debit").category == today
+
+
+def test_a_payee_keeps_its_own_name(cat):
+    # Owner, 2026-12-24 (conflict-log 107, D6): we never add insurer names to our lists; a user's
+    # own payee stays as the narration names it, on its bill too.
+    assert cat.classify("ACH D- HDFC LIFE-412345678901", "debit").merchant == "Hdfc Life"
+    assert cat.classify("ACH D- LIC OF INDIA-412345678901", "debit").merchant == "LIC"
+
+
+def test_typed_only_words_never_categorise_a_statement():
+    # Owner, 2026-12-24 (conflict-log 107, J7): the family words and "food" count for typed entries
+    # only. The dictionary keeps them in `keywords_typed_only`, which the statement parser never reads:
+    # on statements they hit names such as "RAMESH BHAI PATEL" or "MAA TARA STORES".
+    dictionary = {
+        "fallback_category": "other",
+        "categories": [
+            {"id": "family", "keywords": ["school fees"], "keywords_typed_only": ["bhai", "maa"]},
+            {"id": "food", "keywords": ["milk"], "keywords_typed_only": ["food"]},
+            {"id": "other", "keywords": []},
+        ],
+    }
+    cat = Categoriser(dictionary)
+    for line in ("UPI/RAMESH BHAI PATEL/412345678901/", "POS 412345XXXXXX1234 MAA TARA STORES",
+                 "UPI/FOOD WORLD/412345678901/"):
+        assert cat.classify(line, "debit").category == "other", line
+    real = Categoriser.from_default_dictionary()
+    assert real.classify("UPI/RAMESH BHAI PATEL/412345678901/", "debit").category == "other"

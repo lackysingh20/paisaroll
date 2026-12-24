@@ -31,6 +31,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 
+import { deletePickedCopies } from './data/picked-copies';
 import { keepPreview } from './data/preview';
 import { uploadStatement, type PickedPdf } from './data/upload';
 import { STATEMENTS } from './strings';
@@ -48,12 +49,24 @@ const isPdf = (name: string, mimeType?: string) =>
 /** Where P-StmtUpload was opened from (events.md §4.4 `statement_upload_started.from`). */
 const SOURCES = ['add_sheet', 'suggestion', 'setup', 'you'] as const;
 
+/**
+ * Parser failures that retrying won't fix, so P-StmtUpload offers adding spends by hand (PRD §6.19;
+ * orchestrator, 2026-12-24). A wrong or missing password is left out: retyping it fixes it.
+ */
+const CANT_READ = new Set([
+  'statement_unreadable',
+  'statement_unsupported_layout',
+  'statement_no_transactions',
+]);
+
 export function StmtUploadScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const source = SOURCES.find((s) => s === from);
   useEffect(() => {
     track('statement_upload_started', source ? { from: source } : {});
   }, [source]);
+  // A statement refused, or picked but not sent, goes when the screen closes.
+  useEffect(() => deletePickedCopies, []);
   const { t } = useTranslation(STATEMENTS);
   const { ensureFresh } = useSession();
   const { config } = useAppConfig();
@@ -62,7 +75,9 @@ export function StmtUploadScreen() {
   const [ticked, setTicked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
-  /** The parser couldn't read the file (422): offer adding spends by hand (PRD §6.19). */
+  /**
+   * The parser couldn't read the file (`CANT_READ`): offer adding spends by hand (PRD §6.19).
+   */
   const [readFailed, setReadFailed] = useState(false);
   const online = useOnline();
   useErrorShown(problem ? failure : null);
@@ -124,7 +139,7 @@ export function StmtUploadScreen() {
     } catch (e) {
       haptic('error');
       setFailure(errorShownOf(e));
-      setReadFailed(e instanceof ApiError && e.status === 422);
+      setReadFailed(e instanceof ApiError && CANT_READ.has(e.code));
       setProblem(
         e instanceof ApiError && e.message
           ? e.message
@@ -222,9 +237,7 @@ export function StmtUploadScreen() {
           testID="statement-submit"
         />
         {online ? null : (
-          <Text variant="footnote" color="text.3">
-            {t('upload.needsInternet')}
-          </Text>
+          <StatusText variant="footnote" color="text.3" text={t('upload.needsInternet')} />
         )}
         <Disclaimer text={t('upload.disclaimer')} />
       </View>

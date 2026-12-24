@@ -9,7 +9,8 @@ Everything PaisaRoll runs on, as code: GCP in Mumbai (`asia-south1`) through Ter
 ```
 infra/
   scripts/images.sh           every pinned tool image (tag + digest), shared with the workflows
-  scripts/check.sh            fmt, validate, tflint, checkov, actionlint
+  scripts/check.sh            fmt, validate, test, tflint, checkov, actionlint
+  scripts/restore-drill.mjs   dump, drop and restore a throwaway local database (database-restore.md §7)
   scripts/tf.sh               Terraform for one env, in the pinned image (CI; refuses apply elsewhere)
   docker/compose.yml          local stack (below)
   docker/admin-web/nginx.conf admin-web's nginx config
@@ -27,15 +28,15 @@ infra/
 | Foundation | `project-services`, `network` (VPC, Direct VPC egress subnet, private services access, Cloud NAT, deny-all ingress), `iam` (one service account per workload), `artifact-registry` |
 | Compute and data | `cloud-run-service`, `cloud-run-job`, `cloudsql-postgres` (Postgres 17, private IP, PITR, backups in `asia-south2`), `secrets` (replicated only in India), `scheduler`, `tasks` |
 | Edge | `lb-armor` (one global HTTPS LB for `api.` and `admin.`, managed certs, TLS 1.2+, Cloud Armor OWASP WAF + per-IP limits), `iap` (admin allow-list) |
-| Operations | `logging` (all logs to an `asia-south1` bucket, 400 days), `monitoring` (uptime, SLO burn-rate alerts, Cloud SQL alerts, budget) |
+| Operations | `logging` (all logs to an `asia-south1` bucket, 400 days), `monitoring` (uptime, SLO burn-rate alerts, Cloud SQL alerts, failing-job alerts, budget) |
 
 ## Checks
 
 Docker must be running. Nothing is installed on the host; images are pinned in `scripts/images.sh` (ADR 0400, 0401).
 
 ```bash
-infra/scripts/check.sh            # all five
-infra/scripts/check.sh validate   # or fmt | validate | tflint | checkov | actionlint
+infra/scripts/check.sh            # all six
+infra/scripts/check.sh validate   # or fmt | validate | test | tflint | checkov | actionlint
 ```
 
 Every Checkov skip is written next to the resource as `#checkov:skip=ID:reason`.
@@ -131,9 +132,9 @@ Every job has a timeout. Actions are pinned by commit SHA, and images by digest 
 
 CI runs it; the order is handled by dependencies. After the first apply:
 
-1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn` and `revenuecat-webhook-secret`. Add the real values as new versions; Terraform never reads or overwrites them:
+1. **Third-party secrets.** These start as the placeholder `UNSET`: `msg91-auth-key`, `whatsapp-token`, `expo-access-token`, `sentry-dsn`, `revenuecat-webhook-secret` and `posthog-personal-api-key` (the jobs' PostHog deletions on erasure and analytics withdrawal; with `posthog_project_id` in `env.tf`). Add the real values as new versions; Terraform never reads or overwrites them:
    `printf %s "$VALUE" | gcloud secrets versions add msg91-auth-key --data-file=- --project=paisaroll-prod`
-2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`). **Except the phone keys:** services read `phone-hmac-key` and `phone-encryption-key` at a pinned version (`secret_versions` in `env.tf`), because a new key would make stored phone data unreadable or unfindable. Rotating them needs a re-key job first, then a bump of the pin (ADR 0201).
+2. **Generated secrets.** Terraform generates the DB password, `jwt-signing-key`, `otp-hmac-key`, `phone-hmac-key` and `phone-encryption-key` as ephemeral, write-only values, so they are never in Terraform state. To rotate one, bump its `version` (DB: `password_version`), following `docs/infra/runbooks/secret-rotation.md`. Terraform keeps the old version of a generated secret; the runbook disables it. **Except the phone keys:** services read `phone-hmac-key` and `phone-encryption-key` at a pinned version (`secret_versions` in `env.tf`), because a new key would make stored phone data unreadable or unfindable. Rotating them needs a re-key job first, then a bump of the pin (ADR 0201).
 3. **DNS.** Create the records below. The managed certificate turns ACTIVE only after DNS points at the LB, which takes 15–60 minutes.
 4. **Deploy.** The first deploy replaces Google's placeholder images. Terraform ignores `image` and `traffic` from then on, so it never rolls a deploy back.
 

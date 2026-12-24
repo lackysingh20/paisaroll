@@ -140,6 +140,17 @@ export function variantFor(sentBefore: number, variants: number) {
   return sentBefore % variants;
 }
 
+/**
+ * G4 (owner, conflict-log 107): the variant after the one last sent, so a variant passed over
+ * (N12 v3 without a streak) can't make the next send repeat. `last` is the recorded variant
+ * (`v2`, or `read_v1` for an alternate copy); null when it isn't this copy's, or none was recorded.
+ */
+export function variantAfter(last: string | null, copyKey: string | undefined, variants: number) {
+  const m = last?.match(/^(?:([a-z_]+)_)?v(\d+)$/);
+  if (!m || (m[1] ?? undefined) !== copyKey) return null;
+  return Number(m[2]) % variants;
+}
+
 /** G1, and G2 (PROPOSED): push and SMS text never carries a rupee amount. Coin counts are fine. */
 export function hasRupeeAmount(text: string) {
   // CL 80: any digits after ₹, however much white space sits between them.

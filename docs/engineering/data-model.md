@@ -12,6 +12,7 @@ Postgres 17 on Cloud SQL (master plan §6). Drizzle defines the schema in TypeSc
 - **Money:** `bigint` paise. A test fails on any `_paise` column of another type. Planned and actual amounts are stored separately (product rule 4).
 - **Calendar days** (salary day, entry date, cycle start, IST day) are `date` columns holding the Asia/Kolkata day.
 - **Phone numbers** are never stored in plain text. `phone_enc` is AES-GCM ciphertext (key in Secret Manager), and `phone_hmac` is HMAC-SHA256 under a separate key, used for lookups. OTP codes and refresh tokens are stored only as hashes (`bytea`). A test enforces both.
+- **Foreign keys are indexed:** deleting a parent row looks up its children by the foreign key, so an unindexed one scans the whole child table, and erasing an account becomes slower as everyone else's data grows (`docs/qa/query-plans.md`). A test fails on a foreign key without an index. Columns that are mostly empty use a partial index, `where … is not null`.
 - **Ledgers are append-only:** a change is a new row. This applies to consents and to `coin_ledger`.
 - **Users are pseudonymised, never deleted** (retention.md). Most user-owned rows cascade, but `consents` and `statements` → `consents` use `ON DELETE RESTRICT`, so a stray delete can't erase the consent record the DPDP Act asks us to keep.
 
@@ -20,7 +21,7 @@ Postgres 17 on Cloud SQL (master plan §6). Drizzle defines the schema in TypeSc
 | Table | Purpose | Notes |
 |---|---|---|
 | `users` | One row per account | `phone_enc`, `phone_hmac` (unique), optional `name`/`email`, `referral_code` (unique), `referred_by`, `status` (`active`, `deletion_scheduled`, `deleted`) |
-| `consents` | Consent ledger (SH-BRD §4.2, DPDP) | type, granted/withdrawn, document version (`MAJOR.MINOR`), locale, surface (`app`, `web`, `admin`), actor, install id, app version, IP, time; the latest row per type wins. Types: the six of v0 plus `reminders`, `analytics`, `parser_improvement` (pass 2, consents.md §12 C1). `user_id` restricts deletes |
+| `consents` | Consent ledger (SH-BRD §4.2, DPDP) | type, granted/withdrawn, document version (`MAJOR.MINOR`), locale, surface (`app`, `web`, `admin`), actor, install id, app version, IP, time; the latest row per type wins. Types: the six of v0 plus `reminders`, `analytics`, `parser_improvement` (pass 2, consents.md §12 C1). `user_id` restricts deletes. **Append-only** (P2, migration `0007_consents_append_only`): a row trigger refuses UPDATE and DELETE for every role, the owner and superusers included, except the NOLOGIN `paisaroll_consent_purge` role, which the retention purge switches to (`SET LOCAL ROLE`); UPDATE and DELETE are also revoked from the app's role. The migration creates the role, which needs CREATEROLE (Cloud SQL's built-in users have it). Only `paisaroll_privacy`, the `privacy-requests` job's own login, may switch to it (migration `0009_purge_login`; Terraform makes the login) |
 | `devices` | App installs a user signed in on | One active device per user, enforced by a partial unique index (SH-BRD §4.4); attestation status; App Attest key id and public key (iOS, pass 2); Expo push token |
 | `sessions` | Refresh tokens (hashed) | One family per sign-in; rotation adds a row and marks the old one rotated; reuse revokes the family (RFC 9700) |
 | `otp_requests` | OTPs (hashed) | Purpose, channel, attempts, expiry, consumed time |
@@ -29,7 +30,7 @@ Postgres 17 on Cloud SQL (master plan §6). Drizzle defines the schema in TypeSc
 | `app_config` | Remote config versions | The highest version is live; every publish records who and why |
 | `content` | Versioned FAQ, insight, notification, legal, template and system-gate copy | Key + locale + version. `status` draft → published → retired (a save is a draft), `published_at`, `published_by`, and `legal_signoff_on` for legal texts (migration `0004`) |
 | `staff_users` | Admin console users | Role viewer/support/admin; email unique regardless of case; `sub` (the Google subject from IAP, unique, pass 2) stays stable when an email changes; `deactivated_at` is set when A-11 switches someone off and cleared when they are switched back on (migration 0005) |
-| `audit_log` | Staff and system actions | Never holds personal data; `target_user_id` has no foreign key, so entries outlive deleted users |
+| `audit_log` | Staff and system actions | Never holds personal data; `target_user_id` has no foreign key, so entries outlive deleted users. The app's role may add and read rows, not change or delete them; the retention purge deletes them as `paisaroll_privacy` (migration `0009_purge_login`) |
 | `privacy_requests` | Data export (72 hours) and deletion (after 30 days) | Status, due time, download object and its expiry |
 | `entitlements` | Plus entitlement per user | Kept in step with RevenueCat; inert while Plus is off (C5) |
 | `webhook_events` | Webhook events already handled | Primary key provider + event id, for idempotent retries |
@@ -80,7 +81,7 @@ Defined in `packages/db/src/schema/{assessment,tracking,engagement}.ts`. Each ta
 | `weekly_checkins` | Weekly check-ins | Cards are the contract's `CheckinCard` list |
 | `monthly_summaries` | What a cycle closed with | Actuals, the category map in force, money type, report card and the monthly read. Late entries within 7 days update actuals only |
 | `notification_prefs` | Reminder switches | Daily reminder time defaults to 21:00 |
-| `notifications` | Every notification planned or sent | Quiet hours, the 2-a-day cap and no repeats. Never holds text with amounts |
+| `notifications` | Every notification planned or sent | Quiet hours, the 2-a-day cap and no repeats. `variant` is the push copy variant sent, so N12 never repeats one twice in a row; null for an SMS (owner, conflict-log 107 G4; migration 0006). Never holds text with amounts |
 | `insight_impressions` | Which insight was shown where and when | Cooldowns and no repeats |
 | `user_moments` | One-time moments already shown | So a new phone doesn't repeat them |
 | `funnel_counters` | Anonymous pre-sign-up step counts | Step and IST day only: no user, device, install id or IP (Proposed) |

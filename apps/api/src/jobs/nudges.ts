@@ -21,7 +21,12 @@ export async function nudgesJob() {
   try {
     const deps = buildJobDeps({ config, db, logger });
     const s = await scheduleDailyNudges(deps);
-    logger.info({ code: 'nudges_run', slot: s.slot, scheduled: s.scheduled }, 'nudges planned');
+    logger.info(
+      { code: 'nudges_run', slot: s.slot, scheduled: s.scheduled, failed: s.failed },
+      'nudges planned',
+    );
+    // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
+    if (s.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

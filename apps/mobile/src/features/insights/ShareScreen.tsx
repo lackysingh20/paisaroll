@@ -27,7 +27,12 @@ export function ShareScreen({ kind }: { kind: string }) {
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {t('share.title')}
         </Text>
-        <Button variant="text" label={t('close')} onPress={() => router.back()} />
+        <Button
+          variant="text"
+          label={t('close')}
+          onPress={() => router.back()}
+          testID="share-close"
+        />
       </View>
       <Loaded
         skeleton={

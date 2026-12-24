@@ -20,8 +20,8 @@ Order below is the default chip order on the add screen before the user has hist
 | 2 | `eating_out` | Eating out | Restaurants, cafés, food delivery, takeaway, dhaba (owner decision 2026-12-06, conflict-log 61) | `restaurant` | Lifestyle |
 | 3 | `travel` | Travel | Auto, cab, metro, bus, train, fuel, parking, tolls, travel to work | `directions_bus` | Daily needs |
 | 4 | `shopping` | Shopping | Clothes, shoes, gadgets, online orders, home items | `shopping_bag` | Lifestyle |
-| 5 | `bills` | Bills | Electricity, water, gas, internet, mobile recharge, DTH, society maintenance, insurance premiums | `receipt_long` | Home & Bills |
-| 6 | `rent` | Rent | House or PG rent, home-loan EMI if that's how you pay for your home | `home` | Home & Bills |
+| 5 | `bills` | Bills | Electricity, water, gas, internet, mobile recharge, DTH, society maintenance, insurance premiums | `receipt_long` | Home & bills |
+| 6 | `rent` | Rent | House or PG rent, home-loan EMI if that's how you pay for your home | `home` | Home & bills |
 | 7 | `family` | Family | Money sent home, support for parents, children's school fees | `family_restroom` | Family |
 | 8 | `emis` | EMIs | Bike, car, phone, personal-loan and card EMIs, other loan repayments | `event_repeat` | Loans & EMIs |
 | 9 | `health` | Health | Medicines, doctor, tests, hospital, gym | `medical_services` | Daily needs |
@@ -41,7 +41,7 @@ The buckets are the five spending lines of quiz step 2 (site; PR-BRD §01 screen
 
 | Bucket key | Label | What the plan amount is | Where the planned amount comes from |
 |---|---|---|---|
-| `home_bills` | Home & Bills | User's own committed amount | Quiz step 2 "Home & bills" answer, plus the monthly insurance premium from step 3 if given (**Proposed — needs business sign-off**: premium sits in this bucket so it is counted once) |
+| `home_bills` | Home & bills | User's own committed amount | Quiz step 2 "Home & bills" answer, plus the monthly insurance premium from step 3 if given (**Proposed — needs business sign-off**: premium sits in this bucket so it is counted once) |
 | `daily_needs` | Daily needs | User's own committed amount | Quiz step 2 "Daily needs" |
 | `family` | Family | User's own committed amount | Quiz step 2 "Family" |
 | `loans_emis` | Loans & EMIs | User's own committed amount | Quiz step 2 "Loans & EMIs" |
@@ -57,7 +57,7 @@ Notes:
 
 | Category | Default bucket |
 |---|---|
-| Rent, Bills | Home & Bills |
+| Rent, Bills | Home & bills |
 | Food, Travel, Health | Daily needs |
 | Family | Family |
 | EMIs | Loans & EMIs |
@@ -124,7 +124,7 @@ The add sheet offers these alongside spends. None of them count in a bucket or i
 2. **Goal deposit / withdrawal** (`type = goal_deposit`, negative for a withdrawal): moves money between spending money and a goal, including the emergency fund. Counts as "saved" for insights and the north star (plan §3 KPIs). See `prd-v1.md` area D.
 3. **Refund** (`income` with subtype `refund`): asks "Which category was this for?" and reduces that category's actual spend for the current cycle (floored at ₹0 per category) so a returned purchase doesn't keep using the Roll. **Proposed — needs business sign-off.**
 4. **Investment** (`type = investment`): a SIP, RD or other long-term contribution. Counts towards the plan's Investing line as actual (never the planned amount, plan §3 rule 4). **Proposed — needs business sign-off** (the docs need an actual-investing record, PR-BRD §05, but don't define how it is logged).
-5. **Card bill payment** (`type = card_bill_payment`): a record that the card bill was paid. It is not a spend and does **not** lower the balance again, because each card purchase already lowered the balance when it was logged as a spend. "Count underlying purchases once" (PR-BRD §05). Marking a credit-card bill as paid asks "Did you add these card spends one by one?" **Yes** → records a `card_bill_payment`; **No** → adds the bill amount as one spend in the category the user picks (default Shopping). **Proposed — needs business sign-off.**
+5. **Card bill payment** (`type = card_bill_payment`): a record that the card bill was paid. It is not a spend and does **not** lower the balance again, because each card purchase already lowered the balance when it was logged as a spend. "Count underlying purchases once" (PR-BRD §05). Marking a credit-card bill as paid asks "Did you add these card spends one by one?" **Yes** → records a `card_bill_payment`; **No** → adds the bill amount as one spend in the category the user picks (default Shopping). **Decided (owner, 2026-12-24, conflict-log 107 C11):** asked only when the bill's name contains "card" or "credit".
 6. **Balance update**: resets the balance base (SH §10.7). Not an entry in any total.
 7. **Salary credit**: system-created on salary day (SH §10.7). Never a spend or "income entry" in bucket maths.
 
@@ -148,6 +148,8 @@ The text/voice parser is rules-only and runs on the device; no AI service sees e
 | Fun | movie, film, cinema, netflix, prime, hotstar, spotify, ott, party, drinks, beer, pub, outing, concert, game, trip, holiday, vacation |
 | Other | No match. The item is saved as Other with a "Check category" chip (edit before save). |
 
+Built dictionary (`data/categories/v1/categories.json`): every word above except *test, lab, local, sale, game, prime, bill, parcel*, *hotel (meal)* and *ticket (with train/bus)*. *coffee* is Food (owner, conflict-log 107 L4). *bhai, maa, didi, papa, behen, ghar, kids* (Family) and *food* (Food) are typed-only words: they count for typed entries, never as bank-statement keywords (owner, conflict-log 107 J7; "didi" approved 2026-12-24). It also has *medical* and *diagnostic* (Health). A two-word keyword ("school fees") is matched before the word it starts with. Words match whole, so the dictionary also lists the plurals of English count nouns (*snacks, cabs, movies, hospitals*…; not brand names, Hinglish words or mass nouns), screened against the statement-parser corpus (owner, conflict-log 107 G12).
+
 Ambiguous words and their defaults (**Proposed — needs business sign-off**):
 
 | Word | Default | Why |
@@ -156,7 +158,7 @@ Ambiguous words and their defaults (**Proposed — needs business sign-off**):
 | trip, holiday | Fun | A holiday is discretionary; daily commuting words map to Travel |
 | flight | Travel | Usually transport; the user can change it |
 | fees, school fees | Family | Most salaried users pay these for children or siblings |
-| insurance, premium | Bills | Keeps premiums in Home & Bills, where the quiz premium is planned (§3) |
+| insurance, premium | Bills | Keeps premiums in Home & bills, where the quiz premium is planned (§3) |
 | gift | Other | Could be family or friends; Other asks the user to check |
 | emi with a shopping word ("phone emi") | EMIs | The repayment is the commitment, not the purchase |
 | card bill, credit card bill | not a spend | Suggests "Card bill payment" (§8.5) |

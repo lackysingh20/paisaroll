@@ -14,7 +14,7 @@ import {
   useStepMotion,
 } from '@paisaroll/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -25,13 +25,29 @@ import {
   View,
 } from 'react-native';
 
+import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { phoneHref } from '@/core/auth/phone-from';
 import { useSession } from '@/core/session/SessionProvider';
 
-import { isStepComplete, isUnderAge, type QuizStep } from './model/answers';
+import {
+  fromEngineAnswers,
+  isStepComplete,
+  isUnderAge,
+  type QuizDraftAnswers,
+  type QuizStep,
+} from './model/answers';
 import { STEP_COUNT } from './model/config';
 import { countFunnelStep, type FunnelStep } from './model/funnel';
-import { Step1, Step2, Step3, Step4, Step5, type StepProps } from './steps';
+import {
+  PrefilledContext,
+  Step1,
+  Step2,
+  Step3,
+  Step4,
+  Step5,
+  type Prefilled,
+  type StepProps,
+} from './steps';
 import { QUIZ } from './strings';
 import { useQuizDraft } from './useQuizDraft';
 
@@ -58,6 +74,29 @@ const WHY_KEYS = {
   5: 'step5.why',
 } as const;
 
+/**
+ * A signed-in user's known answers (PRD §4.3 rule 9): the saved quiz on a retake, else the salary
+ * given at setup on the skip path. Null when there are none or they can't be read (the quiz works
+ * offline, so it just starts empty).
+ */
+async function knownAnswers(
+  api: ApiClient,
+): Promise<{ from: 'setup' | 'quiz'; answers: QuizDraftAnswers } | null> {
+  try {
+    const p = await unwrap(api.GET('/profile/financial'));
+    return {
+      from: 'quiz',
+      answers: fromEngineAnswers(p.answers as Parameters<typeof fromEngineAnswers>[0]),
+    };
+  } catch (e) {
+    if (!(e instanceof ApiError && e.code === 'quiz_not_taken')) return null;
+  }
+  const t = await unwrap(api.GET('/tracker/profile'));
+  return t.salaryPaise === null
+    ? null
+    : { from: 'setup', answers: { salary: { kind: 'amount', paise: t.salaryPaise } } };
+}
+
 function leave() {
   if (router.canGoBack()) router.back();
   else router.replace('/');
@@ -73,6 +112,11 @@ export function QuizScreen() {
   const started = useRef(false);
   const step = state.step;
   const motion = useStepMotion(ready ? step : null);
+  const [prefilled, setPrefilled] = useState<Prefilled>({});
+  const answers = useRef(state.answers);
+  useEffect(() => {
+    answers.current = state.answers;
+  });
 
   const count = (s: FunnelStep) => {
     // Counters are for the anonymous pre-sign-up funnel only (events.md §3 rule 5).
@@ -92,6 +136,44 @@ export function QuizScreen() {
     // Runs once, after the draft is read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
+
+  // Pre-fill what the server knows, where the draft has no answer yet (conflict-log 107 F2).
+  useEffect(() => {
+    if (!ready || status !== 'signedIn') return;
+    let active = true;
+    knownAnswers(api).then(
+      (known) => {
+        if (!active || !known) return;
+        const fill = Object.fromEntries(
+          Object.entries(known.answers).filter(
+            ([k, v]) =>
+              v !== undefined && answers.current[k as keyof QuizDraftAnswers] === undefined,
+          ),
+        ) as QuizDraftAnswers;
+        const keys = Object.keys(fill) as (keyof QuizDraftAnswers)[];
+        if (keys.length === 0) return;
+        update({ answers: { ...answers.current, ...fill } });
+        setPrefilled(Object.fromEntries(keys.map((k) => [k, known.from])));
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [ready, status, api, update]);
+
+  // An edited answer is the user's own: its caption goes.
+  const edit = useCallback<StepProps['setAnswer']>(
+    (key, value) => {
+      setPrefilled((p) => {
+        if (!(key in p)) return p;
+        const { [key]: _gone, ...rest } = p;
+        return rest;
+      });
+      setAnswer(key, value);
+    },
+    [setAnswer],
+  );
 
   // Each step change moves the screen reader to the question heading (accessibility.md §3.4).
   useEffect(() => {
@@ -189,7 +271,9 @@ export function QuizScreen() {
             {t(WHY_KEYS[step])}
           </Text>
         </View>
-        <Body answers={state.answers} setAnswer={setAnswer} />
+        <PrefilledContext.Provider value={prefilled}>
+          <Body answers={state.answers} setAnswer={edit} onSubmit={complete ? next : undefined} />
+        </PrefilledContext.Provider>
         <View style={styles.footer}>
           {!complete && (
             <Text variant="footnote" color="text.2" testID="quiz-next-reason">
@@ -209,7 +293,13 @@ export function QuizScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -8 },
+  // Wraps at large text, so neither button runs off the screen.
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginHorizontal: -8,
+  },
   // Screen's own gap, for the part that moves.
   content: { gap: 24 },
   intro: { gap: 8 },

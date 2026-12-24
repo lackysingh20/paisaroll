@@ -155,7 +155,7 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | Disabled controls | Exempt; shown at opacity 0.38 and never the only place information appears | [WCAG 1.4.3][wcag-contrast] |
 | Small text in dark mode | Aim for 7:1 | [Apple dark mode][apple-dark] |
 
-- **Every declared foreground/background pair has a contrast unit test** in `packages/design-tokens`, run in CI, with its size class (normal, large, non-text). A pair that isn't declared can't be used (Plan §5.3, §7 `ci.yml`).
+- **Every declared foreground/background pair has a contrast unit test** in `packages/design-tokens`, run in CI, with its size class (normal, large, non-text). A pair that isn't declared can't be used (Plan §5.3, §7 `ci.yml`). Until they move into `packages/design-tokens`, the pairs that list lacks are declared and tested in `packages/ui/test/pairs.test.tsx`, which also fails when a component's story draws text in an undeclared pair (conflict-log 107, M14).
 - **Increase Contrast.** Apple asks for an Increase Contrast variant of every custom colour ([Apple colour][apple-color]). v0 has none. **Proposed — needs sign-off:** generate them in the Phase 0 ramp work below.
 - **Ramps.** Full shade ramps are generated in a perceptual colour space (Material Color Utilities HCT or [Leonardo][leonardo]) from the brand hues, then contrast-checked (Plan §5.3). In HCT a tone gap of 40 guarantees 3:1 and 50 guarantees 4.5:1 ([MCU][mcu-contrast]). Fixed ramps of 8–10 greys and 5–10 shades per hue are the usual target ([Refactoring UI][refactoring-ui]).
 
@@ -204,7 +204,7 @@ The dark candidate set has fewer roles than the light set. Components use **one 
 | `footnote` | 13/18 | 400 | No | Helper text; disclaimers; timestamps |
 | `caption` | 12/16 | 500 | No | "You're here" on the ladder; chart axis labels; legends; badge sublabels. The smallest size in the app |
 | `amountXL` | 40/48 | 800 | Yes | The hero amount (₹ a day, left until salary) |
-| `amountL` | 28/34 | 700 | Yes | Card amounts (goal target, plan total, reveal amounts) |
+| `amountL` | 28/34 | 700 | Yes | Card amounts (goal target, plan total, reveal amounts); the keypad amount box |
 | `amountM` | 20/26 | 700 | Yes | List and bar values; amount box text |
 
 ### 4.3 Numbers

@@ -16,11 +16,11 @@ function Home() {
         <Text variant="subhead">6-day streak</Text>
       </View>
       <Card variant="hero">
-        <Text variant="subhead" color="text.2">
+        <Text variant="subhead" color="onDark.muted">
           Left until salary
         </Text>
-        <AmountText paise={paise(9_000_00)} variant="amountXL" />
-        <Text color="text.2">About ₹409 a day for 22 days</Text>
+        <AmountText paise={paise(9_000_00)} variant="amountXL" color="text.onInverse" />
+        <Text color="onDark.muted">About ₹409 a day for 22 days</Text>
       </Card>
       <VoiceInputBar
         label="Add a spend"

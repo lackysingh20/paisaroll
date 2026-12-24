@@ -2,6 +2,8 @@ import { useRouter, useSegments, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
+import { pathForLink } from '@/core/links/incoming';
+import { logWarning } from '@/core/log';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
 
@@ -27,7 +29,8 @@ const LAST_ACCOUNT = 'lastAccount';
  * Opens the link of a tapped notification (notifications.md; the push carries `data.url`), whether
  * the tap launched the app or came while it was open. Mount once, in the root layout.
  *
- * Only `paisaroll://` links open, through the router, so the same routes serve them as a typed link.
+ * Only `paisaroll://` links to a route a link may open (core/links/incoming), through the router, so
+ * the same routes serve them as a typed link.
  * A tap while signed out waits for sign-in and its screens to finish, and is dropped unless the
  * account last signed in on this phone comes back (PROPOSED: also when there was none). Help opens
  * signed out too.
@@ -57,12 +60,12 @@ export function useNotificationTaps(): void {
     };
 
     const { url, kind, variant } = content.data ?? {};
-    if (typeof url !== 'string' || !url.startsWith(SCHEME)) {
-      console.warn('notification_link_ignored', typeof kind === 'string' ? kind : 'unknown');
-      return finish();
-    }
-    // One leading slash: the router opens `//host` outside the app.
-    const path = url.slice(SCHEME.length).replace(/^\/*/, '/');
+    const ignore = () => {
+      logWarning('notification_link_ignored', typeof kind === 'string' ? kind : 'unknown');
+      finish();
+    };
+    if (typeof url !== 'string' || !url.startsWith(SCHEME)) return ignore();
+    const path = pathForLink(url);
     if (status === 'signedOut' && path === HELP) {
       finish();
       router.navigate(HELP);
@@ -70,6 +73,7 @@ export function useNotificationTaps(): void {
     }
     if (status === 'signedOut') waitedForSignIn.current = identifier;
     if (status !== 'signedIn' || signingIn) return;
+    if (path === null) return ignore();
     finish();
     const anotherAccount =
       waitedForSignIn.current === identifier && store().getString(LAST_ACCOUNT) !== userId;

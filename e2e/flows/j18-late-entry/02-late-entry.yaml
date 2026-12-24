@@ -1,0 +1,32 @@
+# J18 step 4: an entry saved on the missed day that reaches the server within 48 hours repairs it: the
+# strip says Logged where it said "Freeze used", and the freeze is back (offline-sync §10). Aged-account
+# phase, after "J18 backdated spend" and age-account.mjs `late-entry`, which stands in for the phone: its
+# own date can't move. The nightly passes MISSED_DAY.
+appId: com.paisaroll.app
+name: J18 late entry
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://rewards
+- extendedWaitUntil:
+    visible:
+      id: rewards-balance
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+- extendedWaitUntil:
+    visible:
+      id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      text: '.* ${MISSED_DAY}: Logged'
+    timeout: 10000
+- assertNotVisible:
+    id: 'streak-day-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+    text: '.*: Freeze used'
+- scrollUntilVisible:
+    element:
+      text: '1 streak freeze ready'

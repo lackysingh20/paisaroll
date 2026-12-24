@@ -10,6 +10,8 @@ export const shellEn = {
     goals: 'Goals',
     you: 'You',
   },
+  // Conflict-log 107 C1: one line at the top of the four tabs while offline.
+  offline: { banner: 'You’re offline. Showing what was saved.' },
   // P-SystemGate (PRD §12.1). Admin-editable copy (A-09) isn't delivered to the app yet.
   gate: {
     updateTitle: 'Update PaisaRoll to keep going', // PRD §12.1

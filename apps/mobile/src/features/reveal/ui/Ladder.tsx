@@ -32,8 +32,8 @@ export function Ladder({ current, animate }: LadderProps) {
   const close = () => setSheet((s) => ({ ...s, open: false }));
 
   useEffect(() => {
-    if (!animate) return;
-    Animated.stagger(
+    if (!animate) return lit.forEach((v) => v.setValue(1));
+    const run = Animated.stagger(
       STAGGER,
       lit.map((v) =>
         Animated.timing(v, {
@@ -43,7 +43,9 @@ export function Ladder({ current, animate }: LadderProps) {
           useNativeDriver: true,
         }),
       ),
-    ).start();
+    );
+    run.start();
+    return () => run.stop();
   }, [animate, lit]);
 
   const spoken = (k: IdentityKey) =>

@@ -1,11 +1,13 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   bearerAuth,
+  Bucket,
   Category,
   Cursor,
   errors,
   IsoDate,
   json,
+  MAX_DB_INT,
   PageQuery,
   Paise,
   Timestamp,
@@ -103,7 +105,7 @@ export const SyncEvent = z
       .object({
         ...eventBase,
         op: z.literal('entry.update'),
-        baseVersion: z.number().int().positive(),
+        baseVersion: z.number().int().positive().max(MAX_DB_INT),
         payload: EntryPatch,
       })
       .strict(),
@@ -111,7 +113,7 @@ export const SyncEvent = z
       .object({
         ...eventBase,
         op: z.literal('entry.delete'),
-        baseVersion: z.number().int().positive(),
+        baseVersion: z.number().int().positive().max(MAX_DB_INT),
       })
       .strict(),
     z
@@ -135,7 +137,8 @@ export const PushEntriesRequest = z
     clientTime: Timestamp.openapi({
       description: 'Device clock at send, for clock correction (offline-sync.md §9).',
     }),
-    outboxOldestAgeSec: z.number().int().min(0),
+    // Wide on purpose: a phone whose clock was reset can report decades, and must still sync.
+    outboxOldestAgeSec: z.number().int().min(0).max(MAX_DB_INT),
     events: z.array(SyncEvent).min(1).max(100),
   })
   .openapi('PushEntriesRequest');
@@ -190,7 +193,7 @@ export const pushEntries = createRoute({
   request: { body: { content: json(PushEntriesRequest), required: true } },
   responses: {
     200: { description: 'Per-event results.', content: json(PushEntriesResponse) },
-    ...errors(400, 401, 403, 410, 413, 429, 503),
+    ...errors(400, 401, 403, 413, 429, 503),
   },
 });
 
@@ -285,7 +288,18 @@ export const listCycleEntries = createRoute({
   responses: {
     200: {
       description: 'A page of entries.',
-      content: json(z.object({ entries: z.array(Entry), nextCursor: Cursor.nullable() })),
+      content: json(
+        z.object({
+          entries: z.array(Entry),
+          nextCursor: Cursor.nullable(),
+          bucketCategories: z.record(Bucket, z.array(Category)).openapi({
+            description:
+              'Which categories were in each bucket that cycle: the map a closed cycle closed with, ' +
+              "today's for the open one (owner B3; categories.md §5 rule 3). P-Bucket's See entries " +
+              'filters by it, so the list matches the bar.',
+          }),
+        }),
+      ),
     },
     ...errors(400, 401, 403, 404),
   },

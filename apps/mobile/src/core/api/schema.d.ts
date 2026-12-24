@@ -3117,6 +3117,11 @@ export interface components {
        * @example 2350000
        */
       spentPaise: number;
+      /**
+       * @description The cycle's income as the money card counts it (refunds that reduce spend excluded), for a past month's Spends (conflict-log 107 L3).
+       * @example 2350000
+       */
+      incomePaise: number;
       /** @description Change against the previous cycle in basis points; null in the first cycle. */
       vsLastCycleBps: number | null;
       buckets: {
@@ -3172,6 +3177,8 @@ export interface components {
       reportCard: components['schemas']['ReportCard'];
       /** @description Empty until 10 spends this cycle. */
       tiles: components['schemas']['Insight'][];
+      /** @description True only while this cycle has fewer than 10 spends (PRD §8.2 "Add a few more spends"). With 10 or more, tiles can still be empty when no insight applies; tilesLocked is then false (conflict-log 107, orchestrator I1). */
+      tilesLocked: boolean;
       goalTip: components['schemas']['GoalTip'];
       /** @description Each category's usual spend: the average of the 3 earlier full cycles, up to the same day of the cycle while it is open, for "18% more than usual" on P-Bucket (prd-v1.md §8.3; SH §12.6). Only categories with usual spend. Null until 3 full cycles are tracked (the report card's baseline, conflict-log 32). */
       usual?:
@@ -4590,15 +4597,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Conflicts with the current state. */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
       /** @description Expired or no longer available. */
       410: {
         headers: {
@@ -4610,15 +4608,6 @@ export interface operations {
       };
       /** @description Locked for now. Try again later. */
       423: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Too many requests. Try again later. */
-      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -4646,6 +4635,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ExportRequest'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -4744,15 +4742,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Too many requests. Try again later. */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
     };
   };
   cancelDeletion: {
@@ -4841,15 +4830,6 @@ export interface operations {
       };
       /** @description Too many requests. Try again later. */
       429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Temporarily unavailable. */
-      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -5388,15 +5368,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Understood, but it cannot be processed. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
     };
   };
   getTrackerSummary: {
@@ -5764,15 +5735,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Expired or no longer available. */
-      410: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
       /** @description Too large. */
       413: {
         headers: {
@@ -5828,6 +5790,14 @@ export interface operations {
             entries: components['schemas']['Entry'][];
             /** @description Opaque cursor from the previous page. Never parse it. */
             nextCursor: string | null;
+            /** @description Which categories were in each bucket that cycle: the map a closed cycle closed with, today's for the open one (owner B3; categories.md §5 rule 3). P-Bucket's See entries filters by it, so the list matches the bar. */
+            bucketCategories: {
+              home_bills?: components['schemas']['Category'][];
+              daily_needs?: components['schemas']['Category'][];
+              family?: components['schemas']['Category'][];
+              loans_emis?: components['schemas']['Category'][];
+              lifestyle?: components['schemas']['Category'][];
+            };
           };
         };
       };
@@ -6047,6 +6017,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -6167,6 +6146,15 @@ export interface operations {
           'application/json': {
             deposits: components['schemas']['GoalDeposit'][];
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -6403,6 +6391,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -6589,6 +6586,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Bill'];
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -6849,6 +6855,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
       };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
@@ -7401,15 +7416,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Understood, but it cannot be processed. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
     };
   };
   getCoins: {
@@ -7696,15 +7702,6 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description Understood, but it cannot be processed. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
     };
   };
   selectTheme: {
@@ -7874,6 +7871,15 @@ export interface operations {
             coinsAwarded: number;
             coins: components['schemas']['CoinBalance'];
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */

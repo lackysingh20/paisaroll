@@ -56,10 +56,11 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
     t('detail.pace', { monthly: f(plan.monthly), daily: f(plan.daily) }),
   );
   const date = labels.month(by, today);
+  const spokenDate = labels.fullMonth(by, today);
   const reflow = useReflow();
   // The slider says its own new value; − and + are buttons, so the new date is said for them.
   const [stepped, setStepped] = useState(false);
-  useAnnounce(stepped && moved ? `${labels.fullMonth(by, today)}. ${pace.a11y}` : null);
+  useAnnounce(stepped && moved ? `${spokenDate}. ${pace.a11y}` : null);
 
   function move(to: number, byButton: boolean) {
     setStepped(byButton);
@@ -93,7 +94,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
         <Text variant="headline" style={reflow.main}>
           {t('date.title')}
         </Text>
-        <Text variant="headline" testID="goal-date-value">
+        <Text variant="headline" accessibilityLabel={spokenDate} testID="goal-date-value">
           {date}
         </Text>
       </View>
@@ -116,7 +117,7 @@ export function GoalDateCard({ goal, today, offline, onSaved }: GoalDateCardProp
               if (months <= SLIDE_MONTHS || i + 1 < SLIDE_MONTHS) move(i + 1, false);
             }}
             accessibilityLabel={t('date.title')}
-            valueText={moved ? `${date}. ${pace.a11y}` : date}
+            valueText={moved ? `${spokenDate}. ${pace.a11y}` : spokenDate}
             testID="goal-date-slider"
           />
         </View>

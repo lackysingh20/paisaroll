@@ -159,7 +159,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Show unmasked contact details (support or admin; reason logged) */
+    /**
+     * Show unmasked contact details (support or admin; reason logged)
+     * @description At most 30 reveals an hour per staff member (owner, conflict log 107 H2); past that, 429 rate_limited.
+     */
     post: operations['adminRevealUser'];
     delete?: never;
     options?: never;
@@ -1429,6 +1432,15 @@ export interface operations {
           'application/json': components['schemas']['AdminUserDetail'];
         };
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -1478,6 +1490,15 @@ export interface operations {
           'application/json': components['schemas']['AdminUserTracker'];
         };
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -1510,6 +1531,7 @@ export interface operations {
   adminListUserCoins: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -1593,6 +1615,15 @@ export interface operations {
           };
         };
       };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Not signed in, or the token is invalid or expired. */
       401: {
         headers: {
@@ -1625,6 +1656,7 @@ export interface operations {
   adminListUserNotifications: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -1739,6 +1771,15 @@ export interface operations {
       };
       /** @description Not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Too many requests. Try again later. */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -1942,11 +1983,21 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   adminListPrivacyRequests: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         kind?: 'export' | 'delete';
@@ -2091,6 +2142,15 @@ export interface operations {
           'application/json': {
             items: components['schemas']['AdminPrivacyNote'][];
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
@@ -2268,6 +2328,7 @@ export interface operations {
   adminListReferralReviews: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -2430,6 +2491,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   adminPublishConfig: {
@@ -2490,11 +2560,21 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   adminListConfigVersions: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -2588,6 +2668,7 @@ export interface operations {
   adminListConfigKeyHistory: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
       };
@@ -2652,6 +2733,7 @@ export interface operations {
   adminListContent: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         /** @description `template`: reason and next-step templates; `system_gate`: system-gate copy (PRD §13.9). */
@@ -2938,6 +3020,7 @@ export interface operations {
   adminListContentVersions: {
     parameters: {
       query: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         locale: 'en' | 'hi';
@@ -3003,6 +3086,7 @@ export interface operations {
   adminListAudit: {
     parameters: {
       query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
         cursor?: string;
         limit?: number;
         targetUserId?: string;

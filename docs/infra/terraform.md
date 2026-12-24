@@ -25,7 +25,7 @@ From `infra/CLAUDE.md` and plan §7:
 ```
 infra/
   scripts/images.sh        every pinned tool image (tag + digest), shared with workflows (ADR 0401)
-  scripts/check.sh         fmt, validate, tflint, checkov, actionlint
+  scripts/check.sh         fmt, validate, test, tflint, checkov, actionlint
   scripts/tf.sh            Terraform for one env in the pinned image; refuses apply outside CI
   terraform/
     .tflint.hcl
@@ -60,7 +60,7 @@ Each CI account is bound to one boolean attribute, computed from the token's cla
 | CI account | Attribute is `true` when | Roles |
 |---|---|---|
 | `tf-plan` | `job_workflow_ref` is `WF/infra.yml@…` or `WF/security.yml@…` (any ref, so PR plans and drift checks) | `viewer` and `iam.securityReviewer` on all three projects; read state; billing viewer. Can't take the state lock, so plans run with `-lock=false` (ADR 0401) |
-| `tf-apply-staging` | `job_workflow_ref` is `WF/infra.yml@refs/heads/main`, and the event is `push` or `workflow_dispatch` | Admin roles in staging (Cloud Run, Cloud SQL, Scheduler, Tasks, load balancing, network, security, IAM, IAP, logging, monitoring, Secret Manager, service networking, service usage, project IAM); its state prefix; budgets on the billing account |
+| `tf-apply-staging` | `job_workflow_ref` is `WF/infra.yml@refs/heads/main`, and the event is `push` or `workflow_dispatch` | Admin roles in staging (Cloud Run, Cloud SQL, Scheduler, Tasks, load balancing, network, security, IAM, IAM custom roles, IAP, logging, monitoring, Secret Manager, service networking, service usage, project IAM, Cloud Storage); its state prefix; budgets on the billing account |
 | `tf-apply-prod` | Same workflow and ref, the event is `workflow_dispatch`, and `environment` is `production` | Same roles in prod; its state prefix |
 | `deploy-staging` | `job_workflow_ref` is `WF/deploy-services.yml@refs/heads/main`, and the event is `push` or `workflow_dispatch` | Push to the registry; `run.developer` in staging; may act as the runtime service accounts |
 | `deploy-prod` | Same workflow and ref, the event is `workflow_dispatch`, and `environment` is `production` | Pull from the registry; `run.developer` in prod; may act as the runtime service accounts |
@@ -75,17 +75,17 @@ So a prod change needs a manual run of the right workflow on `main` **and** the 
 | `network` | VPC, Direct VPC egress subnet with Private Google Access, private services access for Cloud SQL, Cloud NAT with static IPs, deny-all ingress | `project_id`, `name`, `region`, `serverless_cidr`, `private_services_prefix_length`, `nat_ip_count` | `network_id`, `serverless_subnet_id`, `private_services_connection`, `nat_ips` |
 | `iam` | One service account per workload, project roles, who may act as them, who may sign as them (`token_creator_members`) | `project_id`, `service_accounts`, `act_as_members` | `emails`, `members` |
 | `artifact-registry` | Docker repository with immutable tags, vulnerability scanning, cleanup keeping the newest 30 versions | `project_id`, `region`, `repository_id`, `description`, `keep_recent_count`, `readers`, `writers` | `repository_url` |
-| `cloud-run-service` | A service: image (ignored after first deploy), `args`, port, health path (`/health` on `ws4/infra`), ingress, invokers, scaling, VPC egress, env and secret env | `project_id`, `region`, `name`, `image`, `args`, `port`, `health_path`, `service_account_email`, `ingress`, `invoker_iam_disabled`, `invoker_members`, `min_instances`, `max_instances`, `concurrency`, `cpu`, `memory`, `request_timeout`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions` (pins, e.g. the phone keys; others `latest`), `labels`, `deletion_protection` | `name`, `uri` |
+| `cloud-run-service` | A service: image (ignored after first deploy), `args`, port, health path (`/health` on `ws4/infra`), ingress, invokers, scaling, VPC egress, env and secret env | `project_id`, `region`, `name`, `image`, `args`, `port`, `health_path`, `service_account_email`, `ingress`, `invoker_iam_disabled`, `invoker_members`, `min_instances`, `max_instances`, `concurrency`, `cpu`, `memory`, `request_timeout`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions` (pins, e.g. the phone keys; others `latest`), `previous_secret_env` (an old version under a second env var, only during a key rotation), `labels`, `deletion_protection` | `name`, `uri` |
 | `cloud-run-job` | A job, same pattern | `project_id`, `region`, `name`, `image`, `args`, `service_account_email`, `timeout`, `max_retries`, `cpu`, `memory`, `vpc_subnet_id`, `env`, `secret_env`, `secret_versions`, `invoker_members`, `labels`, `deletion_protection` | `name`, `id` |
 | `cloudsql-postgres` | Postgres 17, Enterprise edition, private IP, TLS only with a Google-managed CAS server CA (certificates carry the instance DNS name, for `verify-full`), PITR, backups in the DR region, Query Insights, maintenance window | `project_id`, `name`, `region`, `backup_region`, `tier`, `high_availability`, `disk_size_gb`, `network_id`, `retained_backups` (30), `transaction_log_retention_days` (7), `database_name`, `user_name`, `password_secret_id`, `password_version`, `labels`, `deletion_protection` | `instance_name`, `connection_name`, `dns_name`, `server_ca_pem`, `private_ip`, `database_name`, `user_name` |
-| `secrets` | Secrets replicated only in India; generated (write-only) or externally written; per-secret accessors | `project_id`, `secrets`, `replica_locations`, `labels` | `ids` |
-| `storage-bucket` | A private bucket for short-lived files: uniform access, public access prevented, no versioning or soft delete, objects deleted after N days; creator and viewer IAM | `project_id`, `name`, `location`, `delete_after_days`, `object_creators`, `object_viewers`, `labels` | `name` |
+| `secrets` | Secrets replicated only in India; generated (write-only) or externally written; per-secret accessors. Bumping a generated secret keeps its old version | `project_id`, `secrets`, `replica_locations`, `labels` | `ids` |
+| `storage-bucket` | A private bucket for short-lived files: uniform access, public access prevented, no versioning or soft delete, objects deleted after N days; creator, writer (a custom role with `storage.objects.create` and `storage.objects.delete` only) and viewer IAM | `project_id`, `name`, `location`, `delete_after_days`, `object_creators`, `object_writers`, `writer_role_id`, `object_viewers`, `labels` | `name` |
 | `scheduler` | Cloud Scheduler jobs that run Cloud Run Jobs in Asia/Kolkata time | `project_id`, `region`, `time_zone`, `jobs`, `invoker_service_account_email`, `paused` | `names` |
 | `tasks` | Cloud Tasks queues with rate limits and enqueuer IAM | `project_id`, `region`, `queues`, `enqueuers`, `logging_sampling_ratio` | `queue_ids` |
 | `lb-armor` | Global HTTPS load balancer, managed certificates, SSL policy (MODERN, TLS 1.2+), host and path routing, Cloud Armor OWASP rules and per-IP limits | `project_id`, `region`, `name`, `backends`, `hosts`, `default_backend`, `iap_oauth2_client_id`, `iap_oauth2_client_secret`, `waf_rules`, `waf_preview`, `general_rate_limit`, `sensitive_path_prefixes`, `sensitive_rate_limit` | `ip_address`, `backend_service_names`, `backend_service_ids`, `security_policy_id` |
 | `iap` | IAP on admin backend services and Cloud Run services; allow-list | `project_id`, `region`, `backend_services`, `cloud_run_services`, `allowed_members` | `iap_service_agent` |
 | `logging` | India log bucket (400 days) and the `_Default` sink redirected to it | `project_id`, `region`, `bucket_id`, `retention_days` | `bucket_id` |
-| `monitoring` | Email channels, uptime checks, request-based SLOs with burn-rate alerts, Cloud SQL CPU and disk alerts, budget | `project_id`, `notification_emails`, `uptime_checks`, `slo_services`, `cloudsql_instance`, `billing_account`, `budget` | `notification_channel_ids` |
+| `monitoring` | Email channels, uptime checks, request-based SLOs with burn-rate alerts, Cloud SQL CPU and disk alerts, alerts on jobs that keep failing and on one-time codes that fail to send, budget | `project_id`, `notification_emails`, `uptime_checks`, `slo_services`, `cloudsql_instance`, `job_failure_alerts`, `otp_send_failures`, `otp_sends_per_hour`, `billing_account`, `budget` | `notification_channel_ids` |
 
 **Environment root** variables: `project_id`, `ops_project_id`, `billing_account`, `notification_emails`, `admin_allowed_members`, `iap_oauth2_client_id`, `iap_oauth2_client_secret`. Outputs: `load_balancer_ip`, `dns_records`, `nat_egress_ips`, `db_connection_name`, `service_accounts`. **Bootstrap** variables: `billing_account`, `org_id`, `region`, `project_ids`, `state_bucket`, `github_repository`, `github_repository_id`; outputs: `project_ids`, `state_bucket`, `workload_identity_provider`, `ci_service_accounts`, `registry_url`.
 
@@ -101,7 +101,7 @@ So a prod change needs a manual run of the right workflow on `main` **and** the 
 | Thing | Pattern | Examples |
 |---|---|---|
 | Projects | `paisaroll-<ops\|staging\|prod>` (**Proposed**) | `paisaroll-prod` |
-| Runtime service accounts | `run-<service>`, plus `run-jobs`, `run-smoke` (deploy smoke test), `scheduler-invoker`, `tasks-invoker` | `run-api`, `run-jobs` |
+| Runtime service accounts | `run-<service>`, plus `run-jobs`, `run-privacy` (the `privacy-requests` job), `run-smoke` (deploy smoke test), `scheduler-invoker`, `tasks-invoker` | `run-api`, `run-jobs` |
 | CI service accounts | `tf-plan`, `tf-apply-<env>`, `deploy-<env>` | `deploy-prod` |
 | Cloud Run services and jobs | Lower-case, hyphenated, same in every env | `statement-parser`, `salary-credit` |
 | Secrets | Lower-case, hyphenated | `phone-hmac-key` |
@@ -129,8 +129,8 @@ Terraform ignores each Cloud Run service's `image` and `traffic` after creation,
 ## 10. Checks
 
 ```bash
-infra/scripts/check.sh            # fmt, validate, tflint, checkov, actionlint (Docker required)
-infra/scripts/check.sh validate   # or fmt | validate | tflint | checkov | actionlint
+infra/scripts/check.sh            # fmt, validate, test, tflint, checkov, actionlint (Docker required)
+infra/scripts/check.sh validate   # or fmt | validate | test | tflint | checkov | actionlint
 ```
 
 Pins (ADR 0400, 0401): Terraform 1.17.3, TFLint 0.66.0 with the Google ruleset 0.41.0, Checkov 3.4.14, actionlint 1.7.12, OSV-Scanner 2.7.1, all as Docker images pinned by digest; providers `google` and `google-beta` `~> 8.12.0`, `random` `~> 3.9.0`, with lock files for linux and darwin on amd64 and arm64. Every Checkov skip is annotated next to the resource with its reason (ADR 0400 lists them).
@@ -182,4 +182,4 @@ From WS4 `infra/README.md` (Q11 unless noted):
 | `push-fanout` rate | 100 dispatches/s × messages per task must stay under Expo's 600/s (architecture §7) | WS4, WS6 |
 | Restore tooling | A normally idle repair job for reaching restored instances ([database-restore §4](../engineering/runbooks/database-restore.md#4-clone-to-a-point-in-time)) | WS4 |
 | Regional DR | Environments are pinned to `asia-south1`; no written procedure to run in `asia-south2` | WS4 |
-| Job-success and OTP-delivery alerts | Not yet in `monitoring` ([observability §3.1](../engineering/observability.md#31-service-level-objectives)) | WS4 |
+| Job-success and OTP-delivery alerts | Not yet in `monitoring`, except `privacy-requests` failing 3 runs in a row and codes the provider refuses ([observability §3.1](../engineering/observability.md#31-service-level-objectives)) | WS4 |

@@ -18,7 +18,7 @@ import {
   StatusText,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { radii } from '@paisaroll/design-tokens';
 import { StyleSheet, View } from 'react-native';
@@ -34,7 +34,12 @@ import { HOME } from '@/features/home/strings';
 import { daysBetweenIso } from '@/features/insights/model/insights';
 import { useInsightLabels, type Spoken } from '@/features/insights/ui/labels';
 import { StatTiles } from '@/features/insights/ui/StatTile';
-import { StoryCards, type Story, type StoryView } from '@/features/insights/ui/StoryCards';
+import {
+  StoryCards,
+  useShortWindow,
+  type Story,
+  type StoryView,
+} from '@/features/insights/ui/StoryCards';
 import { stepAction } from '@/features/reveal/model/step-action';
 import { REVEAL } from '@/features/reveal/strings';
 import { StreakStrip } from '@/features/rewards/ui/StreakStrip';
@@ -74,14 +79,20 @@ export function CheckInScreen({ from }: { from?: string }) {
   useErrorShown(remoteErrorShown(state));
   const checkin = state.kind === 'ready' ? state.data.checkin : null;
 
+  const short = useShortWindow();
+  const inCards = short && checkin !== null && !checkin.completedAt;
+  const header = (
+    <View style={styles.header}>
+      <Text variant="title3" accessibilityRole="header" style={styles.flex}>
+        {t('title')}
+      </Text>
+      <Button variant="text" label={t('close')} onPress={leave} testID="check-in-close" />
+    </View>
+  );
+
   return (
     <Screen scroll={false} edges={['top', 'left', 'right', 'bottom']} testID="check-in">
-      <View style={styles.header}>
-        <Text variant="title3" accessibilityRole="header" style={styles.flex}>
-          {t('title')}
-        </Text>
-        <Button variant="text" label={t('close')} onPress={leave} />
-      </View>
+      {inCards ? null : header}
       <Loaded
         fill
         skeleton={
@@ -112,6 +123,7 @@ export function CheckInScreen({ from }: { from?: string }) {
           // A new week's check-in starts again at its first card.
           <Cards
             key={checkin.id}
+            header={inCards ? header : null}
             checkin={checkin}
             offline={state.offline}
             source={from === 'push' ? 'push' : 'home_card'}
@@ -124,11 +136,14 @@ export function CheckInScreen({ from }: { from?: string }) {
 }
 
 function Cards({
+  header,
   checkin,
   offline,
   source,
   onEnded,
 }: {
+  /** The screen's own, when it scrolls with the cards. */
+  header: ReactNode;
   checkin: Checkin;
   offline: boolean;
   source: 'push' | 'home_card';
@@ -148,7 +163,7 @@ function Cards({
     track('checkin_opened', { source });
   }, [source]);
 
-  const onView = (card: StoryView) => {
+  const onView = (card: StoryView<CheckinCard['kind']>) => {
     seen.current = card.seen;
     track('checkin_card_viewed', { card_index: card.index, card_code: card.code });
   };
@@ -211,8 +226,9 @@ function Cards({
     </>
   );
 
-  return (
+  const top = (
     <>
+      {header}
       <View>
         <Text
           variant="subhead"
@@ -225,10 +241,17 @@ function Cards({
           <StatusText variant="footnote" color="text.2" text={t('offlineCached')} />
         ) : null}
       </View>
+    </>
+  );
+
+  return (
+    <>
+      {header && cards.length > 0 ? null : top}
       {cards.length === 0 ? (
         <View style={styles.section}>{footer}</View>
       ) : (
         <StoryCards
+          header={header ? top : null}
           testID="check-in"
           cards={cards.map((c) => ({ ...story(c), art: checkinArt[c.kind] }))}
           onView={onView}
@@ -240,7 +263,7 @@ function Cards({
 }
 
 /** Each card's heading and content. */
-function useStory(checkin: Checkin): (card: CheckinCard) => Story {
+function useStory(checkin: Checkin): (card: CheckinCard) => Story<CheckinCard['kind']> {
   const { t } = useTranslation(CHECKIN);
   const { t: tr } = useTranslation(REVEAL);
   const l = useInsightLabels();

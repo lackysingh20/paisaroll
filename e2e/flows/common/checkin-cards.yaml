@@ -14,6 +14,10 @@ appId: com.paisaroll.app
       - scrollUntilVisible:
           element:
             id: check-in-next
+      - runFlow:
+          file: clear-home-bar.yaml
+          env:
+            ID: check-in-next
       - tapOn:
           id: check-in-next
       - waitForAnimationToEnd

@@ -58,12 +58,12 @@ Rule: **log only fields we chose to log.** Request and response bodies are never
 | Access and refresh tokens | `*.accessToken`, `*.refreshToken` |
 | OTP codes | `*.otp`, `*.code` |
 | Phone numbers, names, emails | `*.phone`, `*.name`, `*.email` |
-| PDF passwords, file names, statement lines | `*.password`, `*.fileName`, `*.description` |
+| PDF passwords, file names, statement lines | `*.password`, `*.fileName`, `*.description`, `*.narration` |
 | User-written text | `*.note`, `*.goalName`, `*.billName` |
 | Push tokens | `*.pushToken` |
-| Amounts (financial behaviour) | `*.amountPaise` and other `*Paise` fields (**Proposed**) |
+| Amounts (financial behaviour) | Every field whose name ends in `Paise`, at any depth, and `*.salary` (`apps/api/src/core/logger.ts`) |
 
-Errors are logged by type, code and stack only, never with the request that caused them. The parser already follows this (`statement-parser.md`: logs never contain bodies, file names, descriptions, amounts or passwords).
+Errors are logged by type, code and stack only, never with the request that caused them. `apps/api/test/integration/log-privacy.test.ts` drives the main paths and every scheduled job, working and failing, and refuses any personal value in a line. The parser already follows this (`statement-parser.md`: logs never contain bodies, file names, descriptions, amounts or passwords).
 
 ### 2.4 Levels and volume
 
@@ -139,7 +139,12 @@ The latency SLO matches the load-test target of p95 under 300 ms at 500 requests
 | Uptime | `GET https://api.<host>/health` failing from 2 or more locations for 5 minutes | WS4 `monitoring` (path `/health` on `ws4/infra`) |
 | Cloud SQL CPU | Above 80% for 10 minutes | WS4 |
 | Cloud SQL disk | Above 85% for 10 minutes | WS4 |
+| One-time codes failing | More than 20% of sends refused by the provider over 5 minutes (**Proposed**) | WS4 `monitoring` (`otp_send_failures`) |
+| One-time codes surging | More sends in an hour than a set number. **Proposed, off:** the owner sets the number from beta traffic | WS4 `monitoring` (`otp_sends_per_hour`) |
+| Erasure job failing | 3 failed runs of `privacy-requests` within 3 hours, so 3 in a row (retention §7.3) | WS4 `monitoring` (`job_failure_alerts`) |
 | Budget | Monthly budget per project (₹40,000 prod, ₹10,000 staging, **Proposed** values) | WS4 |
+
+Every alert links to the runbook section that says what to do: [service alerts](runbooks/service-alerts.md), or the runbook named there. `e2e/sweeps/alert-runbooks.mjs` checks both directions.
 
 ### 3.3 Application metrics (Proposed)
 
@@ -175,7 +180,7 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 | Item | Rule |
 |---|---|
 | Projects | Mobile app (`@sentry/react-native`) and the Node services. WS4 also gives the statement-parser the `sentry-dsn` secret, but the parser doesn't use Sentry yet (WS5's call, with an ADR) |
-| Personal data | `sendDefaultPii` off; a `beforeSend` hook strips request bodies, headers, query strings and user fields other than the internal user ID; Sentry's server-side scrubbing and "don't store IP addresses" turned on (**Proposed** settings). The app reports crashes from launch; before sign-in an event carries no user ID at all (owner, 2026-12-10, conflict log 77), including the random per-install ID the native SDKs would fill in (`apps/mobile/src/core/telemetry/sentry.ts`, `scrub.ts`). Errors caught in JavaScript only: native crash reports don't pass `beforeSend` and still carry the install ID |
+| Personal data | `sendDefaultPii` off; a `beforeSend` hook strips request bodies, headers, query strings and user fields other than the internal user ID; Sentry's server-side scrubbing and "don't store IP addresses" turned on (**Proposed** settings). The app reports crashes from launch; before sign-in an event carries no user ID at all (owner, 2026-12-10, conflict log 77), including the random per-install ID the native SDKs would fill in (`apps/mobile/src/core/telemetry/sentry.ts`, `scrub.ts`). Native crash reports don't pass `beforeSend`, so the app sets an empty user until sign-in, which stops the SDKs filling it in; sessions keep the install ID for the crash-free rate (conflict log 107, M4). Read in the SDKs' source, not yet checked on a phone |
 | Breadcrumbs | Navigation and HTTP breadcrumbs keep route templates only; console breadcrumbs off in release |
 | Releases | Services: git SHA. App: version, build number and EAS Update ID, with source maps uploaded from CI (**Proposed**; [infra/cicd §6](../infra/cicd.md#6-mobileyml)) |
 | Environments | `APP_ENV` (`local`, `staging`, `prod`) |
@@ -196,7 +201,7 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 
 ## 7. Alerts and routing
 
-WS4's alerts notify the email addresses in `notification_emails` (GitHub variable `ALERT_EMAILS`). Email alone will not wake anyone at 3 am, and CERT-In's 6-hour clock starts when we notice an incident (plan §8).
+WS4's alerts notify the email addresses in `notification_emails` (GitHub secret `ALERT_EMAILS`). Email alone will not wake anyone at 3 am, and CERT-In's 6-hour clock starts when we notice an incident (plan §8).
 
 | Severity | Examples | Response | Channel |
 |---|---|---|---|
@@ -228,7 +233,7 @@ Defined in Terraform by WS4 so they are versioned and reviewed:
 | Admin-activity audit logs in India need an organisation (§2.6, Q12) | Owner, counsel |
 | A phone-capable alert channel and named on-call people (§7) | Owner |
 | The job registry has `notifications-dispatch` every 5 minutes and `nudges` every 15 minutes (`apps/api/src/jobs/registry.ts`); WS4's Terraform schedules for both are still to come | WS4 |
-| Job-success and OTP-delivery alerts are not yet in Terraform (§3.1) | WS4 |
+| Job-success, OTP delivery-time and OTP conversion alerts are not yet in Terraform (§3.1) | WS4 |
 | OpenTelemetry exporter choice and its ADR (§1) | WS2 |
 
 ## 10. Sources

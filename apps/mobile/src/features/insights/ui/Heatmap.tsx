@@ -130,14 +130,15 @@ export const heatmapCell = CELL;
 const styles = StyleSheet.create({
   cell: {
     width: CELL,
-    height: CELL,
+    // Not a set height: the date and its mark grow with the phone's text (accessibility.md §7).
+    minHeight: CELL,
     borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   swatch: {
-    width: 20,
-    height: 20,
+    minWidth: 20,
+    minHeight: 20,
     borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',

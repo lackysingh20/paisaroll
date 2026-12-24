@@ -65,7 +65,8 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
     expect(parseEntries('spent 1200 on myntra').items[0]).toEqual(
       item('myntra', 1_200, 'shopping'),
     );
-    expect(parseEntries('gift for didi 2000').items[0]).toEqual(item('gift didi', 2_000, 'other'));
+    // Conflict-log 107 J7 (approved): "didi" is a typed-only Family word, so a gift to didi is Family.
+    expect(parseEntries('gift for didi 2000').items[0]).toEqual(item('gift didi', 2_000, 'family'));
   });
 
   it('Hinglish words find their category', () => {
@@ -90,7 +91,8 @@ describe('text parser (D7: rules only, English and Hinglish)', () => {
 
   it('with two numbers in a part, the first is the amount and the part is flagged', () => {
     const r = parseEntries('2 coffee 300');
-    expect(r.items).toEqual([{ ...item('coffee 300', 2, 'other'), ambiguous: true }]);
+    // conflict-log 107 L4: 'coffee' is a Food word now; this test is about the amount rule.
+    expect(r.items).toEqual([{ ...item('coffee 300', 2, 'food'), ambiguous: true }]);
   });
 
   it('only its own date words are date words: inherited object keys are ordinary words', () => {

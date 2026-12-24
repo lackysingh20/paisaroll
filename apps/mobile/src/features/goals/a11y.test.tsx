@@ -6,6 +6,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -159,19 +160,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/**
- * Labels that an existing test expects with a short month, so they stay until the owner agrees to
- * change those tests (docs/qa/accessibility-audit.md, owner questions).
- */
-const PINNED = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/, // the Spends tab, mounted behind
-  /^month: .+ percent\. .+, by [A-Z][a-z]{2}( \d{4})?(\. .+)?$/,
-  /^month: (Added|Taken out) .+ rupees, \w{3} \d+ [A-Z][a-z]{2}$/,
-  /^month: [A-Z][a-z]{2} \d{4}$/,
-  /^month: By [A-Z][a-z]{2} \d{4}$/,
-];
-
-const findings = () => auditA11y().filter((f) => !PINNED.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([
@@ -293,5 +282,48 @@ describe('on its side, at 200% text (1.3.4)', () => {
     await screen.findByTestId(id);
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
+  });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/goals', `goal-${PHONE.id}`],
+    [`/goals/${PHONE.id}`, 'goal-date-slider'],
+    [`/goals/${EF.id}`, 'goal-progress'],
+    [`/goals/${DONE.id}`, 'goal-progress'],
+    ['/goals/new', 'goal-save'],
+    [`/goals/${PHONE.id}/edit`, 'goal-save'],
+    [`/goals/${PHONE.id}/deposit?mode=deposit`, 'deposit-save'],
+  ])('%s', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
+  });
+});
+
+describe('a load that failed can be tried again where it says so (conflict-log 107, M20)', () => {
+  it('the goal', async () => {
+    serve({ 'GET /goals': FAILED });
+    await open(`/goals/${PHONE.id}`);
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    serve();
+    await user().press(again);
+    expect(await screen.findByTestId('goal-progress')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeOnTheScreen();
+  });
+
+  it('its history', async () => {
+    serve({ [`GET /goals/${PHONE.id}/deposits`]: FAILED });
+    await open(`/goals/${PHONE.id}`);
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    serve();
+    await user().press(again);
+    await waitFor(() => expect(again).not.toBeOnTheScreen());
   });
 });

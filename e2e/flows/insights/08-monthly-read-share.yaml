@@ -1,0 +1,53 @@
+# Share on the monthly read's last card (conflict-log 107 F4) opens P-Share's identity card, with no
+# amount on it. Send opens the phone's own share sheet, so it is only checked, as in J6. Its own flow,
+# not a step in j07-monthly-read/, and it ends on P-Share. Aged-account phase, after "J7 monthly
+# read"; J2's user is The Rookie.
+appId: com.paisaroll.app
+name: Monthly read share
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://monthly-read
+- extendedWaitUntil:
+    visible:
+      id: monthly-read-card-headline
+    timeout: 15000
+- repeat:
+    while:
+      notVisible:
+        id: monthly-read-card-next_month
+    times: 5
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: monthly-read-next
+      - runFlow:
+          file: ../common/clear-home-bar.yaml
+          env:
+            ID: monthly-read-next
+      - tapOn:
+          id: monthly-read-next
+      - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: monthly-read-share
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-share
+- tapOn:
+    id: monthly-read-share
+- extendedWaitUntil:
+    visible:
+      id: share-card
+      text: '.*The Rookie.*'
+    timeout: 15000
+- assertNotVisible:
+    id: share-card
+    text: '.*(₹|rupee).*'
+- assertVisible:
+    id: share-send

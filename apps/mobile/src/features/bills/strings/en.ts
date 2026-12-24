@@ -38,6 +38,11 @@ export const billsEn = {
     amountA11y: 'Amount paid, {{amount}}', // PROPOSED
     confirm: 'Mark paid',
     cancel: 'Not now', // copy-style §6 neutral choice
+    // categories.md §8.5 (conflict-log 107 C11); the category heading is PROPOSED.
+    cardQuestion: 'Did you add these card spends one by one?',
+    yes: 'Yes',
+    no: 'No',
+    cardCategory: 'Which category?',
   },
   marked: 'Marked paid', // PROPOSED toast
   skipped: 'Skipped this month', // PROPOSED toast

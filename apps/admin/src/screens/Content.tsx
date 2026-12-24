@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { can, useMe } from '../auth';
 import { LoadMore, nextCursor } from '../components/paging';
@@ -13,6 +13,7 @@ import {
   ReasonField,
   reasonText,
   type ReasonValue,
+  useFocusOnShow,
 } from '../components/ui';
 import { formatDate, formatDateTime } from '../format';
 
@@ -100,7 +101,7 @@ export function ContentScreen({ kind }: { kind: Kind | undefined }) {
       </div>
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.isError && !list.isFetchNextPageError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
       ) : items.length === 0 ? (
         <Empty>No content yet.</Empty>
@@ -308,14 +309,21 @@ function History({
   onDone: (notice: string) => void;
 }) {
   const [target, setTarget] = useState<Item | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const form = useFocusOnShow<HTMLFormElement>(target);
   const [reason, setReason] = useState<ReasonValue>({ kind: 'Fix', note: '' });
   const text = reasonText(reason);
-  const history = useQuery({
+  const history = useInfiniteQuery({
     queryKey: ['content', 'versions', item.key, item.locale],
-    queryFn: () =>
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/admin/content/{key}/versions', {
-          params: { path: { key: item.key }, query: { locale: item.locale, limit: 25 } },
+          params: {
+            path: { key: item.key },
+            query: { locale: item.locale, limit: 25, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
         }),
       ),
   });
@@ -335,43 +343,57 @@ function History({
       <h3>History</h3>
       {history.isPending ? (
         <Loading />
-      ) : history.isError ? (
+      ) : history.isError && !history.isFetchNextPageError ? (
         <ErrorView error={history.error} onRetry={() => void history.refetch()} />
       ) : (
-        <table>
-          <caption className="sr-only">Versions, newest first</caption>
-          <thead>
-            <tr>
-              <th scope="col">Version</th>
-              <th scope="col">Status</th>
-              <th scope="col">Saved</th>
-              {canRollBack ? <th scope="col">Roll back</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {history.data.items.map((v) => (
-              <tr key={v.version}>
-                <td>{v.version}</td>
-                <td>{STATUS_LABEL[v.status]}</td>
-                <td>
-                  {formatDateTime(v.updatedAt)} by {v.updatedBy}
-                </td>
-                {canRollBack ? (
-                  <td>
-                    {v.status === 'retired' ? (
-                      <button type="button" onClick={() => setTarget(v)}>
-                        Roll back to version {v.version}
-                      </button>
-                    ) : null}
-                  </td>
-                ) : null}
+        <>
+          <table>
+            <caption className="sr-only">Versions, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Version</th>
+                <th scope="col">Status</th>
+                <th scope="col">Saved</th>
+                {canRollBack ? <th scope="col">Roll back</th> : null}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {history.data.pages
+                .flatMap((p) => p.items)
+                .map((v) => (
+                  <tr key={v.version}>
+                    <td>{v.version}</td>
+                    <td>{STATUS_LABEL[v.status]}</td>
+                    <td>
+                      {formatDateTime(v.updatedAt)} by {v.updatedBy}
+                    </td>
+                    {canRollBack ? (
+                      <td>
+                        {v.status === 'retired' ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              opener.current = e.currentTarget;
+                              setTarget(v);
+                            }}
+                          >
+                            Roll back to version {v.version}
+                          </button>
+                        ) : null}
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          <LoadMore query={history} />
+        </>
       )}
       {target ? (
         <form
+          ref={form}
+          tabIndex={-1}
+          aria-label={`Roll back to version ${target.version}`}
           onSubmit={(e) => {
             e.preventDefault();
             if (text) rollBack.mutate(target);
@@ -382,7 +404,13 @@ function History({
           <ReasonField value={reason} onChange={setReason} kinds={CONTENT_REASONS} />
           {rollBack.isError ? <ErrorView error={rollBack.error} /> : null}
           <div className="dialog-actions">
-            <button type="button" onClick={() => setTarget(null)}>
+            <button
+              type="button"
+              onClick={() => {
+                setTarget(null);
+                opener.current?.focus();
+              }}
+            >
               Cancel
             </button>
             <button type="submit" className="primary" disabled={!text || rollBack.isPending}>

@@ -64,7 +64,7 @@ describe('crash reporting (observability.md §5; owner, 2026-12-10)', () => {
     setCrashReportingUser(USER);
     expect(Sentry.setUser).toHaveBeenLastCalledWith({ id: USER });
     setCrashReportingUser(null);
-    expect(Sentry.setUser).toHaveBeenLastCalledWith(null);
+    expect(Sentry.setUser).toHaveBeenLastCalledWith({ id: '' });
   });
 
   it('reports a stuck sync event by its code only (offline-sync §11)', () => {
@@ -83,11 +83,14 @@ describe('crash reporting (observability.md §5; owner, 2026-12-10)', () => {
         jest.requireActual<typeof import('./sentry')>('./sentry');
       start('https://key@o1.ingest.de.sentry.io/1');
       const options = (sentry.init as jest.Mock).mock.calls.at(-1)![0];
+      // A native crash gets the install id only when no user is set (conflict-log 107, M4).
+      expect(sentry.setUser).toHaveBeenLastCalledWith({ id: '' });
       const integrations: Processor[] = options.integrations([deviceContext]);
       expect(integrations).toContain(deviceContext);
       const sent = (event: object) =>
         options.beforeSend(integrations.reduce((e, i) => i.processEvent?.(e) ?? e, event));
       expect(sent({ message: 'boom' })).toEqual({ message: 'boom' });
+      expect(sent({ message: 'boom', user: { id: '' } })).toEqual({ message: 'boom' });
       expect(sent({ message: 'boom', user: { id: USER } })).toEqual({
         message: 'boom',
         user: { id: USER },

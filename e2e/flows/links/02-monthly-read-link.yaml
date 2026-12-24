@@ -20,6 +20,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
 - tapOn:
     id: monthly-read-next
 - extendedWaitUntil:

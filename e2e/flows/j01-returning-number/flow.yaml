@@ -41,6 +41,10 @@ env:
 - scrollUntilVisible:
     element:
       id: reveal-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: reveal-save
 - tapOn:
     id: reveal-save
 - runFlow: ../common/phone-otp.yaml

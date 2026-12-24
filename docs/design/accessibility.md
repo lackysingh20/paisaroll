@@ -17,7 +17,7 @@
 | Beyond AA | Reduce Motion honoured (WCAG 2.3.3 is AAA; Apple asks for it); 48dp targets everywhere (stricter than 2.5.8); text to 200% | Plan §5.1 rule 11; research.md §A.12 |
 | Product rules that are also accessibility rules | Every amount read as words; colour never the only signal; no numeric score in any label; no motion-only meaning | Plan §5.6, §3 rule 1; PRD §3.1 R1, §3.3 |
 | Superseded | BRD §18.3's 44px targets and 1.3× font scale, and the "one page, no scroll" layout rule | PRD §3.3 rule 3, §15 P1 |
-| Scope | All 71 app screens in Screens §1–10. The admin console (A-01 … A-11) and web pages (W-01 … W-03) are out of scope here | Screens |
+| Scope | All 72 app screens in Screens §1–10. The admin console (A-01 … A-11) and web pages (W-01 … W-03) are out of scope here | Screens |
 
 ## 2. WCAG 2.2 AA checklist
 
@@ -51,7 +51,7 @@
 | [2.1.1 Keyboard][sc-211] | A | Every action works with an external keyboard and switch access, without gestures | All interactive | P-Quiz1–5, P-OTP, P-Entry, P-You | Keyboard and Switch Access pass (§14) |
 | [2.1.2 No keyboard trap][sc-212] | A | Focus can always leave a component; sheets close with Escape / Back | BottomSheet, ConfirmSheet | P-Entry, P-FreezeSheet | Keyboard pass |
 | 2.1.4 Character key shortcuts | A | Not applicable: no single-key shortcuts | — | — | — |
-| [2.2.1 Timing adjustable][sc-221] | A | Story cards never auto-advance (**Proposed**). Toasts stay at least 4s, pause while touched and last longer with a screen reader on (**Proposed**); a toast with an action ("Undo") stays 5s without a screen reader and, while one is on, stays until it is used or closed (conflict-log 102); nothing important lives only in a toast. The 5-minute OTP is a security limit with Resend available | StoryCard, Toast, OTPField | P-MonthlyRead, P-Intro, P-OTP | Screen reader pass; timer review |
+| [2.2.1 Timing adjustable][sc-221] | A | Story cards never auto-advance (conflict-log 107, M16). Toasts stay at least 4s and wait while touched, then have their full time again (conflict-log 107, M16); lasting longer with a screen reader on is **Proposed**; a toast with an action ("Undo") stays 5s without a screen reader and, while one is on, stays until it is used or closed (conflict-log 102); nothing important lives only in a toast. The 5-minute OTP is a security limit with Resend available | StoryCard, Toast, OTPField | P-MonthlyRead, P-Intro, P-OTP | Screen reader pass; timer review |
 | [2.2.2 Pause, stop, hide][sc-222] | A | The money rings' motion runs once and rests (the level-up within 2.2 s), so no pause control is needed; the skeleton pulse is a loading indicator and stops under Reduce Motion | MoneyRings, Skeleton, VoiceInputBar | P-Home, P-Level | Watch each scene; time it |
 | [2.3.1 Three flashes][sc-231] | A | Nothing flashes more than three times a second, including celebrations | MoneyRings level-up glow, Lottie | P-LevelUp, P-Reveal | Visual review of P-LevelUp and the Lottie tick |
 | 2.4.1 Bypass blocks | A | Native screens: headings let screen-reader users jump; no repeated web-style blocks | Header | — | Heading navigation |
@@ -60,7 +60,7 @@
 | [2.4.4 Link purpose][sc-244] | A | Link text says where it goes: "See all spends", not "See all" alone (or a label that adds it) | Button tertiary, ListRow | P-Spends, P-Reveal | Screen reader pass |
 | 2.4.5 Multiple ways | AA | Met by the tab bar plus in-content links; no further work for a native app | TabBar | — | — |
 | [2.4.6 Headings and labels][sc-246] | AA | Headings and labels describe the content ("Your monthly plan") | Header, TextField, Chip group | All | Review |
-| [2.4.7 Focus visible][sc-247] | AA | A 2dp `primary` focus ring (offset 2) on custom controls when a keyboard or switch is used | Button, Chip, Card, AmountInput | All | Keyboard pass |
+| [2.4.7 Focus visible][sc-247] | AA | A 2dp `primary` focus ring (offset 2), `accent.onInverse` for a control on a hero card or a toast (conflict-log 107, M13), on custom controls when a keyboard or switch is used | Button, Chip, Card, AmountInput | All | Keyboard pass |
 | [2.4.11 Focus not obscured (minimum)][sc-2411] | AA | The focused element is never hidden by the add bar, a toast, the tab bar or the keyboard | Toast, VoiceInputBar, BottomSheet, TabBar | P-Home, P-Spends, P-Entry | Keyboard pass; 200% pass |
 | [2.5.1 Pointer gestures][sc-251] | A | Swipes have tap alternatives: story Next/Back buttons, sheet Close, row actions in the edit sheet | StoryCard, BottomSheet, ListRow | P-MonthlyRead, P-Spends | Use buttons only |
 | [2.5.2 Pointer cancellation][sc-252] | A | Actions fire on release (native `Pressable`) | All interactive | — | Press, drag off, release: nothing happens |
@@ -120,7 +120,7 @@
 3. Every screen has exactly one top heading, announced first on arrival.
 4. Decorative art is hidden; meaningful drawings (the money rings, the ladder) have a words-only label.
 5. No numeric score, rank, level number or "12 of 20" in any label or hint (Plan §3 rule 1; Copy §3 rule 6).
-6. Disabled controls stay focusable where the reason matters, and the reason is visible text nearby ("Answer the question or choose Not sure to continue"; "Tick all three to continue.", PRD §5.4).
+6. Disabled controls stay focusable where the reason matters, and the reason is visible text nearby ("Answer the question or choose Not sure to continue"; the P-Consent hint that names the three required ticks, PRD §5.4).
 7. Pending server values say so: "420 coins, 20 pending" (PRD §6.2).
 
 ### 3.3 Announcements
@@ -132,13 +132,14 @@
 | Offline save | "Saved. Waiting to sync" | Toast |
 | Coins earned | "Plus 20 coins for a 7-day streak" | Toast |
 | Submit error | The error text | Live region on the error line; focus moves to the first field in error |
+| Needs internet, or a screen that didn't load | The line | `StatusText`: a live region on Android, an announcement on iOS |
 | Loading | "Loading", once | WS3's `Skeleton` (busy, single label) |
 | Voice | "Listening", then "Stopped" | Live region on the bar |
 | Reveal checks | One announcement for all three checks | Then focus moves to the identity heading (motion-haptics.md §6.1) |
 | Level-up | "You're now The Strategist." then the tagline | Focus on the heading |
 | OTP resend | "You can resend the code now", once | Not every second of the countdown |
 
-Prefer a visible element with a live region on Android over one-off announcements, and test both on every Android version in the device list (§14.1).
+Prefer a visible element with a live region on Android over one-off announcements, and test both on every Android version in the device list (§14.1). `apps/mobile/src/features/errors-announced.test.tsx` has one test per error message.
 
 ### 3.4 Focus management
 
@@ -154,6 +155,8 @@ Prefer a visible element with a live region on Android over one-off announcement
 | Reveal finishes or is skipped | The identity heading |
 | Story card changes | The new card's heading |
 | Toast appears | Focus doesn't move |
+
+After an action it is the same: a save closes the sheet, so focus is back on what opened it, and data that arrives from a sync or a refresh moves nothing. `apps/mobile/src/features/focus-after-actions.test.tsx` checks this and the first field in error; `apps/mobile/src/core/shell/return-focus.test.tsx` checks closing without saving. A control that opens a sheet stays rendered under it, or there is nothing to go back to.
 
 ### 3.5 TalkBack specifics
 
@@ -190,7 +193,7 @@ Prefer a visible element with a live region on Android over one-off announcement
 | ₹300–799 (a band) | "three hundred to seven hundred ninety-nine rupees" | | Ranges read "to" |
 | 40% | "40 percent" | | Screen readers handle % |
 | 12-day streak · 420 coins | Read as written | | Counts, not scores |
-| 5 Dec · Sat 28 Nov | "5 December" · "Saturday 28 November" | | Labels expand abbreviations |
+| 5 Dec · Sat 28 Nov | "5 December" · "Saturday 28 November" | | Labels expand abbreviations, everywhere (conflict-log 107, M10). The audit in `core/testing/a11y-audit.ts` fails on a short month or "₹" digits in anything read out |
 | 1 – 30 Nov (cycle) | "1 to 30 November" | | |
 | Resend in 0:24 | "24 seconds" | | Not re-announced each second |
 
@@ -205,7 +208,7 @@ Every chart has a visible title and an accessibility label in words (Plan §5.1 
 | PlanBar | Group title as a heading; each row one element: "Emergency, seven thousand five hundred rupees a month". Plan vs actual: "Lifestyle: spent three thousand two hundred of five thousand rupees planned. Within plan." |
 | BarChart | Title + summary ("Average spend by weekday. Highest on Saturday: one thousand one hundred fifty rupees"), then each bar as a list item |
 | Heatmap | Each day a button: "Saturday 28 November: high spending day, one thousand four hundred twenty rupees. Opens that day's spends." No-spend and nothing-logged days say so. A **List view** shows the same data as a list and is the default at large text (components.md §22) |
-| Ladder | One element: "Money levels: The Rookie, The Grinder, you're here, The Strategist, The Money Master, The High Roller." |
+| Ladder | A list labelled "Money levels: The Rookie, The Grinder, you're here, The Strategist, The Money Master, The High Roller."; each row is a button that reads its name (conflict-log 98; 107, M18; components.md §19) |
 | MoneyRings | One image element, words only: "You are The Grinder. Next: build your emergency fund to one month's salary." (Plan §5.2). Never an arc, ring or plank count (direction-ac.md §2 rule 4) |
 | GoalProgress | Progress bar with value text: "Saving for a new phone: forty percent. Six thousand of fifteen thousand rupees, by March." |
 | StepProgress | Hidden; "Step 2 of 5" is in the question heading |
@@ -223,9 +226,32 @@ Reading order follows the visual order. These sequences are the checks for the s
 | P-Reveal | (after the checks) identity heading · tagline · provisional chip and DIS-5 if shown · Ladder · personal reason · "Your monthly plan" heading and its rows · "What you might be missing" · 3 next steps · milestone · Save my plan · Share · Change my numbers · How we calculated this · DIS-1 |
 | P-Home | Greeting heading · coin pill · streak chip · what changed · money card (left until salary first) · add bar (field, mic, add) · level card · next step · contextual card · insight · tab bar |
 | P-Entry | Title "Add a spend" · amount (focused, keypad open) · What was it? · category group · date · Save · Close |
-| P-MonthlyRead | Card heading · card content · Next · Back · Close; last card: Share · Done |
+| P-MonthlyRead | Close (at the top; conflict-log 107, M17) · card heading, where focus starts · card content · Next · Back; last card: Done · Share |
 | P-Consent | Heading · notice text · Terms and Privacy links · three ticks · hint · Continue |
 | P-DayMap | Heading · List view toggle · legend · day cells week by week · facts · weekday bars |
+| P-Plan | Heading · cycle · five plan rows (Essentials to Investing) · Monthly Roll card (all four amounts in one stop) · used · left now · Update your plan · How we calculated this · DIS-2, DIS-1 |
+| P-Level | Rings (as one image, in words) · identity heading · tagline · Ladder · "What's stopping you" · next milestone · "Your next steps" and its steps · Change my numbers · How we calculated this · DIS-2, DIS-1 |
+| P-Spends | Heading · cycle chip · Activity, Insights · left until salary, a day, updated, Edit · Income, Spent, Lifestyle left · goal card · add bar · "Upcoming bills" and its bills · "Recent" and its entries · tab bar |
+| P-Insights | Heading · cycle chip · Activity, Insights · spent so far, against last month · "Your plan this month" and its five rows · "Monthly Roll": available, used, left · money type · "Worth knowing" · Day by day · Your month so far · Past months · Report card · DIS-1 |
+| P-Goals | Heading · emergency fund, then Add money · each goal, then its Add money · New goal · Achieved · tab bar |
+| P-GoalDetail | Goal's name heading · Close · progress · a month and a day · Add money · Take money out · "By when?": earlier, slider, later, Pick a date · Edit · Delete · "Money in and out" and its rows |
+| P-Bills | Heading · Close · each unpaid bill by due date, then its Mark paid and Skip this month · Add a bill · "Paid this cycle" and its bills |
+| P-You | Heading · name, number, email, Edit · "Your money" rows · "Habits" rows · "App" rows, Log out last · version · tab bar |
+
+The other quiz steps follow P-Quiz2's order. `apps/mobile/src/features/reading-order.test.tsx` checks the twelve busiest screens (P-Quiz, P-Home, P-Plan, P-Level, P-Spends, P-Insights, P-Entry, P-Goals, P-GoalDetail, P-Bills, P-MonthlyRead and P-You) against this table.
+
+### 6.1 External keyboard
+
+Tab goes through a screen in the order above. Enter in the last box does what the button under it does:
+
+| Screen | Enter |
+|---|---|
+| P-Phone | Sends the code; nothing while one is on its way |
+| P-OTP | Tries six digits again (the sixth digit already sends them) |
+| P-Quiz | In a step's last box, Next, once every question has an answer |
+| P-Entry | In "What was it?", Save, or what is missing |
+
+In a box with more under it, Enter only leaves the box: Android's keyboard on the screen sends the same key for ✓, and that must not save half an answer. `apps/mobile/src/features/keyboard.test.tsx` checks the order and Enter; that focus really moves so is on the [device checklist](../qa/accessibility-device-checklist.md).
 
 ## 7. Text size up to 200%
 
@@ -233,16 +259,16 @@ Reading order follows the visual order. These sequences are the checks for the s
 |---|---|---|
 | Scaling stays on | WS3's `Text` never turns font scaling off; `maxFontSizeMultiplier` only on the share image | WS3 code; Plan §5.4; [RN Text][rn-text] |
 | Screens scroll | WS3's `Screen` scrolls by default; the "one page, no scroll" rule is superseded | WS3 code; PRD §3.3 rule 3 |
-| No fixed text heights | Containers grow with their text | §2.1 (1.4.12) |
+| No fixed text heights | Containers grow with their text; `features/largest-text.test.tsx` checks every screen and UI kit story at Android's and iOS's largest text | §2.1 (1.4.12) |
 | Amounts never truncate | They wrap or the row stacks; never "₹1,0…" | WS3 `AmountText` comment |
-| Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up; balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
+| Layout switches at large sizes | PlanBar label above the bar (PRD §4.11); 2-up tiles → 1-up, except badges on P-Rewards, which stay two to a row (conflict-log 107, M15); balance stats stack (PRD §6.19); heatmap → list view; chips wrap | components.md |
 | Copy room | Layouts allow at least 40% text expansion | Copy §10 rule 7 |
 
 **Test sizes:** Android 14 or later at the largest font size (200%), plus the largest display size at default font; iOS at the accessibility text sizes. Confirm the scale on each device with `PixelRatio.getFontScale()` (at least 2.0 for the 200% pass). Above 200% (iOS's largest accessibility sizes) content must stay usable and scroll, though spacing may be tighter (**Proposed**).
 
 ## 8. Touch targets
 
-- Minimum 48 × 48 on both platforms (`touchTarget` token); smaller visuals use `hitSlop` (WS3 `Chip`: 40 + 4 above and below). Apple's minimum is 44pt and Android's 48dp ([Apple][apple-a11y]; [Android][android-a11y]); WCAG's AA minimum is 24px ([2.5.8][sc-258]).
+- Minimum 48 × 48 on both platforms (`touchTarget` token); smaller visuals use `hitSlop` (WS3 `Chip`: 40 + 4 above and below, and 3 each side when its label is one character). A text field takes the tap over at least 48 of its height, not only on its words. `features/touch-targets.test.tsx` measures every screen and every UI kit story. Apple's minimum is 44pt and Android's 48dp ([Apple][apple-a11y]; [Android][android-a11y]); WCAG's AA minimum is 24px ([2.5.8][sc-258]).
 - Adjacent targets never overlap; at least 8 between targets in chip groups.
 - Heatmap cells: 44 visual + 4 gap = 48 hit area; 12 side padding on narrow phones (components.md §22).
 - Links inside paragraphs are avoided: document links on P-Consent are separate rows (components.md §8).
@@ -250,6 +276,7 @@ Reading order follows the visual order. These sequences are the checks for the s
 ## 9. Colour and contrast
 
 - Only declared token pairs are used; each pair is tested in both themes in CI (`packages/design-tokens/src/pairs.ts`, WS3; brand-and-tokens.md §3.5–3.6). The destructive-button pairs (`onError` on `error` and `error.strong`) were added in contracts pass 2 (components.md §0.5 W12).
+- Real screens are checked too: `apps/mobile/src/features/contrast.test.tsx` reads the colours of every screen's words in both themes, and `e2e/sweeps/contrast.mjs` measures them on the nightlies' screenshots (run by hand on the unzipped `screens-android` and `screens-ios` artifacts).
 - Banned for small text: violet on lavender (3.5:1) and white on `primary.light` (4.05:1) (Plan §5.3; WS3 negative tests).
 - Pastels are surfaces only; text on them is `ink` or `text.2` (Plan §5.3).
 - Colour is never alone (§2.1, 1.4.1): checks on selected chips, icon + words for errors and status, heatmap patterns, "You're here" on the ladder, "Locked" on badges, plan bars with printed values.
@@ -344,8 +371,8 @@ G3 = all flows plus an accessibility audit in both themes (Plan §5.8). WS9 runs
 |---|---|---|
 | 1 | Portrait lock vs WCAG 1.3.4 | Decided (owner, 2026-12-07): support landscape; WS3 removes the lock (conflict-log 65) |
 | 2 | Amount words with or without "and"; "minus" vs "spent"/"received" in lists (§4; components.md §0.6 S7) | Engine (WS1) and copy owners |
-| 3 | Toast timing (≥ 4s, pause on touch, longer with a screen reader) | **Proposed**; the action-toast rule with a screen reader is decided (conflict-log 102) |
-| 4 | Story cards never auto-advance | **Proposed** |
+| 3 | Toast timing (≥ 4s, longer with a screen reader) | **Proposed**; waiting while touched (conflict-log 107, M16) and the action-toast rule with a screen reader (conflict-log 102) are decided |
+| 4 | Story cards never auto-advance | Decided (conflict-log 107, M16) |
 | 5 | Hinglish pronunciation check with TalkBack and VoiceOver; language tagging when Hindi arrives | **Proposed** |
 | 6 | Defect severities and the device models | **Proposed**; WS9 |
 | 7 | iOS Bold Text weight step and Increase Contrast variants | **Proposed** (brand-and-tokens.md) |

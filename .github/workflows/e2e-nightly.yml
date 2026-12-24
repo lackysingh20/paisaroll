@@ -15,6 +15,11 @@ on:
   schedule:
     - cron: '40 21 * * *' # 03:10 IST, after the day's merges
   workflow_dispatch:
+    inputs:
+      record:
+        description: Keep a screen recording around each failed flow of the main run (about 18% slower)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -32,7 +37,7 @@ jobs:
   android:
     name: Maestro flows (Android emulator)
     runs-on: ubuntu-24.04
-    # The flows, the screenshot pass twice (light, dark), the aged-account and test-clock phases.
+    # The flows, the screenshot pass, the aged-account and test-clock phases.
     timeout-minutes: 180
     permissions:
       contents: read
@@ -134,9 +139,19 @@ jobs:
           uv run python ../../e2e/fixtures/make-statement.py "$RUNNER_TEMP/paisaroll-statement.pdf"
           "$ANDROID_HOME/platform-tools/adb" push "$RUNNER_TEMP/paisaroll-statement.pdf" \
             /sdcard/Download/paisaroll-statement.pdf
+      # PRD gap 07 and 08 (e2e/fixtures/make-prd-gap-statements.py): a scanned statement the parser
+      # can't read, and a second statement whose salary differs from J1's.
+      - name: Synthetic statements for the PRD-gap statement flows
+        working-directory: apps/statement-parser
+        run: |
+          uv run python ../../e2e/fixtures/make-prd-gap-statements.py "$RUNNER_TEMP/prd-gap"
+          for f in paisaroll-unreadable.pdf paisaroll-second-statement.pdf; do
+            "$ANDROID_HOME/platform-tools/adb" push "$RUNNER_TEMP/prd-gap/$f" "/sdcard/Download/$f"
+          done
 
       - name: Flows (order in e2e/flows/config.yaml)
         env:
+          RECORD: ${{ inputs.record }}
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
         run: |
@@ -158,16 +173,35 @@ jobs:
                 "$("$ADB" shell dumpsys window | grep -m1 mCurrentFocus | tr -d "\r")"
               sleep 5
             done' > "$RUNNER_TEMP/focus.log" 2>&1 &
+          # Only on a run started with "record": the shared flows ran 18.3% slower with it (51616717333
+          # against 51557595169). A screen recording, kept only around failed flows (next steps): 170 s
+          # segments (the emulator's screenrecord stops at 180 s), each pulled to the runner and named by
+          # its start time. Low bit rate to spare the emulator's CPU. Never fails the step.
+          mkdir -p "$RUNNER_TEMP/rec"
+          if [ "$RECORD" = "true" ]; then
+          # shellcheck disable=SC2016
+          nohup bash -c 'while true; do
+              start=$(date -u +%s); echo "$start" > "$RUNNER_TEMP/rec/current"
+              "$ADB" shell screenrecord --time-limit 170 --bit-rate 1000000 /sdcard/rec.mp4 || true
+              "$ADB" pull /sdcard/rec.mp4 "$RUNNER_TEMP/rec/$start.mp4" || true
+              "$ADB" shell rm -f /sdcard/rec.mp4 || true
+            done' > "$RUNNER_TEMP/rec.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/rec.pid"
+          fi
+          # Each line of Maestro's output with the epoch second it came, so a failed flow can be
+          # matched to the recording (pipefail keeps Maestro's exit code).
           maestro test e2e/flows --include-tags nightly --format junit \
-            --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
+            --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out" 2>&1 |
+            while IFS= read -r line; do printf '%s %s\n' "$(date -u +%s)" "$line"; done |
+            tee "$RUNNER_TEMP/flows-timed.log"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
-      # screens.md that J1's signed-in user can reach, first in light, then in dark, switched with the
-      # emulator's night mode. Before the test clock moves, so the screens show today. It signs J1's
+      # screens.md that J1's signed-in user can reach, each in light and then dark (common/shot.yaml
+      # switches the emulator, and the app follows). Before the test clock moves, so the screens show today. It signs J1's
       # user in on a clean install and logs out at the end; it saves nothing else. Runs after a
       # failed flow too. takeScreenshot writes to the flow's output folder or, without one, the
       # working folder, so both are gathered.
-      - name: Screenshots of every screen (light, then dark)
+      - name: Screenshots of every screen (light and dark)
         if: ${{ !cancelled() }}
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -175,22 +209,16 @@ jobs:
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
           rc=0
-          for theme in light dark; do
-            night=no
-            if [ "$theme" = dark ]; then night=yes; fi
-            "$adb" shell cmd uimode night "$night"
-            mkdir -p "$RUNNER_TEMP/screens-run/$theme"
-            (cd "$RUNNER_TEMP/screens-run/$theme" &&
-              maestro test "$GITHUB_WORKSPACE/e2e/flows" \
-                --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
-                -e THEME="$theme" --format junit \
-                --output "$RUNNER_TEMP/maestro/report-screens-$theme.xml" \
-                --test-output-dir "$RUNNER_TEMP/maestro-out/screens-$theme") || rc=1
-          done
+          mkdir -p "$RUNNER_TEMP/screens-run"
+          (cd "$RUNNER_TEMP/screens-run" &&
+            maestro test "$GITHUB_WORKSPACE/e2e/flows" \
+              --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
+              --format junit --output "$RUNNER_TEMP/maestro/report-screens.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/screens") || rc=1
           "$adb" shell cmd uimode night no
           for theme in light dark; do
             mkdir -p "$RUNNER_TEMP/screens/$theme"
-            find "$RUNNER_TEMP/screens-run/$theme" "$RUNNER_TEMP/maestro-out/screens-$theme" \
+            find "$RUNNER_TEMP/screens-run" "$RUNNER_TEMP/maestro-out/screens" \
               -name "shot-$theme-*.png" -exec cp {} "$RUNNER_TEMP/screens/$theme/" \;
           done
           {
@@ -221,10 +249,21 @@ jobs:
           flows() {
             maestro test "e2e/flows/$2" "${@:3}" --format junit \
               --output "$RUNNER_TEMP/maestro/report-aged-$1.xml" \
-              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || rc=1
+              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || { rc=1; evidence "$1"; }
+          }
+          # Right after a failed flow: its failed step, the screen that step saw and the picture of it,
+          # in this log (e2e/fixtures/failed-flow.mjs). The picture taken here is for a flow that left
+          # none of its own, as when Maestro's driver dies. Never fails the phase itself.
+          evidence() {
+            timeout 30 "$ANDROID_HOME/platform-tools/adb" exec-out screencap -p \
+              > "$RUNNER_TEMP/maestro-out/after-$1.png" || true
+            node e2e/fixtures/failed-flow.mjs "$1" "$RUNNER_TEMP/maestro-out/aged-$1" \
+              "$RUNNER_TEMP/maestro-out/after-$1.png" || true
           }
           age tracker-day-10
           flows suggestion j10-suggestion
+          # Past day 1, the money card's Lifestyle left (conflict-log 107 L1).
+          flows lifestyle-left home/03-lifestyle-left.yaml
           age week-logged
           flows checkin-offline j05-checkin-offline
           flows checkin j05-checkin
@@ -240,12 +279,63 @@ jobs:
           flows late-entries j07-late-entries
           flows read-tiles insights/04-monthly-read-tiles.yaml
           flows bucket-bars insights/05-bucket-bars.yaml
+          # The closed month (conflict-log 107 C5, L3, F4).
+          flows past-months insights/06-past-months.yaml
+          flows past-cycle spends/02-past-cycle.yaml -e CYCLE="$cycle"
+          flows read-share insights/08-monthly-read-share.yaml
           age held-referral
           flows held-coins j04-held-coins
+          # The same friend, now qualified and paid (J9 step 3).
+          age paid-referral
+          flows inviter-list j09-referral/02-inviter-list.yaml
           age freeze-used
           flows freeze-used j18-freeze-used
+          # The same missed day: a spend dated back to it, then one saved on it that arrives late.
+          missed=$($compose exec -T postgres psql -U paisaroll -d paisaroll -Atc \
+            "SELECT to_char((now() AT TIME ZONE 'Asia/Kolkata')::date - 2, 'FMDD FMMonth')")
+          flows backdated j18-late-entry/01-backdated.yaml -e MISSED_DAY="$missed"
+          age late-entry
+          flows late-entry j18-late-entry/02-late-entry.yaml -e MISSED_DAY="$missed"
           age money-type
           flows money-type j06-money-type
+          flows reveal-once insights/07-reveal-once.yaml
+          # Every main screen at Android's largest font size (accessibility.md §7), then back to normal.
+          "$ANDROID_HOME/platform-tools/adb" shell settings put system font_scale 2.0
+          flows largest-tabs largest-text/01-tabs.yaml
+          flows largest-forms largest-text/02-forms.yaml
+          flows largest-plan largest-text/03-plan-rewards-you.yaml
+          "$ANDROID_HOME/platform-tools/adb" shell settings put system font_scale 1.0
+          # Lane B's PRD-gap screens no nightly account reaches by itself (prd-gap 09 to 11).
+          age level-below
+          flows deposit-level-up prd-gap/09-deposit-level-up.yaml
+          age emis-answered
+          flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
+          # A close that raises the level by itself (J7 step 8).
+          age level-at-close
+          $compose run --rm --no-deps api dist/jobs.js salary-credit
+          $compose run --rm --no-deps api dist/jobs.js cycle-close
+          flows salary-level j07-salary-level
+          # The A Grade badge, awarded at the close (conflict-log 107 C6).
+          age a-grade
+          # The same close works out the start card's result (prd-gap 15).
+          age no-fund
+          $compose run --rm --no-deps api dist/jobs.js salary-credit
+          $compose run --rm --no-deps api dist/jobs.js cycle-close
+          flows start-card prd-gap/15-start-card-reach.yaml
+          flows a-grade rewards/04-a-grade-badge.yaml
+          # J16 step 5: the +250 coins for a goal 31 days old, and their reversal.
+          age goal-31-days
+          flows goal-coins j16-goal-coins
+          age no-tracker
+          # A spend the api refuses, then the same one saved once the tracker is back.
+          flows refused-spend j04-refused-spend/01-refused.yaml
+          flows set-up prd-gap/11-spends-set-up.yaml
+          flows refused-fixed j04-refused-spend/02-fixed.yaml
+          # The 4th month to close: the first read with a graded report card (J7).
+          age four-closes
+          $compose run --rm --no-deps api dist/jobs.js salary-credit
+          $compose run --rm --no-deps api dist/jobs.js cycle-close
+          flows fourth-read j07-fourth-read -e CYCLE="$cycle"
           # Last: it switches J2's account off.
           flows under-18 j20-account-under-18
           exit "$rc"
@@ -389,6 +479,38 @@ jobs:
               echo "::endgroup::"
             done
 
+      # The recording around each flow that failed in the main run, from its start to its end
+      # (the "[Failed] Name (1m 5s)" line's time and length), with 15 s before. Segments that
+      # cover no failure are dropped, so the artifact holds only what a failure shows.
+      - name: Recordings of failed flows (main run)
+        if: failure() && inputs.record
+        run: |
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          rec="$RUNNER_TEMP/rec"
+          kill "$(cat "$RUNNER_TEMP/rec.pid" 2>/dev/null)" 2>/dev/null || true
+          # The segment still recording: SIGINT makes screenrecord finish the file.
+          "$ADB" shell pkill -INT screenrecord 2>/dev/null || true
+          sleep 3
+          [ -f "$rec/current" ] && "$ADB" pull /sdcard/rec.mp4 "$rec/$(cat "$rec/current").mp4" 2>/dev/null || true
+          keep="$RUNNER_TEMP/recordings"
+          mkdir -p "$keep"
+          grep -E '^[0-9]+ .*\[Failed\]' "$RUNNER_TEMP/flows-timed.log" 2>/dev/null |
+            while read -r end rest; do
+              len=$(grep -oE '\(([0-9]+m )?[0-9]+s\)' <<<"$rest" | head -1)
+              m=$(grep -oE '[0-9]+m' <<<"$len" | tr -d m)
+              sec=$(grep -oE '[0-9]+s' <<<"$len" | tr -d s)
+              from=$((end - ${m:-0} * 60 - ${sec:-0} - 15))
+              for f in "$rec"/*.mp4; do
+                [ -e "$f" ] || continue
+                start=$(basename "$f" .mp4)
+                if [ $((start + 180)) -ge "$from" ] && [ "$start" -le "$end" ]; then
+                  [ -e "$keep/${f##*/}" ] || cp "$f" "$keep/"
+                fi
+              done
+              echo "kept for: ${rest%% (*}"
+            done || true
+          ls -la "$keep" || true
+
       - name: Keep the screenshot pass (screens.md, light and dark)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -407,8 +529,9 @@ jobs:
             ${{ runner.temp }}/maestro/report.xml
             ${{ runner.temp }}/maestro/report-clock*.xml
             ${{ runner.temp }}/maestro/report-aged-*.xml
-            ${{ runner.temp }}/maestro/report-screens-*.xml
+            ${{ runner.temp }}/maestro/report-screens.xml
             ${{ runner.temp }}/maestro-out
+            ${{ runner.temp }}/recordings
             ${{ runner.temp }}/app-js.log
             ${{ runner.temp }}/emulator.log
           retention-days: 14

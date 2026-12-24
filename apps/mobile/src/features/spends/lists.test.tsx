@@ -200,6 +200,21 @@ describe('P-EntryList (PRD §6.11)', () => {
     expect(screen.queryByText('SIP')).toBeNull();
   });
 
+  it('the Investments chip shows only investments (conflict-log 107 C9)', async () => {
+    outbox.createEntry({
+      type: 'investment',
+      amountPaise: 100_000,
+      note: 'SIP',
+      entryDate: '2026-12-10',
+      source: 'manual',
+    });
+    await renderRouter(APP, { initialUrl: '/entries' });
+    await screen.findByText('SIP');
+    await user().press(screen.getByRole('radio', { name: 'Investments' }));
+    expect(screen.getByText('SIP')).toBeOnTheScreen();
+    expect(screen.queryByText('Lunch')).toBeNull();
+  });
+
   it('a closed cycle lists its investments, read in words', async () => {
     serve({
       'GET /tracker/summary': () => json(200, SUMMARY),
@@ -266,10 +281,36 @@ describe('P-CyclePicker (PRD §6.12)', () => {
     });
     await renderRouter(APP, { initialUrl: '/cycles' });
     const rows = await screen.findAllByTestId(/^cycle-/);
-    expect(rows[0]).toHaveAccessibleName('1–31 Dec, This cycle');
-    expect(rows[1]).toHaveAccessibleName('1–30 Nov, Closed');
+    expect(rows[0]).toHaveAccessibleName('1 to 31 December, This cycle');
+    expect(rows[1]).toHaveAccessibleName('1 to 30 November, Closed');
     await user().press(rows[1]!);
     await waitFor(() => expect(screen).toHavePathname('/entries'));
+  });
+});
+
+// Conflict-log 107 C5: from Insights' "Past months", a closed cycle opens its monthly read.
+describe('P-CyclePicker from Insights', () => {
+  it('a closed cycle opens its monthly read; this cycle goes back', async () => {
+    serve({
+      'GET /cycles': () =>
+        json(200, {
+          cycles: [
+            {
+              start: '2026-11-01',
+              end: '2026-11-30',
+              nextSalaryDate: '2026-12-01',
+              status: 'closed',
+              lateEntriesUntil: '2026-12-07',
+            },
+            SUMMARY.cycle,
+          ],
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/cycles?from=insights' });
+    const rows = await screen.findAllByTestId(/^cycle-/);
+    await user().press(rows[1]!);
+    await waitFor(() => expect(screen).toHavePathname('/monthly-read'));
+    expect(screen).toHaveSearchParams({ cycle: '2026-11-01', from: 'insights' });
   });
 });
 

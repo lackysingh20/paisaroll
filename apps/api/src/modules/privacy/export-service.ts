@@ -222,8 +222,11 @@ export async function buildExport(
     notConfigured(deps.logger, 1);
     return 'failed';
   }
+  // Two retries of one export in this process (a double click) upload it once.
+  if (building.has(id)) return 'skipped';
+  building.add(id);
   try {
-    const ready = await deps.db.transaction((tx) => buildOne(deps, store, tx, id, now));
+    const ready = await buildOne(deps, store, id, now);
     if (!ready) return 'skipped';
     deps.logger.info(
       { code: 'privacy_export_ready', user_id: ready.userId, privacy_request_id: id },
@@ -244,8 +247,13 @@ export async function buildExport(
       'data export failed; retried next run',
     );
     return 'failed';
+  } finally {
+    building.delete(id);
   }
 }
+
+/** The exports this process is building now. */
+const building = new Set<string>();
 
 function notConfigured(logger: Logger, waiting: number) {
   logger.error(
@@ -255,49 +263,55 @@ function notConfigured(logger: Logger, waiting: number) {
 }
 
 /**
- * Builds one export inside one transaction: the request row is locked (another run skips it),
- * the file is read from one snapshot and uploaded, then the row is marked ready. A crash after the
- * upload leaves the row queued, and the next run overwrites the same object.
+ * Builds one export: reads the file's data in one transaction, uploads it holding no database
+ * connection (it can take 30 seconds, and admin-api has 2), then marks the row ready in another.
+ * The row stays `queued` until then, so a crash or a failed upload leaves it for the next run, which
+ * overwrites the same object. If another process built it meanwhile, both files are the user's own
+ * data and the first to finish announces it; this one changes nothing.
  */
-async function buildOne(deps: ExportBuildDeps, store: ExportStore, tx: Tx, id: string, now: Date) {
-  const [row] = await tx
-    .select()
-    .from(privacyRequests)
-    .where(and(eq(privacyRequests.id, id), eq(privacyRequests.status, 'queued')))
-    .for('update', { skipLocked: true })
-    .limit(1);
-  if (!row) return null;
-  const [user] = await tx
-    .select({ status: users.status })
-    .from(users)
-    .where(eq(users.id, row.userId))
-    .limit(1);
-  // Erased since it was asked for: nothing of theirs is left to export.
-  if (!user || user.status === 'deleted') {
-    await tx.update(privacyRequests).set({ status: 'expired' }).where(eq(privacyRequests.id, id));
-    return null;
-  }
-
-  const doc = await buildExportDocument(tx, deps, row.userId, now);
-  const object = `${id}.json`;
-  await store.put(object, JSON.stringify(doc, null, 2));
-  const days = await configNumber(tx, 'export.download_days', PRIVACY_POLICY.exportDownloadDays);
-  await tx
-    .update(privacyRequests)
-    .set({
-      status: 'ready',
-      completedAt: now,
-      downloadObject: object,
-      downloadExpiresAt: new Date(now.getTime() + days * DAY_MS),
-    })
-    .where(eq(privacyRequests.id, id));
-  await tx.insert(auditLog).values({
-    at: now,
-    actorType: 'system',
-    actor: 'privacy-requests',
-    action: 'privacy.export_ready',
-    targetUserId: row.userId,
-    details: { privacyRequestId: id },
+async function buildOne(deps: ExportBuildDeps, store: ExportStore, id: string, now: Date) {
+  const stillQueued = and(eq(privacyRequests.id, id), eq(privacyRequests.status, 'queued'));
+  const file = await deps.db.transaction(async (tx) => {
+    const [row] = await tx.select().from(privacyRequests).where(stillQueued).limit(1);
+    if (!row) return null;
+    const [user] = await tx
+      .select({ status: users.status })
+      .from(users)
+      .where(eq(users.id, row.userId))
+      .limit(1);
+    // Erased since it was asked for: nothing of theirs is left to export.
+    if (!user || user.status === 'deleted') {
+      await tx.update(privacyRequests).set({ status: 'expired' }).where(stillQueued);
+      return null;
+    }
+    return JSON.stringify(await buildExportDocument(tx, deps, row.userId, now), null, 2);
   });
-  return row;
+  if (file === null) return null;
+
+  const object = `${id}.json`;
+  await store.put(object, file);
+
+  return deps.db.transaction(async (tx) => {
+    const days = await configNumber(tx, 'export.download_days', PRIVACY_POLICY.exportDownloadDays);
+    const [ready] = await tx
+      .update(privacyRequests)
+      .set({
+        status: 'ready',
+        completedAt: now,
+        downloadObject: object,
+        downloadExpiresAt: new Date(now.getTime() + days * DAY_MS),
+      })
+      .where(stillQueued)
+      .returning();
+    if (!ready) return null;
+    await tx.insert(auditLog).values({
+      at: now,
+      actorType: 'system',
+      actor: 'privacy-requests',
+      action: 'privacy.export_ready',
+      targetUserId: ready.userId,
+      details: { privacyRequestId: id },
+    });
+    return ready;
+  });
 }

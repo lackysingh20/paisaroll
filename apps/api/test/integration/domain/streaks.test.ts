@@ -106,6 +106,28 @@ describe('streak (D6; engine-spec §12.2)', () => {
   });
 
   // engine-spec §17.8 S-9: start 6, day 7 closes broken, its offline entry syncs next morning.
+  // Conflict-log 107 J4: marking a bill paid counts toward that day's streak (statement imports
+  // still don't; they are server-made from one upload).
+  it('marking a bill paid logs the day for the streak', async () => {
+    const u = await trackedUser(); // 6 Dec
+    expect(await streakOf(u)).toMatchObject({ todayLogged: false });
+    const bill = await u.as('POST', '/bills', {
+      name: 'Rent',
+      amountPaise: rs(15_000),
+      dueDay: 6,
+      category: 'rent',
+    });
+    expect(bill.status).toBe(201);
+    const paid = await u.as(
+      'POST',
+      `/bills/${bill.body.id}/paid`,
+      { paidOn: '2026-12-06' },
+      { 'idempotency-key': randomUUID() },
+    );
+    expect(paid.status).toBe(200);
+    expect(await streakOf(u)).toMatchObject({ current: 1, todayLogged: true });
+  });
+
   it('S-9: closes a broken day again when its entry arrives next morning; weekly coins due', async () => {
     const u = await trackedUser();
     await logDays(u, 6); // 6–11 Dec; now 10:00 IST on 12 Dec (day 7)

@@ -106,3 +106,11 @@ export function levelUpShown(userId: string, assessmentId: string): boolean {
     levelUpSeen(userId) === assessmentId // shown before each assessment had its own record
   );
 }
+
+/** P-MoneyTypeReveal "shown once" (PRD §8.7; conflict-log 107 C4): seen on this phone, per user. */
+export function moneyTypeRevealSeen(userId: string): boolean {
+  return store().getBoolean(`seen.moneyTypeReveal.${userId}`) === true;
+}
+export function markMoneyTypeRevealSeen(userId: string): void {
+  store().set(`seen.moneyTypeReveal.${userId}`, true);
+}

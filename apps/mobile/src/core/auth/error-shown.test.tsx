@@ -145,7 +145,7 @@ describe('error_shown on sign-in', () => {
     const user = userEvent.setup();
     await toConsents(user);
     await user.type(await screen.findByTestId('name-input'), 'Asha Rao');
-    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await user.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() =>
       expect(shown()).toEqual([
         { screen_id: 'P-Name', error_code: 'internal_error', retryable: true },

@@ -100,6 +100,10 @@ async function eraseOne(
   // Cancelled ("Keep my account") or finished since the list was read.
   if (current?.status !== 'scheduled' || current.dueAt > now) return false;
 
+  // Analytics first (CL 107 E38): if PostHog fails, nothing here is erased yet and the transaction
+  // rolls back, so the next hourly run tries the whole account again. Deleting twice is harmless.
+  if (deps.analyticsEraser) await deps.analyticsEraser(user.id);
+
   await writeFraudMarkers(deps, tx, user.id, user.phoneHmac, now);
 
   // WS6's tables; a referral row stays (retention.md §3.2).

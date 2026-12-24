@@ -1,14 +1,21 @@
 /**
  * P-Bills (PRD §6.16): unpaid bills first by due date, in calm words (no "overdue" alarm, R5);
  * Mark paid (adds a spend in the bill's category; the amount can be changed first) and Skip this
- * month; paid bills in "Paid this cycle". Changes need internet. The credit-card question
- * (categories §8.5) and the quiz EMI prompt are Proposed and not built (status file).
+ * month; paid bills in "Paid this cycle". Changes need internet. A bill named "card" or "credit"
+ * first asks whether its spends were added one by one (categories §8.5; conflict-log 107 C11).
  */
-import { amountToWords, formatInr, paise, type LocalDate } from '@paisaroll/engine';
+import {
+  amountToWords,
+  formatInr,
+  paise,
+  type CategoryId,
+  type LocalDate,
+} from '@paisaroll/engine';
 import {
   Loaded,
   AnimatedRows,
   Button,
+  ChipGroup,
   EmptyState,
   Screen,
   SkeletonBlock,
@@ -37,8 +44,9 @@ import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { errorCode, newIdempotencyKey } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
-import { amountError } from '@/features/spends/model/form';
+import { amountError, topCategories } from '@/features/spends/model/form';
 import { SPENDS } from '@/features/spends/strings';
+import { CategoryPicker } from '@/features/spends/ui/CategoryPicker';
 
 import { remoteErrorShown } from '@/features/goals/data/goals';
 
@@ -154,9 +162,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
                 onPress={() => router.push('/bills/new')}
               />
               {offline ? (
-                <Text variant="footnote" color="text.3">
-                  {t('needsInternet')}
-                </Text>
+                <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
               ) : null}
               {settled.length > 0 ? (
                 <>
@@ -298,6 +304,12 @@ function MarkPaidForm({
   const [saving, setSaving] = useState(false);
   const attempt = useRef<{ key: string; amount: number } | null>(null);
   const error = amountError(amount);
+  // Conflict-log 107 C11 (categories.md §8.5): a bill named "card" or "credit" asks whether its
+  // purchases were logged one by one. Yes keeps only a record; No adds one spend (default Shopping).
+  const isCard = CARD_BILL.test(bill.name);
+  const [oneByOne, setOneByOne] = useState<'yes' | 'no' | null>(null);
+  const [category, setCategory] = useState<CategoryId>('shopping');
+  const picks = topCategories([]);
 
   async function confirm() {
     if (error || amount === null) {
@@ -311,7 +323,11 @@ function MarkPaidForm({
       const res = await unwrap(
         api.POST('/bills/{id}/paid', {
           params: { path: { id: bill.id }, header: { 'idempotency-key': attempt.current.key } },
-          body: { record: 'spend', amountPaise: amount },
+          body: !isCard
+            ? { record: 'spend', amountPaise: amount }
+            : oneByOne === 'yes'
+              ? { record: 'card_bill_payment', amountPaise: amount }
+              : { record: 'spend', amountPaise: amount, category },
         }),
       );
       haptic('spendSaved');
@@ -336,9 +352,34 @@ function MarkPaidForm({
       <Text variant="title2" accessibilityRole="header">
         {t('markSheet.title', { name: bill.name })}
       </Text>
-      <Text variant="body">
-        {t('markSheet.body', { category: ts(`categories.${bill.category}`) })}
-      </Text>
+      {isCard ? (
+        <View style={styles.section}>
+          <Text variant="subhead">{t('markSheet.cardQuestion')}</Text>
+          <ChipGroup<'yes' | 'no'>
+            label={t('markSheet.cardQuestion')}
+            options={[
+              { value: 'yes', label: t('markSheet.yes') },
+              { value: 'no', label: t('markSheet.no') },
+            ]}
+            value={oneByOne}
+            onChange={setOneByOne}
+            testID="mark-paid-one-by-one"
+          />
+        </View>
+      ) : (
+        <Text variant="body">
+          {t('markSheet.body', { category: ts(`categories.${bill.category}`) })}
+        </Text>
+      )}
+      {isCard && oneByOne === 'no' ? (
+        <CategoryPicker
+          top={picks.top}
+          more={picks.more}
+          value={category}
+          onChange={setCategory}
+          label={t('markSheet.cardCategory')}
+        />
+      ) : null}
       <AmountInput
         label={t('markSheet.amount')}
         value={amount}
@@ -361,13 +402,16 @@ function MarkPaidForm({
       <Button
         label={t('markSheet.confirm')}
         onPress={confirm}
-        disabled={saving}
+        disabled={saving || (isCard && oneByOne === null)}
         testID="mark-paid-confirm"
       />
       <Button variant="text" label={t('markSheet.cancel')} onPress={onClose} />
     </>
   );
 }
+
+/** categories.md §8.5: the card-bill question is asked only for these names (CL 107 C11). */
+const CARD_BILL = /card|credit/i;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

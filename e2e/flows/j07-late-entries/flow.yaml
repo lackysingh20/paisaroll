@@ -22,18 +22,30 @@ tags:
 - scrollUntilVisible:
     element:
       id: entry-date
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-date
 - tapOn:
     id: entry-date
 - extendedWaitUntil:
-    visible: 'Yesterday'
+    visible:
+      id: 'entry-date-option-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      text: 'Yesterday'
     timeout: 5000
-- tapOn: 'Yesterday'
+- tapOn:
+    id: 'entry-date-option-[0-9]{4}-[0-9]{2}-[0-9]{2}'
+    text: 'Yesterday'
 - extendedWaitUntil:
     visible: 'Date, Yesterday'
     timeout: 5000
 - scrollUntilVisible:
     element:
       id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
 - tapOn:
     id: entry-save
 - extendedWaitUntil:
@@ -55,6 +67,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: monthly-read-next
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-next
 - tapOn:
     id: monthly-read-next
 - extendedWaitUntil:
@@ -68,6 +84,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: monthly-read-entries
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: monthly-read-entries
 - tapOn:
     id: monthly-read-entries
 - scrollUntilVisible:

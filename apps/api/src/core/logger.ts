@@ -43,6 +43,14 @@ const SECRET_FIELDS = [
   'ip',
   'clientIp',
   'password',
+  // User-written text, statement lines and what they say about money (observability §2.3).
+  'fileName',
+  'description',
+  'narration',
+  'note',
+  'goalName',
+  'billName',
+  'salary',
 ];
 // Top-level `code` is the outcome code (e.g. "otp_locked") and is kept; nested `*.code` is not.
 export const REDACT_PATHS = [
@@ -52,6 +60,19 @@ export const REDACT_PATHS = [
   'req.headers.cookie',
   'req.headers["x-goog-iap-jwt-assertion"]',
 ];
+
+/** Every money field, at any depth: `amountPaise`, `salaryPaise` and whatever is added next. */
+function hideMoney(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(hideMoney);
+  if (value === null || typeof value !== 'object') return value;
+  if (Object.getPrototypeOf(value) !== Object.prototype) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, v]) => [
+      key,
+      /paise$/i.test(key) ? '[redacted]' : hideMoney(v),
+    ]),
+  );
+}
 
 export interface LoggerOptions {
   level: string;
@@ -71,6 +92,7 @@ export function createLogger(options: LoggerOptions): Logger {
       timestamp: () => `,"time":"${new Date().toISOString()}"`,
       formatters: {
         level: (label) => ({ severity: SEVERITY[label] ?? 'DEFAULT' }),
+        log: (fields) => hideMoney(fields) as Record<string, unknown>,
       },
       redact: { paths: REDACT_PATHS, censor: '[redacted]' },
       mixin() {

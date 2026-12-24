@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useOnline } from '@/core/network/useOnline';
 import { ApiError, unwrap } from '@/core/api';
 import { useSession } from '@/core/session/SessionProvider';
 import {
@@ -95,13 +96,12 @@ export function PlanInputsScreen() {
   }, [api, attempt]);
 
   // `?step=4` (a next step's "Add my answer") opens that question once, with the list behind it.
-  // `?open=unknown` (the Provisional chip, journeys J3 step 5) opens the one step with a "Not sure"
-  // answer; with several, the list stays, where each shows its Add chip (owner question OQ-B2).
+  // `?open=unknown` (the Provisional chip, journeys J3 step 5) opens the first step, in quiz order,
+  // with a "Not sure" answer (conflict-log 107 C2); the list stays behind it, each with its Add chip.
   const { step: asked, open } = useLocalSearchParams<{ step?: string; open?: string }>();
   const unknown =
     edit && open === 'unknown' ? STEPS.filter((n) => hasNotSure(n, edit.answers)) : [];
-  const target =
-    STEPS.find((n) => String(n) === asked) ?? (unknown.length === 1 ? unknown[0] : undefined);
+  const target = STEPS.find((n) => String(n) === asked) ?? unknown[0];
   const opened = useRef(false);
   const ready = load === 'ready' && edit !== null;
   useEffect(() => {
@@ -148,6 +148,7 @@ function PlanInputs({
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [after, setAfter] = useState<ApiAssessment | null>(null);
+  const online = useOnline();
 
   if (!edit)
     return (
@@ -218,10 +219,18 @@ function PlanInputs({
       {error ? <StatusText text={errorText[error]} testID="plan-inputs-error" /> : null}
       <Button
         label={t('inputs.save')}
-        disabled={!isChanged(edit) || saving}
+        disabled={!isChanged(edit) || saving || !online}
         onPress={save}
         testID="plan-inputs-save"
       />
+      {online ? null : (
+        <StatusText
+          variant="footnote"
+          color="text.3"
+          text={t('inputs.needsInternet')}
+          testID="plan-inputs-needs-internet"
+        />
+      )}
       {after ? <ChangedSheet before={edit.before} after={after} onDone={finish} /> : null}
     </Screen>
   );

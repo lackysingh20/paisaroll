@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { track } from '@/core/telemetry/analytics';
 import { useBills } from '@/features/bills/data/bills';
 import { useGoals } from '@/features/goals/data/goals';
@@ -115,6 +116,7 @@ export function SpendsScreen({
   return (
     <GestureHandlerRootView style={styles.fill}>
       <Screen>
+        <OfflineBanner tab="spends" />
         <View style={[styles.header, reflow.row]} testID="spends-header">
           <Text variant="title1" accessibilityRole="header" style={reflow.main}>
             {t('title')}
@@ -124,7 +126,7 @@ export function SpendsScreen({
               variant="secondary"
               label={labels.cycle(localDate(cycle.start), localDate(cycle.end), today)}
               accessibilityLabel={t('cycleChip.a11y', {
-                range: labels.cycle(localDate(cycle.start), localDate(cycle.end), today),
+                range: labels.spoken.cycle(localDate(cycle.start), localDate(cycle.end), today),
               })}
               onPress={() => router.push('/cycles')}
               testID="cycle-chip"

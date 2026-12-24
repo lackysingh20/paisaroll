@@ -2,7 +2,7 @@
 
 > Status: v2 (2026-12-14). Owner: WS4, who owns `.github/workflows/**` and keeps this doc current.
 > Sources: plan §7 (workflows table, GitHub plan check), §9, §10, §11; WS4 brief (`docs/plans/workstreams/WS-4.md`); `infra/README.md`, ADR 0400, ADR 0401 (revised 2026-12-14 for the public repo), ADR 0403, and the workflows in `.github/workflows/`; CLAUDE.md §9–§10. Items marked **Proposed** go beyond those sources and need WS4 or orchestrator sign-off.
-> Related: [environments](environments.md) · [terraform](terraform.md) · [deploy-and-rollback runbook](../engineering/runbooks/deploy-and-rollback.md).
+> Related: [environments](environments.md) · [terraform](terraform.md) · [deploy-and-rollback runbook](../engineering/runbooks/deploy-and-rollback.md) · [infra runbooks](runbooks/README.md).
 
 ---
 
@@ -64,7 +64,7 @@ The OpenAPI breaking-change diff from plan §7 isn't in `ci.yml` yet (WS4 open q
 
 | Trigger | Jobs |
 |---|---|
-| PR touching `infra/**` or `.github/workflows/**` | `checks` (`infra/scripts/check.sh all`: fmt, validate, tflint, checkov, actionlint) → `plan` for staging and prod with the read-only `tf-plan` account, `-lock=false`. One PR comment per environment, updated in place (only a comment by `github-actions[bot]`). Skipped for fork PRs |
+| PR touching `infra/**` or `.github/workflows/**` | `checks` (`infra/scripts/check.sh all`: fmt, validate, test, tflint, checkov, actionlint) → `plan` for staging and prod with the read-only `tf-plan` account, `-lock=false`. One PR comment per environment, updated in place (only a comment by `github-actions[bot]`). Skipped for fork PRs |
 | Push to `main` touching `infra/terraform/**`, `infra/scripts/**` or `infra.yml` | `checks` → `apply` to staging with `tf-apply-staging`: plan with the lock, then apply exactly that plan |
 | Manual run on `main` | Inputs `environment` (staging, prod) and `action` (plan, apply). A prod apply runs in the `production` environment and waits for the owner's approval |
 
@@ -111,7 +111,7 @@ Details:
 
 The whole workflow is skipped (with a notice) until the `EXPO_TOKEN` secret is set and `apps/mobile/eas.json` exists. WS3 owns the app config: `eas.json`, `expo-updates` and `runtimeVersion: { policy: "fingerprint" }` (request in `status/WS-4.md`).
 
-Not in the workflow yet (**Proposed**): Sentry source maps for every build and update ([observability §5](../engineering/observability.md#5-errors-sentry)); the 30 MB app-size budget (SH §18.3; WS9 chooses the measure); nightly Maestro E2E ([testing §2.4](../engineering/testing.md#24-end-to-end-maestro)).
+Not in the workflow yet (**Proposed**): Sentry source maps for every build and update ([observability §5](../engineering/observability.md#5-errors-sentry)); a limit on the store build's full size (30 MB, SH §18.3; `ci.yml` limits only the JS bundle and assets). Maestro runs in its own nightly workflows ([testing §2.4](../engineering/testing.md#24-end-to-end-maestro)).
 
 **Credentials.** GitHub holds only `EXPO_TOKEN`. Signing keys, APNs and FCM credentials, the Play publishing credential and the App Store Connect API key live in EAS (plan §6). Two of those are Google service-account keys (FCM v1 for push, Play Console API for Submit). That conflicts with "no service-account keys anywhere" (`infra/CLAUDE.md`) unless the owner accepts them as a scoped exception (open question Q14; [security §3](../engineering/security.md#3-secrets)).
 
@@ -177,6 +177,5 @@ What public means for CI: logs, step summaries, PR comments and artifacts are re
 | Branch protection and required checks on `main` | Owner |
 | Renovate or Dependabot (plan §7) vs manual pin bumps (ADR 0401) | Orchestrator, WS4 |
 | Google service-account keys held by EAS for FCM and Play Submit (§6) | Owner |
-| Where Maestro runs: GitHub runners or EAS Workflows (§6) | WS9 |
 | OpenAPI breaking-change diff in `ci.yml` (§3) | Owner, WS4 |
 | Cloud Run revision tags accumulate (one `sha-…` tag per deploy); prune old ones before they reach Cloud Run's limit | WS4 |

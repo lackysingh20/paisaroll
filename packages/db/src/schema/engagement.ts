@@ -118,6 +118,10 @@ export const coinLedger = pgTable(
     uniqueIndex('coin_ledger_user_idempotency_key')
       .on(t.userId, t.idempotencyKey)
       .where(sql`${t.idempotencyKey} is not null`),
+    // Deleting a ledger row looks for the row that reverses it.
+    index('coin_ledger_reverses_idx')
+      .on(t.reversesId)
+      .where(sql`${t.reversesId} is not null`),
   ],
 );
 
@@ -138,6 +142,9 @@ export const streakFreezes = pgTable(
     returnedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
+    // Read whenever the streak is: Home, coins and every save.
+    index('streak_freezes_user_idx').on(t.userId),
+    index('streak_freezes_coin_entry_idx').on(t.coinEntryId),
     index('streak_freezes_held_idx')
       .on(t.userId)
       .where(sql`${t.usedForDay} is null`),
@@ -185,6 +192,9 @@ export const userThemes = pgTable(
     uniqueIndex('user_themes_one_selected_key')
       .on(t.userId)
       .where(sql`${t.selected}`),
+    index('user_themes_coin_entry_idx')
+      .on(t.coinEntryId)
+      .where(sql`${t.coinEntryId} is not null`),
   ],
 );
 
@@ -231,6 +241,9 @@ export const referrals = pgTable(
   (t) => [
     uniqueIndex('referrals_friend_key').on(t.friendId),
     index('referrals_referrer_idx').on(t.referrerId),
+    index('referrals_coin_entry_idx')
+      .on(t.coinEntryId)
+      .where(sql`${t.coinEntryId} is not null`),
   ],
 );
 
@@ -373,6 +386,11 @@ export const notifications = pgTable(
     scheduledFor: timestamp({ withTimezone: true }).notNull(),
     sentAt: timestamp({ withTimezone: true }),
     skipReason: text(),
+    /**
+     * The copy variant sent (`v1`, `read_v1`…), so N12 never repeats one twice in a row
+     * (owner, conflict-log 107 G4). Null for an SMS or a row sent before it was recorded.
+     */
+    variant: text(),
     createdAt: createdAt(),
   },
   (t) => [

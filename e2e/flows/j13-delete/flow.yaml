@@ -34,6 +34,10 @@ env:
 - scrollUntilVisible:
     element:
       id: privacy-consent-terms-privacy
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: privacy-consent-terms-privacy
 - tapOn:
     id: privacy-consent-terms-privacy
 - extendedWaitUntil:
@@ -49,6 +53,10 @@ env:
 - scrollUntilVisible:
     element:
       id: delete-otp-phone
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: delete-otp-phone
 - tapOn:
     id: delete-otp-phone
 - inputText: ${TEST_PHONE}
@@ -56,6 +64,10 @@ env:
 - scrollUntilVisible:
     element:
       id: delete-otp-send-code
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: delete-otp-send-code
 - tapOn:
     id: delete-otp-send-code
 - extendedWaitUntil:
@@ -69,6 +81,10 @@ env:
 - scrollUntilVisible:
     element:
       id: delete-otp-submit
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: delete-otp-submit
 - tapOn:
     id: delete-otp-submit
 - extendedWaitUntil:

@@ -46,7 +46,7 @@ Columns are in `docs/engineering/data-model.md`. "On deletion" is what the erasu
 |---|---|---|---|---|
 | `users` | `phone_enc`, `phone_hmac`, `name`, `email`, `referral_code`, `referred_by` | Life of the account | **Pseudonymised tombstone** (§7.3): name and email set to null; phone fields and referral code replaced with random values; `status = deleted`, `deleted_at` set. Row kept as the anchor for consents and audit (C1) | Consent (`terms_privacy`) |
 | `consents` | Type, status, document version, install ID, app version, IP | Life of the account | Kept for 3 years after deletion (**Proposed**), then deleted | Proving consent, Act s.6(10) (**Proposed**) |
-| `devices` | Install ID, model, OS, app version, Expo push token, attestation | While signed in. Inactive rows deleted 90 days after `last_seen_at` (**Proposed**) | Deleted | Consent (`terms_privacy`); security |
+| `devices` | Install ID, model, OS, app version, Expo push token, attestation | While signed in. Rows switched off (`active = false`) are deleted, with their sessions, 90 days after `last_seen_at` (**Proposed**). "Inactive" means switched off: an active device is kept however long it is unseen (owner, conflict-log 107) | Deleted | Consent (`terms_privacy`); security |
 | `sessions` | Hashed refresh tokens, device link | Expired or revoked rows deleted 30 days after expiry (**Proposed**) | Deleted | Security |
 | `otp_requests` | `phone_hmac`, code hash, install ID, IP | 30 days (**Proposed**; `auth-sessions.md` §9) | Not linked to a user ID; ages out on schedule | Security; the user's own request |
 | `otp_lockouts` | `phone_hmac` | Deleted 1 day after `locked_until` (**Proposed**) | Ages out | Security |
@@ -154,13 +154,13 @@ The `privacy-requests` job runs hourly (WS4, **Proposed**). It picks up deletion
 | Processors | §7.4 |
 | Evidence | Log `privacy_deletion_completed`; set the request to `completed`; count `deletion_completed` in first-party aggregates (`events.md`) |
 
-If any step fails, the job retries next hour and alerts after 3 failures (**Proposed**). The admin privacy queue shows the timer against the 30-day limit (`prd-v1.md` §13.5, admin A-05).
+If any step fails, the run exits non-zero and the job retries next hour. After 3 failed runs in a row, Cloud Monitoring emails the alert addresses (`job_failure_alerts` in `infra/terraform/envs/*/main.tf`; approved by the orchestrator, 2026-12-24). It counts runs, not accounts, and a failed data export fails the run too; the logs name the request (`privacy_deletion_failed`). The admin privacy queue shows the timer against the 30-day limit (`prd-v1.md` §13.5, admin A-05).
 
 ### 7.4 Processor deletion
 
 | Processor | Action at erasure |
 |---|---|
-| PostHog | Delete the person and their events through PostHog's API (**not verified:** endpoint name; WS2 confirms) |
+| PostHog | Delete the person, their events and recordings: `POST /api/projects/<project>/persons/bulk_delete/` with `distinct_ids: [<user id>]`, `delete_events` and `delete_recordings` (PostHog persons API, read 2026-12-24; a personal API key with `person:write`; deletion is queued and runs in the background). The `privacy-requests` job calls it inside each account's erasure, so a failure retries the whole account next hour (`core/analytics-eraser.ts`, CL 107 E38). Off until `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` are set |
 | RevenueCat | Delete the customer through its API (inert while Plus is off) |
 | Expo / FCM / APNs | Token already removed at day 0; nothing further we can call |
 | Sentry | No call. Events age out (§4) |
@@ -195,7 +195,7 @@ Product updates the banner (C7).
 | One at a time | A second request while one is open shows its status (**Proposed**) | `prd-v1.md` PQ-50 |
 | Build | The `privacy-requests` job (hourly, through the `exports` queue). One JSON file, `paisaroll-data.json` (every field below), in the private `exports` bucket (owner's Q2 ruling, 2026-12-10) | WS4 queues; `prd-v1.md` §10.6; ADR 0202 |
 | Contents | Profile (name, masked phone, email), quiz answers, identity names and plans over time, the assessment explained in words, entries, goals and deposits, bills, coin ledger, streaks, badges, referral status (no friend details), notification preferences, consent history (`consents.md` §6), statement audit rows | journeys J14; `dpdp.md` D17 |
-| Never included | The internal score, weights, thresholds or plank counts (product rule 1). Whether a score is "personal data" the user may request is `dpdp.md` L7, counsel to confirm. Also left out (**Proposed**): sign-in session records (`sessions`), sync receipts (`sync_events`) and the audit log (`audit_log`), each with its reason written in the file; and `monthly_summaries.money_type_proof` | `prd-v1.md` R1; ADR 0202 |
+| Never included | The internal score, weights, thresholds or plank counts (product rule 1). Whether a score is "personal data" the user may request is `dpdp.md` L7, counsel to confirm. Also left out (**Proposed**): sign-in session records (`sessions`), sync receipts (`sync_events`) and the audit log (`audit_log`), each with its reason written in the file; and `monthly_summaries.money_type_proof`. Every other table or column left out is listed with its reason in `apps/api/test/unit/export-complete.test.ts`, which fails when a new one has no decision (**Proposed**) | `prd-v1.md` R1; ADR 0202 |
 | Delivery | N04 push → **Download** in the app through a short-lived signed URL (`downloadUrl`). Not by email (`prd-v1.md` P12). The link requires the signed-in user. Each `GET /privacy/export/{id}` makes a fresh link that lasts 15 minutes (**Proposed**), never past the file's expiry | `notifications.md` N04; ADR 0202 |
 | Expiry | File deleted 7 days after ready (**Proposed**). Request status `expired` | `prd-v1.md` config `export.download_days` |
 
@@ -221,7 +221,11 @@ Product updates the banner (C7).
 
 | Item | Storage | Rule | Source |
 |---|---|---|---|
-| Quiz draft before sign-up | Encrypted local storage | Cleared when the account is created; expires after 30 days (**Proposed**) | `prd-v1.md` §4 |
+| Quiz draft before sign-up | Encrypted local storage | Cleared when the account is created; expires after 30 days (**Proposed**). A retake while signed in puts the saved answers in the same place, so it is also cleared whenever a signed-in session ends | `prd-v1.md` §4 |
+| Copies of server data in memory (profile, insights, past months, what a statement showed) | Memory only | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
+| A statement PDF picked for upload | A copy in the app's cache, not encrypted | Deleted once it has been read, when the upload screen closes (until then a refused one can be sent again), when a session ends and at the next launch | `apps/mobile/src/features/statements/data/picked-copies.ts` |
+| Last visit to Home (coins, streak, ids still syncing) | App storage, not encrypted | Cleared whenever a signed-in session ends | `apps/mobile/src/features/forget-user.ts` |
+| Member id, "shown once" flags, the last export's id, the analytics answer | App storage, not encrypted; no personal data or money | Kept at sign-out, so the same member isn't asked twice; cleared when the account is deleted | `apps/mobile/src/features/forget-user.ts` |
 | Local database (entries, plan, goals) | expo-sqlite with SQLCipher; key in Keystore / Keychain via expo-secure-store | Kept while signed in | `offline-sync.md` §3; `security.md` §7 |
 | Tokens | Keystore / Keychain | Deleted on logout | `auth-sessions.md` §7 |
 | Voluntary logout | — | Final sync, warning for unsynced entries, then local data cleared. Consent state is unchanged (`consents.md` §8) | `offline-sync.md` §12 |
@@ -229,6 +233,8 @@ Product updates the banner (C7).
 | Account deletion | — | Local database and tokens wiped at day 0 | journeys J13 |
 | Device backups | — | **Proposed:** exclude the database and secure storage from Android Auto Backup; Keychain items this-device-only (`security.md` §7). WS3 confirms the exact settings | `security.md` §7 |
 | Uninstall | — | The OS removes app data. Server data stays until the user deletes the account; uninstalling is not deletion. The Privacy Policy and FAQ say so | — |
+
+Every item the app stores, with what is left after each way a session ends, is in `apps/mobile/src/features/storage-clear-matrix.test.tsx`; a new one fails it until it has a row.
 
 ## 11. Inactive accounts and support data
 
@@ -266,6 +272,9 @@ Product updates the banner (C7).
 | C5 | `statement-parse` queue could store the PDF in a task payload | Direct api → parser request | Fixed on `ws4/infra` (96c7fc5, queue dropped); lands with WS4's PR |
 | C6 | No exports bucket in WS4's Terraform | Private bucket in `asia-south1`, uniform access, 7-day lifecycle delete | WS4 |
 | C7 | journeys J13 and `prd-v1.md` §10.7 said "no restore" and "Your account has been deleted" | Done: updated to the row 62 decision on 2026-12-06 | Orchestrator (product docs) |
+| C8 | Deleting a switched-off device after 90 days (§3.1) also deletes the only record that the phone had an account. Checked on 2026-12-24: with the same install, a new number that passes attestation is refused a referral reward 1 day after sign-out and earns one after 91 days. Erased accounts don't have this gap, because of their fraud markers (§7.3) | **Proposed:** when the purge deletes a device, write the same keyed install marker, kept 12 months | Owner; counsel (`dpdp.md` L8) |
+| C9 | `staff_users` rows go 3 years after leaving, but the work email also stays in `staff_users.created_by`, `app_config.published_by`, `content.updated_by` and `content.published_by`, which are kept | **Proposed:** the staff purge replaces that email with the staff ID in those columns | Owner; counsel |
+| C10 | §9 says the audit log is read-only to everyone. That holds in the api and the admin console, not in the database: every service uses the same database user | A separate database user for the purge job ([security.md](../engineering/security.md) §8.1, A6) | Orchestrator, WS4 |
 | Q-a | Consent records 3 years, audit 3 years, deletion records 3 years | Confirm or shorten | Counsel |
 | Q-b | Vendor retention for MSG91, Meta, Expo, Sentry | Ask at contract time; record here | Teammate (accounts checklist) |
 | Q-c | Admin Activity audit logs outside India without an organisation | Create a Workspace organisation (Q12) | Owner; counsel |

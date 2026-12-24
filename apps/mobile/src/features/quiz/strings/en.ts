@@ -17,6 +17,8 @@ export const quizEn = {
   headingA11y: 'Step {{step}} of {{total}}. {{title}}',
   optional: '(optional)',
   notSure: 'Not sure',
+  // PRD §4.3 rule 9; conflict-log 107 F2: under a question pre-filled from the server.
+  prefilled: { setup: 'From your setup', quiz: 'From your quiz' },
   none: 'None',
   nothingYet: 'Nothing yet',
   amountA11y: '{{label}}, {{amount}}',

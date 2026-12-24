@@ -32,6 +32,10 @@ tags:
       - scrollUntilVisible:
           element:
             id: check-in-next
+      - runFlow:
+          file: ../common/clear-home-bar.yaml
+          env:
+            ID: check-in-next
       - tapOn:
           id: check-in-next
       - waitForAnimationToEnd
@@ -50,12 +54,20 @@ tags:
       - scrollUntilVisible:
           element:
             id: check-in-next
+      - runFlow:
+          file: ../common/clear-home-bar.yaml
+          env:
+            ID: check-in-next
       - tapOn:
           id: check-in-next
       - waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: check-in-try-next-action
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: check-in-try-next-action
 - tapOn:
     id: check-in-try-next-action
 # Its first step is health cover (common/quiz.yaml answers "no"): the plan inputs open on that step.
@@ -75,6 +87,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: check-in-done
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: check-in-done
 - tapOn:
     id: check-in-done
 - extendedWaitUntil:

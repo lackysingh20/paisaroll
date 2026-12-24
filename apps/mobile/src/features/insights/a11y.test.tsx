@@ -1,11 +1,13 @@
 /** The accessibility pass (gate G3) for the Insights screens, P-MonthlyRead and P-Share. */
-import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet } from 'react-native';
 
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, readingOrder, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
+import { markMoneyTypeRevealSeen } from '@/features/home/model/prompts';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -55,6 +57,7 @@ const TRACKER: TrackerSummary = {
 const SUMMARY: Summary = {
   cycle: CYCLE,
   spentPaise: 1_480_000,
+  incomePaise: 0,
   vsLastCycleBps: -800,
   buckets: [
     { bucket: 'home_bills', plannedPaise: 1_500_000, actualPaise: 1_200_000, health: 'healthy' },
@@ -83,6 +86,7 @@ const SUMMARY: Summary = {
     ],
     fixOne: 'eating_out',
   },
+  tilesLocked: false,
   tiles: [
     {
       key: 'days_of_work',
@@ -269,6 +273,9 @@ beforeEach(async () => {
     refreshToken: 'r',
     userId: '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f',
   });
+  // Conflict-log 107 C4: the first Insights visit after the unlock opens P-MoneyTypeReveal on top.
+  // These tests check Insights itself, so the reveal counts as already seen.
+  markMoneyTypeRevealSeen('0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f');
 });
 afterEach(async () => {
   Platform.OS = os;
@@ -276,17 +283,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/**
- * Left as they are: month names that an existing test expects short (docs/qa/accessibility-audit.md,
- * owner questions), and P-Share's picture, the one place text growth is capped (accessibility.md §7).
- */
-const KNOWN = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/,
-  /^month: (Oct|Nov|Dec), [a-z -]+$/,
-  /^month: (Oct|Nov|Dec): [a-z -]+( so far)?\. See entries$/,
-  /^month: Nov, Comeback Kid$/,
-];
-const findings = () => auditA11y().filter((f) => !KNOWN.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([
@@ -307,7 +304,7 @@ describe('every control named and big enough, amounts and dates in words, nothin
 
   it('the day map as a list, and a year of bars', async () => {
     await open('/insights/daymap');
-    await user().press(await screen.findByTestId('daymap-list-toggle'));
+    await screen.findByTestId('daymap-row-2026-12-05');
     expect(findings()).toEqual([]);
     await act(async () => screen.unmount());
     await open('/insights/bucket/lifestyle');
@@ -424,9 +421,69 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
   });
 });
 
+it.each([
+  [360, true],
+  [393, false],
+])(
+  'the weekday chart at %i dp scrolls sideways: %s, only where ₹1,150 would be cut',
+  async (width, scrolls) => {
+    const before = Dimensions.get('window');
+    const window = { width, height: 780, scale: 2, fontScale: 1 };
+    Dimensions.set({ window, screen: window });
+    await open('/insights/daymap');
+    const chart = within(await screen.findByTestId('daymap-weekdays'));
+    let n: ReturnType<typeof chart.getByText> | null = chart.getByText('₹1,150');
+    while (n && n.type !== 'RCTScrollView') n = n.parent;
+    expect(n?.props.horizontal === true).toBe(scrolls);
+    Dimensions.set({ window: before, screen: before });
+  },
+);
+
+// Conflict-log 107, M11: seven columns don't fit large text; the list has the same days.
+describe('the day map opens as a list at large text (§7)', () => {
+  const before = Dimensions.get('window');
+  const at = (fontScale: number) =>
+    act(async () => Dimensions.set({ window: { ...before, fontScale }, screen: before }));
+  afterEach(() => at(before.fontScale));
+
+  it.each([
+    [2, 'row'],
+    [1.3, 'row'],
+    [1.2, 'day'],
+    [1, 'day'],
+  ])('text at %s times: %s', async (fontScale, kind) => {
+    await at(fontScale);
+    await open('/insights/daymap');
+    expect(await screen.findByTestId(`daymap-${kind}-2026-12-05`)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`daymap-${kind === 'row' ? 'day' : 'row'}-2026-12-05`)).toBeNull();
+  });
+
+  it('follows the text size, until the user picks a view', async () => {
+    await at(1);
+    await open('/insights/daymap');
+    await screen.findByTestId('daymap-day-2026-12-05');
+    await at(2);
+    expect(screen.getByTestId('daymap-row-2026-12-05')).toBeOnTheScreen();
+    await user().press(screen.getByRole('button', { name: 'Calendar view' }));
+    expect(screen.getByTestId('daymap-day-2026-12-05')).toBeOnTheScreen();
+    expect(findings()).toEqual([]);
+    await at(1);
+    await at(2);
+    expect(screen.getByTestId('daymap-day-2026-12-05')).toBeOnTheScreen();
+  });
+});
+
+it('the story cards’ tiles go one across at 200% text (§7), so an amount stays whole', async () => {
+  await open('/monthly-read');
+  for (let i = 0; i < 9 && !screen.queryByTestId('monthly-read-biggest-day'); i++)
+    await user().press(await screen.findByTestId('monthly-read-next'));
+  expect(flat('monthly-read-biggest-day').flexBasis).toBe('100%');
+});
+
 describe('reading order (§6)', () => {
   it('P-DayMap', async () => {
     await open('/insights/daymap');
+    await user().press(await screen.findByTestId('daymap-list-toggle'));
     await screen.findByTestId('daymap-day-2026-12-05');
     const order = [
       'daymap-list-toggle',
@@ -443,6 +500,22 @@ describe('reading order (§6)', () => {
     const order = ['monthly-read-card-numbers', 'monthly-read-next', 'monthly-read-back'];
     expect(readingOrder(order)).toEqual(order);
   });
+});
+
+// Conflict-log 107, M17: Close is at the top, so it is read first; focus starts on the heading.
+it('P-MonthlyRead: Close comes before the card (§6)', async () => {
+  await open('/monthly-read');
+  const order = ['monthly-read-close', 'monthly-read-card-headline', 'monthly-read-next'];
+  await screen.findByTestId('monthly-read-next');
+  expect(readingOrder(order)).toEqual(order);
+});
+
+// Conflict-log 107, M16 (WCAG 2.2.1).
+it('a story card never moves on by itself', async () => {
+  await open('/monthly-read');
+  await screen.findByTestId('monthly-read-card-headline');
+  await act(async () => void jest.advanceTimersByTime(5 * 60_000));
+  expect(screen.getByTestId('monthly-read-card-headline')).toBeOnTheScreen();
 });
 
 describe('on its side, at 200% text (1.3.4)', () => {
@@ -466,5 +539,35 @@ describe('on its side, at 200% text (1.3.4)', () => {
     await screen.findByTestId(id);
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
+  });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/spends?view=insights', 'insights-roll'],
+    ['/insights/bucket/lifestyle', 'bucket-months'],
+    ['/insights/grade', 'grade-overall'],
+    ['/insights/money-type', 'money-type-history-2026-11-01'],
+    ['/insights/money-type/reveal', 'money-type-reveal'],
+    ['/categories', 'category-map-save'],
+    ['/monthly-read', 'monthly-read-next'],
+  ])('%s', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
+  });
+
+  /** The calendar's seven 48dp days need 332 (components.md §22). The list has the same days. */
+  it('the day map, as a list', async () => {
+    await open('/insights/daymap');
+    const toggle = await screen.findByTestId('daymap-list-toggle');
+    if (!screen.queryAllByTestId(/^daymap-row-/).length) await user().press(toggle);
+    expect(whatDoesntFit()).toEqual([]);
   });
 });

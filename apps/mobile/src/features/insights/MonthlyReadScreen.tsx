@@ -11,7 +11,7 @@
 import { IDENTITIES, type AssessmentResult } from '@paisaroll/engine';
 import { Loaded, Button, Screen, SkeletonBlock, Text, StatusText } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -45,7 +45,7 @@ import { ProofLine } from './MoneyTypeScreen';
 import { INSIGHTS } from './strings';
 import { useInsightLabels, type Spoken } from './ui/labels';
 import { StatTiles } from './ui/StatTile';
-import { StoryCards, type Story, type StoryView } from './ui/StoryCards';
+import { StoryCards, useShortWindow, type Story, type StoryView } from './ui/StoryCards';
 
 function leave() {
   if (router.canGoBack()) router.back();
@@ -70,14 +70,20 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
   );
   useErrorShown(remoteErrorShown(state));
 
+  const short = useShortWindow();
+  const inCards = short && state.kind === 'ready';
+  const header = (
+    <View style={styles.header}>
+      <Text variant="title3" accessibilityRole="header" style={styles.flex}>
+        {t('read.title')}
+      </Text>
+      <Button variant="text" label={t('close')} onPress={leave} testID="monthly-read-close" />
+    </View>
+  );
+
   return (
     <Screen scroll={false} edges={['top', 'left', 'right', 'bottom']} testID="monthly-read">
-      <View style={styles.header}>
-        <Text variant="title3" accessibilityRole="header" style={styles.flex}>
-          {t('read.title')}
-        </Text>
-        <Button variant="text" label={t('close')} onPress={leave} />
-      </View>
+      {inCards ? null : header}
       <Loaded
         fill
         skeleton={
@@ -100,6 +106,7 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
           </View>
         ) : (
           <Read
+            header={inCards ? header : null}
             read={state.data.read}
             offline={state.offline}
             source={from === 'push' || from === 'insights' ? from : 'home_card'}
@@ -112,11 +119,14 @@ export function MonthlyReadScreen({ cycle, from }: MonthlyReadScreenProps) {
 }
 
 function Read({
+  header,
   read,
   offline,
   source,
   newest,
 }: {
+  /** The screen's own, when it scrolls with the cards. */
+  header: ReactNode;
   read: MonthlyRead;
   offline: boolean;
   source: 'push' | 'home_card' | 'insights';
@@ -168,13 +178,14 @@ function Read({
     if (userId && newest) markReadOpened(userId, read.cycle.start);
   }, [userId, newest, read.cycle.start]);
 
-  const onView = (card: StoryView) => {
+  const onView = (card: StoryView<ReadCard['kind']>) => {
     track('monthly_read_card_viewed', { card_index: card.index, card_code: card.code });
     if (card.last) track('monthly_read_completed', { cards_seen: card.seen, theme_code: theme });
   };
 
-  return (
+  const top = (
     <>
+      {header}
       <View>
         <Text
           variant="subhead"
@@ -206,10 +217,17 @@ function Read({
           <StatusText variant="footnote" color="text.2" text={t('offlineCached')} />
         ) : null}
       </View>
+    </>
+  );
+
+  return (
+    <>
+      {header && total > 0 ? null : top}
       {total === 0 ? (
         <Text variant="body">{t('read.empty')}</Text>
       ) : (
         <StoryCards
+          header={header ? top : null}
           testID="monthly-read"
           cards={cards.map((c) => ({ ...story(c), art: monthlyReadArt[c.kind] }))}
           onView={onView}
@@ -221,6 +239,13 @@ function Read({
                 </Text>
               ) : null}
               <Button label={t('read.done')} onPress={done} testID="monthly-read-done" />
+              {/* Conflict-log 107 F4: the identity share card, from the saved assessment. */}
+              <Button
+                variant="text"
+                label={t('read.share')}
+                onPress={() => router.push('/share/identity?from=assessment')}
+                testID="monthly-read-share"
+              />
             </>
           }
         />
@@ -231,7 +256,7 @@ function Read({
 }
 
 /** Each card's heading and content. */
-function useStory(read: MonthlyRead): (card: ReadCard) => Story {
+function useStory(read: MonthlyRead): (card: ReadCard) => Story<ReadCard['kind']> {
   const { t } = useTranslation(INSIGHTS);
   const { t: tr } = useTranslation(REVEAL);
   const l = useInsightLabels();

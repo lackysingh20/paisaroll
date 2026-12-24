@@ -106,6 +106,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: goal-date-use
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: goal-date-use
 - tapOn:
     id: goal-date-use
 - extendedWaitUntil:

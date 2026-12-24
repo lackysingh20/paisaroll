@@ -193,6 +193,7 @@ export function PrivacyScreen() {
                   key={type}
                   label={t(`privacy.consent.${type}`)}
                   value={`${t('privacy.required')} · ${meta(c)}`}
+                  valueA11y={`${t('privacy.required')} · ${meta(c, true)}`}
                   onPress={() => setRequiredSheet(true)}
                   testID={`privacy-consent-${type.replace(/_/g, '-')}`}
                 />

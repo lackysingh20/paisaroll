@@ -28,9 +28,10 @@ import {
   AmountInput,
   showToast,
   StatusText,
+  type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -141,6 +142,9 @@ function Form({
   const [target, setTarget] = useState<number | null>(existing?.targetPaise ?? null);
   const [byWhen, setByWhen] = useState<string>(existing ? 'keep' : String(DEFAULT_BY_WHEN));
   const [submitted, setSubmitted] = useState(false);
+  // The first field in error gets focus (accessibility.md §3.4).
+  const nameField = useRef<FieldRef>(null);
+  const targetField = useRef<FieldRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
@@ -170,6 +174,7 @@ function Form({
           {
             value: 'keep',
             label: t('edit.keepDate', { date: labels.month(existing.targetDate, today) }),
+            a11yLabel: t('edit.keepDate', { date: labels.fullMonth(existing.targetDate, today) }),
           },
         ]
       : []),
@@ -192,6 +197,7 @@ function Form({
   async function save() {
     setSubmitted(true);
     if (errors.tile || errors.name || errors.target || target === null || tile === null) {
+      if (!errors.tile) (errors.name ? nameField : targetField).current?.focus();
       haptic('error');
       return;
     }
@@ -273,6 +279,7 @@ function Form({
         <>
           {tile === 'other' ? (
             <TextField
+              ref={nameField}
               label={t('edit.name')}
               helper={t('edit.nameHelper')}
               value={name}
@@ -287,6 +294,7 @@ function Form({
             />
           ) : null}
           <AmountInput
+            ref={targetField}
             label={t('edit.target')}
             value={target}
             onChange={setTarget}

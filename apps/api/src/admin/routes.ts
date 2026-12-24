@@ -37,6 +37,10 @@ import {
   withdrawConsent,
 } from '@paisaroll/contracts/admin';
 import type { Context } from 'hono';
+import { HOUR_MS, istDate } from '../core/clock';
+import { limitBody } from '../core/http';
+import { ADMIN_LIMITS } from '../core/policy';
+import { enforceLimit } from '../core/rate-limit';
 import { honoPath } from '../core/router';
 import * as audit from './audit';
 import * as configService from './config';
@@ -63,6 +67,7 @@ export function createAdminRoutes(deps: AdminDeps) {
   const app = createAdminRouter();
   app.use('/admin/*', authenticateStaff(deps));
   app.use('/admin/*', refuseCrossSiteWrites());
+  app.use('/admin/*', limitBody());
   for (const route of adminRoutes as readonly RouteConfig[]) {
     if (!route.security?.length) continue;
     app.on(route.method.toUpperCase(), honoPath(route.path), requireRole(minRoleFor(route)));
@@ -111,6 +116,11 @@ export function createAdminRoutes(deps: AdminDeps) {
   });
 
   app.openapi(revealUser, async (c) => {
+    // Counted before the reveal, refused or not, so a burst can't outrun it (CL 107 H2).
+    await enforceLimit(deps.db, deps.clock, `admin-reveal:${staffOf(c).id}`, {
+      limit: ADMIN_LIMITS.revealsPerStaffPerHour,
+      windowMs: HOUR_MS,
+    });
     const { id } = c.req.valid('param');
     const { reason, ...request } = c.req.valid('json');
     return c.json(await usersService.revealContact(deps, id, request, actionOf(c, reason)), 200);
@@ -237,7 +247,8 @@ export function createAdminRoutes(deps: AdminDeps) {
       staff: staffOf(c),
       requestId: c.get('requestId'),
     });
-    const day = deps.clock.now().toISOString().slice(0, 10);
+    // The IST calendar day (apps/api CLAUDE.md), not the UTC one.
+    const day = istDate(deps.clock.now());
     return c.body(csv, 200, {
       'content-type': 'text/csv; charset=utf-8',
       'content-disposition': `attachment; filename="paisaroll-audit-${day}.csv"`,

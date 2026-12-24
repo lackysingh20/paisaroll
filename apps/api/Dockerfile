@@ -2,6 +2,8 @@
 # Cloud Run (Terraform) and Compose pick the entry file through args:
 #   dist/server.js | dist/admin.js | dist/worker.js | dist/migrate.js | dist/jobs.js <job>
 #   | dist/load-seed.js <count> <target> (load tests; never prod)
+#   | dist/bootstrap-admin.js (first admin, once per environment; FIRST_ADMIN_EMAIL)
+#   | dist/rekey-phones.js (after a phone encryption key change; ADR 0201)
 # Build from the repo root (owner: WS4; conventions in infra/README.md):
 #   docker build -f apps/api/Dockerfile -t paisaroll/api .
 # Base images are pinned by digest and pulled through Google's Docker Hub mirror (ADR 0402).

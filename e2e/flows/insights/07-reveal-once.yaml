@@ -1,0 +1,26 @@
+# The money-type reveal opens by itself on the first Insights visit only (conflict-log 107 C4): on the
+# next one Insights stays, with the type on its card. Aged-account phase, straight after "J6 money type
+# unlocked", which made the first visit and checks the reveal itself.
+appId: com.paisaroll.app
+name: Insights money type reveal only once
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends?view=insights
+- extendedWaitUntil:
+    visible:
+      id: insights
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: insights-money-type-open
+# The type is on the card, so the unlock has been read: a second reveal would be open by now.
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: money-type-reveal
+- assertVisible:
+    id: insights-money-type-open

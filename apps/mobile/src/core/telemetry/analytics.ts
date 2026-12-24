@@ -1,18 +1,29 @@
 import * as Application from 'expo-application';
-import PostHog from 'posthog-react-native';
+import type PostHog from 'posthog-react-native';
 import { Platform } from 'react-native';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
-import { CLIENT_EVENTS, type ClientEvent, type EventProperty } from './events';
+import {
+  CLIENT_EVENTS,
+  type ClientEvent,
+  type ClientEventValues,
+  type EventProperty,
+} from './events';
 
 /** PostHog Cloud EU (ADR 0011). */
 export const POSTHOG_HOST = 'https://eu.i.posthog.com';
 
 type Code = string;
 type PropertyValue = Code | Code[] | number | boolean | null;
-export type EventProperties<E extends ClientEvent> = Partial<
-  Record<EventProperty<E>, PropertyValue>
->;
+/** A property events.md gives values for takes only those (owner decision E28); others stay open. */
+type ValueOf<E extends ClientEvent, P> = E extends keyof ClientEventValues
+  ? P extends keyof ClientEventValues[E]
+    ? ClientEventValues[E][P] | null
+    : PropertyValue
+  : PropertyValue;
+export type EventProperties<E extends ClientEvent> = Partial<{
+  [P in EventProperty<E>]: ValueOf<E, P>;
+}>;
 
 /** The common properties features set (events.md §2); WS3 adds platform, version and the rest. */
 export interface CommonProperties {
@@ -83,11 +94,14 @@ function checked(event: string, properties: Record<string, PropertyValue>) {
 /**
  * Starts PostHog for a signed-in user who allowed analytics (events.md §3.5; owner, 2026-12-10,
  * Q2). The user UUID is the only identity from the first event: no anonymous or install id. Off
- * without a project key (local builds, tests).
+ * without a project key (local builds, tests). PostHog's code is loaded here, not at launch: it is a
+ * tenth of what the app would load before its first screen (docs/qa/start-time.md).
  */
 export function startAnalytics(userId: string, apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY) {
   if (!apiKey) return false;
-  client = new PostHog(apiKey, {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when it is used
+  const lib = require('posthog-react-native') as typeof import('posthog-react-native');
+  client = new lib.default(apiKey, {
     host: POSTHOG_HOST,
     bootstrap: { distinctId: userId, isIdentifiedId: true },
     personProfiles: 'identified_only',

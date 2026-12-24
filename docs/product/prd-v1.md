@@ -104,7 +104,7 @@ Plus switched on, Hindi UI, web-quiz import (early-access users retake the quiz,
 | Empty | Says what will appear and offers one action (plan §5.2; NN/g). Copy pattern: `copy-style.md` §9.3 |
 | Loading | Skeleton on first load of a screen with server data; never a blank screen or spinner-only page for more than 300 ms (**Proposed** threshold). Cached data shows immediately with a quiet refresh |
 | Error | Inline message saying what happened and what to do, with Retry; user input is kept (`copy-style.md` §9.2). Server messages from the API error catalogue are shown as is only when marked user-facing (parser errors are, parser "Errors") |
-| Offline | Cached content + offline banner (SH §18.3). Offline-capable actions per sync §1 (entries, quiz, reveal). Every other action is disabled with "Needs internet", never a silent failure |
+| Offline | Cached content + offline banner (SH §18.3): on the four tabs, one line at the top, "You're offline. Showing what was saved." (conflict-log 107, C1). Offline-capable actions per sync §1 (entries, quiz, reveal). Every other action is disabled with "Needs internet", never a silent failure |
 | Provisional | Provisional chip + DIS-5 wherever an identity, plan line or milestone built on unknowns is shown (plan §3 rule 2) |
 | Dark | Follows the phone setting (D8); every screen, chart and illustration has a dark variant; tokens per plan §5.3 |
 
@@ -146,8 +146,8 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 
 ### 3.7 Security on screens (SH §18.2; WS3 brief)
 
-1. OTP screens (P-OTP, OTP step of P-PhoneChange, P-Export, P-Delete) block screenshots on Android (`FLAG_SECURE`) and iOS (`expo-screen-capture`; `apps/mobile/src/app/(auth)/otp.tsx`). Hiding the content in the iOS app switcher is **Proposed** (PQ-16) and not built.
-2. Rooted/jailbroken devices: warn only (P-RootWarning, SH §18.2).
+1. OTP screens (P-OTP, OTP step of P-PhoneChange, P-Export, P-Delete) block screenshots on Android (`FLAG_SECURE`) and iOS (`expo-screen-capture`; `apps/mobile/src/app/(auth)/otp.tsx`). The iOS app switcher shows them blurred (conflict-log 107, M9; `apps/mobile/src/core/auth/hide-code.ts`).
+2. Rooted Android phones: warn only (P-RootWarning, SH §18.2). Android only, from Play Integrity; not built yet, because it needs device attestation (conflict-log 107, C12, C13 and E16).
 3. Certificate pinning; TLS 1.2+ (SH §18.2; plan §6).
 4. Never log OTPs, tokens, passwords, statement contents or exact amounts in analytics (events.md §3).
 
@@ -208,14 +208,14 @@ English with Hinglish touches; every string externalised to per-feature i18n fil
 6. Each screen says in one line why it asks (plan §5.1 rule 4).
 7. "Do it later" text link on every step (D2) → J2. Answers given so far are kept and pre-fill later (plan §4 skip path).
 8. Answers are kept on the phone only (encrypted local storage) until the account is created (consents §3). The draft expires after 30 days (**Proposed**).
-9. Signed-in users (retake or skip path) see known answers pre-filled and labelled "From your setup" or "From your quiz" (plan §4 anti-repetition; WCAG 3.3.7).
+9. Signed-in users (retake or skip path) see known answers pre-filled and labelled "From your setup" or "From your quiz" (plan §4 anti-repetition; WCAG 3.3.7). The label is a small grey caption under the field, gone once that field is edited (owner, conflict-log 107 F2). "From your quiz" is the saved quiz; on the skip path, "From your setup" is the salary given at P-Setup. An answer already in the phone's draft is kept as it is, with no label.
 
 **Slider steps (owner, 2026-12-10, conflict-log 71):** the same scales as paisaroll.com's quiz (`levelquiz.js`), kept in one config table. The slider offers only these values.
 
 | Field | Range and step |
 |---|---|
 | Salary | ₹5,000–₹1,00,000 in ₹1,000 · ₹1,00,000–₹2,00,000 in ₹2,500 · ₹2,00,000–₹5,00,000 in ₹10,000 · ₹5,00,000–₹10,00,000 in ₹25,000 |
-| Spends (Home & Bills, Daily needs, Family, Loans & EMIs, Lifestyle) | ₹0–₹50,000 in ₹500 · ₹50,000–₹1,00,000 in ₹1,000 · ₹1,00,000–₹3,00,000 in ₹5,000 |
+| Spends (Home & bills, Daily needs, Family, Loans & EMIs, Lifestyle) | ₹0–₹50,000 in ₹500 · ₹50,000–₹1,00,000 in ₹1,000 · ₹1,00,000–₹3,00,000 in ₹5,000 |
 | Additional income | ₹0–₹50,000 in ₹500 · ₹50,000–₹2,00,000 in ₹2,500 |
 | Insurance premium | ₹0–₹10,000 in ₹100 · ₹10,000–₹30,000 in ₹500 |
 | Emergency fund | ₹0–₹1,00,000 in ₹1,000 · ₹1,00,000–₹10,00,000 in ₹10,000 · ₹10,00,000–₹50,00,000 in ₹50,000 |
@@ -252,7 +252,7 @@ The amount box accepts any whole rupee up to ₹10,00,000 a month, or ₹10,00,0
 | Your own health insurance | Yes / No / Not sure | No "Not applicable": own cover always applies (Q9 WS1-5). Cover through an employer counts as Yes (**Proposed**, Q1) | PR-BRD §01; Q1 |
 | Family health insurance | Yes / No / Not sure / No family to cover | "No family to cover" = not applicable, weight excluded | PR-BRD §06 |
 | Term life insurance | Yes / No / Not sure / No one depends on my income | "No one depends…" = not applicable | PR-BRD §06 |
-| Total premium per month (optional) | AmountInput | Helper "Paying yearly? Divide by 12. Don't add this again in step 2." Counted once in mandatory expenses | PR-BRD §01 "prevent double counting insurance" |
+| Total premium per month (optional) | AmountInput, shown once any cover is Yes (conflict-log 107 G1) | Helper "Paying yearly? Divide by 12. Don't add this again in step 2." Counted once in mandatory expenses, and only when some cover is Yes (engine-spec §4.1 rule 2) | PR-BRD §01 "prevent double counting insurance" |
 | Disclaimer | DIS-4 | — | plan §8 IRDAI |
 
 **P-Quiz4: Emergency fund** (PR-BRD §01 screen 4)
@@ -350,9 +350,9 @@ Full-screen moment: the new arcs of the money rings fill, the closed ring glows 
 |---|---|
 | Offline | Quiz, reveal, P-HowCalc work fully (engine on device); saving answers when signed in needs internet (sync §1) |
 | App killed mid-quiz | Resume at the last unfinished step from the draft |
-| Engine error | P-Reveal error state "We couldn't work this out. Try again." with Retry; answers kept |
+| Engine error | P-Reveal error state "We couldn't work this out" · "Your answers are still saved on this phone." with **Try again**; answers kept |
 | All "Not sure" | Identity provisional; obstacle "no clear plan"; next steps are confirm steps |
-| Salary unknown | No plan bars; "Add your salary to see your plan" |
+| Salary unknown | No plan bars; "Add your monthly in-hand salary to see your plan." |
 | Expenses > salary | Deficit shown plainly; contributions ₹0; identity capped (PR-ID §3) |
 | Emergency fund already ≥ 6S | Emergency line ₹0, Roll at 10% (PR-BRD §08 "Emergency complete") |
 | Roll at cap | Roll line ₹0, investing increases (PR-BRD §08) |
@@ -406,9 +406,9 @@ WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan 
 |---|---|---|
 | Title | "Enter your mobile number"; line "We'll send a code to save your plan." (log-in mode: "Welcome back") | plan §5.1 rule 4 |
 | Mobile number | +91 fixed; 10 digits; must start 6–9; numeric keypad; error on leave "Enter a valid 10-digit mobile number" | SH §4.2 |
-| **Get OTP** | Enabled when valid; sends a 6-digit code by SMS (N01) | SH §4.2 |
+| **Send code** | Always enabled (except offline, below); an invalid number shows the number error and puts the cursor back in the field; a valid one gets a 6-digit code by SMS (N01) (owner, conflict-log 107 K1) | SH §4.2 |
 | DIS-10 | "We never ask for your net-banking password, card PIN or UPI PIN…" | copy-style DIS-10 |
-| Rate limits | 3 sends per 10 minutes, 5 per day per number (SH §4.2): "You've asked for a few codes already. Try again in {n} minutes." / "Try again tomorrow." | SH §4.2 |
+| Rate limits | 3 sends per 10 minutes, 5 per day per number (SH §4.2): "You've asked for a few codes already. Try again in {n} minutes." / "Try again tomorrow, or contact support." (conflict-log 107 K2) | SH §4.2 |
 | Offline | Button disabled: "Needs internet to send your code." The quiz result stays on the phone | sync §1 |
 
 ### 5.3 P-OTP
@@ -418,7 +418,7 @@ WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan 
 | Title | "Enter the code sent to +91 {number}" + **Change number** → P-Phone | SH §4.2 |
 | OTPField (single field) | 6 digits; Android SMS Retriever auto-fill (11-character app hash; no SMS permission); iOS `oneTimeCode` with the domain-bound line `@paisaroll.com #123456`. Verifies automatically when 6 digits are present (**Proposed**) | plan §6 Auth; SH §4.2 |
 | Resend | After a 30 s countdown | SH §4.2 |
-| Get it on WhatsApp | Shown after the 2nd resend; sends N02 | SH §4.2; plan §3 B |
+| Get the code on WhatsApp | Shown after the 2nd resend; sends N02 | SH §4.2; plan §3 B |
 | Validity | 5 minutes: "That code has expired. Get a new one." | SH §4.2 |
 | Wrong code | "That code didn't match. {n} tries left." 3 wrong codes → 15-minute lock: "Too many tries. Try again in 15 minutes." | SH §4.2 |
 | Screenshots | Blocked on this screen | SH §18.2; WS3 brief |
@@ -430,7 +430,7 @@ WS1 engine (`assess`, allocation, bridge stage, milestone), WS6 assessment/plan 
 1. Shows the full notice text from consents §4.1: what is used and why, what is never asked for, where data goes, how long, the user's choices, the Grievance Officer.
 2. Three required ticks, none pre-ticked (consents §4.1; consents §10 option C rejected): **I'm 18 or older** · **I agree to the Terms of Use, and I consent to PaisaRoll using my details as described above** · **Send me account messages, like login codes and security alerts, by SMS and WhatsApp**.
 2a. **Optional tick, never pre-ticked:** "Send me PaisaRoll news about new features by SMS, WhatsApp, push or email. You can stop any time." (`marketing`; consents §4.6, **Proposed** copy; conflict-log 64). Continue works without it.
-3. **Continue** enabled only when all three required boxes are ticked (SH §4.2). No helper shaming copy; the button simply stays disabled with the hint "Tick all three to continue." Continue verifies again with the same code, the two required consents (`terms_privacy`, `account_updates`), `marketing` when ticked, and the invite code, if any. This call creates the account (contracts `VerifyOtpRequest`). The "I'm 18 or older" tick has no contract field yet (§16.3 item 1).
+3. **Continue** enabled only when all three required boxes are ticked (SH §4.2). No helper shaming copy; the button simply stays disabled with the hint above it "Tick all three to continue: I'm 18 or older, the Terms of Use, and account messages." (conflict-log 107, M19; **Proposed** copy) Continue verifies again with the same code, the two required consents (`terms_privacy`, `account_updates`), `marketing` when ticked, and the invite code, if any. This call creates the account (contracts `VerifyOtpRequest`). The "I'm 18 or older" tick has no contract field yet (§16.3 item 1).
 4. **Invite code (optional, collapsed):** "Have an invite code?" expands a field; pre-filled and expanded when the Play Install Referrer or the invite link carried a code ("Invite code applied: {CODE}"); 8 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0/O/1/I), case-insensitive (owner, 2026-12-10, conflict-log 79; ADR 0200). An unknown code is ignored, never blocks sign-up. Invalid: "That code didn't work. You can carry on without it." (plan §3 B; WS3 brief)
 5. Terms and Privacy Policy links open in the in-app browser (W-03).
 6. Each grant stores: user, consent type, notice version and locale, text hash, timestamp, device ID, app version, IP (SH §4.2; consents §6).
@@ -477,9 +477,9 @@ Shown once after tracker setup (consents §3). Text per consents §4.3. **Allow*
 
 ### 5.10 Acceptance criteria
 
-1. **Given** "5123456789", **when** the field loses focus, **then** "Enter a valid 10-digit mobile number" shows and Get OTP is disabled.
+1. **Given** "5123456789", **when** the field loses focus, **then** "Enter a valid 10-digit mobile number" shows and Send code is disabled.
 2. **Given** an Android phone, **when** the SMS arrives, **then** the code fills automatically without any SMS permission prompt.
-3. **Given** two resends, **then** "Get it on WhatsApp" appears.
+3. **Given** two resends, **then** "Get the code on WhatsApp" appears.
 4. **Given** 3 wrong codes, **then** further attempts are blocked for 15 minutes with the lock message.
 5. **Given** P-Consent, **then** no tick is pre-ticked and Continue is disabled until all three are ticked; **when** Continue is tapped, **then** two consent rows (`terms_privacy`, `account_updates`) are stored with notice version and text hash.
 6. **Given** a Play install from an invite link, **when** P-Consent opens, **then** the invite field is expanded and shows the code.
@@ -547,7 +547,7 @@ Overlay on the first Home visit after setup (plan §4 stage 5): coach mark on th
 
 ### 6.5 P-NotifPrime (reminders pre-prompt)
 
-Text per consents §4.2 ("Want a 9pm nudge?"). **Turn on reminders** → records `reminders` (not in the contract yet; contract change requested) → OS permission dialog. **Not now** → offered once more after the first weekly check-in (**Proposed**), then never (journeys AR8). OS permission denied → P-Reminders shows "Notifications are off in your phone settings" + **Open settings** (notifications.md G10).
+Text per consents §4.2 ("Want a 9pm nudge?"). **Turn on reminders** → records `reminders` (not in the contract yet; contract change requested) → OS permission dialog. **Not now** → offered once more after the first weekly check-in (**Proposed**), then never (journeys AR8). OS permission denied → P-Reminders shows "Notifications are off for PaisaRoll in your phone settings, so reminders can’t reach you." + **Open settings** (notifications.md G10).
 
 ### 6.6 P-Spends (Activity view)
 
@@ -558,7 +558,7 @@ Text per consents §4.2 ("Want a 9pm nudge?"). **Turn on reminders** → records
 | 3 | Goal card | Emergency fund or the goal nearest its date: GoalProgress, "₹6,000 of ₹15,000 · by Mar" → P-GoalDetail. No goal: "Set a goal" card | SH §10.3 |
 | 4 | Add bar | As Home | SH §11.3 |
 | 5 | Upcoming bills | Next 3 unpaid bills due before the next salary → P-Bills; empty: "Add rent, EMIs and bills to get reminders" | SH §11.4 (free, plan §2.3) |
-| 6 | Recent | Last 5 entries (**Proposed**; SH shows 2) with a "Waiting to sync" chip when pending; **See all** → P-EntryList; empty: "No spends yet. Add your first one." | SH §10.3 |
+| 6 | Recent | Last 5 entries (**Proposed**; SH shows 2) with a "Waiting to sync" chip when pending; **See all** → P-EntryList; empty: copy-style §9.3 Spends ("No spends yet" · "Add what you spent today. Log for 7 days in a row to earn 20 coins." · **Add a spend**) | SH §10.3 |
 
 ### 6.7 P-AddSheet
 
@@ -599,11 +599,13 @@ A spend larger than the balance is allowed; the balance goes negative and the mo
 
 ### 6.11 P-EntryList
 
-All entries of the selected cycle grouped by day (newest first), with filters by category, bucket and type (opened pre-filtered from insight tiles and buckets). Tap → P-Entry (edit). Empty for a filter: "No spends here this cycle."
+All entries of the selected cycle grouped by day (newest first), with type chips (All · Spends · Income · Investments). There is no category or bucket picker in V1: a category or bucket filter comes only from the link that opened the list (insight tiles, buckets; conflict-log 107 C9). Tap → P-Entry (edit). Empty for a filter: "No spends here this cycle."
 
 ### 6.12 P-CyclePicker
 
 List of cycles ("1–30 Nov") newest first. A past cycle opens Spends and Insights read-only (SH §10.3); its plan, map and money type are the ones it closed with (categories §5 rule 3).
+
+A past cycle's Spends (owner, conflict-log 107 L3; OQ-B24): its range is the title, then its Income and Spent (`/insights/summary?cycle=`), its entries read-only, and the Activity · Insights segment, where Insights shows that cycle. There's no balance card or add bar: the balance belongs to this cycle only. A list filtered to one category, bucket or day stays a plain list.
 
 ### 6.13 P-StmtUpload
 
@@ -615,20 +617,20 @@ List of cycles ("1–30 Nov") newest first. A past cycle opens Spends and Insigh
 | Statement tick (required, every upload) | Text per consents §4.5 | consents §4.5 |
 | **Show my pattern** | Enabled with a file and the tick; uploads and parses (target ≤ 30 s, §3.4) | SH §11.5 |
 | Limits | PDF only, ≤ 10 MB, 3–6 months (longer statements are trimmed to the latest 6). 5 parse attempts an IST day: every upload that reaches the parser counts, wrong-password and failed ones included, which also caps PDF password guessing at 5 a day. Uploads refused earlier (no tick, over 10 MB, not a PDF) don't count | parser Rules; SH §11.6, §18.2; owner (2026-12-12) |
-| Errors | Parser messages shown as is: password required, password incorrect, not a PDF, too large, too short ("Upload at least 3 months"), no transactions, unsupported layout, unreadable | parser Errors |
+| Errors | Parser messages shown as is: password required, password incorrect, not a PDF, too large, too short ("Upload at least 3 months"), no transactions, unsupported layout, unreadable. When the statement couldn't be read, the message carries **Add your spends by hand** → P-Entry (§6.19) | parser Errors |
 | DIS-9 | Visible | copy-style §7 |
 
 Banks with templates first: HDFC, SBI, ICICI, Axis, Kotak; others through the generic parser (plan §3 C; parser Banks).
 
 ### 6.14 P-StmtPattern
 
-Average monthly spend; 6 monthly bars with the highest highlighted (partial months labelled); **Where it goes**: top 4 categories with ₹ and %; **Your usual spend**: monthly average per category (rounded up to ₹500), shown as a pattern, not a budget (Q6 **Proposed**); **We found**: salary + date, EMIs and bills, subscriptions (SH §11.7; parser fields). A `balance_mismatch` warning shows "Some rows didn't add up. Check what we found before using it." (**Proposed**). **Use this to set up my tracker** → P-StmtReview.
+Average monthly spend; 6 monthly bars with the highest highlighted (partial months labelled); **Where it goes**: top 4 categories with ₹ and %; **Your usual spend**: monthly average per category (rounded up to ₹500), shown as a pattern, not a budget (Q6 **Proposed**); **We found**: salary + date, EMIs and bills (SH §11.7; parser fields). No separate "subscriptions" in V1: regular payments are offered as bills (conflict-log 107 C10). A `balance_mismatch` warning shows "Some rows didn't add up. Check what we found before using it." (**Proposed**). **Use this to set up my tracker** → P-StmtReview.
 
 ### 6.15 P-StmtReview ("Check what we found")
 
 | Row | Default | Rule | Source |
 |---|---|---|---|
-| Salary and salary day | On if no salary is saved; off when it differs from the saved salary, with "Your saved salary is ₹50,000" | Turning it on with a different amount is a salary change (§4.10 rule 8). **No tracker yet:** Apply sets the tracker up from the statement's salary day and today's balance, like P-Setup (+50 setup coins and the first plan; J10 "Your tracker is set up from your statement"). Salary and balance are then required | SH §11.6; Q6; owner (2026-12-12) |
+| Salary and salary day | On if no salary is saved; off when it differs from the saved salary, with "Your saved salary is ₹50,000" | Turning it on with a different amount first asks with the salary-change ConfirmSheet ("Change your salary?", as P-Setup edit; **Keep my salary** leaves it off) and is then a salary change (§4.10 rule 8). **No tracker yet:** Apply sets the tracker up from the statement's salary day and today's balance, like P-Setup (+50 setup coins and the first plan; J10 "Your tracker is set up from your statement"). Salary and balance are then required | SH §11.6; Q6; owner (2026-12-12) |
 | Each bill found | On | Created as a bill with `source = statement`; editable | SH §11.4, §11.6 |
 | Today's balance | On, only if the statement ended within the last 7 days; otherwise a field "What's your balance today?" | | SH §11.6; parser `closing_balance_paise` |
 | Also add this cycle's spends | **Off** | When on, lists this cycle's debits with likely duplicates of existing entries unticked ("Looks like you already added this"). Only the ticked debits are added | Owner (2026-12-12); the duplicate rule is **Proposed** |
@@ -803,7 +805,7 @@ Amount (₹1 upwards; deposits above the target are allowed and progress stops a
 | 5 | Insight tiles ×2 | Two highest-scoring insights from the pool (§8.11); tap → P-EntryList filtered | SH §12.3, §12.6 |
 | 6 | Goal tip | "Cut 2 food orders a week and your phone comes 3 weeks early" → P-GoalEdit; shown only if it moves the date ≥ 2 weeks | SH §12.6 |
 | 7 | Day by day | → P-DayMap | SH §12.3 |
-| 8 | Your month | "Your month so far" and past reads → P-MonthlyRead | SH §12.9 |
+| 8 | Your month | "Your month so far" → P-MonthlyRead; a "Past months" row opens the month picker for earlier reads (conflict-log 107, C5) | SH §12.9 |
 | 9 | Report card | → P-Grade | SH §12.8 |
 | — | No-plan state (skip path) | Buckets show actuals only + "Find your money level to see your plan"; Roll card hidden | D2; categories §3 note 4 |
 | — | Too little data | Fewer than 10 spends in the cycle: tiles replaced by "Add a few more spends to unlock your insights" | SH §12.6 |
@@ -836,7 +838,7 @@ How the type is decided, in words; the last 6 months' types; "So far this month"
 
 ### 8.7 P-MoneyTypeReveal
 
-Story card on first unlock (plan §4 stage 8): type name, art, proof line, "also" type; **Share** → P-Share (type name only); **See my insights** → P-Insights. Shown once (journeys AR8).
+Story card, shown the first time Insights opens after the unlock (plan §4 stage 8; conflict-log 107, C4): type name, art, proof line, "also" type; **Share** → P-Share (type name only); **See my insights** → P-Insights. Shown once (journeys AR8).
 
 ### 8.8 P-Grade (report card)
 
@@ -858,7 +860,7 @@ Rules: a card appears only when it has enough data (plan §5.2); the selected Wr
 
 ### 8.10 P-Share
 
-ShareCard preview with the user's theme and PaisaRoll branding; content: identity, tagline and next milestone name only (plan §3 F; owner, 2026-12-07, conflict-log 67). From P-MoneyTypeReveal the card shows the money type name and its one-line description instead; **never** amounts, salary, balance or grade details (plan §3 F; SH §12.9 "no balance or salary"). Footer DIS-12. Font scaling capped on the image only (plan §5.4). **Share on WhatsApp** / system share sheet.
+ShareCard preview with the user's theme and PaisaRoll branding; content: identity, tagline and next milestone name only (plan §3 F; owner, 2026-12-07, conflict-log 67). From P-MoneyTypeReveal the card shows the money type name and its one-line description instead; **never** amounts, salary, balance or grade details (plan §3 F; SH §12.9 "no balance or salary"). Footer DIS-12. **Share on WhatsApp** / system share sheet. V1 shares the identity variant as text (the card is an on-screen preview, so its text scales normally); an image share needs a capture library and an ADR (**Proposed**). The next milestone name is the next level's name, e.g. "Next: The Strategist" (owner, conflict-log 107).
 
 ### 8.11 Insight pool (Home micro-insight and Insights tiles)
 
@@ -910,7 +912,7 @@ ShareCard preview with the user's theme and PaisaRoll branding; content: identit
 | Balance card | Coin balance from the ledger; "+N pending" while unsynced; next expiry "60 coins expire on 31 Dec" | SH §13.2; sync §10 |
 | Streak card | Current streak, freezes held (0–2), **Get a freeze** → P-FreezeSheet | D6 |
 | Earn coins | Up to 4 live tasks with progress chips ("In progress", "2 days left", "Earned 20"); **All ways to earn** → full list (§9.9 table) | SH §13.2 |
-| Use coins | Streak freeze (50) and Wrap themes → P-Themes. Affordable items show **Use**; others show how many more coins are needed, without urgency | SH §13.2; plan §5.2 |
+| Use coins | Streak freeze (50) and Themes for your month → P-Themes. Affordable items show **Use**; others show how many more coins are needed, without urgency | SH §13.2; plan §5.2 |
 | Badges | Grid of 6; earned in full colour, locked in grey with "Locked" and how to earn → P-BadgeSheet | SH §13.6 |
 | Invite friends | → P-Referral | plan D8 |
 | History | → P-CoinHistory | SH §13.2 |
@@ -920,7 +922,7 @@ Hidden while their features are off: Plus redemption (990), memberships, score r
 
 ### 9.3 P-CoinHistory
 
-Ledger list, newest first: earned, spent, expired, reversed, each with reason in words, amount (+/−) and date (SH §13.2, §13.7). Pending items are labelled until the server confirms.
+Ledger list, newest first: earned, spent, expired, reversed, each with reason in words, amount (+/−) and date (SH §13.2, §13.7). Referral coins held for review come first, labelled "Pending" with the expected date (`GET /coins/pending`); held referrals are the only pending items here. Coins the phone predicts offline stay as "+N pending" on the coin pill and balance (sync §10), not in the list (conflict-log 107 C8).
 
 ### 9.4 P-Themes (Wrap themes)
 
@@ -954,7 +956,7 @@ Classic (free, default) plus two paid themes, re-coloured to the PaisaRoll palet
 | A Grade | An overall A report card | SH §13.6 |
 | Squad Builder | 3 friends qualified through the user's invites | plan §2.3 |
 
-Earned badges show on P-You and goal cards; on share cards except ₹10K Saver (§8.10). Sheet: art, name, how it was earned, date.
+Earned badges show on P-Rewards and goal cards. Not on P-You in V1 (conflict-log 107 C7; YO2 wasn't approved) and never on share cards (conflict-log 67; §8.10). Sheet: art, name, how it was earned, date.
 
 ### 9.8 Referrals (P-Referral)
 
@@ -1083,7 +1085,7 @@ What's deleted and what the law makes us keep (consent records for the life of t
 | Element | Rule | Source |
 |---|---|---|
 | Chat on WhatsApp | Opens WhatsApp Business with a pre-filled message that carries only the support ID ("Hi, my PaisaRoll support ID is {id}") (**Proposed**) | D12 |
-| Call us | 9 am–9 pm; outside hours: "We're available 9am–9pm. You can still message us on WhatsApp." | D12 |
+| Call us | 9 am – 9 pm; outside hours: "We’re available 9 am – 9 pm. You can still message us on WhatsApp." | D12 |
 | FAQ | Admin-managed articles (A-09), searchable list, cached for offline | D12; plan §3 I |
 | Support ID | Short random ID, not the phone number, shown here and on P-You (**Proposed**) | — |
 
@@ -1141,15 +1143,15 @@ Terms of Use, Privacy Policy, Grievance redressal, Disclaimer (W-03, in-app brow
 
 1. **P-Splash:** native splash, then: load cached config → fetch `/config` (timeout 3 s, **Proposed**) → route: system gate, intro (first launch), welcome (no session), resume an unfinished quiz or setup, or Home.
 2. **P-SystemGate:** app version below `min_supported_version` → "Update PaisaRoll to keep going" + store link (not dismissible); `maintenance_mode` on → "PaisaRoll is taking a short break. Your data is safe. Try again soon." + Retry. Copy is admin-editable (A-09).
-3. **P-RootWarning:** once per install on a rooted/jailbroken device: "This phone's security settings have been changed, so your data may be less safe." **Continue** (warn only, SH §18.2; plan §8).
+3. **P-RootWarning** (Android only, from Play Integrity; not built yet, it needs device attestation: conflict-log 107, C12, C13 and E16): once per install on a rooted Android phone: "This phone's security settings have been changed, so your data may be less safe." **Continue** (warn only, SH §18.2; plan §8).
 
 ### 12.2 Remote config and flags
 
 All thresholds, copy variants, identity names (D11) and feature flags live in `app_config`, edited in A-08, and are delivered by `/config` with a version (plan §6 "Flags / config"). Keys used by this PRD are listed in §14.2.
 
-### 12.3 Plus (built, hidden)
+### 12.3 Plus (not built in the app)
 
-1. P-Plus and P-PlusActive are built against RevenueCat (StoreKit 2 / Play Billing) with prices ₹99/month and ₹599/year, auto-renewing (plan C5, §2.3; SH §11.1–11.2 layout).
+1. P-Plus and P-PlusActive are not built in the app (api only: RevenueCat; conflict-log 107, E15). They are specified against RevenueCat (StoreKit 2 / Play Billing) with prices ₹99/month and ₹599/year, auto-renewing (plan C5, §2.3; SH §11.1–11.2 layout).
 2. `plus_enabled = false`: no entry point, no PLUS tags, no locked previews, no "2× coins", no upsell anywhere (plan C5; §2.2). The entitlement check returns "all features available" for everyone (plan §2.3).
 3. When switched on later, no paywall may appear before personalisation (plan §5.7 rule 11), and what becomes Plus-only must be decided then (out of V1 scope).
 4. The RevenueCat webhook exists and is inert (plan §10 WS2).
@@ -1178,7 +1180,7 @@ Light and dark follow the phone (D8; tokens plan §5.3). English with Hinglish t
 
 App id `com.paisaroll.app` on both stores (D20). Android store launch first; iOS after Apple organisation approval and review (D9). Closed beta for early-access sign-ups (D16). Play data-safety form and the web deletion link (W-01) before submission (plan §8). OTA updates through EAS Update with fingerprint runtime versions (plan §6).
 
-**Platform acceptance:** **Given** `min_supported_version` above the installed version, **then** P-SystemGate blocks the app with a store link. **Given** `plus_enabled = false`, **then** a UI scan finds no "Plus", "PLUS" or lock icon on any screen. **Given** a rooted device, **then** the warning shows once and the app continues.
+**Platform acceptance:** **Given** `min_supported_version` above the installed version, **then** P-SystemGate blocks the app with a store link. **Given** `plus_enabled = false`, **then** a UI scan finds no "Plus", "PLUS" or lock icon on any screen. **Given** a rooted Android phone (Play Integrity), **then** the warning shows once and the app continues.
 
 ---
 
@@ -1196,7 +1198,7 @@ App id `com.paisaroll.app` on both stores (D20). Android store launch first; iOS
 | Reveal a masked field (reason required) | — | ✓ | ✓ |
 | Revoke sessions, unlock OTP | — | ✓ | ✓ |
 | Privacy request queue: view / act | view | act | act |
-| Coin adjustments | — | ✓ (within a limit, **Proposed** ±500 per action) | ✓ |
+| Coin adjustments | — | — (admin only in V1: owner, conflict-log 87) | ✓ |
 | Referral review | view | ✓ | ✓ |
 | Config and flags | view | — | ✓ |
 | Content (FAQ, copy, disclaimers) | view | edit drafts | publish |
@@ -1317,7 +1319,8 @@ Allow-list entries (Google account email) with a role; changes audited (D18).
 | `export.ready_hours`, `export.download_days` | 72; 7 | SH §14.2; **Proposed** |
 | `deletion.erase_days` | 30 | SH §14.2 |
 | `support.hours` | 09:00–21:00 IST | D12 |
-| `admin.reveal_minutes`, `admin.support_coin_adjust_limit` | 5; 500 | **Proposed** |
+| `admin.reveal_minutes` | 5 | **Proposed** |
+| `admin.support_coin_adjust_limit` | Not used in V1: only admins adjust coins (owner, conflict-log 87) | Decided |
 
 ---
 
@@ -1389,9 +1392,9 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-11 | A | First (partial) cycle | Plan applies in full, not prorated; Roll opening ₹0 | journeys J2, J7 |
 | PQ-12 | A | Re-install with new quiz answers on an existing account | Ask before replacing saved answers | journeys J1 |
 | PQ-13 | B | OTP auto-verify at 6 digits | Yes | §5.3 |
-| PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200) | §5.5, §9.8 |
+| PQ-14 | B | Invite code format | Decided (owner, 2026-12-10, conflict-log 79): 8 characters, no 0/O/1/I, case-insensitive (ADR 0200). The field is on P-Consent (conflict-log 107 C3) | §5.4, §9.8 |
 | PQ-15 | B | Attestation failure at sign-up | Allowed; account can't trigger referral rewards | §5.7 |
-| PQ-16 | B | Hide OTP screens in the iOS app switcher? Screenshots are already blocked | Hide content in the app switcher | §3.7 |
+| PQ-16 | B | ~~Hide OTP screens in the iOS app switcher?~~ Decided: yes (conflict-log 107, M9) | Hide content in the app switcher | §3.7 |
 | PQ-17 | C | Balance definition | Spending money only (salary account + cash); goal money excluded | §6.18 r2; P5 |
 | PQ-18 | C | Reserve planned Emergency and Investing in "Left until salary" | Yes (config `tracker.reserve_planned_investing`) | §6.18 r5 |
 | PQ-19 | C | Do custom-goal deposits count against the Investing line? | Yes | §6.18 r5; §7.6 r3 |
@@ -1430,13 +1433,13 @@ Every item below is built as config or copy with the stated proposal, clearly la
 | PQ-52 | G | Nominee right | Through support in V1 | §10.5 |
 | PQ-53 | G | WhatsApp pre-filled message and support ID | Support ID only; short random ID | §10.8 |
 | PQ-54 | H | EMI calculator: lender sentence and reminder button | Drop the sentence; add "Add as an EMI reminder" | §11 |
-| PQ-55 | I | Admin role matrix, reveal duration, support coin limit, CSV audit export | §13.1 matrix; 5 minutes; ±500; yes | §13 |
+| PQ-55 | I | Admin role matrix, reveal duration, support coin limit, CSV audit export | §13.1 matrix; 5 minutes; support coin limit settled: admin only in V1, no support limit (conflict-log 87); yes | §13 |
 | PQ-56 | J | One-time "seen" flags stored on the server | Yes | §14.1 r5 |
 | PQ-57 | J | Deep links when logged out | Log in, then continue to the target | §14.1 r8 |
 | PQ-58 | J | Loading skeleton threshold; compact amounts; no decimals | 300 ms; compact only on chart axes and share cards; whole rupees | §3.2, §3.5 |
 | PQ-59 | J | Statement parse end-to-end target | ≤ 30 s | §3.4 |
 | PQ-60 | — | Notification defaults already proposed in `notifications.md` (no amounts in push text, N03 quiet-hours exemption, ignored-reminder backoff) | As in notifications.md G2, G3, G11 | notifications.md |
-| PQ-61 | — | Category defaults proposed in `categories.md` (fixed set of 11 after conflict-log 61, premium in Home & Bills, closed cycles keep their map, ambiguous-word defaults, per-user parser memory) | As in categories.md §2–§9 | categories.md |
+| PQ-61 | — | Category defaults proposed in `categories.md` (fixed set of 11 after conflict-log 61, premium in Home & bills, closed cycles keep their map, ambiguous-word defaults, per-user parser memory) | As in categories.md §2–§9 | categories.md |
 | PQ-62 | — | Copy proposals in `copy-style.md` (Hinglish phrases, obstacle lines in second person, largest-remainder rounding, pseudo-locale) | As in copy-style.md §3.1, §5, §8, §10 | copy-style.md |
 | PQ-63 | — | Analytics retention and consent model | PostHog 12 months; consents §10 option A | events.md §3 |
 

@@ -14,11 +14,13 @@ import { useNotificationTaps } from '@/core/push/notification-taps';
 import { SessionProvider } from '@/core/session/SessionProvider';
 import { useLeaveWhenSignedOut } from '@/core/session/useLeaveWhenSignedOut';
 import { AppToastHost } from '@/core/shell/AppToastHost';
+import { ReturnFocus } from '@/core/shell/ReturnFocus';
 import { SystemGateBoundary } from '@/core/shell/SystemGate';
 import { reportSyncStuck, startCrashReporting, TelemetryProvider } from '@/core/telemetry';
 import { useReceivedLinkLog } from '@/core/telemetry/received-links';
 import { useScreenViews } from '@/core/telemetry/screens';
 import { navigationTheme } from '@/core/theme/navigationTheme';
+import { useForgetUser } from '@/features/forget-user';
 import { GoalMilestoneHost, showGoalMilestone } from '@/features/goals/milestone';
 import { showCaughtUp } from '@/features/spends/caught-up';
 
@@ -39,6 +41,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 function AppNavigator() {
   const { scheme } = useTheme();
+  useForgetUser();
   useLeaveWhenSignedOut();
   useScreenViews();
   useNotificationTaps();
@@ -87,7 +90,9 @@ export default function RootLayout() {
               <SystemGateBoundary>
                 <LoadingLabel value={t('common.loading')}>
                   <ScreenInFront value={useIsFocused}>
-                    <AppNavigator />
+                    <ReturnFocus>
+                      <AppNavigator />
+                    </ReturnFocus>
                   </ScreenInFront>
                 </LoadingLabel>
               </SystemGateBoundary>

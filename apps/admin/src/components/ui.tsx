@@ -30,6 +30,9 @@ export function errorMessage(error: unknown): string {
   }
 }
 
+/** An expired IAP session: asking again can't work, but a reload takes them to sign-in. */
+const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const requestId = error instanceof ApiError ? error.requestId : undefined;
   return (
@@ -37,12 +40,27 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => 
       <p>{errorMessage(error)}</p>
       {requestId ? <p className="muted">Reference: {requestId}</p> : null}
       {onRetry ? (
-        <button type="button" onClick={onRetry}>
+        <button
+          type="button"
+          onClick={isSignedOut(error) ? () => window.location.reload() : onRetry}
+        >
           Try again
         </button>
       ) : null}
     </div>
   );
+}
+
+/**
+ * Focuses the element when it appears (and again when `when` changes), for a view that replaces the
+ * one the keyboard was on. Without it, focus falls back to the top of the page.
+ */
+export function useFocusOnShow<T extends HTMLElement>(when: unknown = true) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (when) ref.current?.focus();
+  }, [when]);
+  return ref;
 }
 
 /**
@@ -69,7 +87,7 @@ export function Dialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
   return (
-    <dialog ref={ref} aria-labelledby={titleId} onClose={onClose}>
+    <dialog ref={ref} aria-labelledby={open ? titleId : undefined} onClose={onClose}>
       {open ? (
         <>
           <h2 id={titleId}>{title}</h2>

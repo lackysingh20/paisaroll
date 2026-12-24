@@ -6,6 +6,7 @@ flows:
   - 'home/*'
   - 'insights/*'
   - 'links/*'
+  - 'screen-states/*'
   - 'plan/*'
   - 'rewards/*'
   - 'spends/*'
@@ -18,10 +19,11 @@ flows:
 # returning-number, parser-prompt, freeze and salary flows reuse it. Test number 3: J9 makes the
 # account, J14 finishes it, the batch 3 and 4 Spends flows (J4 pending coins, preselected
 # category, investment, refund, delete), the missing answer (J3) and the reached goal (J16) use it with
-# no new code, and J13 deletes it, last. No number gets more than 3 code sends in 10 minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
-# config-ios.yaml is the same list without the android-only flows (J10 statement data delete, J12,
-# J12 log out, J13 unsynced warning, J15 plan inputs saved offline, J1 phone number offline, J4 pending
-# coins offline): keep the two in step.
+# no new code, and J13 deletes it, last. Test number 4: the wrong and expired codes only, which lock it. No number gets more than 3 code sends in 10 minutes (SH §4.2), and the J20 consent check is kept apart from J2 by the 30-second resend wait.
+# config-ios.yaml is the same list without the android-only flows (J10 statement data delete, the seven
+# J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1 phone number offline, J4 pending
+# coins offline, PRD gap statement read by hand and salary confirm,
+# screen-states/ 01 to 05 and 08 to 11): keep the two in step.
 # A failure doesn't stop the run, so one nightly report shows every broken flow.
 executionOrder:
   continueOnFailure: true
@@ -42,18 +44,36 @@ executionOrder:
     - Notification links
     - J10 statement upload
     - J10 statement data delete
+    - PRD gap statement read by hand
+    - PRD gap statement salary confirm
     - J12 offline add and sync
+    - J12 offline banner
+    - J12 edit a waiting spend
+    - J12 delete a waiting spend
+    - J12 opened offline
     - J12 log out with unsynced changes
+    - J12 log out with two unsynced changes
     - J13 unsynced warning
     - J15 plan inputs saved offline
     - PRD gap offline saves need internet
     - J16 goals
     - J16 goal date and amount chips
     - J17 bills
+    - J17 credit card bill
     - Spends goal card and bills
     - J16 add money from a goal card
+    - Goal and bill form errors
+    - Offline goals
+    - Offline add sheet, bills and cycles
+    - Offline rewards and invite
+    - Offline insights
+    - Offline You
+    - Offline goal and bill forms
+    - Offline deposit waits to sync
+    - Offline reading and tools
     - J19 voice or text entry
     - J19 examples and a missing amount
+    - J4 Enter saves a spend
     - You tab
     - You profile edit
     - You reminders
@@ -62,15 +82,20 @@ executionOrder:
     - You help and FAQ
     - You legal
     - You invite
+    - PRD gap quiz retake pre-filled
     - J11 returning user, new install
     - J20 consent without the 18+ tick
     - J3 provisional result
     - J3 other city
+    - Offline quiz and reveal
     - J1 quiz branches
     - PRD gap reveal share and phone titles
+    - PRD gap premium field
+    - PRD gap phone number not valid
     - J20 under 18
     - J1 phone number offline
     - PRD gap phone offline before sending
+    - J1 wrong and expired codes
     - J2 skip path
     - J1 returning number
     - J4 no-spend chip
@@ -79,9 +104,12 @@ executionOrder:
     - J15 salary change
     - J9 referral (friend)
     - J14 data export
+    - Empty money screens
+    - Empty insights screens
     - J4 pending coins offline
     - J4 preselected category
     - J4 investment from Spends
+    - J4 investments chip
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo

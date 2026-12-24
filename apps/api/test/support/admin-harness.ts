@@ -2,6 +2,7 @@ import { getHealth } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import { inject } from 'vitest';
 import { createAdminRoutes, createIapVerifier, type AdminDeps } from '../../src/admin';
 import { IAP_HEADER } from '../../src/admin/iap';
 import { createRouter, notFound, onError, requestContext } from '../../src/core/http';
@@ -9,6 +10,7 @@ import type { ExportStore } from '../../src/core/storage';
 import { sendExportReadyNotice } from '../../src/modules/notifications';
 import { useHarness } from './harness';
 import { FakeIap, TEST_IAP_AUDIENCE } from './iap';
+import { watchResponses } from './no-score';
 
 export type Role = 'viewer' | 'support' | 'admin';
 export interface StaffIdentity {
@@ -45,6 +47,7 @@ export function useAdminHarness(options: { exportStore?: ExportStore } = {}) {
   admin.openapi(getHealth, (c) => c.json({ status: 'ok' as const }, 200));
   admin.route('/', createAdminRoutes(adminDeps));
   admin.notFound((c) => c.json(notFound(c.get('requestId')), 404));
+  watchResponses(admin, 'admin-openapi.json', inject('routeLog'));
 
   const nowSeconds = () => Math.floor(h.clock.now().getTime() / 1000);
 

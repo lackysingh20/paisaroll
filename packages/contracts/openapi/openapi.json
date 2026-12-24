@@ -451,6 +451,7 @@
             "items": {
               "$ref": "#/components/schemas/ConsentGrant"
             },
+            "maxItems": 9,
             "description": "New users must grant terms_privacy and account_updates (SH-BRD §4.2); marketing is optional. Ignored for existing users."
           },
           "ageConfirmed": {
@@ -486,13 +487,16 @@
             "$ref": "#/components/schemas/Platform"
           },
           "appVersion": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 50
           },
           "osVersion": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 50
           },
           "model": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100
           },
           "attestation": {
             "type": "object",
@@ -505,7 +509,8 @@
                 ]
               },
               "token": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 20000
               }
             },
             "required": [
@@ -578,7 +583,8 @@
         "type": "object",
         "properties": {
           "refreshToken": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "deviceId": {
             "type": "string",
@@ -595,7 +601,8 @@
         "type": "object",
         "properties": {
           "refreshToken": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           }
         }
       },
@@ -612,6 +619,7 @@
               "string",
               "null"
             ],
+            "maxLength": 254,
             "format": "email"
           }
         }
@@ -772,7 +780,8 @@
         "properties": {
           "expoPushToken": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           }
         },
         "required": [
@@ -1245,6 +1254,7 @@
               "value": {
                 "type": "integer",
                 "minimum": 0,
+                "maximum": 10000000000,
                 "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
                 "example": 2350000
               }
@@ -1799,6 +1809,7 @@
               "null"
             ],
             "exclusiveMinimum": 0,
+            "maximum": 2147483647,
             "description": "The profile version these answers were edited from; null for the first save. A stale version gets 409."
           }
         },
@@ -2632,7 +2643,8 @@
           },
           "outboxOldestAgeSec": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "events": {
             "type": "array",
@@ -2719,7 +2731,8 @@
               },
               "baseVersion": {
                 "type": "integer",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
               },
               "payload": {
                 "$ref": "#/components/schemas/EntryPatch"
@@ -2763,7 +2776,8 @@
               },
               "baseVersion": {
                 "type": "integer",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
               }
             },
             "required": [
@@ -3499,6 +3513,7 @@
           "amountPaise": {
             "type": "integer",
             "exclusiveMinimum": 0,
+            "maximum": 10000000000,
             "description": "Money in integer paise, above zero.",
             "example": 24000
           },
@@ -3895,13 +3910,16 @@
                   "type": "object",
                   "properties": {
                     "key": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 200
                     },
                     "name": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 200
                     },
                     "amountPaise": {
                       "type": "integer",
+                      "maximum": 10000000000,
                       "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
                       "example": 2350000
                     },
@@ -4083,13 +4101,16 @@
               "type": "object",
               "properties": {
                 "key": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 200
                 },
                 "name": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 200
                 },
                 "amountPaise": {
                   "type": "integer",
+                  "maximum": 10000000000,
                   "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
                   "example": 2350000
                 },
@@ -4240,6 +4261,11 @@
             "description": "Money in integer paise (₹1 = 100 paise). Never a float.",
             "example": 2350000
           },
+          "incomePaise": {
+            "type": "integer",
+            "description": "The cycle's income as the money card counts it (refunds that reduce spend excluded), for a past month's Spends (conflict-log 107 L3).",
+            "example": 2350000
+          },
           "vsLastCycleBps": {
             "type": [
               "integer",
@@ -4351,6 +4377,10 @@
             "maxItems": 2,
             "description": "Empty until 10 spends this cycle."
           },
+          "tilesLocked": {
+            "type": "boolean",
+            "description": "True only while this cycle has fewer than 10 spends (PRD §8.2 \"Add a few more spends\"). With 10 or more, tiles can still be empty when no insight applies; tilesLocked is then false (conflict-log 107, orchestrator I1)."
+          },
           "goalTip": {
             "$ref": "#/components/schemas/GoalTip"
           },
@@ -4382,6 +4412,7 @@
         "required": [
           "cycle",
           "spentPaise",
+          "incomePaise",
           "vsLastCycleBps",
           "buckets",
           "saved",
@@ -4389,6 +4420,7 @@
           "moneyType",
           "reportCard",
           "tiles",
+          "tilesLocked",
           "goalTip"
         ]
       },
@@ -6798,16 +6830,6 @@
               }
             }
           },
-          "409": {
-            "description": "Conflicts with the current state.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "410": {
             "description": "Expired or no longer available.",
             "content": {
@@ -6820,16 +6842,6 @@
           },
           "423": {
             "description": "Locked for now. Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests. Try again later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6872,6 +6884,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExportRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6992,16 +7014,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Too many requests. Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -7115,16 +7127,6 @@
           },
           "429": {
             "description": "Too many requests. Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Temporarily unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7288,7 +7290,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "required": true,
             "name": "authorization",
@@ -7306,7 +7309,8 @@
                     "type": "object",
                     "properties": {
                       "id": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200
                       }
                     },
                     "required": [
@@ -7856,16 +7860,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Understood, but it cannot be processed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -8244,16 +8238,6 @@
               }
             }
           },
-          "410": {
-            "description": "Expired or no longer available.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "413": {
             "description": "Too large.",
             "content": {
@@ -8493,11 +8477,48 @@
                       "minLength": 1,
                       "maxLength": 200,
                       "description": "Opaque cursor from the previous page. Never parse it."
+                    },
+                    "bucketCategories": {
+                      "type": "object",
+                      "properties": {
+                        "home_bills": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "daily_needs": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "family": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "loans_emis": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        },
+                        "lifestyle": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
+                        }
+                      },
+                      "description": "Which categories were in each bucket that cycle: the map a closed cycle closed with, today's for the open one (owner B3; categories.md §5 rule 3). P-Bucket's See entries filters by it, so the list matches the bar."
                     }
                   },
                   "required": [
                     "entries",
-                    "nextCursor"
+                    "nextCursor",
+                    "bucketCategories"
                   ]
                 }
               }
@@ -8886,6 +8907,16 @@
           "204": {
             "description": "Deleted."
           },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
             "content": {
@@ -8961,6 +8992,16 @@
                   "required": [
                     "deposits"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9422,6 +9463,16 @@
           "204": {
             "description": "Deleted."
           },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
             "content": {
@@ -9619,6 +9670,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Bill"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9977,6 +10038,16 @@
         "responses": {
           "204": {
             "description": "Deleted."
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401": {
             "description": "Not signed in, or the token is invalid or expired.",
@@ -10744,16 +10815,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Understood, but it cannot be processed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -11197,16 +11258,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Understood, but it cannot be processed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -11453,6 +11504,16 @@
                     "coinsAwarded",
                     "coins"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

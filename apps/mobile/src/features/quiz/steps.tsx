@@ -13,7 +13,7 @@ import {
   useAnnounce,
   useSettled,
 } from '@paisaroll/ui';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -35,6 +35,24 @@ import { QUIZ } from './strings';
 export interface StepProps {
   answers: QuizDraftAnswers;
   setAnswer: <K extends keyof QuizDraftAnswers>(key: K, value: QuizDraftAnswers[K]) => void;
+  /** Enter on a keyboard in the step's last box. */
+  onSubmit?: () => void;
+}
+
+/** Where a pre-filled answer came from (PRD §4.3 rule 9); a field is dropped once it's edited. */
+export type Prefilled = Partial<Record<keyof QuizDraftAnswers, 'setup' | 'quiz'>>;
+export const PrefilledContext = createContext<Prefilled>({});
+
+/** A small grey caption under a pre-filled question (conflict-log 107 F2, B17). */
+function PrefillCaption({ field }: { field: keyof QuizDraftAnswers }) {
+  const { t } = useTranslation(QUIZ);
+  const from = useContext(PrefilledContext)[field];
+  if (!from) return null;
+  return (
+    <Text variant="footnote" color="text.2" testID={`quiz-${field}-prefilled`}>
+      {t(from === 'setup' ? 'prefilled.setup' : 'prefilled.quiz')}
+    </Text>
+  );
 }
 
 const inr = (p: number) => formatInr(paise(p));
@@ -58,6 +76,7 @@ function Amount({
   zeroChip,
   answers,
   setAnswer,
+  onSubmit,
 }: StepProps & {
   field: AmountField;
   scale: ScaleName;
@@ -75,23 +94,28 @@ function Amount({
     sliderA11y: (l) => t('sliderA11y', { label: l }),
   };
   return (
-    <QuizAmountInput
-      testID={`quiz-${field}`}
-      label={label}
-      helper={helper}
-      optional={optional}
-      value={answers[field]}
-      onChange={(v) => setAnswer(field, v)}
-      scale={SCALES[scale]}
-      strings={strings}
-      zeroChipLabel={zeroChip ? t(zeroChip) : undefined}
-      error={error}
-    />
+    <View style={styles.text}>
+      <QuizAmountInput
+        testID={`quiz-${field}`}
+        label={label}
+        helper={helper}
+        optional={optional}
+        value={answers[field]}
+        onChange={(v) => setAnswer(field, v)}
+        scale={SCALES[scale]}
+        strings={strings}
+        zeroChipLabel={zeroChip ? t(zeroChip) : undefined}
+        error={error}
+        onSubmitEditing={onSubmit}
+      />
+      <PrefillCaption field={field} />
+    </View>
   );
 }
 
 /** A question answered with chips: visible label and helper, then the group. */
 function ChoiceQuestion<T extends string>({
+  field,
   label,
   helper,
   options,
@@ -99,6 +123,7 @@ function ChoiceQuestion<T extends string>({
   onChange,
   testID,
 }: {
+  field: keyof QuizDraftAnswers;
   label: string;
   helper?: string;
   options: readonly { value: T; label: string }[];
@@ -123,11 +148,12 @@ function ChoiceQuestion<T extends string>({
         onChange={onChange}
         testID={testID}
       />
+      <PrefillCaption field={field} />
     </View>
   );
 }
 
-export function Step1({ answers, setAnswer }: StepProps) {
+export function Step1({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const [ageLeft, setAgeLeft] = useState(false);
   const age = answers.age;
@@ -157,8 +183,10 @@ export function Step1({ answers, setAnswer }: StepProps) {
           value={age?.kind === 'unknown' ? 'unknown' : null}
           onChange={() => setAnswer('age', { kind: 'unknown' })}
         />
+        <PrefillCaption field="age" />
       </View>
       <ChoiceQuestion<City | 'other'>
+        field="city"
         testID="quiz-city"
         label={t('step1.city.label')}
         options={[
@@ -186,6 +214,7 @@ export function Step1({ answers, setAnswer }: StepProps) {
         optional
         answers={answers}
         setAnswer={setAnswer}
+        onSubmit={onSubmit}
       />
     </>
   );
@@ -193,7 +222,7 @@ export function Step1({ answers, setAnswer }: StepProps) {
 
 const SPENDS = ['homeBills', 'dailyNeeds', 'family', 'emis', 'lifestyle'] as const;
 
-export function Step2({ answers, setAnswer }: StepProps) {
+export function Step2({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const { spent, salary } = spendSummary(answers);
   let line: string;
@@ -232,6 +261,7 @@ export function Step2({ answers, setAnswer }: StepProps) {
           zeroChip="none"
           answers={answers}
           setAnswer={setAnswer}
+          onSubmit={f === SPENDS.at(-1) ? onSubmit : undefined}
         />
       ))}
       <Text
@@ -247,7 +277,7 @@ export function Step2({ answers, setAnswer }: StepProps) {
   );
 }
 
-export function Step3({ answers, setAnswer }: StepProps) {
+export function Step3({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const yesNo = [
     { value: 'yes' as const, label: t('step3.yes') },
@@ -257,6 +287,7 @@ export function Step3({ answers, setAnswer }: StepProps) {
   return (
     <>
       <ChoiceQuestion<OwnCover>
+        field="selfHealth"
         testID="quiz-selfHealth"
         label={t('step3.selfHealth.label')}
         helper={t('step3.selfHealth.helper')}
@@ -265,6 +296,7 @@ export function Step3({ answers, setAnswer }: StepProps) {
         onChange={(v) => setAnswer('selfHealth', v)}
       />
       <ChoiceQuestion<OtherCover>
+        field="familyHealth"
         testID="quiz-familyHealth"
         label={t('step3.familyHealth.label')}
         options={[...yesNo, { value: 'na', label: t('step3.familyHealth.na') }]}
@@ -272,6 +304,7 @@ export function Step3({ answers, setAnswer }: StepProps) {
         onChange={(v) => setAnswer('familyHealth', v)}
       />
       <ChoiceQuestion<OtherCover>
+        field="term"
         testID="quiz-term"
         label={t('step3.term.label')}
         helper={t('step3.term.helper')}
@@ -279,21 +312,26 @@ export function Step3({ answers, setAnswer }: StepProps) {
         value={answers.term}
         onChange={(v) => setAnswer('term', v)}
       />
-      <Amount
-        field="premium"
-        scale="premium"
-        label={t('step3.premium.label')}
-        helper={t('step3.premium.helper')}
-        optional
-        answers={answers}
-        setAnswer={setAnswer}
-      />
+      {/* Conflict-log 107 G1: shown once some cover is Yes, as paisaroll.com does; a premium
+          counts only then (engine-spec §4.1 rule 2), so the field would otherwise be ignored. */}
+      {[answers.selfHealth, answers.familyHealth, answers.term].includes('yes') ? (
+        <Amount
+          field="premium"
+          scale="premium"
+          label={t('step3.premium.label')}
+          helper={t('step3.premium.helper')}
+          optional
+          answers={answers}
+          setAnswer={setAnswer}
+          onSubmit={onSubmit}
+        />
+      ) : null}
       <Disclaimer text={t('disInsurance')} />
     </>
   );
 }
 
-export function Step4({ answers, setAnswer }: StepProps) {
+export function Step4({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   const target = emergencyTarget(answers);
   return (
@@ -306,6 +344,7 @@ export function Step4({ answers, setAnswer }: StepProps) {
         zeroChip="nothingYet"
         answers={answers}
         setAnswer={setAnswer}
+        onSubmit={onSubmit}
       />
       <Text
         variant="body"
@@ -321,7 +360,7 @@ export function Step4({ answers, setAnswer }: StepProps) {
   );
 }
 
-export function Step5({ answers, setAnswer }: StepProps) {
+export function Step5({ answers, setAnswer, onSubmit }: StepProps) {
   const { t } = useTranslation(QUIZ);
   return (
     <Amount
@@ -332,6 +371,7 @@ export function Step5({ answers, setAnswer }: StepProps) {
       zeroChip="nothingYet"
       answers={answers}
       setAnswer={setAnswer}
+      onSubmit={onSubmit}
     />
   );
 }

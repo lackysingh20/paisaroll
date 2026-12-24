@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
 import { useOutbox } from '@/core/outbox';
 import { hapticsEnabled, setHapticsEnabled } from '@/core/prefs';
 import { useSession } from '@/core/session/SessionProvider';
@@ -42,7 +43,7 @@ const CATEGORIES = '/categories' as Href;
 
 export function YouScreen() {
   const { t } = useTranslation(YOU);
-  const { state } = useMe();
+  const { state, refresh } = useMe();
   const { signOut, userId } = useSession();
   const outbox = useOutbox();
   const [haptics, setHaptics] = useState(hapticsEnabled);
@@ -67,6 +68,7 @@ export function YouScreen() {
   return (
     <View style={styles.fill}>
       <Screen scroll testID="you-screen">
+        <OfflineBanner tab="you" />
         <Text variant="title1" accessibilityRole="header">
           {t('you.title')}
         </Text>
@@ -74,10 +76,13 @@ export function YouScreen() {
           {me ? (
             <ProfileCard me={me} />
           ) : state.kind === 'signedOut' ? null : (
-            <StatusText
-              color="text.2"
-              text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
-            />
+            <>
+              <StatusText
+                color="text.2"
+                text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')}
+              />
+              <Button variant="secondary" label={t('retry')} onPress={refresh} />
+            </>
           )}
         </Loaded>
         {/* interaction-pass YO1: the PRD's order, in three groups (PROPOSED groups and icons). */}
@@ -269,8 +274,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
-    width: AVATAR,
-    height: AVATAR,
+    minWidth: AVATAR,
+    minHeight: AVATAR,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',

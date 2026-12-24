@@ -78,6 +78,8 @@ export const spendsEn = {
     edit: 'Edit',
     editA11y: 'Edit bank balance',
     income: 'Income',
+    salary: 'Salary', // PRD §6.2 day-1 variant
+    nextSalary: 'Next salary', // PRD §6.2 day-1 variant
     spent: 'Spent',
     lifestyleLeft: 'Lifestyle left',
     beyondRoll: 'beyond your Roll',
@@ -235,6 +237,7 @@ export const spendsEn = {
     all: 'All',
     spends: 'Spends',
     income: 'Income',
+    investments: 'Investments', // conflict-log 107 C9
     empty: 'No spends here this cycle.',
     readOnly: 'This cycle has closed. You can look, but not change it.',
     error: 'Something went wrong on our side. Try again in a moment.',

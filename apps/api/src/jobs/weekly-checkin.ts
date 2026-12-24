@@ -30,11 +30,12 @@ export async function weeklyCheckinJob() {
         failed: s.failed,
         skipped: s.skipped,
         pushes: p.scheduled,
+        pushes_failed: p.failed,
       },
       'weekly check-in run finished',
     );
     // The others were done; a non-zero exit retries the rest and lets the job's alerting see it.
-    if (s.failed) process.exitCode = 1;
+    if (s.failed || p.failed) process.exitCode = 1;
   } finally {
     await pool.end();
   }

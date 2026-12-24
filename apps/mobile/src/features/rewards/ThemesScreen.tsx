@@ -182,9 +182,7 @@ export function ThemesScreen() {
                 );
               })}
               {offline ? (
-                <Text variant="footnote" color="text.3">
-                  {t('needsInternet')}
-                </Text>
+                <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />
               ) : null}
               <Disclaimer text={t('disclaimer')} />
             </View>

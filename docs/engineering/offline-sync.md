@@ -217,10 +217,12 @@ Response (`200` whenever the batch was processed, even if some events were rejec
 |---|---|---|
 | Create replayed (same event ID) | Idempotent | `duplicate` |
 | Create with an entity ID that already exists under a different event | Reject `id_conflict` | Shown as rejected with Fix and Delete. **Proposed, not built:** generate a new ID and queue a fresh create |
+| Create rejected while an edit or delete of the same entry waits behind it | The server has no entry for them to change (`invalid_entry`) | The phone queues what the user left as a fresh create (new event ID, first save time), or removes the entry if they deleted it. If that is refused too, it shows the create's own reason |
 | Update, `baseVersion` equals server version | Apply | Synced |
 | Update, `baseVersion` older than server version | Field-level last-writer-wins in arrival order: fields in the patch overwrite, other fields keep the server value | Synced; replace the local row with the returned entity |
 | Update or delete after a server tombstone | Delete wins | `gone` |
 | Delete | Tombstone; idempotent | Synced |
+| Pull of an entry whose edit was rejected | — | The rejected edit stays on show until the user fixes or deletes it |
 | Edit of a server-made entry | **Proposed:** `statement` entries may change category, note and amount (user corrections); `salary` entries are changed only through tracker settings, so edits get `read_only_entry` | Rejected with a fix hint |
 
 Why last-writer-wins is enough: there is one human author and one active device, and server jobs only **create** rows; they never edit entries the user wrote (**Proposed** invariant for WS6, covered by a test).
@@ -266,7 +268,9 @@ Server side (**Proposed**):
 
 **One loop at a time.** A mutex allows one sync loop per app; it pushes, then pulls until `hasMore` is false.
 
-**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins. Reset after a success. Request timeout 15 s (**Proposed** values).
+**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins. Reset after a success. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values).
+
+When the last request got no answer (network error or timeout), the wait ends early if the connection returns, the app comes to the foreground or the user logs out, so sync runs within 2 s of being back online ([journeys J12](../product/journeys.md)). A wait the server caused (`Retry-After`, `429`, `5xx`) is never cut short.
 
 **Ordering.** Events leave in `seq` order; the server applies them in array order; events for one entity never overtake each other.
 
@@ -282,6 +286,8 @@ Once an event has been sent, it is never changed, because the server may already
 
 **Poison events.** After 5 consecutive `5xx` failures of the same batch, the client splits it in half (keeping per-entity order) until it finds the failing event, marks it `stuck`, reports `sync_stuck` to Sentry with codes only, and carries on with other entities. Later events for the stuck entity wait behind it (**Proposed**). Stuck events are tried again once each time the outbox opens, at app launch or sign-in (`recover()`).
 
+**Answers that settle nothing.** An answer that leaves an event out is an unknown outcome: the event goes again after the back-off, and after 5 in a row it is isolated like a poison event. A second `410` to the same push backs off instead of resyncing again. An answer the phone fails to save (for example, a full disk) is asked for again on the next sync, with the same event IDs.
+
 **Goal deposits** (conflict-log 103). P-Deposit tries the server first; only when it can't be reached does the deposit go to the outbox, with the same idempotency key and its `recordedAt`. Sync sends queued deposits after the entry batch and before the pull, oldest first, one `POST /goals/{id}/deposits` each, with the event ID as the idempotency key and `clientTime` set at send (conflict-log 95). A refused deposit stays on the goal with its reason and Remove. A deposit that gets five `5xx` answers in a row is marked `stuck` like any poison event; later deposits to the same goal wait, and deposits to other goals go on (**Proposed**). When a sent deposit crosses a goal milestone and reached the server within 5 minutes of being saved (by the phone's clock, **Proposed**), the app shows the milestone sheet; a later one is a background deposit and gets N15 instead (CL 95; owner, 2026-12-23). A deposit dated in the cycle that just closed is accepted for 7 days after the close, as entries are (CL 63; owner, 2026-12-23), so one saved before salary day isn't refused when it syncs after it.
 
 **Session problems.** `401` triggers one single-flight token refresh and one retry. A revoked session stops sync (§12).
@@ -291,6 +297,7 @@ Once an event has been sent, it is never changed, because the server may already
 - Outbox rows belong to one user and are pushed only with that user's token.
 - **Voluntary logout:** run a final sync. If events remain, warn: "N changes haven't synced yet. Logging out now removes them from this phone." It says changes, not entries, because goal deposits and "No spend today" marks wait in the outbox too (conflict-log 106, question 12).
 - **Forced logout** (the user signed in on another phone, SH §4.4): keep the local database encrypted on this phone. If the same user signs in here again, resume sync; if a different user signs in, delete the previous user's database first (**Proposed**).
+- **Any sign-out**, voluntary or forced, also clears the quiz draft (the quiz, P-Quiz1 to P-Quiz5, opens without signing in) and the copies of server data held in memory, so the next person on this phone sees neither.
 - **Lost key** (for example the Keychain was not restored to a new phone): the database cannot be opened, so the app deletes it and does a full resync. Unsynced events are lost; this is rare and the copy should say so.
 
 ## 13. Sync epochs and server restores
@@ -299,9 +306,11 @@ Once an event has been sent, it is never changed, because the server may already
 
 After a point-in-time restore or any other server-side rewrite, operators increase the epoch ([database-restore](runbooks/database-restore.md)). Clients then get `410`, do a full resync and **reconcile**:
 
-1. Local `synced` entries dated on or after the full pull's `windowStart` (§7) that the server no longer has are pushed again as creates with their original entity and event IDs (the server lost those records in the restore, so the same keys are safe). Older ones are outside the window, not lost.
+1. Local `synced` entries dated on or after the full pull's `windowStart` (§7) that the server no longer has are pushed again as creates with their original entity IDs and a new event ID (the server lost those records in the restore, so a new key is as safe as the old one; owner, conflict-log 107). Older ones are outside the window, not lost.
 2. Local tombstones that the server still shows as live are pushed again as deletes.
 3. Server-made entries come from the server.
+
+The new cursor is saved together with these steps, not page by page. A resync cut short (no network, or the app was closed) therefore gets `410` again and starts over, so step 1 is never skipped.
 
 So devices act as a recovery source for entries made after the restore point.
 
@@ -371,7 +380,7 @@ So devices act as a recovery source for entries made after the restore point.
 | 20 | `429` with `Retry-After` | Waits as told |
 | 21 | App upgrade with a local schema migration while the outbox has events | Events survive and send |
 | 22 | SQLCipher key missing | Database reset; full resync; user told |
-| 23 | Device sends `source: statement` | `400` for the batch; the event is isolated as `stuck` |
-| 24 | Amount of 0 or above ₹10,00,000 | `400` for the batch; the event is isolated as `stuck` (the app's own amount check stops it first) |
+| 23 | Device sends `source: statement` | That event is rejected (`invalid_entry`); the rest of the batch applies (owner, conflict-log 107 G9) |
+| 24 | Amount of 0 or above ₹10,00,000 | That event is rejected (`invalid_entry`); the rest of the batch applies (conflict-log 107 G9; the app's own amount check stops it first). A body whose envelope or an event id is broken is still `400` |
 
 **Fault-injection switches** exist only in test builds and when `APP_ENV` is `local` or `test`; the API refuses to start with them enabled anywhere else (**Proposed**).

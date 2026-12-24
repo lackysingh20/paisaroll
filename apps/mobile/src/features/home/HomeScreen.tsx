@@ -27,10 +27,12 @@ import {
   StatusText,
 } from '@paisaroll/ui';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 
+import { OfflineBanner } from '@/core/shell/OfflineBanner';
+import { useTabSelected } from '@/core/shell/useTabSelected';
 import { ApiError, unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox } from '@/core/outbox';
 import { consentVersion, useAppConfig } from '@/core/config';
@@ -48,8 +50,9 @@ import { depositGoals } from '@/features/goals/model/goals';
 import { reasonLine } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { useLiveOutbox, useTrackerSummary } from '@/features/spends/data/hooks';
-import { useRemote } from '@/features/spends/data/remote';
+import { useRemote, type RemoteCache } from '@/features/spends/data/remote';
 import { usePendingCoins, usePendingStreak } from '@/features/rewards/data/pending';
+import type { CoinBalance, Streak } from '@/features/rewards/model/rewards';
 import { istToday } from '@/features/spends/model/dates';
 import { SPENDS } from '@/features/spends/strings';
 import { AddSheet, type AddChoice } from '@/features/spends/ui/AddSheet';
@@ -155,13 +158,23 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   // this one, so it closes for good; Home's own prompts below come back instead.
   useFocusEffect(useCallback(() => () => setAdding(false), []));
   const goals = useGoals().state;
-  // The tabs stay mounted: the money card and add bar render only while Home is on screen, so
-  // P-Spends' copy of the card is the only one there.
   const focused = useIsFocused();
+  // The tabs stay mounted: the money card and add bar render only while Home is the tab, so P-Spends'
+  // copy of the card is the only one there. Under a sheet they stay: focus goes back to them.
+  const selected = useTabSelected('index');
 
   const me = useRemote('home:me', (c) => unwrap(c.GET('/me'))).state;
-  const coins = useRemote('home:coins', (c) => unwrap(c.GET('/coins'))).state;
-  const streak = useRemote('home:streak', (c) => unwrap(c.GET('/streak'))).state;
+  // The pills keep the last values when a refresh fails (PRD §3.2 "Cached content").
+  const coins = useRemote(
+    'home:coins',
+    (c) => unwrap(c.GET('/coins')),
+    useKept<CoinBalance>('coins', userId),
+  ).state;
+  const streak = useRemote(
+    'home:streak',
+    (c) => unwrap(c.GET('/streak')),
+    useKept<Streak>('streak', userId),
+  ).state;
   // "+N pending" as P-Rewards shows it (PRD §6.2 row 2; offline-sync §10).
   const pendingCoins = usePendingCoins(
     coins.kind === 'ready' ? coins.data : null,
@@ -268,7 +281,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
     t('firstSpend.saved'),
   );
   const reminders = useRemindersPrime(userId, seen);
-  const coach = firstSpend.due && setUp && focused && !analytics.open;
+  const coach = firstSpend.due && setUp && selected && !analytics.open;
 
   const reads = useRemote('home:reads', (c) => unwrap(c.GET('/insights/monthly-reads'))).state;
   const checkin = useRemote('home:checkin', (c) => unwrap(c.GET('/checkins/current'))).state;
@@ -343,6 +356,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
   return (
     <View style={styles.fill}>
       <Screen>
+        <OfflineBanner tab="home" />
         <Text variant="title1" accessibilityRole="header" testID="home-greeting">
           {greeting}
         </Text>
@@ -381,7 +395,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             <Text variant="title3">{t('home.notSetUpTitle')}</Text>
             <Button label={t('home.setUp')} onPress={() => router.push('/setup')} />
           </Card>
-        ) : focused ? (
+        ) : selected ? (
           <MoneyCard
             state={summary}
             entries={entries}
@@ -413,7 +427,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             />
           </Card>
         ) : null}
-        {setUp && focused ? (
+        {setUp && selected ? (
           <VoiceInputBar
             label={ts('addBar.label')}
             placeholder={ts('addBar.placeholder')}
@@ -422,7 +436,7 @@ export function HomeScreen({ now = Date.now }: { now?: () => number }) {
             onAdd={() => setAdding(true)}
           />
         ) : null}
-        {setUp && focused && todayEmpty ? <NoSpendChip onPress={() => choose('noSpend')} /> : null}
+        {setUp && selected && todayEmpty ? <NoSpendChip onPress={() => choose('noSpend')} /> : null}
 
         {bridge ? (
           <LevelCard card={bridge} paused={!focused} onOpen={() => router.push('/level')} />
@@ -588,6 +602,32 @@ const styles = StyleSheet.create({
   // Wraps at large text sizes; 8 between rows keeps the pills' 48 targets apart.
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
+
+function keptValue<T>(): RemoteCache<T> {
+  let kept: T | undefined;
+  return { read: () => kept, save: (value) => void (kept = value) };
+}
+
+/**
+ * The last loaded value, for this user only. Kept as the outbox's snapshot (the user's own database,
+ * which sync also fills), so a cold start offline still shows it (offline-sync.md §1); in memory
+ * until the outbox is open.
+ */
+function useKept<T>(key: 'coins' | 'streak', userId: string | null): RemoteCache<T> {
+  const outbox = useOutbox();
+  return useMemo(
+    () =>
+      outbox
+        ? {
+            read: () => outbox.snapshot<T>(key)?.value,
+            save: (value: T) => outbox.saveSnapshot(key, value),
+          }
+        : keptValue<T>(),
+    // A new user starts with nothing kept.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [outbox, key, userId],
+  );
+}
 
 /**
  * I06: the visit before this one, read when Home comes into view; this visit is saved when Home

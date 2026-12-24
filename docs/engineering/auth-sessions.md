@@ -25,7 +25,7 @@
 | Code | 6 digits, from a cryptographic random source, zero-padded | SH §4.2; **Proposed** generator |
 | Validity | 5 minutes, single use | SH §4.2 |
 | Live codes | One per number. A new send makes the previous code invalid | **Proposed** |
-| Sends per number | At most 3 in 10 minutes and 5 a day | SH §4.2. **Proposed:** "a day" is the IST calendar day |
+| Sends per number | At most 3 in 10 minutes and 5 a day | SH §4.2. **Proposed:** "a day" is the IST calendar day. Only the daily count restarts at IST midnight; the 10 minutes and the 30-second resend wait run on over it |
 | Resend | Link appears after a 30-second countdown | SH §4.2 |
 | WhatsApp fallback | "Get on WhatsApp" offered after the 2nd resend | SH §4.2; counting rule in §2.4 |
 | Wrong codes | 3 wrong codes lock the number for 15 minutes: "Too many tries. Try again in 15 minutes." | SH §4.2 |
@@ -58,7 +58,7 @@ App                         api (/auth/otp/send)                      Postgres  
 The request and response follow `SendOtpRequest` / `SendOtpResponse` in `packages/contracts`. `purpose` is `login`, `export`, `delete` or `phone_change`; anything but `login` needs a signed-in user (contract).
 
 - **No account enumeration.** The response is the same whether or not the number already has an account. Whether the user is new comes back only after a correct code (§2.3) (**Proposed**).
-- **Provider timeouts.** The send call has a short timeout (**Proposed:** 5 s). A provider error returns a retryable error (**Proposed** `503 otp_send_failed`; the contract doesn't list `503` yet, §13). A failed send still counts against the number's limit, so retries can't be used to pump SMS (**Proposed**; see the outage exception in [otp-provider-outage §4](runbooks/otp-provider-outage.md#4-act)).
+- **Provider timeouts.** The send call has a short timeout (**Proposed:** 5 s). A provider error returns a retryable error (**Proposed** `503 otp_send_failed`; the contract doesn't list `503` yet, §13). A failed send still counts against the number's limit, so retries can't be used to pump SMS (**Proposed**; see the outage exception in [otp-provider-outage §4](runbooks/otp-provider-outage.md#4-act)). The web deletion page (`/web/privacy/delete/otp`) is the exception: it sends only to numbers with an account, so it logs `otp_send_failed` and still answers `202`; a `503` there would say the number has one.
 - **Delivery reports** from MSG91 are recorded against the request ID (with no phone number) for the OTP delivery metric ([observability §3](observability.md#3-metrics-and-slos)).
 
 ### 2.3 Verify
@@ -97,10 +97,10 @@ SH §4.2 allows at most 3 sends in 10 minutes and offers WhatsApp "after 2nd res
 
 | Step | Sends so far | User sees |
 |---|---|---|
-| Get OTP | 1 (SMS) | Code field; "Resend in 30 s" |
+| Send code | 1 (SMS) | Code field; "Resend in 30 s" |
 | 1st resend | 2 (SMS) | Code field; "Resend in 30 s" |
 | 2nd resend | 3 (SMS **or** WhatsApp) | Choice: "Send SMS again" or "Get on WhatsApp" |
-| After that | limit reached | "Too many codes. Try again in N minutes." |
+| After that | limit reached | "You've asked for a few codes already. Try again in N minutes."; at the daily limit, "Try again tomorrow, or contact support." (conflict-log 107 K2) |
 
 WhatsApp uses an authentication template on the WhatsApp Business Platform (plan §6; research §4). If WhatsApp is the only channel that works, operators can make it the first channel ([otp-provider-outage](runbooks/otp-provider-outage.md)).
 
@@ -112,12 +112,16 @@ Counters live in Postgres (`rate_limits`), incremented atomically with `INSERT �
 |---|---|---|---|
 | Per number: sends | 3 / 10 min; 5 / IST day | api | SH §4.2 |
 | Per number: wrong codes | 3 → 15-minute lock | api | SH §4.2 |
-| Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`) | WS4 `lb-armor` (**Proposed** value) |
+| Per IP: OTP paths | 30 requests / 60 s, then `429` | Cloud Armor (`/auth/otp/`, `/v1/auth/otp/`, `/web/privacy/delete`) | WS4 `lb-armor` (**Proposed** value) |
 | Per IP: everything | 1,200 requests / 60 s, then `429`. Generous because mobile carriers put many users behind one IP (CGNAT) | Cloud Armor | WS4 `lb-armor` (**Proposed** value) |
-| Per device: sends | 10 / IST day, at most 3 different numbers | api | **Proposed** |
+| Per device: sends | 10 / IST day, to any numbers | api | Owner, conflict-log 107 M25 |
 | Device without a passing attestation | 3 sends / IST day, 1 number. Needs an attestation token on `/auth/otp/send`, which the contract doesn't carry yet (§13) | api | **Proposed** |
 | Whole service | Alert when hourly sends exceed 3× the trailing 7-day average for that hour; operators can then require attestation for every send | api metric + alert | **Proposed** |
 | Verify per request | Counts towards the number's 3 wrong codes | api | SH §4.2 |
+
+**Not built: a limit on how many different numbers one device may use.** An earlier version of this table proposed at most 3 a day. The api never enforced it, and the owner chose to keep the code as it is (2026-12-24, conflict-log 107, M25). The limits per number and per IP still apply.
+
+**How far the device limit goes.** The app makes its own device ID, so a script can send a new one each time. Against that, only the per-IP limits hold: 60 sends an hour from one address (`otp-abuse.test.ts`). A daily limit per IP is an open owner question.
 
 Rate-limited responses carry `Retry-After`. Copy is plain and never blames the user (product rule 5).
 
@@ -248,6 +252,7 @@ App                                   api (/auth/refresh)                       
 ```
 
 - **Row lock.** `SELECT … FOR UPDATE` on the token row serialises two refreshes racing for the same token.
+- **Member lock.** Refresh, sign-in, logout and every revoke first lock the member's `users` row (`lockSessions`, `FOR NO KEY UPDATE`). Without it, a revoke that arrives while a refresh is half-way can't see the session being added, and that session outlives the revoke (`token-attacks.test.ts`).
 - **Client single flight.** The app runs at most one refresh at a time; other requests wait for it ([offline-sync §11](offline-sync.md#11-retries-backoff-and-ordering)).
 - **Lost responses.** If the network drops the response, the app still holds R1. The 60-second, same-device grace window (**Proposed**) lets that retry succeed without treating it as theft. Plain hashes mean the server can't resend R2, so it revokes R2 and issues R3.
 - **Reuse** means someone else may hold a copy. The family is revoked (RFC 9700 via research §4), the user must sign in again with an OTP, and the event raises a security metric ([observability §3](observability.md#3-metrics-and-slos)). Any later call or refresh with a token from that family gets `401 session_revoked` with `reason: refresh_reused`.
@@ -295,13 +300,17 @@ Staff browser          HTTPS LB (admin.paisaroll.com)       IAP                 
 | Time | `exp` and `iat` checked with Google's suggested 30 s skew | same |
 | Identity | Use `sub` (stable Google account ID). `email` is for display and first-time binding only. Never trust the unsigned `x-goog-authenticated-user-*` headers | same |
 
-**Roles** come from `staff_users` (plan §6), looked up by `sub` (`staff_users` has no `sub` column yet, §13). The contract defines three: `viewer`, `support` and `admin` (`packages/contracts` `StaffRole`; `api.md`). A new staff row is created by an admin with the person's email (unique regardless of case, `data-model.md`); their `sub` is bound at first sign-in (**Proposed**). **Proposed** split (WS10 owns the final mapping):
+**Roles** come from `staff_users` (plan §6), looked up by `sub`. The contract defines three: `viewer`, `support` and `admin` (`packages/contracts` `StaffRole`; `api.md`). A new staff row is created by an admin with the person's email (unique regardless of case, `data-model.md`); their `sub` is bound at first sign-in (**Proposed**). **Proposed** split (WS10 owns the final mapping):
 
 | Role | Can |
 |---|---|
 | `viewer` | Search users, see masked profiles, read the audit log |
 | `support` | Viewer, plus: reveal a phone number with a written reason, revoke sessions, unlock OTP, work the privacy queue, decide referrals |
 | `admin` | Support, plus: adjust coins, publish config and content, manage staff |
+
+**Protecting access.** Nobody can change their own row (`403`), and a change that would leave no active admin is `409 last_admin`. A role change or a switch-off counts from the person's next request, because the role is read from `staff_users` each time. `admin-privileges.test.ts` takes every write from the admin OpenAPI document and checks its audit row, so a new write fails until it has one there.
+
+**The console's session** is IAP's sign-in cookie, which Google sets and the console never reads. The console holds no token of its own. It sends `X-Requested-With: XMLHttpRequest`, so IAP answers an expired session with `401` instead of a redirect ([IAP sessions](https://docs.cloud.google.com/iap/docs/sessions-howto)), and asks the staff member to reload. On a page, its "Try again" button reloads, so IAP can sign them in; a form keeps what was typed until they reload.
 
 **Defence in depth.**
 - admin-web and admin-api accept only load-balancer traffic, and IAP is on both the backend services and the Cloud Run services (WS4 `iap` module), so a request can't skip IAP by calling Cloud Run directly. admin-api still verifies the assertion in case that configuration is ever changed.
@@ -334,7 +343,7 @@ All errors use the contract's shape `{"error": {"code", "message", "requestId?"}
 | 400 | `otp_invalid` (+ `attemptsLeft`) | Wrong code | "That code didn't match. N tries left." |
 | 410 | `otp_expired` | Code older than 5 minutes or already used | "That code has expired. Get a new one." |
 | 423 | `otp_locked` (+ `retryAfter`) | 3 wrong codes | "Too many tries. Try again in 15 minutes." (SH §4.2) |
-| 429 | `otp_rate_limited` (+ `retryAfter`) | Send limits | "Too many codes. Try again in N minutes." |
+| 429 | `otp_rate_limited` (+ `retryAfter`) | Send limits | "You've asked for a few codes already. Try again in N minutes." (10-minute window); "Try again tomorrow, or contact support." (IST day) |
 | 503 | `otp_send_failed` (not yet in the contract) | Provider error | "We couldn't send the code. Try again." |
 | 401 | `token_expired` | Access token expired | (silent refresh) |
 | 401 | `session_revoked` (+ `reason`) | Logged out elsewhere, by support, or by reuse detection. `reason` is sent only as `signed_in_elsewhere` (one active device, §5) or `refresh_reused` (the family reuse detection revoked, §6), on any api call and on refresh; other revocations send none | Reason-specific sign-in prompt ("You've signed in on another phone." for `signed_in_elsewhere`) |
@@ -344,22 +353,24 @@ All errors use the contract's shape `{"error": {"code", "message", "requestId?"}
 
 ## 11. Threat model
 
+Tests are in `apps/api/test/integration` unless a path is given (`unit/` is `apps/api/test/unit`). "Mitigated, untested" says why no test proves a control.
+
 | # | Threat | Impact | Controls | Verified by |
 |---|---|---|---|---|
-| T1 | SMS pumping (bots trigger OTPs to run up SMS bills) | Money, DLT standing | +91 mobile numbers only; per-number, per-device, per-IP and edge limits; attestation; surge alert (§2.5) | Rate-limit tests (plan §11); k6 abuse scenario ([testing §2.5](testing.md#25-load-k6)) |
-| T2 | Guessing a code | Account takeover | 6 digits, 5 minutes, 3 tries then 15-minute lock per number (SH §4.2) | Lockout tests (plan §11) |
-| T3 | Phishing: user reads a code to a fraudster | Account takeover | "Never share it" in the SMS; new-device notice to the old phone (§5); fresh OTP for export and delete; no money moves inside the app | Copy review; E2E |
-| T4 | SIM swap | Account takeover | Same as T3; support can revoke sessions; no balances or payments to steal in V1 | Runbook |
-| T5 | Refresh token stolen from a device or backup | Long-lived access | Keychain/Keystore, this-device-only; rotation with reuse detection (§6); one active device | Reuse-detection tests |
-| T6 | Access token replay | 30 minutes of access | Short lifetime; session check within 60 s (§5); TLS with pinning ([security §7](security.md#7-mobile-hardening)) | Revocation tests |
-| T7 | Learning whether a number has an account | Privacy | Identical send responses (§2.2) | Enumeration test |
-| T8 | Forged or replayed attestation | Referral fraud, weaker limits bypassed | Server-side verification, request hash or challenge, timestamps, App Attest counter (§3) | Fraud tests (plan §11: repeat device, repeat phone, failed attestation) |
-| T9 | IDOR: one user reading another's data | Data breach | User comes only from the token; every query is scoped by user ID | Authz/IDOR suite ([testing §2.2](testing.md#22-api)) |
-| T10 | Forged IAP header or direct call to admin-api | Admin takeover | LB-only ingress; IAP on backend and Cloud Run; ES256 verification with audience check (§8) | "Rejects without a valid assertion" tests (plan §11) |
-| T11 | Staff misuse | Privacy breach | Roles, masked data, reason-logged reveal, `audit_log` | Admin tests; audit review |
-| T12 | Secrets in logs or crash reports | Leak | Pino redaction; Sentry scrubbing; no bodies logged | Redaction tests ([observability §2](observability.md#2-logging)) |
-| T13 | OTP provider down | Nobody can sign in | WhatsApp fallback; existing sessions keep working | [otp-provider-outage](runbooks/otp-provider-outage.md) |
-| T14 | Signing key leak | Forged tokens | Key readable only by `run-api`; rotation by new secret version; revoke all sessions if leaked | Incident runbook |
+| T1 | SMS pumping (bots trigger OTPs to run up SMS bills) | Money, DLT standing | +91 mobile numbers only; per-number, per-device, per-IP and edge limits; attestation; surge alert (§2.5) | `otp.test.ts`, `otp-limits-shared.test.ts`, `concurrency.test.ts` (limits hold when requests arrive together); `otp-abuse.test.ts` (one phone or address cycling through many numbers, and limits that hold over midnight); the edge limit's paths in `unit/edge-terraform.test.ts`. **Built, switched off:** the surge alert (`modules/monitoring/tests/otp_send_surge.tftest.hcl`), until the owner sets its number. **Not built:** attestation on `/auth/otp/send` (§13) |
+| T2 | Guessing a code | Account takeover | 6 digits, 5 minutes, 3 tries then 15-minute lock per number (SH §4.2) | `otp.test.ts`, `otp-limits-shared.test.ts` (one lock for every route), `concurrency.test.ts` (3 guesses, however many arrive at once) |
+| T3 | Phishing: user reads a code to a fraudster | Account takeover | "Never share it" in the SMS; new-device notice to the old phone (§5); fresh OTP for export and delete; no money moves inside the app | Notice to the old phone: `domain/new-phone-push.test.ts`. Fresh code: `otp-limits-shared.test.ts`. **Mitigated, untested:** the "never share it" words are in the DLT template at the provider, not in our code, so they are checked by hand when it is approved |
+| T4 | SIM swap | Account takeover | Same as T3; support can revoke sessions; no balances or payments to steal in V1 | As T3; support signs the user out everywhere in `admin-users.test.ts` |
+| T5 | Refresh token stolen from a device or backup | Long-lived access | Keychain/Keystore, this-device-only; rotation with reuse detection (§6); one active device | `apps/mobile/src/core/api/token-store.test.ts` (this device only), `e2e/sweeps/android-manifest.test.mjs` (no backup), `sign-in.test.ts` (rotation, reuse, one active device), `token-attacks.test.ts` (reuse signs out the whole family, also when a refresh, a sign-out or support's sign-out runs at the same moment) |
+| T6 | Access token replay | 30 minutes of access | Short lifetime; session check within 60 s (§5); TLS with pinning ([security §7](security.md#7-mobile-hardening)) | `unit/jwt.test.ts` (30 minutes), `sign-in.test.ts` and `authz.test.ts` (a revoked session is refused at once), `token-attacks.test.ts` (expired and not-yet-valid tokens, with the clock allowance). **Not built:** pinning ([ADR 0314](adr/0314-certificate-pinning-native-config.md)) |
+| T7 | Learning whether a number has an account | Privacy | Identical send responses (§2.2) | `otp.test.ts` ("answers the same whether or not the number has an account"), `privacy-deletion.test.ts` (web page), `web-delete-hardening.test.ts` (web page: every step's status, body and headers, and the time a code request takes) |
+| T8 | Forged or replayed attestation | Referral fraud, weaker limits bypassed | Server-side verification, request hash or challenge, timestamps, App Attest counter (§3) | `unit/app-attest.test.ts`, `unit/providers.test.ts` (Play Integrity: request, app, device, age), `domain/referrals.test.ts` (seen device, erased number, failed or missing attestation) |
+| T9 | IDOR: one user reading another's data | Data breach | User comes only from the token; every query is scoped by user ID | `authz-matrix.test.ts` (every route in the OpenAPI spec: no token, another member, staff), `authz.test.ts` |
+| T10 | Forged IAP header or direct call to admin-api | Admin takeover | LB-only ingress; IAP on backend and Cloud Run; ES256 verification with audience check (§8) | `unit/admin-iap.test.ts`, `admin-authz.test.ts` (every admin route); ingress and IAP in `unit/edge-terraform.test.ts` |
+| T11 | Staff misuse | Privacy breach | Roles, masked data, reason-logged reveal, `audit_log` | `admin-privileges.test.ts` (every admin write in the OpenAPI document leaves one audit row with no phone number, email or name), `admin-authz.test.ts` (roles), `admin-users.test.ts` (masking, audit rows), `admin-reveal-field.test.ts`, `admin-reveal-limit.test.ts` |
+| T12 | Secrets in logs or crash reports | Leak | Pino redaction; Sentry scrubbing; no bodies logged | `log-privacy.test.ts`, `unit/log-fields.test.ts`, `redaction.test.ts`; Sentry on the phone in `apps/mobile/src/core/telemetry/scrub.test.ts` |
+| T13 | OTP provider down | Nobody can sign in | WhatsApp fallback; existing sessions keep working | WhatsApp: `otp.test.ts`, `unit/providers.test.ts`. **Mitigated, untested:** sessions keep working because refresh never calls the provider (`apps/api/src/modules/auth/routes.ts`, read); no test takes the provider down. Drill: [otp-provider-outage](runbooks/otp-provider-outage.md) |
+| T14 | Signing key leak | Forged tokens | Key readable only by `run-api`; rotation by new secret version; revoke all sessions if leaked | `unit/jwt.test.ts` (another key is refused; the previous key works during a rotation), `token-attacks.test.ts` (no algorithm, or another one, is refused; both keys on real routes during a rotation), `unit/edge-terraform.test.ts` (only `run-api` reads it). **Mitigated, untested:** signing everyone out is a runbook step, for a drill |
 
 ## 12. Tests this spec requires
 
@@ -386,8 +397,7 @@ All in the API's Testcontainers suite unless noted ([testing §2.2](testing.md#2
 | Sliding vs absolute refresh lifetime (§4.2) | Product |
 | Attestation token on `/auth/otp/send` for tighter limits on unattested devices (§2.5, §3.3); today the contract carries attestation only on verify | Orchestrator (contract), WS2 |
 | `503 otp_send_failed` for provider errors is not in the send route's error list (§2.2) | Orchestrator (contract), WS2 |
-| JWT algorithm, key format and rotation (§4): WS2 proposes; the two-pinned-versions mapping needs WS4 | WS2, WS4 |
-| `contract-change` (packages/db): `staff_users` needs a Google `sub` column (§8) | Orchestrator, WS10 |
+| JWT algorithm, key format and rotation (§4): WS2 proposes; WS4 maps the previous version during a rotation ([secret-rotation §2](../infra/runbooks/secret-rotation.md), on `ws4/jwt-previous-key`) | WS2, WS4 |
 | `contract-change` (packages/db): `devices` needs the App Attest key ID, public key and counter (§3) | Orchestrator, WS2 |
 
 ## 14. Sources

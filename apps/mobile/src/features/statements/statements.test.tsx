@@ -232,6 +232,34 @@ describe('P-StmtUpload (PRD §6.13)', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/entry/new'));
   });
 
+  it.each(['statement_unsupported_layout', 'statement_no_transactions'])(
+    'a %s statement offers "Add your spends by hand" too: retrying won’t help',
+    async (code) => {
+      uploadAnswer = () => problem(422, code, 'We couldn’t read the spends in this statement.');
+      pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
+      await renderRouter(APP, { initialUrl: '/statement/upload' });
+      await user().press(await screen.findByRole('button', { name: 'Choose PDF' }));
+      await user().press(await screen.findByRole('checkbox', { name: /I allow PaisaRoll/ }));
+      await user().press(screen.getByRole('button', { name: 'Show my pattern' }));
+      expect(
+        await screen.findByText('We couldn’t read the spends in this statement.'),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Add your spends by hand' })).toBeOnTheScreen();
+    },
+  );
+
+  it('no by-hand link for a wrong password, which is also a 422: retyping fixes it', async () => {
+    uploadAnswer = () =>
+      problem(422, 'statement_password_incorrect', 'That password didn’t work. Try again.');
+    pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
+    await renderRouter(APP, { initialUrl: '/statement/upload' });
+    await user().press(await screen.findByRole('button', { name: 'Choose PDF' }));
+    await user().press(await screen.findByRole('checkbox', { name: /I allow PaisaRoll/ }));
+    await user().press(screen.getByRole('button', { name: 'Show my pattern' }));
+    expect(await screen.findByText('That password didn’t work. Try again.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add your spends by hand' })).toBeNull();
+  });
+
   it('no by-hand link for a file refused before reading (413)', async () => {
     uploadAnswer = () => problem(413, 'statement_too_large', 'This file is too big.');
     pick({ name: 'sbi.pdf', size: 1_000_000, mimeType: 'application/pdf' });
@@ -312,20 +340,32 @@ describe('P-StmtReview (PRD §6.15)', () => {
     });
     keepPreview(PREVIEW);
     const app = await renderRouter(APP, { initialUrl: `/statement/${ID}/review` });
-    const salary = await screen.findByRole('switch', { name: 'Salary ₹50,000, paid on day 1' });
+    const salary = await screen.findByRole('switch', {
+      name: 'Salary fifty thousand rupees, paid on day 1',
+    });
     expect(salary).not.toBeChecked();
     expect(screen.getByText('Your saved salary is ₹45,000')).toBeOnTheScreen();
-    expect(screen.getByRole('switch', { name: 'Rent, ₹15,000, day 5' })).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Today’s balance ₹21,000' })).toBeChecked();
+    expect(
+      screen.getByRole('switch', { name: 'Rent, fifteen thousand rupees, day 5' }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole('switch', { name: 'Today’s balance twenty-one thousand rupees' }),
+    ).toBeChecked();
     const spends = screen.getByRole('switch', { name: 'Also add this cycle’s spends' });
     expect(spends).not.toBeChecked();
     expect(screen.queryByText('Looks like you already added this')).toBeNull();
 
-    await user().press(screen.getByRole('switch', { name: 'Phone, ₹599, day 12' }));
+    await user().press(
+      screen.getByRole('switch', { name: 'Phone, five hundred ninety-nine rupees, day 12' }),
+    );
     await user().press(spends);
     expect(screen.getByText('Looks like you already added this')).toBeOnTheScreen();
-    expect(screen.getByRole('switch', { name: 'UBER XXXX, ₹80 on 3 Dec' })).not.toBeChecked();
-    expect(screen.getByRole('switch', { name: 'SWIGGY XXXX, ₹250 on 2 Dec' })).toBeChecked();
+    expect(
+      screen.getByRole('switch', { name: 'UBER XXXX, eighty rupees on 3 December' }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole('switch', { name: 'SWIGGY XXXX, two hundred fifty rupees on 2 December' }),
+    ).toBeChecked();
     await user().press(screen.getByRole('button', { name: 'Apply' }));
 
     await waitFor(() => expect(app.getPathname()).toBe('/spends'));
@@ -353,7 +393,9 @@ describe('P-StmtReview (PRD §6.15)', () => {
     });
     keepPreview(PREVIEW);
     const app = await renderRouter(APP, { initialUrl: `/statement/${ID}/review` });
-    const salary = await screen.findByRole('switch', { name: 'Salary ₹50,000, paid on day 1' });
+    const salary = await screen.findByRole('switch', {
+      name: 'Salary fifty thousand rupees, paid on day 1',
+    });
 
     await user().press(salary);
     expect(await screen.findByText('Change your salary?')).toBeOnTheScreen();
@@ -370,6 +412,22 @@ describe('P-StmtReview (PRD §6.15)', () => {
     expect(sent[0]).toHaveProperty('salary');
   });
 
+  it('names the found salary’s switch for Maestro (e2e prd-gap 08, lane B C3)', async () => {
+    serve({
+      'GET /tracker/summary': () => json(200, summary),
+      'GET /profile/financial': () =>
+        json(200, { version: 1, answers: { salary: { status: 'known', value: 4_500_000 } } }),
+    });
+    keepPreview(PREVIEW);
+    await renderRouter(APP, { initialUrl: `/statement/${ID}/review` });
+    await screen.findByRole('switch', { name: 'Salary fifty thousand rupees, paid on day 1' });
+    const salary = screen.getByTestId('review-salary');
+    expect(salary).toHaveProp('accessibilityRole', 'switch');
+    await user().press(salary);
+    expect(await screen.findByTestId('review-salary-confirm-sheet')).toBeOnTheScreen();
+    expect(screen.getByTestId('review-salary-confirm-cancel')).toBeOnTheScreen();
+  });
+
   it('sets the tracker up from the statement when there is none, and needs salary and balance for it', async () => {
     const sent: unknown[] = [];
     serve({
@@ -382,7 +440,9 @@ describe('P-StmtReview (PRD §6.15)', () => {
     });
     keepPreview(PREVIEW);
     const app = await renderRouter(APP, { initialUrl: `/statement/${ID}/review` });
-    const salary = await screen.findByRole('switch', { name: 'Salary ₹50,000, paid on day 1' });
+    const salary = await screen.findByRole('switch', {
+      name: 'Salary fifty thousand rupees, paid on day 1',
+    });
     expect(salary).toBeChecked();
     await user().press(salary);
     await user().press(screen.getByRole('button', { name: 'Apply' }));

@@ -50,17 +50,17 @@ async def read_form(request: Request, max_file_bytes: int) -> dict[str, bytes]:
         if state["name"]:
             fields.setdefault(state["name"], bytearray()).extend(data[start:end])
 
-    parser = MultipartParser(
-        boundary,
-        {
-            "on_part_begin": on_part_begin,
-            "on_header_field": on_header_field,
-            "on_header_value": on_header_value,
-            "on_header_end": on_header_end,
-            "on_part_data": on_part_data,
-        },
-    )
     try:
+        parser = MultipartParser(
+            boundary,
+            {
+                "on_part_begin": on_part_begin,
+                "on_header_field": on_header_field,
+                "on_header_value": on_header_value,
+                "on_header_end": on_header_end,
+                "on_part_data": on_part_data,
+            },
+        )
         parser.write(bytes(body))
         parser.finalize()
     except Exception:

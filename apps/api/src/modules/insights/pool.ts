@@ -8,9 +8,9 @@ import type { Insight as InsightSchema, InsightKey } from '@paisaroll/contracts'
 import {
   addDays,
   bucketOf,
-  daysBetween,
   daysOfWork,
   roundDivHalfUp,
+  samePoint,
   vsUsual,
   type CategoryId,
   type CycleExpense,
@@ -101,17 +101,15 @@ export interface PoolExtras {
  * The main pool for a cycle as it stands (needs 10 spends: the caller checks). Merchant group and
  * subscriptions need merchant names, which entries don't store yet, so they are never candidates.
  * "Usual" compares the same number of days into each of the 3 earlier full cycles (PROPOSED: a
- * cycle half-way through is not compared with whole cycles).
+ * cycle half-way through is not compared with whole cycles), and whole cycles once this one is
+ * finished: the engine's `samePoint`, as the report card and `usual` do.
  */
 export function mainPool(f: CycleFacts, x: PoolExtras): Candidate[] {
   const out: Candidate[] = [];
   const spent = sum(f.expenses);
-  const days = daysBetween(f.span.start, f.asOf) + 1;
   const usual =
     f.previous.length >= INSIGHT_POLICY.usualCycles
-      ? f.previous
-          .slice(-INSIGHT_POLICY.usualCycles)
-          .map((p) => p.expenses.filter((e) => e.on <= addDays(p.start, days - 1)))
+      ? f.previous.slice(-INSIGHT_POLICY.usualCycles).map((p) => samePoint(p, f.span, f.asOf))
       : null;
 
   if (usual) {

@@ -32,7 +32,7 @@ Three directions were mocked: A "Quiet Ledger", B "Soft Prism" and C "Orbit". Th
 |---|---|
 | Props | The same as BridgeScene: `stage`, `highlightNext`, `levelUpFrom`, `a11yLabel`, plus `size` (`sm` 120 dp on the Home card, `lg` 240 dp on P-Level and P-LevelUp). |
 | Drawing | 5 rings. On `lg` the radii run evenly from 36% to 100% of the half-size. Stroke is 8 dp on `lg` and 5 dp on `sm`, with round caps and about 10° gaps between arcs. |
-| Colours | Filled arcs in `primary`. Rings already passed in full are `primary.light` at 70%. Empty arcs are `tint` (dark theme: `surface.raised`). The next arc gets a 2 dp `primary` outline when `highlightNext`. |
+| Colours | Filled arcs in `primary`. Rings already passed in full are `primary.light` at full strength (conflict-log 107, M12: at 70% they were under 3:1 in the light theme). Empty arcs are `tint` (dark theme: `surface.raised`). The next arc gets a 2 dp `primary` outline when `highlightNext`. |
 | Centre | Empty, except on P-LevelUp, where a tick is drawn in. |
 | No quiz | Every ring empty in `tint`, with the existing no-quiz copy and "Find your money level" card (D2). |
 | States | Loading (empty rings) · ready · level-up · reduced motion · error. Error and loading keep the card's height so nothing jumps. |
@@ -40,8 +40,8 @@ Three directions were mocked: A "Quiet Ledger", B "Soft Prism" and C "Orbit". Th
 ### 3.2 Home level card (P-Home, PRD §6.2 row 7)
 
 The rings (`sm`) sit on the left. On the right:
-- "YOUR MONEY LEVEL" (`overline`);
-- the identity name (`title2`);
+- "YOUR MONEY LEVEL" (`caption`, upper case);
+- the heading "You are {identity}" (`title2`);
 - the identity tagline;
 - one line, "Next: {next step}".
 
@@ -98,7 +98,7 @@ The tile of rule 7, laid out in a 2-column grid on P-Rewards with the name under
 
 ### 3.8 Streak strip
 
-The 7-day square strip already built in batch 7 (`StreakStrip`) is direction A as it stands. No change.
+The 7-day strip of circles already built in batch 7 (`StreakStrip`) is direction A as it stands. No change.
 
 ## 4. What is retired
 

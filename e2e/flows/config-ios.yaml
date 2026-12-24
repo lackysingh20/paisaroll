@@ -2,8 +2,11 @@
 # J12 is android-only, and a flow named in flowsOrder but left out of the run ends the ordering
 # there, so the flows after it ran in any order (iOS run 50311721640: J19 ran after J3 and found its
 # reveal). Keep the two lists the same apart from the android-only flows
-# (J10 statement data delete, both J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
-# phone number offline, J4 pending coins offline).
+# (J10 statement data delete, the seven J12 flows, J13 unsynced warning, J15 plan inputs saved offline, J1
+# phone number offline, J4 pending coins offline, PRD gap statement read by hand and salary confirm,
+# screen-states/ 01 to 05 and 08 to 11). The three
+# "server unreachable" flows are here only: tagged `nightly-ios`, they stop the api, as nothing can switch
+# a simulator's network.
 flows:
   - 'j*/*'
   # Flows that aren't one journey. Every flow in flowsOrder must be picked up here: one that
@@ -13,6 +16,7 @@ flows:
   - 'links/*'
   - 'plan/*'
   - 'rewards/*'
+  - 'screen-states/*'
   - 'spends/*'
   - 'you/*'
   # Checks for PRD rows built after their journey's flow (prd-gap/), placed by the account they need.
@@ -35,13 +39,19 @@ executionOrder:
     - Rewards badges
     - Notification links
     - J10 statement upload
+    - J12 add and sync, server unreachable
+    - J12 log out, server unreachable
+    - J13 unsynced warning, server unreachable
     - J16 goals
     - J16 goal date and amount chips
     - J17 bills
+    - J17 credit card bill
     - Spends goal card and bills
     - J16 add money from a goal card
+    - Goal and bill form errors
     - J19 voice or text entry
     - J19 examples and a missing amount
+    - J4 Enter saves a spend
     - You tab
     - You profile edit
     - You reminders
@@ -50,13 +60,17 @@ executionOrder:
     - You help and FAQ
     - You legal
     - You invite
+    - PRD gap quiz retake pre-filled
     - J11 returning user, new install
     - J20 consent without the 18+ tick
     - J3 provisional result
     - J3 other city
     - J1 quiz branches
     - PRD gap reveal share and phone titles
+    - PRD gap premium field
+    - PRD gap phone number not valid
     - J20 under 18
+    - J1 wrong and expired codes
     - J2 skip path
     - J1 returning number
     - J4 no-spend chip
@@ -65,8 +79,11 @@ executionOrder:
     - J15 salary change
     - J9 referral (friend)
     - J14 data export
+    - Empty money screens
+    - Empty insights screens
     - J4 preselected category
     - J4 investment from Spends
+    - J4 investments chip
     - J4 refund category
     - J4 delete an entry
     - J4 swipe delete and Undo

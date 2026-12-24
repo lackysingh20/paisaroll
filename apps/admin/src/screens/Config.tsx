@@ -11,6 +11,7 @@ import {
   ReasonField,
   reasonText,
   type ReasonValue,
+  useFocusOnShow,
 } from '../components/ui';
 import { formatCount, formatDateTime } from '../format';
 
@@ -44,6 +45,10 @@ export function specHelp(spec: Spec): string {
       : `${ROLE_PLURAL[spec.editRole]} can change it.`;
   return [spec.description, range, who].filter(Boolean).join(' ');
 }
+
+/** A key's default (PRD §13.8), in the words the tables use for its live value. */
+const defaultText = (spec: Spec) =>
+  `Default: ${spec.section === 'flags' ? (spec.default ? 'On' : 'Off') : String(spec.default)}`;
 
 /** Whether a typed value fits its spec's range or pattern (the server checks the same). */
 function fitsSpec(spec: Spec | undefined, value: Value): boolean {
@@ -160,6 +165,9 @@ export function ConfigScreen() {
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [notice, setNotice] = useState('');
+  // Back from the editor: Edit takes focus. Not when the page first opens.
+  const [edited, setEdited] = useState(false);
+  const editButton = useFocusOnShow<HTMLButtonElement>(edited && draft === null);
 
   if (config.isPending) return <Loading />;
   if (config.isError) {
@@ -194,7 +202,15 @@ export function ConfigScreen() {
         <>
           <ConfigTables live={live} />
           {can(me.role, 'admin') ? (
-            <button type="button" className="primary" onClick={() => setDraft(toDraft(live))}>
+            <button
+              type="button"
+              className="primary"
+              ref={editButton}
+              onClick={() => {
+                setEdited(true);
+                setDraft(toDraft(live));
+              }}
+            >
               Edit
             </button>
           ) : null}
@@ -209,7 +225,12 @@ function About({ name, spec }: { name: string; spec: Spec | undefined }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      {spec ? <p className="hint">{specHelp(spec)}</p> : null}
+      {spec ? (
+        <>
+          <p className="hint">{specHelp(spec)}</p>
+          <p className="hint">{defaultText(spec)}</p>
+        </>
+      ) : null}
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>{`Change history: ${name}`}</summary>
         {open ? <KeyHistory name={name} /> : null}
@@ -235,7 +256,7 @@ function KeyHistory({ name }: { name: string }) {
       ),
   });
   if (history.isPending) return <Loading />;
-  if (history.isError) {
+  if (history.isError && !history.isFetchNextPageError) {
     return <ErrorView error={history.error} onRetry={() => void history.refetch()} />;
   }
   const items = history.data.pages.flatMap((p) => p.items);
@@ -339,6 +360,10 @@ function Editor({
   const specs = useSpecs();
   const { changes, invalid } = diffConfig(live, draft, [...specs.values()]);
   const text = reasonText(reason);
+  const errorId = `${id}-invalid`;
+  // Each view takes focus as it replaces the other.
+  const reviewTitle = useFocusOnShow<HTMLHeadingElement>(confirming);
+  const firstFlag = useFocusOnShow<HTMLInputElement>(!confirming);
 
   const publish = useMutation({
     mutationFn: () => {
@@ -370,7 +395,9 @@ function Editor({
           if (text) publish.mutate();
         }}
       >
-        <h2>Review changes</h2>
+        <h2 ref={reviewTitle} tabIndex={-1}>
+          Review changes
+        </h2>
         <table>
           <caption className="sr-only">Changes to publish</caption>
           <thead>
@@ -419,9 +446,10 @@ function Editor({
     >
       <fieldset>
         <legend>Feature flags</legend>
-        {Object.entries(draft.flags).map(([key, on]) => (
+        {Object.entries(draft.flags).map(([key, on], i) => (
           <label key={key} className="check">
             <input
+              ref={i === 0 ? firstFlag : undefined}
               type="checkbox"
               checked={on}
               onChange={(e) =>
@@ -442,13 +470,15 @@ function Editor({
           const set = (v: string) => onChange({ ...draft, values: { ...draft.values, [key]: v } });
           return (
             <div key={key} className="field">
-              <label htmlFor={fieldId} className="mono">
-                {key}
-              </label>
               {isLockedKey(key) ? (
-                <p id={fieldId} className="muted">
-                  {text} (locked)
-                </p>
+                <span className="label mono">{key}</span>
+              ) : (
+                <label htmlFor={fieldId} className="mono">
+                  {key}
+                </label>
+              )}
+              {isLockedKey(key) ? (
+                <p className="muted">{text} (locked)</p>
               ) : typeof original === 'boolean' ? (
                 <select
                   id={fieldId}
@@ -465,14 +495,19 @@ function Editor({
                   inputMode={typeof original === 'number' ? 'decimal' : 'text'}
                   value={text}
                   aria-invalid={invalid.includes(key)}
-                  aria-describedby={helpId}
+                  aria-describedby={
+                    [helpId, invalid.includes(key) ? errorId : undefined]
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
                   onChange={(e) => set(e.target.value)}
                 />
               )}
               {spec ? (
-                <p id={helpId} className="hint">
-                  {specHelp(spec)}
-                </p>
+                <div id={helpId}>
+                  <p className="hint">{specHelp(spec)}</p>
+                  <p className="hint">{defaultText(spec)}</p>
+                </div>
               ) : null}
             </div>
           );
@@ -487,13 +522,16 @@ function Editor({
               id={`${id}-${platform}`}
               value={draft[platform]}
               aria-invalid={invalid.includes(`minSupportedAppVersion.${platform}`)}
+              aria-describedby={
+                invalid.includes(`minSupportedAppVersion.${platform}`) ? errorId : undefined
+              }
               onChange={(e) => onChange({ ...draft, [platform]: e.target.value.trim() })}
             />
           </div>
         ))}
       </fieldset>
       {invalid.length > 0 ? (
-        <p className="field-error" role="alert">
+        <p id={errorId} className="field-error" role="alert">
           Check these values: {invalid.join(', ')}.
         </p>
       ) : null}

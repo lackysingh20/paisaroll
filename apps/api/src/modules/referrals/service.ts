@@ -41,18 +41,24 @@ const CERTAIN: readonly ReferralFailure[] = ['phone_seen', 'device_seen'];
 /**
  * The friend's facts for the engine's `referralCheck` (engine-spec §12.5). The phone is new unless
  * it belonged to an account erased in the last 12 months (`phone_hmac` is unique among live
- * accounts). The device is new unless another account has signed in on this install, or an erased
- * one did. Attestation is the active device's stored verdict; a missing one is not a pass.
+ * accounts). The device is new unless another account, or an erased one, has signed in on any install
+ * the friend has used: signing up on the inviter's phone and then moving to another doesn't make it
+ * new. Attestation is the active device's stored verdict; a missing one is not a pass.
  */
 async function friendFacts(tx: Tx, deps: Pick<AppDeps, 'markerHash'>, friendId: string, now: Date) {
   const [friend] = await tx
     .select({ phoneHmac: users.phoneHmac })
     .from(users)
     .where(eq(users.id, friendId));
-  const [device] = await tx
-    .select({ installId: devices.installId, attestation: devices.attestation })
+  const own = await tx
+    .select({
+      installId: devices.installId,
+      attestation: devices.attestation,
+      active: devices.active,
+    })
     .from(devices)
-    .where(and(eq(devices.userId, friendId), eq(devices.active, true)));
+    .where(eq(devices.userId, friendId));
+  const installIds = own.map((d) => d.installId);
   // An empty marker never equals a 32-byte HMAC, so each call tests one kind only.
   const none = Buffer.alloc(0);
   const phoneSeen = await hasFraudMarker(
@@ -60,25 +66,24 @@ async function friendFacts(tx: Tx, deps: Pick<AppDeps, 'markerHash'>, friendId: 
     { phoneHmac: friend!.phoneHmac, installMarker: none },
     now,
   );
-  let deviceSeen = !device;
-  if (device) {
-    const [other] = await tx
-      .select({ id: devices.id })
-      .from(devices)
-      .where(and(eq(devices.installId, device.installId), ne(devices.userId, friendId)))
-      .limit(1);
-    deviceSeen =
-      other !== undefined ||
-      (await hasFraudMarker(
-        tx,
-        { phoneHmac: none, installMarker: deps.markerHash(device.installId) },
-        now,
-      ));
+  const [other] = await tx
+    .select({ id: devices.id })
+    .from(devices)
+    .where(and(inArray(devices.installId, installIds), ne(devices.userId, friendId)))
+    .limit(1);
+  let deviceSeen = !own.some((d) => d.active) || other !== undefined;
+  for (const installId of installIds) {
+    if (deviceSeen) break;
+    deviceSeen = await hasFraudMarker(
+      tx,
+      { phoneHmac: none, installMarker: deps.markerHash(installId) },
+      now,
+    );
   }
   return {
     phoneNew: !phoneSeen,
     deviceNew: !deviceSeen,
-    integrityPassed: device?.attestation === 'passed',
+    integrityPassed: own.find((d) => d.active)?.attestation === 'passed',
     setupFinished: true,
   };
 }
@@ -140,7 +145,9 @@ async function grantSquadBuilder(tx: Tx, deps: Pick<AppDeps, 'clock'>, referrerI
  *   with `monthly_cap`;
  * - the phone or device was seen before: `not_eligible` with its flags;
  * - otherwise (attestation failed or missing): `pending_review` for A-07.
- * An inviter whose account is erased gets nothing. Runs once: setup happens once per user.
+ * An inviter whose account is erased gets nothing, and one waiting for deletion is not paid: coins
+ * stop on the day of the request (retention.md §7.2 step 5), so the row is `not_eligible` with no
+ * flag. Runs once: setup happens once per user.
  */
 export async function qualifyReferral(
   tx: Tx,
@@ -171,7 +178,9 @@ export async function qualifyReferral(
   const id = randomUUID();
   let status: Status;
   let coinEntryId: string | null = null;
-  if (check.eligible) {
+  if (check.eligible && referrer.status !== 'active') {
+    status = 'not_eligible';
+  } else if (check.eligible) {
     coinEntryId = (await payInviter(tx, deps, { id, referrerId }, today)).coinEntryId;
     status = coinEntryId ? 'rewarded' : 'not_eligible';
     if (!coinEntryId) flags.push('monthly_cap');
@@ -190,7 +199,7 @@ export async function qualifyReferral(
     createdAt: now,
     updatedAt: now,
   });
-  if (check.eligible) await grantSquadBuilder(tx, deps, referrerId);
+  if (check.eligible && referrer.status === 'active') await grantSquadBuilder(tx, deps, referrerId);
 }
 
 /**
@@ -347,8 +356,9 @@ export async function decideReferral(
       .select({ status: users.status })
       .from(users)
       .where(eq(users.id, row.referrerId));
-    // An erased inviter is approved with nothing paid; otherwise only a full month pays nothing.
-    if (referrer?.status !== 'deleted') {
+    // An inviter erased or waiting for deletion is approved with nothing paid; otherwise only a full
+    // month pays nothing.
+    if (referrer?.status === 'active') {
       coinEntryId = (await payInviter(tx, deps, row, today)).coinEntryId;
       if (!coinEntryId && !flags.includes('monthly_cap')) flags.push('monthly_cap');
     }

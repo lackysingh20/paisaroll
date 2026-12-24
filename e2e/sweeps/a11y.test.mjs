@@ -156,3 +156,25 @@ test('the app presses through the kit’s Pressable, which draws the focus ring'
     [],
   );
 });
+
+test('nested: a control inside one that is read as one (4.1.2, 2.1.1)', () => {
+  const NAMED = 'accessibilityRole="button" accessibilityLabel="x"';
+  const nested = (src) => rules(src).filter((r) => r === 'nested');
+  assert.deepEqual(
+    nested(`<Card onPress={go}><ProvisionalChip label="P" onPress={add} /></Card>`),
+    ['nested'],
+  );
+  assert.deepEqual(
+    nested(`<Pressable ${NAMED}><View><Button label="Add" onPress={add} /></View></Pressable>`),
+    ['nested'],
+  );
+  assert.deepEqual(nested(`<View accessible><IconButton label="Add" /></View>`), ['nested']);
+  // Beside it, words only, or not a stop of its own.
+  assert.deepEqual(nested(`<Card><Button label="Add" /></Card>`), []);
+  assert.deepEqual(nested(`<Card onPress={go}><ProvisionalChip label="P" /></Card>`), []);
+  assert.deepEqual(nested(`<Pressable ${NAMED} /><Button label="Add" />`), []);
+  assert.deepEqual(
+    nested(`<Pressable ${NAMED}><Pressable accessible={false} onPress={go} /></Pressable>`),
+    [],
+  );
+});

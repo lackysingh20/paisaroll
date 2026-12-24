@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { AmountInput } from '../src';
-import type { Story, StoryMeta } from './csf';
+import { noop, type Story, type StoryMeta } from './csf';
 
 function Demo({
   initial,
@@ -34,4 +34,16 @@ export const Filled: Story = { render: () => <Demo initial={2_40_000} /> };
 export const Compact: Story = { render: () => <Demo initial={null} compact /> };
 export const WithError: Story = {
   render: () => <Demo initial={0} error="Enter an amount above ₹0" />,
+};
+export const LongText: Story = {
+  render: () => (
+    <AmountInput
+      label="How much do you want in your emergency fund?"
+      helper="Six months of salary is a full fund. Start with one month, and add to it when you can."
+      value={99_99_99_999_00}
+      onChange={noop}
+      a11yLabel={(label, words) => `${label}, ${words}`}
+      error={null}
+    />
+  ),
 };

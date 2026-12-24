@@ -57,6 +57,7 @@ const TRACKER: TrackerSummary = {
 const SUMMARY: Summary = {
   cycle: CYCLE,
   spentPaise: 1_480_000,
+  incomePaise: 0,
   vsLastCycleBps: -800,
   buckets: [
     { bucket: 'home_bills', plannedPaise: 1_500_000, actualPaise: 1_200_000, health: 'healthy' },
@@ -85,6 +86,7 @@ const SUMMARY: Summary = {
     ],
     fixOne: 'eating_out',
   },
+  tilesLocked: false,
   tiles: [
     {
       key: 'days_of_work',
@@ -276,12 +278,20 @@ describe('P-Insights (PRD §8.2)', () => {
     const view = await openInsights({
       ...SUMMARY,
       tiles: [],
+      tilesLocked: true,
       moneyType: { status: 'locked', spendsNeeded: 1, daysNeeded: 0 },
     });
     expect(
       within(view).getByText('Add a few more spends to unlock your insights'),
     ).toBeOnTheScreen();
     expect(within(view).getByText('Your money type unlocks after 10 spends')).toBeOnTheScreen();
+  });
+
+  // Conflict-log 107 (orchestrator I1): with 10 or more spends and no insight that applies, the
+  // tiles are empty but not locked, so "Add a few more spends" would not be true.
+  it('no tiles but not locked: no "Add a few more spends" line', async () => {
+    const view = await openInsights({ ...SUMMARY, tiles: [], tilesLocked: false });
+    expect(within(view).queryByText('Add a few more spends to unlock your insights')).toBeNull();
   });
 
   it('skip path: actuals only, the find-your-level prompt and no Roll card', async () => {
@@ -382,11 +392,11 @@ describe('P-Bucket (PRD §8.3)', () => {
     expect(row).toHaveAccessibleName('Eating out, six hundred rupees, 2 spends. See entries');
     expect(screen.queryByTestId('bucket-category-food')).toBeNull();
     const chart = await screen.findByTestId('bucket-months');
-    expect(within(chart).getByLabelText('Oct, three thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('October, three thousand rupees')).toBeOnTheScreen();
     expect(
-      within(chart).getByLabelText('Nov, four thousand five hundred rupees'),
+      within(chart).getByLabelText('November, four thousand five hundred rupees'),
     ).toBeOnTheScreen();
-    expect(within(chart).getByLabelText('Dec, six thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('December, six thousand rupees')).toBeOnTheScreen();
   });
 
   it('week: only the last 7 days', async () => {
@@ -544,10 +554,10 @@ describe('P-Bucket (PRD §8.3)', () => {
     await user().press(await screen.findByRole('tab', { name: 'Year' }));
     const chart = await screen.findByTestId('bucket-year');
     expect(within(chart).getByText('Month by month')).toBeOnTheScreen();
-    expect(within(chart).getByLabelText('Oct, three thousand rupees')).toBeOnTheScreen();
-    expect(within(chart).getByLabelText('Nov, six thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('October, three thousand rupees')).toBeOnTheScreen();
+    expect(within(chart).getByLabelText('November, six thousand rupees')).toBeOnTheScreen();
     expect(
-      within(chart).getByLabelText('Dec, four thousand five hundred rupees'),
+      within(chart).getByLabelText('December, four thousand five hundred rupees'),
     ).toBeOnTheScreen();
     expect(within(chart).getByText('So far')).toBeOnTheScreen();
     const card = screen.getByTestId('bucket-card');
@@ -582,15 +592,15 @@ describe('P-Bucket (PRD §8.3)', () => {
       await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
       const chart = await screen.findByTestId('bucket-months');
       const bar = (name: string) => within(chart).getByRole('button', { name });
-      expect(bar('Dec, six thousand rupees')).toBeSelected();
+      expect(bar('December, six thousand rupees')).toBeSelected();
       expect(within(chart).getByText('Dec: ₹6,000 so far')).toBeOnTheScreen();
-      await user().press(bar('Nov, four thousand five hundred rupees'));
-      expect(bar('Nov, four thousand five hundred rupees')).toBeSelected();
-      expect(bar('Dec, six thousand rupees')).not.toBeSelected();
+      await user().press(bar('November, four thousand five hundred rupees'));
+      expect(bar('November, four thousand five hundred rupees')).toBeSelected();
+      expect(bar('December, six thousand rupees')).not.toBeSelected();
       expect(within(chart).getByText('Nov: ₹4,500')).toBeOnTheScreen();
       await user().press(
         within(chart).getByRole('button', {
-          name: 'Nov: four thousand five hundred rupees. See entries',
+          name: 'November: four thousand five hundred rupees. See entries',
         }),
       );
       expect(screen).toHavePathname('/entries');
@@ -602,7 +612,9 @@ describe('P-Bucket (PRD §8.3)', () => {
       await renderRouter(APP, { initialUrl: '/insights/bucket/lifestyle' });
       const chart = await screen.findByTestId('bucket-months');
       await user().press(
-        within(chart).getByRole('button', { name: 'Dec: six thousand rupees so far. See entries' }),
+        within(chart).getByRole('button', {
+          name: 'December: six thousand rupees so far. See entries',
+        }),
       );
       expect(screen).toHavePathname('/entries');
       expect(screen).toHaveSearchParams({ bucket: 'lifestyle' });
@@ -619,7 +631,7 @@ describe('P-Bucket (PRD §8.3)', () => {
       await user().press(await screen.findByRole('tab', { name: 'Year' }));
       const chart = await screen.findByTestId('bucket-year');
       expect(within(chart).getByText('₹1.2L')).toBeOnTheScreen();
-      await user().press(within(chart).getByRole('button', { name: /^Nov, / }));
+      await user().press(within(chart).getByRole('button', { name: /^November, / }));
       expect(within(chart).getByText('Nov: ₹1,23,456')).toBeOnTheScreen();
     });
   });
@@ -718,6 +730,7 @@ describe('P-DayMap (PRD §8.5)', () => {
 
   it('cells read their day, band and amount in words; no-spend and nothing-logged differ', async () => {
     await renderRouter(APP, { initialUrl: '/insights/daymap' });
+    await user().press(await screen.findByTestId('daymap-list-toggle'));
     expect(await screen.findByTestId('daymap-day-2026-12-05')).toHaveAccessibleName(
       'Saturday 5 December: high spending day, one thousand four hundred twenty rupees. Opens that day’s spends',
     );
@@ -746,11 +759,21 @@ describe('P-DayMap (PRD §8.5)', () => {
 
   it('a day opens that day’s entries; list view shows the same days', async () => {
     await renderRouter(APP, { initialUrl: '/insights/daymap' });
-    await user().press(await screen.findByTestId('daymap-list-toggle'));
-    expect(screen.getByTestId('daymap-row-2026-12-05')).toBeOnTheScreen();
+    expect(await screen.findByTestId('daymap-row-2026-12-05')).toBeOnTheScreen();
     await user().press(screen.getByTestId('daymap-row-2026-12-05'));
     expect(screen).toHavePathname('/entries');
     expect(screen).toHaveSearchParams({ day: '2026-12-05' });
+  });
+});
+
+// Conflict-log 107 C5: past reads through a "Past months" row (PRD §8.2 row 8).
+describe('Past months', () => {
+  it('a row under Your month so far opens the month picker', async () => {
+    serve({ 'GET /insights/summary': () => json(200, SUMMARY) });
+    await renderRouter(APP, { initialUrl: '/spends?view=insights' });
+    await user().press(await screen.findByTestId('insights-past-months-open'));
+    await waitFor(() => expect(screen).toHavePathname('/cycles'));
+    expect(screen).toHaveSearchParams({ from: 'insights' });
   });
 });
 
@@ -772,7 +795,7 @@ describe('P-MoneyType (PRD §8.6)', () => {
     expect(within(sheet).getByText('So far this month')).toBeOnTheScreen();
     expect(within(sheet).getByText('Also: Foodie')).toBeOnTheScreen();
     expect(within(sheet).getByTestId('money-type-history-2026-11-01')).toHaveAccessibleName(
-      'Nov, Comeback Kid',
+      'November, Comeback Kid',
     );
     for (const w of allWords('money-type')) expect(w).not.toMatch(FORBIDDEN);
   });
@@ -784,6 +807,33 @@ describe('P-MoneyType (PRD §8.6)', () => {
     });
     await renderRouter(APP, { initialUrl: '/insights/money-type' });
     expect(await screen.findByText('Your money type unlocks after 10 spends')).toBeOnTheScreen();
+  });
+});
+
+// Conflict-log 107 C4: the reveal shows the first time Insights opens after the type unlocks.
+describe('P-MoneyTypeReveal on the first Insights visit after the unlock', () => {
+  const open = async (current: unknown) => {
+    serve({
+      'GET /insights/summary': () => json(200, SUMMARY),
+      'GET /insights/money-type': () => json(200, { current, history: [] }),
+    });
+    return renderRouter(APP, { initialUrl: '/spends?view=insights' });
+  };
+
+  it('locked: Insights stays', async () => {
+    const app = await open({ status: 'locked', spendsNeeded: 4, daysNeeded: 3 });
+    await screen.findByTestId('insights');
+    expect(app).toHavePathname('/spends');
+  });
+
+  it('unlocked: the reveal opens once; the next visit stays on Insights', async () => {
+    const first = await open(SUMMARY.moneyType);
+    await waitFor(() => expect(first).toHavePathname('/insights/money-type/reveal'));
+    await first.unmount();
+    resetMemoryCacheForTests();
+    const again = await open(SUMMARY.moneyType);
+    await screen.findByTestId('insights');
+    expect(again).toHavePathname('/spends');
   });
 });
 
@@ -853,6 +903,6 @@ describe('P-Share (PRD §8.10)', () => {
 });
 
 it('insights not ready: the locked tiles show their art', async () => {
-  const view = await openInsights({ ...SUMMARY, tiles: [] });
+  const view = await openInsights({ ...SUMMARY, tiles: [], tilesLocked: true });
   await waitFor(() => expect(artIn(view)).toEqual(['magnifying-glass-tilted-left']));
 });

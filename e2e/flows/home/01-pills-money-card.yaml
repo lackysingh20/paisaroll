@@ -1,6 +1,8 @@
 # Home, batch 7 (interaction-pass.md HM1, HM2): the coin pill opens P-Rewards and the streak pill
-# P-StreakSheet; on the money card, the main amount opens P-Spends, Spent this cycle's entries and
-# Lifestyle left its bucket. Starts from J1's state, after J4: a signed-in user with spends today.
+# P-StreakSheet; on the money card, the main amount opens P-Spends and Spent this cycle's entries.
+# J1 started tracking today, so the card shows its day-1 stats, Salary · Next salary · Spent (PRD
+# §6.2); Lifestyle left and its bucket are checked on an aged account in home/03-lifestyle-left.yaml
+# (conflict-log 107 L1). Starts from J1's state, after J4: a signed-in user with spends today.
 appId: com.paisaroll.app
 name: Home pills and money card
 tags:
@@ -41,7 +43,7 @@ tags:
     notVisible:
       id: rewards-streak-sheet
     timeout: 5000
-# The money card: its three press areas.
+# The money card: its press areas.
 - runFlow:
     file: ../common/scroll-tap.yaml
     env:
@@ -49,18 +51,15 @@ tags:
 - extendedWaitUntil:
     visible: 'All entries'
     timeout: 10000
-- tapOn: 'Back'
-- extendedWaitUntil:
-    visible:
-      id: card-lifestyle
-    timeout: 10000
 - tapOn:
-    id: card-lifestyle
+    id: entry-list-back
+# Day 1: the next salary date in place of Lifestyle left.
 - extendedWaitUntil:
     visible:
-      id: bucket-screen
+      id: card-next-salary
     timeout: 10000
-- tapOn: 'Back'
+- assertNotVisible:
+    id: card-lifestyle
 - extendedWaitUntil:
     visible:
       id: card-open

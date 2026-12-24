@@ -11,6 +11,8 @@ import { useMotionValue } from './useMotionValue';
 export interface ChipOption<T extends string> {
   value: T;
   label: string;
+  /** What screen readers hear when it differs, e.g. a date in full. */
+  a11yLabel?: string;
   /** Before the label; the check takes its place on the selected chip. */
   icon?: IconName;
 }
@@ -42,6 +44,7 @@ export function ChipGroup<T extends string>({
         <Chip
           key={option.value}
           label={option.label}
+          a11yLabel={option.a11yLabel}
           icon={option.icon}
           selected={option.value === value}
           disabled={disabled}
@@ -59,9 +62,13 @@ export function ChipGroup<T extends string>({
 
 const CHIP_HEIGHT = 40;
 const HIT_SLOP = (touchTarget - CHIP_HEIGHT) / 2;
+const CHIP_HIT_SLOP = { top: HIT_SLOP, bottom: HIT_SLOP };
+/** A chip of one character (a due day) is about 43 wide; within the gap, so targets don't overlap. */
+const NARROW_HIT_SLOP = { ...CHIP_HIT_SLOP, left: 3, right: 3 };
 
 interface ChipProps {
   label: string;
+  a11yLabel?: string | undefined;
   icon?: IconName | undefined;
   selected: boolean;
   onPress: () => void;
@@ -69,7 +76,7 @@ interface ChipProps {
   testID?: string | undefined;
 }
 
-function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
+function Chip({ label, a11yLabel = label, icon, selected, onPress, disabled, testID }: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDisabled = disabled === true;
   const { focus, ring } = useFocusRing();
@@ -80,11 +87,11 @@ function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
     <Pressable
       {...focus}
       accessibilityRole="radio"
-      accessibilityLabel={label}
+      accessibilityLabel={a11yLabel}
       testID={testID}
       accessibilityState={{ checked: selected, disabled: isDisabled }}
       disabled={isDisabled}
-      hitSlop={{ top: HIT_SLOP, bottom: HIT_SLOP }}
+      hitSlop={[...label].length === 1 ? NARROW_HIT_SLOP : CHIP_HIT_SLOP}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
@@ -127,7 +134,7 @@ function Chip({ label, icon, selected, onPress, disabled, testID }: ChipProps) {
       ) : icon ? (
         <Icon name={icon} size={20} />
       ) : null}
-      <Text variant="callout" color={selected ? 'onPrimary' : 'ink'}>
+      <Text variant="callout" color={selected ? 'onPrimary' : 'ink'} style={styles.label}>
         {label}
       </Text>
     </Pressable>
@@ -146,5 +153,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   fill: { ...StyleSheet.absoluteFill, borderRadius: radii.pill },
+  // A long label wraps in its chip instead of running off the screen at large text.
+  label: { flexShrink: 1 },
   disabled: { opacity: disabledOpacity },
 });

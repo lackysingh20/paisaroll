@@ -3,9 +3,18 @@
  * and clears the outdated state. Needs internet (offline-sync §1): offline, the input is kept and
  * the screen says so.
  */
-import { AmountInput, Button, Screen, Text, haptic, showToast, StatusText } from '@paisaroll/ui';
+import {
+  AmountInput,
+  Button,
+  Screen,
+  Text,
+  haptic,
+  showToast,
+  StatusText,
+  type FieldRef,
+} from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -28,6 +37,8 @@ export function BalanceScreen() {
   const outbox = useOutbox();
   const [amount, setAmount] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  // The first field in error gets focus (accessibility.md §3.4).
+  const amountField = useRef<FieldRef>(null);
   const [problem, setProblem] = useState<'offline' | 'error' | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
@@ -39,6 +50,7 @@ export function BalanceScreen() {
   async function save() {
     setSubmitted(true);
     if (invalid || amount === null) {
+      amountField.current?.focus();
       haptic('error');
       return;
     }
@@ -70,6 +82,7 @@ export function BalanceScreen() {
         <Button variant="text" label={t('balance.close')} onPress={() => router.back()} />
       </View>
       <AmountInput
+        ref={amountField}
         label={t('balance.label')}
         helper={t('balance.helper')}
         value={amount}
@@ -97,9 +110,7 @@ export function BalanceScreen() {
         testID="balance-save"
       />
       {online ? null : (
-        <Text variant="footnote" color="text.3">
-          {t('balance.needsInternet')}
-        </Text>
+        <StatusText variant="footnote" color="text.3" text={t('balance.needsInternet')} />
       )}
     </Screen>
   );

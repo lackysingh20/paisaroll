@@ -4,7 +4,7 @@
  * journeys J10) and "Update your balance" replace it.
  */
 import { radii, touchTarget } from '@paisaroll/design-tokens';
-import { amountToWords, paise, type LocalDate } from '@paisaroll/engine';
+import { amountToWords, localDate, paise, type LocalDate } from '@paisaroll/engine';
 import {
   Loaded,
   AmountText,
@@ -24,6 +24,8 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import type { SummaryState } from '../data/hooks';
+import { useRemote } from '../data/remote';
+import { unwrap } from '@/core/api';
 import type { LocalEntry } from '@/core/outbox';
 import { NETWORK_ERROR, useErrorShown } from '@/core/telemetry/screens';
 import { localSummary } from '../model/summary';
@@ -56,6 +58,10 @@ export function MoneyCard(props: MoneyCardProps) {
 function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps) {
   const { t } = useTranslation(SPENDS);
   const labels = useDateLabels();
+  // Day 1 of the tracker (PRD §6.2 money card variants): the salary and its date stand in for
+  // Income and Lifestyle left, which are still empty.
+  const tracker = useRemote('home:tracker', (c) => unwrap(c.GET('/tracker/profile'))).state;
+  const dayOne = tracker.kind === 'ready' && tracker.data.trackingSince === today;
 
   if (state.kind === 'notSetUp')
     return (
@@ -64,7 +70,11 @@ function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps
         <Text variant="body" color="text.2">
           {t('card.notSetUpBody')}
         </Text>
-        <Button label={t('card.setUp')} onPress={() => router.push('/setup')} />
+        <Button
+          label={t('card.setUp')}
+          onPress={() => router.push('/setup')}
+          testID="card-set-up"
+        />
       </Card>
     );
   if (state.kind !== 'ready')
@@ -169,32 +179,58 @@ function Content({ state, entries, today, now, onRetry, onOpen }: MoneyCardProps
           </Text>
         </Pressable>
       </View>
-      <View style={styles.stats}>
-        <Stat label={t('card.income')} paise={s.incomePaise} />
-        <Stat
-          label={t('card.spent')}
-          paise={s.spentPaise}
-          onPress={() => router.push('/entries')}
-          testID="card-spent"
-        />
-        {s.lifestyleLeftPaise !== null ? (
-          s.beyondRollPaise > 0 ? (
-            <Stat
-              label={t('card.beyondRoll')}
-              paise={s.beyondRollPaise}
-              onPress={toLifestyle}
-              testID="card-lifestyle"
-            />
-          ) : (
-            <Stat
-              label={t('card.lifestyleLeft')}
-              paise={s.lifestyleLeftPaise}
-              onPress={toLifestyle}
-              testID="card-lifestyle"
-            />
-          )
-        ) : null}
-      </View>
+      {dayOne ? (
+        <View style={styles.stats}>
+          {tracker.data.salaryPaise !== null ? (
+            <Stat label={t('card.salary')} paise={tracker.data.salaryPaise} />
+          ) : null}
+          <View style={styles.stat} accessible testID="card-next-salary">
+            <Text variant="footnote" color="onDark.muted">
+              {t('card.nextSalary')}
+            </Text>
+            <Text
+              variant="headline"
+              color="text.onInverse"
+              accessibilityLabel={labels.spoken.day(localDate(summary.cycle.nextSalaryDate), today)}
+            >
+              {labels.day(localDate(summary.cycle.nextSalaryDate), today)}
+            </Text>
+          </View>
+          <Stat
+            label={t('card.spent')}
+            paise={s.spentPaise}
+            onPress={() => router.push('/entries')}
+            testID="card-spent"
+          />
+        </View>
+      ) : (
+        <View style={styles.stats}>
+          <Stat label={t('card.income')} paise={s.incomePaise} />
+          <Stat
+            label={t('card.spent')}
+            paise={s.spentPaise}
+            onPress={() => router.push('/entries')}
+            testID="card-spent"
+          />
+          {s.lifestyleLeftPaise !== null ? (
+            s.beyondRollPaise > 0 ? (
+              <Stat
+                label={t('card.beyondRoll')}
+                paise={s.beyondRollPaise}
+                onPress={toLifestyle}
+                testID="card-lifestyle"
+              />
+            ) : (
+              <Stat
+                label={t('card.lifestyleLeft')}
+                paise={s.lifestyleLeftPaise}
+                onPress={toLifestyle}
+                testID="card-lifestyle"
+              />
+            )
+          ) : null}
+        </View>
+      )}
       {state.offline ? (
         <StatusText variant="footnote" color="onDark.muted" text={t('card.offline')} />
       ) : null}

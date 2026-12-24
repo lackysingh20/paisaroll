@@ -54,7 +54,7 @@
 | 9 | P-Reveal | Watches staged checks: emergency fund → insurance → investing, ≤ 2 s, tap to skip (plan §5.2) | Real checks only, no fake progress; one success haptic (plan §5.2, §5.5) | ⓐ `reveal_viewed` |
 | 10 | P-Reveal | Scrolls: identity + ladder → personal reason → plan bars → "What you might be missing" → 3 next steps (one highlighted) → milestone + ETA (plan §4 stage 2) | Example (master plan §11, parity test): salary ₹50,000 → The Grinder; plan Essentials ₹23,500 · Emergency ₹7,500 · Lifestyle ₹5,000 · Monthly Roll ₹2,500 · Investing ₹11,500; next milestone "Emergency fund ₹50,000 → The Strategist, about 7 months" | `reveal_section_viewed` (after analytics consent only; pre-sign-up counters cover steps only) |
 | 11 | P-Reveal | Taps **Save my plan** | — | ⓐ `reveal_cta_tapped` (`cta=save_plan`) |
-| 12 | P-Phone | Types a 10-digit mobile number starting 6–9; taps **Get OTP** (SH §4.2) | OTP sent by SMS (N01). Limits: 3 sends / 10 min, 5 / day (SH §4.2) | `otp_requested`; **N01** |
+| 12 | P-Phone | Types a 10-digit mobile number starting 6–9; taps **Send code** (SH §4.2; conflict-log 107, E1) | OTP sent by SMS (N01). Limits: 3 sends / 10 min, 5 / day (SH §4.2) | `otp_requested`; **N01** |
 | 13 | P-OTP | Code auto-fills (Android SMS Retriever, iOS one-time code) or is typed into the single field (plan §6) | After the 2nd resend, "Get it on WhatsApp" appears (N02, SH §4.2). 3 wrong codes → 15-minute lock (SH §4.2). A new number gets `422 consents_required`; the code stays valid (contracts `VerifyOtpRequest`) | `otp_autofilled`, `otp_verified` |
 | 14 | P-Consent | Reads "Before we save your plan"; ticks 18+, Terms + processing, and account messages (consents.md §4.1, §9); optional invite code, pre-filled from the invite link or install referrer (J9; plan §3 B) | Button enabled only when all 3 are ticked. **Continue** verifies again with the same code, the consents and the invite code: the account is created. Each grant is stored with notice version, time, device and app version (SH §4.2; consents.md §6) | `consent_given` ×2 (`terms_privacy`, `account_updates`), `account_created` |
 | 15 | P-Name | Types name (2–50 letters and spaces) and optional email (SH §4.3) | Saved with `PATCH /me`; quiz answers saved to `financial_profiles` (one source of truth, plan §4); the server re-runs the same engine version and stores the assessment. **No question is asked twice** (plan §4 stage 3) | `profile_completed`, `assessment_recalculated` (`trigger=quiz`) |
@@ -83,7 +83,7 @@
 
 | # | Screen | User | System | Event |
 |---|---|---|---|---|
-| 1 | P-Intro or any P-Quiz step | Taps **Do it later** | Any answers already given stay in the draft and pre-fill later (plan §4 skip path) | ⓐ `quiz_skipped` (`at_step`) |
+| 1 | P-Intro or any quiz step (P-Quiz1 to P-Quiz5) | Taps **Do it later** | Any answers already given stay in the draft and pre-fill later (plan §4 skip path) | ⓐ `quiz_skipped` (`at_step`) |
 | 2 | P-Phone → P-OTP → P-Consent → P-Name | As J1 steps 12–15 | The 18+ tick on P-Consent is the only age check on this path (consents.md §9) | `account_created` (`has_quiz=false`) |
 | 3 | P-Setup | Enters **monthly in-hand salary** (₹1,000–₹10,00,000, SH §10.1), salary date and today's balance | Salary is asked here only because the quiz was skipped (plan §2.3). It is written to `financial_profiles`, so the quiz never asks it again (plan §4) | `tracker_setup_completed` (`salary_asked=true`) |
 | 4 | P-GoalEdit (suggested) | Sees "Emergency fund" pre-selected with a target of one month's salary (**Proposed**: the first emergency-fund level in PR-ID §3) | No identity yet, so the milestone line is not shown | `goal_suggestion_shown` |
@@ -104,7 +104,7 @@
 2. **System:** stores each as `unknown` (plan §5.1). The engine scores unknowns as 0 points with the weight kept, and the result is provisional (Q9 WS1-3). Any unknown expense, premium or investment caps the identity at The Money Master ("unconfirmed", Q9 WS1-4). Unknown critical protection blocks a confirmed High Roller (PR-BRD §06).
 3. **P-Reveal:** identity shows a **Provisional** chip and DIS-5 (copy-style §7). The reason names what is unknown in words, for example "We don't know your emergency fund yet." Next steps include confirming the missing answer. No follow-up question is forced (PR-ID §4).
 4. **Plan bars:** an unknown expense is left out of the plan maths and the plan is marked provisional (Q9 WS1-10). **Unknown salary:** plan bars are replaced by "Add your salary to see your plan"; the obstacle is "Spends money without a clear monthly plan" (Q9 WS1-11).
-5. **Later:** the Provisional chip on P-Plan, P-Level and Home's money level card opens **P-PlanInputs** at the step with the unknown. Saving a real answer recalculates (PR-BRD §04 "Unknown obligations: mark plan provisional; ask for missing data").
+5. **Later:** the Provisional chip on P-Plan, P-Level, Home's money level card and the emergency-fund suggestion (P-Goals, P-GoalEdit) opens **P-PlanInputs** at the step with the unknown; with several, the first in quiz order (conflict-log 107, C2). Saving a real answer recalculates (PR-BRD §04 "Unknown obligations: mark plan provisional; ask for missing data").
 6. **Unsupported city ("Other city")** or age over 60: shown as provisional with "Benchmarks for your city/age aren't available yet; we used your own numbers" (Q9 WS1-12; plan §2.3 age rule).
 7. **Events:** `reveal_viewed` (`provisional=true`), `plan_inputs_saved` (`unknowns_resolved`).
 
@@ -145,7 +145,7 @@
 
 1. **Trigger:** nightly check finds ≥ 10 spends and ≥ 15 days since the first spend (SH §12.7 step 1; "15 days of data" read as days since the first spend, **Proposed**).
 2. **System:** computes the type with the 7-step selection (SH §12.7), thresholds re-based on PaisaRoll buckets and kept in config (plan §2.3). `money_type_unlocked`.
-3. **Next open in the app:** P-MoneyTypeReveal as a story card (plan §4 stage 8). **Not in the app by 7 pm next day:** N16.
+3. **Next visit to Insights:** P-MoneyTypeReveal as a story card (plan §4 stage 8; conflict-log 107, C4). **Not in the app by 7 pm next day:** N16.
 4. **P-MoneyTypeReveal:** type name, proof line, one "also" type (SH §12.7 step 7). Share → P-Share (type only, no amounts, plan §3 F).
 5. **P-Insights:** money type card shows "So far this month" until salary day, when it locks for the monthly read (SH §12.7).
 6. **Before unlock:** the card on P-Insights reads "Your money type unlocks after 10 spends" (SH §12.7 step 1).
@@ -172,7 +172,7 @@
 **Branches**
 - **Level went down:** no P-LevelUp. Home shows I08 once: "Your level changed to {identity} because {reason}. Here's the way back." No celebration, no shame (plan §3 rule 5; **Proposed** copy).
 - **Not enough data for a full read** (fewer than 10 spends, SH §12.6 min data): a short read with the cards that have data and "Log a few more spends next month for a fuller read" (plan §5.2).
-- **Monthly read for an earlier month:** P-Insights → "Your month" list; read-only.
+- **Monthly read for an earlier month:** P-Insights → "Past months" → the month picker; read-only (conflict-log 107, C5).
 - **First (partial) cycle:** amounts are not prorated (**Proposed**); the read says "Your first month was short, so this read covers {n} days."
 
 ---
@@ -220,10 +220,10 @@
 1. **Trigger (Home card I05):** tracker days 8–21 (weeks 2–3) and fewer than 4 of the last 7 days logged, at most once per 30 days (plan §4 stage 11; conflict-log 89). Lower priority than the monthly read, check-in and fresh start (§4 of this doc). `statement_suggestion_shown`.
 2. **"Not now"** hides it for 30 days. **"Upload statement"** → **P-StmtUpload**. Also reachable from P-AddSheet any time (free while Plus is off, plan §2.3).
 3. **P-StmtUpload:** pick a PDF with the system document picker (no photo-library access, plan §3 rule 8); optional PDF password ("Usually your customer ID or date of birth", SH §11.5); checklist; **statement tick**, required on every upload (consents.md §4.5). **Show my pattern**. `statement_upload_started`, `consent_given` (`statement_processing`).
-4. **Parsing** (≤ 30 s target; WS5 limits, Q10): errors use the parser's own messages (`engineering/statement-parser.md` errors): wrong password, too short ("Upload at least 3 months"), not a PDF, too large, unreadable, unsupported layout. The file is never stored (SH §11.6; statement-parser.md "Memory only"). `statement_parsed` / `statement_failed`.
+4. **Parsing** (≤ 30 s target; WS5 limits, Q10): errors use the parser's own messages (`engineering/statement-parser.md` errors): wrong password, too short ("Upload at least 3 months"), not a PDF, too large, unreadable, unsupported layout. When the statement can't be read, the error carries **Add your spends by hand** → P-Entry (PRD §6.19). The file is never stored (SH §11.6; statement-parser.md "Memory only"). `statement_parsed` / `statement_failed`.
 5. **P-StmtPattern:** average monthly spend, 6 monthly bars with the highest highlighted, where it goes (top 4 categories with ₹ and %), "We found" (salary + date, EMIs, subscriptions) (SH §11.7). Category averages are shown as **"Your usual spend"**, not as budgets (Q6, **Proposed**). Button: **Use this to set up my tracker**.
 6. **P-StmtReview** ("Check what we found", plan §8 risks): one switch per item: salary amount and salary day; each bill; today's balance (only if the statement ended within 7 days, SH §11.6); and an optional tick, **off** by default, "Also add this cycle's spends" with a duplicate check against existing entries (**Proposed**). The plan itself is not changed (Q6).
-7. **Apply:** salary that differs from the saved salary is treated as a salary change (J15: identity now, plan from next salary day) after a ConfirmSheet. Bills are created with `source=statement`. Past transactions are not stored as entries (**Proposed**, data minimisation; consents.md §4.5 open question). → P-Spends with a toast "Your tracker is set up from your statement." `statement_applied`.
+7. **Apply:** turning on a salary that differs from the saved one first asks with the salary-change ConfirmSheet ("Change your salary?"); applied, it is a salary change (J15: identity now, plan from next salary day). Bills are created with `source=statement`. Past transactions are not stored as entries (**Proposed**, data minimisation; consents.md §4.5 open question). → P-Spends with a toast "Your tracker is set up from your statement." `statement_applied`.
 8. **Later:** P-Privacy → "Statements you shared" → "Delete data from this statement" removes the bills and spends it created (consents.md §4.8–§4.9).
 
 ---

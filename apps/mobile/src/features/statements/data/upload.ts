@@ -2,7 +2,9 @@
  * `POST /statements` (PRD §6.13): the one request the typed client can't send, because its fetch
  * sends bodies as text. This sends the picked PDF as a real multipart form with Expo's fetch and an
  * expo-file-system `File` (ADR 0800), with the same bearer token, and allows for the parser's 30 s
- * target. The cached copy of the file is deleted afterwards, whatever the answer.
+ * target. The cached copy of the file is deleted once it has been read. After a refusal it stays, so a
+ * mistyped password can be put right without choosing the file again (owner, question 18); the screen
+ * deletes it when it closes (`picked-copies.ts`).
  */
 import { File } from 'expo-file-system';
 
@@ -57,13 +59,13 @@ export async function uploadStatement(
     throw new ApiError(0, controller.signal.aborted ? 'timeout' : 'network', '', undefined, cause);
   } finally {
     clearTimeout(timer);
-    try {
-      file.delete();
-    } catch {
-      // Already gone, or never copied: nothing to delete.
-    }
   }
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) throw toApiError(response.status, body);
+  try {
+    file.delete();
+  } catch {
+    // Already gone, or never copied: nothing to delete.
+  }
   return body as StatementPreview;
 }

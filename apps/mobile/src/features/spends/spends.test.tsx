@@ -109,7 +109,7 @@ describe('P-Spends', () => {
     expect(within(card).getByText('Updated 2 hours ago')).toBeOnTheScreen();
     expect(within(card).getByText('Lifestyle left')).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Salary cycle 1–31 Dec. Change cycle' }),
+      screen.getByRole('button', { name: 'Salary cycle 1 to 31 December. Change cycle' }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'No spends yet' })).toBeOnTheScreen();
   });
@@ -124,6 +124,51 @@ describe('P-Spends', () => {
     await renderRouter(APP, { initialUrl: '/spends' });
     expect(await screen.findByTestId('card-not-set-up')).toBeOnTheScreen();
     expect(screen.queryByTestId('add-button')).toBeNull();
+  });
+
+  it('day 1 of the tracker: Salary · Next salary · Spent (PRD §6.2 money card variants)', async () => {
+    const profile = (trackingSince: string) => ({
+      salaryDay: 1,
+      nextSalaryDay: null,
+      balance: { amountPaise: 2_000_000, updatedAt: SUMMARY.balanceUpdatedAt },
+      trackingSince,
+      setUpAt: SUMMARY.balanceUpdatedAt,
+      salaryPaise: 5_000_000,
+    });
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /tracker/profile': { status: 200, body: profile('2026-12-10') },
+    });
+    await renderRouter(APP, { initialUrl: '/spends' });
+    const card = await screen.findByTestId('card-balance');
+    expect(await within(card).findByText('Salary')).toBeOnTheScreen();
+    expect(within(card).getByText('₹50,000')).toBeOnTheScreen();
+    expect(within(card).getByText('Next salary')).toBeOnTheScreen();
+    expect(within(card).getByText(/1 Jan/)).toBeOnTheScreen();
+    expect(within(card).getByText('Spent')).toBeOnTheScreen();
+    expect(within(card).queryByText('Income')).toBeNull();
+    expect(within(card).queryByText('Lifestyle left')).toBeNull();
+  });
+
+  it('after day 1 the card shows Income · Spent · Lifestyle left again', async () => {
+    serve({
+      'GET /tracker/summary': { status: 200, body: SUMMARY },
+      'GET /tracker/profile': {
+        status: 200,
+        body: {
+          salaryDay: 1,
+          nextSalaryDay: null,
+          balance: { amountPaise: 2_000_000, updatedAt: SUMMARY.balanceUpdatedAt },
+          trackingSince: '2026-12-09',
+          setUpAt: SUMMARY.balanceUpdatedAt,
+          salaryPaise: 5_000_000,
+        },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/spends' });
+    const card = await screen.findByTestId('card-balance');
+    expect(within(card).getByText('Income')).toBeOnTheScreen();
+    expect(within(card).queryByText('Next salary')).toBeNull();
   });
 
   it('not set up: Set up opens P-Setup from P-Spends (screens.md P-Spends; PRD §6.19)', async () => {
@@ -259,7 +304,7 @@ describe('adding a spend (PRD §6.8, §6.19 AC2)', () => {
     expect(days[0]).toHaveAccessibleName('Today');
     expect(days[0]).toBeChecked();
     expect(days[1]).toHaveAccessibleName('Yesterday');
-    expect(days.at(-1)).toHaveAccessibleName('Tue 1 Dec');
+    expect(days.at(-1)).toHaveAccessibleName('Tuesday 1 December');
   });
 
   it('adds income with its source', async () => {
@@ -407,5 +452,19 @@ describe('test IDs for end-to-end flows (testing.md §2.4)', () => {
     await user().press(screen.getByRole('radio', { name: 'Travel' }));
     await user().press(screen.getByTestId('entry-save'));
     expect(await screen.findByTestId('waiting-to-sync')).toBeOnTheScreen();
+  });
+});
+
+describe('P-Spends not-set-up test ID (e2e prd-gap 11, lane B C2)', () => {
+  it('names the card’s Set up button, which opens P-Setup', async () => {
+    serve({
+      'GET /tracker/summary': {
+        status: 404,
+        body: { error: { code: 'tracker_not_set_up', message: 'Set up first' } },
+      },
+    });
+    await renderRouter(APP, { initialUrl: '/spends' });
+    await user().press(await screen.findByTestId('card-set-up'));
+    await waitFor(() => expect(screen).toHavePathname('/setup'));
   });
 });

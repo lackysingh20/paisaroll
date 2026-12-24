@@ -22,8 +22,17 @@ import {
 import type { AdminConfig, ApiConfig, JobsConfig } from './env';
 import { createJwt, type Jwt } from './jwt';
 import type { Logger } from './logger';
+import { WEB_CODE_POLICY } from './policy';
 import { createSmsSender, type SmsSender } from './sms';
 import { createGcsExportStore, type ExportStore } from './storage';
+import { createPostHogEraser, type AnalyticsEraser } from './analytics-eraser';
+
+/** The phone cipher: writes with the current key, and during a rotation still reads the old one. */
+const phoneCipherFor = (keys: AdminConfig['keys']): PhoneCipher =>
+  createPhoneCipher(
+    keys.phoneEncryption,
+    keys.phoneEncryptionPrevious ? [keys.phoneEncryptionPrevious] : [],
+  );
 
 /** The live export store when a bucket is configured; none otherwise (WS4 W3). */
 function exportStoreFor(bucket: string | undefined): ExportStore | null {
@@ -57,6 +66,8 @@ export interface AppDeps {
   exportStore: ExportStore | null;
   smsSender: SmsSender;
   deletionNotice: DeletionNotice;
+  /** How long the web deletion page's code request takes to answer (`WEB_CODE_POLICY`). */
+  webCodeAnswerMs: number;
 }
 
 /** The real clock, or the test clock when TEST_CLOCK_OFFSET_DAYS is set (test adapters only). */
@@ -72,6 +83,7 @@ export function buildDeps(options: {
   exportStore?: ExportStore | null;
   smsSender?: SmsSender;
   deletionNotice?: DeletionNotice;
+  webCodeAnswerMs?: number;
 }): AppDeps {
   const { config } = options;
   const clock = options.clock ?? clockFor(config.testClockOffsetDays);
@@ -81,7 +93,7 @@ export function buildDeps(options: {
     clock,
     logger: options.logger,
     jwt: createJwt({ current: config.keys.jwt, previous: config.keys.jwtPrevious, clock }),
-    phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
+    phoneCipher: phoneCipherFor(config.keys),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
     otpHasher: createOtpHasher(config.keys.otpHmac),
     keyHash: createKeyHasher(config.keys.phoneHmac),
@@ -94,6 +106,7 @@ export function buildDeps(options: {
         : exportStoreFor(config.exportsBucket),
     smsSender: options.smsSender ?? createSmsSender(config.sms),
     deletionNotice: options.deletionNotice ?? sendDeletionNotice,
+    webCodeAnswerMs: options.webCodeAnswerMs ?? WEB_CODE_POLICY.answerMs,
   };
 }
 
@@ -113,6 +126,8 @@ export interface JobDeps {
   smsSender: SmsSender;
   /** N04 "Your data is ready" (notifications.md): WS6's `sendExportReadyNotice` by default. */
   exportReadyNotice: (userId: string, exportId: string) => Promise<void>;
+  /** Deletes the member's analytics at erasure (CL 107 E38); null until PostHog is configured. */
+  analyticsEraser: AnalyticsEraser | null;
 }
 
 export function buildJobDeps(options: {
@@ -123,6 +138,7 @@ export function buildJobDeps(options: {
   exportStore?: ExportStore | null;
   exportReadyNotice?: JobDeps['exportReadyNotice'];
   smsSender?: SmsSender;
+  analyticsEraser?: AnalyticsEraser | null;
 }): JobDeps {
   const { config, db } = options;
   const clock = options.clock ?? clockFor(config.testClockOffsetDays);
@@ -131,7 +147,7 @@ export function buildJobDeps(options: {
     db,
     clock,
     logger: options.logger,
-    phoneCipher: createPhoneCipher(config.keys.phoneEncryption),
+    phoneCipher: phoneCipherFor(config.keys),
     phoneHash: createPhoneHasher(config.keys.phoneHmac),
     markerHash: createMarkerHasher(config.keys.phoneHmac),
     exportStore:
@@ -142,6 +158,10 @@ export function buildJobDeps(options: {
     exportReadyNotice:
       options.exportReadyNotice ??
       ((userId, exportId) => sendExportReadyNotice({ db, clock }, userId, { exportId })),
+    analyticsEraser:
+      options.analyticsEraser !== undefined
+        ? options.analyticsEraser
+        : createPostHogEraser(config.posthog),
   };
 }
 
@@ -173,7 +193,7 @@ export function buildAdminDeps(options: {
     db,
     clock,
     logger: options.logger,
-    phoneCipher: createPhoneCipher(keys.phoneEncryption),
+    phoneCipher: phoneCipherFor(keys),
     phoneHash: createPhoneHasher(keys.phoneHmac),
     exportStore: exportStoreFor(exportsBucket),
     exportReadyNotice: (userId, exportId) =>

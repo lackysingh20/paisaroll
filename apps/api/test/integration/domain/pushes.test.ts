@@ -191,6 +191,44 @@ describe('job nudges: N12 daily log reminder (notifications §2.3)', () => {
   });
 });
 
+// Conflict-log 107 G4 (owner): notifications.variant records the variant sent, so N12 never sends
+// the same variant twice in a row, even when one is passed over (v3 needs a streak of 2 or more).
+describe('N12 variants (G4)', () => {
+  it('never sends the same N12 variant twice in a row', async () => {
+    const u = await trackedUser('2027-01-04');
+    // Two N12s sent on earlier days, before the variant was recorded: v3 is next in turn.
+    await h.db.insert(notifications).values(
+      ['2027-01-01', '2027-01-02'].map((d) => ({
+        userId: u.id,
+        kind: 'N12',
+        channel: 'push' as const,
+        dedupeKey: `N12:${d}`,
+        status: 'sent' as const,
+        scheduledFor: new Date(ist(d, '21:00')),
+        sentAt: new Date(ist(d, '21:00')),
+      })),
+    );
+    // No streak, so v3 is passed over for v4.
+    await at('2027-01-07', '21:00');
+    await scheduleDailyNudges(h.deps);
+    await dispatch();
+    await at('2027-01-08', '21:00');
+    await scheduleDailyNudges(h.deps);
+    await dispatch();
+    expect(push.sent.map((m) => m.data!.variant)).toEqual(['v4', 'v1']);
+    const rows = await h.db
+      .select({ key: notifications.dedupeKey, variant: notifications.variant })
+      .from(notifications)
+      .where(eq(notifications.userId, u.id));
+    expect(Object.fromEntries(rows.map((r) => [r.key, r.variant]))).toEqual({
+      'N12:2027-01-01': null,
+      'N12:2027-01-02': null,
+      'N12:2027-01-07': 'v4',
+      'N12:2027-01-08': 'v1',
+    });
+  });
+});
+
 describe('job coins: N13 streak freeze used and N16 money type ready', () => {
   it('N13 at 9 am when a held freeze covered yesterday, once', async () => {
     const u = await logged(3); // 4–6 January

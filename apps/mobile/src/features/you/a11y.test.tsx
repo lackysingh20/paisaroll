@@ -7,6 +7,7 @@ import { createMMKV } from 'react-native-mmkv';
 import { createSecureTokenStore } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -178,12 +179,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/** Left short because an existing test expects it (docs/qa/accessibility-audit.md, owner questions). */
-const KNOWN = [
-  /^month: Salary cycle 1–31 Dec\. Change cycle$/,
-  /^month: .+, Needed for your account · Version 1\.0 · 5 Dec 2026$/,
-];
-const findings = () => auditA11y().filter((f) => !KNOWN.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 /** Asks for a code, as the user would. */
 async function askForCode(prefix: string) {
@@ -346,4 +342,41 @@ describe('on its side, at 200% text (1.3.4)', () => {
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
   });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/you', 'you-profile-card'],
+    ['/you/profile', 'profile-save'],
+    ['/you/phone', 'phone-change-send-code'],
+    ['/you/reminders', 'reminders-daily-time'],
+    ['/you/privacy', `privacy-statement-${STATEMENT.id}`],
+    ['/you/privacy/export', 'export-request'],
+    ['/you/privacy/delete', 'delete-otp-send-code'],
+    ['/you/help', 'help-call'],
+    ['/you/help/delete-account', 'faq-answer'],
+    ['/you/legal', 'legal-version'],
+    ['/you/licences', 'licence-react'],
+    ['/invite', 'invite-status'],
+  ])('%s', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
+  });
+});
+
+it('P-You: a profile that did not load can be tried again (conflict-log 107, M20)', async () => {
+  serve({ 'GET /me': FAILED });
+  await open('/you');
+  const again = await screen.findByRole('button', { name: 'Try again' });
+  serve();
+  await user().press(again);
+  expect(await screen.findByTestId('you-profile-card')).toBeOnTheScreen();
+  expect(again).not.toBeOnTheScreen();
 });

@@ -3,7 +3,8 @@
  * - identity, provisional, DIS-1/2/3/5/6/7, obstacle lines: copy-style.md §3, §3.1 and §8 (fixed or
  *   already "Adapted"; §3.1 still needs business sign-off).
  * - reason.*, steps.*: the live site's wording (identity-engine.js capText and steps, vendored in
- *   packages/engine/test/parity/site), unchanged except second-person fixes.
+ *   packages/engine/test/parity/site), unchanged except second-person fixes and "plan" for
+ *   "budget" (copy-style §4 glossary; owner decision E5, conflict-log 107).
  * - milestone: PRD §4.4 row 7 ("Next: emergency fund ₹50,000 → The Strategist · about 7 months").
  * Every key marked PROPOSED is new wording that waits for the copy review. Amounts arrive formatted
  * (₹ on screen, words for screen readers: copy-style.md §10.6).
@@ -122,7 +123,7 @@ export const revealEn = {
       reasonFamily: "Your family doesn't have health insurance yet.",
       reasonBoth: "You and your family don't have health insurance yet.",
       action:
-        'Compare health plans and pick cover that fits your budget; add the premium to your monthly costs.',
+        'Compare health plans and pick cover that fits your plan; add the premium to your monthly costs.',
     },
     term: {
       title: 'Add term life cover',
@@ -145,8 +146,8 @@ export const revealEn = {
       actionRaise: 'Raise your monthly investing by {{amount}} on salary day.',
     },
     lifestyle: {
-      title: 'Keep lifestyle in budget',
-      reason: 'Lifestyle spends are {{amount}} above your {{budget}} monthly budget.',
+      title: 'Keep lifestyle within plan',
+      reason: 'Lifestyle spends are {{amount}} above your {{budget}} lifestyle plan.',
       action:
         'Use your Monthly Roll for one-off treats and trim {{amount}} from regular lifestyle spends.',
     },

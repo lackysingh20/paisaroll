@@ -92,7 +92,9 @@ export async function sendOtp(
 /**
  * Records a send under the number's limits and lockout, then delivers the code if `deliver`.
  * The web deletion page passes `deliver: false` for a number with no account, so its answer and
- * limits are the same either way and no code goes out (website-setup.md §5).
+ * limits are the same either way and no code goes out (website-setup.md §5). `inBackground` keeps that
+ * true while the provider is slow or failing: only a number with an account has a send to wait for, so
+ * the caller isn't told about it. A failure is still logged.
  */
 export async function issueOtp(
   deps: AppDeps,
@@ -103,6 +105,7 @@ export async function issueOtp(
     channel: OtpChannel;
     installId: string | null;
     deliver: boolean;
+    inBackground?: boolean;
   },
   ctx: { ip: string | null },
 ) {
@@ -128,22 +131,29 @@ export async function issueOtp(
     if (locked !== null) throw errors.otpLocked(locked);
 
     const dayStart = istDayStart(now);
-    const today = await tx
+    const windowStart = addMs(now, -OTP_POLICY.sendWindowMs);
+    // Just after midnight the window reaches into yesterday, so read from whichever is earlier.
+    const recent = await tx
       .select({ createdAt: otpRequests.createdAt })
       .from(otpRequests)
-      .where(and(eq(otpRequests.phoneHmac, phoneHmac), gte(otpRequests.createdAt, dayStart)))
+      .where(
+        and(
+          eq(otpRequests.phoneHmac, phoneHmac),
+          gte(otpRequests.createdAt, windowStart < dayStart ? windowStart : dayStart),
+        ),
+      )
       .orderBy(desc(otpRequests.createdAt));
-    const windowFrom = now.getTime() - OTP_POLICY.sendWindowMs;
-    const inWindow = today.filter((r) => r.createdAt.getTime() > windowFrom);
+    const today = recent.filter((r) => r.createdAt >= dayStart);
+    const inWindow = recent.filter((r) => r.createdAt > windowStart);
 
-    const last = today[0];
+    const last = recent[0];
     if (last && now.getTime() - last.createdAt.getTime() < OTP_POLICY.resendAfterMs) {
       throw errors.otpResendTooSoon(
         seconds(last.createdAt.getTime() + OTP_POLICY.resendAfterMs - now.getTime()),
       );
     }
     if (today.length >= OTP_POLICY.sendsPerIstDay) {
-      throw errors.otpRateLimited(seconds(dayStart.getTime() + DAY_MS - now.getTime()));
+      throw errors.otpDailyLimit(seconds(dayStart.getTime() + DAY_MS - now.getTime()));
     }
     if (inWindow.length >= OTP_POLICY.sendsPerWindow) {
       const oldest = inWindow[inWindow.length - 1]!;
@@ -168,7 +178,13 @@ export async function issueOtp(
     });
   });
 
-  if (input.deliver) {
+  const issued = {
+    otpRequestId: id,
+    channel: input.channel,
+    expiresInSeconds: seconds(OTP_POLICY.validityMs),
+    resendAfterSeconds: seconds(OTP_POLICY.resendAfterMs),
+  };
+  const deliver = async () => {
     try {
       await deps.otpSender.send({ phone: input.phone, code, channel: input.channel });
     } catch (err) {
@@ -176,23 +192,25 @@ export async function issueOtp(
         { code: 'otp_send_failed', channel: input.channel, ...errorFields(err) },
         'otp send failed',
       );
-      throw errors.otpSendFailed();
+      return false;
     }
-  }
-  deps.logger.info(
-    {
-      code: input.deliver ? 'otp_sent' : 'otp_withheld',
-      channel: input.channel,
-      purpose: input.purpose,
-    },
-    input.deliver ? 'otp sent' : 'otp recorded, not sent: no account',
-  );
-  return {
-    otpRequestId: id,
-    channel: input.channel,
-    expiresInSeconds: seconds(OTP_POLICY.validityMs),
-    resendAfterSeconds: seconds(OTP_POLICY.resendAfterMs),
+    deps.logger.info(
+      { code: 'otp_sent', channel: input.channel, purpose: input.purpose },
+      'otp sent',
+    );
+    return true;
   };
+  if (!input.deliver) {
+    deps.logger.info(
+      { code: 'otp_withheld', channel: input.channel, purpose: input.purpose },
+      'otp recorded, not sent: no account',
+    );
+  } else if (input.inBackground) {
+    void deliver();
+  } else if (!(await deliver())) {
+    throw errors.otpSendFailed();
+  }
+  return issued;
 }
 
 /** The number's OTP lock time while it is still in force, else null. Read-only (admin A-02, A-04). */

@@ -4,6 +4,7 @@ import type { z } from '@hono/zod-openapi';
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Context, MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { AppError, errors } from './errors';
 import { errorFields, logContext, type LogContext, type Logger } from './logger';
@@ -32,15 +33,18 @@ export interface HonoEnv {
   };
 }
 
+/** The 400 a request-validation failure gets, in the contracts' ErrorResponse shape. */
+export function invalidRequestResponse(c: Context<HonoEnv>) {
+  const err = errors.invalidRequest();
+  c.set('errorCode', err.code);
+  return c.json(errorBody(err, c.get('requestId')), 400);
+}
+
 /** An OpenAPIHono app whose request-validation failures use the contracts' ErrorResponse shape. */
 export function createRouter() {
   return new OpenAPIHono<HonoEnv>({
     defaultHook: (result, c) => {
-      if (!result.success) {
-        const err = errors.invalidRequest();
-        c.set('errorCode', err.code);
-        return c.json(errorBody(err, c.get('requestId')), 400);
-      }
+      if (!result.success) return invalidRequestResponse(c);
     },
   });
 }
@@ -113,6 +117,8 @@ export function requestContext(logger: Logger): MiddlewareHandler<HonoEnv> {
     await logContext.run(log, async () => {
       await next();
       c.header('X-Request-Id', requestId);
+      // Answers carry personal data, so no HTTP cache may keep one, unless the route says it may.
+      if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
       const status = c.res.status;
       const line = {
         method: c.req.method,
@@ -126,6 +132,39 @@ export function requestContext(logger: Logger): MiddlewareHandler<HonoEnv> {
       else logger.info(line, 'request');
     });
   };
+}
+
+/**
+ * security.md §8: an answer a browser can ask for (admin-api, and the web deletion routes) is data,
+ * never a page. If a browser is ever made to open one, it loads nothing, can't be framed, and says
+ * nothing about where it was.
+ */
+export const dataOnly: MiddlewareHandler = async (c, next) => {
+  await next();
+  c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+};
+
+/**
+ * The most a JSON request may carry (security.md §8): offline-sync.md §6's 256 KB, for the largest
+ * body the app sends. Statement uploads have their own, larger limit.
+ */
+export const MAX_JSON_BODY_BYTES = 256 * 1024;
+
+/**
+ * Refuses a bigger body before it is held in memory: at once when Content-Length says so, else as
+ * soon as the pieces add up to more. Routes in `except` set their own limit.
+ */
+export function limitBody(except: readonly string[] = []): MiddlewareHandler {
+  const limit = bodyLimit({
+    maxSize: MAX_JSON_BODY_BYTES,
+    onError: () => {
+      throw errors.invalidRequest();
+    },
+  });
+  return (c, next) => (except.includes(c.req.path) ? next() : limit(c, next));
 }
 
 /** Maps every failure to ErrorResponse. Unknown errors become 500 and are logged without bodies. */

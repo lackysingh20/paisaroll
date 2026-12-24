@@ -1,0 +1,102 @@
+# J17, a credit-card bill (conflict-log 107 C11; categories.md §8.5): a bill named "card" or "credit"
+# asks "Did you add these card spends one by one?" before Mark paid can be tapped. No asks for a
+# category; Yes doesn't, and keeps a record that isn't counted as a spend. Saved with Yes, so J1's
+# spends don't change. Straight after J17, whose Rent bill is paid: this one is then the only bill with
+# a Mark paid button, and paying it leaves Upcoming empty for "Spends goal card and bills".
+appId: com.paisaroll.app
+name: J17 credit card bill
+tags:
+  - nightly
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills/new
+- extendedWaitUntil:
+    visible:
+      id: bill-name
+    timeout: 10000
+- tapOn:
+    id: bill-name
+- inputText: 'Credit card'
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: bill-amount
+- inputText: '3000'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: bill-due-day-5
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-due-day-5
+- tapOn:
+    id: bill-due-day-5
+- scrollUntilVisible:
+    element:
+      id: bill-category-bills
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-category-bills
+- tapOn:
+    id: bill-category-bills
+- scrollUntilVisible:
+    element:
+      id: bill-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: bill-save
+- tapOn:
+    id: bill-save
+# Saving goes back to wherever the link opened from, so P-Bills is opened by its link too (as J17).
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills
+- extendedWaitUntil:
+    visible:
+      id: bill-mark-paid
+    timeout: 10000
+- tapOn:
+    id: bill-mark-paid
+- extendedWaitUntil:
+    visible:
+      id: mark-paid-sheet
+    timeout: 5000
+# The sheet slides up; a tap while it moves misses the button.
+- waitForAnimationToEnd
+- assertVisible: 'Did you add these card spends one by one\?'
+# Not answered yet, so it can't be marked paid.
+- assertVisible:
+    id: mark-paid-confirm
+    enabled: false
+- tapOn:
+    id: mark-paid-one-by-one-no
+- extendedWaitUntil:
+    visible:
+      id: category-shopping
+    timeout: 5000
+- tapOn:
+    id: mark-paid-one-by-one-yes
+- extendedWaitUntil:
+    notVisible:
+      id: category-shopping
+    timeout: 5000
+- waitForAnimationToEnd
+- assertVisible:
+    id: mark-paid-confirm
+    enabled: true
+- tapOn:
+    id: mark-paid-confirm
+- extendedWaitUntil:
+    visible:
+      id: toast
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: bill-mark-paid
+    timeout: 5000

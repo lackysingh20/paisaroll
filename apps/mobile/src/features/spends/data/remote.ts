@@ -29,12 +29,28 @@ export interface RemoteCache<T> {
 }
 
 const memory = new Map<string, unknown>();
+/** Goes up when a session ends, so an answer still on its way isn't kept for the next user. */
+let session = 0;
+/**
+ * Says later whether the session is still the one that asked. Outside the hook on purpose: the React
+ * Compiler takes a module variable read in a hook as constant, and the check would always pass.
+ */
+function sessionCheck(): () => boolean {
+  const mine = session;
+  return () => mine === session;
+}
 
 /**
  * A copy kept in memory for this app session, for data with no snapshot key in the outbox.
  */
 export function memoryCache<T>(key: string): RemoteCache<T> {
   return { read: () => memory.get(key) as T | undefined, save: (v) => void memory.set(key, v) };
+}
+
+/** A session ended: its copies go (`useForgetUser`). */
+export function forgetMemory(): void {
+  session++;
+  memory.clear();
 }
 
 /** For tests. */
@@ -86,9 +102,10 @@ export function useRemote<T>(
   const refresh = useCallback(() => {
     if (status !== 'signedIn') return;
     const call = ++latest.current;
+    const sameSession = sessionCheck();
     loadRef.current(api).then(
       (data) => {
-        if (call !== latest.current) return;
+        if (call !== latest.current || !sameSession()) return;
         cacheRef.current?.save(data);
         setState({ kind: 'ready', data, offline: false });
       },

@@ -14,8 +14,10 @@ import type { Db, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { CYCLE_CLOSE_POLICY } from '../../core/policy';
 import { latestAssessmentRow, reassess, salaryVersions } from '../assessment';
+import { grantBadge } from '../badges';
 import { award } from '../coins';
 import { cycleFacts } from '../insights/facts';
+import { reportCardBody, type ReportCardBody } from '../insights/service';
 import { closePlan, ensureCurrentPlan } from '../plan';
 import {
   balanceNow,
@@ -198,6 +200,12 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
     });
   }
 
+  // The A Grade badge (PRD §9.7; conflict-log 107 C6): only here, at the close, for the cycle
+  // that just closed; a mid-cycle "so far" A never earns it. First time only (grantBadge).
+  if (facts.reportCard.status === 'ready' && facts.reportCard.overall === 'A') {
+    await grantBadge(tx, deps, row.userId, 'a_grade', closed.start);
+  }
+
   // Identity on salary day (plan §4 stage 9; engine-spec G2): R = the Roll closing.
   const after = closedPlan
     ? await reassess(tx, deps, row.userId, 'cycle_close', {
@@ -226,7 +234,8 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
       moneyType: mt.status === 'ready' ? mt.type : null,
       moneyTypeAlso: mt.status === 'ready' ? mt.also : null,
       moneyTypeProof: mt.status === 'ready' ? { ...mt.proof } : null,
-      reportCard: facts.reportCard as unknown as Record<string, unknown>,
+      // The read paths parse this with the contract; the column itself takes any object.
+      reportCard: reportCardBody(facts.reportCard) satisfies ReportCardBody,
       daysLogged,
       noSpendDays: facts.noSpendDays.length,
       identityBefore: before?.identity ?? null,
@@ -240,8 +249,11 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
   return 'closed' as const;
 }
 
-/** Job `cycle-close` (00:10 IST): every user whose salary date is today, one transaction each. */
-export async function closeCycles(deps: JobRunDeps) {
+/**
+ * Job `cycle-close` (00:10 IST): every user whose salary date is today, one transaction each, and
+ * `atOnce` of them in parallel (most salaries land on the 1st: docs/qa/load-and-performance.md).
+ */
+export async function closeCycles(deps: JobRunDeps, atOnce = 1) {
   const today = istToday(deps.clock);
   const out = { closed: 0, alreadyClosed: 0, notTracked: 0 };
   const failed = await eachUser(
@@ -257,6 +269,7 @@ export async function closeCycles(deps: JobRunDeps) {
       else if (r === 'already_closed') out.alreadyClosed += 1;
       else out.notTracked += 1;
     },
+    atOnce,
   );
   return { ...out, ...failed };
 }

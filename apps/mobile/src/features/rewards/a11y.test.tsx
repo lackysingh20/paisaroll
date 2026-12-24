@@ -6,6 +6,7 @@ import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { createSecureTokenStore, type components } from '@/core/api';
 import { platformFetch } from '@/core/api/platform-fetch';
 import { auditA11y, canScrollTo, turnOnItsSide } from '@/core/testing/a11y-audit';
+import { NARROW, squeeze, whatDoesntFit } from '@/core/testing/narrow';
 import { resetMemoryCacheForTests } from '@/features/spends/data/remote';
 import {
   createMemoryOutbox,
@@ -179,13 +180,7 @@ afterEach(async () => {
   await createSecureTokenStore().clear();
 });
 
-/** Dates and an amount that an existing test expects as shown (docs/qa/accessibility-audit.md, owner questions). */
-const KNOWN = [
-  /^money: ₹10K Saver badge, locked\. Save ₹10,000 in total/,
-  /^month: .+ badge, earned \d+ [A-Z][a-z]{2}$/,
-  /^month: (Used|Earned|Taken back|Pending), .+ coins, (expected )?\d+ [A-Z][a-z]{2}( \d{4})?$/,
-];
-const findings = () => auditA11y().filter((f) => !KNOWN.some((p) => p.test(f)));
+const findings = () => auditA11y();
 
 describe('every control named and big enough, amounts and dates in words, nothing cut', () => {
   it.each([
@@ -320,6 +315,15 @@ describe('text at 200% (§7): what sits side by side goes underneath', () => {
   });
 });
 
+// The one grid that keeps its columns: names wrap and nothing is cut (conflict-log 107, M15).
+it('badges stay two to a row at 200% text', async () => {
+  await open('/rewards');
+  expect(flat((await screen.findAllByTestId(/^rewards-badge-/))[0]!.props.testID)).toMatchObject({
+    width: '50%',
+  });
+  expect(findings()).toEqual([]);
+});
+
 describe('on its side, at 200% text (1.3.4)', () => {
   let turnBack: () => void;
   beforeEach(() => {
@@ -340,5 +344,28 @@ describe('on its side, at 200% text (1.3.4)', () => {
     await screen.findByTestId(id);
     expect(canScrollTo(id)).toBe(true);
     expect(findings()).toEqual([]);
+  });
+});
+
+describe.each(NARROW)('on %s, nothing runs off the screen (1.4.10)', (_, size) => {
+  let putBack: () => void;
+  beforeEach(() => {
+    putBack = squeeze(size);
+  });
+  afterEach(() => putBack());
+
+  it.each([
+    ['/rewards', 'rewards-balance'],
+    ['/rewards/badge/saver_10k', 'rewards-badge-sheet'],
+    ['/rewards/freeze', 'rewards-freeze-confirm'],
+    ['/rewards/streak', 'rewards-streak-sheet'],
+    ['/rewards/history', 'rewards-history-more'],
+    ['/rewards/themes', 'rewards-theme-classic'],
+    ['/check-in', 'check-in-next'],
+    ['/tools/emi', 'emi-result'],
+  ])('%s', async (path, id) => {
+    await open(path);
+    await screen.findByTestId(id);
+    expect(whatDoesntFit()).toEqual([]);
   });
 });

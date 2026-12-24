@@ -34,6 +34,14 @@ const DbEnv = z
     message: 'required when DB_SSL is verify-full',
   });
 
+/**
+ * W-8 first-admin bootstrap (`dist/bootstrap-admin.js`): the admin's Google account email, from the
+ * job's env or its secret. Never logged.
+ */
+export function readFirstAdminEmail(env: NodeJS.ProcessEnv = process.env): string {
+  return parseEnv(z.object({ FIRST_ADMIN_EMAIL: z.email() }), env).FIRST_ADMIN_EMAIL;
+}
+
 export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(DbEnv, env);
   return {
@@ -85,6 +93,8 @@ const ApiEnv = CommonEnv.extend({
   JWT_SIGNING_KEY_PREVIOUS: Key.optional(),
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  /** The previous encryption key until `rekey-phones` has run (ADR 0201). Decrypts only. */
+  PHONE_ENCRYPTION_KEY_PREVIOUS: Key.optional(),
   OTP_HMAC_KEY: Key,
   /** test | live. Default: test in local/test, live in staging/prod. "test" is refused in staging/prod. */
   EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
@@ -205,6 +215,7 @@ export function readApiConfig(env: NodeJS.ProcessEnv = process.env) {
       jwtPrevious: e.JWT_SIGNING_KEY_PREVIOUS,
       phoneHmac: e.PHONE_HMAC_KEY,
       phoneEncryption: e.PHONE_ENCRYPTION_KEY,
+      phoneEncryptionPrevious: e.PHONE_ENCRYPTION_KEY_PREVIOUS,
       otpHmac: e.OTP_HMAC_KEY,
     },
     msg91: { authKey: e.MSG91_AUTH_KEY, templateId: e.MSG91_TEMPLATE_ID, appHash: e.SMS_APP_HASH },
@@ -240,11 +251,20 @@ export type ApiConfig = ReturnType<typeof readApiConfig>;
 const JobsEnv = CommonEnv.extend({
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  PHONE_ENCRYPTION_KEY_PREVIOUS: Key.optional(),
   EXPORTS_BUCKET: Optional,
   EXTERNAL_PROVIDERS: z.enum(['test', 'live']).optional(),
   TEST_CLOCK_OFFSET_DAYS: Optional,
   MSG91_AUTH_KEY: ThirdPartySecret,
   MSG91_TEMPLATE_N05: Optional,
+  SENTRY_DSN: ThirdPartySecret,
+  /** Expo push with access-token security on (security.md §3): the dispatcher sends it. */
+  EXPO_ACCESS_TOKEN: ThirdPartySecret,
+  /** PostHog deletion at erasure (CL 107 E38): a personal API key with person:write. */
+  POSTHOG_PERSONAL_API_KEY: ThirdPartySecret,
+  POSTHOG_PROJECT_ID: Optional,
+  /** PostHog Cloud EU by default (retention.md §4). */
+  POSTHOG_HOST: Optional,
 });
 
 export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -256,8 +276,19 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
     logLevel: e.LOG_LEVEL,
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
-    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+    keys: {
+      phoneHmac: e.PHONE_HMAC_KEY,
+      phoneEncryption: e.PHONE_ENCRYPTION_KEY,
+      phoneEncryptionPrevious: e.PHONE_ENCRYPTION_KEY_PREVIOUS,
+    },
     exportsBucket: e.EXPORTS_BUCKET,
+    sentryDsn: e.SENTRY_DSN,
+    expoAccessToken: e.EXPO_ACCESS_TOKEN,
+    posthog: {
+      host: e.POSTHOG_HOST ?? 'https://eu.posthog.com',
+      projectId: e.POSTHOG_PROJECT_ID,
+      apiKey: e.POSTHOG_PERSONAL_API_KEY,
+    },
     sms: {
       appEnv: e.APP_ENV,
       providers,
@@ -268,6 +299,15 @@ export function readJobsConfig(env: NodeJS.ProcessEnv = process.env) {
 
 export type JobsConfig = ReturnType<typeof readJobsConfig>;
 
+/** The one-off `rekey-phones` run: the new encryption key and the one it replaces, both required. */
+export function readRekeyConfig(env: NodeJS.ProcessEnv = process.env) {
+  const e = parseEnv(
+    z.object({ PHONE_ENCRYPTION_KEY: Key, PHONE_ENCRYPTION_KEY_PREVIOUS: Key }),
+    env,
+  );
+  return { current: e.PHONE_ENCRYPTION_KEY, previous: e.PHONE_ENCRYPTION_KEY_PREVIOUS };
+}
+
 /**
  * admin-api (WS4 `secret_env.admin_api`; WS10 request R-2): the common settings, the two phone keys,
  * the IAP audience and Sentry. No JWT or OTP keys: Terraform doesn't give them to admin-api.
@@ -275,6 +315,7 @@ export type JobsConfig = ReturnType<typeof readJobsConfig>;
 const AdminEnv = CommonEnv.extend({
   PHONE_HMAC_KEY: Key,
   PHONE_ENCRYPTION_KEY: Key,
+  PHONE_ENCRYPTION_KEY_PREVIOUS: Key.optional(),
   /** A-05 retry builds the export; without it a retry only queues it for the hourly job. */
   EXPORTS_BUCKET: Optional,
   /** The `aud` of IAP's signed header; Terraform sets it from the load balancer backend. */
@@ -297,7 +338,11 @@ export function readAdminConfig(env: NodeJS.ProcessEnv = process.env) {
     iapAudience: e.IAP_AUDIENCE,
     exportsBucket: e.EXPORTS_BUCKET,
     sentryDsn: e.SENTRY_DSN,
-    keys: { phoneHmac: e.PHONE_HMAC_KEY, phoneEncryption: e.PHONE_ENCRYPTION_KEY },
+    keys: {
+      phoneHmac: e.PHONE_HMAC_KEY,
+      phoneEncryption: e.PHONE_ENCRYPTION_KEY,
+      phoneEncryptionPrevious: e.PHONE_ENCRYPTION_KEY_PREVIOUS,
+    },
   };
 }
 
@@ -310,6 +355,7 @@ export type AdminConfig = ReturnType<typeof readAdminConfig>;
 const WorkerEnv = CommonEnv.extend({
   TASKS_WORKER_URL: z.url(),
   TASKS_INVOKER_SA: z.email(),
+  SENTRY_DSN: ThirdPartySecret,
 });
 
 export function readWorkerConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -320,5 +366,46 @@ export function readWorkerConfig(env: NodeJS.ProcessEnv = process.env) {
     gcpProjectId: e.GCP_PROJECT_ID,
     version: e.K_REVISION,
     tasks: { workerUrl: e.TASKS_WORKER_URL, invokerServiceAccount: e.TASKS_INVOKER_SA },
+    sentryDsn: e.SENTRY_DSN,
   };
+}
+
+export type WorkerConfig = ReturnType<typeof readWorkerConfig>;
+
+/**
+ * Third-party settings the owner adds after the first deploy (D14): staging starts without them,
+ * production doesn't. Called by each entry point right after it reads its config, so a missing
+ * value stops the revision before it serves. Names the settings, never their values. `UNSET`
+ * (Secret Manager's placeholder) and an empty value count as missing.
+ */
+export function checkProductionSettings(
+  service: 'api' | 'jobs' | 'admin' | 'worker',
+  config: ApiConfig | JobsConfig | AdminConfig | WorkerConfig,
+) {
+  if (config.appEnv !== 'prod') return;
+  const required: Record<string, unknown> = { SENTRY_DSN: config.sentryDsn };
+  if (service === 'api') {
+    const c = config as ApiConfig;
+    Object.assign(required, {
+      MSG91_AUTH_KEY: c.msg91.authKey,
+      MSG91_TEMPLATE_ID: c.msg91.templateId,
+      SMS_APP_HASH: c.msg91.appHash,
+      MSG91_TEMPLATE_N05: c.sms.msg91.templates.deletion_notice,
+    });
+  }
+  if (service === 'jobs') {
+    const c = config as JobsConfig;
+    Object.assign(required, {
+      MSG91_AUTH_KEY: c.sms.msg91.authKey,
+      MSG91_TEMPLATE_N05: c.sms.msg91.templates.deletion_notice,
+    });
+  }
+  const missing = Object.entries(required)
+    .filter(([, v]) => v === undefined)
+    .map(([k]) => k);
+  if (missing.length > 0) {
+    throw new EnvError(
+      `Invalid environment. Required when APP_ENV is prod, missing: ${missing.sort().join(', ')}`,
+    );
+  }
 }

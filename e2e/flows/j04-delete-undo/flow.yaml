@@ -24,11 +24,19 @@ tags:
 - scrollUntilVisible:
     element:
       id: category-travel
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: category-travel
 - tapOn:
     id: category-travel
 - scrollUntilVisible:
     element:
       id: entry-save
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: entry-save
 - tapOn:
     id: entry-save
 - extendedWaitUntil:

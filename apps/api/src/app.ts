@@ -2,7 +2,7 @@ import { appRoutes, getHealth } from '@paisaroll/contracts';
 import type { AdminRouter } from './admin/http';
 import { allowedDuringDeletionWait, requireAuth } from './core/auth';
 import type { AdminBaseDeps, AppDeps } from './core/deps';
-import { createRouter, notFound, onError, requestContext } from './core/http';
+import { createRouter, dataOnly, limitBody, notFound, onError, requestContext } from './core/http';
 import type { Logger } from './core/logger';
 import { guardSecuredRoutes } from './core/router';
 import { requireTaskToken, type TaskTokenVerifier } from './core/tasks-oidc';
@@ -38,6 +38,7 @@ export function createApp(deps: AppDeps) {
   app.use('*', requestContext(deps.logger));
   app.onError(onError(deps.logger));
   app.openapi(getHealth, (c) => c.json({ status: 'ok' as const }, 200));
+  app.use('*', limitBody(['/entries', '/statements'])); // each has its own limit and error code
   guardSecuredRoutes(app, appRoutes, (route) =>
     requireAuth(deps, { duringDeletionWait: allowedDuringDeletionWait(route) }),
   );
@@ -78,7 +79,7 @@ export function createApp(deps: AppDeps) {
  */
 export function createAdminApp(deps: Pick<AdminBaseDeps, 'logger'>, adminRoutes?: AdminRouter) {
   const app = createRouter();
-  app.use('*', requestContext(deps.logger));
+  app.use('*', requestContext(deps.logger), dataOnly);
   app.onError(onError(deps.logger));
   app.openapi(getHealth, (c) => c.json({ status: 'ok' as const }, 200));
   if (adminRoutes) app.route('/', adminRoutes);

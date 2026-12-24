@@ -24,12 +24,26 @@ _KIND_RULES: tuple[tuple[str, str], ...] = (
     ("card_payment", r"CREDIT ?CARD|CC (?:PAYMENT|PMT|BILL)|CRED|CARD ?PAYMENT"),
     ("savings", r"SIP|MUTUAL ?FUND|MF|ICCL|RD (?:INSTALL?MENT|INST)|RECURRING DEP\w*|FD|FIXED DEP\w*|PPF|NPS"),
     ("cash", r"ATM|NWD|ATW|CASH ?(?:WDL|WITHDRAWAL)|CSH WDL"),
-    ("self_transfer", r"OWN (?:ACCOUNT|A C|AC)|TO SELF|SELF TRANSFER|SWEEP"),
+    # Wallet top-ups move the user's own money; the spend happens later (owner, CL 107, D5).
+    (
+        "self_transfer",
+        (
+            r"OWN (?:ACCOUNT|A C|AC)|TO SELF|SELF TRANSFER|SWEEP"
+            r"|WALLET (?:\w+ ){0,4}(?:ADD MONEY|TOP ?UP|LOAD)|(?:ADD MONEY|TOP ?UP|LOAD) (?:\w+ ){0,4}WALLET"
+        ),
+    ),
 )
 
 # Statement-specific merchant names: (display name, category, pattern on normalised text).
 # Generic words ("hospital", "broadband") belong in the shared dictionary; request them from WS1.
 _MERCHANTS: tuple[tuple[str, str, str], ...] = (
+    # Owner, 2026-12-24 (conflict-log 107, D5). Each sits before the broader name it would otherwise
+    # match (Amazon, Jio, Ola). Zomato and Blinkit's company alone stays Other ("Check category"),
+    # and so does Reliance Retail: neither has a rule. Never add insurer names to this list (D6).
+    ("Amazon Fresh", "food", r"AMAZON FRESH"),
+    ("JioMart", "food", r"JIOMART|JIO MART"),
+    ("Ola Electric", "shopping", r"OLA ELECTRIC"),
+    ("Google Play", "fun", r"GOOGLE PLAY|PLAY STORE|PLAYSTORE"),
     ("Amazon Prime", "fun", r"AMAZON PRIME|PRIME ?VIDEO"),
     ("Netflix", "fun", r"NETFLIX"),
     ("Spotify", "fun", r"SPOTIFY"),
@@ -40,7 +54,7 @@ _MERCHANTS: tuple[tuple[str, str, str], ...] = (
     # Delivery and chains are Eating out (CL 61; owner decision 2026-12-20, conflict-log 86).
     # Instamart is groceries, so it stays Food and sits before Swiggy (the first match wins).
     ("Swiggy Instamart", "food", r"INSTAMART"),
-    ("Swiggy", "eating_out", r"SWIGGY"),
+    ("Swiggy", "eating_out", r"SWIGGY|BUNDL TECHNOLOGIES"),  # Swiggy's company (D5)
     ("Zomato", "eating_out", r"ZOMATO"),
     ("Blinkit", "food", r"BLINKIT"),
     ("Zepto", "food", r"ZEPTO"),
@@ -87,6 +101,14 @@ _MERCHANTS: tuple[tuple[str, str, str], ...] = (
     ("Practo", "health", r"PRACTO"),
     ("MedPlus", "health", r"MEDPLUS"),
 )
+
+# "PG" right after a known payment gateway's name is the gateway, not a paying-guest rent: it is
+# dropped before keyword matching, so the rest of the line decides and a gateway alone reads Other
+# ("Check category"). Plain "<name> PG" stays rent. Owner, 2026-12-24 (conflict-log 107, J2).
+_GATEWAY_PG = re.compile(r"\b(RAZORPAY|PAYU|CASHFREE|CCAVENUE|BILLDESK) PG\b")
+
+# A place to eat beats a meal word: "HOTEL … dinner" is Eating out, not Food (owner, CL 107, D5).
+_EATING_PLACE = re.compile(r"\b(?:RESTAURANT|HOTEL|CAFE|DHABA)\b")
 
 _LOAN_CODES = r"EMI|LOAN"
 _MANDATE_TAGS = r"NACH|ACH|ECS"
@@ -157,9 +179,10 @@ class Categoriser:
             return merchant[1]
         if self._loan.search(text):
             return "emis"
+        words = _GATEWAY_PG.sub(r"\1", text)
         for category, pattern in self._keywords:
-            if pattern.search(text):
-                return category
+            if pattern.search(words):
+                return "eating_out" if category == "food" and _EATING_PLACE.search(words) else category
         if self._mandate.search(text):
             return "emis"
         return self.fallback

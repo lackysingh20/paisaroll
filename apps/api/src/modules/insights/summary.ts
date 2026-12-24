@@ -20,7 +20,8 @@ import { cycleTotals } from '../entries/store';
 import { listGoals } from '../goals';
 import { cycleFacts, noSpendDaysIn, type CycleFacts } from './facts';
 import { body, mainPool, pickTiles, type PoolExtras } from './pool';
-import { cycleOfQuery, lockedReportCard, moneyTypeCard } from './service';
+import { lockedMoneyType } from './monthly-read';
+import { cycleOfQuery, lockedReportCard } from './service';
 
 const { insightImpressions } = schema;
 type SummaryBody = z.infer<typeof InsightsSummarySchema>;
@@ -165,6 +166,7 @@ export async function insightsSummary(
   return {
     cycle: { start: span.start, end: span.end },
     spentPaise: f.totals.spentPaise,
+    incomePaise: f.totals.incomePaise,
     vsLastCycleBps: await vsLastCycle(deps, userId, f, before),
     buckets: Bucket.options.map((bucket) => ({
       bucket,
@@ -177,9 +179,11 @@ export async function insightsSummary(
       depositedPaise: f.deposits.net,
     },
     roll,
-    moneyType: moneyTypeCard(f, tracker.trackingSince as LocalDate),
+    moneyType: await lockedMoneyType(deps, userId, f, today, tracker.trackingSince as LocalDate),
     reportCard: await lockedReportCard(deps, userId, f, today),
     tiles,
+    // Conflict-log 107 I1: "Add a few more spends" only while the 10-spend rule holds tiles back.
+    tilesLocked: f.expenses.length < INSIGHT_MIN_EXPENSES,
     goalTip: await goalTipFor(deps, userId, f, today),
     usual: f.usual,
   };

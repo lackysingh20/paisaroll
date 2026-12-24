@@ -225,13 +225,36 @@ export async function sentBefore(tx: Tx, userId: string, kind: Kind) {
   return row?.n ?? 0;
 }
 
-export async function markSent(tx: Tx, id: string, at: Date) {
+/**
+ * The variant last sent of a kind to the user (G4); null if none was recorded, or if two went out
+ * in the same run (same `sentAt`), where the order between them isn't known and the count decides.
+ */
+export async function lastVariant(tx: Tx, userId: string, kind: Kind) {
+  const [row, next] = await tx
+    .select({ variant: notifications.variant, sentAt: notifications.sentAt })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.kind, kind),
+        eq(notifications.status, 'sent'),
+      ),
+    )
+    .orderBy(desc(notifications.sentAt))
+    .limit(2);
+  if (row && next && row.sentAt?.getTime() === next.sentAt?.getTime()) return null;
+  return row?.variant ?? null;
+}
+
+/** A push is marked before it goes (`dispatcher.ts`). `variant`: its copy (G4); null for an SMS. */
+export async function markSent(tx: Tx, id: string, at: Date, variant: string | null = null) {
   await tx
     .update(notifications)
-    .set({ status: 'sent', sentAt: at, skipReason: null })
+    .set({ status: 'sent', sentAt: at, skipReason: null, variant })
     .where(eq(notifications.id, id));
 }
 
+/** Also undoes the claim of a push that didn't go: no send time or variant is kept for it. */
 export async function markNotSent(
   tx: Tx,
   id: string,
@@ -240,7 +263,7 @@ export async function markNotSent(
 ) {
   await tx
     .update(notifications)
-    .set({ status, skipReason: reason })
+    .set({ status, skipReason: reason, sentAt: null, variant: null })
     .where(eq(notifications.id, id));
 }
 

@@ -41,8 +41,6 @@ const ARCS = 4;
 const GAP = 10;
 /** The inner ring's radius, of half the size. */
 const INNER = 0.36;
-/** How strong the rings already passed are. */
-const PASSED = 0.7;
 /** PROPOSED: how strong the glow is at its height, and how much wider than its ring. */
 const GLOW = 0.3;
 const GLOW_WIDTH = 2.5;
@@ -120,10 +118,9 @@ export function MoneyRings({
   const newStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
   const glowStyle = useAnimatedStyle(() => ({ opacity: GLOW * Math.sin(Math.PI * glow.get()) }));
 
-  const paint = (i: number) =>
-    i < ring * ARCS
-      ? { stroke: colors['primary.light'], strokeOpacity: PASSED }
-      : { stroke: colors.primary };
+  const paint = (i: number) => ({
+    stroke: i < ring * ARCS ? colors['primary.light'] : colors.primary,
+  });
   /** `around`: room outside the box, for the outer ring's glow. */
   /** `base`: the rings themselves. An ID for device tests, which can't see the arcs (not views). */
   const drawing = (children: ReactNode, around = 0, base = false) => (
@@ -253,7 +250,6 @@ function Drawn({
   from: number;
   to: number;
   stroke: string;
-  strokeOpacity?: number;
   strokeWidth: number;
   testID: string;
 }) {

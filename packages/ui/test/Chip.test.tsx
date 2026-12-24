@@ -102,4 +102,25 @@ describe('ChipGroup (single-select)', () => {
     expect(chip).toHaveStyle({ minHeight: 40 });
     expect(chip).toHaveProp('hitSlop', { top: 4, bottom: 4 });
   });
+
+  it('one character wide: 48 across too, by hit slop within the gap between chips', async () => {
+    await renderThemed(
+      <ChipGroup
+        label="Due on"
+        options={[
+          { value: '1', label: '1' },
+          { value: '12', label: '12' },
+        ]}
+        value={null}
+        onChange={jest.fn()}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: '1' })).toHaveProp('hitSlop', {
+      top: 4,
+      bottom: 4,
+      left: 3,
+      right: 3,
+    });
+    expect(screen.getByRole('radio', { name: '12' })).toHaveProp('hitSlop', { top: 4, bottom: 4 });
+  });
 });

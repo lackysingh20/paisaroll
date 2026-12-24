@@ -24,6 +24,8 @@
  * - `hidden-one-platform`: hidden from TalkBack or from VoiceOver but not both, outside an element
  *   that is read as one.
  * - `silent-skeleton`: a `SkeletonBlock` outside `Loaded` or `Skeleton`, which say "Loading".
+ * - `nested`: a control inside an element that is read as one, which VoiceOver never reaches. Put
+ *   it beside the element instead (GoalProgress, LevelCard).
  * - `no-focus-ring`: the app pressing through React Native's `Pressable`, not the kit's (2.4.7).
  * Static only; the G3 device audit (docs/qa/accessibility-audit-plan.md) is the real check.
  *
@@ -206,7 +208,11 @@ function auditFindings(src, rel) {
     const tag = m[1];
     const { attrs, end, selfClosing } = tagAt(src, m);
     const off = attrs.get('accessible') === 'false';
-    const one = attrs.has('accessible') || TOUCHABLE.test(tag);
+    const pressed = attrs.has('onPress');
+    const one = attrs.has('accessible') || TOUCHABLE.test(tag) || (tag === 'Card' && pressed);
+    const inOne = whole.some(([a, b]) => m.index > a && m.index < b);
+    if (inOne && !off && (pressed || TOUCHABLE.test(tag) || UI_BUTTON.test(tag)))
+      add(m.index, 'nested', tag);
     if (one && !off && !selfClosing) whole.push([end, closing(src, tag, end)]);
 
     if (tag === 'Pressable' && nativePressable && !off) add(m.index, 'no-focus-ring', tag);
@@ -231,8 +237,7 @@ function auditFindings(src, rel) {
       (android === 'no-hide-descendants' && !ios) ||
       (tag === 'Text' && android === 'no') ||
       (ios && !android);
-    if (hiddenOnce && !off && !whole.some(([a, b]) => m.index > a && m.index < b))
-      add(m.index, 'hidden-one-platform', tag);
+    if (hiddenOnce && !off && !inOne) add(m.index, 'hidden-one-platform', tag);
   }
   return found;
 }

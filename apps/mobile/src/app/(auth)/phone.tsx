@@ -29,7 +29,7 @@ export default function PhoneScreen() {
   };
 
   const submit = async () => {
-    if (!online) return;
+    if (!online || busy) return; // Enter in the box isn't stopped by a disabled button
     setFailure(null);
     const phone = validate();
     if (!phone) {

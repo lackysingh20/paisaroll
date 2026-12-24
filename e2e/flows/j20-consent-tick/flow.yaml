@@ -1,6 +1,7 @@
 # J20 step 2: on P-Consent, Continue stays off without the 18+ tick (consents.md §9), even with the
 # other two ticked. Uses test number 2 before J2 creates that account, and leaves without
-# continuing, so no account is made. Number 2's sends: this, J2, J1 returning number (3 in 10
+# continuing, so no account is made. Then the 18+ tick is taken away again: the hint says who the app is
+# for (§9, item 2) and Continue goes off. Number 2's sends: this, J2, J1 returning number (3 in 10
 # minutes is the limit, SH §4.2).
 appId: com.paisaroll.app
 name: J20 consent without the 18+ tick
@@ -20,11 +21,19 @@ env:
     element:
       id: consents-terms
     timeout: 20000
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-terms
 - tapOn:
     id: consents-terms
 - scrollUntilVisible:
     element:
       id: consents-updates
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-updates
 - tapOn:
     id: consents-updates
 - scrollUntilVisible:
@@ -37,6 +46,10 @@ env:
 - scrollUntilVisible:
     element:
       id: consents-age
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-age
 - tapOn:
     id: consents-age
 - scrollUntilVisible:
@@ -45,3 +58,24 @@ env:
 - assertVisible:
     id: consents-submit
     enabled: true
+- assertNotVisible:
+    id: consents-hint
+# The 18+ tick taken away: who the app is for, in place of the hint about the three ticks.
+- scrollUntilVisible:
+    element:
+      id: consents-age
+- runFlow:
+    file: ../common/clear-home-bar.yaml
+    env:
+      ID: consents-age
+- tapOn:
+    id: consents-age
+- scrollUntilVisible:
+    element:
+      id: consents-submit
+- assertVisible:
+    id: consents-hint
+    text: 'PaisaRoll is for people 18 and over\.'
+- assertVisible:
+    id: consents-submit
+    enabled: false

@@ -27,6 +27,36 @@ variable "slo_services" {
   default = {}
 }
 
+variable "job_failure_alerts" {
+  description = "Cloud Run jobs to alert on, keyed by job name: alert at this many failed executions within the window. For an hourly job, 3 in 3 hours means 3 runs in a row."
+  type = map(object({
+    failures = number
+    window   = string
+    runbook  = string # a section: docs/….md#anchor (e2e/sweeps/alert-runbooks.mjs)
+  }))
+  default = {}
+}
+
+variable "otp_send_failures" {
+  description = "Alert when more than this share of one-time-code sends fail over 5 minutes, from the named service's logs; null = none."
+  type = object({
+    service = string
+    ratio   = number
+  })
+  default = null
+}
+
+variable "otp_sends_per_hour" {
+  description = "Alert when the service in otp_send_failures sends more one-time codes than this in an hour; null = none."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.otp_sends_per_hour == null || var.otp_send_failures != null
+    error_message = "The surge alert counts the metric that otp_send_failures creates: set both."
+  }
+}
+
 variable "cloudsql_instance" {
   description = "Cloud SQL instance name to alert on; null = none."
   type        = string

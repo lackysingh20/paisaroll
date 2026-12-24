@@ -135,7 +135,7 @@ describe('P-Goals (PRD §7.2)', () => {
     expect(within(phone).getByText('₹6,000 of ₹15,000 · by Mar 2027')).toBeOnTheScreen();
     expect(within(phone).getByText('₹1,500 a month')).toBeOnTheScreen();
     expect(phone).toHaveAccessibleName(
-      'New phone: 40 percent. six thousand rupees of fifteen thousand rupees, by Mar 2027. one thousand five hundred rupees a month',
+      'New phone: 40 percent. six thousand rupees of fifteen thousand rupees, by March 2027. one thousand five hundred rupees a month',
     );
   });
 
@@ -216,6 +216,27 @@ describe('P-Goals (PRD §7.2)', () => {
     await renderRouter(APP, { initialUrl: '/goals/new?suggested=emergency' });
     expect(await screen.findByText('Reach ₹50,000 → The Strategist')).toBeOnTheScreen();
     expect(screen.queryByTestId('goal-suggested-provisional')).toBeNull();
+  });
+
+  it('the start card shows the Provisional chip on any provisional result, with no target line too (D4)', async () => {
+    serve({
+      'GET /goals': () => json(200, { goals: [PHONE] }),
+      'GET /assessment': () =>
+        json(200, {
+          provisional: true,
+          plan: { emergencyPaise: 0, emergencyTargetPaise: 30_000_000 },
+          next: {
+            next: 'grinder',
+            kind: 'improve',
+            actions: [],
+            step: null,
+            keepInvestingPaise: null,
+          },
+        }),
+    });
+    await renderRouter(APP, { initialUrl: '/goals' });
+    expect(await screen.findByTestId('goals-ef-provisional')).toHaveTextContent('Provisional');
+    expect(screen.queryByText(/Reach/)).toBeNull();
   });
 
   it('the start card on the skip path: one month’s salary', async () => {
@@ -485,7 +506,7 @@ describe('P-GoalEdit (PRD §7.4)', () => {
     await user().press(screen.getByRole('radio', { name: '6 months' }));
     expect(screen.getByText('₹1,500')).toBeOnTheScreen();
     expect(screen.getByText('That’s about ₹50 a day')).toBeOnTheScreen();
-    await user().press(screen.getByRole('radio', { name: 'By Mar 2027' }));
+    await user().press(screen.getByRole('radio', { name: 'By March 2027' }));
     await user().clear(target);
     await user().type(target, '20000');
     await user().press(screen.getByRole('button', { name: 'Save' }));
@@ -533,7 +554,9 @@ describe('P-GoalDetail (PRD §7.3)', () => {
     expect(await screen.findByText('Save ₹1,500 a month (about ₹50 a day)')).toBeOnTheScreen();
     expect(await screen.findByText('+₹2,000')).toBeOnTheScreen();
     expect(screen.getByText('−₹500')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Added two thousand rupees, Wed 2 Dec')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Added two thousand rupees, Wednesday 2 December'),
+    ).toBeOnTheScreen();
     await user().press(screen.getByRole('button', { name: 'Add money' }));
     await waitFor(() => expect(screen).toHavePathname(`/goals/${PHONE.id}/deposit`));
   });
@@ -630,10 +653,10 @@ describe('P-GoalDetail: slide the goal date (interaction-pass.md GD1)', () => {
     const slider = () => screen.getByTestId('goal-date-slider');
     const step = (actionName: string) =>
       fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName } });
-    expect(slider()).toHaveAccessibilityValue({ text: 'Mar 2027' });
+    expect(slider()).toHaveAccessibilityValue({ text: 'March 2027' });
     await step('increment');
     expect(slider()).toHaveAccessibilityValue({
-      text: 'Apr 2027. Save two thousand two hundred fifty rupees a month (about seventy-five rupees a day)',
+      text: 'April 2027. Save two thousand two hundred fifty rupees a month (about seventy-five rupees a day)',
     });
     for (let i = 0; i < 25; i++) await step('increment');
     expect(screen.getByText('Dec 2028')).toBeOnTheScreen();

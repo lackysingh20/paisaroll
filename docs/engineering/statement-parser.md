@@ -42,8 +42,8 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 | `transactions[].amount_paise` | Always ≥ 0. Use `direction` for the sign. |
 | `transactions[].direction` | `debit` or `credit`. |
 | `transactions[].balance_paise` | The running balance after the row, negative if overdrawn. `null` if the row had none. |
-| `transactions[].category` | A D4 category id (`food`, `eating_out`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**; the list is the dictionary's ids (`data/categories/v1/categories.json`). `eating_out` comes from the dictionary's words (CL 61) and the statement merchant list: Swiggy, Zomato and the restaurant chains, including their operating companies, are `eating_out`; Swiggy Instamart and DMart are `food` (CL 86; categories.md §9.1). LIC Housing Finance is an `emis` home loan, not an insurance `bills` payment. Measured on the synthetic corpus in `tests/support/narrations.py`. `null` for credits and non-spend debits. |
-| `transactions[].kind` | Debits only: `spend`, or a non-spend kind: `savings` (SIP, MF, RD, FD, PPF, NPS), `card_payment`, `cash` (ATM), `self_transfer`. `null` for credits. |
+| `transactions[].category` | A D4 category id (`food`, `eating_out`, `travel`, `shopping`, `bills`, `rent`, `family`, `emis`, `health`, `fun`, `other`) for **spend debits**; the list is the dictionary's ids (`data/categories/v1/categories.json`). `eating_out` comes from the dictionary's words (CL 61) and the statement merchant list: Swiggy, Zomato and the restaurant chains, including their operating companies, are `eating_out`; Swiggy Instamart and DMart are `food` (CL 86; categories.md §9.1). LIC Housing Finance is an `emis` home loan, not an insurance `bills` payment. Owner decisions of 2026-12-24 (conflict-log 107, D5): Swiggy's company (Bundl Technologies) is `eating_out`; Zomato and Blinkit's company is `other` unless the brand is named; Amazon Fresh and JioMart are `food`; Reliance Retail is `other`; Ola Electric is `shopping`; Google Play is `fun`; a restaurant, hotel, cafe or dhaba word beats a meal word. D6: the merchant list never adds insurer names, and a payee keeps its own name. Measured on the synthetic corpus in `tests/support/narrations.py`. `null` for credits and non-spend debits. |
+| `transactions[].kind` | Debits only: `spend`, or a non-spend kind: `savings` (SIP, MF, RD, FD, PPF, NPS), `card_payment`, `cash` (ATM), `self_transfer` (own accounts, and wallet top-ups: owner, CL 107, D5). `null` for credits. |
 | `transactions[].is_salary` | `true` on the credits that make up the detected salary. |
 | `transactions[].bill_key` | The `key` of the bill this payment belongs to, else `null`. |
 | `salary` | `{amount_paise, day_of_month}` or `null`. The amount is the latest salary credit. |
@@ -61,7 +61,7 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 |---|---|---|
 | 400 | `invalid_request` | Something in the request wasn't right. (Not multipart, no `file`, or a bad `today`.) |
 | 400 | `not_pdf` | Please upload your statement as a PDF. |
-| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit, and for a damaged file that would give only part of the statement: a page lost from the page tree, a page whose content can't be decoded, or a page with no text and no image.) |
+| 400 | `unreadable` | We couldn't read this PDF. Try downloading it again from your bank. (Also when the parse hits the time or memory limit, and for a PDF with no pages, and for a damaged file that would give only part of the statement: a page lost from the page tree, a page whose content can't be decoded, or a page with no text and no image.) |
 | 401 | `password_required` | This PDF has a password. Enter it to continue. |
 | 401 | `password_incorrect` | That password didn't work. |
 | 413 | `too_large` | This file is too big. Upload a PDF under 10 MB. (Also over the page limit.) |
@@ -75,16 +75,16 @@ The `X-Request-Id` header is optional (8–64 characters from `A-Za-z0-9._-`). T
 Source: Shugyo BRD §11.6, plus the owner's decisions of 2026-12-05 (marked *owner*).
 
 - **Length.** 3–6 months. Under 3 → `too_short`. Over 6 → only the latest 6 months are kept, for everything, with the warning `trimmed_to_6_months` (*owner*).
-- **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`) is parsed straight into integer paise, never through floats. If a row's direction is unknown, it comes from the change in balance; if there is no earlier balance (the first row) and the statement marks only its debits (a minus, brackets or `Dr`), an unmarked row is a credit.
+- **Rows.** Date, description, debit, credit, balance. Amounts may come as separate debit/credit columns, a signed amount, an amount plus a Dr/Cr column, or a `Dr`/`Cr`/`(Cr)` suffix. Indian grouping (`1,00,000.00`), with or without the decimals, is parsed straight into integer paise, never through floats. A line whose amount is zero, printed as `0.00` or left blank, is not a transaction and is left out without a warning. If a row's direction is unknown, it comes from the change in balance; if there is no earlier balance (the first row) and the statement marks only its debits (a minus, brackets or `Dr`), an unmarked row is a credit.
 - **Category.** Applied in order:
   1. Non-spend kinds (*owner*).
   2. Statement merchant names: UPI merchants, billers, apps.
   3. EMI/loan narration codes.
-  4. Keywords from the shared dictionary `data/categories/v1/categories.json` (curated by WS1).
+  4. Keywords from the shared dictionary `data/categories/v1/categories.json` (curated by WS1): each category's `keywords` only. Its `keywords_typed_only` (the family words and "food") are for typed entries, never statements, where they hit names such as "RAMESH BHAI PATEL" (owner, conflict-log 107, J7).
   5. NACH/ACH/ECS mandate tags (treated as `emis`).
   6. `other`.
 
-  Keywords match whole words only ("rent" never matches "CURRENT").
+  Keywords match whole words only ("rent" never matches "CURRENT"). "PG" right after a known payment gateway's name (Razorpay, PayU, Cashfree, CCAvenue, BillDesk) is the gateway: it is dropped before keywords, so the rest of the line decides and a gateway line alone reads `other` ("Check category"); plain "<name> PG" stays `rent` (owner, conflict-log 107, J2).
 - **Non-spend debits** (savings, card payments, ATM cash, own transfers) have no category. They are left out of `monthly_totals`, the averages, `top_categories` and bills (*owner*).
 - **Salary.** Credits within ±10% of the previous one in the group, all within ±3 days of one common day of the month (month-end aware: the 31st, 28 Feb and 30 Apr line up), in 3+ months. If several groups qualify, the largest amount wins. `day_of_month` is the median offset from that common day, so 30th/1st/2nd gives the 1st. It may be 29–31; **clamp it to the month's length**.
 - **Bills.** Spend debits **to the same payee** within ±5%, on dates within ±3 days of one common day, in 3+ months. Plus a **frequency guard** (*owner*): a bill's payments must be at least half of that payee's debits in the months it spans. Without it, frequent merchants (food delivery, cabs) match the amount-and-date rule by chance.
@@ -148,9 +148,14 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 - `tests/support/statements.py` `build(seed)` makes one reproducible statement. A failing seed is replayed with `build(seed)`.
 - `tests/test_synthetic_statements.py`: across pages, every row is read once and every narration survives; balances reconcile; all money is integer paise; passwords; rotated and scanned pages.
 - `tests/test_malformed_inputs.py`: damaged files fail with a documented code, give every row, or carry a warning.
+- `tests/test_bad_inputs.py`: each kind of bad file, wrong password and malformed request gives its documented code through the endpoint, never a 500.
 - `tests/test_hardening.py`: limits, bombs, timeouts, passwords, temporary files and error bodies.
 - `tests/test_categorisation_corpus.py`: the categoriser against categories.md. Dictionary gaps are pinned for WS1.
+- `tests/test_category_snapshot.py`: today's category for every corpus line, frozen in `tests/fixtures/category-snapshot.json`. A change fails with the lines that moved; after checking them, regenerate it with `uv run python -m tests.test_category_snapshot`.
+- `tests/test_paise_totals.py`: every money field is an integer in paise, and the rows add up to the statement's own totals.
+- `tests/test_bank_narrations.py`: 67 synthetic lines in the five banks' UPI, IMPS, NEFT, card and ATM shapes, with today's answers pinned; each miss is listed with who it waits on.
 - `tests/test_contract_outputs.py`: real outputs against the published schemas. It also keeps the fixtures that `apps/api/test/unit/statement-parser-contract.test.ts` reads.
+- `tests/test_narration_edges.py`: in every bank's layout, a narration over two lines, a reversal or refund, a zero-amount line, whole-rupee amounts, month boundaries and the same line twice.
 
 ## Privacy and hardening
 
@@ -175,3 +180,18 @@ PARSER_PROPERTY_SEEDS=300 PARSER_FUZZ_CASES=600 uv run pytest tests/test_synthet
 The three PROPOSED limits wait on the owner (open questions Q10). Each limit has a test in `tests/test_hardening.py`. The upload and page limits are inclusive. A Flate bomb that would inflate past the memory cap stops in under 5 s. A parse over the time limit is killed and leaves no process. Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api stops waiting after 30 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), so a `PARSER_TIMEOUT_SECONDS` above about 25 needs that raised too.
 
 **Sizing suggestion for WS4 (PROPOSED).** Each in-flight parse is one extra process of up to `PARSER_MAX_MEMORY_BYTES`. Set Cloud Run concurrency to 2 with 2 GiB memory, or lower the cap. A 6-month statement takes about 0.6 s, including process start-up.
+
+**Measured at the page limit (2026-12-24).** Synthetic six-month statements through the real parse process, one run a size on a 2.3 GHz core of a busy box (`uv run python -m tests.perf.timing`):
+
+| Pages | Transactions | Alone | Two at once on one CPU | Peak memory, one parse |
+|---|---|---|---|---|
+| 5 | 182 | 0.5 s | | 82 MB |
+| 10 | 364 | 0.9 s | | 113 MB |
+| 24 | 912 | 2.4 s | 5.0 s each | 207 MB |
+| 49 | 1,824 | 6.1 s | 12.5 s each | 364 MB |
+| 50 | 2,880 | 11.8 s | **both killed at 20 s** (`unreadable`) | 540 MB |
+
+- **Memory fits:** two of the largest need about 1.1 GB of the instance's 2 GB, and each is about half of its own 1 GiB cap.
+- **Time doesn't, at the very limit.** The service has one CPU and takes two parses at once, so two of the largest statements together overrun the limit. The user is told the file can't be read, though it can. It takes 16 transactions a day for six months, twice at the same moment.
+- **Where the time goes:** in the largest, over half is `find_bills` (`detect.py`), which works out the same month offsets millions of times, so time grows faster than the statement. These fixtures repeat one payee list, which makes that part look worse than a real statement would.
+- **Proposed:** remember those offsets in `detect.py`, which changes no result, and keep concurrency at 2. Not done here.

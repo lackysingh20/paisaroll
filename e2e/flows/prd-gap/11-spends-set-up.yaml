@@ -1,0 +1,48 @@
+# PRD gap C2 (PRD §6.2, §6.19; screens.md P-Spends): signed in with no tracker, P-Spends' card offers
+# Set up, which opens P-Setup. No nightly account is signed in without a tracker at a moment a flow
+# can use, so tag `aged`: the aged phase first runs age-account.mjs `no-tracker` on J2's account.
+# The flow then sets the tracker up again (the quiz is taken, so P-Setup asks the balance and, only
+# if it wants it, the salary), so J20's last flow finds the account as before.
+appId: com.paisaroll.app
+name: PRD gap spends set up
+tags:
+  - aged
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: card-not-set-up
+    timeout: 10000
+- tapOn:
+    id: card-set-up
+- extendedWaitUntil:
+    visible:
+      id: setup-balance
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: setup-salary
+    commands:
+      - tapOn:
+          id: setup-salary
+      - inputText: '60000'
+      - runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: setup-balance
+- inputText: '20000'
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: setup-save
+- tapOn:
+    id: setup-save
+- extendedWaitUntil:
+    notVisible:
+      id: setup-save
+    timeout: 10000
+# The next flow starts by relaunching the app on Home.

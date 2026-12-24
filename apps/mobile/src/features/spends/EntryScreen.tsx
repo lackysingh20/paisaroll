@@ -22,9 +22,10 @@ import {
   AmountInput,
   showToast,
   StatusText,
+  type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -87,6 +88,9 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   const [date, setDate] = useState<LocalDate>((existing?.entryDate as LocalDate) ?? today);
   const [amountLeft, setAmountLeft] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // The first field in error gets focus (accessibility.md §3.4).
+  const amountField = useRef<FieldRef>(null);
+  const noteField = useRef<FieldRef>(null);
 
   const salaryDay = state.kind === 'ready' ? salaryDayOf(state.summary.cycle) : null;
   const dates = useMemo(() => {
@@ -148,6 +152,10 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
   function save() {
     setSubmitted(true);
     if (!outbox || Object.values(errors).some(Boolean) || amount === null) {
+      if (errors.amount) amountField.current?.focus();
+      // On income what is asked above the note comes first.
+      else if (errors.note && !(kind === 'income' && (errors.incomeKind || errors.category)))
+        noteField.current?.focus();
       haptic('error');
       return;
     }
@@ -230,6 +238,7 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         <Button variant="text" label={t('form.close')} onPress={() => router.back()} />
       </View>
       <AmountInput
+        ref={amountField}
         label={t('form.amount')}
         value={amount}
         onChange={setAmount}
@@ -272,12 +281,14 @@ export function EntryScreen({ type = 'expense', id, now = Date.now }: EntryScree
         />
       ) : null}
       <TextField
+        ref={noteField}
         label={t('form.note')}
         optionalText={t('form.optional')}
         helper={t('form.noteHelper')}
         value={note}
         onChangeText={onNote}
         maxLength={NOTE_MAX + 1}
+        onSubmitEditing={save}
         error={errors.note ? t('form.noteTooLong') : undefined}
         testID="entry-note"
       />

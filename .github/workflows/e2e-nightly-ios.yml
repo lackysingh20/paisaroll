@@ -35,8 +35,8 @@ jobs:
     name: Maestro flows (iOS simulator)
     # Xcode 26.3, the newest on macos-15, can't compile expo-modules-jsi (Swift data-race error).
     runs-on: macos-26
-    # The flows, the screenshot pass twice (light, dark) and the aged-account phase.
-    timeout-minutes: 210
+    # The flows, the screenshot pass and the aged-account phase.
+    timeout-minutes: 240 # owner, conflict-log 107 M24
     permissions:
       contents: read
     env:
@@ -60,7 +60,7 @@ jobs:
       PHONE_HMAC_KEY: local-only-not-a-secret-phone-hmac-000000000000000000000000000000
       PHONE_ENCRYPTION_KEY: local-only-not-a-secret-phone-encryption-0000000000000000000000000
       OTP_HMAC_KEY: local-only-not-a-secret-otp-hmac-00000000000000000000000000000000
-      OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003'
+      OTP_TEST_NUMBERS: '+919000000001,+919000000002,+919000000003,+919000000004'
       OTP_TEST_CODE: '246810'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,8 +92,10 @@ jobs:
           "$pg/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust > /dev/null
           "$pg/pg_ctl" -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
             -o "-p $PGPORT -k $RUNNER_TEMP" start
+          # A superuser, as Compose's POSTGRES_USER is on Android: migration 0007 creates the purge
+          # role (needs CREATEROLE) and 0009 expects a superuser where Terraform's logins don't exist.
           "$pg/psql" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE paisaroll LOGIN PASSWORD 'local-only'" \
+            -c "CREATE ROLE paisaroll LOGIN SUPERUSER PASSWORD 'local-only'" \
             -c "CREATE DATABASE paisaroll OWNER paisaroll"
 
       - name: Statement parser
@@ -113,7 +115,9 @@ jobs:
         run: |
           pnpm --filter @paisaroll/api build
           node dist/migrate.js
-          nohup node dist/server.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          # Through a switch the flows tagged `nightly-ios` use to stop and start it (e2e/flows/common/server.js):
+          # Maestro can't take a simulator offline.
+          nohup node ../../e2e/fixtures/api-switch.mjs node dist/server.js > "$RUNNER_TEMP/api.log" 2>&1 &
           for _ in $(seq 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 2; done
           curl -sSf http://127.0.0.1:8080/health
 
@@ -176,15 +180,15 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
           maestro --udid "$SIM_UDID" test e2e/flows --config e2e/flows/config-ios.yaml \
-            --include-tags nightly --exclude-tags android-only --format junit \
+            --include-tags nightly,nightly-ios --exclude-tags android-only --format junit \
             --output "$RUNNER_TEMP/maestro/report.xml" --test-output-dir "$RUNNER_TEMP/maestro-out"
 
       # The screenshot pass (e2e/flows/screens, config-screens.yaml; ADR 0900): every screen in
-      # screens.md that J1's signed-in user can reach, first in light, then in dark, switched with the
-      # simulator's appearance. It signs J1's user in on a clean install and logs out at the end; it
+      # screens.md that J1's signed-in user can reach, each in light and then dark (common/shot.yaml
+      # switches the simulator, and the app follows). It signs J1's user in on a clean install and logs out at the end; it
       # saves nothing else. Runs after a failed flow too. takeScreenshot writes to the flow's output
       # folder or, without one, the working folder, so both are gathered.
-      - name: Screenshots of every screen (light, then dark)
+      - name: Screenshots of every screen (light and dark)
         if: ${{ !cancelled() }}
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -192,20 +196,16 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
           rc=0
-          for theme in light dark; do
-            xcrun simctl ui "$SIM_UDID" appearance "$theme"
-            mkdir -p "$RUNNER_TEMP/screens-run/$theme"
-            (cd "$RUNNER_TEMP/screens-run/$theme" &&
-              maestro --udid "$SIM_UDID" test "$GITHUB_WORKSPACE/e2e/flows" \
-                --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
-                -e THEME="$theme" --format junit \
-                --output "$RUNNER_TEMP/maestro/report-screens-$theme.xml" \
-                --test-output-dir "$RUNNER_TEMP/maestro-out/screens-$theme") || rc=1
-          done
+          mkdir -p "$RUNNER_TEMP/screens-run"
+          (cd "$RUNNER_TEMP/screens-run" &&
+            maestro --udid "$SIM_UDID" test "$GITHUB_WORKSPACE/e2e/flows" \
+              --config "$GITHUB_WORKSPACE/e2e/flows/config-screens.yaml" --include-tags screens \
+              --format junit --output "$RUNNER_TEMP/maestro/report-screens.xml" \
+              --test-output-dir "$RUNNER_TEMP/maestro-out/screens") || rc=1
           xcrun simctl ui "$SIM_UDID" appearance light
           for theme in light dark; do
             mkdir -p "$RUNNER_TEMP/screens/$theme"
-            find "$RUNNER_TEMP/screens-run/$theme" "$RUNNER_TEMP/maestro-out/screens-$theme" \
+            find "$RUNNER_TEMP/screens-run" "$RUNNER_TEMP/maestro-out/screens" \
               -name "shot-$theme-*.png" -exec cp {} "$RUNNER_TEMP/screens/$theme/" \;
           done
           {
@@ -233,10 +233,20 @@ jobs:
           flows() {
             maestro --udid "$SIM_UDID" test "e2e/flows/$2" "${@:3}" --format junit \
               --output "$RUNNER_TEMP/maestro/report-aged-$1.xml" \
-              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || rc=1
+              --test-output-dir "$RUNNER_TEMP/maestro-out/aged-$1" || { rc=1; evidence "$1"; }
+          }
+          # Right after a failed flow: its failed step, the screen that step saw and the picture of it,
+          # in this log (e2e/fixtures/failed-flow.mjs). The picture taken here is for a flow that left
+          # none of its own, as when Maestro's driver dies. Never fails the phase itself.
+          evidence() {
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/maestro-out/after-$1.png" || true
+            node e2e/fixtures/failed-flow.mjs "$1" "$RUNNER_TEMP/maestro-out/aged-$1" \
+              "$RUNNER_TEMP/maestro-out/after-$1.png" || true
           }
           age tracker-day-10
           flows suggestion j10-suggestion
+          # Past day 1, the money card's Lifestyle left (conflict-log 107 L1).
+          flows lifestyle-left home/03-lifestyle-left.yaml
           age week-logged
           flows checkin j05-checkin
           flows earned-badge rewards/03-earned-badge.yaml
@@ -251,12 +261,57 @@ jobs:
           flows late-entries j07-late-entries
           flows read-tiles insights/04-monthly-read-tiles.yaml
           flows bucket-bars insights/05-bucket-bars.yaml
+          # The closed month (conflict-log 107 C5, L3, F4).
+          flows past-months insights/06-past-months.yaml
+          flows past-cycle spends/02-past-cycle.yaml -e CYCLE="$cycle"
+          flows read-share insights/08-monthly-read-share.yaml
           age held-referral
           flows held-coins j04-held-coins
+          # The same friend, now qualified and paid (J9 step 3).
+          age paid-referral
+          flows inviter-list j09-referral/02-inviter-list.yaml
           age freeze-used
           flows freeze-used j18-freeze-used
+          # The same missed day: a spend dated back to it, then one saved on it that arrives late.
+          missed=$("$psql" -h 127.0.0.1 -U paisaroll -d paisaroll -Atc \
+            "SELECT to_char((now() AT TIME ZONE 'Asia/Kolkata')::date - 2, 'FMDD FMMonth')")
+          flows backdated j18-late-entry/01-backdated.yaml -e MISSED_DAY="$missed"
+          age late-entry
+          flows late-entry j18-late-entry/02-late-entry.yaml -e MISSED_DAY="$missed"
           age money-type
           flows money-type j06-money-type
+          flows reveal-once insights/07-reveal-once.yaml
+          # Lane B's PRD-gap screens no nightly account reaches by itself (prd-gap 09 to 11).
+          age level-below
+          flows deposit-level-up prd-gap/09-deposit-level-up.yaml
+          age emis-answered
+          flows emi-prompt prd-gap/10-bills-emi-prompt.yaml
+          # A close that raises the level by itself (J7 step 8).
+          age level-at-close
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows salary-level j07-salary-level
+          # The A Grade badge, awarded at the close (conflict-log 107 C6).
+          age a-grade
+          # The same close works out the start card's result (prd-gap 15).
+          age no-fund
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows start-card prd-gap/15-start-card-reach.yaml
+          flows a-grade rewards/04-a-grade-badge.yaml
+          # J16 step 5: the +250 coins for a goal 31 days old, and their reversal.
+          age goal-31-days
+          flows goal-coins j16-goal-coins
+          age no-tracker
+          # A spend the api refuses, then the same one saved once the tracker is back.
+          flows refused-spend j04-refused-spend/01-refused.yaml
+          flows set-up prd-gap/11-spends-set-up.yaml
+          flows refused-fixed j04-refused-spend/02-fixed.yaml
+          # The 4th month to close: the first read with a graded report card (J7).
+          age four-closes
+          node apps/api/dist/jobs.js salary-credit
+          node apps/api/dist/jobs.js cycle-close
+          flows fourth-read j07-fourth-read -e CYCLE="$cycle"
           # Last: it switches J2's account off.
           flows under-18 j20-account-under-18
           exit "$rc"
@@ -337,7 +392,7 @@ jobs:
           name: e2e-ios
           path: |
             ${{ runner.temp }}/maestro/report.xml
-            ${{ runner.temp }}/maestro/report-screens-*.xml
+            ${{ runner.temp }}/maestro/report-screens.xml
             ${{ runner.temp }}/maestro/report-aged-*.xml
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/api.log

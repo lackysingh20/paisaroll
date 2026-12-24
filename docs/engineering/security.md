@@ -51,13 +51,14 @@ From plan §8 and SH §18.2:
 
 | Secret | Written by | Read by | Notes |
 |---|---|---|---|
-| `db-password` | Terraform, write-only (never in state) | `run-api`, `run-admin-api`, `run-worker`, `run-jobs` | Rotate by bumping `password_version` |
+| `db-password` | Terraform, write-only (never in state) | `run-api`, `run-admin-api`, `run-jobs` (not the worker, W-6) | Rotate by bumping `password_version` |
+| `db-privacy-password` | Terraform, write-only | `run-privacy` | The `privacy-requests` job's own database login (§8.1, A6). Rotate by bumping `privacy_password_version` |
 | `jwt-signing-key` | Terraform, generated | `run-api` | Access-token signing ([auth-sessions §4.1](auth-sessions.md#41-access-token)) |
-| `phone-hmac-key` | Terraform, generated | api, admin-api, worker, jobs | Phone lookup HMAC (§6) |
-| `phone-encryption-key` | Terraform, generated | api, admin-api, worker, jobs | Phone encryption (§6) |
-| `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api` | SMS OTP |
+| `phone-hmac-key` | Terraform, generated | api, admin-api, jobs, `run-privacy` | Phone lookup HMAC (§6) |
+| `phone-encryption-key` | Terraform, generated | api, admin-api, jobs, `run-privacy` | Phone encryption (§6) |
+| `msg91-auth-key` | Owner, by hand (`UNSET` until then) | `run-api`, `run-jobs`, `run-privacy` | SMS OTP (api); N05, the deletion notice, sent later by the jobs |
 | `whatsapp-token` | Owner, by hand | `run-api` | WhatsApp OTP fallback |
-| `expo-access-token` | Owner, by hand | `run-worker`, `run-jobs` | Expo push with access-token security on (plan §6) |
+| `expo-access-token` | Owner, by hand | `run-jobs` | Expo push with access-token security on (plan §6) |
 | `sentry-dsn` | Owner, by hand | api, admin-api, worker, jobs, statement-parser | The parser receives it but has no Sentry code yet; adopting Sentry there is WS5's call, with an ADR |
 | `revenuecat-webhook-secret` | Owner, by hand | `run-api` | Inert webhook (plan C5) |
 | `otp-hmac-key` | Generated | `run-api` | OTP code hashing ([auth-sessions §2.1](auth-sessions.md#21-rules)); reaches the api as `OTP_HMAC_KEY` (as on `ws4/infra`; lands on `main` with WS4's PR) |
@@ -66,7 +67,7 @@ Rules:
 
 1. Generated secrets use Terraform's ephemeral, write-only values, so they never enter Terraform state and the read-only plan account needs no secret access (ADR 0400).
 2. Services receive secrets as environment variables mapped from Secret Manager by Cloud Run (WS4 `secret_env`); code never fetches secrets by name at runtime (**Proposed**, keeps IAM the single gate).
-3. **Rotation (Proposed):** third-party keys yearly and on any suspicion; `jwt-signing-key` yearly with a dual-key window (two pinned versions as two env vars, since rule 2 rules out runtime fetches; WS2 proposes, [auth-sessions §4](auth-sessions.md#4-tokens)); `db-password` yearly. The phone HMAC and encryption keys need a re-key job (every row recomputed) before rotation, so they rotate only after a suspected compromise. WS2 writes that job before launch.
+3. **Rotation (Proposed):** third-party keys yearly and on any suspicion; `jwt-signing-key` yearly with a dual-key window (two pinned versions as two env vars, since rule 2 rules out runtime fetches; WS2 proposes, [auth-sessions §4](auth-sessions.md#4-tokens)); `db-password` yearly. The phone encryption key has its re-key job (`rekey-phones`, [secret-rotation §6](../infra/runbooks/secret-rotation.md)). The phone HMAC key has none yet: numbers of erased accounts are kept only as that HMAC, for the fraud check, so they can't be recomputed (owner question). Both rotate only after a suspected compromise.
 4. **Never in git:** `.env*`, `*.tfvars` with real values, state and keys are gitignored and denied in `.claude/settings.json` (plan §9; `infra/CLAUDE.md`). gitleaks runs in `ci.yml` (plan §7).
 5. **GitHub holds identifiers, not keys** ([infra/cicd §8](../infra/cicd.md#8-secrets-and-variables-inventory)). The only GCP-related GitHub secret is `IAP_OAUTH2_CLIENT_SECRET`, needed only in the Gmail admin mode (WS4).
 6. **Mobile build credentials** (Android upload key, Apple certificates, FCM and APNs credentials) live in EAS, not in the repo (plan §6). Two of these are Google service-account keys: the FCM v1 credential for push and the Play publishing credential that EAS Submit uses. Both are exceptions to "no service-account keys" that the owner must accept, each scoped to its one permission (open question Q14; [infra/cicd §6](../infra/cicd.md#6-mobileyml)).
@@ -83,6 +84,7 @@ Rules:
 | `run-admin-web` | admin-web | None (static files) |
 | `run-statement-parser` | statement-parser | `sentry-dsn` only (not used yet) |
 | `run-jobs` | scheduled jobs and `migrate` | Its secrets |
+| `run-privacy` | the `privacy-requests` job | Its secrets; write to the exports bucket. Its database login is the only one that may purge `consents` and `audit_log` |
 | `scheduler-invoker` | Cloud Scheduler | Run the scheduled jobs |
 | `tasks-invoker` | Cloud Tasks OIDC identity | Invoke `worker` |
 
@@ -147,13 +149,13 @@ Rules:
 | Local database | expo-sqlite with SQLCipher; key in Keystore | expo-sqlite with SQLCipher; key in Keychain | plan §6; [offline-sync §3](offline-sync.md#3-client-storage) |
 | Tokens | expo-secure-store, unlocked-only, this-device-only | same | [auth-sessions §4.2](auth-sessions.md#42-refresh-token) |
 | Preferences | MMKV for non-sensitive preferences only; no personal or financial data | same | plan §6; **Proposed** rule |
-| Screenshots on OTP screen | `FLAG_SECURE` while the OTP screen is shown | Blocked too: `expo-screen-capture` draws the screen inside a secure text field's layer, which iOS leaves blank in screenshots and recordings (`usePreventScreenCapture` in `apps/mobile/src/app/(auth)/otp.tsx`; WS3 recorded blank captures). It relies on how iOS treats secure fields, not on a public API, so recheck it on each iOS release. The app-switcher snapshot is separate and not hidden yet (**Proposed**, PQ-16) | plan §8; SH §18.2 |
+| Screenshots on OTP screen | `FLAG_SECURE` while the OTP screen is shown | Blocked too: `expo-screen-capture` draws the screen inside a secure text field's layer, which iOS leaves blank in screenshots and recordings (`useHideCode` in `apps/mobile/src/core/auth/hide-code.ts`; WS3 recorded blank captures). It relies on how iOS treats secure fields, not on a public API, so recheck it on each iOS release. The app-switcher snapshot is separate: `core/auth/hide-code.ts` blurs it fully while a code screen is open (conflict-log 107, M9) | plan §8; SH §18.2 |
 | Root / jailbreak | Warning only. Signal: Play Integrity device verdict | Warning only. Signal: App Attest failure | SH §18.2; [auth-sessions §3](auth-sessions.md#3-device-attestation) |
 | Backups | **Proposed:** exclude the database and secure storage from Android Auto Backup | Keychain items are this-device-only | — |
 | Permissions | No SMS, contacts or photo library; documents through the system picker; microphone only for voice entry, asked in context | same | product rule 8 |
-| Deep links | Verified App Links (`assetlinks.json`); every parameter validated | Universal links (`apple-app-site-association`) | `infra/README.md`; `docs/infra/website-setup.md` |
+| Deep links | Verified App Links (`assetlinks.json`). A `paisaroll://` link, a notification's link or an invite link opens only a route on the list in `apps/mobile/src/core/links/incoming.ts`, with only the parameters listed there, each checked. Any other link is dropped: an open app stays where it is, and a launch opens Home. Not on the list (**Proposed**): sign-in steps, P-Intro, P-Welcome, P-Reveal, P-StmtPattern, P-StmtReview, Storybook | Universal links (`apple-app-site-association`); same list | `infra/README.md`; `docs/infra/website-setup.md` |
 | WebViews | None. Legal pages open in the system browser (**Proposed**) | same | — |
-| Release builds | Not debuggable; no dev menu; no console logging | same | **Proposed** |
+| Release builds | Not debuggable; no dev menu; no console logging: the app writes to the phone's log only through `apps/mobile/src/core/log.ts`, which is silent in a release build (a lint rule stops `console.*`) | same | **Proposed** |
 | Forced update | `/config` carries a minimum supported version; older builds show an update screen (**Proposed**) | same | MASVS-CODE-2 |
 
 **Pinning risk.** Google-managed certificates can be issued by Google Trust Services (`pki.goog`) or Let's Encrypt (`letsencrypt.org`) unless a CAA record restricts it ([Google-managed certificates](https://docs.cloud.google.com/load-balancing/docs/ssl-certificates/google-managed-certs)). **Proposed:** add the CAA record `0 issue "pki.goog"` for paisaroll.com (WS4 lists it as conditional in `infra/README.md`), pin Google Trust Services root and intermediate keys plus at least one backup, and keep a pin-set expiration on Android. iOS has no expiry for pins, so a wrong pin set can only be fixed by an app update; WS3 tests pin changes in a preview build before every release that touches them.
@@ -164,17 +166,79 @@ Rules:
 |---|---|---|
 | Authentication | Every user endpoint needs a valid access token; the user ID comes only from the token | [auth-sessions](auth-sessions.md) |
 | Authorisation | Every query is scoped by the token's user ID; resource IDs in paths are always checked against the owner | plan §8 |
-| Input | zod schemas from `packages/contracts`, strict objects (unknown keys rejected), size limits per route | plan §6 |
+| Input | zod schemas from `packages/contracts`, strict objects (unknown keys rejected). A JSON body over 256 KB is refused before it is read (`400`; `POST /entries` answers `413 batch_too_large`), and a statement upload over 10 MB gets `413` (`body-limits.test.ts`) | plan §6 |
 | Output | Responses validated against the OpenAPI schema in tests; the score never leaves the engine (product rule 1) | plan §11 |
 | Money | Integer paise, safe-integer checks (research §9) | product rule 4 |
 | Rate limits | OTP (auth-sessions §2.5); statement upload 5 a day (SH §18.2); sync batches ([offline-sync §6](offline-sync.md#6-push-post-entries)); Cloud Armor per IP | SH §18.2; WS4 |
 | Idempotency | Sync events and coin-moving calls are idempotent | [offline-sync §4](offline-sync.md#4-identifiers-and-idempotency) |
 | Errors | Generic messages with a code; no stack traces or SQL in responses | **Proposed** |
-| CORS | `api` serves no browser clients, so no CORS headers; admin-web calls admin-api on the same origin | **Proposed** |
-| Admin web headers | Strict Content Security Policy, `frame-ancestors 'none'`, HSTS, `Referrer-Policy: no-referrer` | **Proposed** |
+| CORS | `api` serves no browser clients, so no CORS headers, except on the web deletion routes (next row); admin-web calls admin-api on the same origin | **Proposed** |
+| Web deletion routes (`/web/*`) | CORS only for `https://paisaroll.com`, and a request with any other `Origin` is refused (`400`) before it counts, saves or sends anything. Bodies must be labelled JSON. No cookies. No answer says whether a number has an account: the code request answers after a fixed second (`WEB_CODE_POLICY`), however long the SMS takes. The headers are admin-api's, below (`web-delete-hardening.test.ts`) | website-setup.md §5; the fixed time is **Proposed** |
+| Caching | Every answer from api, admin-api and worker says `Cache-Control: no-store`, so no phone or browser keeps an unencrypted copy of personal data. A route may set its own; only the public `GET /config` does (`apps/api/src/core/http.ts`) | **Proposed** |
+| Admin cross-site writes | admin-api answers `403 forbidden` to a `POST`, `PUT` or `PATCH` whose `Sec-Fetch-Site` isn't `same-origin`, or, without it, whose `Origin` names another host; requests with neither header are left to IAP (`apps/api/src/admin/guards.ts`) | **Proposed**; api.md admin request checks |
+| Admin web headers | Strict Content Security Policy, `frame-ancestors 'none'`, HSTS, `Referrer-Policy: no-referrer` (`infra/docker/admin-web/nginx.conf`; checked by `apps/admin/test/session-security.test.tsx`, and as nginx serves it, errors included, by `admin-csp.test.ts`). admin-api's answers and those of `/web/*` are data, so their policy is `default-src 'none'; frame-ancestors 'none'`, with the same HSTS and referrer rules | **Proposed** |
 | Webhooks | RevenueCat webhook checks its authorisation header against `revenuecat-webhook-secret`, is idempotent, and re-fetches the subscriber after each event (plan §6) | plan §6 |
 | Statement parsing | Parser is internal, invokable only by `run-api`, isolated in a child process with time and memory limits, no network calls, no files | `statement-parser.md`; WS4 |
 | Server-authoritative values | Coins, streaks, referrals never accepted from the client | plan §6 |
+
+### 8.1 Threat model: admin and retention
+
+Read on `ws9/batch-9` at `8cbda8d`; A11 and A12 updated at `bb47b12`, A13 to A15 added at `6201b6f`; A5 and A12 updated, and A16 and A17 added, at `45895b63` with lane S's day-five branches ([list](../plans/status/lane-S-2026-12-26.md)). Sign-in threats, a forged IAP header included, are in [auth-sessions §11](auth-sessions.md#11-threat-model). Tests are in `apps/api/test/integration` unless a path is given (`unit/` is `apps/api/test/unit`). "Mitigated, untested" says why no test proves a control.
+
+| # | Threat | Controls | Verified by | Left over |
+|---|---|---|---|---|
+| A1 | Someone who left keeps using the console | Every request re-reads the `staff_users` row, so switching someone off (A-11) refuses their next request, whatever assertion they hold | `admin-access-end.test.ts`, on every admin route | Their Google account stays on the IAP allow-list until Terraform changes. Do both |
+| A2 | A staff member does more than their role allows | Each operation has a lowest role; `minRoleFor` stops the service starting if one has none | `admin-authz.test.ts`, every role on every route; `authz-matrix.test.ts`: a member's token on every admin route | — |
+| A3 | A user's app token, an expired assertion or none is used on an admin route | Only IAP's signed header is read, on every `/admin` route. The app's api doesn't serve admin routes at all | `admin-authz.test.ts`, `admin-access-end.test.ts` | — |
+| A4 | Another website makes a signed-in staff browser send a write (CSRF) | A write needs `Sec-Fetch-Site: same-origin`, or a matching `Origin` from older browsers; bodies must be JSON | `admin-security.test.ts`; `admin-csp.test.ts`: no answer can be framed | — |
+| A5 | An admin locks the others out, or hides who was switched off | Nobody can change their own row; the last active admin can't be removed; the change and its audit row commit together, with who, whom, the old and new state and the reason | `admin-staff.test.ts`, `admin-access-end.test.ts`; `admin-privileges.test.ts`: also with their own ID typed another way, which used to get past both checks | Two admins acting together. The audit log is what shows it |
+| A6 | Someone changes or deletes audit rows | No route writes to the audit log directly or deletes from it; only the hourly purge deletes, after 3 years. Only the purge job's own database login can change or delete rows (`ws4/purge-login` and `proposal/purge-login`) | `admin-access-end.test.ts`; `purge-login.test.ts`: the services' login is refused an update and a delete; `unit/privacy-job-terraform.test.ts` | The services' login still owns the tables and may create roles, because migrations run with it, so someone holding its password could give the right back. **Proposed:** a separate login for migrations. The database's own audit (`pgaudit`) records schema and role changes, so that step would show |
+| A7 | A user or staff member triggers a purge, or deletes records early | The purges run only in the `privacy-requests` job. No api, admin-api or worker route calls them, and only `scheduler-invoker` and the deploy accounts may run the job (§4) | `admin-access-end.test.ts`: no call by a user or by staff deletes a row that is due. `unit/edge-terraform.test.ts`: only the scheduler may run the job | — |
+| A8 | A purge deletes too much, for example a live device or an active member's consents | Each purge checks the state as well as the age: switched off, deleted, or the request's kind | `retention-records.test.ts`, `retention-purge.test.ts`, `staff-deactivated-at.test.ts` | The periods are **Proposed** until counsel signs them off. A deleted row comes back only from a backup (30 days) |
+| A9 | Someone waits for a purge so that a phone looks new | Referral rewards check that the phone has had no other account | None: a run on 2026-12-24 showed the gap | **Gap.** 91 days after sign-out the device row is gone, and the same phone, with a passing attestation, earned its inviter a reward ([retention.md](../compliance/retention.md) §13, C8). Until attestation is built, every referral is held for review, which limits it |
+| A10 | Support uses a retry to get a user's export | A retry only rebuilds the file for the user. Admin responses carry no object name or link; the link is signed only for the user who asked | `admin-export-wiring.test.ts`, `privacy-export.test.ts` | — |
+| A11 | A support account is used to collect phone numbers | Each reveal needs a reason and writes an audit row. At most 30 an hour per staff member, counted before the reveal (conflict-log 107, H2) | `admin-users.test.ts`, `admin-reveal-field.test.ts`, `admin-reveal-limit.test.ts` | 30 an hour is still up to 720 a day. The audit log is what shows a slow collector |
+| A12 | A stranger finds out whether a number has an account, through the public web deletion page | The same answer and limits for every number, and a fixed time to answer a code request (**Proposed** length). Requests from any other website are refused | `privacy-deletion.test.ts`, `web-delete-hardening.test.ts` | Someone who holds the phone learns it from the message itself |
+| A13 | Someone uses the first-admin job to make themselves an admin | It refuses once an active admin exists, and the last active admin can't be removed (A5), so it works once per environment. It isn't a route. It needs a run of the `migrate` job with other settings, which only the deploy account's role allows (§4). It writes an audit row | `admin-bootstrap.test.ts` | Until the first run, whoever can deploy can choose the admin. The email is typed into the run's settings, so Google Cloud keeps it in the run's record. **Mitigated, untested:** who may run the `migrate` job is Google Cloud's role setting, read in Terraform |
+| A14 | Analytics stay at PostHog after an account is deleted or the consent withdrawn | Erasure asks PostHog to delete the person, events and recordings first. If that fails, nothing is erased and the next hourly run tries again. The same job handles withdrawals, once each, and retries failures | `privacy-erasure-analytics.test.ts`, `privacy-analytics-withdrawal.test.ts` | Someone who withdraws and agrees again before the next hourly run keeps their earlier data there. Not tried on a real PostHog project |
+| A15 | Consent history is changed or deleted, so consent can't be proved | A database trigger refuses updates always, and deletes except by the purge role (migration `0007`), and only the purge job's login may switch to that role (`proposal/purge-login`) | `consents-append-only.test.ts`, `purge-login.test.ts` | As A6: the services' login owns the table, so someone holding its password could drop the trigger |
+| A16 | A database restore brings back what was erased, a consent that was withdrawn, or a session that was signed out | Accounts still waiting to be erased are erased again by the hourly job. The api's log names accounts whose deletion was asked for after the restore point ([database-restore §6](runbooks/database-restore.md#6-after-any-restore)) | `infra/scripts/restore-drill.mjs`, run by hand on one machine: erased again, and the lost request found in the log | **Gap.** Consents withdrawn and sessions ended after the restore point are lost, and the consent log entry doesn't say whose. No script makes a lost deletion request again. The staging drill hasn't been run |
+| A17 | An attack or outage goes unseen, or nobody knows what to do about the alert | Every alert links to the runbook section that names it | `e2e/sweeps/alert-runbooks.test.mjs` | Alerts go to email only, and nobody is named on call ([observability §7](observability.md#7-alerts-and-routing)) |
+
+### 8.2 Threat model: batch 9's new screens
+
+Read on `ws9/batch-9` at `bb47b12`, S4 again at `f02ed9c`; S9 and S10 added at `45895b63` with lane S's day-five branches. Tests are in `apps/mobile/src` unless a path is given.
+
+| # | Threat | Controls | Verified by | Left over |
+|---|---|---|---|---|
+| S1 | A shared card or its text gives away money or a score (Share on P-Reveal, P-LevelUp and P-MonthlyRead) | The card has the identity, its tagline, the next level's name and the disclaimer, and nothing else. It goes out as text, so there is no image file or photo access | `features/reveal/share-identity.test.tsx`, `features/bridge/level-up-share.test.tsx`: no ₹ and no digit | — |
+| S2 | A link makes the app share something, or picks what the card reads | A link can open the card, but `from` isn't on the list, so it is dropped. Nothing is sent until the user taps Share and picks where | `core/links/incoming.test.tsx`: unlisted parameters are left behind | — |
+| S3 | The quiz pre-fill shows one member's answers to another person | Answers are fetched only when signed in, for the token's own user. Signed out, nothing is fetched. Sign-out and a session's end clear the quiz draft | `features/quiz/prefill.test.tsx`, `features/forget-user.test.tsx` | — |
+| S4 | A past month shows another member's figures | Every read is scoped by the token's user. The month's own category map, sent with its entries, is read the same way. A month before tracking started is `404`, a bad date `400` | `apps/api/test/integration/domain/insights.test.ts`, `insights-summary.test.ts`; `authz-matrix.test.ts`: another member's token gets none of their figures on any route | — |
+| S5 | A past month, Insights or P-You shows the last user's figures to the next one on the same phone | The local database is one encrypted file per user. Copies in memory are cleared at sign-out and when a session ends | `core/db/db.test.ts`, `features/forget-user.test.tsx` | — |
+| S6 | "Read-only" on a past month is only the screen, and a changed app edits a closed month | The api refuses a change to a cycle closed more than 7 days ago (`cycle_closed`), and an entry date in the future | `apps/api/test/integration/domain/sync.test.ts` ("takes the cycle that just closed for 7 days after its close, and nothing older"); bills and deposits in `domain/bills.test.ts`, `domain/goals.test.ts` | Within 7 days it is allowed on purpose, for phones that were offline |
+| S7 | Someone who opens the phone reads the coins and streak kept for offline | They are in the user's encrypted database, and go with it at sign-out | `features/home/pills.test.tsx`; `core/outbox/OutboxProvider.test.tsx` | — |
+| S8 | A phone's or browser's HTTP cache keeps a copy of an answer, such as a month's income | Every answer but `GET /config` says `Cache-Control: no-store` | `apps/api/test/unit/no-store.test.ts` | — |
+| S9 | A bank statement stays on the phone, unencrypted, after it was refused | It is kept only while its screen is open, so a mistyped password can be put right (owner, question 18). It goes once it is read, when the screen closes, when a session ends and at the next launch | `features/statements/retry-keeps-pdf.test.tsx`, `features/statements/picked-copies.test.tsx`, `features/storage-clear-matrix.test.tsx` | An app killed with the screen open keeps the copy until it next starts. It is in the app's own cache, which other apps can't read |
+| S10 | The next person on the phone sees the last member's coins and streak in Home's "since yesterday" line | The last visit is forgotten whenever a session ends (owner, question 17) | `features/home/sign-out-forgets.test.tsx` | — |
+
+### 8.3 Rate limits by write route
+
+`rate-limit-routes.test.ts` holds the whole table: a new write route in either OpenAPI spec fails it until someone gives it a limit or says it has none. For each counted route it checks that the last allowed request passes and the next gets `429 rate_limited` with `Retry-After`. The per-number OTP rules are in `otp.test.ts` and `otp-limits-shared.test.ts`.
+
+| Route | Limit | Status |
+|---|---|---|
+| `POST /auth/otp/send` | 10 an IST day per device; 60 an hour per IP; and 3 per 10 minutes and 5 a day per number | Number: SH-BRD §4.2. Others **Proposed** |
+| `POST /web/privacy/delete/otp` | The same per-number and per-IP limits, shared with sign-in | As above |
+| `POST /auth/otp/verify` | 10 per 10 minutes per device; 100 per 10 minutes per IP; 3 wrong codes lock the number | Lock: SH-BRD §4.2. Others **Proposed** |
+| `POST /web/privacy/delete` | 100 per 10 minutes per IP, shared with verify; the same lock | As above |
+| `POST /me/phone`, `POST /privacy/export`, `POST /privacy/delete` | A one-time code each time, under the same lock and send limits | SH-BRD §4.2 |
+| `POST /auth/refresh` | 20 per 10 minutes per device; 600 per 10 minutes per IP | **Proposed** |
+| `POST /metrics/funnel` | 300 per 10 minutes per IP | **Proposed** |
+| `POST /entries` | 60 a minute per member | **Proposed** |
+| `POST /statements` | 5 an IST day per member | SH §18.2 |
+| `POST /admin/users/{id}/reveal` | 30 an hour per staff member | Owner, conflict log 107 H2 |
+| Every other write route | None of its own; Cloud Armor's 1,200 a minute per IP | Member routes: owner question. Admin routes: owner, conflict log 107 H2 |
 
 ## 9. OWASP MASVS mapping
 
@@ -243,6 +307,7 @@ Security incidents follow [incident-response](runbooks/incident-response.md): CE
 | The two EAS-held service-account keys (§3 rule 6; Q14) | Owner |
 | EAS Submit's Play service-account key vs "no service-account keys" (§3) | Owner |
 | CAA record and pin set (§7) | Owner (DNS, Q7), WS3 |
+| A separate database login for migrations, so the services' login doesn't own the tables (§8.1, A6 and A15) | Owner, WS4 |
 | On-device speech recognition (§6) | WS8 |
 | Admin-activity audit logs stay in the global `_Required` bucket unless an organisation sets India as the default storage location ([observability §2.6](observability.md#26-where-logs-live-and-for-how-long)) | Owner (Q12) |
 

@@ -1,4 +1,5 @@
 /** Dates and badge lines for the rewards screens (copy-style §8). */
+import { spokenMoney } from '@paisaroll/ui';
 import { useTranslation } from 'react-i18next';
 
 import { SPENDS } from '@/features/spends/strings';
@@ -28,13 +29,13 @@ export function useRewardsLabels(today: string) {
       const name = t(`badges.names.${b.badge}`);
       const how = t(`badges.how.${b.badge}`);
       if (b.earnedAt) {
-        const on = date(b.earnedAt);
+        const on = date(b.earnedAt, true);
         return {
           name,
           how,
-          line: t('badges.earned', { date: on }),
-          lineA11y: t('badges.earned', { date: date(b.earnedAt, true) }),
-          a11y: t('badges.a11yEarned', { name, date: on }),
+          line: t('badges.earned', { date: date(b.earnedAt) }),
+          lineA11y: t('badges.earned', { date: on }),
+          a11y: spokenMoney(t('badges.a11yEarned', { name, date: on })),
         };
       }
       return {
@@ -42,7 +43,7 @@ export function useRewardsLabels(today: string) {
         how,
         line: t('badges.locked'),
         lineA11y: undefined,
-        a11y: t('badges.a11yLocked', { name, how }),
+        a11y: spokenMoney(t('badges.a11yLocked', { name, how })),
       };
     },
   };

@@ -19,6 +19,7 @@ const Lead = ({ icon }: { icon?: RowIcon }) =>
 export function NavRow({
   label,
   value,
+  valueA11y = value,
   icon,
   onPress,
   disabled,
@@ -26,6 +27,8 @@ export function NavRow({
 }: {
   label: string;
   value?: string;
+  /** What screen readers hear for `value` when it differs, e.g. a date in full. */
+  valueA11y?: string;
   icon?: RowIcon;
   onPress: () => void;
   disabled?: boolean;
@@ -35,7 +38,7 @@ export function NavRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityLabel={valueA11y ? `${label}, ${valueA11y}` : label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}

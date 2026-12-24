@@ -220,7 +220,7 @@ rollUp(entries: { category: CategoryId; amount: Paise }[], remaps?): Record<Buck
 // Tracker (§11)
 cycleOf(today: LocalDate, salaryDay: 1..31): { start; end; nextSalary };
 entryDateStatus(entryDate: LocalDate, receivedOn: LocalDate, salaryDay): 'current'|'late_closed'|'cycle_closed'|'entry_date_in_future';  // §11.7
-LATE_ENTRY_DAYS = 7;  // CL 63: the closed cycle takes entries received up to salary day + LATE_ENTRY_DAYS − 1 (PROPOSED, G26)
+LATE_ENTRY_DAYS = 7;  // CL 63: the closed cycle takes entries received up to salary day + LATE_ENTRY_DAYS − 1 (CL 63, CL 83; G26)
 salaryCreditDue(salaryDate: LocalDate, loggedOn: LocalDate[]): boolean;  // days with an expense or a "No spend today" marker (§11.3; §20 D-24)
 currentBalance(x: BalanceInput): { balance: Paise; credited: LocalDate[]; skipped: LocalDate[]; outdated: boolean };
   // BalanceInput: { balance: { amount; setOn; setAt }; salary; salaryChanges?: { on: LocalDate; amount: Paise }[]; salaryDay; today;
@@ -904,7 +904,7 @@ CL 63 (owner, 2026-12-06) replaces SH §10.5's "current cycle only" for this cas
 | In the cycle that just closed, and `receivedOn` ≤ salary day + 6 | `late_closed` | CL 63 |
 | Older | `cycle_closed` | Sync doc §9; SH §10.5 |
 
-2. `receivedOn` is the IST date the entry reaches the server: Sync doc §9 reads CL 63 as "the event arrives within 7 days of the close", whether it was made offline before the close or typed afterwards. On the phone the date picker passes today's date, so the phone and the server give the same answer for an entry typed now. The close is the start of salary day (cycle-close job 00:10, plan §6), and "within 7 days" is read as 7 IST days counting salary day: the last accepted day is salary day + 6 (**PROPOSED (engine)**, §19 G26). Keeping this rule in the engine, so the phone and the server share one implementation, is **PROPOSED (engine)** (plan §6 "one engine on phone and server").
+2. `receivedOn` is the IST date the entry reaches the server: Sync doc §9 reads CL 63 as "the event arrives within 7 days of the close", whether it was made offline before the close or typed afterwards. On the phone the date picker passes today's date, so the phone and the server give the same answer for an entry typed now. The close is the start of salary day (cycle-close job 00:10, plan §6), and "within 7 days" is read as 7 IST days counting salary day: the last accepted day is salary day + 6 (CL 63, and CL 83's "salary day + 6"; §19 G26). Keeping this rule in the engine, so the phone and the server share one implementation, is **PROPOSED (engine)** (plan §6 "one engine on phone and server").
 3. A `late_closed` entry updates that cycle's plan vs actual (§11.6) (CL 63) and moves the balance under the "since" rule of §11.3 (Sync doc §9).
 4. That cycle's money type (§13.5) and report-card grade (§13.6) stay locked; the monthly read notes the late entries (§13.7) (CL 63).
 5. Not settled by CL 63 (**PROPOSED (engine)**, §19 G27):
@@ -1019,6 +1019,8 @@ plan §2.3 (CL 15), replacing the BRD's "friend's PAN is new" because V1 collect
 
 Plus: at most 5 referral rewards per calendar month (plan §2.3; WS1-16); one account per device and per mobile number (SH §13.4). Squad Builder badge at 3 qualified friends (plan §2.3).
 
+One exception, admin only and audited: an admin may approve a held referral payout when the device check failed or was missing (A-07; PRD §9.8, §13.7; owner, conflict-log 107 J5).
+
 ### 12.6 Badges
 
 plan §3 E; SH §13.6 (Phone Achiever renamed Goal Achiever):
@@ -1029,7 +1031,7 @@ plan §3 E; SH §13.6 (Phone Achiever renamed Goal Achiever):
 | 7-Day Streak | Streak reaches 7 |
 | No-Spend Hero | 8 no-spend days in one cycle |
 | ₹10K Saver | ₹10,000 saved in total: the sum of goal deposits, including the emergency-fund goal (**PROPOSED (engine)**) |
-| A Grade | Overall report-card grade A (§13.6) |
+| A Grade | Overall report-card grade A for a closed cycle, awarded at the cycle close only, never for a mid-cycle "so far" grade (§13.6; conflict-log 107 C6) |
 | Squad Builder | 3 qualified referrals |
 
 ---
@@ -1050,7 +1052,7 @@ SH §12.6:
 | Goal share | amount ÷ goal target × 100 | Whole percent, half-up (**PROPOSED (engine)**) |
 | vs usual | (this cycle − 3-cycle average) ÷ 3-cycle average | Basis points, half-up (WS1); `null` when the average is ₹0 |
 
-How many past cycles "usual" needs is a difference: WS1 averages whatever exists (WS1-22); this spec reads the 3-cycle average as a full 3 cycles, the same rule the owner set for the grade (CL 32). §20 D-14.
+How many past cycles "usual" needs is a difference: WS1 averages whatever exists (WS1-22); this spec reads the 3-cycle average as a full 3 cycles, the same rule the owner set for the grade (CL 32). §20 D-14. While a cycle is open it is compared up to the same day of each earlier cycle; a finished cycle is compared with whole cycles, so a 28-day February counts all of a 31-day January (`samePoint`, as the grade does; **PROPOSED (engine)**).
 
 ### 13.3 Insight tiles and goal tip
 
@@ -1592,7 +1594,7 @@ Everything below is built as config with the proposed value labelled `PROPOSED` 
 | G23 | Insurance adequacy | V1 can't verify cover | Self-reported Yes counts | Q1 |
 | G24 | Streak day by logged date; balance updates aren't entries | D6 "no repair" vs SH §10.5 backdating | As in §12.2 | New |
 | G25 | Essentials overspend when an essentials answer is unknown | D5 needs a planned amount | Not computed (`null`); the plan stays provisional | New |
-| G26 | When the 7-day late-entry window ends, and which date it is measured on | CL 63 says "for 7 days after its close"; Sync doc §9 says "arrives within 7 days" | Measured on the IST date the server receives the entry; last accepted day = salary day + 6 (§11.7) | New |
+| G26 | When the 7-day late-entry window ends, and which date it is measured on | CL 63 says "for 7 days after its close"; Sync doc §9 says "arrives within 7 days" | Answered: measured on the IST date the server receives the entry; last accepted day = salary day + 6 (§11.7) | Decided: owner (CL 63, 2026-12-06: "whether made offline before the close or typed afterwards"; CL 83, 2026-12-20: "salary day + 6") |
 | G27 | What else a late entry changes in a closed cycle | CL 63 settles plan vs actual, money type, grade and the read's note. It doesn't settle the Roll draw (PR-Cat §7 rule 6 says "final at cycle close"), cycle coins, the identity, a skipped salary credit, or which read cards recompute | As §11.7 rule 5 and §13.7 rule 5: Roll recomputed and carried into the current opening; cycle coins and identity not revisited; salary credit rechecked; the four stats recompute | New |
 | G28 | Food and Eating out keywords in one part ("lunch from swiggy") | The first-keyword rule (§6.3 rule 2) would say Food, splitting delivered meals between two buckets | Eating out wins over Food | New |
 | G29 | Comeback Kid with fewer than 3 past cycles | Its rule compares with the user's own 3-cycle average (§13.5); D-14 covers only "vs usual" | Doesn't qualify until 3 full cycles exist, matching the grade (CL 32) | New |
@@ -1625,7 +1627,7 @@ Where WS1 follows the site, the owner's decision (CL 31) makes WS1's behaviour t
 | D-16 | Commas between digits | SH §11.3 (split by comma) | Every digit-comma-digit is grouping: "Lunch 250,80 auto" → one item ₹25,080 | Only valid Indian or international groupings; "250,80" splits into ₹250 and ₹80 (vector P-12) | WS1 + orchestrator |
 | D-17 | Eating out category | CL 61 (owner, 2026-12-06); PR-Cat §2, §4, §9.1; `common.ts` `Category` | 10 categories, no `eating_out`; swiggy and zomato under Food; `test/categories.test.ts` asserts exactly 10 (`categories.ts`, `data/categories/v1/categories.json`) | 11 categories; `eating_out` → Lifestyle; swiggy, zomato, restaurant → Eating out; Eating out beats Food when both appear (PROPOSED, G28) (vectors P-13 … P-15, CAT-1 … CAT-3) | Decided (CL 61); WS1 to update its data file, ids and test |
 | D-18 | "&" and "+" separators; `sau`, `hazaar`, `dedh`, `dhai` | PR-Cat §9.3 (product; "engine spec governs") | Not split; not read: "lunch 250 + auto 80" → one item ₹250 `ambiguous`; "dedh hazaar rent" → `unparsed`; "5 sau doodh" → ₹5 | Split on both; multipliers read (vectors P-16, P-17) | Owner / product |
-| D-19 | Entry date window | CL 63 (owner, 2026-12-06); Sync doc §9 | No window function yet (not built) | `entryDateStatus` in the engine; last accepted day salary day + 6, measured on the receipt date (PROPOSED, G26; vectors T-10 … T-15, P-18) | Decided (CL 63); boundary: owner |
+| D-19 | Entry date window | CL 63 (owner, 2026-12-06); Sync doc §9 | No window function yet (not built) | `entryDateStatus` in the engine; last accepted day salary day + 6, measured on the receipt date (CL 63, CL 83; G26; vectors T-10 … T-15, P-18) | Decided (CL 63; boundary CL 83) |
 | D-20 | Which entries move a typed balance | Sync doc §9 "Balance since that time" (proposed there for this spec) compares the save time with the time the balance was set | Same as this spec (WS1-13) | Entry date after the balance date, or the same date and saved after the balance was set (WS1-13). A backdated entry saved after the balance was typed is already in the bank balance (vector T-6), which a save-time-only rule would count twice. Sync doc's own example (lunch saved 14:00, balance set 18:00, same day) gives the same answer under both | Orchestrator (Sync doc to align) |
 | D-22 | "and" in amount words | copy-style §8 ("four hundred and fifty-seven rupees") | No "and" (`amountToWords`) | No "and" (§16.4, F-6) | Copy and engine owners (components.md §0.6 S7) |
 | D-23 | Goal reward "balance covers goal" check | CL 40 (**Proposed** (Q13)); PRD §7.6 rule 5 | `balance_below_goal` in `goals.ts` | Dropped (§12.1) | Business (Q13); WS1 removes it once CL 40 is signed off |

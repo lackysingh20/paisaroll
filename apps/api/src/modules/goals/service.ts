@@ -302,6 +302,8 @@ export async function createGoal(
         .from(goals)
         .where(and(eq(goals.userId, userId), eq(goals.kind, 'custom'), eq(goals.status, 'active')));
       if (n >= MAX_CUSTOM_GOALS) throw goalErrors.limitReached();
+      // Conflict-log 107: a target date in the past is refused (the app offers 3/6/12 months).
+      if (body.targetDate < istToday(deps.clock)) throw errors.invalidRequest();
       values = {
         userId,
         kind: 'custom',
@@ -381,6 +383,9 @@ export async function updateGoal(
     const goal = await ownGoal(tx, userId, id);
     if (goal.kind === 'emergency') throw errors.invalidRequest();
     if (goal.status === 'achieved') throw goalErrors.notActive();
+    if (body.targetDate !== undefined && body.targetDate < istToday(deps.clock)) {
+      throw errors.invalidRequest();
+    }
     const now = deps.clock.now();
     const target = body.targetPaise ?? goal.targetPaise;
     if (target < goal.targetPaise) {
@@ -567,8 +572,9 @@ export async function createDeposit(
       goal.kind === 'emergency' && salary !== null && crossed.includes(100)
         ? emergencyTarget(salary, after)
         : null;
-    const recorded =
-      stepUp !== null && stepUp > target ? crossed.filter((p) => p !== 100) : crossed;
+    // One deposit can pass every step: the target still moves to the last one, and the goal is done.
+    const finished = crossed.includes(100) && (stepUp === null || after >= stepUp);
+    const recorded = finished ? crossed : crossed.filter((p) => p !== 100);
     if (recorded.length > 0) {
       await tx
         .insert(goalMilestones)
@@ -594,7 +600,8 @@ export async function createDeposit(
         .update(goals)
         .set({ targetPaise: target, updatedAt: now })
         .where(eq(goals.id, goalId));
-    } else if (recorded.includes(100)) {
+    }
+    if (finished) {
       await tx
         .update(goals)
         .set({ status: 'achieved', achievedAt: now, updatedAt: now })

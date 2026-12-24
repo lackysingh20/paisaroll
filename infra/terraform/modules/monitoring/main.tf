@@ -1,5 +1,5 @@
 # Uptime checks, request-based SLOs with burn-rate alerts, Cloud SQL
-# saturation alerts and a billing budget, all notifying the same channels.
+# saturation alerts, failing-job alerts and a billing budget, all notifying the same channels.
 data "google_project" "this" {
   project_id = var.project_id
 }
@@ -70,7 +70,7 @@ resource "google_monitoring_alert_policy" "uptime" {
   }
 
   documentation {
-    content   = "See docs/engineering/runbooks/ for the outage runbook."
+    content   = "See docs/engineering/runbooks/service-alerts.md#1-uptime-failing."
     mime_type = "text/markdown"
   }
 }
@@ -164,7 +164,7 @@ resource "google_monitoring_alert_policy" "burn_rate" {
   }
 
   documentation {
-    content   = "Error budget is burning. See docs/engineering/runbooks/."
+    content   = "Error budget is burning. See docs/engineering/runbooks/service-alerts.md#2-slo-burn."
     mime_type = "text/markdown"
   }
 }
@@ -172,8 +172,16 @@ resource "google_monitoring_alert_policy" "burn_rate" {
 # ---------- Cloud SQL saturation ----------
 resource "google_monitoring_alert_policy" "cloudsql" {
   for_each = var.cloudsql_instance == null ? {} : {
-    cpu  = { metric = "cloudsql.googleapis.com/database/cpu/utilization", threshold = 0.8 }
-    disk = { metric = "cloudsql.googleapis.com/database/disk/utilization", threshold = 0.85 }
+    cpu = {
+      metric    = "cloudsql.googleapis.com/database/cpu/utilization"
+      threshold = 0.8
+      runbook   = "docs/engineering/runbooks/service-alerts.md#3-cloud-sql-cpu-high"
+    }
+    disk = {
+      metric    = "cloudsql.googleapis.com/database/disk/utilization"
+      threshold = 0.85
+      runbook   = "docs/engineering/runbooks/service-alerts.md#4-cloud-sql-disk-high"
+    }
   }
 
   project               = var.project_id
@@ -194,6 +202,136 @@ resource "google_monitoring_alert_policy" "cloudsql" {
         per_series_aligner = "ALIGN_MEAN"
       }
     }
+  }
+
+  documentation {
+    content   = "See ${each.value.runbook}."
+    mime_type = "text/markdown"
+  }
+}
+
+# ---------- Sign-in codes the provider refuses (PROPOSED threshold, otp-provider-outage.md section 2) ----------
+# Counts the api's own log codes, which carry no phone number: otp_sent and otp_send_failed.
+resource "google_logging_metric" "otp_sends" {
+  count = var.otp_send_failures == null ? 0 : 1
+
+  project     = var.project_id
+  name        = "otp_sends"
+  description = "One-time codes handed to a provider, by result."
+  filter      = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${var.otp_send_failures.service}\" AND jsonPayload.code=(\"otp_sent\" OR \"otp_send_failed\")"
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+
+    labels {
+      key         = "result"
+      value_type  = "STRING"
+      description = "otp_sent or otp_send_failed."
+    }
+  }
+
+  label_extractors = {
+    result = "EXTRACT(jsonPayload.code)"
+  }
+}
+
+resource "google_monitoring_alert_policy" "otp_send_failures" {
+  count = var.otp_send_failures == null ? 0 : 1
+
+  project               = var.project_id
+  display_name          = "One-time codes failing to send"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "More than ${var.otp_send_failures.ratio * 100}% of sends failed for 5 minutes"
+    condition_threshold {
+      filter             = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.otp_sends[0].name}\" AND resource.type=\"cloud_run_revision\" AND metric.label.\"result\"=\"otp_send_failed\""
+      denominator_filter = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.otp_sends[0].name}\" AND resource.type=\"cloud_run_revision\""
+      comparison         = "COMPARISON_GT"
+      threshold_value    = var.otp_send_failures.ratio
+      duration           = "0s"
+
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+
+      denominator_aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  documentation {
+    content   = "See docs/engineering/runbooks/otp-provider-outage.md#2-detect."
+    mime_type = "text/markdown"
+  }
+}
+
+# ---------- Scheduled jobs that keep failing ----------
+# Counts executions, not task attempts, so a run that succeeds on its own retry is not a failure.
+resource "google_monitoring_alert_policy" "job_failures" {
+  for_each = var.job_failure_alerts
+
+  project               = var.project_id
+  display_name          = "Job failing: ${each.key}"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "${each.value.failures} failed runs of ${each.key}"
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/job/completed_execution_count\" AND resource.type=\"cloud_run_job\" AND resource.label.\"job_name\"=\"${each.key}\" AND metric.label.\"result\"=\"failed\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = each.value.failures - 1
+      duration        = "0s"
+
+      aggregations {
+        alignment_period   = each.value.window
+        per_series_aligner = "ALIGN_SUM"
+      }
+    }
+  }
+
+  documentation {
+    content   = "See ${each.value.runbook}."
+    mime_type = "text/markdown"
+  }
+}
+
+# PROPOSED: off until the owner sets the number from beta traffic (otp-provider-outage.md section 5).
+resource "google_monitoring_alert_policy" "otp_send_surge" {
+  count = var.otp_sends_per_hour == null ? 0 : 1
+
+  project               = var.project_id
+  display_name          = "One-time codes surging"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "More than ${var.otp_sends_per_hour} codes in an hour"
+    condition_threshold {
+      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.otp_sends[0].name}\" AND resource.type=\"cloud_run_revision\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = var.otp_sends_per_hour
+      duration        = "0s"
+
+      aggregations {
+        alignment_period     = "3600s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  documentation {
+    content   = "See docs/engineering/runbooks/otp-provider-outage.md#5-sms-pumping-or-abuse."
+    mime_type = "text/markdown"
   }
 }
 

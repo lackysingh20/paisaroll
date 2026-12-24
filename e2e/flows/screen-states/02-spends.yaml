@@ -1,0 +1,71 @@
+# P-AddSheet, P-Bills and P-CyclePicker offline (screens.md; PRD §3.2; conflict-log 103). In the sheet the
+# balance and statement rows are off with "Needs internet", and a spend can still be added. P-Bills keeps its
+# saved list and blocks changes. P-CyclePicker has no saved copy, so it says what it needs. Saves nothing. J1's
+# user, after Offline goals. Android only (airplane mode).
+appId: com.paisaroll.app
+name: Offline add sheet, bills and cycles
+tags:
+  - nightly
+  - android-only
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills
+- extendedWaitUntil:
+    visible:
+      id: bills-title
+    timeout: 15000
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://spends
+- extendedWaitUntil:
+    visible:
+      id: add-button
+    timeout: 15000
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: offline-banner-spends
+    timeout: 20000
+- tapOn:
+    id: add-button
+- extendedWaitUntil:
+    visible:
+      id: add-balance
+      text: '.*Needs internet.*'
+      enabled: false
+    timeout: 10000
+- assertVisible:
+    id: add-statement
+    text: '.*Needs internet.*'
+    enabled: false
+- assertVisible:
+    id: add-spend
+    enabled: true
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://bills
+- extendedWaitUntil:
+    visible:
+      id: bills-title
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'You.re offline\. Showing what we had saved\.'
+- scrollUntilVisible:
+    element:
+      text: 'Needs internet'
+- runFlow:
+    file: ../common/open-link.yaml
+    env:
+      LINK: paisaroll://cycles
+- extendedWaitUntil:
+    visible:
+      text: 'You.re offline\. Connect to the internet to see past cycles\.'
+    timeout: 15000

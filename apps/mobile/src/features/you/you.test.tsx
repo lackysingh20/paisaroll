@@ -510,7 +510,7 @@ describe('P-Privacy (PRD §10.5)', () => {
     const router = await renderRouter(APP, { initialUrl: '/you/privacy' });
     const terms = await screen.findByTestId('privacy-consent-terms-privacy');
     expect(terms).toHaveAccessibleName(
-      'Terms and privacy, Needed for your account · Version 1.0 · 5 Dec 2026',
+      'Terms and privacy, Needed for your account · Version 1.0 · 5 December 2026',
     );
     expect(screen.getByTestId('privacy-consent-analytics-switch')).toBeChecked();
     expect(screen.getByTestId('privacy-consent-marketing-switch')).not.toBeChecked();
@@ -667,7 +667,7 @@ describe('P-Delete (PRD §10.7)', () => {
 });
 
 describe('P-Help and P-FAQ (PRD §10.8)', () => {
-  it('WhatsApp carries only the support ID; Call is open 9am–9pm', async () => {
+  it('WhatsApp carries only the support ID; Call is open 9 am – 9 pm', async () => {
     serve({});
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderRouter(APP, { initialUrl: '/you/help' });
@@ -690,7 +690,8 @@ describe('P-Help and P-FAQ (PRD §10.8)', () => {
     await renderRouter(APP, { initialUrl: '/you/help' });
     expect(await screen.findByTestId('help-call')).toBeDisabled();
     expect(
-      screen.getByText('We’re available 9am–9pm. You can still message us on WhatsApp.'),
+      // Owner decision E3 (conflict-log 107): "9 am – 9 pm" (copy-style §8).
+      screen.getByText('We’re available 9 am – 9 pm. You can still message us on WhatsApp.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('help-whatsapp')).toBeEnabled();
   });
