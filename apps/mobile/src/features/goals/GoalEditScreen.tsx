@@ -28,6 +28,7 @@ import {
   AmountInput,
   showToast,
   StatusText,
+  type ChipGroupRef,
   type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
@@ -153,6 +154,7 @@ function Form({
   // The first field in error gets focus (accessibility.md §3.4).
   const nameField = useRef<FieldRef>(null);
   const targetField = useRef<FieldRef>(null);
+  const tileField = useRef<ChipGroupRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
@@ -209,7 +211,7 @@ function Form({
   async function save() {
     setSubmitted(true);
     if (errors.tile || errors.name || errors.target || target === null || tile === null) {
-      if (!errors.tile) (errors.name ? nameField : targetField).current?.focus();
+      (errors.tile ? tileField : errors.name ? nameField : targetField).current?.focus();
       haptic('error');
       return;
     }
@@ -275,6 +277,7 @@ function Form({
         <View style={styles.question}>
           <Text variant="subhead">{t('edit.tiles')}</Text>
           <ChipGroup<GoalTile>
+            ref={tileField}
             label={t('edit.tiles')}
             options={tiles.map((k) => ({ value: k, label: t(`tiles.${k}`) }))}
             value={tile}

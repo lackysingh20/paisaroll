@@ -30,6 +30,7 @@ import {
   StatusText,
   useReflow,
   Pressable,
+  type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -304,6 +305,7 @@ function MarkPaidForm({
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
   const online = useOnline();
+  const amountField = useRef<FieldRef>(null);
   const attempt = useRef<{ key: string; amount: number } | null>(null);
   const error = amountError(amount);
   // Conflict-log 107 C11 (categories.md §8.5): a bill named "card" or "credit" asks whether its
@@ -313,8 +315,13 @@ function MarkPaidForm({
   const [category, setCategory] = useState<CategoryId>('shopping');
   const picks = topCategories([]);
 
+  // Enter in the box isn't stopped by a disabled button.
+  const off = saving || !online || (isCard && oneByOne === null);
+
   async function confirm() {
+    if (off) return;
     if (error || amount === null) {
+      amountField.current?.focus();
       haptic('error');
       return;
     }
@@ -383,6 +390,7 @@ function MarkPaidForm({
         />
       ) : null}
       <AmountInput
+        ref={amountField}
         label={t('markSheet.amount')}
         value={amount}
         onChange={setAmount}
@@ -398,13 +406,14 @@ function MarkPaidForm({
               )
             : null
         }
+        onSubmitEditing={confirm}
         testID="mark-paid-amount"
       />
       {problem ? <StatusText tone="error" text={problem} /> : null}
       <Button
         label={t('markSheet.confirm')}
         onPress={confirm}
-        disabled={saving || !online || (isCard && oneByOne === null)}
+        disabled={off}
         testID="mark-paid-confirm"
       />
       {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
