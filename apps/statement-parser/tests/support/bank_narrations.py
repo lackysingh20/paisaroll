@@ -79,7 +79,7 @@ LINES: tuple[Line, ...] = (
     Line('KOTAK', 'atm', 'ATL/4123XXXXXXXX1234/412345/PUNE CAMP', 'debit', expected=(None, 'cash'), today=('other', 'spend'), source='§8'),
     Line('KOTAK', 'other', 'Sent IMPS 412345678901 to RAVI electricity bill', 'debit', expected=('bills', 'spend'), today=('bills', 'spend'), source='§9.1 electricity'),
     Line('KOTAK', 'other', 'MB:SENT TO PRIYA SHARMA 412345678901', 'debit', expected=('other', 'spend'), today=('other', 'spend'), source='§2 other'),
-    Line('HDFC', 'upi', 'UPI-NAVEEN BAKERY-naveenbakery@ybl-UTIB0001234-412345678901-snacks', 'debit', expected=('food', 'spend'), today=('other', 'spend'), source='§9.1 snack (plural)'),
+    Line('HDFC', 'upi', 'UPI-NAVEEN BAKERY-naveenbakery@ybl-UTIB0001234-412345678901-snacks', 'debit', expected=('food', 'spend'), today=('food', 'spend'), source='§9.1 snack (plural, G12)'),
     Line('HDFC', 'upi', 'UPI-KAMLA BAI-kamlabai@okaxis-SBIN0001234-412345678901-kiraya', 'debit', expected=('rent', 'spend'), today=('rent', 'spend'), source='§9.1 kiraya'),
     Line('HDFC', 'upi', 'UPI-AMIT SINGH-amit.s@okhdfcbank-HDFC0001234-412345678901-bhai', 'debit', expected=('other', 'spend'), today=('other', 'spend'), source='J7: family words are for typed entries only (owner, CL 107)'),
     Line('SBI', 'upi', 'TO TRANSFER-UPI/DR/412345678901/IRCTC/HDFC/irctc.payu@hdfcbank/train tickets--', 'debit', expected=('travel', 'spend'), today=('travel', 'spend'), source='§9.1 irctc, train'),
@@ -101,6 +101,4 @@ LINES: tuple[Line, ...] = (
 MISSES: dict[str, str] = {
     "ATL/4123XXXXXXXX1234/412345/PUNE CAMP": "parser (WS5): a provisional Kotak-style ATM code; "
     "add ATL to the cash codes once a real statement confirms it",
-    "UPI-NAVEEN BAKERY-naveenbakery@ybl-UTIB0001234-412345678901-snacks": "lane R: no plurals "
-    "(G12); §9.1 lists snack only",
 }
