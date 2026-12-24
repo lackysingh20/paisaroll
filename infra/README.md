@@ -27,7 +27,7 @@ infra/
 | Foundation | `project-services`, `network` (VPC, Direct VPC egress subnet, private services access, Cloud NAT, deny-all ingress), `iam` (one service account per workload), `artifact-registry` |
 | Compute and data | `cloud-run-service`, `cloud-run-job`, `cloudsql-postgres` (Postgres 17, private IP, PITR, backups in `asia-south2`), `secrets` (replicated only in India), `scheduler`, `tasks` |
 | Edge | `lb-armor` (one global HTTPS LB for `api.` and `admin.`, managed certs, TLS 1.2+, Cloud Armor OWASP WAF + per-IP limits), `iap` (admin allow-list) |
-| Operations | `logging` (all logs to an `asia-south1` bucket, 400 days), `monitoring` (uptime, SLO burn-rate alerts, Cloud SQL alerts, budget) |
+| Operations | `logging` (all logs to an `asia-south1` bucket, 400 days), `monitoring` (uptime, SLO burn-rate alerts, Cloud SQL alerts, failing-job alerts, budget) |
 
 ## Checks
 

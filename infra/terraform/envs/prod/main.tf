@@ -578,5 +578,10 @@ module "monitoring" {
     "api" = { availability_goal = 0.995, latency_threshold_ms = 300, latency_goal = 0.95 }
   }
 
+  # Erasure is due by day 30, so three failed hourly runs in a row alert (retention.md section 7.3).
+  job_failure_alerts = {
+    (module.jobs["privacy-requests"].name) = { failures = 3, window = "10800s", runbook = "docs/infra/runbooks/rerun-scheduled-job.md" }
+  }
+
   depends_on = [module.services]
 }

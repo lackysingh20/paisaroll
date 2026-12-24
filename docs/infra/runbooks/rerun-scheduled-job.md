@@ -31,5 +31,5 @@ gcloud scheduler jobs run $J --location=$R --project=$P
 
 ## 4. If it fails again
 
-- `privacy-requests`: the hourly run retries by itself, and erasure is due by 00:00 IST on day 30 (retention.md §7). Alert after 3 failed runs in a row (retention §7.3; WS-2 W4).
+- `privacy-requests`: the hourly run retries by itself, and erasure is due by 00:00 IST on day 30 (retention.md §7). After 3 failed runs in 3 hours, the alert "Job failing: privacy-requests" emails `ALERT_EMAILS` (retention §7.3). Find the cause with §1: `privacy_deletion_failed` names the request whose erasure failed, `privacy_export_*` a failed export. The alert closes once fewer than 3 failures are in the last 3 hours.
 - Anything else: open an incident (`docs/engineering/runbooks/incident-response.md`). A fix ships through the normal deploy, which points every job at the new image.

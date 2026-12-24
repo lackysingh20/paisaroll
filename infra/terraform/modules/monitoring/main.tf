@@ -1,5 +1,5 @@
 # Uptime checks, request-based SLOs with burn-rate alerts, Cloud SQL
-# saturation alerts and a billing budget, all notifying the same channels.
+# saturation alerts, failing-job alerts and a billing budget, all notifying the same channels.
 data "google_project" "this" {
   project_id = var.project_id
 }
@@ -194,6 +194,37 @@ resource "google_monitoring_alert_policy" "cloudsql" {
         per_series_aligner = "ALIGN_MEAN"
       }
     }
+  }
+}
+
+# ---------- Scheduled jobs that keep failing ----------
+# Counts executions, not task attempts, so a run that succeeds on its own retry is not a failure.
+resource "google_monitoring_alert_policy" "job_failures" {
+  for_each = var.job_failure_alerts
+
+  project               = var.project_id
+  display_name          = "Job failing: ${each.key}"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "${each.value.failures} failed runs of ${each.key}"
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/job/completed_execution_count\" AND resource.type=\"cloud_run_job\" AND resource.label.\"job_name\"=\"${each.key}\" AND metric.label.\"result\"=\"failed\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = each.value.failures - 1
+      duration        = "0s"
+
+      aggregations {
+        alignment_period   = each.value.window
+        per_series_aligner = "ALIGN_SUM"
+      }
+    }
+  }
+
+  documentation {
+    content   = "See ${each.value.runbook}."
+    mime_type = "text/markdown"
   }
 }
 

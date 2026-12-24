@@ -154,7 +154,7 @@ The `privacy-requests` job runs hourly (WS4, **Proposed**). It picks up deletion
 | Processors | §7.4 |
 | Evidence | Log `privacy_deletion_completed`; set the request to `completed`; count `deletion_completed` in first-party aggregates (`events.md`) |
 
-If any step fails, the job retries next hour and alerts after 3 failures (**Proposed**). The admin privacy queue shows the timer against the 30-day limit (`prd-v1.md` §13.5, admin A-05).
+If any step fails, the run exits non-zero and the job retries next hour. After 3 failed runs in a row, Cloud Monitoring emails the alert addresses (`job_failure_alerts` in `infra/terraform/envs/*/main.tf`; approved by the orchestrator, 2026-12-24). It counts runs, not accounts, and a failed data export fails the run too; the logs name the request (`privacy_deletion_failed`). The admin privacy queue shows the timer against the 30-day limit (`prd-v1.md` §13.5, admin A-05).
 
 ### 7.4 Processor deletion
 
