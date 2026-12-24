@@ -308,6 +308,8 @@ Staff browser          HTTPS LB (admin.paisaroll.com)       IAP                 
 | `support` | Viewer, plus: reveal a phone number with a written reason, revoke sessions, unlock OTP, work the privacy queue, decide referrals |
 | `admin` | Support, plus: adjust coins, publish config and content, manage staff |
 
+**Protecting access.** Nobody can change their own row (`403`), and a change that would leave no active admin is `409 last_admin`. A role change or a switch-off counts from the person's next request, because the role is read from `staff_users` each time. `admin-privileges.test.ts` takes every write from the admin OpenAPI document and checks its audit row, so a new write fails until it has one there.
+
 **The console's session** is IAP's sign-in cookie, which Google sets and the console never reads. The console holds no token of its own. It sends `X-Requested-With: XMLHttpRequest`, so IAP answers an expired session with `401` instead of a redirect ([IAP sessions](https://docs.cloud.google.com/iap/docs/sessions-howto)), and asks the staff member to reload. On a page, its "Try again" button reloads, so IAP can sign them in; a form keeps what was typed until they reload.
 
 **Defence in depth.**
