@@ -34,6 +34,14 @@ const DbEnv = z
     message: 'required when DB_SSL is verify-full',
   });
 
+/**
+ * W-8 first-admin bootstrap (`dist/bootstrap-admin.js`): the admin's Google account email, from the
+ * job's env or its secret. Never logged.
+ */
+export function readFirstAdminEmail(env: NodeJS.ProcessEnv = process.env): string {
+  return parseEnv(z.object({ FIRST_ADMIN_EMAIL: z.email() }), env).FIRST_ADMIN_EMAIL;
+}
+
 export function readDbConfig(env: NodeJS.ProcessEnv = process.env) {
   const e = parseEnv(DbEnv, env);
   return {
