@@ -5,7 +5,7 @@ name: Screens welcome
 tags:
   - screens
 ---
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/open-link.yaml
     env:

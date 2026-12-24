@@ -7,7 +7,7 @@ name: Screens home and plan
 tags:
   - screens
 ---
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/shot.yaml
     env:
@@ -51,28 +51,28 @@ tags:
       LINK: paisaroll://you/salary
       WAIT: 'salary-edit-salary'
       NAME: 25-P-Setup-edit
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://quiz?step=2
       WAIT: 'quiz-step-2'
       NAME: 26-P-Quiz2
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://quiz?step=3
       WAIT: 'quiz-step-3'
       NAME: 27-P-Quiz3
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
       LINK: paisaroll://quiz?step=4
       WAIT: 'quiz-step-4'
       NAME: 28-P-Quiz4
-- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/home-again.yaml
 - runFlow:
     file: ../common/visit.yaml
     env:
