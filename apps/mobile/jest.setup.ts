@@ -34,6 +34,7 @@ jest.mock('react-native-mmkv', () => {
         getBoolean: typed<boolean>('boolean'),
         set: (k: string, v: string | number | boolean) => void items.set(k, v),
         remove: (k: string) => items.delete(k),
+        getAllKeys: () => [...items.keys()],
         clearAll: () => items.clear(),
       };
     },
