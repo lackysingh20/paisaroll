@@ -5,7 +5,12 @@ import { unwrap } from '@/core/api';
 import { useOutbox, type Outbox, type QueuedDeposit } from '@/core/outbox';
 import { NETWORK_ERROR, type ErrorShown } from '@/core/telemetry/screens';
 import { useLiveOutbox } from '@/features/spends/data/hooks';
-import { useRemote, type RemoteCache, type RemoteState } from '@/features/spends/data/remote';
+import {
+  useRemote,
+  useSnapshotCache,
+  type RemoteCache,
+  type RemoteState,
+} from '@/features/spends/data/remote';
 
 import type { Goal, GoalDeposit } from '../model/goals';
 
@@ -53,11 +58,14 @@ function useDepositSynced(outbox: Outbox | null, onSynced: () => void) {
   }, [outbox, onSynced]);
 }
 
-/** Deposits and withdrawals, newest first. Not kept offline. */
+/** Deposits and withdrawals, newest first, with the last copy kept for offline. */
 export function useGoalDeposits(id: string) {
   const outbox = useOutbox();
-  const remote = useRemote<GoalDeposit[]>(`deposits:${id}`, (api) =>
-    unwrap(api.GET('/goals/{id}/deposits', { params: { path: { id } } })).then((r) => r.deposits),
+  const remote = useRemote<GoalDeposit[]>(
+    `deposits:${id}`,
+    (api) =>
+      unwrap(api.GET('/goals/{id}/deposits', { params: { path: { id } } })).then((r) => r.deposits),
+    useSnapshotCache(`deposits:${id}`),
   );
   useDepositSynced(outbox, remote.refresh);
   return remote;
