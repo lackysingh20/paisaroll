@@ -67,6 +67,15 @@
  *
  * Tested on the real schema and api: apps/api/test/integration/domain/age-account.test.ts, the three
  * PRD-gap stages in age-account-prd-gap.test.ts, and a-grade in age-account-day3.test.ts.
+ *
+ *   four-closes     J7 from the 4th salary day: today is the salary day again, after four full months of
+ *                   tracking, each with Food ₹2,000 and Shopping (₹1,000, and ₹1,400 in the last one).
+ *                   The spends already on those days are taken away, so the month's totals are these.
+ *                   The close then grades the 4th month against the three before it, the first report
+ *                   card with grades: Food A, Shopping D, overall B. Run the salary-credit and
+ *                   cycle-close jobs next; the stage writes no summary itself. The job closes only the
+ *                   cycle that ended yesterday, so the three earlier months have entries but no read.
+ *                   Needs a tracker. Tested in age-account-four-closes.test.ts.
  */
 import { createHmac, hkdfSync } from 'node:crypto';
 
@@ -289,6 +298,30 @@ const STAGES = {
   'no-tracker': `
   DELETE FROM tracker_profiles WHERE user_id = u;
   IF NOT FOUND THEN RAISE EXCEPTION 'The account has no tracker'; END IF;`,
+
+  'four-closes': `
+  UPDATE tracker_profiles SET tracking_since = (today - interval '4 months')::date,
+    salary_day = extract(day FROM today), next_salary_day = NULL
+  WHERE user_id = u;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no tracker'; END IF;
+  DELETE FROM monthly_summaries WHERE user_id = u;
+  -- Setting up again (no-tracker) leaves the earlier open plan beside the new one.
+  DELETE FROM monthly_plans WHERE user_id = u AND id IS DISTINCT FROM
+    (SELECT id FROM monthly_plans WHERE user_id = u AND status = 'open'
+     ORDER BY created_at DESC, cycle_start DESC LIMIT 1);
+  UPDATE monthly_plans SET cycle_start = (today - interval '1 month')::date, cycle_end = today - 1
+  WHERE user_id = u;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The account has no open plan'; END IF;
+  UPDATE entries SET deleted = true, updated_at = now()
+  WHERE user_id = u AND type = 'expense' AND entry_date < today AND NOT deleted;
+  INSERT INTO entries (id, user_id, type, amount_paise, category, entry_date, source,
+                       occurred_at, occurred_at_corrected, received_at, updated_at)
+  SELECT gen_random_uuid(), u, 'expense', c.paise, c.category::category, d, 'manual', at, at, at, at
+  FROM generate_series(1, 4) AS m,
+       LATERAL (VALUES ('food', 200000),
+                       ('shopping', CASE m WHEN 1 THEN 140000 ELSE 100000 END)) AS c (category, paise),
+       LATERAL (SELECT (today - make_interval(months => m))::date AS d) AS s,
+       LATERAL (SELECT (d + time '10:00') AT TIME ZONE 'Asia/Kolkata' AS at) AS t;`,
 };
 
 /** `users.phone_hmac` for a number, as the api's createPhoneHasher (apps/api/src/core/crypto.ts). */
