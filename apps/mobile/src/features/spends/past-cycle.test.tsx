@@ -62,6 +62,7 @@ const NOV: Summary = {
   moneyType: { status: 'locked', spendsNeeded: 10, daysNeeded: 0 },
   reportCard: { status: 'building_baseline', cyclesLeft: 2 },
   tiles: [],
+  tilesLocked: false,
   goalTip: null,
 };
 const SHOES = {
