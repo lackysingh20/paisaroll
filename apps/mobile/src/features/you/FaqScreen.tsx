@@ -38,7 +38,8 @@ export function FaqScreen() {
       <Button
         variant="secondary"
         label={t('help.contactUs')}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/you/help'))}
+        // Help is underneath, or, from a link, isn't open yet.
+        onPress={() => router.dismissTo('/you/help')}
         testID="faq-contact"
       />
     </SubScreen>
