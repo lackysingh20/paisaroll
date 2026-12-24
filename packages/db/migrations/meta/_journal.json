@@ -50,6 +50,13 @@
       "when": 1798081428095,
       "tag": "0006_n12_variant",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798083403278,
+      "tag": "0007_sessions_device_index",
+      "breakpoints": true
     }
   ]
 }

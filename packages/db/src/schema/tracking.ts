@@ -368,7 +368,11 @@ export const statements = pgTable(
     fileDeletedAt: timestamp({ withTimezone: true }),
     dataDeletedAt: timestamp({ withTimezone: true }),
   },
-  (t) => [index('statements_user_idx').on(t.userId)],
+  (t) => [
+    index('statements_user_idx').on(t.userId),
+    // Deleting a consent checks for its statements: without this, each one scans the whole table.
+    index('statements_consent_idx').on(t.consentId),
+  ],
 );
 
 /** Anonymised phrase → category corrections, with no link to any user (consents.md §4.4). */
