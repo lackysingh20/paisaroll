@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { DbOrTx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import { bucketCategories, remapsForCycle } from '../categories';
 import { liveConfig } from '../config/config-service';
 import { cycleAt, getTrackerRow, listCycles } from '../tracker';
 import { istToday } from '../tracker/dates';
@@ -174,9 +175,13 @@ export async function cycleEntries(
     .limit(query.limit + 1);
   const page = rows.slice(0, query.limit);
   const last = page.at(-1);
+  // Owner B3: which categories were in each bucket that month, so a bucket's See entries
+  // matches its bar (the map it closed with; today's for the open cycle).
+  const remaps = await remapsForCycle(deps.db, userId, cycle.start, cycle.status === 'open');
   return {
     entries: page.map(toEntryBody),
     nextCursor:
       rows.length > query.limit && last ? encode({ d: last.entryDate, q: last.changeSeq }) : null,
+    bucketCategories: bucketCategories(remaps),
   };
 }
