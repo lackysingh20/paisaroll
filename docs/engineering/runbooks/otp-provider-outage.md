@@ -16,6 +16,17 @@
 
 ## 2. Detect
 
+**Alert:** `One-time codes failing to send`
+
+It fires on the first row below, from the api's `otp_sent` and `otp_send_failed` log codes. With few sign-ins, one failed send can be enough to fire it, so check how many there were:
+
+```bash
+gcloud logging read 'resource.type=cloud_run_revision AND jsonPayload.code=("otp_sent" OR "otp_send_failed")' \
+  --project=$P --freshness=15m --format='value(timestamp,jsonPayload.code,jsonPayload.channel)'
+```
+
+**Alert wanted:** slow delivery and falling conversion (the next two rows). Neither can be built yet: the api receives no delivery reports, and it doesn't count verified codes as a metric. Until then, support's messages are the only sign that codes are accepted but don't arrive.
+
 | Signal | Threshold (**Proposed**) | Source |
 |---|---|---|
 | Send errors from the provider | Above 20% of sends for 5 minutes | `otp_send_total{result}` ([observability §3.3](../observability.md#33-application-metrics-proposed)) |
@@ -55,7 +66,7 @@ Signs: sends far above normal, many numbers from few IPs or devices, low verify 
 | 1 | Require a passing attestation for every send (**Proposed** flag `otp.require_attestation = true`) ([auth-sessions §3](../auth-sessions.md#3-device-attestation)). **Blocked:** `/auth/otp/send` has no attestation field yet (requested for contracts pass 2) |
 | 2 | Tighten the per-device and per-IP API limits in config |
 | 3 | Tighten Cloud Armor's OTP-path limit (WS4 `sensitive_rate_limit`, today 30 per 60 s per IP, **Proposed**) through a Terraform PR; in a SEV1 the owner may change it in the console and back-port the same day ([incident-response §6](incident-response.md#6-containment-playbooks)) |
-| 4 | Ask MSG91 for a spend cap or alert if the account supports one (**Proposed**) |
+| 4 | Ask MSG91 for a spend cap or alert if the account supports one (**Proposed**). **Alert wanted:** a surge in codes has no alert of ours yet |
 | 5 | Record costs and patterns in the incident record |
 
 ## 6. Recover

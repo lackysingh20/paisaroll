@@ -44,5 +44,9 @@ The other four run every few minutes, hourly or weekly. `privacy-requests` takes
 
 ## 4. If it fails again
 
+**Alert:** `Job failing: privacy-requests`
+
+**Alert wanted:** a daily job that failed or never ran ([observability §3.1](../../engineering/observability.md#31-service-level-objectives)). Only `privacy-requests` is watched today, so look at the others by hand (§1).
+
 - `privacy-requests`: the hourly run retries by itself, and erasure is due by 00:00 IST on day 30 (retention.md §7). After 3 failed runs in 3 hours, the alert "Job failing: privacy-requests" emails `ALERT_EMAILS` (retention §7.3). Find the cause with §1: `privacy_deletion_failed` names the request whose erasure failed, `privacy_export_*` a failed export. The alert closes once fewer than 3 failures are in the last 3 hours.
 - Anything else: open an incident (`docs/engineering/runbooks/incident-response.md`). A fix ships through the normal deploy, which points every job at the new image.

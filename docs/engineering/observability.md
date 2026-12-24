@@ -139,8 +139,11 @@ The latency SLO matches the load-test target of p95 under 300 ms at 500 requests
 | Uptime | `GET https://api.<host>/health` failing from 2 or more locations for 5 minutes | WS4 `monitoring` (path `/health` on `ws4/infra`) |
 | Cloud SQL CPU | Above 80% for 10 minutes | WS4 |
 | Cloud SQL disk | Above 85% for 10 minutes | WS4 |
+| One-time codes failing | More than 20% of sends refused by the provider over 5 minutes (**Proposed**) | WS4 `monitoring` (`otp_send_failures`) |
 | Erasure job failing | 3 failed runs of `privacy-requests` within 3 hours, so 3 in a row (retention §7.3) | WS4 `monitoring` (`job_failure_alerts`) |
 | Budget | Monthly budget per project (₹40,000 prod, ₹10,000 staging, **Proposed** values) | WS4 |
+
+Every alert links to the runbook section that says what to do: [service alerts](runbooks/service-alerts.md), or the runbook named there. `e2e/sweeps/alert-runbooks.mjs` checks both directions.
 
 ### 3.3 Application metrics (Proposed)
 
@@ -197,7 +200,7 @@ Emitted with OpenTelemetry to Cloud Monitoring. **Labels never include user IDs,
 
 ## 7. Alerts and routing
 
-WS4's alerts notify the email addresses in `notification_emails` (GitHub variable `ALERT_EMAILS`). Email alone will not wake anyone at 3 am, and CERT-In's 6-hour clock starts when we notice an incident (plan §8).
+WS4's alerts notify the email addresses in `notification_emails` (GitHub secret `ALERT_EMAILS`). Email alone will not wake anyone at 3 am, and CERT-In's 6-hour clock starts when we notice an incident (plan §8).
 
 | Severity | Examples | Response | Channel |
 |---|---|---|---|
@@ -229,7 +232,7 @@ Defined in Terraform by WS4 so they are versioned and reviewed:
 | Admin-activity audit logs in India need an organisation (§2.6, Q12) | Owner, counsel |
 | A phone-capable alert channel and named on-call people (§7) | Owner |
 | The job registry has `notifications-dispatch` every 5 minutes and `nudges` every 15 minutes (`apps/api/src/jobs/registry.ts`); WS4's Terraform schedules for both are still to come | WS4 |
-| Job-success and OTP-delivery alerts are not yet in Terraform (§3.1) | WS4 |
+| Job-success, OTP delivery-time and OTP conversion alerts are not yet in Terraform (§3.1) | WS4 |
 | OpenTelemetry exporter choice and its ADR (§1) | WS2 |
 
 ## 10. Sources
