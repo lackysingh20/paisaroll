@@ -7,6 +7,7 @@ import calendar
 import math
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from datetime import date, timedelta
 from fractions import Fraction
 from statistics import median_low
@@ -47,7 +48,10 @@ def _add_months(d: date, months: int) -> date:
 
 
 def _month_offset(d: date, ref: date) -> int:
-    return _round_half_up(Fraction((d - ref).days) / DAYS_PER_MONTH)
+    """The nearest whole number of months from `ref` to `d`: days ÷ DAYS_PER_MONTH, halves up,
+    in whole numbers because long statements ask for it many times."""
+    per, days = DAYS_PER_MONTH.numerator, (d - ref).days * DAYS_PER_MONTH.denominator
+    return (2 * days + per) // (2 * per)
 
 
 def trim_to_latest_months(txns: list[Txn], period: Period, months: int) -> tuple[list[Txn], Period, bool]:
@@ -57,33 +61,55 @@ def trim_to_latest_months(txns: list[Txn], period: Period, months: int) -> tuple
     return [t for t in txns if t.date >= start], Period(start, period.end), True
 
 
+@dataclass
+class _Group:
+    """Transactions that repeat so far, with what the next one is compared with."""
+
+    txns: list[Txn]
+    anchor: date  # the first one's date
+    last_amount: int
+    low: int = 0  # the least and most days from the anchor's day of the month
+    high: int = 0
+
+
 def _recurring(
     txns: Iterable[Txn], tolerance: Fraction, key: Callable[[Txn], str] = lambda t: ""
 ) -> list[list[Txn]]:
     """Group transactions that repeat monthly. Amount: within `tolerance` of the previous one in the
     group. Date: every member lies within ±DAY_TOLERANCE of one common day of the month (so the
     spread of offsets is at most 2 × DAY_TOLERANCE). Keep groups seen in 3+ months."""
-    groups: list[list[Txn]] = []
+    groups: list[_Group] = []
+    by_key: dict[str, list[_Group]] = defaultdict(list)
+    offsets: dict[tuple[date, date], int] = {}  # few distinct dates, many transactions
+    most, per = tolerance.numerator, tolerance.denominator
     for t in sorted(txns, key=lambda t: t.date):
-        for group in groups:
-            ref = group[-1]
-            close_amount = abs(t.amount_paise - ref.amount_paise) <= tolerance * ref.amount_paise
-            offsets = [*_day_offsets(group), _day_offset(t, group[0].date)]
-            if key(t) == key(ref) and close_amount and max(offsets) - min(offsets) <= 2 * DAY_TOLERANCE:
-                group.append(t)
+        same_key = by_key[key(t)]
+        amount, day = t.amount_paise, t.date
+        for g in same_key:
+            if abs(amount - g.last_amount) * per > most * g.last_amount:
+                continue
+            offset = offsets.get((day, g.anchor))
+            if offset is None:
+                offset = offsets[day, g.anchor] = _day_offset(day, g.anchor)
+            low, high = min(g.low, offset), max(g.high, offset)
+            if high - low <= 2 * DAY_TOLERANCE:
+                g.txns.append(t)
+                g.last_amount, g.low, g.high = amount, low, high
                 break
         else:
-            groups.append([t])
-    return [g for g in groups if len({_month_offset(t.date, g[0].date) for t in g}) >= MIN_MONTHS]
+            g = _Group([t], day, amount)
+            groups.append(g)
+            same_key.append(g)
+    return [g.txns for g in groups if len({_month_offset(t.date, g.anchor) for t in g.txns}) >= MIN_MONTHS]
 
 
-def _day_offset(t: Txn, anchor: date) -> int:
-    """Days between `t` and the anchor's day of the month, in t's own month."""
-    return (t.date - _add_months(anchor, _month_offset(t.date, anchor))).days
+def _day_offset(d: date, anchor: date) -> int:
+    """Days between `d` and the anchor's day of the month, in d's own month."""
+    return (d - _add_months(anchor, _month_offset(d, anchor))).days
 
 
 def _day_offsets(group: list[Txn]) -> list[int]:
-    return [_day_offset(t, group[0].date) for t in group]
+    return [_day_offset(t.date, group[0].date) for t in group]
 
 
 def _day_of_month(group: list[Txn]) -> int:
@@ -109,14 +135,14 @@ def _display_name(group: list[Txn]) -> str:
     return Counter(t.merchant for t in group).most_common(1)[0][0]
 
 
-def _chance_match(group: list[Txn], spend: list[Txn]) -> bool:
+def _chance_match(group: list[Txn], debits: dict[str, Counter[tuple[int, int]]]) -> bool:
     """Frequency guard (owner decision 2026-12-05): a bill's payments must be at least half of that
     payee's debits in the months the bill spans. Frequent merchants (food delivery, cabs) match the
-    amount-and-date rule by chance; a real bill is paid about once a month."""
+    amount-and-date rule by chance; a real bill is paid about once a month.
+    `debits` counts each payee's debits by month."""
     first = (group[0].date.year, group[0].date.month)
     last = (group[-1].date.year, group[-1].date.month)
-    payee = group[0].payee_key
-    same_payee = sum(1 for t in spend if t.payee_key == payee and first <= (t.date.year, t.date.month) <= last)
+    same_payee = sum(n for month, n in debits[group[0].payee_key].items() if first <= month <= last)
     return len(group) * 2 < same_payee
 
 
@@ -124,10 +150,13 @@ def find_bills(txns: list[Txn]) -> list[dict]:
     """Bills = spend debits to the same payee within ±5% of the same amount, ±3 days, in 3+ months.
     Marks bill_key on every transaction that belongs to a bill."""
     spend = [t for t in txns if t.direction == "debit" and t.kind == "spend"]
+    debits: dict[str, Counter[tuple[int, int]]] = defaultdict(Counter)
+    for t in spend:
+        debits[t.payee_key][t.date.year, t.date.month] += 1
     groups = [
         g
         for g in _recurring(spend, BILL_AMOUNT_TOLERANCE, key=lambda t: t.payee_key)
-        if not _chance_match(g, spend)
+        if not _chance_match(g, debits)
     ]
     groups.sort(key=lambda g: (_day_of_month(g), _display_name(g)))
     bills = []
