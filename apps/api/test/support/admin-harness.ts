@@ -12,6 +12,7 @@ import { sendExportReadyNotice } from '../../src/modules/notifications';
 import { useHarness } from './harness';
 import { FakeIap, TEST_IAP_AUDIENCE } from './iap';
 import { watchErrors } from './declared-errors';
+import { watchBodies } from './exact-responses';
 import { watchResponses } from './no-score';
 
 export type Role = 'viewer' | 'support' | 'admin';
@@ -51,6 +52,7 @@ export function useAdminHarness(options: { exportStore?: ExportStore } = {}) {
   admin.notFound((c) => c.json(notFound(c.get('requestId')), 404));
   watchResponses(admin, 'admin-openapi.json', inject('routeLog'));
   watchErrors(admin, adminRoutes);
+  watchBodies(admin, adminRoutes);
 
   const nowSeconds = () => Math.floor(h.clock.now().getTime() / 1000);
 

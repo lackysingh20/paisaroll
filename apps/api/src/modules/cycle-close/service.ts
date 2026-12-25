@@ -18,7 +18,7 @@ import { grantBadge } from '../badges';
 import { award } from '../coins';
 import { cycleFacts } from '../insights/facts';
 import { reportCardBody, type ReportCardBody } from '../insights/service';
-import { closePlan, ensureCurrentPlan } from '../plan';
+import { closePlan, openPlanAtClose } from '../plan';
 import {
   balanceNow,
   eachUser,
@@ -213,7 +213,14 @@ export async function closeCycle(tx: Tx, deps: Deps, row: TrackerRow, today: Loc
         rollOpening: closedPlan.d5.rollClosing,
       })
     : null;
-  await ensureCurrentPlan(tx, deps, row.userId);
+  await openPlanAtClose(
+    tx,
+    deps,
+    row.userId,
+    closedPlan && after
+      ? { rollClosing: closedPlan.d5.rollClosing, assessmentId: after.row.id }
+      : null,
+  );
 
   const mt = facts.moneyType;
   const daysLogged = new Set([

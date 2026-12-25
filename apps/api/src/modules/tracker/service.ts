@@ -21,7 +21,7 @@ import { and, asc, count, desc, eq, gte, lte, max, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
-import { knownSalary, salaryVersions, saveSalary } from '../assessment';
+import { knownSalary, salaryVersions, saveSalary, type SalaryFrom } from '../assessment';
 import { getRemaps } from '../categories';
 import { customGoalSetAside } from '../goals';
 import { award } from '../coins';
@@ -95,23 +95,36 @@ export async function saveTrackerProfile(deps: AppDeps, userId: string, body: Sa
   return deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
     const existing = await getTrackerRow(tx, userId);
-    if (!existing) return setUp(tx, deps, userId, body, now, today);
+    if (!existing) return setUp(tx, deps, userId, body, 'tracker', now, today);
 
     if (body.balancePaise !== undefined) throw trackerErrors.balanceNotHere();
-    if (body.salaryPaise !== undefined) await changeSalary(tx, deps, userId, body.salaryPaise);
+    if (body.salaryPaise !== undefined)
+      await changeSalary(tx, deps, userId, body.salaryPaise, 'tracker');
     return toProfileBody(tx, await changeSalaryDay(tx, deps, existing, body.salaryDay));
   });
 }
 
 /** First setup inside the caller's transaction and user lock (also the statement apply, J10). */
-export async function setUpTracker(tx: Tx, deps: AppDeps, userId: string, body: SaveRequest) {
-  return setUp(tx, deps, userId, body, deps.clock.now(), istToday(deps.clock));
+export async function setUpTracker(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  body: SaveRequest,
+  from: SalaryFrom = 'tracker',
+) {
+  return setUp(tx, deps, userId, body, from, deps.clock.now(), istToday(deps.clock));
 }
 
 /** A salary change: identity now, the plan from the next salary day (PRD §4.10 rule 8). */
-export async function changeSalary(tx: Tx, deps: AppDeps, userId: string, salaryPaise: number) {
+export async function changeSalary(
+  tx: Tx,
+  deps: AppDeps,
+  userId: string,
+  salaryPaise: number,
+  from: SalaryFrom,
+) {
   const rollOpening = await rollOpeningNow(tx, deps, userId);
-  const saved = await saveSalary(tx, deps, userId, salaryPaise, {
+  const saved = await saveSalary(tx, deps, userId, salaryPaise, from, {
     ...(rollOpening === null ? {} : { rollOpening }),
   });
   if (saved) await syncCurrentPlan(tx, deps, userId);
@@ -159,6 +172,7 @@ async function setUp(
   deps: AppDeps,
   userId: string,
   body: SaveRequest,
+  from: SalaryFrom,
   now: Date,
   today: LocalDate,
 ) {
@@ -167,7 +181,8 @@ async function setUp(
     throw trackerErrors.salaryRequired();
   }
   // Salary given at setup: the skip path's first salary, or a change to the quiz answer.
-  if (body.salaryPaise !== undefined) await saveSalary(tx, deps, userId, body.salaryPaise, {});
+  if (body.salaryPaise !== undefined)
+    await saveSalary(tx, deps, userId, body.salaryPaise, from, {});
   const [row] = await tx
     .insert(trackerProfiles)
     .values({
