@@ -272,6 +272,7 @@ Cited as "conflict-log 34" or "CL 34". The log says which are still proposals or
 | 106 | Answers to the 23 December report's questions | [Log](business/conflict-log.md#log) |
 | 107 | The whole decision list of 24 December; each item is in the next section | [Log](business/conflict-log.md#log) |
 | 108 | Lane E's flows against screens.md: offline actions disabled with a reason (O1), delete with Undo (O2), "was saved" (O3), the waiting-to-sync label (O4), PROPOSED wording accepted (O5) | [Log](business/conflict-log.md#log) |
+| 109 | The overnight reports of 25 December: the iOS split (N90), F-D8 and the accepted proposal set | [Log](business/conflict-log.md#log) |
 
 ## Owner decisions of 2026-12-24
 
