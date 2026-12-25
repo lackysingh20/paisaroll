@@ -328,18 +328,23 @@ export async function deleteStatementBills(
     );
 }
 
-/** Unpaid bills due in [from, before), for left until salary (PRD §6.18 rule 6). */
-export async function unpaidBillsDue(
-  db: DbOrTx,
-  userId: string,
-  from: LocalDate,
-  before: LocalDate,
-): Promise<number> {
+/** The user's bills and what is settled of them, for `unpaidTotal` and `unpaidList`. */
+export async function billsWithSettled(db: DbOrTx, userId: string) {
   const rows = await activeBills(db, userId);
   const settled = await settledRows(
     db,
     rows.map((b) => b.id),
   );
+  return { rows, settled };
+}
+export type BillsWithSettled = Awaited<ReturnType<typeof billsWithSettled>>;
+
+/** Unpaid bills due in [from, before), for left until salary (PRD §6.18 rule 6). */
+export function unpaidTotal(
+  { rows, settled }: BillsWithSettled,
+  from: LocalDate,
+  before: LocalDate,
+): number {
   return rows.reduce(
     (sum, b) =>
       sum +
@@ -348,18 +353,27 @@ export async function unpaidBillsDue(
   );
 }
 
+interface UnpaidBill {
+  name: string;
+  amountPaise: number;
+  dueDate: LocalDate;
+}
+
 /** The unpaid bills due in [from, before), soonest first, for the check-in's "Coming up". */
 export async function unpaidBillsList(
   db: DbOrTx,
   userId: string,
   from: LocalDate,
   before: LocalDate,
-): Promise<{ name: string; amountPaise: number; dueDate: LocalDate }[]> {
-  const rows = await activeBills(db, userId);
-  const settled = await settledRows(
-    db,
-    rows.map((b) => b.id),
-  );
+): Promise<UnpaidBill[]> {
+  return unpaidList(await billsWithSettled(db, userId), from, before);
+}
+
+export function unpaidList(
+  { rows, settled }: BillsWithSettled,
+  from: LocalDate,
+  before: LocalDate,
+): UnpaidBill[] {
   return rows
     .flatMap((b) =>
       unpaidDueDates(termsOf(b), settled.get(b.id) ?? [], from, before).map((dueDate) => ({

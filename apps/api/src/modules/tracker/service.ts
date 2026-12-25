@@ -27,7 +27,7 @@ import { customGoalSetAside } from '../goals';
 import { award } from '../coins';
 import { qualifyReferral } from '../referrals';
 import { liveConfig } from '../config/config-service';
-import { unpaidBillsDue } from '../bills';
+import { billsWithSettled, unpaidTotal } from '../bills';
 import { balanceEntries, cycleTotals, noSpendTapDays } from '../entries/store';
 import { ensureCurrentPlan, planRowForCycle, rollOpeningNow, syncCurrentPlan } from '../plan';
 import { asDate, istDateOf, istToday } from './dates';
@@ -312,7 +312,12 @@ export async function trackerSummary(
   db: DbOrTx,
   userId: string,
 ): Promise<TrackerSummaryBody> {
-  const row = await requireTracker(db, userId);
+  return (await summaryAndFacts(deps, db, await requireTracker(db, userId))).summary;
+}
+
+/** The money card, and what it read on the way, for a caller that needs those too (check-ins). */
+export async function summaryAndFacts(deps: Pick<AppDeps, 'clock'>, db: DbOrTx, row: TrackerRow) {
+  const userId = row.userId;
   const today = istToday(deps.clock);
   const cycle = cycleAt(row, today);
   const balance = await balanceNow(db, deps, row, today);
@@ -344,14 +349,15 @@ export async function trackerSummary(
     // The skip path: no plan this cycle, so the custom goals' monthly saving (rule 5).
     setAside = await customGoalSetAside(db, userId, cycle.start);
   }
-  const billsDue = await unpaidBillsDue(db, userId, cycle.start, cycle.nextSalary);
+  const bills = await billsWithSettled(db, userId);
+  const billsDue = unpaidTotal(bills, cycle.start, cycle.nextSalary);
   const left = leftUntilSalary({
     balance: balance.balance,
     billsDue: billsDue as Paise,
     setAsideRemaining: setAside as Paise,
   });
   const day = perDay(left, today, row.salaryDay);
-  return {
+  const summary: TrackerSummaryBody = {
     asOf: deps.clock.now().toISOString(),
     cycle: cycleBody(cycle, 'open'),
     balancePaise: balance.balance,
@@ -371,6 +377,7 @@ export async function trackerSummary(
     lifestyleLeftPaise: lifestyleLeft,
     beyondRollPaise: beyondRoll,
   };
+  return { summary, totals, plan, bills };
 }
 
 /**

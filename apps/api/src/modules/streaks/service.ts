@@ -1,13 +1,13 @@
 import type { Streak as StreakSchema, StreakWeek as StreakWeekSchema } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { addDays, closeDay, FREEZE, type LocalDate, type StreakState } from '@paisaroll/engine';
-import { and, asc, between, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, between, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { grantBadge } from '../badges';
 import { award } from '../coins';
-import { loggedDayOf } from '../entries/store';
+import { loggedDayOf, receivedSince } from '../entries/store';
 import { istMidnight, istToday } from '../tracker/dates';
 import { eachUser } from '../tracker/each-user';
 
@@ -42,7 +42,8 @@ async function activity(db: DbOrTx, userId: string, from: LocalDate, to: LocalDa
         eq(entries.userId, userId),
         inArray(entries.source, [...PHONE_SOURCES]),
         inArray(entries.type, ['expense', 'income']),
-        or(gte(entries.occurredAtCorrected, since), gte(entries.receivedAt, since)),
+        // The corrected time is never after the receive time (entries/time.ts).
+        receivedSince(userId, since),
       ),
     );
   const days = new Map<LocalDate, 'logged' | 'no_spend'>();
@@ -103,6 +104,12 @@ async function runBefore(db: DbOrTx, userId: string, from: LocalDate) {
  * weekly coins once (award key per run and count). The caller holds the user lock.
  */
 export async function closeRecentDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, userId: string) {
+  const { closed, best } = await closeDays(tx, deps, userId);
+  return { closed, best };
+}
+
+/** `closeRecentDays`, and whether today is logged, from the same read of what was logged. */
+async function closeDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, userId: string) {
   const now = deps.clock.now();
   const today = istToday(deps.clock);
   const yesterday = addDays(today, -1);
@@ -112,7 +119,8 @@ export async function closeRecentDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, user
   const from = afterLast < floor ? afterLast : floor;
 
   const prior = await runBefore(tx, userId, from);
-  const days = await activity(tx, userId, from, yesterday);
+  const days = await activity(tx, userId, from, today);
+  const todayLogged = days.has(today);
   const freezes = await tx
     .select()
     .from(streakFreezes)
@@ -185,7 +193,7 @@ export async function closeRecentDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, user
   }
   const best = Math.max(row?.best ?? 0, state.best);
   if (row?.current === state.current && row.best === best && row.lastClosedDay === yesterday) {
-    return { closed: state.current, best };
+    return { closed: state.current, best, todayLogged };
   }
   await tx
     .insert(streaks)
@@ -194,7 +202,13 @@ export async function closeRecentDays(tx: Tx, deps: Pick<AppDeps, 'clock'>, user
       target: streaks.userId,
       set: { current: state.current, best, lastClosedDay: yesterday, updatedAt: now },
     });
-  return { closed: state.current, best };
+  return { closed: state.current, best, todayLogged };
+}
+
+/** The streak's length as `streakNow` gives it, without the reads for the rest of its body. */
+export async function currentStreak(tx: Tx, deps: Pick<AppDeps, 'clock'>, userId: string) {
+  const { closed, todayLogged } = await closeDays(tx, deps, userId);
+  return closed + (todayLogged ? 1 : 0);
 }
 
 /**
@@ -206,9 +220,8 @@ export async function streakNow(
   deps: Pick<AppDeps, 'clock'>,
   userId: string,
 ): Promise<StreakBody> {
-  const { closed, best } = await closeRecentDays(tx, deps, userId);
+  const { closed, best, todayLogged } = await closeDays(tx, deps, userId);
   const today = istToday(deps.clock);
-  const todayLogged = (await activity(tx, userId, today, today)).has(today);
   const current = closed + (todayLogged ? 1 : 0);
   const held = await tx
     .select({ id: streakFreezes.id })

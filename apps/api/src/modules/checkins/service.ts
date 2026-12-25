@@ -4,26 +4,24 @@ import type {
 } from '@paisaroll/contracts';
 import { schema } from '@paisaroll/db';
 import { addDays, cycleOf, dayOfWeek, type LocalDate, type SalaryDay } from '@paisaroll/engine';
-import { and, asc, between, desc, eq, gt, lte } from 'drizzle-orm';
+import { and, asc, between, desc, eq, exists, gt, lte } from 'drizzle-orm';
 import type { z } from 'zod';
 import { HOUR_MS } from '../../core/clock';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
-import { getAssessment, isQuizTaken } from '../assessment';
-import { unpaidBillsList } from '../bills';
+import { findAssessment } from '../assessment';
+import { unpaidList } from '../bills';
 import { award, coinsNow } from '../coins';
-import { cycleExpenses, cycleFacts, depositsIn, noSpendDaysIn } from '../insights/facts';
-import { planRowForCycle } from '../plan';
-import { streakNow } from '../streaks';
+import { bucketsOf, cycleExpenses, depositsIn, noSpendDaysIn } from '../insights/facts';
+import { currentStreak } from '../streaks';
 import {
-  cycleAt,
   eachUser,
   getTrackerRow,
   istMidnight,
   istToday,
   lockUser,
-  trackerSummary,
+  summaryAndFacts,
   type TrackerRow,
 } from '../tracker';
 import { checkinErrors } from './errors';
@@ -80,7 +78,7 @@ async function buildCards(
   // 1. Your week: days logged and streak, and the days themselves for the strip (CI1).
   const logged = new Set<string>([...expenses.map((e) => e.on), ...noSpend]);
   const daysLogged = logged.size;
-  const streak = (await streakNow(tx, deps, userId)).current; // closes the days before today first
+  const streak = await currentStreak(tx, deps, userId); // closes the days before today first
   if (daysLogged > 0 || streak > 0) {
     const frozen = new Set(
       (
@@ -107,10 +105,9 @@ async function buildCards(
   }
 
   // 2. Spent this week and Lifestyle left this cycle.
-  const summary = await trackerSummary(deps, tx, userId);
+  const { summary, totals, plan, bills } = await summaryAndFacts(deps, tx, tracker);
   const spentThisWeekPaise = expenses.reduce((s, e) => s + e.amount, 0);
-  // CI1: the Lifestyle bar's whole, from the same plan row the money card's "left" uses.
-  const plan = await planRowForCycle(tx, userId, cycleAt(tracker, istToday(deps.clock)).start);
+  // CI1: the Lifestyle bar's whole is from the same plan row the money card's "left" uses.
   cards.push({
     kind: 'spending',
     spentThisWeekPaise,
@@ -130,26 +127,22 @@ async function buildCards(
   } else if (noSpend.length > 0) {
     cards.push({ kind: 'win', win: 'no_spend_days', amountPaise: null, days: noSpend.length });
   } else {
-    const facts = await cycleFacts(tx, userId, tracker, cycle, today);
-    const healthy = facts.health
-      ? Object.values(facts.health.buckets).some((h) => h === 'healthy')
-      : false;
+    const inCycle = await depositsIn(tx, userId, cycle);
+    const { health } = await bucketsOf(tx, plan, totals, inCycle.net);
+    const healthy = health ? Object.values(health.buckets).some((h) => h === 'healthy') : false;
     if (healthy) {
       cards.push({ kind: 'win', win: 'bucket_within_plan', amountPaise: null, days: null });
     }
   }
 
   // 4. One thing to try next week: the first next step.
-  if (await isQuizTaken(tx, userId)) {
-    const step = (await getAssessment(tx, userId)).steps[0]?.key;
-    if (step) cards.push({ kind: 'try_next', step });
-  }
+  const step = (await findAssessment(tx, userId))?.steps[0]?.key;
+  if (step) cards.push({ kind: 'try_next', step });
 
   // 5. Coming up: bills due before salary (at most 3) and days to salary.
-  const bills = await unpaidBillsList(tx, userId, addDays(today, 1), cycle.nextSalary);
   cards.push({
     kind: 'coming_up',
-    bills: bills.slice(0, 3),
+    bills: unpaidList(bills, addDays(today, 1), cycle.nextSalary).slice(0, 3),
     daysToSalary: Math.max(1, summary.daysToSalary),
   });
   return cards;
@@ -217,7 +210,7 @@ export async function currentCheckin(deps: AppDeps, userId: string) {
     const now = deps.clock.now();
     const tracker = await getTrackerRow(tx, userId);
     if (tracker && !(await hasAny(tx, userId))) {
-      if ((await streakNow(tx, deps, userId)).current >= FIRST_AT_STREAK) {
+      if ((await currentStreak(tx, deps, userId)) >= FIRST_AT_STREAK) {
         const today = istToday(deps.clock);
         const until = nextGeneration(now, today);
         await insertCheckin(tx, deps, tracker, today, { from: now, until }, true);
@@ -272,18 +265,27 @@ export async function generateCheckins(deps: Pick<AppDeps, 'db' | 'clock' | 'log
   const out: { created: number; skipped: number; failed?: number } = { created: 0, skipped: 0 };
   if (dayOfWeek(today) !== SUNDAY) return out;
   const rows = await deps.db
-    .select({ userId: trackerProfiles.userId })
+    .select({
+      userId: trackerProfiles.userId,
+      hadFirst: exists(
+        deps.db
+          .select({ id: weeklyCheckins.id })
+          .from(weeklyCheckins)
+          .where(eq(weeklyCheckins.userId, trackerProfiles.userId)),
+      ).mapWith(Boolean),
+    })
     .from(trackerProfiles)
     .innerJoin(users, eq(users.id, trackerProfiles.userId))
     .where(eq(users.status, 'active'))
     .orderBy(asc(trackerProfiles.userId));
+  const had = rows.filter((r) => r.hadFirst);
+  out.skipped = rows.length - had.length;
   const window = { from: generatedAt(today), until: generatedAt(addDays(today, 7)) };
   const failed = await eachUser(
     deps,
     'weekly-checkin',
-    rows.map((r) => r.userId),
+    had.map((r) => r.userId),
     async (tx, userId) => {
-      if (!(await hasAny(tx, userId))) return null;
       const tracker = await getTrackerRow(tx, userId);
       return tracker ? insertCheckin(tx, deps, tracker, today, window, false) : null;
     },

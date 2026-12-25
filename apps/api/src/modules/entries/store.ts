@@ -286,6 +286,27 @@ export async function noSpendTapDays(
   return rows.map((r) => r.day as LocalDate);
 }
 
+/**
+ * Entries received at `at` or later, found by an index: `received_at` has none, so asking for it
+ * alone reads all of the member's history. Every write to an entry takes the next `change_seq` and
+ * sets `updated_at`, one at a time for each member (lock.ts), and an entry is never received after
+ * its last change. So all of them come after the last entry changed before `at`. A day is added for
+ * clocks that differ and requests that waited for the lock.
+ *
+ * `between` and the sort by member keep Postgres on the member's own index for that last one. With
+ * `=` and few members it walks everybody's entries backwards, which is long for one who hasn't
+ * logged lately.
+ */
+export function receivedSince(userId: string, at: Date) {
+  const older = new Date(at.getTime() - 24 * 60 * 60 * 1000);
+  return and(
+    gte(entries.receivedAt, at),
+    sql`${entries.changeSeq} > coalesce((select e.change_seq from entries e
+      where e.user_id between ${userId} and ${userId} and e.updated_at < ${older}
+      order by e.user_id desc, e.change_seq desc limit 1), 0)`,
+  );
+}
+
 export async function balanceEntries(
   db: DbOrTx,
   userId: string,
@@ -301,7 +322,7 @@ export async function balanceEntries(
         or(eq(entries.type, 'expense'), eq(entries.type, 'income')),
         or(
           gte(entries.entryDate, base.on),
-          gte(entries.receivedAt, istMidnight(addDays(base.on, -5))),
+          receivedSince(userId, istMidnight(addDays(base.on, -5))),
         ),
       ),
     );

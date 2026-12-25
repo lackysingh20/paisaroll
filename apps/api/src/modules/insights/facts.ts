@@ -151,6 +151,30 @@ async function previousTypes(db: DbOrTx, userId: string, before: LocalDate) {
     .filter((t): t is MoneyTypeKey => t !== null);
 }
 
+/** The plan by bucket, and each bucket's health; null without a plan. */
+export async function bucketsOf(
+  db: DbOrTx,
+  plan: PlanRow | null,
+  totals: CycleTotals,
+  deposited: number,
+) {
+  const basis = plan ? await planBasis(db, plan) : null;
+  const buckets = basis ? bucketPlan(basis.answers, basis.result.plan) : null;
+  const health =
+    plan && buckets
+      ? bucketHealth({
+          plan: buckets,
+          actual: totals.byBucket,
+          rollAvailable: (plan.rollOpeningPaise + plan.rollContributionPaise) as Paise,
+          saving: {
+            planned: (plan.emergencyPaise + plan.investmentPaise) as Paise,
+            deposited: deposited as Paise,
+          },
+        })
+      : null;
+  return { buckets, health };
+}
+
 export interface CycleFacts {
   span: CycleSpan;
   asOf: LocalDate;
@@ -198,19 +222,9 @@ export async function cycleFacts(
   const expenses = within(span);
   const previous: PastCycle[] = past.map((s) => ({ start: s.start, expenses: within(s) }));
   const plan = await planRowForCycle(db, userId, span.start);
-  const basis = plan ? await planBasis(db, plan) : null;
-  const buckets = basis ? bucketPlan(basis.answers, basis.result.plan) : null;
   const deposits = await depositsIn(db, userId, span);
   const planned = plan ? plan.emergencyPaise + plan.investmentPaise : null;
-  const health =
-    plan && buckets
-      ? bucketHealth({
-          plan: buckets,
-          actual: totals.byBucket,
-          rollAvailable: (plan.rollOpeningPaise + plan.rollContributionPaise) as Paise,
-          saving: { planned: planned as Paise, deposited: deposits.net as Paise },
-        })
-      : null;
+  const { buckets, health } = await bucketsOf(db, plan, totals, deposits.net);
   const mt = moneyType({
     cycle: span,
     asOf,
