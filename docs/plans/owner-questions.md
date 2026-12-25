@@ -1,6 +1,6 @@
 # Open owner questions, days 3 to 6 and the night of 25 December
 
-Every question the lanes have asked the owner that is still open, taken from their status files for 24 to 28 December 2026 (the 28th is the overnight run). Each is listed once, with the recommendation first. **Nothing here is decided** unless its row says so. Checked against `ws9/batch-9` at 6a6c0ad4, on 25 December.
+Every question the lanes have asked the owner that is still open, taken from their status files for 24 to 28 December 2026 (the 28th is the overnight run). Each is listed once, with the recommendation first. **Nothing here is decided** unless its row says so. Checked against `ws9/batch-9` at 87822230, at 08:00 on 25 December.
 
 - **IDs** (`OD-1`…) belong to this page only, and don't change when a row moves. OD-121 to OD-146 were added on day six, OD-147 on during the night of 25 December.
 - **Asked by** gives the lane, the day of its file and its question number: `S24.8` is question 8 in lane S's file of 24 December. Files are in [status](status/); some are still on their lane's branch. **R** is lane R, the release-candidate check. A branch marked *not pushed* is only on its lane's computer: batch-9's red gate holds it back (OD-147).
@@ -15,13 +15,13 @@ In this order. The first six hold finished work or are wrong for a member today;
 
 | ID | Question and recommendation | Asked by | Blocks |
 |---|---|---|---|
-| OD-147 | **batch-9's gate is red: may two test lines change?** Yes. Two pairs of merged branches disagree, and the merged behaviour is right in both. Merge `proposal/batch-9-green`, which has both edits. `proposal/declared-503` and `proposal/statement-upload-overlap` are the same two, one each: take the first or the pair, not all three | H28.1, R28.1, S28.1, A28.1 | **Everything.** No lane can gate green without it. Then `proposal/lane-a-held`, which already contains it |
+| OD-147 | **batch-9's gate is red: may two test lines change?** Yes. Two pairs of merged branches disagree, and the merged behaviour is right in both. Merge `proposal/batch-9-green`, which has both edits. `proposal/declared-503` and `proposal/statement-upload-overlap` and lane S's `proposal/upload-overlap-test` are the same edits, one each: merge the first and drop those three | H28.1, R28.1, S28.1, A28.1 | **Everything.** No lane can gate green without it. Then `proposal/lane-a-held`, which already contains it |
 | OD-1 | **Putting money in a goal raises "left until salary".** Follow PRD §6.18 rule 2, so it stays the same: a ₹2,000 deposit moves it from ₹31,000 to ₹33,000 today. The same goes for investments. Conflict-log 39 | H25.2, Q27, F28.2, R28.2 | A money figure shown on Home. Lane F has built it: `proposal/goal-deposit-balance`, *not pushed* |
 | OD-121 | **A cycle close missed for a day is never made up.** Let lane E's `age-account-four-closes.test.ts` change: it expects only the newest of three unclosed months to close, and catching up closes all three (`closed: 1, caughtUp: 2`) | H27.1, H28.2 | `proposal/cycle-close-catch-up`. Until then a month missed by one night's run is never closed |
-| OD-3 | **Admin-only approval of held referrals: may four tests change?** Yes. The rule is decided (J5); two api tests and two console tests still approve as support. Merge both branches together, or support sees a button that answers "no access" | S27.1, S28.3, Q28.1 | `proposal/referral-approve-role` (*not pushed*), `proposal/approve-admins-only` |
+| OD-3 | **Admin-only approval of held referrals: may four tests change?** Yes. The rule is decided (J5); two api tests and two console tests still approve as support. Merge both branches together, or support sees a button that answers "no access" | S27.1, S28.3, Q28.1 | `proposal/referral-approve-role` and `proposal/approve-admins-only`, ready to merge together |
 | OD-146 | **Do the paging changes go in before the first store build?** Yes. Lists that send everything today would send one page, so an installed app that doesn't follow the cursor would lose rows | Q28.2 | `proposal/paging-goals`, `-history`, `-account` and `-admin`, each with its app half (`-mobile`, on top of `proposal/lane-a-held`) or console half (`proposal/paging-admin-console`) |
 | OD-57 | **May N03, the new-phone alert, be sent in quiet hours?** Yes, it is a security alert. Answer OD-58 and OD-59 with it: together they settle who gets a push | H24.9, H25.4 | Launch; push going live |
-| OD-70 | **A separate database login for migrations.** Yes, before the first deploy. It needs one command by hand in each environment | S25.14, S28.4 | Launch; `proposal/migration-login`, *not pushed* |
+| OD-70 | **A separate database login for migrations.** Yes, before the first deploy. It needs one command by hand in each environment | S25.14, S28.4 | Launch; `proposal/migration-login` |
 | OD-87 | **Who publishes the web deletion page, and when?** Needs a name and a date from you | Q27 | Google's form needs its address, so the Play submission |
 | OD-78 | **Ten tables have no retention row.** Take the draft in [§11](#11-draft-retention-rows-for-the-owner-and-counsel) to counsel, with OD-86, OD-129 and OD-130 | Q27 | retention.md; release gate on retention; `sync_events` deletion |
 | OD-8 | **Accept the 13 listed security advisories until 6 March 2027?** Yes | S24.7 | `proposal/dependency-audit`; `security.yml` stays red |
@@ -149,7 +149,7 @@ In this order. The first six hold finished work or are wrong for a member today;
 | OD-143 | **A statement with a script or an attachment inside.** Don't refuse it: neither is run or stored, and real bank files may have them | S27.3 | Nothing |
 | OD-153 | **A random wait on top of the server's "try again after".** Merge it, so phones turned away together don't all return together. Six existing tests expect the exact time and were edited | G28.3 | `proposal/retry-after-jitter` |
 | OD-157 | **Limits lane G chose.** A "try again after" counts for at most 24 hours, and a clock difference counts from 2 minutes. Accept both | G28.7 | Nothing |
-| OD-167 | **A lost answer to a session renewal signs the member out.** Accept the fix, with four test edits. Cost: someone who copied both the old token and the device ID could use it for up to 30 days instead of 60 seconds, but only if the answer really was lost | S28.2 | `proposal/refresh-grace`, *not pushed* |
+| OD-167 | **A lost answer to a session renewal signs the member out.** Accept the fix, with four test edits. Cost: someone who copied both the old token and the device ID could use it for up to 30 days instead of 60 seconds, but only if the answer really was lost | S28.2 | `proposal/refresh-grace` |
 | OD-169 | **Check the app's build for secrets.** Yes | S28.6 | `proposal/bundle-secrets-sweep` |
 | OD-171 | **Should an export link stop after its first download?** No: a download that breaks off would mean asking again | S28.8 | Nothing |
 | OD-173 | **Leave Expo's WebView out of the native builds.** Yes, tried on a nightly first: Expo's development error screen may use it | S28.10 | Nothing |
@@ -204,7 +204,7 @@ In this order. The first six hold finished work or are wrong for a member today;
 | OD-102 | **"LIC" and "LIC Housing Finance".** Keep both; they are different payees | Q26.7 | Nothing |
 | OD-103 | **Faster bill detection.** Yes, as a small task with the same results. The upload test of day five makes it more pressing | P25.3, P26.4 | Two very long statements at once can be refused |
 | OD-104 | **A spreadsheet export for members.** Keep the one JSON file (ADR 0202) | F26.4 | Nothing |
-| OD-149 | **Rows dated outside the printed period.** Leave them out, with a warning, when they alone make the statement longer than 6 months | F28.4 | A PROPOSED rule in statement-parser.md |
+| OD-149 | **Rows dated more than 92 days outside the printed period.** Leave them out, with a warning, when the statement would otherwise run past 6 months | F28.4 | A PROPOSED rule in statement-parser.md |
 
 ## 9. Tests, devices, tools and hosting
 
@@ -235,6 +235,9 @@ In this order. The first six hold finished work or are wrong for a member today;
 | OD-168 | **Job alerts: email after one failed run, even for the job that runs every 5 minutes?** Yes to start, then 3 failures in 15 minutes if it is noisy | S28.5 | Nothing |
 | OD-172 | **Server errors in Google Error Reporting, not Sentry (ADR 0203).** Yes: free, no new processor, and it reads the logs already kept in Mumbai. It changes the plan's "Sentry (app + API)" | S28.9 | ADR 0203 |
 | OD-182 | **Analytics events that can't be sent as events.md says.** Correct the doc: give `cold_start_ms` its bands, leave `source` out of `app_opened`, drop `had_reward` from `goal_deleted` and `network` from `sync_failed`, and accept the seven events the app doesn't send | A28.13–16 | events.md |
+| OD-183 | **May three merged flows change with `proposal/lane-a-held`?** Yes. They tap offline buttons that O1 now disables, so the Android nightly fails until lane E changes them: `screen-states/04-insights`, `05-you` and `08-offline-forms` | Q28.5 | The first green Android nightly after that merge |
+| OD-184 | **The iOS nightly no longer fits in 240 minutes** with the new flows. Split it in two, rather than raise the limit again (M24) | WS-9, 25 December 07:25 IST | A finished iOS run. Goes with OD-108 |
+| OD-185 | **The premium-field flow, again.** Accept the second fix: on iOS the test tool can't read "checked", so the flow reads the value | B, 25 December | `ws9/e2e-fix-premium-field`, one existing flow |
 
 ## 10. No longer open
 
