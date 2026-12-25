@@ -10,6 +10,7 @@ import {
   type SyncOp,
 } from '@/core/db';
 import { uuidv7 } from '@/core/ids';
+import { logWarning } from '@/core/log';
 
 import {
   OutboxError,
@@ -141,12 +142,10 @@ export function createOutboxStore(db: LocalDb, deps: OutboxStoreDeps): OutboxSto
       )
       .get() !== undefined;
 
-  return {
-    notify,
-
-    createEntry(input) {
+  function createEntries(inputs: NewEntry[]): LocalEntry[] {
+    const rows = inputs.map((input): EntryRow => {
       const now = deps.now();
-      const row: EntryRow = {
+      return {
         id: uuidv7(now),
         type: input.type,
         amountPaise: input.amountPaise,
@@ -162,13 +161,23 @@ export function createOutboxStore(db: LocalDb, deps: OutboxStoreDeps): OutboxSto
         syncState: 'pending',
         rejectCode: null,
       };
-      db.transaction((tx) => {
+    });
+    db.transaction((tx) => {
+      rows.forEach((row, i) => {
         tx.insert(entries).values(row).run();
-        queue(tx, { entityId: row.id, op: 'entry.create', payload: { ...input } });
+        queue(tx, { entityId: row.id, op: 'entry.create', payload: { ...inputs[i]! } });
       });
-      notify();
-      return toLocal(row);
-    },
+    });
+    notify();
+    return rows.map(toLocal);
+  }
+
+  return {
+    notify,
+
+    createEntry: (input) => createEntries([input])[0]!,
+
+    createEntries,
 
     updateEntry(id, patch) {
       const updated = db.transaction((tx) => {
@@ -362,10 +371,15 @@ export function createOutboxStore(db: LocalDb, deps: OutboxStoreDeps): OutboxSto
 
     saveSnapshot(key, value) {
       const fetchedAt = deps.now();
-      db.insert(snapshots)
-        .values({ key, value, fetchedAt })
-        .onConflictDoUpdate({ target: snapshots.key, set: { value, fetchedAt } })
-        .run();
+      try {
+        db.insert(snapshots)
+          .values({ key, value, fetchedAt })
+          .onConflictDoUpdate({ target: snapshots.key, set: { value, fetchedAt } })
+          .run();
+      } catch (e) {
+        // Storage full, or signed out while the answer was on its way. The name only: no data.
+        logWarning('snapshot_not_saved', e instanceof Error ? e.name : typeof e);
+      }
     },
 
     subscribe(listener) {

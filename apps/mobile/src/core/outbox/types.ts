@@ -91,6 +91,8 @@ export interface Outbox {
    */
   readonly wasReset: boolean;
   createEntry(entry: NewEntry): LocalEntry;
+  /** All of them or, when the phone can't save (its storage is full), none: this throws. */
+  createEntries(entries: NewEntry[]): LocalEntry[];
   /** Throws `OutboxError('read_only')` for entries the server made (salary, goal deposits, bills). */
   updateEntry(id: string, patch: EntryPatch): LocalEntry;
   deleteEntry(id: string): void;
@@ -113,6 +115,7 @@ export interface Outbox {
   removeDeposit(id: string): void;
   status(): SyncStatus;
   snapshot<T>(key: SnapshotKey): { value: T; fetchedAt: number } | undefined;
+  /** Best effort: a copy that can't be saved (storage full) is skipped, and the last one stays. */
   saveSnapshot(key: SnapshotKey, value: unknown): void;
   /** Called after every local write and every sync that changed something. */
   subscribe(listener: () => void): () => void;

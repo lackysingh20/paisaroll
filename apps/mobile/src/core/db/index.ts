@@ -77,11 +77,16 @@ export async function openUserDatabase(userId: string): Promise<OpenedDatabase> 
     if (!client) throw new Error('The local database could not be opened.');
   }
 
-  const db = drizzle(client, { schema }) as LocalDb;
-  await migrate(db, migrations);
-  db.insert(schema.syncMeta).values({ id: 1, userId }).onConflictDoNothing().run();
   const opened = client;
-  return { db, reset, close: () => opened.closeSync() };
+  try {
+    const db = drizzle(opened, { schema }) as LocalDb;
+    await migrate(db, migrations);
+    db.insert(schema.syncMeta).values({ id: 1, userId }).onConflictDoNothing().run();
+    return { db, reset, close: () => opened.closeSync() };
+  } catch (e) {
+    opened.closeSync(); // storage full: a later try opens it, or a sign-out deletes it
+    throw e;
+  }
 }
 
 /** After a voluntary sign-out: the user's data leaves this phone (offline-sync.md §12). */

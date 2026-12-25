@@ -45,6 +45,7 @@ import { GoalCard } from './ui/GoalCard';
 import { MoneyCard } from './ui/MoneyCard';
 import { UpcomingBills } from './ui/UpcomingBills';
 import { useDateLabels } from './ui/labels';
+import { showNotSaved } from './ui/not-saved';
 
 /** PROPOSED (PRD §6.6 row 6): the last 5 entries. */
 const RECENT_COUNT = 5;
@@ -99,7 +100,11 @@ export function SpendsScreen({
     else if (choice === 'balance') router.push('/balance');
     else if (choice === 'statement') router.push('/statement/upload?from=add_sheet');
     else if (choice === 'noSpend' && outbox) {
-      outbox.markNoSpend(today);
+      try {
+        outbox.markNoSpend(today);
+      } catch {
+        return showNotSaved();
+      }
       track('no_spend_marked');
       track('entry_added', {
         type: 'no_spend',

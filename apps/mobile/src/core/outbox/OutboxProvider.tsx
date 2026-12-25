@@ -79,6 +79,7 @@ export function startOutbox(opened: OpenedDatabase, api: ApiClient, options: Out
   const outbox: Outbox = {
     wasReset: opened.reset,
     createEntry: thenSync(store.createEntry),
+    createEntries: thenSync(store.createEntries),
     updateEntry: thenSync(store.updateEntry),
     deleteEntry: thenSync(store.deleteEntry),
     markNoSpend: thenSync(store.markNoSpend),
@@ -130,22 +131,32 @@ export function OutboxProvider({
     if (status !== 'signedIn' || !userId) return;
     let cancelled = false;
     let running: ReturnType<typeof startOutbox> | undefined;
-    openUserDatabase(userId).then(
-      (opened) => {
-        if (cancelled) {
-          opened.close();
-          return;
-        }
-        lastUser.current = userId;
-        running = startOutbox(opened, api, optionsRef.current);
-        setOpen({ userId, outbox: running.outbox });
-      },
-      () => {
-        // The database can't be opened: entries stay unavailable until the next launch.
-      },
-    );
+    let failed = false;
+    lastUser.current = userId;
+    const tryOpen = () =>
+      openUserDatabase(userId).then(
+        (opened) => {
+          if (cancelled) {
+            opened.close();
+            return;
+          }
+          running = startOutbox(opened, api, optionsRef.current);
+          setOpen({ userId, outbox: running.outbox });
+        },
+        () => {
+          // Storage full, for one. The user makes room outside the app, so coming back tries again.
+          failed = true;
+        },
+      );
+    void tryOpen();
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !failed) return;
+      failed = false;
+      void tryOpen();
+    });
     return () => {
       cancelled = true;
+      appState.remove();
       running?.stop();
       // Closed now: the same user signing back in must wait for the new one.
       setOpen(null);
