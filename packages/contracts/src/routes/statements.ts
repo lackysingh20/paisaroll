@@ -2,10 +2,12 @@ import { createRoute, z } from '@hono/zod-openapi';
 import {
   bearerAuth,
   Category,
+  Cursor,
   errors,
   IsoDate,
   json,
   MAX_AMOUNT_PAISE,
+  PageQuery,
   Paise,
   Timestamp,
   Uuid,
@@ -190,12 +192,15 @@ export const listStatements = createRoute({
   tags: ['statements'],
   summary: 'Statements I shared',
   security: bearerAuth,
+  request: { query: PageQuery },
   responses: {
     200: {
       description: 'Statements.',
-      content: json(z.object({ statements: z.array(StatementRecord) })),
+      content: json(
+        z.object({ statements: z.array(StatementRecord), nextCursor: Cursor.nullable() }),
+      ),
     },
-    ...errors(401, 403),
+    ...errors(400, 401, 403),
   },
 });
 

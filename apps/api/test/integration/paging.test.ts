@@ -246,6 +246,48 @@ const CASES: Record<string, () => Promise<Case>> = {
       arrive: (n) => add(2, () => newTime(n)),
     };
   },
+  listCycles: async () => {
+    const u = await trackedUser();
+    // Seven cycles: the open one in December and six before it.
+    await h.db
+      .update(schema.trackerProfiles)
+      .set({ trackingSince: '2026-06-01' })
+      .where(eq(schema.trackerProfiles.userId, u.id));
+    return {
+      read: asUser(u, '/cycles'),
+      field: 'cycles',
+      key: (c) => c['start'],
+      arrive: async () => {}, // only a new salary day adds one
+    };
+  },
+  listStatements: async () => {
+    const u = await newUser(h);
+    const [consent] = await h.db
+      .insert(schema.consents)
+      .values({
+        userId: u.id,
+        type: 'statement_processing',
+        status: 'granted',
+        documentVersion: '1.0',
+      })
+      .returning();
+    const add = (n: number, time: (i: number) => Date) =>
+      h.db.insert(schema.statements).values(
+        many(n, (i) => ({
+          userId: u.id,
+          consentId: consent!.id,
+          status: 'failed' as const,
+          uploadedAt: time(i),
+        })),
+      );
+    await add(SEEDED, pairTime);
+    return {
+      read: asUser(u, '/statements'),
+      field: 'statements',
+      key: byId,
+      arrive: (n) => add(2, () => newTime(n)),
+    };
+  },
   adminListUserCoins: async () => {
     const u = await newUser(h);
     await coinRows(u.id, SEEDED, pairTime);

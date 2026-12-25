@@ -137,7 +137,7 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. `dec
 | `PUT /tracker/profile` | Bearer | 200 | 400, 401, 403 | — |
 | `GET /tracker/summary` | Bearer | 200 | 401, 403, 404 | 404 `tracker_not_set_up` |
 | `PUT /tracker/balance` | Bearer | 200 | 400, 401, 403, 404 | 404 `tracker_not_set_up` |
-| `GET /cycles` | Bearer | 200 | 401, 403, 404 | 404 `tracker_not_set_up` |
+| `GET /cycles` | Bearer | 200 | 400, 401, 403, 404 | 404 `tracker_not_set_up` |
 | `GET /categories/map` | Bearer | 200 | 401, 403 | — |
 | `PUT /categories/map` | Bearer | 200 | 400, 401, 403 | — |
 | `POST /entries` | Bearer | 200 | 400, 401, 403, 413, 429, 503 | 403 `device_mismatch`; 413 `batch_too_large`; 429 `rate_limited` |
@@ -157,7 +157,7 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. `dec
 | `POST /bills/{id}/paid` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`, `tracker_not_set_up`; 409 `idempotency_key_reused`, `bill_already_settled`, `cycle_closed` |
 | `POST /bills/{id}/skip` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `bill_already_settled` |
 | `POST /statements` | Bearer | 200 | 400, 401, 403, 413, 422, 429, 503 | 400 `consent_required`, `consent_version_outdated`; 413 `statement_too_large`; 422 `statement_not_pdf`, `statement_unreadable`, `statement_password_required`, `statement_password_incorrect`, `statement_too_short`, `statement_no_transactions`, `statement_unsupported_layout`; 429 `rate_limited`; 503 `statement_parser_unavailable` |
-| `GET /statements` | Bearer | 200 | 401, 403 | — |
+| `GET /statements` | Bearer | 200 | 400, 401, 403 | — |
 | `POST /statements/{id}/apply` | Bearer | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `statement_already_applied` |
 | `DELETE /statements/{id}/data` | Bearer | 204 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /insights/summary` | Bearer | 200 | 400, 401, 403, 404 | 404 `tracker_not_set_up`, or `not_found` for an unknown cycle |
