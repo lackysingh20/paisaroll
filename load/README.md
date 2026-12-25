@@ -7,6 +7,7 @@ Scenarios for testing.md §2.5. The tool choice is in ADR 0901 (accepted). k6 is
 | `scenarios/smoke.js` | 5 users for 30 s on `/health` and `/config` | local or staging | nothing |
 | `scenarios/steady.js` | 500 requests a second for 15 min, p95 < 300 ms and each route within its own p95, < 0.1% failed | staging | `TOKENS` |
 | `scenarios/soak.js` | the steady mix at 200 a second for 45 min, with p95 and failures for each 5 minutes, to find slow growth | local or staging | `TOKENS` |
+| `scenarios/repeats.js` | beside the soak: 5 times a second, an entry or a goal deposit sent twice at the same moment, for 25 min | local or staging | `TOKENS` of its own people |
 | `scenarios/spikes.js` | two spikes to 3× the steady rate | staging | `TOKENS` |
 | `scenarios/reads.js` | every signed-in read in equal shares, 100 a second for 1 min, so a slow route the mix leaves out still shows | local or staging | `TOKENS` |
 | `scenarios/admin.js` | the admin console with 50 staff opening screens, and 10 audit exports a minute, for 1 min | **local only** | `admin-load.ts` ([below](#admin-console)) |

@@ -14,6 +14,7 @@ The WS9 M2 runs of 2026-12-23 and 2026-12-24 (brief items 6–9; [testing.md](..
 - `ws9/batch-9` is as fast as day one's build.
 - **Two indexes for the purges** are in migration `0008`: without them, deleting a device or an old consent reads a whole table each time ([below](#the-purges)).
 - The full entry list draws 431 nodes instead of 5,586.
+- **The merged branches held for an hour** (2026-12-25): 629,318 requests, none failed, level memory, and entries sent twice at once saved once ([below](#one-hour-on-the-merged-branches-2026-12-25)).
 - **The memory that kept rising is not a leak** (day five): two hours with heap snapshots, level live memory, and the process gave the rest back once the load ended ([below](#two-hours-with-heap-snapshots-day-five)).
 
 These figures compare one build with another. They don't predict production.
@@ -103,6 +104,57 @@ One process with a pool of 10, warmed up first, `scenarios/soak.js`. The api was
 - **At 250 a second** a process held 15-second runs, but in a longer one it was 100% busy and queued within minutes, with a few small commands running beside it, so no soak was run at that rate.
 - **So plan for about 150 a second for each core here,** not the most a short run reaches. architecture.md's planning figure is 100 to 250 for each instance.
 - **Postgres kept up:** `entries` and `streak_days` had almost no dead rows, and autovacuum cleaned the busy tables (`sessions` 4% dead at the end, `devices` 17%). In the hour `rate_limits` grew to 183,000 rows; the hourly purge clears them after a day.
+
+### One hour on the merged branches (2026-12-25)
+
+One api process from `ws9/batch-9` at `e57d164f`, with everything merged up to that night, a pool of 10, Postgres 17 in Docker and 10,000 users with history. `scenarios/soak.js` ran for 60 minutes, and `scenarios/repeats.js` beside it for the first 25: 5 times a second, a new entry or a deposit sent **twice at the same moment**, because that night's batch had the work on repeated writes.
+
+**This box is slower than day four's.** At 225 requests a second its api core was full, so this hour ran at 175, which uses about the same share of a core. The times therefore can't be set beside day four's 14.3 ms. To compare the code, day four's build ran on this box too: [below](#the-same-box-three-builds).
+
+- **629,318 requests, none failed.** 683 (0.1%) couldn't be started on time.
+- **Repeated writes: 7,501 pairs, all right.** Both halves were answered, and both named the same row. The second entry says `duplicate`, the second deposit repeats the first's answer.
+- **No leak.** Live memory was between 22.5 and 29.3 MB from the first minutes to the last. The higher readings come and go every few minutes; the lower ones stayed at 23.
+- **Process memory levelled out,** at 328 to 339 MB from minute 15. Day four's hour rose from 255 to 272 MB; the [two-hour run](#two-hours-with-heap-snapshots-day-five) on day five levelled out as well.
+- **CPU:** 77 to 86% of a core while the repeated writes ran, 75 to 84% after. That is above the 70% this page advises, and it shows: in one five-minute window p95 reached 664 ms, against 43 to 161 in the others.
+
+| Minute | Live memory, MB | Process memory (RSS), MB | CPU, % of a core | Event-loop delay p99, ms | Longest, ms |
+|---|---|---|---|---|---|
+| 1 | 22.7 | 286 | 77 | 15.4 | 36.9 |
+| 5 | 22.5 | 295 | 83 | 16.5 | 56 |
+| 10 | 28.1 | 300 | 83 | 16.1 | 53.9 |
+| 15 | 28.9 | 330 | 78 | 14.1 | 48.3 |
+| 20 | 23.0 | 332 | 79 | 14.3 | 39.2 |
+| 25 | 23.1 | 333 | 80 | 14.7 | 47.2 |
+| 30 | 28.3 | 334 | 75 | 13.1 | 28.3 |
+| 35 | 23.0 | 331 | 78 | 16.3 | 51.1 |
+| 40 | 28.4 | 335 | 78 | 14.2 | 36.2 |
+| 45 | 22.8 | 338 | 81 | 16.6 | 41.6 |
+| 50 | 28.4 | 338 | 77 | 14.6 | 34 |
+| 55 | 23.1 | 334 | 81 | 16.4 | 40.5 |
+| 60 | 23.3 | 335 | 83 | 17.4 | 41.5 |
+
+### The same box, three builds
+
+Ten minutes each at 175 a second, one after the other, on the same database. p95 for each route, in ms:
+
+| Route | Day four (`654896cf`) | This batch-9 | With `ws6/checkin-faster` |
+|---|--:|--:|--:|
+| **All** | **139** | **97** | **60** |
+| `POST /entries` | 169 | 140 | 97 |
+| `GET /entries` | 75 | 59 | 46 |
+| `GET /tracker/summary` | 191 | 136 | 79 |
+| `GET /insights/today` | 327 | 212 | 118 |
+| `GET /goals` | 65 | 47 | 32 |
+| `GET /coins` | 113 | 90 | 65 |
+| `GET /config` | 30 | 21 | 15 |
+| refresh | 84 | 70 | 49 |
+| Median, all | 20.2 | 16.3 | 13.0 |
+| CPU, api and Postgres, % of a core | 83 and 83 | 80 and 79 | 74 and 70 |
+| Memory at the end, live and process | 22 and 302 MB | 22 and 290 MB | 22 and 296 MB |
+
+- **Nothing merged since day four made the api slower.** None of the three runs failed a request.
+- **The check-in branch helps every route,** also those it doesn't touch: the streak and the balance no longer read a member's whole history, which leaves more of the core and of Postgres for the rest.
+- **These are single runs on a shared box.** Read the order, not the digits.
 
 ### One hour at about 70% of a core (day four)
 
@@ -324,6 +376,17 @@ Day five, from starting `node dist/server.js` to its first answer, on this box w
 - **Minifying gains nothing:** 252 ms with and without it, in the same run.
 - **PROPOSED, not done: the compile cache.** It would save about 29 ms more. It has to be filled inside the image build by the same Node that runs it, which can only be proved in a deployed image.
 - **On Cloud Run** the container's own start comes on top, and wasn't measured. The start gets extra CPU there (`startup_cpu_boost`). Production keeps 2 instances warm, so its users meet a cold start only when it scales up; staging keeps none.
+
+### The jobs' start
+
+2026-12-25. `node dist/jobs.js` with a name it doesn't know takes 134 ms from start to finish, the median of 15 runs, and Node with nothing to run takes 33. So loading everything costs about 100 ms, before each job, and the most frequent one runs every 5 minutes.
+
+- **What it loads, KB, of 1,443:** Zod 381 (after the [cut](#api-start) that every bundle got on day five), Drizzle 209, the benchmark data 104, `pg` 91, the OpenAPI helper 69, Pino 54, contracts 53, notifications 42, the engine 42. No Hono.
+- **Nothing more is worth cutting.** Every job needs Zod for its settings, and Drizzle and `pg` for its work. Loading only the chosen job's code would save a few tens of KB, a few milliseconds of a run that takes seconds, and would split the one file into several.
+
+### The admin's audit export
+
+Measured in the same place, on 100,000 members and 440,000 audit rows: **0.13 s, 1.2 MB of CSV and 2 MB more memory** with no filter, which gives the 10,000 newest rows, its cap. For one member 18 ms; by a rare action, which has no index, 45 ms. The cap is what keeps it small, so it stays this size as the log grows. An export of more than 10,000 rows is cut short, and the log says so.
 
 ## Fixes
 

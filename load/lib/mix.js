@@ -118,11 +118,11 @@ export function read(base, accessToken, name, path) {
   check(res, { [`${name}: 2xx`]: (r) => r.status >= 200 && r.status < 300 });
 }
 
-/** The outbox sending one new expense, as the phone does after a save. */
-function postEntry(base, user) {
+/** One new expense, as the outbox sends it after a save. */
+function newEntry(user) {
   const now = new Date();
   const day = new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10); // IST
-  const body = {
+  return {
     deviceId: user.installId,
     clientTime: now.toISOString(),
     outboxOldestAgeSec: 0,
@@ -142,7 +142,10 @@ function postEntry(base, user) {
       },
     ],
   };
-  const res = http.post(`${base}/entries`, JSON.stringify(body), {
+}
+
+function postEntry(base, user) {
+  const res = http.post(`${base}/entries`, JSON.stringify(newEntry(user)), {
     headers: json(user.accessToken),
     tags: { name: 'entries.post' },
   });
@@ -205,4 +208,35 @@ export function soakCall(base, tokens, vus) {
   user.at = Date.now();
   user.accessToken = res.json('accessToken');
   user.refreshToken = res.json('refreshToken');
+}
+
+/**
+ * One write sent twice at the same moment, as a phone does when an answer is lost: a new entry, or
+ * ₹10 into a goal. Both must be taken, and name the same row (`scenarios/repeats.js`).
+ */
+export function writeTwice(base, user) {
+  const headers = json(user.accessToken);
+  let request = ['POST', `${base}/entries`, JSON.stringify(newEntry(user))];
+  let name = 'twice: entry';
+  if (Math.random() < 0.5) {
+    const goals = http.get(`${base}/goals`, { headers, tags: { name: 'goals' } }).json('goals');
+    const goal = goals?.find((g) => g.status === 'active');
+    if (goal) {
+      name = 'twice: deposit';
+      headers['Idempotency-Key'] = uuid();
+      const depositDate = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10); // IST
+      const deposit = { direction: 'deposit', amountPaise: 1_000, depositDate };
+      request = ['POST', `${base}/goals/${goal.id}/deposits`, JSON.stringify(deposit)];
+    }
+  }
+  const params = { headers, tags: { name } };
+  const [a, b] = http.batch([
+    [...request, params],
+    [...request, params],
+  ]);
+  const written = (r) => r.json(name === 'twice: entry' ? 'results.0.entity.id' : 'deposit.id');
+  check(null, {
+    [`${name}: both taken`]: () => a.status < 300 && b.status < 300,
+    [`${name}: written once`]: () => !!written(a) && written(a) === written(b),
+  });
 }
