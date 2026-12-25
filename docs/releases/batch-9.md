@@ -1,6 +1,6 @@
 # Batch 9 release notes
 
-_Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main`. These notes cover what batch 9 adds on top of it, up to `0c090c8a` (25 December 2026). `main` has the first part of it, up to `3a257cbb`; the rest is on batch 9 only. Lane D wrote them and lane Q brought them up to date four times, from the commits since batch 8 and the merged branches' own notes. The commits are listed at the end. Owner decisions are conflict-log row 107 ([owner-decisions-2026-12-24.md](../business/owner-decisions-2026-12-24.md))._
+_Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main`. These notes cover what batch 9 adds on top of it, up to `0c090c8a` (25 December 2026; only status notes have been added since). `main` has the first part of it, up to `3a257cbb`; the rest is on batch 9 only. Lane D wrote them and lane Q brought them up to date four times, from the commits since batch 8 and the merged branches' own notes. The commits are listed at the end. Owner decisions are conflict-log row 107 ([owner-decisions-2026-12-24.md](../business/owner-decisions-2026-12-24.md))._
 
 ## For people using the app
 
@@ -197,7 +197,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 - **Crash reports:** custom fields and hidden values are dropped, checked on the built app. No install ID is sent to Sentry before sign-in, from JavaScript errors or native crash reports (M4).
 - **iOS:** store builds allow no local HTTP (M8), and screens with a code are blurred in the app switcher (M9). Links open only listed routes.
 - **App size:** Sentry's web replay and feedback code is left out, about 150 KB (M26).
-- **Nightly tests:** the iOS nightly may run up to 240 minutes (M24). New flows cover the offline banner, the new chips and questions, Share, past months and badges. A failed aged flow prints what it saw in the job log. The last nightlies ran on `46ba7a96`. Android (51616717333): every flow passed but one, J7's monthly read, a fault in the flow that is now fixed. iOS (51616721184): 60 of 62 main flows and 23 of 27 on the aged account. Rewards badges is the known T9; the other five were faults in the flows or the workflow, now fixed. Nothing merged after `46ba7a96` has run on a device yet. Failure recordings made Android runs 18% slower, so they are now off unless a run asks for them.
+- **Nightly tests:** the iOS nightly may run up to 240 minutes (M24). New flows cover the offline banner, the new chips and questions, Share, past months and badges. A failed aged flow prints what it saw in the job log. **Android, on tonight's code** (`6a6c0ad4`, run 51671671097): 84 of 91 main flows, all 9 screenshot flows, all but one on the aged account, and every test-clock flow. All 8 failures are in flows that ran for the first time. In four, the app doesn't yet do offline what screens.md says (Known issues); the other four look like the flow's own fault and are with lane E. **iOS, on `46ba7a96`** (run 51616721184): 60 of 62 main flows and 23 of 27 on the aged account. Rewards badges is the known T9; the other five were faults in the flows or the workflow, now fixed. The iOS run on tonight's code hadn't finished when these notes were written. Failure recordings made Android runs 18% slower, so they are now off unless a run asks for them.
 - **Android:** minimum Android 8 (API 26). The advertising-ID, SMS and contacts permissions are blocked in `app.json`, so no library can add them (P5).
 - **Design notes (Proposed, nothing installed):** ADR 0316 (device attestation in the app, C13) and ADR 0803 (the voice mic's speech recognition, C14).
 - **Checks on every pull request:** broken links in the docs, and environment variables the docs miss, now fail CI.
@@ -219,6 +219,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 | M21 | Signing back in during the 30 days before deletion shows errors, until "Keep my account" has its own screen | Waiting for the owner's wording |
 | — | A new month can open with ₹0 rolled over: if the app is opened on salary day before the 00:10 close, the new month starts at 0 and stays there. Proven on day six | The fix is on `proposal/lane-h-held`, not merged |
 | — | If the nightly close misses a night, that month is never closed, and its monthly read never appears | Open, with lane H |
+| — | Offline, against screens.md: the balance and statement rows of the add sheet can still be tapped; coin history shows an error, not its saved copy; the data export can still be asked for; and the plan doesn't open after a restart. Found by the Android nightly | Built and waiting: `ws3/offline-persist`, `proposal/offline-persist` and `proposal/lane-a-held`. Not every part is confirmed there yet |
 | — | Decided, not built yet (conflict-log 108): offline, Save on four edit screens and **Send code** on Delete are disabled with a reason (O1), and every offline line says "Showing what was saved." (O3) | Waiting for the app change and its flows |
 | — | Not built yet, though approved: the rooted-phone warning (Android, Play Integrity, C12); server analytics events and aggregates (E27; design note [server-analytics-note.md](../engineering/server-analytics-note.md)) | Scheduled |
 
@@ -247,7 +248,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 
 ## Commits
 
-Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is read here at `0c090c8a`: 920 commits without merges. The 356 that only update a status file are left out.
+Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is read here at `e57d164f`: 922 commits without merges. The 358 that only update a status file are left out.
 
 ### App
 
