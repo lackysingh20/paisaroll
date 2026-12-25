@@ -137,7 +137,8 @@ _Lane Q, 2026-12-24._ Every action PRD §13 gives staff. "Roles" is the test tha
 | A-05 | Read and add notes | `privacy-actions` | Support, admin | `empty-and-errors` |
 | A-05 | Retry an overdue export | `privacy-retry`; when it isn't offered in `role-checks` | Support, admin | `privacy-retry` |
 | A-06 | Adjust coins | `users` | Admin (CL 87) | `states` |
-| A-07 | Approve or reject | `role-checks` (approve), `queues` (reject) | Support, admin | `queues` |
+| A-07 | Approve | `role-checks` | Admin (CL 107 J5; `referral-approve`) | `queues` |
+| A-07 | Reject | `queues`, `referral-approve` | Support, admin | `queues` |
 | A-08 | Edit, review and publish config | `queues`, `config-spec` | Admin | `queues` |
 | A-08 | Read a key's range, default and change history | `config-spec`, `doc-gaps` (default) | Everyone | `empty-and-errors` |
 | A-10 | Filter the log, by any action the api writes | `queues`, `doc-gaps` | Everyone | `states`, `queues` |
