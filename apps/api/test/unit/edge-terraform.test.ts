@@ -67,3 +67,18 @@ it('the edge gives every public route that sends or checks a code the tighter pe
   expect(codeRoutes).toHaveLength(4);
   expect(codeRoutes.filter((path) => !prefixes.some((p) => path.startsWith(p)))).toEqual([]);
 });
+
+it('plain HTTP is only ever sent on to HTTPS, so no page of ours loads or posts over it', () => {
+  const lb = tfFile('modules/lb-armor/main.tf');
+  const block = (type: string, name: string) =>
+    new RegExp(`resource "${type}" "${name}" \\{[\\s\\S]*?\\n\\}`).exec(lb)?.[0] ?? '';
+  expect(block('google_compute_global_forwarding_rule', 'http')).toMatch(
+    /port_range\s*= "80"\s*target\s*= google_compute_target_http_proxy\.redirect\.id/,
+  );
+  expect(block('google_compute_target_http_proxy', 'redirect')).toContain(
+    'url_map = google_compute_url_map.http_redirect.id',
+  );
+  expect(block('google_compute_url_map', 'http_redirect')).toMatch(/https_redirect\s*= true/);
+  // Nothing else listens in the clear.
+  expect(lb.match(/resource "google_compute_target_http_proxy"/g)).toHaveLength(1);
+});
