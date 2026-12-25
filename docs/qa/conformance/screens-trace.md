@@ -1,6 +1,6 @@
 # Screens traceability: every state in screens.md, the code and its test
 
-Day six, 2026-12-27. Traced against `ws9/batch-9` at 80506646.
+Day six, 2026-12-27, traced against `ws9/batch-9` at 80506646. **Checked again on 2026-12-25 at 315dfc34** (the lanes date their files ahead of the calendar), after the first overnight merges, **and again at 87822230** at 08:00 IST, after all of them: the counts are the same.
 
 Each row is one state from the States column of [screens.md](../../product/screens.md), sections 1 to 10, with the code that draws it and the test that proves it. The gaps come first: what the app does wrong by size, then what isn't built, then missing tests. Lane A fixes them; this document only finds them.
 
@@ -15,7 +15,38 @@ Each row is one state from the States column of [screens.md](../../product/scree
 
 **Merging lane A's day-five work closes all 30 gaps.** On a trial merge of batch-9 with every finished branch (nothing pushed), all of these states pass. `ws3/screen-states` (e5c0db87) holds the fixes and the tests, and `docs/a11y-day5` (d206742b) includes it.
 
-How it was checked: lane A's `screen-states.test.tsx` has one check per state, named in the column's own words. It was copied into an untouched batch-9 and run there: 141 pass, 30 fail and 10 are to do. (One of the 141 only compares its list with the doc, so it isn't a state.) Nothing was run on a phone.
+How it was checked: lane A's `screen-states.test.tsx` has one check per state, named in the column's own words. It was copied into an untouched batch-9 and run there, on both commits: 141 pass, 30 fail and 10 are to do. (One of the 141 only compares its list with the doc, so it isn't a state.) Nothing was run on a phone.
+
+## What changed at 87822230
+
+**Still the same 30 gaps**, state by state: 141 pass, 30 fail, 10 are to do. Lane A's fixes are now in `proposal/lane-a-held`, which merges cleanly; with it, 171 pass and none fail. The Android nightly met four of the gaps for itself.
+
+**The three flows in the table below still have to change with it.** The stack doesn't edit them, so the next Android nightly after that merge fails on them. In `05-you.yaml`, the wait for `export-retry` is wrong as well: that button shows only when an export was asked for and couldn't be read.
+
+`proposal/offline-wording` now makes the copy change in point 3, and points 2 and 4 are settled: conflict-log 108 is merged.
+
+## What changed at 315dfc34
+
+**No state changed.** Lane A's per-state checks give the same answer as on 80506646: 141 pass, the same 30 fail, 10 are to do. With `docs/lane-a-day-six` merged, 171 pass and none fail. The overnight merges didn't touch the app's screens; lane A's branches are still waiting.
+
+Four things are new:
+
+1. **Merging lane A's fixes will break three end-to-end flows that merged tonight.** Offline, they tap a button and expect an error. After the fix the button is disabled, as the owner decided (conflict-log 108 O1, F-D7), so no error comes. The flows must change in the same merge:
+
+   | Flow | The tap | It expects |
+   |---|---|---|
+   | `e2e/flows/screen-states/04-insights.yaml` | `category-map-save` | `category-map-error` |
+   | `e2e/flows/screen-states/05-you.yaml` | `profile-save` | `profile-error` |
+   | `e2e/flows/screen-states/05-you.yaml` | `delete-otp-send-code` | `delete-otp-error` |
+   | `e2e/flows/screen-states/08-offline-forms.yaml` | `goal-save` | "You're offline. Connect to the internet to save your goal." |
+   | `e2e/flows/screen-states/08-offline-forms.yaml` | `bill-save` | "You're offline. Connect to the internet to save this bill." |
+
+   These flows run on Android only, so an iOS nightly won't show it.
+2. **Five of the gaps in group A are now an owner decision**, not only this doc's reading: P-GoalEdit, P-BillEdit, P-CategoryMap, P-ProfileEdit and P-Delete (conflict-log 108, on `docs/owner-decisions-o1-o5`, not merged yet).
+3. **One line of copy changes everywhere.** Every offline line will read "You're offline. Showing what was saved." (108 O3). The app still says "what we had saved", and the new flows check those words, so app and flows change together. No branch does this yet.
+4. **Lane A's branch no longer merges cleanly.** `docs/lane-a-day-six` conflicts with batch-9 in `docs/engineering/testing.md`, `docs/product/screens.md` and `docs/qa/README.md`: a few rows to keep from both sides. `proposal/lane-a-day-six-paging` also conflicts on two import lines in `apps/api/src/modules/goals/service.ts`.
+
+**P-OTP has a gap its row doesn't list.** The doc's States column has no WhatsApp state, but the fallback it depends on doesn't work: the app offers WhatsApp after 3 sends, and the api allows 3 in 10 minutes, so the tap is refused. See the [PRD trace](prd-trace.md), B-US2.
 
 ## Gaps, by size
 
