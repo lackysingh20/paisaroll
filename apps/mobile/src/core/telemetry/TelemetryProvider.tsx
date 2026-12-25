@@ -14,7 +14,7 @@ import { unwrap, type components } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 
-import { startAnalytics, stopAnalytics } from './analytics';
+import { forgetAnalytics, startAnalytics, stopAnalytics } from './analytics';
 import { setCrashReportingUser } from './sentry';
 
 type FunnelStep = components['schemas']['FunnelStep'];
@@ -96,6 +96,12 @@ export function TelemetryProvider({ children }: { children: ReactNode }) {
       void stopAnalytics({ withdrawn: withdrawing.current });
     };
   }, [user, allowed]);
+
+  // After the effect above, whose clean-up sends what was waiting. Also at a signed-out launch, for
+  // what an earlier version, or a sign-out cut short, left on the phone.
+  useEffect(() => {
+    if (status === 'signedOut') forgetAnalytics();
+  }, [status]);
 
   const setAnalyticsAllowed = useCallback(
     async (next: boolean) => {

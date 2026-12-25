@@ -42,7 +42,7 @@ A snapshot is a server answer (`streak`, `coins`, `referrals`, `tracker`, `plan`
 | `paisaroll.config` | `appConfig.v1` | 11 Dec | One shape |
 | `paisaroll.prefs` | `haptics.enabled` | 12 Dec | One shape |
 | `paisaroll.telemetry` | `consent.analytics` | 12 Dec | One shape: `<user id>:granted` or `:withdrawn` |
-| `paisaroll.analytics` | PostHog's own keys | 12 Dec | Written and read by its SDK |
+| `paisaroll.analytics` | PostHog's own keys | 12 Dec | Written and read by its SDK. Emptied the moment the user signs out or withdraws, offline too |
 | `paisaroll.referral` | `pending`, `installReferrerChecked` | 6 Dec | One shape each |
 | `paisaroll.push` | `lastAccount` | 22 Dec | One shape |
 | `paisaroll.onboarding` | `introSeen` | 11 Dec | One shape |
