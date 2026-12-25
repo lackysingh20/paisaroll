@@ -219,6 +219,22 @@ infra/scripts/check.sh all                                # Terraform + workflow
 
 API integration tests need Docker running for Testcontainers. Maestro and k6 are installed by the owner when WS9 starts; each needs its ADR (CLAUDE.md §7).
 
+### Memory of the mobile tests
+
+Jest's workers keep memory from one test file to the next, and the mobile suite now has 229 files. So its `test` script passes `--workerIdleMemoryLimit=1GB`: a worker that is above 1 GB when it finishes a file is replaced by a new one. No test is skipped or changed.
+
+Measured on 2026-12-25 on a machine with 4 cores and 16 GB, the size of CI's runner: 3 workers, an empty cache, all 3,660 tests passing each time. Memory is for all the processes together, sampled while they ran.
+
+| `--workerIdleMemoryLimit` | Peak memory | Largest process | Average memory | Time |
+|---|--:|--:|--:|--:|
+| none, first run | 8.0 GB | 3.0 GB | 5.8 GB | 239 s |
+| none, second run | 8.9 GB | 3.5 GB | 6.0 GB | 224 s |
+| **1 GB, first run** | **4.6 GB** | 1.9 GB | 2.6 GB | 257 s |
+| **1 GB, second run** | **4.6 GB** | 1.7 GB | 2.6 GB | 232 s |
+| 512 MB | 4.1 GB | 1.6 GB | 1.9 GB | 283 s |
+
+512 MB saves little more and takes longer. A process can pass the limit, because Jest only looks between two files.
+
 ## 8. Flaky tests
 
 A flaky test is a bug. Open an issue the day it is seen, find the cause (time, ordering, shared state, network) and fix it. A test may be quarantined only with the owner's approval, with the issue linked in the code, never silently skipped (CLAUDE.md §7).
