@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { api, unwrap, type Schemas, type StaffRole } from '../api/client';
 import { IfRole, useMe } from '../auth';
+import { LoadMore, nextCursor } from '../components/paging';
 import {
   Dialog,
   Empty,
@@ -33,10 +34,18 @@ export function StaffScreen() {
   const me = useMe();
   const [editing, setEditing] = useState<StaffUser | null>(null);
   const [notice, setNotice] = useState('');
-  const list = useQuery({
+  const list = useInfiniteQuery({
     queryKey: ['staff'],
-    queryFn: () => unwrap(api.GET('/admin/staff')),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/admin/staff', {
+          params: { query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) } },
+        }),
+      ),
   });
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <>
@@ -52,50 +61,53 @@ export function StaffScreen() {
       {notice ? <p className="notice">{notice}</p> : null}
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.isError && !list.isFetchNextPageError ? (
         <ErrorView error={list.error} onRetry={() => void list.refetch()} />
-      ) : list.data.items.length === 0 ? (
+      ) : items.length === 0 ? (
         <Empty>No staff yet.</Empty>
       ) : (
-        <table>
-          <caption className="sr-only">Staff members</caption>
-          <thead>
-            <tr>
-              <th scope="col">Email</th>
-              <th scope="col">Role</th>
-              <th scope="col">Access</th>
-              <th scope="col">Signed in</th>
-              <th scope="col">Added</th>
-              <th scope="col">Change</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.items.map((s) => (
-              <tr key={s.id}>
-                <td>{s.email}</td>
-                <td>{ROLE_LABEL[s.role]}</td>
-                <td>{s.active ? 'Active' : 'Switched off'}</td>
-                <td>{s.signedIn ? 'Yes' : 'Not yet'}</td>
-                <td>
-                  {formatDate(s.createdAt)} by {s.createdBy}
-                </td>
-                <td>
-                  {s.id === me.id ? (
-                    <span className="muted">You</span>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-label={`Change ${s.email}`}
-                      onClick={() => setEditing(s)}
-                    >
-                      Change
-                    </button>
-                  )}
-                </td>
+        <>
+          <table>
+            <caption className="sr-only">Staff members</caption>
+            <thead>
+              <tr>
+                <th scope="col">Email</th>
+                <th scope="col">Role</th>
+                <th scope="col">Access</th>
+                <th scope="col">Signed in</th>
+                <th scope="col">Added</th>
+                <th scope="col">Change</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.email}</td>
+                  <td>{ROLE_LABEL[s.role]}</td>
+                  <td>{s.active ? 'Active' : 'Switched off'}</td>
+                  <td>{s.signedIn ? 'Yes' : 'Not yet'}</td>
+                  <td>
+                    {formatDate(s.createdAt)} by {s.createdBy}
+                  </td>
+                  <td>
+                    {s.id === me.id ? (
+                      <span className="muted">You</span>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Change ${s.email}`}
+                        onClick={() => setEditing(s)}
+                      >
+                        Change
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <LoadMore query={list} />
+        </>
       )}
       <IfRole role="admin">
         <AddStaffForm onAdded={(s) => setNotice(`Added ${s.email} as ${ROLE_LABEL[s.role]}.`)} />
