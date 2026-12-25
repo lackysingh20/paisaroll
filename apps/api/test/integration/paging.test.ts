@@ -298,6 +298,27 @@ const CASES: Record<string, () => Promise<Case>> = {
       arrive: (n) => coinRows(u.id, 2, () => newTime(n)),
     };
   },
+  listDevices: async () => {
+    const u = await newUser(h);
+    const add = (n: number, time: (i: number) => Date) =>
+      h.db.insert(schema.devices).values(
+        many(n, (i) => ({
+          userId: u.id,
+          installId: uuid(),
+          platform: 'android' as const,
+          appVersion: '1.0.0',
+          active: false,
+          lastSeenAt: time(i),
+        })),
+      );
+    await add(SEEDED - 1, pairTime); // and the one signed in on
+    return {
+      read: asUser(u, '/devices'),
+      field: 'devices',
+      key: (d) => d['deviceId'],
+      arrive: (n) => add(2, () => newTime(n)),
+    };
+  },
   adminListUserNotifications: async () => {
     const u = await newUser(h);
     const add = (n: number, time: (i: number) => Date) =>

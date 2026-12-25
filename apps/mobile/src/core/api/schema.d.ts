@@ -4384,7 +4384,11 @@ export interface operations {
   };
   listDevices: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Opaque cursor from the previous page. Never parse it. */
+        cursor?: string;
+        limit?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -4399,7 +4403,18 @@ export interface operations {
         content: {
           'application/json': {
             devices: components['schemas']['Device'][];
+            /** @description Opaque cursor from the previous page. Never parse it. */
+            nextCursor: string | null;
           };
+        };
+      };
+      /** @description The request is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description Not signed in, or the token is invalid or expired. */
