@@ -1,10 +1,10 @@
 /**
  * Rewards from the server (`GET /coins`, `/streak`, `/badges`, `/themes`, `/coins/history`), all
- * server-authoritative (offline-sync §10). The last copy is kept in memory for offline reads, as
- * bills do: WS3's outbox interface has no rewards snapshot key.
+ * server-authoritative (offline-sync §10). The last copy is kept for offline reads: the coin history
+ * in the encrypted database, the rest in memory.
  */
 import { unwrap } from '@/core/api';
-import { memoryCache, useRemote } from '@/features/spends/data/remote';
+import { memoryCache, useRemote, useSnapshotCache } from '@/features/spends/data/remote';
 
 import type { CoinBalance, CoinEntry, PendingCoin, Rewards, Theme } from '../model/rewards';
 
@@ -47,7 +47,11 @@ export interface HistoryPage {
 }
 
 export function useCoinHistory() {
-  return useRemote('rewards:history', (api) => unwrap(api.GET('/coins/history')));
+  return useRemote<HistoryPage>(
+    'rewards:history',
+    (api) => unwrap(api.GET('/coins/history')),
+    useSnapshotCache('coinHistory'),
+  );
 }
 
 /** Referral coins held for review (`GET /coins/pending`), newest first. Not in the balance. */

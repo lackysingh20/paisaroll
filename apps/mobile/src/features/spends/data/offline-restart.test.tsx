@@ -17,6 +17,8 @@ import { platformFetch } from '@/core/api/platform-fetch';
 import { OutboxProvider, useOutbox } from '@/core/outbox';
 import { SessionProvider, useSession, type Session } from '@/core/session/SessionProvider';
 import { usePlan } from '@/features/bridge/plan-data';
+import { useGoalDeposits } from '@/features/goals/data/goals';
+import { useCoinHistory } from '@/features/rewards/data/rewards';
 
 import { forgetMemory } from './remote';
 
@@ -34,7 +36,11 @@ const ASHA = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8e9f';
 const RAVI = '0193a1b2-7c1a-7b3e-9f00-2a5b6c7d8eaa';
 
 type Shown = { kind: string; offline?: boolean };
-const READS: [screen: string, use: () => Shown][] = [['P-Plan', () => usePlan().state]];
+const READS: [screen: string, use: () => Shown][] = [
+  ['P-Plan', () => usePlan().state],
+  ['P-CoinHistory', () => useCoinHistory().state],
+  ['P-GoalDetail, the deposits', () => useGoalDeposits('goal').state],
+];
 
 let online: boolean;
 /** One answer that fits every read, with whose it is in each part. */

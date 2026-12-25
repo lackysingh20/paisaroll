@@ -64,7 +64,7 @@ Every user action writes the entry row and its outbox event **in one SQLite tran
 | `attempts`, `next_attempt_at`, `last_error`, `acked_at` | | `last_error` holds a code only, never data |
 
 **`sync_meta`**: `user_id`, `pull_cursor`, `sync_epoch`, `last_push_ok_at`, `last_pull_ok_at`. The local schema version is kept by Drizzle's migrator.
-**`snapshots`**: one JSON row each for coins, streak, referrals, tracker profile, current plan, goals and bills, with `fetched_at`. Remote config is cached separately (MMKV), not in this table.
+**`snapshots`**: one JSON row each for coins, coin history, streak, referrals, tracker profile, current plan, goals, each goal's deposits, and bills, with `fetched_at`. Remote config is cached separately (MMKV), not in this table.
 
 Retention (**Proposed**, not built yet): acknowledged outbox rows are deleted after 7 days (today's "No spend today" state reads its acknowledged row, so keep at least the current day); entries older than the previous cycle are pruned from the device and fetched online when needed.
 

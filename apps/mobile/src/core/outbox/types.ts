@@ -63,7 +63,11 @@ export type SnapshotKey =
   | 'plan'
   | 'goals'
   /** The last `GET /bills` list, for P-Bills and the Spends bills block offline. */
-  | 'bills';
+  | 'bills'
+  /** The coin history as last read, for P-CoinHistory offline. */
+  | 'coinHistory'
+  /** One goal's money in and out, for P-GoalDetail offline. */
+  | `deposits:${string}`;
 
 export type OutboxErrorCode = 'not_found' | 'read_only' | 'day_has_entries' | 'already_marked';
 

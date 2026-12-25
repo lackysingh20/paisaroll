@@ -428,6 +428,9 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
             'goals',
             goals.map((g) => (g.id === data.goal.id ? data.goal : g)),
           );
+        const history = store.snapshot<Schemas['GoalDeposit'][]>(`deposits:${row.entityId}`)?.value;
+        if (history && !history.some((d) => d.id === data.deposit.id))
+          store.saveSnapshot(`deposits:${row.entityId}`, [data.deposit, ...history]);
         succeeded();
         store.notify();
         const crossed = Math.max(0, ...data.milestonesCrossed);

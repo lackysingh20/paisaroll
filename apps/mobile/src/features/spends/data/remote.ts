@@ -8,6 +8,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError, type ApiClient } from '@/core/api';
+import { useOutbox, type SnapshotKey } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, type ErrorShown } from '@/core/telemetry/screens';
 
@@ -45,6 +46,21 @@ function sessionCheck(): () => boolean {
  */
 export function memoryCache<T>(key: string): RemoteCache<T> {
   return { read: () => memory.get(key) as T | undefined, save: (v) => void memory.set(key, v) };
+}
+
+/** A copy kept in the encrypted database, so it survives a restart; none until that is open. */
+export function useSnapshotCache<T>(key: SnapshotKey): RemoteCache<T> | undefined {
+  const outbox = useOutbox();
+  return useMemo(
+    () =>
+      outbox
+        ? {
+            read: () => outbox.snapshot<T>(key)?.value,
+            save: (value) => outbox.saveSnapshot(key, value),
+          }
+        : undefined,
+    [outbox, key],
+  );
 }
 
 /** A session ended: its copies go (`useForgetUser`). */
