@@ -197,7 +197,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 - **Crash reports:** custom fields and hidden values are dropped, checked on the built app. No install ID is sent to Sentry before sign-in, from JavaScript errors or native crash reports (M4).
 - **iOS:** store builds allow no local HTTP (M8), and screens with a code are blurred in the app switcher (M9). Links open only listed routes.
 - **App size:** Sentry's web replay and feedback code is left out, about 150 KB (M26).
-- **Nightly tests:** the iOS nightly may run up to 240 minutes (M24). New flows cover the offline banner, the new chips and questions, Share, past months and badges. A failed aged flow prints what it saw in the job log. **Android, on tonight's code** (`6a6c0ad4`, run 51671671097): 84 of 91 main flows, all 9 screenshot flows, all but one on the aged account, and every test-clock flow. All 8 failures are in flows that ran for the first time. In four, the app doesn't yet do offline what screens.md says (Known issues). One of those four also waits for the wrong button, so it needs a flow change too. The other four look like the flow's own fault and are with lane E. **iOS, on `46ba7a96`** (run 51616721184): 60 of 62 main flows and 23 of 27 on the aged account. Rewards badges is the known T9; the other five were faults in the flows or the workflow, now fixed. The iOS run on tonight's code hadn't finished when these notes were written. Failure recordings made Android runs 18% slower, so they are now off unless a run asks for them.
+- **Nightly tests:** the iOS nightly may run up to 240 minutes (M24). New flows cover the offline banner, the new chips and questions, Share, past months and badges. A failed aged flow prints what it saw in the job log. **Android, on tonight's code** (`6a6c0ad4`, run 51671671097): 84 of 91 main flows, all 9 screenshot flows, all but one on the aged account, and every test-clock flow. All 8 failures are in flows that ran for the first time. In four, the app doesn't yet do offline what screens.md says (Known issues). One of those four also waits for the wrong button, so it needs a flow change too. The other four look like the flow's own fault and are with lane E. **iOS, on the same code** (run 51671673982): cut off at the 240-minute limit, which the new flows no longer fit in. Before that, 66 of 69 main flows and all 9 screenshot flows passed. On the aged account 28 passed and one failed before the cut. The four failures: Rewards badges (T9), the premium field (the flow; a second fix waits for the owner), a goal's date and amount chips (new, cause not known), and a refused spend's icon, which iOS hides from the test tool. Failure recordings made Android runs 18% slower, so they are now off unless a run asks for them.
 - **Android:** minimum Android 8 (API 26). The advertising-ID, SMS and contacts permissions are blocked in `app.json`, so no library can add them (P5).
 - **Design notes (Proposed, nothing installed):** ADR 0316 (device attestation in the app, C13) and ADR 0803 (the voice mic's speech recognition, C14).
 - **Checks on every pull request:** broken links in the docs, and environment variables the docs miss, now fail CI.
@@ -220,6 +220,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 | — | A new month can open with ₹0 rolled over: if the app is opened on salary day before the 00:10 close, the new month starts at 0 and stays there. Proven on day six | The fix is on `proposal/lane-h-held`, not merged |
 | — | If the nightly close misses a night, that month is never closed, and its monthly read never appears | Open, with lane H |
 | — | Offline, against screens.md: the balance and statement rows of the add sheet can still be tapped; coin history shows an error, not its saved copy; the data export can still be asked for; and the plan doesn't open after a restart. Found by the Android nightly | Fixed on `proposal/lane-a-held`, not merged |
+| — | On iOS, the flow that sets a goal's date and amount chips (J16) can't find "Add money" afterwards. It passes on Android. Found on 25 December | Open, with lanes E and G: app or flow isn't known yet |
 | — | Decided, not built yet (conflict-log 108): offline, Save on four edit screens and **Send code** on Delete are disabled with a reason (O1), and every offline line says "Showing what was saved." (O3) | Waiting for the app change and its flows |
 | — | Not built yet, though approved: the rooted-phone warning (Android, Play Integrity, C12); server analytics events and aggregates (E27; design note [server-analytics-note.md](../engineering/server-analytics-note.md)) | Scheduled |
 
@@ -248,7 +249,7 @@ _Branch `ws9/batch-9`, cut from the batch-8 release candidate, which is on `main
 
 ## Commits
 
-Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is read here at `e57d164f`: 922 commits without merges. The 358 that only update a status file are left out.
+Batch 8's release candidate is `cdc5375`, on `main` as `0d497b6`. Batch 9 is read here at `87822230`: 923 commits without merges. The 359 that only update a status file are left out.
 
 ### App
 
