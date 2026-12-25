@@ -26,6 +26,7 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 | [accessibility-admin-checklist.md](accessibility-admin-checklist.md) | Draft, not run | The admin console with NVDA or VoiceOver, step by step |
 | [`device-matrix.md`](device-matrix.md) | Started (size, emulator cold start) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |
 | [conformance/prd-trace.md](conformance/prd-trace.md) | Done (lane Q, 2026-12-27) | Every numbered PRD line → code → test → flow, with the gaps first, by size |
+| [onboarding-findings.md](onboarding-findings.md) | Done (lane R, 2026-12-25) | onboarding.md and the local stack followed word for word on a fresh clone: what failed, what was unclear, what worked |
 | [query-plans.md](query-plans.md) | Done (lane P, 2026-12-24) | The Postgres plan of every query behind Home, the entry list, insights, cycle close, the purges and the export, at 100,000 members |
 | [parser-coverage.md](parser-coverage.md) | Done (lane F, 2026-12-24) | Statement parser: every bank, layout and error branch with no test |
 | [uploads.md](uploads.md) | Done here; Cloud Run is still to come | Why large statements failed when several members uploaded at once, and what changed |
