@@ -4,6 +4,8 @@
 // covers native-only modules, plus the icon fonts in assets/fonts (ADR 0311) and the 3D emoji in assets/art. Workspace packages (@paisaroll/*) are ours and not listed.
 //   node scripts/licences.mjs <export dir>          write the file (run by `licences:generate`)
 //   node scripts/licences.mjs --check <export dir>  fail if the file is out of date (run by `build`)
+// It also writes licences-shared.json beside it, which is what the app bundles: the same list with each
+// paragraph kept once, because most licences repeat the same few texts.
 // The export dir comes from `expo export --source-maps`.
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 const root = join(app, '../..');
 const target = join(app, 'src/features/you/data/licences.json');
+const sharedTarget = join(app, 'src/features/you/data/licences-shared.json');
 const check = process.argv.includes('--check');
 const exportDir = process.argv.slice(2).find((a) => a !== '--check');
 if (!exportDir) {
@@ -93,16 +96,34 @@ packages.set('fluent-emoji', {
 const list = [...packages.values()].sort((a, b) =>
   a.name === b.name ? a.version.localeCompare(b.version) : a.name.localeCompare(b.name),
 );
-const json = `${JSON.stringify(list, null, 2)}\n`;
+
+/** Each text as the numbers of its paragraphs, "0 5 7" (`data/licences.ts` joins them again). */
+function shareParagraphs(licences) {
+  const numbers = new Map();
+  const numberOf = (paragraph) => {
+    if (!numbers.has(paragraph)) numbers.set(paragraph, numbers.size);
+    return numbers.get(paragraph);
+  };
+  const packages = licences.map((p) => ({
+    ...p,
+    text: p.text?.split('\n\n').map(numberOf).join(' ') ?? null,
+  }));
+  return { paragraphs: [...numbers.keys()], packages };
+}
+
+const files = [
+  [target, `${JSON.stringify(list, null, 2)}\n`],
+  [sharedTarget, `${JSON.stringify(shareParagraphs(list), null, 2)}\n`],
+];
 
 if (check) {
-  const current = existsSync(target) ? readFileSync(target, 'utf8') : '';
-  if (current !== json) {
+  const current = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
+  if (files.some(([file, json]) => current(file) !== json)) {
     console.error('licences: out of date. Run pnpm --filter @paisaroll/mobile licences:generate');
     process.exit(1);
   }
   console.log(`licences: match the build (${list.length} packages)`);
 } else {
-  writeFileSync(target, json);
+  for (const [file, json] of files) writeFileSync(file, json);
   console.log(`licences: wrote ${list.length} packages to ${target}`);
 }

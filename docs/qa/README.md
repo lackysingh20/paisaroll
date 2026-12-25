@@ -21,6 +21,7 @@ Quality, performance and release records. The owner is WS9 (wave 3). Until then,
 | [conformance/screens-trace.md](conformance/screens-trace.md) | Done (lane Q, 2026-12-27) | Every screen and state in screens.md → code → test, with the gaps first |
 | [accessibility-audit.md](accessibility-audit.md) | Draft | G3 results, code level so far: contrast in both themes. On devices, still to come: TalkBack, VoiceOver, 200% text, Reduce Motion, haptics off, landscape |
 | [start-time.md](start-time.md) | Done in Node; a phone is still to come | What the app loads before its first screen, and the five biggest costs |
+| [bundle-cuts.md](bundle-cuts.md) | Done | What became of the three largest cuts to the app's JavaScript |
 | [accessibility-device-checklist.md](accessibility-device-checklist.md) | Draft, not run | What to do on a phone for each screen: screen reader, 200% text, switch or keyboard |
 | [accessibility-admin-checklist.md](accessibility-admin-checklist.md) | Draft, not run | The admin console with NVDA or VoiceOver, step by step |
 | [`device-matrix.md`](device-matrix.md) | Started (size, emulator cold start) | Phones and OS versions we test on, mid- and low-end Android first. Cold start under 2 s; app size under 30 MB |

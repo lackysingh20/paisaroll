@@ -69,6 +69,7 @@ Rules:
 | [0314](0314-certificate-pinning-native-config.md) | Certificate pinning with native configuration, no library | Accepted, 2026-12-24 (conflict-log 107) | WS3 |
 | [0315](0315-root-warning-signal.md) | Where the root warning's signal comes from | Proposed | WS3 |
 | [0316](0316-device-attestation-in-the-app.md) | Device attestation in the app (Play Integrity and App Attest) | Proposed (design note, conflict-log 107 C13) | WS3 |
+| [0317](0317-tab-icons-without-expo-symbols.md) | Android tab icons as four small images, so expo-symbols can go | Proposed (the case only) | WS3 |
 | [0400](0400-terraform-toolchain.md) | Terraform toolchain, pins and accepted check exceptions | Accepted (WS4), 2026-12-05 | WS4 |
 | [0401](0401-github-actions-conventions.md) | GitHub Actions conventions and CI tools | Accepted (WS4), 2026-12-05; revised 2026-12-14 for the public repo (owner) | WS4 |
 | [0402](0402-container-images.md) | Container images and the local stack | Accepted (WS4), 2026-12-06 | WS4 |

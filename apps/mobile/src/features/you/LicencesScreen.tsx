@@ -11,12 +11,10 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import credits from '../../../assets/art/credits.json';
-import licences from './data/licences.json';
+import { LICENCES, licenceText, type Licence } from './data/licences';
 import { YOU } from './strings';
 import { NavRow, SectionHeader } from './ui/rows';
 import { SubScreen } from './ui/SubScreen';
-
-type Licence = (typeof licences)[number];
 
 export function LicencesScreen() {
   const { t } = useTranslation(YOU);
@@ -40,7 +38,7 @@ export function LicencesScreen() {
         {t('licences.intro')}
       </Text>
       <View>
-        {licences.map((p) => {
+        {LICENCES.map((p) => {
           const key = `${p.name}@${p.version}`;
           return (
             <LicenceRow
@@ -88,7 +86,7 @@ function LicenceRow({
       </Pressable>
       {expanded ? (
         <Text variant="footnote" color="text.2" selectable testID={`${testID}-text`}>
-          {licence.text ?? t('licences.noText', { licence: licence.licence })}
+          {licenceText(licence) ?? t('licences.noText', { licence: licence.licence })}
         </Text>
       ) : null}
     </View>

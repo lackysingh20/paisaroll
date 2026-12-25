@@ -1,4 +1,7 @@
 {
   "howToRaise": "If the growth is needed, run `pnpm --filter @paisaroll/mobile bundle:baseline`, commit bundle-baseline.json in the same PR, and say in the PR what grew and why. If it isn't, look for the new import first: the build's source maps list every module.",
-  "bytes": { "android": 7333480, "ios": 7230312 }
+  "bytes": {
+    "android": 7321056,
+    "ios": 7212288
+  }
 }
