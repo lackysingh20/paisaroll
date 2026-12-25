@@ -2,6 +2,7 @@
 export {
   closePlan,
   ensureCurrentPlan,
+  openPastPlan,
   openPlanAtClose,
   planRowForCycle,
   reattributeClosedPlan,

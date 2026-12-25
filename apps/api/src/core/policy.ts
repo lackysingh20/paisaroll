@@ -93,7 +93,11 @@ export const CONFIG_POLICY = { cacheSeconds: 300 } as const;
  * Cycle close (engine-spec §12.4). PROPOSED (WS1-34): `lifestyle_within_plan` also needs this many
  * expenses in the cycle, the money type's own minimum (SH §12.7), so a user who logs nothing isn't paid.
  */
-export const CYCLE_CLOSE_POLICY = { lifestyleWithinPlanMinExpenses: 10 } as const;
+export const CYCLE_CLOSE_POLICY = {
+  lifestyleWithinPlanMinExpenses: 10,
+  /** PROPOSED: how many ended cycles back the nightly run looks for one that was never closed. */
+  catchUpCycles: 3,
+} as const;
 
 /** Insight selection (prd-v1.md §8.11; engine-spec §13.3, §19 G9). */
 export const INSIGHT_POLICY = {

@@ -1,6 +1,6 @@
 import { schema } from '@paisaroll/db';
 import { addDays, type LocalDate } from '@paisaroll/engine';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -114,13 +114,15 @@ describe('age-account.mjs: four-closes (J7 from the 4th salary day)', () => {
   it('the job closes the 4th month with graded categories, Shopping to fix', async () => {
     const u = await nightlyUser();
     await age('four-closes', u);
-    expect(await closeCycle()).toEqual({ closed: 1, alreadyClosed: 0, notTracked: 0 });
+    // The two full months before it were never closed either, so the same run catches them up.
+    expect(await closeCycle()).toEqual({ closed: 1, alreadyClosed: 0, notTracked: 0, caughtUp: 2 });
 
     const rows = await h.db
       .select()
       .from(monthlySummaries)
-      .where(eq(monthlySummaries.userId, u.id));
-    expect(rows).toHaveLength(1);
+      .where(eq(monthlySummaries.userId, u.id))
+      .orderBy(desc(monthlySummaries.cycleStart));
+    expect(rows).toHaveLength(3);
     expect(rows[0]).toMatchObject({ cycleStart: await monthsBack(1), spentPaise: rs(3400) });
     expect(rows[0]!.reportCard).toMatchObject({
       status: 'ready',

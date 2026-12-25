@@ -216,13 +216,19 @@ async function linesOfCycle(
 
 /**
  * Makes sure the current cycle has a plan once both the quiz and tracker setup are done. The cycle
- * close job makes later cycles' plans; this covers setup and a quiz taken after setup.
+ * close job makes later cycles' plans; this covers setup and a quiz taken after setup. `on` is a day
+ * in the cycle, today unless a missed close is being caught up.
  */
-export async function ensureCurrentPlan(tx: Tx, deps: Pick<AppDeps, 'clock'>, userId: string) {
+export async function ensureCurrentPlan(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+  on: LocalDate = istToday(deps.clock),
+) {
   const tracker = await getTrackerRow(tx, userId);
   const assessment = await latestAssessmentRow(tx, userId);
   if (!tracker || !assessment) return null;
-  const cycle = cycleAt(tracker, istToday(deps.clock));
+  const cycle = cycleAt(tracker, on);
   const existing = await planRowForCycle(tx, userId, cycle.start);
   if (existing) return existing;
   const opening = {
@@ -263,6 +269,25 @@ export async function openPlanAtClose(
     .set({ rollOpeningPaise: closed.rollClosing })
     .where(eq(monthlyPlans.id, plan.id));
   await syncCurrentPlan(tx, deps, userId);
+}
+
+/**
+ * The plan of a cycle that has itself ended, when the close before it is caught up: made if the
+ * member never opened the app in it, and opening at the Roll that was just closed.
+ */
+export async function openPastPlan(
+  tx: Tx,
+  deps: Pick<AppDeps, 'clock'>,
+  userId: string,
+  on: LocalDate,
+  rollClosing: number | null,
+) {
+  const plan = await ensureCurrentPlan(tx, deps, userId, on);
+  if (!plan || plan.status !== 'open' || rollClosing === null) return;
+  await tx
+    .update(monthlyPlans)
+    .set({ rollOpeningPaise: rollClosing })
+    .where(eq(monthlyPlans.id, plan.id));
 }
 
 /** The salary a stored assessment was run with. */
